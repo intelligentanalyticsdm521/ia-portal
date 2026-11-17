@@ -54,7 +54,7 @@ export const TOPIC: HelpTopic = {
         "For your website and search, open Digital Presence → Insights → Overview: one screen with your ARION score and key numbers, Doing well and Focus (three to five of each), and six charts. Click any item for What this means.",
         "For marketing, open CRM & Marketing → Insights → Overview.",
         "For jobs and billing, open Invoicing & Administration → Insights → Overview.",
-        "Insights is the last group of those three menus: Overview, then Trends and Intelligence (STELLA's, the last group of Ledger & Reporting, holds Overview, Trends and Reports), each a one-screen dashboard with a small chart per area. Click an area to open it, and All reports for every report as a full table.",
+        "Insights is the last group of those three menus: Overview (what matters right now), then Trends (how each area is moving) and Intelligence (where things are heading, with the next three months projected), each a one-screen dashboard with a small chart per area, and under them the product's strategy page (Digital Brand Strategy, Growth Strategy or Operations Strategy). Click an area to open it, and All reports for every report as a full table. Ledger & Reporting's group holds Overview, Trends, Financial Strategy and Reports: your books have no Intelligence page yet, and they are the only product with Reports as its own menu row.",
         "For your books, open Ledger & Reporting → Insights → Overview: the same one-screen page, with your income, expenses, net profit and cash, the month and Cash or Accrual basis, and Open an area. Trends shows every area of your books on one page, and Reports lists every statement as a full table, with the Accountant pack under More reports.",
       ],
     },
@@ -64,6 +64,43 @@ export const TOPIC: HelpTopic = {
         "A score with nothing connected yet says so (Not connected yet, or No score yet). Connecting the account it needs, like Google Analytics, fills it in.",
         "Treat the Business Pulse as a dashboard light: it tells you where to look. The areas take you to the report. The How To \"Reading your Insights\" explains the three levels: the dashboard, an area, and a report as a full table.",
         "Intelligence areas (where things are heading) can need a bigger plan; their heading says which.",
+      ],
+    },
+    // 17 Nov 2026 (the bank written from the code). Words read from components/SubNav.tsx (each product's
+    // Insights group; which rows are menu rows), components/insights/InsightsBI.tsx, analytics/insightsBI.ts
+    // (the Overview / Trends / Intelligence tabs), pages/insights/ProductInsightsPages.tsx and ManagerPlanPage.tsx.
+    {
+      heading: "Steps: read the Business Pulse and the whole-business page in Automations",
+      asks: ["what is my business pulse score", "one score for my whole business", "which product is dragging my score down"],
+      steps: [
+        "Open Automations → Insights → Insights.",
+        "The Business Pulse is the first number: one score out of 100 for the whole business, with how much it moved since last month. Hover it for the detail.",
+        "Read Doing well and Focus under the numbers, then Score by product: each bar is one product's score. Click a bar's arrow to open that product's own Insights.",
+        "Click the Trends tab at the top to see how each cross-product area is moving, and the Intelligence tab for Cross-Platform Intelligence, the reports that read across products.",
+        "The page stays blank (Not enough data yet) until at least one product has a month of numbers. The links on the blank page open each product's Insights and say what fills it.",
+      ],
+    },
+    {
+      heading: "Steps: open a product's strategy page (Growth, Operations, Digital Brand, Financial)",
+      asks: ["where is my growth strategy", "where is the operations strategy page", "what are the strategy pages under insights"],
+      steps: [
+        "Open the product's Insights group and click its strategy row: CRM & Marketing → Insights → Growth Strategy, Invoicing & Administration → Insights → Operations Strategy, Digital Presence → Insights → Digital Brand Strategy, or Ledger & Reporting → Insights → Financial Strategy.",
+        "Each page has four tabs: Report (how the strategy is working), Strategy (the plan for the quarter), Adjustments (changes IDA proposes, each with Was, Now and Why) and Needs you (this week's card).",
+        "Use Year and Quarter at the top to look at another quarter. Talk it through with IDA opens the chat to write or change the plan.",
+        "The strategy pages come with IDA Ultra. Without it the page says so and shows where to add it.",
+        "These are IDA's plans for one part of the business. The one plan across all of them is the Strategic Business Plan: open Ask IDA at the top of the left rail and click Strategic Business Plan. The plan you pay us for is on Account menu (top right) → Business settings → Plan & Pricing.",
+      ],
+    },
+    {
+      heading: "Steps: when a score or a page says Not connected yet, No score yet or Not enough data yet",
+      asks: ["why is my insights page blank", "my score says no score yet", "insights says not connected yet"],
+      steps: [
+        "Open Digital Presence → Insights → Overview (or the same page in another product's menu) and read the words where the number should be.",
+        "Not connected yet: the number needs an account that is not connected, such as Google Analytics or Search Console for your website. Connect it and the number fills in.",
+        "No score yet, or First month: nothing to compare: a score compares this month with the last one, so a new business has nothing to compare until a second month of numbers is in.",
+        "Not enough data yet: nothing counts that number month by month yet. Keep working in the product (send invoices, add contacts, publish pages) and it fills in.",
+        "Sample data, not your numbers: you are looking at made-up numbers on a test site, shown only for the layout.",
+        "A message saying this is a problem on our side, not with your account: press Try again. If it stays, open Ask IDA and send a support ticket.",
       ],
     },
   ],

@@ -108,7 +108,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: charge the card for a finished milestone",
       asks: ["how do I bill the next stage of a project", "what does approve this step do", "how do I collect the second payment on a proposal"],
       steps: [
-        "When the work for a milestone is done, open the proposal in Invoicing & Administration → Billing → Quotes & Proposals and click Approve this step on that milestone.",
+        "When the work for a milestone is done, open the quote or proposal in Invoicing & Administration → Billing → Quotes & Proposals and click Approve + Charge on that milestone. The box that opens is titled Approve this step.",
         "Check the step's name and amount. Confirm + Charge sends the charge to the customer's card on file. If the card needs the customer to confirm, they get an email and the charge continues once they do.",
         "If it fails, the box shows why and a Retry button. Cancel closes it without charging anyone.",
         "This moves real money, so only press Confirm + Charge when the step is truly done and the amount is right.",
@@ -124,6 +124,63 @@ export const TOPIC: HelpTopic = {
         "For a table of items and prices, add the table block and click Add a row (hover text: Add another row to this list) for each extra line. Leave a row's words empty and it is dropped.",
         "To start a new paragraph in a text block, use the New paragraph button in the text controls, or press Enter.",
         "Check the preview, then send it. See Make and send a proposal for the sending steps.",
+      ],
+    },
+    // 17 Nov 2026 (D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER): every button on the list and on an open quote, read from the code.
+    {
+      heading: "Steps: duplicate, delete or archive a quote or proposal",
+      asks: ["how do I delete a quote", "how do I copy a quote", "how do I get rid of a proposal I sent"],
+      steps: [
+        "Open Invoicing & Administration → Billing → Quotes & Proposals. Filter with All, Quotes or Proposals and the status box (All statuses, Drafts, Sent, Viewed, Accepted, Declined), or use Search documents.",
+        "A quote: click it to open it. Duplicate copies it into a new draft. Delete (bottom left) asks you to confirm, then hides it from the list.",
+        "A proposal: use the buttons at the end of its row. On a draft nobody has been sent, the button says Delete: it comes off the list for good and cannot be undone. On one that was sent or signed, it says Archive: it comes off the list, it is kept in your records as what you offered, and the customer's link stops working. Keep it backs out.",
+        "Edit on a proposal's row opens it in the builder. A draft carries on where you left off; a sent one stays exactly as the customer has it until you send an update.",
+        "There is no button to cancel a quote the customer still has. Delete it, or let it pass its Valid until date: it then shows as Expired.",
+      ],
+    },
+    {
+      heading: "Steps: add a discount, a coupon or sales tax to a quote",
+      asks: ["how do I discount a quote", "how do I add tax to a quote", "how do I use a coupon on a quote"],
+      steps: [
+        "Open Invoicing & Administration → Billing → Quotes & Proposals and click Create a quote.",
+        "A discount on one line: under the line, set Line discount to % off or $ off and type the amount, or pick Coupon and choose one of your coupons.",
+        "A discount on the whole quote: use Quote discount above the total.",
+        "Sales tax: under Sales tax pick Rate % and type your rate, or Manual $ and type the amount.",
+        "The Subtotal, Line discounts and Total update as you type, and the customer sees the same numbers.",
+        "Coupons are made on Invoicing & Administration → Products & Services → Coupons.",
+      ],
+    },
+    {
+      heading: "Steps: change a quote after you made it",
+      asks: ["how do I edit a quote", "how do I change the price on a quote", "how do I change when a quote expires"],
+      steps: [
+        "Open Invoicing & Administration → Billing → Quotes & Proposals and click the quote.",
+        "Under Line items, click Edit. Change a Description, Qty or unit price, click + Line to add one, or the X on a row to remove it. Change Valid until and the Notes there too. Click Save changes.",
+        "If it was already sent, send it again so the customer has the new price: Duplicate makes a fresh draft you can send with Send to customer.",
+        "The pill on each row shows where it stands: Draft, Sent, Viewed, Accepted, Declined, Expired or Invoiced.",
+      ],
+    },
+    {
+      heading: "Steps: read, sign and revise a proposal after it is sent",
+      asks: ["how do I see if a customer opened my proposal", "how do I countersign a proposal", "how do I change a proposal after the customer accepted"],
+      steps: [
+        "Open Invoicing & Administration → Billing → Quotes & Proposals and click the proposal. Its status says Sent, Viewed (the customer opened it), Accepted or Declined.",
+        "Open the PDF shows it as a PDF with any signatures on it, the same file the customer gets.",
+        "To sign it yourself, type your name in Type your name to countersign and click the countersign button. Your typed name becomes your signature on the document.",
+        "Edit in the builder (Open in the builder once it is sent) opens it in Document Studio. Nothing changes for the customer until you send an update.",
+        "Under Revisions, the revise button opens it in the builder as a new version when the scope changes after the customer accepted. A proposal that has not been sent has no version to revise: change it directly.",
+        "Payment terms on the proposal split it into payments: None, 50 / 50, 40 / 30 / 30 or Custom with + Add milestone and Save milestones.",
+      ],
+    },
+    {
+      heading: "Which is which: a quote, a proposal, an estimate and the Pay estimate",
+      asks: ["what is the difference between a quote and a proposal", "how do I make an estimate for a customer", "is pay estimate the same as a quote"],
+      steps: [
+        "A quote is a price for a known job: lines and a total. Open Invoicing & Administration → Billing → Quotes & Proposals and click Create a quote.",
+        "An estimate for a customer is the same thing: make a quote. There is no separate Estimates page.",
+        "A proposal is a designed document with written sections, your services and a place to sign, for selling the work. Same page, Create a proposal.",
+        "The Pay estimate is nothing to do with customers: it is what you owe your crew for a pay period. Open Invoicing & Administration → Team → Pay estimate.",
+        "Proposals that come from a deal in your sales pipeline are followed in CRM & Marketing; the document itself is still made and sent here.",
       ],
     },
   ],

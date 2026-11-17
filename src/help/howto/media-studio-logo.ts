@@ -123,5 +123,17 @@ export const TOPIC: HelpTopic = {
         "Click the words on the design to type your own, and use the controls beside the design to change how they look. Fonts and colors start from your brand kit.",
       ],
     },
+    // 17 Nov 2026 (the bank written from the screens): three pages with "media" or "studio" in the name.
+    {
+      heading: "Which is which: Media, Media Studio and Canvas Studio",
+      asks: ["where is my media library", "what is the difference between media studio and canvas studio", "where do I keep my photos"],
+      steps: [
+        "Your pictures and videos (your Media Library: upload, keep, pick for a post or a page) and your logo editor are in Digital Presence → Creative Studio → Media Studio. Upload asset adds a file; + New Media and Make or edit your logo make a logo, icon or banner.",
+        "Designs you lay out yourself (a social post, a flyer, a reel, a business card) are made in Digital Presence → Creative Studio → Canvas Studio. + New Canvas starts one; Templates starts from a ready design in your brand.",
+        "Digital Presence → Website → Media is not a library: it shows how many of your website's pictures are optimized so they load fast, with Run bulk optimization.",
+        "Social posts are written in Digital Presence → Creative Studio → Social Hub. A picture made in Canvas Studio or kept in Media Studio is attached there.",
+        "Your logo, colors and fonts as settings are in Settings (the gear) → ARION → Brand kit.",
+      ],
+    },
   ],
 };

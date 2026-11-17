@@ -177,5 +177,41 @@ export const TOPIC: HelpTopic = {
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
+    // 17 Nov 2026 (the bank written from the screens): words read from src/arion/sites/PostsHub.tsx.
+    {
+      heading: "Steps: make, change or delete a landing page for your posts",
+      asks: ["how do I add a second blog to my website", "how do I rename my blog page", "how do I delete a posts landing page"],
+      steps: [
+        "Open Digital Presence → Website → Posts. Landing pages, near the top, lists the pages your posts live on (a blog, a newsletter or a portfolio), each with Edit, Show its posts and View.",
+        "To make one, press New landing page. Type its Name (for example Lawn Tips), check its Address on your website, pick the Kind (Blog, Newsletter or Portfolio), add A line about it if you like (it shows at the top of the landing page), and press Save. It says the page is ready at its address: write its first post with New post.",
+        "If New landing page is grey, your plan's landing pages are all in use: every ARION plan has 1, Pro has 3 and Business has 5.",
+        "To rename one or change its address, press Edit on its row (Edit landing page opens), change it and press Save.",
+        "To delete one, press Edit on its row, press Delete, then Yes, delete.",
+        "This is a landing page for posts on your website. A landing page for an offer or an ad, with its own form, is made in CRM & Marketing → Capture → Landing Pages. An ordinary page of your website is made in Digital Presence → Website → Pages.",
+      ],
+    },
+    {
+      heading: "Steps: move a post to the trash, bring it back, or find a draft",
+      asks: ["how do I delete a blog post", "how do I restore a deleted post", "where are my draft posts"],
+      steps: [
+        "Open Digital Presence → Website → Posts.",
+        "To remove a post, press Trash on its row. It says the post is in the trash: it comes off your website the next time you publish (the Publish bar at the top of Posts).",
+        "To bring it back, press the Trash filter above the list (beside Published and Drafts), then Restore on the post.",
+        "Drafts shows the posts that are not published yet. To take a published post off your website without deleting it, click its title, press Save draft in the Publish box, and publish your website again.",
+        "Landing page (Every landing page, or one of them) and Search posts, above the list, narrow it down.",
+      ],
+    },
+    {
+      heading: "Steps: add, rename or delete a category or tag for every post (Categories & tags)",
+      asks: ["how do I rename a blog category", "how do I delete a tag from all my posts", "where do I manage post categories"],
+      steps: [
+        "Open Digital Presence → Website → Posts and press Categories & tags at the top.",
+        "Categories and Tags each have their own list. To add one, type its name in New category (or New tag) and press Add.",
+        "To rename one on every post at once, press Rename beside it, type the new name and press Save.",
+        "To delete one, press Delete beside it, then confirm on Delete?. It comes off every post; the posts themselves are kept.",
+        "The change reaches your website the next time you publish.",
+        "These are the categories and tags of your website's posts. The categories of the services you sell are Invoicing & Administration → Products & Services → Categories, the categories of your bank lines are in Ledger & Reporting → Ledger → Inbox, and tags on contacts are in CRM & Marketing → CRM → Contacts.",
+      ],
+    },
   ],
 };

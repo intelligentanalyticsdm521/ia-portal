@@ -86,5 +86,49 @@ export const TOPIC: HelpTopic = {
         "If mail for your domain goes somewhere else today (another email service), it says so, and nothing is changed until you press Switch my mail here. Switching moves all of that mail to these mailboxes, so make your mailboxes first.",
       ],
     },
+    // 17 Nov 2026 (the bank written from the screens): the same page as numbered steps, one job each.
+    // Words read from src/arion/pages/hosting/HostingMailboxes.tsx and src/lib/mailboxesApi.ts (MAIL_APP_LINE).
+    {
+      heading: "Steps: read your mail and set up your mail app",
+      asks: ["how do I check my business email", "what are the mail server settings for my mailbox", "how do I add my mailbox to my phone"],
+      steps: [
+        "Open Digital Presence → Hosting → Mailboxes. Under the list of mailboxes is the line that starts Read your mail at webmail or in any mail app.",
+        "In your mail app (on your phone or computer) add an account of the IMAP kind. Use the incoming server and port 993, and the outgoing server and port 465, exactly as that line shows them.",
+        "The user name is your full mailbox address (for example info@ and your domain). The password is the one shown once when the mailbox was made.",
+        "Lost the password? Press New password beside the mailbox. The new one shows once: write it down and put it in your mail app.",
+        "Mail is read in webmail or your mail app, not inside the Portal. Texts, calls and website chats with customers are in CRM & Marketing → Outreach → Conversations.",
+      ],
+    },
+    {
+      heading: "Steps: change a mailbox's password or remove a mailbox",
+      asks: ["how do I reset my mailbox password", "how do I delete a business mailbox", "I forgot my email password"],
+      steps: [
+        "Open Digital Presence → Hosting → Mailboxes.",
+        "For a new password, press New password beside a mailbox that says Ready. The new password shows once, with Copy: write it down now, because IDA does not keep it. Then change it in your mail app.",
+        "To remove a mailbox, press Remove beside it. It asks Remove (the address)? The mailbox and the mail in it are removed. Press OK. The place it used in your plan is free again.",
+        "Removing cannot be undone: the mail in it goes too. Move anything you need out of it first.",
+        "This is the password of a mailbox. The password you sign in to the Portal with is changed in Account menu (top right) → Account Settings.",
+      ],
+    },
+    {
+      heading: "Steps: check your domain's email records, or switch your mail to these mailboxes",
+      asks: ["what are mx spf dkim and dmarc", "how do I move my email to IDA mailboxes", "why does my mailbox say to add a record"],
+      steps: [
+        "Open Digital Presence → Hosting → Mailboxes and scroll to Email records for your domain, below your mailboxes.",
+        "Each row has its Type, Name, Value and a status: In place, To add, To update, or Yours, kept (a DMARC policy you already had). MX says where your mail goes; SPF and DKIM show that your mail is really from you; DMARC says what to do with mail that is not.",
+        "Where IDA looks after your domain, IDA adds these for you. Otherwise add each one where your domain is managed: in Digital Presence → Hosting → Domain & DNS when your DNS is managed here, or at the company you bought the domain from.",
+        "If mail for your domain goes to another email service today, the page says so and changes nothing. Make your mailboxes first, then press Switch my mail here. It says Your mail now comes to these mailboxes, and it can take a few hours to reach everyone.",
+      ],
+    },
+    {
+      heading: "Which mailbox is which: business mailboxes, marketing senders and cold-email sending mailboxes",
+      asks: ["what is the difference between a mailbox and a sender", "are business mailboxes the same as cold email mailboxes", "which email address do my campaigns come from"],
+      steps: [
+        "A business mailbox is a real inbox on your website's domain (info@ or sales@) that you read in webmail or a mail app. Make them in Digital Presence → Hosting → Mailboxes.",
+        "The address your campaigns and newsletters are sent from is a sender. Add or change it in Settings (the gear) → SPARK → Senders. Its domain is checked in Account menu (top right) → Business settings → Email Sender Domain.",
+        "Cold-email sending mailboxes are separate mailboxes on a separate sending domain, used only for cold emails to leads so your main domain stays safe. They are set up on the Sending domain for Cold Emails card in Settings (the gear) → SPARK → Senders.",
+        "Your website's own domain (the address people type) is Digital Presence → Hosting → Domain & DNS.",
+      ],
+    },
   ],
 };

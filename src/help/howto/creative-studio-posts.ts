@@ -240,5 +240,52 @@ export const TOPIC: HelpTopic = {
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
+    // 17 Nov 2026 (the bank written from the screens): words read from src/pages/myBrand/SocialChannelsPage.tsx
+    // (the cards are Facebook, Instagram and LinkedIn; there is no X card) and SocialCalendarPage.tsx (the post's window).
+    {
+      heading: "Steps: X (Twitter), TikTok, YouTube and other networks (what exists today)",
+      asks: ["can I connect twitter", "how do I post to x", "can I post to tiktok or youtube"],
+      steps: [
+        "Social Channels has three cards: Facebook, Instagram and LinkedIn. Those are the networks you can connect and post to today. Your Google Business Profile takes Google posts as well.",
+        "X (Twitter) is not offered: there is no X card, so it cannot be connected, and posts are not sent there.",
+        "TikTok and YouTube cannot be connected yet. For TikTok, a reel IDA drafts for you says Post it yourself, with the MP4 to download: post that file in the TikTok app.",
+        "To see the three cards, open Digital Presence → Creative Studio → Social Hub, press + New post and press the Connect link beside a network that says Not connected. Social Channels opens.",
+        "To reach another network anyway, make the picture or video here and post it there yourself: in Digital Presence → Creative Studio → Canvas Studio, open the design and download it with PNG, JPG or MP4 in the top bar.",
+      ],
+    },
+    {
+      heading: "Steps: change, reschedule or cancel a scheduled social post",
+      asks: ["how do I delete a scheduled post", "how do I move a post to another day", "how do I edit a post I already scheduled"],
+      steps: [
+        "Open Digital Presence → Creative Studio → Social Hub. The calendar shows every post; All, Scheduled, Published and Drafts filter it, and List shows them as a list.",
+        "Click the post. Its window opens with its words, its networks and its time.",
+        "To move it, pick a new day and time under Reschedule to: and press Reschedule.",
+        "To change its words, pictures or networks, press Edit in composer. The post builder opens with the post as it is. Saving makes a new post, and the first one stays on the calendar until you cancel it.",
+        "To stop it going out, press Cancel post, then Cancel post again on Cancel this post? (Keep post leaves it as it is). A canceled post stays in the list, struck through, as Canceled. That is how a scheduled post is removed: there is no separate Delete.",
+        "A post that already went out stays on the network. To take it down, delete it on Facebook, Instagram or LinkedIn itself.",
+      ],
+    },
+    {
+      heading: "Steps: have someone approve social posts before they go out (Approval Workflow)",
+      asks: ["how do I approve my team's social posts", "how do I make posts wait for my ok", "where is the approval workflow switch"],
+      steps: [
+        "Open Social Channels: on Digital Presence → Creative Studio → Social Hub press + New post, then the Connect link beside a network that says Not connected (or ask IDA \"open social channels\").",
+        "Under the network cards, find Approval Workflow and switch it on. When it is on, posts sent in by team members who are not admins wait for an owner or admin to approve them before they publish.",
+        "A post that is waiting shows Pending approval on the Social Hub calendar; one that was turned down shows Rejected.",
+        "If the switch says Not in your plan, approvals come with ARION Business. If it says Locked on, your agency manages this business and approvals stay on.",
+        "This is about posts your team writes. Drafts IDA writes for you wait on the Drafts tab of Social Hub: the How To Plan your social media with IDA has those steps.",
+      ],
+    },
+    {
+      heading: "Steps: delete a Google post or add a photo to your Google listing",
+      asks: ["how do I remove a post from my google profile", "how do I add photos to my google listing", "how do I take a picture off my google business profile"],
+      steps: [
+        "Open Digital Presence → Creative Studio → Social Hub, scroll below the calendar and press Google Business posts (beside Every post).",
+        "Published posts lists what is on your Google profile. Press Delete on a post, then OK on Delete this post? It comes off Google.",
+        "To write a new one, press Create Post on the same page. Create a new post opens: pick What's new, Event or Offer, type your words, pick the button and its link, and press Publish.",
+        "Photos, on the same page, adds a picture to your listing: paste a public picture address (for example a Canvas Studio export) and press Add photo. Remove on a photo takes it off your Business Profile.",
+        "If the page says Google Business Profile: Not Connected, connect it first: Account menu (top right) → Business settings → Connected Accounts.",
+      ],
+    },
   ],
 };

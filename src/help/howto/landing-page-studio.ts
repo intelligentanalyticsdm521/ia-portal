@@ -60,5 +60,17 @@ export const TOPIC: HelpTopic = {
         "A page made in the older landing builder opens converted in Landing Page Studio and says so. Visitors keep seeing it as it was until you save or publish it from the studio.",
       ],
     },
+    // 17 Nov 2026 (question bank from the screens): SparkLandingPagesPage.tsx (View, Edit, Delete, the counts and filters).
+    {
+      heading: "Steps: view, change or delete a landing page",
+      asks: ["how do I delete a landing page", "how do I edit a landing page I already made", "how many people filled in my landing page"],
+      steps: [
+        "Open CRM & Marketing → Capture → Landing Pages. The top counts Total pages, Published, Total views and Conversion; All, Published and Drafts filter the list.",
+        "On a page's row, View opens the page a visitor sees, and Edit opens it in Landing Page Studio.",
+        "After changing a live page, click Publish changes, then Yes, publish the changes. Anybody with the link sees the new version straight away.",
+        "Delete asks first (Delete, then Yes, delete it). The page and every submission on it are gone for good, and anybody holding the link gets a page not found.",
+        "A landing page is one page on its own address with no menu. A page of your website is built in Digital Presence → Website → Pages, a plain sign-up form is in CRM & Marketing → Capture → Forms, and a blog post is in Digital Presence → Website → Posts.",
+      ],
+    },
   ],
 };

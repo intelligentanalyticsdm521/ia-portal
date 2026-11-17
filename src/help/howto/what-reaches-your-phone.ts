@@ -91,5 +91,27 @@ export const TOPIC: HelpTopic = {
         "Emails are separate and are not affected by these switches.",
       ],
     },
+    // 17 Nov 2026 (the question bank written from the screens): src/pages/settings/PersonalSettings.tsx
+    // NotificationsTab (This phone / This device, Send a test notification, the five switches, Your other devices, Remove).
+    {
+      heading: "Steps: turn notifications off, or remove a device you no longer use",
+      asks: ["stop notifications on my phone", "turn off notifications", "remove my old phone from notifications"],
+      steps: [
+        "Open Account menu (top right) → Account Settings and press the Notifications tab.",
+        "To stop every notification on the phone or computer you are holding, turn the This phone switch off (on a computer it says This device). It says Notifications are off for this phone, and only that one device changes.",
+        "To stop one kind everywhere, turn its switch off: Posts ready for my OK, Expenses that need a category, My weekly report (Monday 6:00 am), New Google reviews or Anything else that waits for me.",
+        "Your other devices lists every other phone and browser where you turned notifications on, with the day it was added. Press Remove beside one to stop notifications on it, for example an old phone.",
+        "If the page says your browser blocked notifications, the block is in the browser: click the padlock beside the address, allow notifications for the site, then reload the page.",
+      ],
+    },
+    {
+      heading: "Which is which: notifications to you, quiet hours for customers, and emails",
+      asks: ["notifications or quiet hours", "stop texts to customers at night", "are notifications the same as emails"],
+      steps: [
+        "Notifications are what reaches you, on your own phone or computer: Account menu (top right) → Account Settings, the Notifications tab. Each person chooses their own.",
+        "Quiet hours are for your customers: the hours when texts to them must not go out. Set them in Settings (the gear) → SPARK → Quiet Hours.",
+        "Emails the platform sends (invoices, reminders, booking and job emails) are not notifications and are not changed by either setting. Each is switched on the page of the product that sends it, and Automations → Workflows → Automations lists them all.",
+      ],
+    },
   ],
 };
