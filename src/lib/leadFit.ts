@@ -52,7 +52,8 @@ export interface FitJson {
 export interface FitChip { key: string; label: string; on: boolean }
 export interface FitShows { chips: FitChip[]; checked_at: string | null; depth: "free" | "deep" }
 
-export type FitCounts = { strong: number; maybe: number; not_a_fit: number; not_checked: number };
+// `all` (server, 18 Nov 2026): every lead the list shows, including those with no website or that are a person.
+export type FitCounts = { strong: number; maybe: number; not_a_fit: number; not_checked: number; all?: number };
 export interface FitCheckMeta { cost_per_lead: number; cap_per_day: number; used_today: number }
 
 /** The four verdicts in the order the chips and the Call list filter show them. */
@@ -269,10 +270,10 @@ export function fitFooter(
 export type FitFilter = "all" | FitVerdict;
 export const FIT_FILTERS: readonly FitFilter[] = Object.freeze(["all", ...FIT_VERDICTS] as FitFilter[]);
 
-/** A chip's count: All is the four added up; null counts draw no number (never a made-up one). */
+/** A chip's count: All is every lead the list shows (the server's `all`; an older server: the four added up); null counts draw no number (never a made-up one). */
 export function fitChipCount(counts: Partial<FitCounts> | null | undefined, key: FitFilter): number | null {
   if (!counts) return null;
-  if (key === "all") return FIT_VERDICTS.reduce((s, v) => s + (Number(counts[v]) || 0), 0);
+  if (key === "all") return counts.all != null ? Number(counts.all) || 0 : FIT_VERDICTS.reduce((s, v) => s + (Number(counts[v]) || 0), 0);
   return Number(counts[key]) || 0;
 }
 
