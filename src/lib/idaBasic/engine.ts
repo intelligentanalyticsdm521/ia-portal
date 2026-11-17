@@ -40,6 +40,7 @@ import { ACTION_IDS, CONCEPT_BY_ID, NETWORK_OBJECTS, OBJECT_IDS, OBJECT_PRIORITY
 import { predict, type NBModel } from "./classifier";
 import { semanticScores, semanticSpace } from "./semantic";
 import { AREAS, PRODUCT_AREA } from "./areas";
+import { PROFIT_DATA_SECTION } from "../profitPlan";
 import MODEL_JSON from "./intentModel.json";
 
 const MODEL = MODEL_JSON as unknown as NBModel;
@@ -172,8 +173,9 @@ export function resolve(text: string, turns: readonly Turn[], corpus: Corpus = b
 
 // -- 3. intent ------------------------------------------------------------------------------
 
-/** Trouble words. "Can't find" is a where-is, never a trouble. */
-export const TROUBLE = /\b(not working|n'?t working|not work|doesn'?t work|does not work|don'?t work|do not work|won'?t|will not|can'?t|can not|cannot|unable|error|errors|fail|failed|fails|failing|broken|broke|problem|problems|issue|issues|trouble|stuck|wrong|not showing|not going out|not posting|not sending|not loading|not coming|not getting|declined|bounced|bouncing|rejected|denied|spam|did(n'?t| not) help|never (got|came|arrived|went|posted|sent)|keeps? (failing|saying|showing|asking|logging)|bug|glitch|weird|stopped|forgot|forgotten|is down|went down|(is|are) (empty|blank)|(looks?|look) wrong|goes? to the wrong|(isn'?t|is not|not) (arriving|collecting|available)|never went out|didn'?t go out|(is|went|was|goes|keeps going) (down|offline))\b/i;
+/** Trouble words. "Can't find" is a where-is, never a trouble. "Is missing" / "are missing" is a problem (17 Nov 2026: "a job is missing
+ * from the schedule" read as a How To once the Profit plan's questions joined the bank; the rule no longer leaves it to the model). */
+export const TROUBLE = /\b(not working|n'?t working|not work|doesn'?t work|does not work|don'?t work|do not work|won'?t|will not|can'?t|can not|cannot|unable|error|errors|fail|failed|fails|failing|broken|broke|problem|problems|issue|issues|trouble|stuck|wrong|not showing|not going out|not posting|not sending|not loading|not coming|not getting|declined|bounced|bouncing|rejected|denied|spam|did(n'?t| not) help|never (got|came|arrived|went|posted|sent)|keeps? (failing|saying|showing|asking|logging)|bug|glitch|weird|stopped|forgot|forgotten|is down|went down|(is|are) (empty|blank|missing)|(looks?|look) wrong|goes? to the wrong|(isn'?t|is not|not) (arriving|collecting|available)|never went out|didn'?t go out|(is|went|was|goes|keeps going) (down|offline))\b/i;
 const FIND_NOT_TROUBLE = /\b(can'?t|can not|cannot|could not|couldn'?t) (find|locate|see where)\b/i;
 
 /**
@@ -349,7 +351,7 @@ const actsMatch = (h: Hit) => h.why.some((w) => w.startsWith("action:") || w.sta
 const objMatch = (h: Hit) => h.why.some((w) => w.startsWith("object:"));
 
 export type BasicResult =
-  | { kind: "answer"; doc: SectionDoc; text: string; meta: BasicMeta; state: "social" | null; network: string | null; confidence: number; also?: SectionDoc | null }
+  | { kind: "answer"; doc: SectionDoc; text: string; meta: BasicMeta; state: "social" | "profit" | null; network: string | null; confidence: number; also?: SectionDoc | null }
   | { kind: "choose"; options: SectionDoc[]; text: string; suggestions: string[]; meta: BasicMeta; confidence: number }
   | { kind: "clarify"; text: string; suggestions: string[]; meta: BasicMeta; confidence: number }
   | { kind: "trouble"; area: string; doc: SectionDoc | null; step: number; of: number; text: string; ticket: boolean; meta: BasicMeta; state: "social" | null; network: string | null; tried: string[] }
@@ -496,7 +498,9 @@ function answerOf(doc: SectionDoc, q: Resolved, meta: BasicMeta, confidence: num
   const network = networkOf(q.objects);
   return {
     kind: "answer", doc, text: sectionWords(doc), meta: { ...meta, section: doc.id },
-    state: network || q.objects.includes("social") ? "social" : null, network, confidence, also,
+    // "profit" (17 Nov 2026): the Profit plan's "See what each kind of job really earns" is answered with the business's
+    // own numbers in front (live.ts reads GET /profit-plan; lib/profitPlan profitAnswer writes the line).
+    state: network || q.objects.includes("social") ? "social" : doc.id === PROFIT_DATA_SECTION ? "profit" : null, network, confidence, also,
   };
 }
 

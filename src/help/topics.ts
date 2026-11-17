@@ -66,8 +66,11 @@ import { TOPIC as stellaBasics } from "./howto/stella-basics";
 import { TOPIC as bankInbox } from "./howto/bank-inbox";
 import { TOPIC as importStatement } from "./howto/import-statement";
 import { TOPIC as reportsCloseMonth } from "./howto/reports-close-month";
+import { TOPIC as moveFromQuickBooks } from "./howto/move-from-quickbooks";
 // 16 Nov 2026: STELLA's Custom Reporting moved to FORGE, IDA Visual Analytics & Custom Reports (Brandon).
 import { TOPIC as customReports } from "./howto/custom-reports";
+// 17 Nov 2026: IDA Ultra's Profit Analyst, Ledger & Reporting > Insights > Profit plan (MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17).
+import { TOPIC as profitPlan } from "./howto/profit-plan";
 import { TOPIC as arionBasics } from "./howto/arion-basics";
 import { TOPIC as designStudioWebPage } from "./howto/design-studio-web-page";
 import { TOPIC as websiteSearchData } from "./howto/website-search-data";
@@ -103,6 +106,8 @@ import { TOPIC as agentsPlaybookNeedsYou } from "./howto/agents-playbook-needs-y
 // 6 Nov 2026: ARGUS does it (scope SCOPE_ARGUS_DOES_IT_2026-11-06): asking ARGUS to do the work, and its rules.
 import { TOPIC as askArgusDoIt } from "./howto/ask-argus-do-it";
 import { TOPIC as idaWebsiteChanges } from "./howto/ida-website-changes";
+// 18 Nov 2026: the Strategic Business Plan, Ask IDA > Strategic Business Plan (MOCKUP_STRATEGIC_BUSINESS_PLAN_2026-11-17, approved).
+import { TOPIC as strategicBusinessPlan } from "./howto/strategic-business-plan";
 import { TOPIC as argusPermissions } from "./howto/argus-permissions";
 // 16 Nov 2026: Connect your AI (walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html).
 import { TOPIC as connectYourAi } from "./howto/connect-your-ai";
@@ -129,10 +134,10 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency, agencyPlatform, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, planLimits, buyAddOns, businessGroup, switchBusinesses, groupBill,
-  askIda, askArgusDoIt, idaWebsiteChanges,
+  askIda, askArgusDoIt, idaWebsiteChanges, strategicBusinessPlan,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, payEstimate, manageOffice,
-  stellaBasics, bankInbox, importStatement, payrollRuns, reportsCloseMonth, customReports,
+  stellaBasics, moveFromQuickBooks, bankInbox, importStatement, payrollRuns, reportsCloseMonth, customReports, profitPlan,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, planYourSocialMedia, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
   headersFooters,
   ...HESTIA_HOWTO,

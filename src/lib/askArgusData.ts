@@ -49,7 +49,8 @@ const INTENTS: ReadonlyArray<[DataIntent, RegExp]> = [
   ["call_list", /\bmy call ?list\b|\bwho (should|do|must|can) i (call|phone|ring)\b|\bwho (i )?(should|need to) call\b|\bhow many calls\b|\bcalls? (for |to make )?(today|this week)\b|\bmy calls\b|\bwho to call\b|\bmy call tasks\b/i],
   ["leads", /\bhow many (new )?(leads|inquiries)\b|\bleads? (do i have )?(left|remaining)\b|\b(lead|leads) (allowance|balance|left)\b|\bleads? (have i|did i) used?\b|\bmy lead inbox\b|\bnew leads (today|this week)\b/i],
   ["campaigns", /\b(campaigns?|emails?|newsletters?) (are |is )?(scheduled|going out|queued|planned|lined up)\b|\bscheduled (campaigns?|emails?|sends?)\b|\bwhat('?s| is| am i) (going out|sending)\b|\b(next|upcoming) (campaigns?|emails?|sends?)\b|\bmy campaigns\b/i],
-  ["plan", /\b(what|which) plan\b|\bmy (plan|subscription)\b|\b(my|ai|agent) usage\b|\busage (left|meter|is)\b|\bam i (out of|running out of|near)\b|\bhow much (usage|ai)\b|\bhow much (have|did) i use\b/i],
+  // "my plan for 2027" / "my plan for next year" is the Strategic Business Plan (18 Nov 2026), not the subscription.
+  ["plan", /\b(what|which) plan\b(?! for (next year|\d{4}))|\bmy (plan|subscription)\b(?! for (next year|\d{4}))|\b(my|ai|agent) usage\b|\busage (left|meter|is)\b|\bam i (out of|running out of|near)\b|\bhow much (usage|ai)\b|\bhow much (have|did) i use\b/i],
   ["flow", new RegExp(`\\bhow (does|do|is|are) my ${WF}\\b|\\bwhat (does|do) my ${WF}\\b|\\b(explain|describe|walk me through) my ${WF}\\b|\\bmy ${WF}\\b.{0,30}\\b(work|working|doing|running|on|off|set up)\\b|\\bis my ${WF} (on|running|working|live)\\b|\\bwhat ${WF} (do i have|are (on|running|switched on))\\b|\\bwhich ${WF} (are|is) (on|running)\\b`, "i")],
 ];
 
@@ -152,6 +153,8 @@ export interface DataSources {
   oliverGet?: (<T = unknown>(path: string) => Promise<T>) | null;
   /** The last 30 days' failed social posts, as "LinkedIn: token_expired" (for a support ticket, never on screen). */
   recentSocialErrors?: (() => Promise<string[]>) | null;
+  /** IDA Ultra's Profit plan (oliver-api GET /profit-plan), for "what's my profit per hour on <kind of job>"; null when it can't be read here. */
+  profitPlan?: (() => Promise<import("./profitPlan").ProfitPayload>) | null;
   /** Google Business Profile: connected, and whether an agency connects it for this business (hooks/useGoogleBusinessReader.ts); null when it can't be read here. */
   googleBusiness?: (() => Promise<GoogleBusinessState>) | null;
   now?: number;

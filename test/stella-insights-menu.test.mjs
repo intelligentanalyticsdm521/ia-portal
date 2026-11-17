@@ -74,6 +74,8 @@ describe("1. STELLA's Insights is the dropdown, the last group of the menu, like
     assert.deepEqual(shown(g).map((i) => [i.label, i.key, i.route]), [
       ["Overview", K.home, `/app/services/${K.home}`],
       ["Trends", K.home, `/app/services/${K.home}?g=trends`],
+      // 17 Nov 2026: IDA Ultra's Profit Analyst, on the planned Books plan key (MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17).
+      ["Financial Strategy", "stella_ia_insights_books_plan", "/app/services/stella_ia_insights_books_plan"],
       ["Reports", K.reports, `/app/services/${K.reports}`],
     ]);
     const intel = g.items.find((i) => i.key === "stella_ia_insights_intelligence");

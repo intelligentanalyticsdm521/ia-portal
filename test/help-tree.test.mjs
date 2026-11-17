@@ -143,8 +143,9 @@ describe("2. Lead Gen and Agents live in their walkthroughs", () => {
   test("Ask IDA: the bubble, panel and full page, then Ask IDA to do it; Automations: Workflows, Connections, Insights; Settings > IDA: the agents", () => {
     const ida = TREE.find((g) => g.label === "Ask IDA");
     assert.deepEqual(ida.sections.map((s) => s.label), ["Ask IDA: bubble, panel, full chat", "Ask IDA to do it"]);
-    assert.deepEqual(ida.sections[0].pages, ["The Ask IDA bubble", "The bigger panel", "The full chat page", "Needs you", "How IDA did this", "Projects"]);
-    assert.deepEqual(ida.sections.flatMap((s) => s.howTos.map((t) => t.id)), ["ask-ida", "ask-argus-do-it", "ida-website-changes"]);
+    // 18 Nov 2026: the Strategic Business Plan (approved 17 Nov 2026), Ask IDA's own stop and How To.
+    assert.deepEqual(ida.sections[0].pages, ["The Ask IDA bubble", "The bigger panel", "The full chat page", "Needs you", "How IDA did this", "Strategic Business Plan", "Projects"]);
+    assert.deepEqual(ida.sections.flatMap((s) => s.howTos.map((t) => t.id)), ["ask-ida", "strategic-business-plan", "ask-argus-do-it", "ida-website-changes"]);
     const argus = TREE.find((g) => g.label === "Automations");
     // 11 Nov 2026: the chat and Ask IDA to do it moved to Ask IDA's group.
     assert.deepEqual(argus.sections.map((s) => s.label), ["Workflows", "Connections", "Insights"]);

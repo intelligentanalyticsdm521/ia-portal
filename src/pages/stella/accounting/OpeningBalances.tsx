@@ -19,6 +19,11 @@
 // unbalanced trial balance would be technically pure and would stop every real
 // conversion at the first screen, so the difference is posted to Retained
 // Earnings as a visible line and this page says so before anything is written.
+//
+// 18 Nov 2026 (D9, Move from QuickBooks scope): the last dashes on screen are gone. An empty side
+// of a line is blank, the carry-in lines read "Carry in what customers still owe you: 3 open
+// invoices ...", and an account reads "1000 · Business Checking" (a name alone when QuickBooks
+// had no number). The trial-balance file is matched by account name too (D-QBO-TB-BY-NAME).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Trash2, Upload, CalendarClock, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useStellaApi } from "../../../hooks/useStellaApi";
@@ -221,11 +226,11 @@ export function OpeningBalances() {
               code: l.code,
               account_name: l.account_name,
               // Rendered here rather than typed as money in the kit: a zero side
-              // must read as an em dash, not as $0.00, or every line looks half
-              // filled in.
-              debit: l.debit ? fmtMoney(l.debit) : "—",
-              credit: l.credit ? fmtMoney(l.credit) : "—",
-              memo: l.memo || "—",
+              // must read as blank, not as $0.00, or every line looks half
+              // filled in (D9: never a dash on screen).
+              debit: l.debit ? fmtMoney(l.debit) : "",
+              credit: l.credit ? fmtMoney(l.credit) : "",
+              memo: l.memo || "",
             })) as never}
           />
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 24, marginTop: 8, fontSize: 12, fontWeight: 700 }}>
@@ -286,7 +291,7 @@ export function OpeningBalances() {
 
         {csv ? (
           <div style={{ padding: "10px 12px", background: "#F8FAFC", border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, fontSize: 11, color: "#5A7A8A" }}>
-            Reading <strong>{csvName}</strong>. It needs a header row with an account <strong>Code</strong> column and either
+            Reading <strong>{csvName}</strong>. It needs a header row with an account <strong>Code</strong> or account <strong>Name</strong> column (QuickBooks&apos; Trial Balance works as it comes) and either
             <strong> Debit</strong> and <strong>Credit</strong> columns or a single signed <strong>Balance</strong> column.
             Check it below before anything is posted.
           </div>
@@ -298,7 +303,7 @@ export function OpeningBalances() {
                   <option value="">Select an account…</option>
                   {accounts.map((a) => (
                     <option key={a.coa_account_id} value={a.coa_account_id}>
-                      {a.code} — {a.name}
+                      {accountLabel(a)}
                     </option>
                   ))}
                 </DbSelect>
@@ -341,7 +346,7 @@ export function OpeningBalances() {
               <span>
                 <strong>Carry in what customers still owe you</strong>
                 {data.carry_in.open_ar.total
-                  ? <> — {data.carry_in.open_ar.invoices} open invoice{data.carry_in.open_ar.invoices === 1 ? "" : "s"} totalling {fmtMoney(data.carry_in.open_ar.total)} dated on or before your start date.</>
+                  ? <>: {data.carry_in.open_ar.invoices} open invoice{data.carry_in.open_ar.invoices === 1 ? "" : "s"} totalling {fmtMoney(data.carry_in.open_ar.total)} dated on or before your start date.</>
                   : <>: nothing to carry in; there are no open invoices dated on or before your start date.</>}
               </span>
             </label>
@@ -355,7 +360,7 @@ export function OpeningBalances() {
               <span>
                 <strong>Carry in what you still owe suppliers</strong>
                 {data.carry_in.open_ap.total
-                  ? <> — {data.carry_in.open_ap.bills} unpaid bill{data.carry_in.open_ap.bills === 1 ? "" : "s"} totalling {fmtMoney(data.carry_in.open_ap.total)} dated on or before your start date.</>
+                  ? <>: {data.carry_in.open_ap.bills} unpaid bill{data.carry_in.open_ap.bills === 1 ? "" : "s"} totalling {fmtMoney(data.carry_in.open_ap.total)} dated on or before your start date.</>
                   : <>: nothing to carry in.</>}
               </span>
             </label>
@@ -406,10 +411,10 @@ export function OpeningBalances() {
               { key: "credit", label: "Credit" },
             ]}
             rows={preview.lines.map((l) => ({
-              code: l.code || "—",
+              code: l.code || "",
               memo: l.memo || "Opening balance",
-              debit: l.debit ? fmtMoney(l.debit) : "—",
-              credit: l.credit ? fmtMoney(l.credit) : "—",
+              debit: l.debit ? fmtMoney(l.debit) : "",
+              credit: l.credit ? fmtMoney(l.credit) : "",
             })) as never}
           />
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 24, marginTop: 8, fontSize: 12, fontWeight: 700 }}>
@@ -466,6 +471,11 @@ export function OpeningBalances() {
       )}
     </>
   );
+}
+
+/** "1000 · Business Checking", or the name alone when the account has no number (QuickBooks' default). */
+export function accountLabel(a: { code?: string | null; name: string }): string {
+  return a.code ? `${a.code} · ${a.name}` : a.name;
 }
 
 /** The API's plain-sentence `details` when it has one — never the raw error. */

@@ -42,6 +42,15 @@ export const OLIVER_PAGES: PageContentMap = {
           "Until card payments are set up, a card here says Set up payments to start invoicing, with Set one up for me or I already have a Stripe account. Either button opens Stripe's own pages, where your business and bank details go. Your money goes from your customers to your bank, never through us.",
       },
       {
+        // Move from QuickBooks Q1 (approved 18 Nov 2026): the same line as STELLA's Finish setting up.
+        title: "Moving from QuickBooks?",
+        body:
+          "Until something has come over from QuickBooks, this line opens Move from QuickBooks: your customers, products and open invoices (and, with Ledger & Reporting, your vendors, unpaid bills and balances) in one go, with a check that the totals match.",
+        targetSelector: '[data-tour="move-qbo-line"]',
+        placement: "bottom",
+        whenMissing: "Moving from QuickBooks? Once something has come over, the line is gone; Move from QuickBooks is under Ledger & Reporting, Ledger, Accounting, or Contacts, Import. Press Next.",
+      },
+      {
         title: "Workflows for your office",
         body: "\"When this happens, do that\": a booking is confirmed, a job is finished, an invoice is paid, and the next steps run on their own. They are built in the one Workflow Builder, and this opens it showing OLIVER's, with OLIVER's ready-made ones (the booking and invoice emails, the quote follow-up, the overdue invoice reminders, the review request). Switch each on or off, open History to see what it sent, and change a message's wording in its step.",
         targetSelector: '[data-tour="oliver-dashboard-workflows"]',
@@ -55,6 +64,16 @@ export const OLIVER_PAGES: PageContentMap = {
     title: "Contacts: everyone you do business with",
     body:
       "Step one of the flow: every quote, job and invoice belongs to a customer record. Get the email right: that's how they receive quotes, invoices and payment links, and it's what ties their whole history together in one window.",
+    // Move from QuickBooks Q2 (approved 18 Nov 2026): the Import button opens Import from another system.
+    onPage: [
+      {
+        title: "Import",
+        body:
+          "Bring your customers, jobs and invoices across from Wave, Jobber, Housecall Pro or any spreadsheet. Choosing QuickBooks Online there points you to Move from QuickBooks, which brings everything in the right order and checks the totals.",
+        targetSelector: '[data-tour="contacts-import"]',
+        placement: "bottom",
+      },
+    ],
     doIt: [
       {
         targetSelector: 'button[data-tour="new-customer"]',
@@ -617,16 +636,18 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   // IDA as your manager (16 Nov 2026, MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16, built as drawn). IDA Ultra since 17 Nov 2026; names from src/lib/managerNames.ts; behind VITE_IDA_MANAGERS.
   oliver_ia_insights_office_plan: {
-    title: `${MANAGER_NAMES.oliver.plan}: is the plan working, and what comes next?`,
+    title: `${MANAGER_NAMES.oliver.plan}: is the strategy working, and what comes next?`,
     body:
-      `Your ${MANAGER_NAMES.oliver.plan} in one place, by quarter. Four buttons across the top: Plan, Results, Adjustments and Needs you. Year and Quarter show last quarter, this quarter or next quarter. Plan is your ${MANAGER_NAMES.oliver.plan}: getting paid, quotes, reviews, crews, what IDA never does and how it is judged. Talk it through with IDA opens the plan chat. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
+      `Your ${MANAGER_NAMES.oliver.plan} in one place, by quarter. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. Year and Quarter show last quarter, this quarter or next quarter. Strategy is your ${MANAGER_NAMES.oliver.plan}: getting paid, quotes, reviews, crews, what IDA never does and how it is judged. Talk it through with IDA opens the plan chat. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
     onPage: [
-      { title: "Four buttons", body: "Plan is the plan for the quarter; Results is how the quarter is going against it; Adjustments is each change IDA proposes at a monthly review, with Approve, Change something or Decline; Needs you is this week's card.", targetSelector: "[data-tour=\"manager-plan-tabs\"]", placement: "bottom", whenMissing: "This page shows once IDA as your manager is switched on for your business." },
+      { title: "Four buttons", body: "Report opens first: the run's findings and how the quarter is going. Strategy is the strategy for the quarter; Adjustments is each change proposed, here or from your Strategic Business Plan, with Approve, Change something or Decline; Needs you is this week's card.", targetSelector: "[data-tour=\"manager-plan-tabs\"]", placement: "bottom", whenMissing: "This page shows once IDA as your manager is switched on for your business." },
+      { title: "The Report", body: "Each finding has one verdict, Doing well, Watch or Focus here, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. A number going up or down is a fact; the verdict says whether it is good for the business. The line at the top says Same run as your Strategic Business Plan with the day, Open the plan and Run again.", targetSelector: "[data-tour=\"manager-report\"]", placement: "top", whenMissing: "The Report shows once the page is switched on." },
       { title: "Year and Quarter", body: "Pick last quarter, this quarter or next quarter. Quarters after next are not offered yet.", targetSelector: "[data-tour=\"manager-plan-slicers\"]", placement: "bottom", whenMissing: "The Year and Quarter show once the page is switched on." },
       { title: "This week", body: "On Needs you: what happened against the plan, this week's lines with what each needs from you, and Approve the week. Needs you is always this week.", targetSelector: "[data-tour=\"manager-needs-you-week\"]", placement: "top", whenMissing: "Open Needs you to see this week's card." },
     ],
     doIt: [
-      { targetSelector: '[data-plan-tab="results"]', advance: "click", title: "Open Results", body: "Click Results: how the quarter is going against the plan. Nothing changes when you look.", placement: "bottom" },
+      { targetSelector: '[data-plan-tab="strategy"]', advance: "click", title: "Open Strategy", body: "Click Strategy: the strategy for the quarter. Nothing changes when you look.", placement: "bottom" },
+      { targetSelector: '[data-plan-tab="report"]', advance: "click", title: "Back to the Report", body: "Click Report: the run's findings, each with its one verdict, then how the quarter is going against the strategy.", placement: "bottom" },
       { targetSelector: '[data-plan-tab="needs-you"]', advance: "click", title: "Open Needs you", body: "Click Needs you: this week's card. Approve the week, or each line's Approve, Change something or Skip, is your own step; this walk does not press them.", placement: "bottom" },
     ],
   },

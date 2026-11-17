@@ -816,6 +816,10 @@ function ServiceRouterInner() {
       case 'stella_ia_insights_trends': stellaPage = <StellaIAInsights />; break;
       case 'stella_ia_insights_intelligence':
         stellaPage = <StellaComingSoonPage service={service} minTier={features?.[service.key]?.min_tier ?? null} />; break;
+      // The planned Books plan row is the Financial Strategy (the Strategic Business Plan, approved 17 Nov 2026,
+      // question 5 A): the managers' page, Report first; its Report holds the Profit Analyst's What your jobs earn and
+      // One job type; the Profit plan's Your plan and How it's counted moved to Ask IDA > Strategic Business Plan.
+      // pages/stella/ProfitPlanPage stays in the code until Brandon's Pass on both (Gate D: no retire without it).
       case 'stella_ia_insights_books_plan': stellaPage = <ManagerPlanPage m={managerOfPage(serviceKey)!} />; break;
 
       // Tags — the one Database Manager page left (22 Oct 2026). The others are

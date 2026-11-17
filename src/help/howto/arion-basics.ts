@@ -123,7 +123,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: connect Google Search Console and finish the setup hints",
-      asks: ["how do I see my google search results", "how do I connect google analytics", "what are the setup tips on my digital presence dashboard"],
+      asks: ["how do I see my google search results", "how do I connect google analytics", "what are the setup tips on my digital presence dashboard", "where is the wordpress plugin installer"],
       steps: [
         "Open Digital Presence → Dashboard. It lists what is still to set up, with a button for each.",
         "Connect Google Search Console: click Connect GSC (or Connect Google Search Console). It powers your rankings, impressions and AI Search results and takes about 2 minutes if you have a Google account on the site.",

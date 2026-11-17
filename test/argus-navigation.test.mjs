@@ -68,6 +68,8 @@ describe("1. the sections", () => {
       "/app/services/argus_chat?view=new", "/app/services/argus_chat?view=chats", "/app/services/argus_chat?view=projects",
       // Ask IDA v2 (16 Nov 2026, question 3): Needs you, everything waiting for your OK.
       "/app/services/argus_chat?view=needs",
+      // The Strategic Business Plan (approved 17 Nov 2026, question 2 A): Ask IDA > Strategic Business Plan.
+      "/app/services/argus_chat?view=plan",
     ]);
     assert.match(read("src/components/IconRail.tsx"), /\{ key: "ida", label: "Ask IDA", tagline: "IDA", icon: PRODUCT_ICONS\.ida \}/);
     assert.match(read("src/components/AppShell.tsx"), /if \(key === "ida"\) return `\$\{ASK_IDA_ROUTE\}\?view=chats`;/);
@@ -231,6 +233,8 @@ describe("5. Projects: create, archive, restore, delete", () => {
     assert.match(page, /data-projects-archived/);
     assert.match(page, /\{activeProjects\(state\)\.map\(\(p\) => \(\s*<ListItem key=\{p\.id\} folder/, "the chat list shows projects in use");
     assert.match(page, /state\.projects\.filter\(\(p\) => !p\.archived_at \|\| p\.id === c\.project_id\)/);
-    assert.match(page, /if \(!loaded \|\| newArrival\.current === location\.key\) return;\s*newArrival\.current = location\.key;\s*if \(view === "new"\) \{\s*session\.newDraft\(\);/, "New chat opens empty each time");
+    // (18 Nov 2026) the Strategic Business Plan's chat starts empty when the plan is opened, never on its own tab changes.
+    assert.match(page, /if \(!loaded \|\| newArrival\.current === location\.key\) return;\s*newArrival\.current = location\.key;[\s\S]{0,260}if \(view === "new"\) \{\s*session\.newDraft\(\);/, "New chat opens empty each time");
+    assert.match(page, /if \(view === "plan"\) \{\s*if \(was !== "plan"\) \{ session\.newDraft\(\); setTicketOpen\(false\); \}\s*return;\s*\}/, "the plan's chat starts empty once per visit");
   });
 });

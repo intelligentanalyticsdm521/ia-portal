@@ -264,6 +264,9 @@ export function StellaTabs({
           <button
             key={t.key}
             onClick={() => onChange(t.key)}
+            // Each tab its own tour hook, "<strip>-<key>" (18 Nov 2026: the Self Guided for Move
+            // from QuickBooks clicks the tab itself).
+            data-tour={dataTour ? `${dataTour}-${t.key}` : undefined}
             style={{
               padding: "8px 14px",
               fontSize: 12,

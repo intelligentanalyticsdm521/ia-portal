@@ -30,9 +30,11 @@ test("2. STELLA's menu has no Custom Reporting at all; Insights is Overview, Tre
   for (const g of stella.groups) for (const i of g.items) assert.equal(KEYS.includes(i.key), false, `${i.key} left STELLA`);
   const insights = stella.groups.find((g) => g.sectionId === "stella_insights");
   const rows = insights.items.filter((i) => !i.merged);
-  assert.deepEqual(rows.map((i) => i.label), ["Overview", "Trends", "Reports"]);
+  // 17 Nov 2026 (named Financial Strategy from the one table on review/1125): Profit plan (IDA Ultra's Profit Analyst, MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17) between Trends and Reports.
+  assert.deepEqual(rows.map((i) => i.label), ["Overview", "Trends", "Financial Strategy", "Reports"]);
   assert.equal(rows[1].route, "/app/services/stella_ia_insights_trends?g=trends");
-  assert.equal(rows[2].route, "/app/services/stella_ledger_reports");
+  assert.equal(rows[2].route, "/app/services/stella_ia_insights_books_plan");
+  assert.equal(rows[3].route, "/app/services/stella_ledger_reports");
 });
 
 test("3. every old STELLA address lands on its FORGE page, keeping the query; other keys untouched", () => {

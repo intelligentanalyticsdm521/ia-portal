@@ -24,11 +24,14 @@ import { dataIntentOf, type DataIntent } from "../askArgusData";
 import { prepareIndex, toCard, type FeatureAnswerLike, type HelpCard, type HelpIndex } from "../helpAnswer";
 import { connectCard, networkCapReached, networkCapWords, stateOf, NETWORK_NAMES, PLAN_PRICING_CARD, type Network, type SocialConnectionLike } from "../socialConnect";
 import type { ChatMessage } from "../askArgus";
+import { profitAnswer, type ProfitPayload } from "../profitPlan";
 
 /** What IDA Basic keeps on an answer: what it was about, and what the ticket needs. */
 export interface BasicMessageMeta extends BasicMeta {
-  /** Live state to read before the answer is shown. */
-  state?: "social" | null;
+  /** Live state to read before the answer is shown ("profit": the business's own Profit plan, 17 Nov 2026). */
+  state?: "social" | "profit" | null;
+  /** The question as asked, for a "profit" answer (which kind of job it names). */
+  asked?: string | null;
   network?: string | null;
   /** The ticket form's prefill (Open a support ticket). */
   ticket?: TicketPrefill | null;
@@ -128,7 +131,7 @@ export function messageOf(r: BasicResult, question: string, deps: RouteDeps): Me
     case "answer": {
       const pages = cardsFor(r.doc, r.network, deps);
       const can = ADVANCED_CAN_DO[r.doc.id];
-      return { text: r.text, pages, ...(can ? { cta: { label: can, to: ADVANCED_ROUTE } } : {}), basic: { ...r.meta, state: r.state, network: r.network } } as Message;
+      return { text: r.text, pages, ...(can ? { cta: { label: can, to: ADVANCED_ROUTE } } : {}), basic: { ...r.meta, state: r.state, network: r.network, ...(r.state === "profit" ? { asked: question } : {}) } } as Message;
     }
     case "choose":
       return { text: r.text, suggestions: r.suggestions, basic: { ...r.meta } } as Message;
@@ -242,6 +245,21 @@ export function withLiveState(m: Message, conns: SocialConnectionLike[] | null, 
   const pages = (m.pages || []).map((p) => (p.id === "my_brand_social_channels" && nets.length === 1 ? connectCard(nets[0], one, null) : p));
   const ticket = meta.ticket ? { ...meta.ticket, description: [meta.ticket.description, `What IDA saw: ${lines.join(" ")}`, ...(opts.errors?.length ? [`Recent failed posts:\n${opts.errors.slice(0, 5).map((e) => `- ${e}`).join("\n")}`] : [])].join("\n\n") } : meta.ticket;
   return { ...m, text: `${lines.join(" ")}\n\n${m.text}`, pages, basic: { ...meta, ticket } } as Message;
+}
+
+/**
+ * The answer with the business's own Profit plan numbers in front (17 Nov 2026, IDA Ultra's Profit Analyst):
+ * "Weekly mowing earns $17.89 for every hour of work it takes (412 jobs, Dec 2025 to Nov 2026). See Ledger &
+ * Reporting > Insights > Profit plan." Not on IDA Ultra: the locked words and Plan & Pricing. `plan` null (could
+ * not be read) or switched off: the How To as it was. PURE.
+ */
+export function withProfitState(m: Message, plan: ProfitPayload | null): Message {
+  const meta = (m as { basic?: BasicMessageMeta }).basic;
+  if (!meta || meta.state !== "profit") return m;
+  const a = profitAnswer(plan, meta.asked || "");
+  if (!a) return m;
+  const pages = a.locked ? [...(m.pages || []), PLAN_PRICING_CARD] : m.pages;
+  return { ...m, text: `${a.text}\n\n${m.text}`, pages } as Message;
 }
 
 /** The objects a message was about, as names ("LinkedIn"): for logs and tests. */

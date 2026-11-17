@@ -23,6 +23,8 @@ import { useBusinessTimeZone } from "../../../hooks/useBusinessTimeZone";
 import { ASK_IDA_ROUTE, OPEN_NEEDS_LABEL } from "../../../lib/askIda";
 // IDA as your manager (16 Nov 2026, question 13): one line per manager, from the same Needs you list.
 import { ManagerMorningLines } from "./ManagerMorningLines";
+// IDA Ultra's Profit Analyst (17 Nov 2026, question 6): approved Profit plan steps under Needs you, beside the managers' lines.
+import { ProfitPlanNeedsYou } from "./ProfitPlanNeedsYou";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { useProductAccess } from "../../../hooks/useProductAccess";
 import { approvable, type SocialWeek } from "../../../lib/socialHub";
@@ -101,6 +103,7 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
         {failed && <p className={`text-sm ${TONE.warn.text}`} role="status" data-summary-failed>{failed}</p>}
         {empty && <p className="text-sm text-slate-600" data-summary-empty>{SUMMARY_EMPTY}</p>}
         <ManagerMorningLines />
+        <ProfitPlanNeedsYou />
         {summary && summary.done.length > 0 && (
           <div data-summary-done>
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Done yesterday</h3>

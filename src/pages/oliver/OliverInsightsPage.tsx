@@ -14,6 +14,8 @@ import {
 import { ArgusInsightBox } from "../../components/oliver/ArgusInsightBox";
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
+import { ProfitPlanLine } from '../../components/insights/ProfitPlanLine';
+import { PP_WORDS } from '../../lib/profitPlan';
 
 // ── New category response types ────────────────────────────────────────────
 interface QuoteIntel {
@@ -461,6 +463,8 @@ export function OliverInsightsPage() {
           </div>
           <Link to="/app/services/oliver_ia_insights_health" style={{ fontSize: 11, color: "#1A7DB5", textDecoration: "none" }}>Full reports →</Link>
         </div>
+        {/* IDA Ultra's Profit Analyst (17 Nov 2026, question 7): one line saying what this card counts; Ultra gets the link. */}
+        <ProfitPlanLine where="service-profitability" line={PP_WORDS.serviceLine} color="#1A7DB5" border="#E5E7EB" />
         {topOfferings.length === 0 ? (
           <div style={{ padding: "20px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic", textAlign: "center" }}>
             No completed jobs in this range yet. Once you complete and invoice jobs, this fills in.

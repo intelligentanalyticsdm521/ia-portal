@@ -12,5 +12,5 @@ export const TOPIC: HelpTopic = managerTopic({
     "Each plan covers one calendar quarter from its first Monday. Next quarter's plan is drafted at the last monthly review before it; you can approve it early and it starts on its first Monday, while this quarter's plan keeps running until then.",
   ],
   asks: ["growth plan", "growth strategy", "growth manager", "marketing plan", "plan my growth", "spark strategy", "growth strategist", "next quarter's plan", "quarterly marketing plan", "let ida run my marketing"],
-  extra: ["Results shows the Growth scorecard for the quarter against the plan's numbers by now. A line's own result is not read yet; its target is the plan's."],
+  extra: ["Report shows, below the findings, the Growth scorecard for the quarter against the plan's numbers by now. A line's own result is not read yet; its target is the plan's."],
 });

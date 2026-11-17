@@ -7,7 +7,8 @@
 //
 // Built on the SparkContactModal pattern, not the component itself — a contact
 // is one person, a lead is a business with several. Tabs:
-//   Overview  — name, domain, phone, address, score + the four sub-scores,
+//   Overview  — name, domain, phone, address, About this business, Is it a
+//               fit? (18 Nov 2026, LeadFitPanel), score + the four sub-scores,
 //               lifecycle, Source · via Channel, found date, run #
 //   Contacts  — every lead_contact: name, title, email + verification badge,
 //               phone, LinkedIn; per-person Promote; the primary marked
@@ -65,6 +66,8 @@ import { MailOnlyBadge, isMailOnly } from "./MailOnlyBadge";
 import { runLabel } from "../../lib/leadgenRunLabel";
 // 13 Nov 2026: a person lead by their name, never their email address.
 import { leadTitle, isPersonLead, personName, leadCompany } from "../../lib/leadDisplay";
+// 18 Nov 2026 (scope SCOPE_LEAD_FIT_CHECK): "Is it a fit?", its own panel.
+import { LeadFitPanel } from "./LeadFitPanel";
 
 export interface LeadContactRow {
   id: number;
@@ -125,7 +128,13 @@ export interface LeadDetail {
   // person who filled in a lead form has no website.
   source_label?: string | null;
   channel?: string | null;
-  kind?: "business" | "person" | null;
+  kind?: "business" | "person" | string | null;
+  // 18 Nov 2026, the lead fit check: the verdict and its reasons (Pro and up;
+  // the server nulls both for Standard), what their website shows (every plan).
+  fit_verdict?: string | null;
+  fit_json?: string | null;
+  fit_shows_json?: string | null;
+  fit_checked_at?: string | null;
   // B18 (migration 164): "full" | "mail_only". A mail_only row is a household
   // from a licensed direct-mail list and can never hold an email or a phone.
   contact_policy?: string | null;
@@ -445,6 +454,15 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                   {relevance.reason || "Not checked: the website could not be reviewed for this search."}
                 </div>
               )}
+
+              {/* 18 Nov 2026 — Is it a fit? Between About this business and Score
+                  (approved mockup screen 2). What their website shows on every
+                  plan; the verdict, reasons and opener on Pro and up. */}
+              <LeadFitPanel
+                lead={lead}
+                showIntel={showIntel}
+                onChecked={(r) => { setLead((cur) => (cur ? { ...cur, ...r } : cur)); onChanged?.(); }}
+              />
 
               {showIntel ? (
                 <div>

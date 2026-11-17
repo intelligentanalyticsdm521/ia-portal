@@ -39,13 +39,18 @@ test("the four managers and their plan pages (question 18): the catalog's keys, 
 });
 
 test("four buttons across the top, nothing more (question 17) (M1)", () => {
-  assert.deepEqual(PLAN_TABS.map((t) => t.label), ["Plan", "Results", "Adjustments", "Needs you"]);
+  // The Strategic Business Plan (approved 17 Nov 2026, question 6 A): Report | Strategy | Adjustments | Needs you, Report
+  // first; still four buttons, nothing dropped (Results is inside Report, Plan is Strategy; old links land there).
+  assert.deepEqual(PLAN_TABS.map((t) => t.label), ["Report", "Strategy", "Adjustments", "Needs you"]);
   assert.equal(planTabFrom("adjustments"), "adjustments");
-  assert.equal(planTabFrom("history"), "plan", "no History tab: history is the Year and Quarter");
+  assert.equal(planTabFrom(null), "report", "Report opens first");
+  assert.equal(planTabFrom("plan"), "strategy");
+  assert.equal(planTabFrom("results"), "report");
+  assert.equal(planTabFrom("history"), "report", "no History tab: history is the Year and Quarter");
 });
 
 test("the quarter line and the page's words (the mockup's)", () => {
-  assert.equal(quarterLine({ label: "Q4 2026", when: "this", start: "2026-10-05", end: "2027-01-03", weeks: 13 }, { weekOf: 8, version: 4 }), "Q4 2026 · this quarter · Mon 5 Oct to Sun 3 Jan · week 8 of 13 · plan version 4");
+  assert.equal(quarterLine({ label: "Q4 2026", when: "this", start: "2026-10-05", end: "2027-01-03", weeks: 13 }, { weekOf: 8, version: 4 }), "Q4 2026 · this quarter · Mon 5 Oct to Sun 3 Jan · week 8 of 13 · version 4");
   assert.equal(dollars(120000), "$1,200");
   assert.equal(dollars(null), "not set");
   assert.deepEqual([sourceTag("your_data"), sourceTag("you_said"), sourceTag("playbook"), sourceTag("x")], ["Your data", "You said", "Playbook", null]);
@@ -61,10 +66,12 @@ test("the switch: VITE_IDA_MANAGERS off by default; each Insights menu has its p
   assert.equal(idaManagersFlag({}), false);
   assert.equal(idaManagersFlag({ VITE_IDA_MANAGERS: "1" }), true);
   const nav = read("src/components/SubNav.tsx");
-  // STELLA's plan row is not on this line (question 11); its page is routed already. The labels are the table's.
-  for (const m of MANAGERS.filter((x) => x.state === "live")) assert.ok(nav.includes(`{ key: "${m.page}", label: MANAGER_NAMES.${m.kind}.plan, route: "/app/services/${m.page}" }`), `${m.page} row`);
-  assert.ok(!nav.includes(`{ key: "stella_ia_insights_books_plan"`), "no STELLA row before its agent");
+  // review/1125 (18 Nov 2026): STELLA's row is the Profit Analyst's page (approved 17 Nov 2026) on the Books plan's key.
+  // Every label is the one table's (src/lib/managerNames.ts).
+  for (const m of MANAGERS) assert.ok(nav.includes(`{ key: "${m.page}", label: MANAGER_NAMES.${m.kind}.plan, route: "/app/services/${m.page}" }`), `${m.page} row`);
+  assert.ok(!/label: "Profit plan"/.test(nav), "no copy of STELLA's plan name");
   const router = read("src/pages/ServiceRouter.tsx");
+  // The Strategic Business Plan (approved 17 Nov 2026): all four, STELLA's Financial Strategy too, are the managers' page.
   for (const m of MANAGERS) assert.match(router, new RegExp(`case '${m.page}': [a-z]+Page = <ManagerPlanPage`), `${m.page} has its page`);
 });
 

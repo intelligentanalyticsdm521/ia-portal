@@ -9,6 +9,7 @@
 // test expense and marks it reimbursed — reversible via Void, never touching
 // bank connections or real payment rails. Nothing here deletes financial data.
 import type { PageContentMap } from "../pageGuide";
+import { MANAGER_NAMES } from "../../lib/managerNames";
 
 export const STELLA_PAGES: PageContentMap = {
   // ── Dashboard (2 Oct 2026) ──────────────────────────────────────────────
@@ -20,7 +21,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Finish setting up",
         body:
-          "Six steps that check themselves off from your own books: Connect your bank and card, Mark your personal card, Confirm your chart of accounts, Set your sales-tax rate, Review your first statement, and Give your accountant access. Each row takes you straight to the page where it's done, and the card folds away once all six are finished.",
+          "Six steps that check themselves off from your own books: Connect your bank and card, Mark your personal card, Confirm your chart of accounts, Set your sales-tax rate, Review your first statement, and Give your accountant access. Each row takes you straight to the page where it's done, and the card folds away once all six are finished. Moving from QuickBooks? The line on top opens Move from QuickBooks, which brings your customers, vendors, products, open invoices, unpaid bills and balances over in one go.",
         targetSelector: '[data-tour="stella-finish-setup"]',
         placement: "bottom",
       },
@@ -327,12 +328,12 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ledger_vendors: {
     title: "Vendors & Customers: everyone money moves with",
     body:
-      "One list of everyone you pay and everyone who pays you, built from your transactions. This is also where 1099 season stops being a scramble: W-9 status and tax IDs live on each vendor.",
+      "One list of everyone you pay and everyone who pays you, built from your transactions. This is also where 1099 season stops being a scramble: W-9 status, tax IDs and the address the 1099 prints live on each vendor.",
     onPage: [
       {
         title: "Click a name for the 360 view",
         body:
-          "Each row opens the full picture: every transaction with that counterparty, totals over time, and the W-9 / 1099 / TIN details you'll want filled in before January.",
+          "Each row opens the full picture: every transaction with that counterparty, totals over time, the W-9, 1099 and TIN details, and the Street, City, State and ZIP the 1099 prints. A vendor brought over from QuickBooks shows what you paid them there this year on its own line, Paid in QuickBooks this year.",
         targetSelector: ".tbl",
         placement: "top",
       },
@@ -415,6 +416,30 @@ export const STELLA_PAGES: PageContentMap = {
     title: "Trends: every area of your books over time",
     body:
       "Trends puts each area of your books on one page with a small chart of its months: Profitability, Cash Flow, Unit Economics, Expenses, Revenue Quality and The books, from the same statements as the Overview. Pick the date range and what to compare with; click an area for its numbers and its reports. Nothing here is scored or invented: every line is your statements' own monthly numbers.",
+  },
+
+  // Insights > Financial Strategy (18 Nov 2026; until then the Profit plan, 17 Nov 2026): the Strategic Business Plan
+  // (approved 17 Nov 2026, questions 5 A and 6 A). The managers' page, Report | Strategy | Adjustments | Needs you, Report
+  // first; the Report holds the run's findings and the Profit Analyst's What your jobs earn with the One job type
+  // drill-in. Your plan and How it's counted moved to Ask IDA > Strategic Business Plan (journeys/askIdaJourney.ts
+  // askida.plan). The Self Guided opens one job type and comes back; nothing is changed.
+  stella_ia_insights_books_plan: {
+    title: `${MANAGER_NAMES.stella.plan}: is the strategy working, and what comes next?`,
+    body:
+      `Your ${MANAGER_NAMES.stella.plan}, run by your ${MANAGER_NAMES.stella.name}, part of IDA Ultra. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. The Report holds the run's findings (costs rising quarter over quarter, spending against your budget), each with its one verdict, then What your jobs earn: each kind of job ranked by the profit it makes for every hour of work it takes, with One job type when you click one. Your plan's steps and How it's counted are on Ask IDA's Strategic Business Plan. Only your business's numbers, never another business's. Without IDA Ultra the page says Comes with IDA Ultra and See IDA Ultra opens Plan & Pricing.`,
+    onPage: [
+      { title: "Four buttons", body: "Report opens first: the run's findings and What your jobs earn. Strategy, Adjustments and Needs you are the Finance Manager's, as on the other strategy pages.", targetSelector: '[data-tour="manager-plan-tabs"]', placement: "bottom", whenMissing: `The ${MANAGER_NAMES.stella.plan} shows once it is switched on for your business and it has IDA Ultra.` },
+      { title: "The Report", body: "Each finding has one verdict, Doing well, Watch or Focus here, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. The line at the top says Same run as your Strategic Business Plan, Open the plan and Run again.", targetSelector: '[data-tour="manager-report"]', placement: "top", whenMissing: "The Report shows once the page is switched on." },
+      { title: "What IDA found", body: "One or two sentences: the kinds of job that earn the most and the least for every hour of work. When crew hours are known on fewer than half the finished jobs, it says it cannot say yet, why, and what to do instead. Show the math for opens the one that earns least; See the plan opens your Strategic Business Plan.", targetSelector: '[data-tour="profit-plan-headline"]', placement: "bottom", whenMissing: "What IDA found is in What your jobs earn on the Report." },
+      { title: "Which jobs pay best for the work they take", body: "Each kind of job, ranked by Profit per hour of work, with its Jobs, Profit per job, Work per job, Calls and emails per job won and Margin after everything. A gray row says Too few to judge. A row marked estimated has crew hours or crew pay that are a guess on most of its jobs. Click a kind of job to open it.", targetSelector: '[data-tour="profit-plan-ranking"]', placement: "top", whenMissing: "The ranking is in What your jobs earn on the Report." },
+      { title: "How sure IDA is", body: "Where each finished job's crew hours came from, how much drive time the crew recorded, and how many jobs have no service set: pick one for each opens them, one pick each.", targetSelector: '[data-tour="profit-plan-sure"]', placement: "top", whenMissing: "How sure IDA is is at the bottom of What your jobs earn." },
+    ],
+    // Self Guided: open one job type and come back; nothing changes.
+    doIt: [
+      { targetSelector: '[data-plan-tab="report"]', advance: "click", title: "Open the Report", body: "Click Report.", placement: "bottom", whenMissing: `The ${MANAGER_NAMES.stella.plan} shows once it is switched on for your business.` },
+      { targetSelector: "[data-pp-type-link]", advance: "click", waitForMs: 8000, title: "Open one job type", body: "Click a kind of job in Which jobs pay best for the work they take. Read Where the money goes and Where the hours go.", placement: "right", whenMissing: "A kind of job shows here once it has enough finished jobs to be ranked." },
+      { targetSelector: "[data-back-to-report]", advance: "click", waitForMs: 8000, title: "Back to the report", body: "Click Back to the report. Click Finish when you are done.", placement: "bottom" },
+    ],
   },
 
   // ── Unit Economics ───────────────────────────────────────────────────────
@@ -608,11 +633,60 @@ export const STELLA_PAGES: PageContentMap = {
       },
     ],
   },
+  // Move from QuickBooks (approved 18 Nov 2026, MOCKUP_QUICKBOOKS_SWITCH_2026-11-17): the new first tab.
+  // Tour: the stops below. Self Guided: opens the tab, reads the steps and leaves before Bring it all in.
   stella_ledger_accounting: {
-    title: "Accounting: journal entries and reconciling",
+    title: "Accounting: moving from QuickBooks, journal entries and reconciling",
     body:
-      "The bookkeeper's drawer: Opening Balances, Journal Entries, Bank Reconciliation, Audit Log, Document Library and Compliance Reminders. Journal entries cover what a bank line can't explain, and every change records who made it. On STELLA Free, Opening Balances and Bank Reconciliation are yours; Journal Entries and the Audit Log come with STELLA Standard (their tabs show Not in your plan), so the page opens on Opening Balances.",
+      "The bookkeeper's drawer: Move from QuickBooks, Opening Balances, Journal Entries, Bank Reconciliation, Audit Log, Document Library and Compliance Reminders. Journal entries cover what a bank line can't explain, and every change records who made it. On STELLA Free, Move from QuickBooks, Opening Balances and Bank Reconciliation are yours; Journal Entries and the Audit Log come with STELLA Standard (their tabs show Not in your plan), so the page opens on Opening Balances.",
     onPage: [
+      {
+        title: "Move from QuickBooks",
+        body:
+          "The first tab. Moving from QuickBooks Online? It brings your accounts, customers, vendors, products, open invoices, unpaid bills and balances over in one pass, in the right order, then checks that your books in IDA match QuickBooks. Every plan, Free included.",
+        targetSelector: '[data-tour="stella-accounting-tabs-move"]',
+        placement: "bottom",
+      },
+      {
+        title: "Four steps",
+        body:
+          "1 Start date and files, 2 Check, 3 Bring it in, 4 Do the totals match? Nothing comes over until you press Bring it all in, and you can come back to this tab any time.",
+        targetSelector: '[data-tour="move-qbo-steps"]',
+        placement: "bottom",
+        whenMissing: "Open the Move from QuickBooks tab to see its four steps: Start date and files, Check, Bring it in, Do the totals match? Press Next.",
+      },
+      {
+        title: "One date drives everything",
+        body:
+          "Books start on: pick the first day of the month after the last month you reconciled in QuickBooks. Everything before it comes over as opening balances or history; everything on or after it is a normal IDA record. Run each QuickBooks report as of the day before.",
+        targetSelector: '[data-tour="move-qbo-start"]',
+        placement: "bottom",
+        whenMissing: "Once a move has come over, the tab shows its totals instead of the start date. Press Next.",
+      },
+      {
+        title: "Get these files from QuickBooks Online",
+        body:
+          "Nine reports, each with the clicks in QuickBooks to export it to Excel: Account List, Customer Contact List, Vendor Contact List, Product/Service List, Open Invoices, Unpaid Bills, Trial Balance, the 1099 Transactions detail report (only if you pay contractors) and the Invoice List (optional). Copy steps puts the list on your clipboard.",
+        targetSelector: '[data-tour="move-qbo-files"]',
+        placement: "top",
+        whenMissing: "The list of QuickBooks files shows before anything has come over. Press Next.",
+      },
+      {
+        title: "Drop them all at once",
+        body:
+          "Excel or CSV, in any order: we work out which is which, then check every file at once and show what will happen. A file opens only when it needs you, and the bank card takes your statement's ending balance and any checks or deposits that had not cleared.",
+        targetSelector: '[data-tour="move-qbo-drop"]',
+        placement: "top",
+        whenMissing: "The drop shows before anything has come over. Press Next.",
+      },
+      {
+        title: "Do the totals match?",
+        body:
+          "After Bring it all in: what customers owe, what you owe suppliers, every account, the bank and the lists, each checked against your QuickBooks files to the cent. A difference you can explain gets a note. The carried-over invoices have their reminders off until you press Start reminders, and Undo the move takes back what nothing uses yet.",
+        targetSelector: '[data-tour="move-qbo-totals"]',
+        placement: "top",
+        whenMissing: "The totals show once your files have come over. Press Next.",
+      },
       {
         title: "Bank Reconciliation",
         body:
@@ -629,6 +703,42 @@ export const STELLA_PAGES: PageContentMap = {
         title: "Compliance Reminders",
         body:
           "The dates a business can't afford to miss: filings, renewals, licenses. This tab keeps the list and counts the days; it does not email you, so check it rather than wait for a message.",
+      },
+    ],
+    doIt: [
+      {
+        route: "/app/services/stella_ledger_accounting",
+        targetSelector: '[data-tour="stella-accounting-tabs-move"]',
+        advance: "click",
+        title: "Open Move from QuickBooks",
+        body: "Click the Move from QuickBooks tab. We'll look at it and leave before anything comes over.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="move-qbo-steps"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "The four steps",
+        body: "Start date and files, Check, Bring it in, Do the totals match? Checking your files writes nothing; only Bring it all in does. Click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="move-qbo-start"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "When do your books start in IDA?",
+        body: "Change Books start on if you like: the list below changes its as-of dates to the day before. Nothing is saved by changing it. Click Next.",
+        placement: "bottom",
+        whenMissing: "This business has already moved from QuickBooks, so the tab shows the totals. Click Next.",
+      },
+      {
+        targetSelector: '[data-tour="move-qbo-copy"]',
+        advance: "click",
+        waitForMs: 2000,
+        title: "Copy the steps",
+        body: "Click Copy steps: the QuickBooks clicks for every file go on your clipboard, to follow in QuickBooks. That is all for practice: drop the real files when you are ready.",
+        placement: "left",
+        whenMissing: "This business has already moved from QuickBooks. That is the whole tour of this tab.",
       },
     ],
   },

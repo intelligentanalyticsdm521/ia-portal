@@ -55,6 +55,7 @@ export function SetupChecklistCard({
   numbered = false,
   className = "",
   dataTour,
+  banner,
 }: {
   title?: string;
   done: number;
@@ -73,6 +74,8 @@ export function SetupChecklistCard({
   numbered?: boolean;
   className?: string;
   dataTour?: string;
+  /** One line drawn on top of the steps, under the progress bar (Move from QuickBooks, 18 Nov 2026). */
+  banner?: ReactNode;
 }) {
   const pct = percent ?? (total > 0 ? Math.round((done / total) * 100) : 0);
   const vars = { "--ck-accent": accent, "--ck-tint": accentTint } as CSSProperties;
@@ -103,6 +106,8 @@ export function SetupChecklistCard({
           style={{ width: `${Math.min(100, Math.max(0, pct))}%`, background: accent }}
         />
       </div>
+
+      {banner}
 
       {groups
         .filter((g) => g.rows.length > 0)

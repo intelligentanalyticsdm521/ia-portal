@@ -24,6 +24,10 @@
 // (question 4; a kept answer's Sources list is opened by Show work, its thumbs on the same line). Right:
 // "How IDA did this" (question 4): Where this went, What IDA looked at, What this chat used, Rules IDA
 // followed (components/ida/IdaWork.tsx, hooks/useIdaWork.ts). Light only (question 7).
+// The Strategic Business Plan (approved by Brandon 17 Nov 2026, MOCKUP_STRATEGIC_BUSINESS_PLAN_2026-11-17 question 2 A):
+// "Strategic Business Plan" is pinned first on the left list (behind VITE_IDA_MANAGERS, like the managers); ?view=plan
+// draws the IDA Business Manager's report (pages/ida/StrategicBusinessPlanPage) across the middle and the right, with
+// THIS chat beside the report: the same conversation, its own head ("Your IDA Business Manager") and her starter.
 // Until 11 Nov 2026 this was ARGUS -> AI Projects and Chat; what follows is its history.
 //
 // AskArgusPage - ARGUS -> AI Projects and Chat (31 Oct 2026,
@@ -150,6 +154,10 @@ import {
   researchFailure, routeLocally, setDoConversation, startedInAskArgus, touchChat, unpinThing, updateMessage, updateProject,
   type AskArgusState, type Chat, type ChatMessage, type Draft, type PinnedThing, type Project, type StorageLike,
 } from "../../lib/askArgus";
+import { StrategicBusinessPlanPage } from "../ida/StrategicBusinessPlanPage";
+import { BP_WORDS, isAiStarter } from "../../lib/businessPlan";
+import { MANAGERS } from "../../lib/managers";
+import { IDA_MANAGERS_ENABLED } from "../../config/featureFlags";
 import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE, daysThisMonth, shareWords, usageByAgent, usageFullWords, usedWords, type CreditBalance, type UsageByAction } from "../../lib/usagePlan";
 
 
@@ -567,9 +575,18 @@ export function AskArgusPage() {
   // New chat (the menu row, each time it is opened): an empty chat; it is made when the first question is sent.
   // Chats (an old ARGUS AI link too): the chat you were last in, else the newest.
   const newArrival = useRef<string | null>(null);
+  // The Strategic Business Plan's chat starts empty when the plan is opened, never again while it stays open (its
+  // tabs, Year and drill-in change the address, and her chat must not be lost on each).
+  const lastView = useRef<string | null>(null);
   useEffect(() => {
     if (!loaded || newArrival.current === location.key) return;
     newArrival.current = location.key;
+    const was = lastView.current;
+    lastView.current = view;
+    if (view === "plan") {
+      if (was !== "plan") { session.newDraft(); setTicketOpen(false); }
+      return;
+    }
     if (view === "new") {
       session.newDraft();
       setTicketOpen(false);
@@ -668,7 +685,7 @@ export function AskArgusPage() {
     const userMsg: ChatMessage = { id: newId("m"), at: nowIso(), from: "you", text };
     setState((s) => addMessage(s, chatId, userMsg));
     const pending = [...(current?.messages || [])].reverse().find((x) => x.action?.state === "asking") || null;
-    const route = routeLocally(text, !!pending, localDeps);
+    const route = !pending && isAiStarter(text, MANAGERS.map((m) => m.starter)) ? ({ kind: "research" } as const) : routeLocally(text, !!pending, localDeps);
     const proj = current?.project_id ? state.projects.find((p) => p.id === current.project_id) || null : null;
     const lastQuestion = [...(current?.messages || [])].reverse().find((x) => x.from === "you")?.text || null;
     if (route.kind === "confirm" && pending) { await confirm(chatId, pending, lastQuestion, proj?.id || null); return; }
@@ -817,6 +834,77 @@ export function AskArgusPage() {
   const stripProject = chat ? project : focus;
   const projectStrip = stripProject ? <ProjectStrip project={stripProject} docsApi={docsApi} onEdit={() => setEditing(stripProject)} /> : null;
 
+  // The Strategic Business Plan (question 2 A): her chat beside the report is THIS chat (the same conversation, the same
+  // send, the same doing chat), with its own head and the Business Manager's starter. Asking from the report (Change
+  // something, a step's Change) asks here.
+  const planView = view === "plan" && IDA_MANAGERS_ENABLED;
+  const askInPlan = (text: string) => {
+    if (doChat) setAutoAsk((a) => ({ n: (a?.n || 0) + 1, text }));
+    else void send(text);
+  };
+  const planChat = (
+    <aside className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-[14px] border border-slate-200 bg-white min-[1180px]:sticky min-[1180px]:top-0 min-[1180px]:max-h-[calc(100dvh-190px)]" aria-label={BP_WORDS.chatTitle} data-sbp-chat data-tour="sbp-chat">
+      <div className="flex items-center gap-2.5 border-b border-slate-200 px-3 py-2.5">
+        <IdaOrb />
+        <div className="min-w-0"><b className="text-[13.5px] text-slate-900">{BP_WORDS.chatTitle}</b><div className="text-[11.5px] text-slate-500">{BP_WORDS.chatSub}</div></div>
+      </div>
+      {doChat ? (
+        <ArgusDoChat
+          variant="panel"
+          businessId={businessId}
+          chat={{ id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation }}
+          onAsked={onDoAsked}
+          api={doApi}
+          free={free}
+          locked={locked}
+          foot={<Meter />}
+          autoAsk={autoAsk}
+        />
+      ) : (
+        <>
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
+            {chat?.messages.map((m) => (
+              <Bubble
+                key={m.id}
+                m={m}
+                project={project}
+                onConfirm={(x) => void confirm(chat.id, x, [...chat.messages].reverse().find((y) => y.from === "you")?.text || null, project?.id || null)}
+                onDecline={(x) => decline(chat.id, x)}
+                onPin={pin}
+                onTour={(id) => { const t = topicForTourId(id); if (t) launchHelpTopic(t.id, "tour"); }}
+                onTicket={() => openTicket()}
+                onAsk={(q) => void send(q)}
+                onRate={(x, r) => void rate(chat.id, x, r)}
+                onOpenPlaybook={(role) => setPlaybookOpen(role)}
+              />
+            ))}
+            {busy && <p className="text-xs text-slate-500" role="status">IDA is working on it...</p>}
+          </div>
+          <div className="flex flex-col gap-2 border-t border-slate-200 px-3 py-2.5">
+            {(!chat || chat.messages.length === 0) && (
+              <div className="flex flex-wrap gap-1.5" data-sbp-starter>
+                <button type="button" onClick={() => void send(BP_WORDS.starter)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 hover:bg-slate-50">{BP_WORDS.starter}</button>
+              </div>
+            )}
+            <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex items-end gap-2 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-sky-500">
+              <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} rows={2}
+                placeholder={BP_WORDS.chatPlaceholder} className="min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-1 text-sm focus:outline-none" aria-label="Ask your Business Manager" data-sbp-chat-input />
+              <button type="submit" disabled={busy || !input.trim()} aria-label="Send" title="Send" className="grid h-[30px] w-[30px] flex-none place-items-center rounded-lg disabled:opacity-40" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }}>
+                <ArrowUp className="h-4 w-4" aria-hidden />
+              </button>
+            </form>
+            <Meter />
+          </div>
+        </>
+      )}
+      {doChat && !chat && (
+        <div className="flex flex-wrap gap-1.5 border-t border-slate-200 px-3 py-2" data-sbp-starter>
+          <button type="button" onClick={() => askInPlan(BP_WORDS.starter)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 hover:bg-slate-50">{BP_WORDS.starter}</button>
+        </div>
+      )}
+    </aside>
+  );
+
   // Panel: the same chat, docked beside the page you were on.
   const shrink = () => { chatSize.set("panel"); navigate(pageBeforeChat()); };
 
@@ -873,7 +961,7 @@ export function AskArgusPage() {
 
       {/* The mockup's state C: projects and chats | the conversation | Where this went. Under 1000px wide the three stack. */}
       <div
-        className="grid overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 min-[1000px]:h-[calc(100dvh-150px)] min-[1000px]:min-h-[560px] min-[1000px]:grid-cols-[250px_minmax(0,1fr)_270px]"
+        className={`grid overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 min-[1000px]:h-[calc(100dvh-150px)] min-[1000px]:min-h-[560px] ${planView ? "min-[1000px]:grid-cols-[250px_minmax(0,1fr)]" : "min-[1000px]:grid-cols-[250px_minmax(0,1fr)_270px]"}`}
         data-chats-layout={width >= 1000 ? "three-columns" : "stacked"}
         data-ask-ida-page
       >
@@ -888,6 +976,19 @@ export function AskArgusPage() {
           >
             {NEW_CHAT_LABEL}
           </button>
+          {IDA_MANAGERS_ENABLED && (
+            <button
+              type="button"
+              onClick={() => navigate(chatViewRoute("plan"))}
+              aria-current={view === "plan" ? "page" : undefined}
+              className="mt-1 flex min-h-[36px] items-center rounded-lg px-2 text-left text-[13px] font-semibold text-slate-900 hover:bg-slate-100"
+              style={view === "plan" ? { background: `${IDA_ACCENT}1A`, boxShadow: `inset 3px 0 0 ${IDA_ACCENT}` } : undefined}
+              data-ida-plan-head
+              data-tour="ida-business-plan"
+            >
+              {BP_WORDS.listLabel}
+            </button>
+          )}
           <label className="mt-1 block">
             <span className="sr-only">{SEARCH_LABEL}</span>
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={SEARCH_LABEL} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-[13px]" data-ida-search data-tour="ida-search" />
@@ -939,7 +1040,11 @@ export function AskArgusPage() {
         </nav>
 
         <section className="flex min-h-[520px] min-w-0 flex-col bg-slate-50 min-[1000px]:min-h-0" aria-label="Chat" {...(doChat && view !== "projects" && view !== "needs" ? { "data-argus-do-page": "" } : {})}>
-          {view === "needs" ? (
+          {planView ? (
+            <div className="min-h-0 flex-1 overflow-y-auto p-4" data-ida-plan-view>
+              <StrategicBusinessPlanPage chat={planChat} onAsk={askInPlan} />
+            </div>
+          ) : view === "needs" ? (
             <NeedsPageView needs={needs} onOpenChat={openNeedChat} onBack={() => navigate(chatViewRoute("chats"))} />
           ) : view === "projects" ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -1051,7 +1156,7 @@ export function AskArgusPage() {
           )}
         </section>
 
-        <HowIdaColumn routing={view === "projects" || view === "needs" ? null : work.routing} looked={view === "projects" || view === "needs" ? [] : work.looked} web={work.web} usage={work.usage} rules={view === "projects" || view === "needs" ? [] : work.rules} month={work.month} />
+        {!planView && <HowIdaColumn routing={view === "projects" || view === "needs" ? null : work.routing} looked={view === "projects" || view === "needs" ? [] : work.looked} web={work.web} usage={work.usage} rules={view === "projects" || view === "needs" ? [] : work.rules} month={work.month} />}
       </div>
 
       {editing && (

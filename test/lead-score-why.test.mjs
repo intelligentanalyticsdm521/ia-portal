@@ -148,5 +148,6 @@ test("the lead shows the address, its source and the distance; the list has a Ci
   assert.match(inbox, /<th className="px-4 py-3">Phone<\/th>\s*<th className="px-4 py-3">City<\/th>/);
   assert.match(inbox, /cityLine\(parsePlace\(l\.relevance_json\)\)/);
   // 20 Oct 2026: one more column, the checkbox that picks a row for the bulk actions.
-  assert.match(inbox, /colSpan=\{showIntel \? 11 : 10\}/, "the empty row still spans every column");
+  // 18 Nov 2026: one more on Pro and up, Fit (after Score, lead fit check).
+  assert.match(inbox, /colSpan=\{showIntel \? 12 : 10\}/, "the empty row still spans every column");
 });

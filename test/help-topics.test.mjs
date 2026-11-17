@@ -37,9 +37,11 @@ const SCOPE_TOPICS = [
   // 11 Nov 2026: Ask IDA's group (the approved Ask IDA chat): ask-ida took in ask-argus-projects; ask-argus-do-it moved in.
   // 16 Nov 2026: ida-website-changes joined (PLAN_IDA_WORK 7.6, change your website by asking IDA).
   "ask-ida", "ask-argus-do-it", "ida-website-changes",
+  // 18 Nov 2026: the Strategic Business Plan (MOCKUP_STRATEGIC_BUSINESS_PLAN_2026-11-17, approved 17 Nov 2026).
+  "strategic-business-plan",
   "spark-basics", "contacts-companies", "group-contacts" /* 11 Nov 2026: business groups phase 2 */, "set-up-lead-gen", "first-lead-run", "website-chat" /* 15 Nov 2026: Ask your business, Phase 1 */, "email-campaign", "email-sending-limits" /* 16 Nov 2026: MOCKUP_EMAIL_SENDING_LIMITS */, "newsletter-studio", "landing-page-studio", "pipeline-deals", "sales-addon", "property-maps", "growth-scorecard" /* 16 Nov 2026: PLAN_IDA_WORK 6.2 */, "referrals" /* 16 Nov 2026: PLAN_IDA_WORK 6.4 */, "manage-growth" /* 16 Nov 2026: IDA as your manager */,
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal", "pay-estimate" /* 16 Nov 2026: Pay estimate, OLIVER > Team */, "manage-office",
-  "stella-basics", "bank-inbox", "import-statement", "payroll-runs", "reports-close-month", "custom-reports",
+  "stella-basics", "move-from-quickbooks" /* 18 Nov 2026: Move from QuickBooks, Ledger > Accounting */, "bank-inbox", "import-statement", "payroll-runs", "reports-close-month", "custom-reports", "profit-plan" /* 17 Nov 2026: IDA Ultra's Profit Analyst */,
   // 11 Nov 2026: website-comments, Allow comments (off by default) in Settings > ARION > Publishing.
   "arion-basics", "ai-website-build", "add-a-website", "free-website" /* 16 Nov 2026: ARION Free */, "business-mailboxes" /* 16 Nov 2026: item 7.7 */, "site-migration", "design-studio-web-page", "website-search-data" /* 16 Nov 2026: Studio search builds B1 to B6 */, "website-mega-menu" /* 15 Nov 2026: Build a mega menu */, "website-comments", "creative-studio-posts", "plan-your-social-media" /* 16 Nov 2026: IDA runs your social media */, "media-studio-logo" /* 16 Nov 2026: Make your logo in Media Studio */, "blog-page", "seo-basics", "google-business-profile" /* 16 Nov 2026: Google Business Profile self-connect */, "manage-digital-presence",
   // 15 Nov 2026: headers-footers joined (MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15).

@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSparkApi } from "./useSparkApi";
 import { useOliverApi } from "./useOliverApi";
+import { useStellaApi } from "./useStellaApi";
 import { useFlowsApi } from "./useFlows";
 import { useCredits } from "./useCredits";
 import { useAppState } from "../app/AppState";
@@ -30,6 +31,8 @@ export const HELP_INDEX = brandHelpWords(HELP_INDEX_JSON as unknown as HelpIndex
 export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
   const spark = useSparkApi();
   const oliver = useOliverApi();
+  // 17 Nov 2026 (IDA Ultra's Profit Analyst): "what's my profit per hour on weekly mowing" reads the business's own Profit plan.
+  const stella = useStellaApi();
   const flowsApi = useFlowsApi();
   const usageApi = useCredits();
   const { active } = useAppState();
@@ -70,6 +73,7 @@ export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
     business,
     // 16 Nov 2026 (IDA Basic): "what should I work on today" reads OLIVER's invoices and jobs.
     oliverGet: oliver.ready ? (path) => oliver.get(path) : null,
+    profitPlan: stella.ready ? () => stella.get<import("../lib/profitPlan").ProfitPayload>("/profit-plan") : null,
     // The last 30 days' failed social posts, for a support ticket's prefill (never shown on screen).
     recentSocialErrors: async () => {
       const day = (d: Date) => d.toISOString().slice(0, 10);
@@ -85,7 +89,7 @@ export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
       }
       return out.slice(0, 8);
     },
-  }), [spark, oliver, flowsApi, usageApi, features, payload, socialConnections, googleBusiness, business]);
+  }), [spark, oliver, stella, flowsApi, usageApi, features, payload, socialConnections, googleBusiness, business]);
 
   return { features, flowNames, localDeps, sources, business };
 }

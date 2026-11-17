@@ -17,6 +17,9 @@
 // customer/lead modal so you can easily add notes and tags".
 
 import { stageLabel } from "./lifecycleStages";
+// 18 Nov 2026 — the lead fit check on the Call list (approved mockup screen 4):
+// the Fit pill beside Score, a Fit filter, and the opener under the phone number.
+import { type CallFit, type FitVerdict, FIT_LABEL, FIT_VERDICTS, normalizeCallFit } from "./leadFit";
 
 export type CallBand = "hot" | "warm" | "cold";
 
@@ -54,6 +57,8 @@ export interface CallTask {
   workflow?: CallOrigin | null;
   source?: CallOrigin | null;
   status?: string | null;
+  /** 18 Nov 2026: the lead's fit (verdict, the line to open the call with, the reasons); null when there is none. */
+  fit?: CallFit | null;
 }
 
 export type CallOutcome = "called" | "left_message" | "not_interested" | "booked" | "call_later";
@@ -211,7 +216,7 @@ export function priorityWords(p: string | null | undefined): string {
   return k ? `${k.charAt(0).toUpperCase()}${k.slice(1)} priority` : "";
 }
 
-// ── Filters (kept in the address: ?wf=&src=&band=&min=&stage=&due=&pri=&tag=&sort=) ──
+// ── Filters (kept in the address: ?wf=&src=&band=&min=&stage=&due=&pri=&tag=&fit=&sort=) ──
 
 export type DueFilter = "overdue" | "today" | "week";
 
@@ -224,14 +229,16 @@ export interface CallFilters {
   due: DueFilter | null;
   priority: string | null;
   tag: string | null;
+  /** 18 Nov 2026: Strong fit / Maybe / Not a fit / Not checked. */
+  fit: FitVerdict | null;
 }
 
 export const NO_FILTERS: CallFilters = Object.freeze({
-  workflow: null, source: null, band: null, minScore: null, stage: null, due: null, priority: null, tag: null,
+  workflow: null, source: null, band: null, minScore: null, stage: null, due: null, priority: null, tag: null, fit: null,
 }) as CallFilters;
 
 const PARAM: Record<keyof CallFilters, string> = {
-  workflow: "wf", source: "src", band: "band", minScore: "min", stage: "stage", due: "due", priority: "pri", tag: "tag",
+  workflow: "wf", source: "src", band: "band", minScore: "min", stage: "stage", due: "due", priority: "pri", tag: "tag", fit: "fit",
 };
 
 const BANDS = ["hot", "warm", "cold", "none"];
@@ -255,6 +262,7 @@ export function readFilters(search: string): { filters: CallFilters; sort: CallS
       due: pick<DueFilter>("due", DUES),
       priority: pick<string>("pri", PRIORITIES),
       tag: text("tag"),
+      fit: pick<FitVerdict>("fit", FIT_VERDICTS as unknown as string[]),
     },
     sort,
   };
@@ -298,6 +306,7 @@ function matches(r: CallTask, f: CallFilters, skip: Dim | null, now: number): bo
   if (skip !== "due" && f.due && !dueBucketMatch(f.due, r.due_at, now)) return false;
   if (skip !== "priority" && f.priority && String(r.priority || "").toLowerCase() !== f.priority) return false;
   if (skip !== "tag" && f.tag && !(r.tags || []).some((t) => t.toLowerCase() === f.tag!.toLowerCase())) return false;
+  if (skip !== "fit" && f.fit && r.fit?.verdict !== f.fit) return false;
   return true;
 }
 
@@ -316,6 +325,8 @@ export interface CallFacets {
   due: FacetOption[];
   priority: FacetOption[];
   tag: FacetOption[];
+  /** 18 Nov 2026: only the verdicts some row carries, in the pill order. */
+  fit: FacetOption[];
   /** How many a minimum score lets through, with the other filters. */
   minScore: number;
   /** How many each filter would show with every OTHER filter applied (the "All" count). */
@@ -342,7 +353,7 @@ export function facetCounts(rows: CallTask[], f: CallFilters, now: number = Date
   const except = (d: Dim) => rows.filter((r) => matches(r, f, d, now));
   const byCount = (a: FacetOption, b: FacetOption) => b.count - a.count || a.label.localeCompare(b.label);
   const wf = except("workflow"), src = except("source"), band = except("band"), st = except("stage");
-  const due = except("due"), pri = except("priority"), tag = except("tag");
+  const due = except("due"), pri = except("priority"), tag = except("tag"), fit = except("fit");
   const BAND_ORDER = ["hot", "warm", "cold", "none"];
   return {
     workflow: tally(wf, (r) => [{ value: r.workflow?.key || "other", label: r.workflow?.label || "Other" }]).sort(byCount),
@@ -354,8 +365,10 @@ export function facetCounts(rows: CallTask[], f: CallFilters, now: number = Date
     priority: tally(pri, (r) => (r.priority ? [{ value: String(r.priority).toLowerCase(), label: priorityWords(r.priority).replace(" priority", "") }] : []))
       .sort((a, b) => priorityRank(b.value) - priorityRank(a.value)),
     tag: tally(tag, (r) => (r.tags || []).map((t) => ({ value: t.toLowerCase(), label: t }))).sort(byCount),
+    fit: tally(fit, (r) => (r.fit ? [{ value: r.fit.verdict, label: FIT_LABEL[r.fit.verdict] }] : []))
+      .sort((a, b) => FIT_VERDICTS.indexOf(a.value as FitVerdict) - FIT_VERDICTS.indexOf(b.value as FitVerdict)),
     minScore: except("minScore").filter((r) => f.minScore == null || (r.score != null && Number(r.score) >= f.minScore)).length,
-    totals: { workflow: wf.length, source: src.length, band: band.length, stage: st.length, due: due.length, priority: pri.length, tag: tag.length },
+    totals: { workflow: wf.length, source: src.length, band: band.length, stage: st.length, due: due.length, priority: pri.length, tag: tag.length, fit: fit.length },
   };
 }
 
@@ -403,6 +416,7 @@ export function normalizeCallTask(o: Record<string, unknown>): CallTask {
     workflow: origin(o.workflow),
     source: origin(o.source),
     status: str(o.status),
+    fit: normalizeCallFit(o.fit),
   };
 }
 

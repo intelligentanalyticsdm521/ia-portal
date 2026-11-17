@@ -22,6 +22,10 @@
 // Search chats, Needs you and the project strip (askida.page), Needs you (askida.needs, new) and How IDA
 // did this (askida.work, new).
 //
+// The Strategic Business Plan (approved 17 Nov 2026, MOCKUP_STRATEGIC_BUSINESS_PLAN_2026-11-17; words read 18 Nov 2026
+// from the built src/pages/ida/StrategicBusinessPlanPage.tsx and src/lib/businessPlan.ts): askida.plan, Ask IDA >
+// Strategic Business Plan, pinned first on the left list (behind VITE_IDA_MANAGERS: until it is on, the stops say so).
+//
 // The old step ids (argus.argus_chat_new, argus.argus_chat_chats, argus.argus_chat_projects)
 // went with the ARGUS menu's AI Projects and Chat rows; help/topics.ts LEGACY points them here.
 import type { Journey, JourneyStep } from "./types";
@@ -32,6 +36,8 @@ const PAGE = "/app/services/argus_chat?view=chats";
 const NEW_CHAT = "/app/services/argus_chat?view=new";
 const PROJECTS = "/app/services/argus_chat?view=projects";
 const NEEDS = "/app/services/argus_chat?view=needs";
+const PLAN = "/app/services/argus_chat?view=plan";
+const PLAN_OFF = "The Strategic Business Plan shows here once the IDA managers are switched on for your business and it has IDA Ultra.";
 export const ASK_IDA_SECTION = "Ask IDA: bubble, panel, full chat";
 
 export const ASK_IDA_STEPS: JourneyStep[] = [
@@ -291,6 +297,39 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
         body: "Press Show work under an answer to see what it read, then Hide work. Press Finish when you're done.",
         placement: "top",
       },
+    ],
+  },
+  {
+    id: "askida.plan",
+    label: "Strategic Business Plan",
+    sectionLabel: ASK_IDA_SECTION,
+    route: PLAN,
+    keywords: ["strategic business plan", "business plan", "ida business manager", "my plan for next year", "actionable plan", "what do we do next year", "updates to the platforms", "your focus", "focus watch off", "run again", "how it's counted"],
+    explain: {
+      title: "Strategic Business Plan: the IDA Business Manager's report",
+      body: "Strategic Business Plan is pinned first on Ask IDA's left list. It is your IDA Business Manager's report on the whole business for the year: she reads all four strategies (Digital Brand, Growth, Operations and Financial), gives each finding one verdict for the whole business, and turns it into one plan you approve. Her chat sits beside the report. The plan, How it's counted and History are its three buttons; Year picks the plan's year. It comes with IDA Ultra: a Business plan, or the IDA Ultra upgrade.",
+      targetSelector: '[data-tour="ida-business-plan"], [data-tour="rail-ask-ida"]',
+      placement: "right",
+    },
+    onPage: [
+      { title: "Where the business stands", body: "Her summary of the year in a few sentences, then the cards and What each kind of job really earns: each kind of job's jobs, price, crew hours, touches to win, days to paid and what it earns for every hour of all the work. Click a kind of job to open its money and hours.", targetSelector: '[data-tour="sbp-stands"]', placement: "bottom", whenMissing: PLAN_OFF },
+      { title: "Your actionable plan", body: "Three to five steps, ranked by what each is worth to you, each with why, who does it and how we will know. Approve sends a step to the manager who does it; Skip, with a reason asks why; Change asks her in the chat beside; Undo brings the buttons back; Mark it done closes a step, and a price, discount or spend step asks for your own second yes.", targetSelector: '[data-tour="sbp-steps"]', placement: "top", whenMissing: PLAN_OFF },
+      { title: "The four strategies", body: "Each strategy's status (On track, Watch or Focus here), its manager, your focus and its quarter, with Open the strategy.", targetSelector: '[data-tour="sbp-strategies"]', placement: "top", whenMissing: PLAN_OFF },
+      { title: "One verdict per finding", body: "Every finding has one verdict, set after she reads all four products, and every page shows that same one. Where looking downstream changed a product's own reading, her note sits under the finding and names the products it came from.", targetSelector: '[data-tour="sbp-findings"]', placement: "top", whenMissing: PLAN_OFF },
+      { title: "Updates to the platforms", body: "One card per platform, each Was, Now and Why. Approve puts it in that strategy's Adjustments as a new version, marked from your Strategic Business Plan; Change something asks her in the chat; Decline keeps your note.", targetSelector: '[data-tour="sbp-updates"]', placement: "top", whenMissing: PLAN_OFF },
+      { title: "Your focus", body: "Focus, Watch or Off for each strategy. Focus: the full strategy, the manager's weekly work and changes proposed. Watch: the report only. Off is only offered for a product you do not have. IDA never picks it for you.", targetSelector: '[data-tour="sbp-focus"]', placement: "top", whenMissing: PLAN_OFF },
+      { title: "Her chat", body: "Talk the plan through here. She can propose an update to any strategy; it shows as an update card on the report for your yes.", targetSelector: '[data-tour="sbp-chat"]', placement: "left", whenMissing: PLAN_OFF },
+    ],
+    // Self Guided: open the plan, approve one step and skip another with a reason (Undo reverses both), then How it's
+    // counted and History. Approving the plan, the updates and the focus are left to you.
+    doIt: [
+      { targetSelector: '[data-tour="ida-business-plan"]', advance: "click", waitForMs: 6000, title: "Open your plan", body: "Click Strategic Business Plan at the top of Ask IDA's left list.", placement: "right", whenMissing: PLAN_OFF },
+      { targetSelector: "[data-sbp-step-approve]", advance: "click", waitForMs: 8000, title: "Approve one step", body: "Click Approve on a step you want done. It goes to the manager who does it. Undo takes it back.", placement: "top", whenMissing: "The steps show once IDA has written your plan. Click Run it now, or press Next." },
+      { targetSelector: "[data-sbp-step-skip]", advance: "click", waitForMs: 8000, title: "Skip another", body: "Click Skip, with a reason on a step you do not want.", placement: "top" },
+      { targetSelector: "[data-sbp-skip-reason]", advance: "next", waitForMs: 8000, title: "Say why", body: "Pick why: Not for us, Not now, ask me next month, The numbers look wrong or Something else. Click Next.", placement: "top" },
+      { targetSelector: "[data-sbp-skip-ok]", advance: "click", title: "Skip it", body: "Click Skip it. IDA keeps your reason; Undo brings the step back.", placement: "top" },
+      { targetSelector: '[data-sbp-tab="counted"]', advance: "click", title: "How it's counted", body: "Click How it's counted: your minutes per call, email and visit, how overhead is shared, drive time and Too few to judge, one place read by every report.", placement: "bottom" },
+      { targetSelector: '[data-sbp-tab="history"]', advance: "click", title: "History", body: "Click History: your decisions, with your reasons, and this plan's version. Click Finish when you are done.", placement: "bottom" },
     ],
   },
   {

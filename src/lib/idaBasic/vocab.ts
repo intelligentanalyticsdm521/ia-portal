@@ -1,3 +1,4 @@
+import { MANAGER_NAMES } from "../managerNames";
 // idaBasic/vocab.ts - IDA Basic's domain vocabulary: the thesaurus that makes an
 // owner's words and the How To's words meet (Brandon, 16 Nov 2026: "Text analytics
 // ... these look ups and whatnot don't need an LLM").
@@ -69,6 +70,9 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "google", kind: "object", area: "connections", label: "Google", words: ["google", "google analytics", "search console", "ga4", "gmail"] },
   { id: "bank", kind: "object", area: "bank", label: "your bank", words: ["the inbox", "ledger inbox", "bank", "bank account", "banks", "bank feed", "credit card account", "card account", "plaid", "checking account", "savings account", "bank and card accounts", "bank sync", "bank lines", "transactions coming in"] },
   { id: "stripe", kind: "object", area: "payments", label: "Stripe", words: ["stripe", "stripe account", "card processing", "merchant account", "payment processor"] },
+  // 18 Nov 2026 (Move from QuickBooks, approved): moving the books over is a job of its own, not the
+  // QuickBooks connection; and a carried-over invoice's reminders are not a tax-filing reminder.
+  { id: "qbomove", kind: "object", area: "books", label: "moving from QuickBooks", words: ["move from quickbooks", "moving from quickbooks", "move my books", "switch from quickbooks", "switching from quickbooks", "leave quickbooks", "carried over", "carried-over", "had not cleared", "not cleared", "uncleared"] },
   { id: "quickbooks", kind: "object", area: "connections", label: "QuickBooks", words: ["quickbooks", "quick books", "qbo", "intuit"] },
   { id: "account", kind: "object", area: "account", label: "your account", words: ["account", "my account", "the account", "whole account", "entire account", "ida account", "platform account", "profile"] },
   // 17 Nov 2026 (add-ons walk, step 1): "how do I buy an add-on" was read as the verb "add" with no object
@@ -117,6 +121,10 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "ticket", kind: "object", area: "general", label: "a support ticket", words: ["support ticket", "ticket", "support", "help desk", "talk to someone", "talk to a person", "contact support", "customer service"] },
   // 16 Nov 2026: IDA Learning (one switch, on by default) and the warning before work goes automatic.
   { id: "idalearning", kind: "object", area: "learning", label: "IDA Learning", words: ["ida learning", "ida learn", "ida learns", "learning", "learn from my business", "learns from my business", "learn from my data", "train on my content", "training on my content", "ai training", "help improve ida", "opt out of learning"] },
+  // 17 Nov 2026: IDA Ultra's Profit Analyst (Ledger & Reporting > Insights > Profit plan): what each kind of job really earns.
+  { id: "profitplan", kind: "object", area: "profitplan", label: `your ${MANAGER_NAMES.stella.plan}`, words: ["profit plan", "profit analyst", "financial strategy", "finance manager", "most profitable kind of job", "most profitable kind of work", "most profitable job", "most profitable service", "kind of job", "kinds of job", "kind of work", "job type", "job types", "profit per hour", "profit per job", "lose money after", "losing money after", "lose money on", "after all the work", "really earn", "pay best for the work"] },
+  // 18 Nov 2026: the Strategic Business Plan (Ask IDA > Strategic Business Plan), run by the IDA Business Manager.
+  { id: "businessplan", kind: "object", area: "businessplan", label: "your Strategic Business Plan", words: ["strategic business plan", "business plan", "my plan for next year", "plan for next year", "plan for 2027", "my plan for 2027", "ida business manager", "business manager", "actionable plan", "what do we do next year"] },
   { id: "automaticmode", kind: "object", area: "automatic", label: "turning on automatic", words: ["turn on automatic", "turning on automatic", "turn on anyway", "keep reviewing", "go automatic", "automatic mode", "ida ai can make mistakes"] },
   { id: "data", kind: "object", area: "account", label: "your data", words: ["my data", "all my data", "data export", "data", "information", "copy of my data", "everything i have"] },
   { id: "chat", kind: "object", area: "ida", label: "Ask IDA", words: ["ask ida", "this chat", "chat bubble", "ida basic", "ida advanced", "ida answer", "your answer", "the answer", "that answer", "by asking", "asking ida", "ask ida to"] },
@@ -217,7 +225,7 @@ const NETWORK_OBJECTS_LIST = ["linkedin", "facebook", "instagram", "tiktok", "yo
 
 /** When a question names several things, the one its area and answer follow: the most specific first. */
 export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
-  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "bank", "stripe", "quickbooks", "tax1099",
+  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "bank", "stripe", "quickbooks", "tax1099", "businessplan", "profitplan",
   "webhook", "apiaccess", "qrcode", "survey", "referral", "anomaly", "customfield", "signature", "emailtemplate", "territory", "segment", "list", "signupform", "form", "task",
   "reschedule", "calendar", "writeoff", "lineitem", "coupon", "shipping", "servicecategory", "address", "location", "product",
   "reconcile", "journal", "txtag", "coa", "salestax", "bill", "asset", "budget", "reminder",

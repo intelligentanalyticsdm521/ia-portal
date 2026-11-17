@@ -23,6 +23,7 @@ import { Link } from "react-router-dom";
 import { AlertCircle, ArrowRight, CheckCircle2, CircleDot, Lock } from "lucide-react";
 import { STELLA_RASPBERRY, STELLA_PETAL } from "./stellaTheme";
 import { SetupChecklistCard } from "../../components/SetupChecklistCard";
+import { MoveFromQuickBooksLine } from "../../components/MoveFromQuickBooksLine";
 import { allStepsDone, type StellaSetupStep } from "./stellaSetupSteps";
 import {
   needsFor, needsSummary, setupStepsFor, shortcutsFor, STELLA_WORKFLOWS_LINK, workflowsLinkFor,
@@ -37,6 +38,7 @@ export function StellaDashboardView({
   allowedServiceKeys = null,
   shortcuts,
   features = null,
+  showMoveLine = false,
 }: {
   /** null while the setup reads are still out — the card waits rather than flickering. */
   setupSteps: StellaSetupStep[] | null;
@@ -46,13 +48,15 @@ export function StellaDashboardView({
   shortcuts?: StellaShortcut[];
   /** The catalog answer for this business (useFeatureGate().features); the shortcut badges read it. */
   features?: FeatureMap | null;
+  /** "Moving from QuickBooks?" on top of Finish setting up (approved 18 Nov 2026): until a move has come over. */
+  showMoveLine?: boolean;
 }) {
   const steps = setupStepsFor(setupSteps, allowedServiceKeys);
   const tiles = needsFor(needs, allowedServiceKeys);
   const goTo = shortcuts ?? shortcutsFor(allowedServiceKeys);
   return (
     <>
-      <StellaFinishSetup steps={steps} title="Finish setting up" />
+      <StellaFinishSetup steps={steps} title="Finish setting up" moveLine={showMoveLine && !allowedServiceKeys} />
 
       <section data-tour="stella-dashboard-needs" aria-label="What needs you" style={{ marginBottom: 16 }}>
         <div style={sectionHead}>
@@ -109,7 +113,7 @@ export function StellaDashboardView({
 // The steps, each a link to the screen that does it, each ticked from data.
 // Hidden once every step is done, with "Show setup" to bring it back — the way
 // SPARK's checklist disappears when it is finished.
-export function StellaFinishSetup({ steps, title = "Finish setting up" }: { steps: StellaSetupStep[] | null; title?: string }) {
+export function StellaFinishSetup({ steps, title = "Finish setting up", moveLine = false }: { steps: StellaSetupStep[] | null; title?: string; moveLine?: boolean }) {
   const [shown, setShown] = useState(false);
   if (!steps || steps.length === 0) return null;
   const done = steps.filter((s) => s.done).length;
@@ -141,6 +145,7 @@ export function StellaFinishSetup({ steps, title = "Finish setting up" }: { step
         accentTint="#FDF1F7"
         borderColor={STELLA_PETAL}
         numbered
+        banner={moveLine ? <MoveFromQuickBooksLine hasStella /> : undefined}
         headerRight={
           finished ? (
             <button type="button" onClick={() => setShown(false)} style={linkButton}>

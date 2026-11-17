@@ -1,0 +1,579 @@
+// StrategicBusinessPlanPage - Ask IDA > Strategic Business Plan: the IDA Business Manager's report (approved by Brandon
+// 17 Nov 2026 with all 14 Recommended answers: walks/MOCKUP_STRATEGIC_BUSINESS_PLAN_2026-11-17 section 2, built row for
+// row; scope SCOPE_STRATEGIC_BUSINESS_PLAN_2026-11-17 sections 2, 5 and 6; contract projects/BUILD_SBP_CONTRACT_2026-11-18).
+//
+//   head      Ask IDA > Strategic Business Plan; "<year> Strategic Business Plan" with "What do we do next year, and why?";
+//             The plan | How it's counted | History
+//   slicer    Year; Your focus (the Focus pieces, Change); the plan's status, version, when it was written, the period
+//   buttons   Approve the plan, Change something, Not now (the managers' Not now: the plan waits, nothing is sent)
+//   report    Where the business stands (the summary, the privacy line); the cards; What each kind of job really earns
+//             (the Profit Analyst's ranking, a row opens One job type); Your actionable plan (the Profit plan's Your plan,
+//             moved here with every button: Approve / Skip with a reason / Change / Undo / Mark it done with a second yes;
+//             last month's steps); The four strategies; What IDA found, one verdict each, with her downstream notes;
+//             Updates to the platforms (was / now / why; Approve / Change something / note / Decline); Your focus;
+//             Not read; Run again
+//   beside    her chat (the Ask IDA chat itself, drawn by AskArgusPage beside this report with the Business Manager's
+//             starter: question 2 A)
+//   tabs      How it's counted (moved from the Profit plan: one place, read by all) and History (your decisions, the version)
+//
+// IDA Ultra only (question 14): without it the page says what it is and how to get it, in the managers' words
+// ("comes with IDA Ultra: a Business plan, or the IDA Ultra upgrade"). Behind VITE_IDA_MANAGERS like the managers.
+// No stubbed data: a failed read shows its error; an empty plan says so and offers Run it now.
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useSparkApi } from "../../hooks/useSparkApi";
+import { useStellaApi } from "../../hooks/useStellaApi";
+import { useProductAccess } from "../../hooks/useProductAccess";
+import { openAskArgus } from "../../lib/askArgusOpen";
+import { ULTRA_UPGRADE_ROUTE, money, profitState, rankingRows, barWidth, numOrDash, daysOrDash, sureLine, type ProfitPayload, type ProfitSettings } from "../../lib/profitPlan";
+import { MANAGER_NAMES } from "../../lib/managerNames";
+import { Counted, JobsWithoutService, OneType } from "../stella/ProfitPlanPage";
+import {
+  BP_TABS, BP_WORDS, FOCUS_CHOICES, FOCUS_WORDS, PIECE_COLOR, PIECE_LABEL, STATUS_WORDS, STEP_SKIP_REASONS,
+  approveBusinessPlan, bpTabFrom, decideStep, decideUpdate, decisionLine, defaultPlanYear, focusMeaning, focusSummary, getBusinessPlan,
+  movementLine, noteWho, notReadWords, planStamp, planYears, refusalWords, runBusinessPlan, setPieceFocus, statusTone, stepButtons, stepChangeStarter,
+  stepPill, strategyLine, strategyMeta, updateChangeStarter, verdictPill, verdictTone, waitingUpdates, whoName, worthWords,
+  type BusinessPlanPage, type Finding, type Focus, type Piece, type PlanApi, type PlanDecision, type PlanStep, type PlatformUpdate, type Strategy,
+} from "../../lib/businessPlan";
+
+const INK = "#0B1020";
+const MUTED = "#5A6478";
+const LINE = "#E2E6F0";
+const UV = "#8B3DFF";
+const UVT = "#7A36E0";
+const TINT = "rgba(139,61,255,.08)";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+
+const TONES: Record<string, { bg: string; fg: string }> = {
+  ok: { bg: "rgba(22,163,74,.10)", fg: "#15803D" },
+  warn: { bg: "rgba(217,119,6,.12)", fg: "#B45309" },
+  bad: { bg: "rgba(220,38,38,.10)", fg: "#B91C1C" },
+  gray: { bg: "#EEF1F8", fg: "#5A6478" },
+  uv: { bg: TINT, fg: UVT },
+};
+
+export function Pill({ tone, children, data }: { tone: keyof typeof TONES; children: ReactNode; data?: Record<string, string> }) {
+  const t = TONES[tone] || TONES.gray;
+  return <span className="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-px text-[11.5px] font-semibold" style={{ background: t.bg, color: t.fg }} {...data}>{children}</span>;
+}
+export function PiecePill({ piece }: { piece: Piece | "ida" }) {
+  return <span className="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-px text-[11.5px] font-semibold" style={{ background: `${PIECE_COLOR[piece]}22`, color: piece === "oliver" ? "#1A3A4A" : PIECE_COLOR[piece] }} data-piece={piece}>{PIECE_LABEL[piece]}</span>;
+}
+export function WhoPill({ who }: { who: Piece | "ida" }) {
+  return <span className="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-px text-[11.5px] font-semibold" style={{ background: `${PIECE_COLOR[who]}22`, color: who === "oliver" ? "#1A3A4A" : who === "ida" ? UVT : PIECE_COLOR[who] }} data-who={who}>{whoName(who)}</span>;
+}
+function Btn({ children, onClick, primary, disabled, data, small }: { children: ReactNode; onClick?: () => void; primary?: boolean; disabled?: boolean; data?: Record<string, string>; small?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} {...data}
+      className={`whitespace-nowrap rounded-lg border font-semibold disabled:opacity-50 ${small ? "px-2.5 py-1 text-[12px]" : "px-3.5 py-1.5 text-[13px]"}`}
+      style={primary ? { background: UV, borderColor: UV, color: "#fff" } : { background: "#fff", borderColor: "#D6DCEB", color: INK }}>
+      {children}
+    </button>
+  );
+}
+function Box({ title, right, children, data, tour, fresh }: { title?: ReactNode; right?: ReactNode; children: ReactNode; data?: Record<string, string>; tour?: string; fresh?: boolean }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-2.5 rounded-xl border bg-white px-4 py-3" style={{ borderColor: fresh ? "#22C3D6" : LINE }} data-tour={tour} {...data}>
+      {(title || right) && <div className="flex flex-wrap items-baseline justify-between gap-2">{title && <h3 className="m-0 text-[15px] font-bold" style={{ color: INK }}>{title}</h3>}{right}</div>}
+      {children}
+    </section>
+  );
+}
+
+export interface StrategicBusinessPlanPageProps {
+  /** Her chat beside the report (AskArgusPage passes the Ask IDA chat; question 2 A). */
+  chat?: ReactNode;
+  /** Ask in that chat (Change something, a step's Change). Without it, the Ask IDA panel opens on a new chat. */
+  onAsk?: (text: string) => void;
+}
+
+export function StrategicBusinessPlanPage({ chat, onAsk }: StrategicBusinessPlanPageProps) {
+  const lumen = useSparkApi() as unknown as PlanApi & { ready: boolean };
+  const stella = useStellaApi();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tab = bpTabFrom(params.get("tab"));
+  const typeKey = params.get("type");
+  const yearParam = Number(params.get("year")) || null;
+  const [page, setPage] = useState<BusinessPlanPage | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notNow, setNotNow] = useState(false);
+  const [profit, setProfit] = useState<ProfitPayload | null>(null);
+  const { isLockedOnRail } = useProductAccess();
+
+  const ask = useCallback((text: string) => { if (onAsk) onAsk(text); else openAskArgus({ newChat: true, message: text }); }, [onAsk]);
+  const year = yearParam || page?.plan?.year || defaultPlanYear();
+
+  const load = useCallback(() => {
+    if (!lumen.ready) return;
+    getBusinessPlan(lumen, yearParam)
+      .then((r) => { setPage(r); setError(null); })
+      .catch((e: unknown) => { setPage(null); setError(refusalWords(e, BP_WORDS.readFailed)); });
+  }, [lumen, yearParam]);
+  useEffect(() => { load(); }, [load]);
+  // The Profit Analyst's ranking and How it's counted (oliver-api /profit-plan): the engine stays in STELLA (question 5 A).
+  const loadProfit = useCallback(() => {
+    if (!stella.ready) return;
+    stella.get<ProfitPayload>("/profit-plan").then(setProfit).catch(() => setProfit(null));
+  }, [stella]);
+  useEffect(() => { if (page?.gate?.ultra) loadProfit(); }, [page?.gate?.ultra, loadProfit]);
+
+  const go = (next: Record<string, string | null>) => {
+    const p = new URLSearchParams(params);
+    for (const [k, v] of Object.entries(next)) { if (v === null) p.delete(k); else p.set(k, v); }
+    setParams(p, { replace: true });
+  };
+  const doing = async (key: string, fn: () => Promise<unknown>, words?: string) => {
+    setBusy(key);
+    try { await fn(); if (words) setNotice(words); load(); }
+    catch (e) { setNotice(refusalWords(e)); }
+    finally { setBusy(null); }
+  };
+
+  const plan = page?.plan || null;
+  const head = (
+    <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+      <div className="min-w-0">
+        <nav aria-label="Breadcrumb" className="truncate text-[11.5px] text-slate-500" data-sbp-crumb>
+          <span>Ask IDA</span><span className="mx-1.5 text-slate-300">›</span><b className="font-semibold text-slate-700">{BP_WORDS.crumb}</b>
+        </nav>
+        <h1 className="m-0 mt-px text-[19px] font-semibold leading-6 tracking-tight text-slate-900" data-sbp-title>
+          {BP_WORDS.title(year)}<em className="ml-2.5 text-[12.5px] font-normal not-italic text-slate-500">{BP_WORDS.question}</em>
+        </h1>
+      </div>
+      <div role="tablist" aria-label={BP_WORDS.crumb} data-tour="sbp-tabs" className="flex flex-shrink-0 gap-0.5 rounded-[9px] border bg-white p-[3px]" style={{ borderColor: LINE }}>
+        {BP_TABS.map((t) => {
+          const on = tab === t.key;
+          return (
+            <button key={t.key} type="button" role="tab" aria-selected={on} data-sbp-tab={t.key} onClick={() => go({ tab: t.key === "plan" ? null : t.key, type: null })}
+              className="rounded-md px-3 py-[5px] text-[13px] font-medium" style={on ? { background: INK, color: "#fff" } : { color: "#475569" }}>{t.label}</button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  let body: ReactNode = null;
+  if (error) body = <div role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-800 ring-1 ring-rose-200" data-sbp-error>{error}</div>;
+  else if (!page) body = <p className="text-[13px]" style={{ color: MUTED }} role="status">Loading your {BP_WORDS.crumb}...</p>;
+  else if (!page.gate?.ultra) body = <LockedBox words={page.gate?.lockedWords || null} onUpgrade={() => navigate(ULTRA_UPGRADE_ROUTE)} />;
+  else if (tab === "counted") body = <CountedTab page={page} profit={profit} reload={loadProfit} put={stella.put} say={setNotice} />;
+  else if (tab === "history") body = <HistoryTab page={page} />;
+  else if (typeKey && profit && profitState(profit) === "ready") {
+    body = (
+      <div className="flex flex-col gap-2" data-sbp-one-type>
+        <div><button type="button" className="text-[12.5px] font-semibold underline" style={{ color: UVT }} onClick={() => go({ type: null })} data-sbp-back>Back to the plan</button></div>
+        <OneType d={profit} typeKey={typeKey} onPick={(k) => go({ type: k })} onCounted={() => go({ tab: "counted", type: null })} />
+      </div>
+    );
+  } else {
+    body = (
+      <>
+        <div className="flex min-h-[42px] flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[10px] border bg-white px-2.5 py-1.5 text-[12.5px]" style={{ borderColor: LINE }} data-tour="sbp-slicer">
+          <span className="flex items-center gap-1.5"><span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Year</span>
+            {planYears().map((y) => <button key={y} type="button" aria-pressed={year === y} data-sbp-year={y} onClick={() => go({ year: String(y) })} className="rounded-md border px-2 text-[12px]" style={{ borderColor: LINE, fontWeight: year === y ? 700 : 400, background: year === y ? INK : "#fff", color: year === y ? "#fff" : INK }}>{y}</button>)}
+          </span>
+          <span data-sbp-focus-summary><span className="mr-1 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">{BP_WORDS.focusTitle}</span>{focusSummary(page.strategies)} <a href="#sbp-focus" className="underline" style={{ color: UVT }}>{BP_WORDS.focusChange}</a></span>
+          {planStamp(page) && <span style={{ color: MUTED }} data-sbp-stamp>{planStamp(page)}</span>}
+        </div>
+        {plan && plan.status === "draft" && (notNow
+          ? <div className="flex flex-wrap items-center gap-2 text-[12.5px]" data-sbp-not-now-note><span style={{ color: MUTED }}>{BP_WORDS.notNowNote}</span><Btn small onClick={() => setNotNow(false)} data={{ "data-sbp-decide-now": "" }}>{BP_WORDS.decideNow}</Btn></div>
+          : <div className="flex flex-wrap items-center gap-2" data-tour="sbp-approve">
+              <Btn primary disabled={busy === "approve"} onClick={() => void doing("approve", () => approveBusinessPlan(lumen, plan.id), "Approved. Each step and each update still waits for its own yes.")} data={{ "data-sbp-approve-plan": "" }}>{BP_WORDS.approvePlan}</Btn>
+              <Btn onClick={() => ask(`${BP_WORDS.change} in my ${BP_WORDS.title(plan.year)}`)} data={{ "data-sbp-change-plan": "" }}>{BP_WORDS.change}</Btn>
+              <Btn onClick={() => setNotNow(true)} data={{ "data-sbp-not-now": "" }}>{BP_WORDS.notNow}</Btn>
+              <span className="text-[11.5px]" style={{ color: MUTED }}>{BP_WORDS.approveNote}</span>
+            </div>)}
+        <div className={chat ? "grid items-start gap-4 min-[1180px]:grid-cols-[minmax(0,1fr)_340px]" : ""}>
+          <div className="flex min-w-0 flex-col gap-3.5" data-sbp-report>
+            {!plan ? <NoPlan year={year} busy={busy === "run"} onRun={() => void doing("run", () => runBusinessPlan(lumen), "Done. The five reports were written again from one set of numbers.")} /> : (
+              <>
+                <Stands page={page} profit={profit} />
+                <JobsEarn profit={profit} onType={(k) => go({ type: k })} />
+                <StepsBox steps={page.steps} decisions={page.decisions} busy={busy}
+                  onDecide={(s, body) => void doing(`step:${s.id}`, () => decideStep(lumen, s.id, body))}
+                  onChange={(s) => ask(stepChangeStarter(s))} />
+                <StrategiesBox strategies={page.strategies} findings={page.findings} />
+                <FindingsBox findings={page.findings} />
+                <UpdatesBox updates={page.updates} busy={busy}
+                  onDecide={(u, body) => void doing(`update:${u.id}`, () => decideUpdate(lumen, u.id, body))}
+                  onChange={(u) => ask(updateChangeStarter(u))} />
+              </>
+            )}
+            <FocusBox strategies={page.strategies} busy={busy} hasNot={(p) => isLockedOnRail(p) === true}
+              onPick={(s, f) => void doing(`focus:${s.piece}`, () => setPieceFocus(lumen, s.piece, f), `${s.strategyName}: ${FOCUS_WORDS[f]}.`)} />
+            {(page.notRead || []).length > 0 && <p className="m-0 text-[12px]" style={{ color: MUTED }} data-sbp-not-read><b>{BP_WORDS.notRead}:</b> {notReadWords(page.notRead)}</p>}
+            {plan && (
+              <div className="flex flex-wrap items-center gap-2" data-tour="sbp-run-again">
+                <Btn disabled={busy === "run"} onClick={() => void doing("run", () => runBusinessPlan(lumen), "Done. The five reports were written again from one set of numbers.")} data={{ "data-sbp-run-again": "" }}>{BP_WORDS.runAgain}</Btn>
+                <span className="text-[11.5px]" style={{ color: MUTED }}>{BP_WORDS.runAgainNote}</span>
+              </div>
+            )}
+          </div>
+          {chat}
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3" data-strategic-business-plan data-tour="sbp-page">
+      {head}
+      {notice && <div role="status" className="rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] ring-1 ring-slate-200" data-sbp-notice>{notice}</div>}
+      {body}
+    </div>
+  );
+}
+
+export function LockedBox({ words, onUpgrade }: { words: string | null; onUpgrade: () => void }) {
+  return (
+    <Box data={{ "data-sbp-locked": "" }}>
+      <div><Pill tone="gray">IDA Ultra</Pill></div>
+      <p className="m-0 text-[13px]" style={{ color: INK }}>{BP_WORDS.lockedWhat}</p>
+      <p className="m-0 text-[13px] font-semibold" style={{ color: INK }}>{words || BP_WORDS.lockedLine}</p>
+      <div><Btn primary onClick={onUpgrade} data={{ "data-sbp-upgrade": "" }}>{BP_WORDS.lockedButton}</Btn></div>
+    </Box>
+  );
+}
+
+function NoPlan({ year, busy, onRun }: { year: number; busy: boolean; onRun: () => void }) {
+  return (
+    <Box data={{ "data-sbp-no-plan": "" }}>
+      <p className="m-0 text-[13px]" style={{ color: INK }}>{BP_WORDS.noPlan(year)}</p>
+      <div><Btn primary disabled={busy} onClick={onRun} data={{ "data-sbp-run-first": "" }}>{BP_WORDS.runFirst}</Btn></div>
+    </Box>
+  );
+}
+
+/** Where the business stands: her summary, the privacy line, how sure the numbers are; the cards. */
+function Stands({ page, profit }: { page: BusinessPlanPage; profit: ProfitPayload | null }) {
+  const t = profit && profitState(profit) === "ready" ? profit.totals : null;
+  const sure = profit?.sure ? sureLine(profit.sure).text : null;
+  return (
+    <>
+      <div className="flex flex-col gap-1.5 rounded-r-xl border-l-4 px-4 py-3" style={{ borderColor: UV, background: TINT }} data-tour="sbp-stands" data-sbp-stands>
+        <div className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: UVT }}>{BP_WORDS.standsEyebrow}</div>
+        {page.plan?.summary ? <p className="m-0 text-[14px]" style={{ color: INK }}><b>{page.plan.summary}</b></p> : <p className="m-0 text-[13px]" style={{ color: MUTED }}>The summary is written at the next run.</p>}
+        <p className="m-0 text-[11.5px]" style={{ color: MUTED }}>{page.howCounted?.privacy || BP_WORDS.privacyFallback}{sure ? ` ${sure}` : ""}</p>
+      </div>
+      {t && (
+        <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]" data-sbp-cards>
+          <Card label="Revenue, 12 months" big={money(t.revenue)} sub="paid invoices" />
+          <Card label="Profit after everything" big={money(t.profit)} sub={`${Math.round(t.profitPct)}% of what you collected`} />
+          <Card label="Earned per hour of all the work" big={money(t.profitPerHour, true)} sub="after selling, office and drive time" />
+          <Card label="Hours of work, all in" big={`${Math.round(t.effortHours).toLocaleString("en-US")} h`} sub="crew, drive, selling, office, return visits" />
+        </div>
+      )}
+    </>
+  );
+}
+function Card({ label, big, sub }: { label: string; big: string; sub?: string }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-xl border px-3 py-2.5" style={{ borderColor: LINE, background: "#FAFBFE" }} data-sbp-card={label}>
+      <span className="text-[12px] font-semibold" style={{ color: MUTED }}>{label}</span>
+      <span className="text-[21px] font-bold" style={{ color: INK }}>{big}</span>
+      {sub && <span className="text-[12px]" style={{ color: MUTED }}>{sub}</span>}
+    </div>
+  );
+}
+
+/** What each kind of job really earns: the Profit Analyst's ranking, read by the plan; a row opens One job type. */
+function JobsEarn({ profit, onType }: { profit: ProfitPayload | null; onType: (k: string) => void }) {
+  if (!profit || profitState(profit) !== "ready") return null;
+  const { ranked, tooFew } = rankingRows(profit.types);
+  const max = Math.max(0, ...ranked.map((t) => t.profitPerHour));
+  return (
+    <Box title={BP_WORDS.earnTitle} right={<span className="text-[11.5px]" style={{ color: MUTED }}>{BP_WORDS.earnSub}</span>} tour="sbp-earn" data={{ "data-sbp-earn": "" }}>
+      <div className="overflow-x-auto rounded-lg border" style={{ borderColor: LINE }}>
+        <table className="w-full min-w-[640px] text-[12.5px]">
+          <thead><tr className="text-left text-[11px] uppercase tracking-wide" style={{ color: MUTED, background: "#FAFBFE" }}>
+            <th className="px-2.5 py-1.5">Job type</th><th className="px-2.5 py-1.5 text-right">Jobs</th><th className="px-2.5 py-1.5 text-right">Avg price</th><th className="px-2.5 py-1.5 text-right">Crew hours a job</th><th className="px-2.5 py-1.5 text-right">Touches to win</th><th className="px-2.5 py-1.5 text-right">Days to paid</th><th className="px-2.5 py-1.5 text-right">Per hour of all the work</th><th className="px-2.5 py-1.5" aria-hidden="true"></th>
+          </tr></thead>
+          <tbody>
+            {ranked.map((x) => (
+              <tr key={x.key} className="border-t" style={{ borderColor: LINE }} data-sbp-earn-row={x.key}>
+                <td className="px-2.5 py-1.5"><button type="button" className="text-left font-semibold underline-offset-2 hover:underline" style={{ color: UVT }} onClick={() => onType(x.key)} data-sbp-type-link={x.key}>{x.name}</button></td>
+                <td className="px-2.5 py-1.5 text-right">{x.jobs}</td>
+                <td className="px-2.5 py-1.5 text-right">{money(x.avgPrice)}</td>
+                <td className="px-2.5 py-1.5 text-right">{Number(x.crewPerJob).toFixed(1)}</td>
+                <td className="px-2.5 py-1.5 text-right">{numOrDash(x.touchesPerWin)}</td>
+                <td className="px-2.5 py-1.5 text-right">{daysOrDash(x.daysToPaid)}</td>
+                <td className="px-2.5 py-1.5 text-right"><b>{money(x.profitPerHour, true)}</b></td>
+                <td className="w-[110px] px-2.5 py-1.5" aria-hidden="true"><div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><i className="block h-full rounded-full" style={{ width: `${barWidth(x.profitPerHour, max)}%`, background: x.profitPerHour < max * 0.5 ? "#D85A30" : UV }} /></div></td>
+              </tr>
+            ))}
+            {tooFew.map((x) => <tr key={x.key} className="border-t text-slate-400" style={{ borderColor: LINE }} data-sbp-too-few={x.key}><td className="px-2.5 py-1.5">{x.name}</td><td className="px-2.5 py-1.5 text-right">{x.jobs}</td><td className="px-2.5 py-1.5" colSpan={6}>Too few to judge</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+      <p className="m-0 text-[11.5px]" style={{ color: MUTED }}>{BP_WORDS.earnOpen}</p>
+    </Box>
+  );
+}
+
+/**
+ * Your actionable plan: the Profit plan's Your plan, moved here with every button (scope row 19): Approve, Skip with a
+ * reason (the four reasons), Change (the chat beside), Undo, and Mark it done; a price, discount or spend step is done
+ * only with the owner's own second yes (the 338 CHECK, ported). Last month's steps from the decisions IDA keeps.
+ */
+export function StepsBox({ steps, decisions, busy, onDecide, onChange }: {
+  steps: PlanStep[]; decisions: PlanDecision[]; busy: string | null;
+  onDecide: (s: PlanStep, body: { action: "approve" | "skip" | "undo" | "done"; reason?: string; secondYes?: boolean }) => void;
+  onChange: (s: PlanStep) => void;
+}) {
+  const [skipping, setSkipping] = useState<Record<string, string>>({});
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const ordered = useMemo(() => [...(steps || [])].sort((a, b) => a.rank - b.rank), [steps]);
+  const lastMonth = useMemo(() => lastMonthDecisions(decisions), [decisions]);
+  return (
+    <Box fresh title={BP_WORDS.stepsTitle} right={<span className="text-[11.5px]" style={{ color: MUTED }}>{BP_WORDS.stepsSub}</span>} tour="sbp-steps" data={{ "data-sbp-steps": "" }}>
+      {ordered.length === 0 && <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>No steps this run.</p>}
+      {ordered.map((s) => {
+        const worth = worthWords(s);
+        const pill = stepPill(s);
+        const isSkipping = s.status === "waiting" && skipping[s.id] !== undefined;
+        const isBusy = busy === `step:${s.id}`;
+        return (
+          <div key={s.id} className="grid grid-cols-[30px_minmax(0,1fr)] gap-3 rounded-xl border bg-white px-3.5 py-3" style={{ borderColor: s.status === "approved" ? "#A7F3D0" : LINE, opacity: s.status === "skipped" ? 0.75 : 1 }} data-sbp-step={s.id} data-sbp-step-status={s.status}>
+            <span className="grid h-7 w-7 place-items-center rounded-full text-[13px] font-bold" style={{ background: TINT, color: UVT }}>{s.rank}</span>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <b className="text-[13.5px]" style={{ color: INK }}>{s.title}</b>
+              <span className="text-[12.5px]" style={{ color: INK }}>{s.why}</span>
+              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12px]" style={{ color: MUTED }}>
+                {worth && <span data-sbp-worth>Worth <b style={{ color: INK }}>{worth}</b></span>}
+                <span>Who <WhoPill who={s.who} /></span>
+                {s.asksOnceMore && <Pill tone="warn" data={{ "data-sbp-asks-once-more": "" }}>{BP_WORDS.asksOnceMore}</Pill>}
+                {s.howWeKnow && <span>How we will know: {s.howWeKnow}</span>}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {pill && <Pill tone={s.status === "skipped" ? "gray" : "ok"} data={{ "data-sbp-step-pill": s.status }}>{pill}</Pill>}
+                {isSkipping && (
+                  <>
+                    <label htmlFor={`sbp-why-${s.id}`} className="text-[12px] font-semibold">{BP_WORDS.whySkip}</label>
+                    <select id={`sbp-why-${s.id}`} value={skipping[s.id]} onChange={(e) => setSkipping((m) => ({ ...m, [s.id]: e.target.value }))} className="rounded-md border px-2 py-1 text-[12px]" style={{ borderColor: LINE }} data-sbp-skip-reason>
+                      {STEP_SKIP_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                    </select>
+                    <Btn small primary disabled={isBusy} onClick={() => { onDecide(s, { action: "skip", reason: skipping[s.id] || STEP_SKIP_REASONS[0] }); setSkipping((m) => { const n = { ...m }; delete n[s.id]; return n; }); }} data={{ "data-sbp-skip-ok": s.id }}>{BP_WORDS.skipIt}</Btn>
+                    <Btn small onClick={() => setSkipping((m) => { const n = { ...m }; delete n[s.id]; return n; })} data={{ "data-sbp-skip-cancel": s.id }}>{BP_WORDS.cancel}</Btn>
+                  </>
+                )}
+                {!isSkipping && confirming !== s.id && stepButtons(s).map((b) => {
+                  if (b === "approve") return <Btn key={b} small primary disabled={isBusy} onClick={() => onDecide(s, { action: "approve" })} data={{ "data-sbp-step-approve": s.id }}>{BP_WORDS.approve}</Btn>;
+                  if (b === "skip") return <Btn key={b} small disabled={isBusy} onClick={() => setSkipping((m) => ({ ...m, [s.id]: STEP_SKIP_REASONS[0] }))} data={{ "data-sbp-step-skip": s.id }}>{BP_WORDS.skip}</Btn>;
+                  if (b === "change") return <Btn key={b} small onClick={() => onChange(s)} data={{ "data-sbp-step-change": s.id }}>{BP_WORDS.stepChange}</Btn>;
+                  if (b === "done") return <Btn key={b} small disabled={isBusy} onClick={() => (s.asksOnceMore ? setConfirming(s.id) : onDecide(s, { action: "done" }))} data={{ "data-sbp-step-done": s.id }}>{BP_WORDS.markDone}</Btn>;
+                  return <Btn key={b} small disabled={isBusy} onClick={() => onDecide(s, { action: "undo" })} data={{ "data-sbp-step-undo": s.id }}>{BP_WORDS.undo}</Btn>;
+                })}
+                {confirming === s.id && (
+                  <span className="flex flex-wrap items-center gap-2" data-sbp-second-yes={s.id}>
+                    <span className="text-[12px]" style={{ color: INK }}>{BP_WORDS.secondYesAsk}</span>
+                    <Btn small primary disabled={isBusy} onClick={() => { onDecide(s, { action: "done", secondYes: true }); setConfirming(null); }} data={{ "data-sbp-second-yes-ok": s.id }}>{BP_WORDS.secondYes}</Btn>
+                    <Btn small onClick={() => setConfirming(null)} data={{ "data-sbp-second-yes-cancel": s.id }}>{BP_WORDS.notYet}</Btn>
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      {lastMonth.length > 0 && (
+        <div className="flex flex-col gap-1.5" data-sbp-last-month>
+          <h4 className="m-0 text-[13px] font-bold" style={{ color: INK }}>{BP_WORDS.lastMonth}</h4>
+          <div className="overflow-x-auto rounded-lg border" style={{ borderColor: LINE }}>
+            <table className="w-full text-[12.5px]">
+              <thead><tr className="text-left text-[11px] uppercase tracking-wide" style={{ color: MUTED, background: "#FAFBFE" }}><th className="px-2.5 py-1.5">Step</th><th className="px-2.5 py-1.5">What you decided</th></tr></thead>
+              <tbody>{lastMonth.map((d, i) => <tr key={`${d.at}-${i}`} className="border-t" style={{ borderColor: LINE }}><td className="px-2.5 py-1.5">{d.words}</td><td className="px-2.5 py-1.5"><Pill tone={d.kind === "approved" ? "ok" : "gray"}>{d.kind === "approved" ? "Approved" : d.kind === "declined" ? "Declined" : "Skipped"}</Pill></td></tr>)}</tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </Box>
+  );
+}
+
+/** The decisions dated last calendar month (the steps' approved and skipped rows IDA keeps, contract: decisions). PURE. */
+export function lastMonthDecisions(ds: PlanDecision[] | null | undefined, now: Date = new Date()): PlanDecision[] {
+  const y = now.getUTCMonth() === 0 ? now.getUTCFullYear() - 1 : now.getUTCFullYear();
+  const m = now.getUTCMonth() === 0 ? 11 : now.getUTCMonth() - 1;
+  return (ds || []).filter((d) => {
+    const t = new Date(d.at);
+    return !Number.isNaN(t.getTime()) && t.getUTCFullYear() === y && t.getUTCMonth() === m && d.kind !== "declined";
+  });
+}
+
+export function StrategiesBox({ strategies, findings }: { strategies: Strategy[]; findings: Finding[] }) {
+  return (
+    <Box title={BP_WORDS.strategiesTitle} tour="sbp-strategies" data={{ "data-sbp-strategies": "" }}>
+      <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
+        {(strategies || []).map((s) => {
+          const line = strategyLine(s, findings);
+          return (
+            <div key={s.piece} className="flex flex-col gap-1.5 rounded-xl border border-t-4 bg-white px-3 py-2.5" style={{ borderColor: LINE, borderTopColor: PIECE_COLOR[s.piece] }} data-sbp-strategy={s.piece}>
+              <div className="flex flex-wrap items-center justify-between gap-1.5"><b className="text-[13.5px]" style={{ color: INK }}>{s.strategyName}</b><Pill tone={statusTone(s.status)} data={{ "data-sbp-status": s.status }}>{STATUS_WORDS[s.status]}</Pill></div>
+              {line && <span className="text-[12.5px]" style={{ color: INK }}>{line}</span>}
+              <span className="text-[11.5px]" style={{ color: MUTED }}>{strategyMeta(s)}</span>
+              <Link to={s.path} className="text-[12.5px] font-semibold underline" style={{ color: UVT }} data-sbp-open-strategy={s.piece}>{BP_WORDS.openStrategy}</Link>
+            </div>
+          );
+        })}
+      </div>
+    </Box>
+  );
+}
+
+/** One finding: the fact, the shared verdict, IDA's downstream note under it; movement stated as a fact. Used on every page. */
+export function FindingCard({ f, showPiece }: { f: Finding; showPiece?: boolean }) {
+  const move = f.downstreamNote ? movementLine(f) : null;
+  return (
+    <div className="flex flex-col gap-1.5 rounded-xl border px-3 py-2.5" style={{ borderColor: f.downstreamNote ? UV : LINE }} data-finding={f.key} data-verdict={f.verdict}>
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <span className="flex flex-wrap items-center gap-1.5">{showPiece && <PiecePill piece={f.piece} />}<b className="text-[13px]" style={{ color: INK }}>{f.words}</b></span>
+        <Pill tone={verdictTone(f.verdict)} data={{ "data-verdict-pill": f.verdict }}>{verdictPill(f)}</Pill>
+      </div>
+      {f.evidence && <span className="text-[12.5px]" style={{ color: INK }}>{f.evidence}</span>}
+      {move && <span className="text-[12px]" style={{ color: MUTED }} data-movement>{move}</span>}
+      {f.downstreamNote && (
+        <div className="flex flex-col gap-0.5 rounded-lg border border-dashed px-3 py-2 text-[12.5px]" style={{ borderColor: UV, background: TINT }} data-downstream-note>
+          <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: UVT }}>{noteWho(f)}</span>
+          <span style={{ color: INK }}>{f.downstreamNote}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function FindingsBox({ findings }: { findings: Finding[] }) {
+  if (!(findings || []).length) return null;
+  return (
+    <Box title={BP_WORDS.findingsTitle} right={<span className="text-[11.5px]" style={{ color: MUTED }}>{BP_WORDS.findingsSub}</span>} tour="sbp-findings" data={{ "data-sbp-findings": "" }}>
+      {findings.map((f) => <FindingCard key={f.key} f={f} showPiece />)}
+    </Box>
+  );
+}
+
+export function UpdatesBox({ updates, busy, onDecide, onChange }: {
+  updates: PlatformUpdate[]; busy: string | null;
+  onDecide: (u: PlatformUpdate, body: { action: "approve" | "decline"; note?: string }) => void;
+  onChange: (u: PlatformUpdate) => void;
+}) {
+  const [note, setNote] = useState<Record<string, string>>({});
+  const n = waitingUpdates({ updates });
+  if (!(updates || []).length) return null;
+  return (
+    <Box fresh title={BP_WORDS.updatesTitle} right={n > 0 ? <Pill tone="warn" data={{ "data-sbp-updates-count": String(n) }}>{n} wait</Pill> : undefined} tour="sbp-updates" data={{ "data-sbp-updates": "" }}>
+      <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{BP_WORDS.updatesNote}</p>
+      {updates.map((u) => {
+        const isBusy = busy === `update:${u.id}`;
+        return (
+          <div key={u.id} className="flex flex-col gap-1.5 rounded-xl border border-l-4 px-3 py-2.5" style={{ borderColor: LINE, borderLeftColor: PIECE_COLOR[u.piece] }} data-sbp-update={u.id} data-sbp-update-status={u.status}>
+            <div className="flex flex-wrap items-center justify-between gap-1.5"><b className="text-[13px]" style={{ color: INK }}>{MANAGER_NAMES[u.piece].plan}</b><PiecePill piece={u.piece} /></div>
+            <div className="grid grid-cols-[44px_minmax(0,1fr)] gap-x-2 gap-y-0.5 text-[12.5px]" data-was-now>
+              <span className="font-semibold" style={{ color: MUTED }}>Was</span><span>{u.was}</span>
+              <span className="font-semibold" style={{ color: MUTED }}>Now</span><span>{u.now}</span>
+            </div>
+            {u.why && <span className="text-[12px]" style={{ color: MUTED }}>Why: {u.why}</span>}
+            {u.asksOnceMore === true && <span className="self-start"><Pill tone="warn" data={{ "data-sbp-update-asks-once-more": u.id }}>{BP_WORDS.updateAsksOnceMore}</Pill></span>}
+            {u.status === "waiting" ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Btn small primary disabled={isBusy} onClick={() => onDecide(u, { action: "approve" })} data={{ "data-sbp-update-approve": u.id }}>{BP_WORDS.updateApprove}</Btn>
+                <Btn small onClick={() => onChange(u)} data={{ "data-sbp-update-change": u.id }}>{BP_WORDS.updateChange}</Btn>
+                <input aria-label="Your note" placeholder={BP_WORDS.notePlaceholder} value={note[u.id] || ""} onChange={(e) => setNote({ ...note, [u.id]: e.target.value })} className="rounded-lg border px-2 py-1 text-[12.5px]" style={{ borderColor: LINE }} data-sbp-update-note={u.id} />
+                <Btn small disabled={isBusy} onClick={() => onDecide(u, { action: "decline", ...(note[u.id] ? { note: note[u.id] } : {}) })} data={{ "data-sbp-update-decline": u.id }}>{BP_WORDS.updateDecline}</Btn>
+              </div>
+            ) : (
+              <span className="text-[12px]" style={{ color: MUTED }} data-sbp-update-answered>{u.status === "approved" ? `Approved. It is in the ${MANAGER_NAMES[u.piece].plan}'s Adjustments as a new version.` : `Declined.${u.note ? ` Your note: "${u.note}"` : ""}`}</span>
+            )}
+          </div>
+        );
+      })}
+    </Box>
+  );
+}
+
+/** Your focus: Focus / Watch / Off per strategy, one line each; Off only for a product the business does not have. */
+export function FocusBox({ strategies, busy, hasNot, onPick }: { strategies: Strategy[]; busy: string | null; hasNot: (p: Piece) => boolean; onPick: (s: Strategy, f: Focus) => void }) {
+  return (
+    <Box fresh title={<span id="sbp-focus">{BP_WORDS.focusTitle}</span>} right={<span className="text-[11.5px]" style={{ color: MUTED }}>{BP_WORDS.focusSetBy}</span>} tour="sbp-focus" data={{ "data-sbp-focus": "" }}>
+      <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{BP_WORDS.focusNote}</p>
+      <div className="overflow-x-auto rounded-lg border" style={{ borderColor: LINE }}>
+        <table className="w-full text-[12.5px]">
+          <thead><tr className="text-left text-[11px] uppercase tracking-wide" style={{ color: MUTED, background: "#FAFBFE" }}><th className="px-2.5 py-1.5">Strategy</th><th className="px-2.5 py-1.5">Focus</th><th className="px-2.5 py-1.5">What that means this quarter</th></tr></thead>
+          <tbody>
+            {(strategies || []).map((s) => (
+              <tr key={s.piece} className="border-t" style={{ borderColor: LINE }} data-sbp-focus-row={s.piece}>
+                <td className="px-2.5 py-1.5 font-semibold">{s.strategyName}</td>
+                <td className="px-2.5 py-1.5">
+                  <span className="inline-flex overflow-hidden rounded-lg border" style={{ borderColor: "#D6DCEB" }} role="radiogroup" aria-label={`${s.strategyName} focus`}>
+                    {FOCUS_CHOICES.map((f) => {
+                      const on = s.focus === f;
+                      const offered = f !== "off" || hasNot(s.piece);
+                      return (
+                        <button key={f} type="button" role="radio" aria-checked={on} disabled={!offered || busy === `focus:${s.piece}`}
+                          title={offered ? undefined : "Only offered when you do not have this product"}
+                          onClick={() => { if (!on) onPick(s, f); }} data-sbp-focus-pick={`${s.piece}:${f}`}
+                          className="border-r px-2.5 py-0.5 text-[12px] last:border-r-0 disabled:cursor-not-allowed" style={{ borderColor: "#D6DCEB", background: on ? INK : "#fff", color: on ? "#fff" : offered ? INK : "#B6BCCB", fontWeight: on ? 600 : 400 }}>
+                          {FOCUS_WORDS[f]}
+                        </button>
+                      );
+                    })}
+                  </span>
+                </td>
+                <td className="px-2.5 py-1.5" style={{ color: INK }}>{focusMeaning(s.piece, s.focus)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="m-0 text-[11.5px]" style={{ color: MUTED }}>{BP_WORDS.focusFoot}</p>
+    </Box>
+  );
+}
+
+/** How it's counted: moved from the Profit plan (scope row 20), one place read by every report. */
+function CountedTab({ page, profit, reload, put, say }: { page: BusinessPlanPage; profit: ProfitPayload | null; reload: () => void; put: <T>(p: string, b: unknown) => Promise<T>; say: (t: string) => void }) {
+  const hc = page.howCounted;
+  const [picking, setPicking] = useState(false);
+  const settings: ProfitSettings | undefined = profit && profitState(profit) === "ready" ? profit.settings : undefined;
+  const sure = profit?.sure ? sureLine(profit.sure) : null;
+  return (
+    <div className="flex flex-col gap-3" data-sbp-counted data-tour="sbp-counted">
+      <Box title={BP_WORDS.countedTitle} right={<span className="text-[11.5px]" style={{ color: MUTED }}>{BP_WORDS.countedSub}</span>}>
+        {hc ? (
+          <dl className="m-0 grid gap-x-4 gap-y-1 text-[12.5px] [grid-template-columns:minmax(140px,max-content)_1fr]" data-sbp-counted-summary>
+            <dt className="font-semibold">A call, email or visit</dt><dd className="m-0">{hc.minutesPerTouch} minutes each</dd>
+            <dt className="font-semibold">Sharing overhead</dt><dd className="m-0">{hc.overheadShare}</dd>
+            <dt className="font-semibold">Too few to judge</dt><dd className="m-0">fewer than {hc.tooFewJobs} finished jobs</dd>
+            <dt className="font-semibold">Period</dt><dd className="m-0">{hc.period}</dd>
+            <dt className="font-semibold">Whose numbers</dt><dd className="m-0">{hc.privacy}</dd>
+          </dl>
+        ) : <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>Set at the first run.</p>}
+      </Box>
+      {settings && <Counted s={settings} save={async (patch, words) => { try { await put("/profit-plan/settings", patch); say(words); reload(); } catch { say(BP_WORDS.failed); } }} />}
+      {sure && (
+        <Box title="Jobs with no service" data={{ "data-sbp-no-service": "" }}>
+          <p className="m-0 text-[12.5px]">{sure.text}{sure.notSet && <> {sure.notSet} <button type="button" className="font-semibold underline" style={{ color: UVT }} onClick={() => setPicking((v) => !v)} data-pp-pick-services>pick one for each</button>.</>}</p>
+          {picking && <JobsWithoutService onDone={() => { setPicking(false); reload(); }} onPicked={() => say("Saved. That job counts under its service now.")} />}
+        </Box>
+      )}
+    </div>
+  );
+}
+
+/** History: your decisions (the last 10, with your reasons) and this plan's version. */
+function HistoryTab({ page }: { page: BusinessPlanPage }) {
+  return (
+    <div className="flex flex-col gap-3" data-sbp-history data-tour="sbp-history">
+      <Box title={BP_WORDS.decisionsTitle}>
+        {(page.decisions || []).length === 0 ? <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{BP_WORDS.decisionsEmpty}</p>
+          : page.decisions.map((d, i) => <p key={`${d.at}-${i}`} className="m-0 border-t py-1.5 text-[12.5px]" style={{ borderColor: LINE }} data-sbp-decision={d.kind}>{decisionLine(d)}</p>)}
+      </Box>
+      {page.plan && <p className="m-0 text-[12px]" style={{ color: MUTED }} data-sbp-version>{BP_WORDS.versionLine(page.plan)}</p>}
+    </div>
+  );
+}
+
+export default StrategicBusinessPlanPage;
