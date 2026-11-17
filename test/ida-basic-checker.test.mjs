@@ -26,7 +26,7 @@ import { evaluate, grade, INDEX } from "../scripts/ida-basic-eval.mjs";
 import { loadBank, loadCodeBank, splitOf, trainedModel } from "../scripts/train-ida-basic.mjs";
 import { problemsIn } from "../scripts/ida-basic-bank-check.mjs";
 import { basicRoute, withLiveState, readerFits, TICKET_LABEL, DIDNT_WORK_LABEL, FIXED_LABEL, ADVANCED_CAN_DO, ADVANCED_ROUTE } from "../src/lib/idaBasic/route.ts";
-import { idaBasic, resolve, retrieve, intentOf, setHeadExtraFactor, setStrictGuard, setTune, setDecide, HEAD_EXTRA_FACTOR, STRICT_ACTIONS, DECIDE_DEFAULT, TUNE_DEFAULT, TODAY, NOT_HAPPENING, isTrouble, understand, postTermsInContext, TROUBLE, EDITION_ISSUE } from "../src/lib/idaBasic/engine.ts";
+import { idaBasic, resolve, retrieve, intentOf, setHeadExtraFactor, setStrictGuard, setTune, setDecide, GENERIC_MALFUNCTION, HEAD_EXTRA_FACTOR, STRICT_ACTIONS, DECIDE_DEFAULT, TUNE_DEFAULT, TODAY, NOT_HAPPENING, isTrouble, understand, postTermsInContext, TROUBLE, EDITION_ISSUE } from "../src/lib/idaBasic/engine.ts";
 import { tokens, pairs } from "../src/lib/idaBasic/text.ts";
 import { buildCorpus } from "../src/lib/idaBasic/corpus.ts";
 import { AREAS } from "../src/lib/idaBasic/areas.ts";
@@ -57,11 +57,31 @@ const DEPS = { index: INDEX, features: null, flowNames: [], business: "Intellige
  *   "Do you mean" that offers the right one, and several more are newer, more exact sections than its labels name.
  * WRONG_ANSWER_CEILING: the share of held-out questions answered with a section that is not the bank's (a confident
  * wrong answer, the thing that made Brandon furious). It is the number to push down.
+ *
+ * ROUND 2 (17 Nov 2026, same day; Brandon's bar: right 85%, right or offered 93%, confidently wrong 4%). NOT reached.
+ * Measured why round 1 stalled, on the tuned split only: knowing the other questions of a section does not help a new
+ * one (5-fold: 76.9% -> 74.0% with them added as asks), because each question is about a DIFFERENT fact of its section
+ * in words its heading never uses, and old grab-bag sections sat beside new single-job ones. So the work went into the
+ * documents: an owner's asks on every section (9,273; written by nine writers who saw half of the tuned split and never
+ * the held-out third), 29 grab-bags retired or split (their questions pointed at the new section by a blind labeler),
+ * and 485 new questions written blind for the 163 sections asked fewer than twice (160 of them held out). The engine
+ * gained the best-single-ask match and the problem-to-its-own-section rule (section 10 below).
+ *   HELD-OUT, the 1,389 questions of round 1:  right 56.4% -> 67.3%; right or offered 67.7% -> 76.9%; answered with
+ *     another section 17.5% -> 13.9%; sent to troubleshooting when a section was wanted 5.4% -> 3.4%.
+ *   HELD-OUT, all 1,549 (the 160 new ones score 56%: the sections nobody had asked about are the hardest to tell
+ *     apart): right 66.2%; right or offered 75.3%; another section 15.6%.
+ *   Tuned split 78.2% (the writers saw half of it, so it flatters; the half they never saw: 70.9%). First bank 89.1%.
+ * What stands between this and 85%: the search puts the right section first for 76% of held-out section questions, in
+ * the top three for 91%, in the top eight for 96%. The words are found; telling the nearest two or three sections apart
+ * is what is left, and no weight, field boost, per-ask score or fitted confidence model moved rank 1 past 81% on the
+ * unseen half. "Do you mean" trades right answers for wrong ones about one for one (0.94: 72% / 12%; 0.85: 65% / 7%).
  */
-const FLOOR_CODE_TUNED = 0.62;
-const FLOOR_CODE_HELD_OUT = 0.55;
-const FLOOR_FIRST = 0.85;
-const WRONG_ANSWER_CEILING = 0.185;
+const FLOOR_CODE_TUNED = 0.77;
+const FLOOR_CODE_HELD_OUT = 0.65;
+const FLOOR_FIRST = 0.88;
+const WRONG_ANSWER_CEILING = 0.16;
+/** Held-out: right, or a "Do you mean" that offers the right section (round 2; 75.3% today). */
+const FLOOR_HELD_OUT_RIGHT_OR_OFFERED = 0.74;
 
 describe("1. the question bank", () => {
   const r = evaluate(DEPS);
@@ -94,6 +114,10 @@ describe("1. the question bank", () => {
   });
   test(`the first bank (16 Nov) holds ${Math.round(FLOOR_FIRST * 100)}% (now ${(100 * r.first.top1).toFixed(1)}%)`, () => {
     assert.ok(r.first.top1 >= FLOOR_FIRST, JSON.stringify(r.misses.filter((m) => m.bank === "first" && m.got !== "choose"), null, 1));
+  });
+  const heldOutOffered = r.misses.filter((m) => m.bank !== "first" && m.split === "test" && m.disambiguated).length / r.code.heldOut;
+  test(`code-written bank, held-out: right or offered in a "Do you mean" holds ${Math.round(FLOOR_HELD_OUT_RIGHT_OR_OFFERED * 100)}% (now ${(100 * (r.code.top1HeldOut + heldOutOffered)).toFixed(1)}%)`, () => {
+    assert.ok(r.code.top1HeldOut + heldOutOffered >= FLOOR_HELD_OUT_RIGHT_OR_OFFERED, String(r.code.top1HeldOut + heldOutOffered));
   });
   test("a \"Do you mean\" offers the right section more often than not", () => {
     assert.ok(r.code.chooseRight / r.code.choose > 0.55, `${r.code.chooseRight} of ${r.code.choose}`);
@@ -386,7 +410,8 @@ describe("9. the cold sender, and the collisions beside it (D-IDA-BASIC-WRONG-AN
       const it = intentOf(q).intent;
       assert.equal(retrieve(r, corpus, { intent: it, limit: 1 })[0].doc.id, want, q);
       try {
-        setTune({ pair: 0 });
+        // (the best-ask match reads the words too, so it is off with them)
+        setTune({ pair: 0, ask: 0 });
         const conceptsOnly = retrieve({ ...r, tokens: r.tokens.filter((x) => x.startsWith("§")) }, corpus, { intent: it, limit: 1 })[0];
         assert.notEqual(conceptsOnly?.doc.id, want, `${q}: concepts only still finds it, so this case proves nothing`);
       } finally { setTune(null); }
@@ -406,7 +431,7 @@ describe("9. the cold sender, and the collisions beside it (D-IDA-BASIC-WRONG-AN
   });
   test("\"Do you mean\" only when two answers are genuinely close (mutation: never asking answers one of them)", () => {
     assert.equal(DECIDE_DEFAULT.close, 0.94);
-    const q = "add to home screen on android";
+    const q = "how do I install the app on my phone";
     const r = idaBasic(q);
     assert.equal(r.kind, "choose");
     assert.deepEqual(r.options.map((d) => d.id).sort(), ["install-the-app#install-it-on-your-phone", "what-reaches-your-phone#install-the-app-on-your-phone"]);
@@ -619,5 +644,50 @@ describe("8. a website's newsletter sign-ups (D-SUBSCRIBE-NO-SPARK-CONTACT, D-SU
   test("a SPARK form's trouble is still the forms area; the website sign-up words are what move it", () => {
     assert.equal(basicRoute("my qr code form is not working", [], DEPS).result.area, "forms");
     assert.equal(AREAS.signup.section, "blog-page#troubleshooting-i-m-having-problems-with-my-website-sign-up-form");
+  });
+});
+
+describe("10. round 2: the best single ask, and a problem that has its own section (17 Nov 2026)", () => {
+  const kindOf = (q) => { const r = idaBasic(q); return r.kind === "answer" ? r.doc.id : r.kind === "trouble" ? `trouble:${r.area}` : r.kind; };
+  test("a problem whose fix is one section gets that section (mutation: rule off, it is the area's troubleshooting)", () => {
+    const cases = [
+      ["it wont let me deactivate the default location", "oliver-basics#steps-add-change-or-close-a-location-a-branch-of-your-business"],
+      ["cant add a worker says no user left", "plan-limits#users-oliver"],
+    ];
+    for (const [q, want] of cases) {
+      assert.equal(intentOf(q).intent, "troubleshoot", q);
+      assert.equal(kindOf(q), want, q);
+      try { setDecide({ troubleSection: 0 }); assert.match(kindOf(q), /^trouble:/, `${q}: with the rule off`); } finally { setDecide(null); }
+      // The ask test is part of the rule: with the best-ask match off the section is not sure enough.
+      try { setTune({ ask: 0 }); assert.match(kindOf(q), /^trouble:/, `${q}: with the ask match off`); } finally { setTune(null); }
+    }
+  });
+  test("\"it is not working\" stays troubleshooting, however well the thing's name matches a section (mutation: the wording test off)", () => {
+    for (const q of ["my qr code form is not working", "my newsletter campaign has issues", "I'm having problems getting my linked in posts to work"]) {
+      assert.ok(GENERIC_MALFUNCTION.test(q) || /problems getting/.test(q), q);
+      assert.match(kindOf(q), /^trouble:/, q);
+    }
+    assert.equal(GENERIC_MALFUNCTION.test("it wont let me deactivate the default location"), false);
+    // Without the wording test and the ask test, the score alone hands a how-to to a plain "not working".
+    const src = read("src/lib/idaBasic/engine.ts");
+    assert.match(src, /D\.troubleSection > 0 && !GENERIC_MALFUNCTION\.test\(t\)/);
+    assert.match(src, /one\.ask >= D\.troubleAsk/);
+    try { setDecide({ troubleSection: 1, troubleAsk: 0, troubleMargin: 1 }); assert.match(kindOf("my newsletter campaign has issues"), /^trouble:/); assert.doesNotMatch(kindOf("my cold emails arent sending"), /^trouble:/, "score alone takes a real trouble question"); } finally { setDecide(null); }
+  });
+  test("the best single ask breaks a tie the pooled words cannot (mutation: ask weight 0)", () => {
+    assert.equal(TUNE_DEFAULT.ask, 5);
+    const q = "who changed that transaction";
+    assert.equal(kindOf(q), "stella-basics#steps-see-who-changed-what-in-your-books-audit-log");
+    try { setTune({ ask: 0 }); assert.notEqual(kindOf(q), "stella-basics#steps-see-who-changed-what-in-your-books-audit-log"); } finally { setTune(null); }
+  });
+  test("a question that IS a section's ask is never \"nothing clear\" (mutation: askAnswers off, it asks back)", () => {
+    const q = "delete a secret";
+    assert.equal(kindOf(q), "spark-basics#steps-keep-a-secret-for-an-integration-business-secrets");
+    try { setDecide({ askAnswers: 0 }); assert.notEqual(kindOf(q), "spark-basics#steps-keep-a-secret-for-an-integration-business-secrets"); } finally { setDecide(null); }
+  });
+  test("every section has an owner's asks (but the three area troubleshooting sections their writer left bare)", () => {
+    const bare = buildCorpus().docs.filter((d) => !d.asks.length).map((d) => d.id);
+    assert.ok(bare.length <= 3, bare.join(", "));
+    assert.ok(buildCorpus().docs.reduce((n, d) => n + d.asks.length, 0) >= 9000);
   });
 });
