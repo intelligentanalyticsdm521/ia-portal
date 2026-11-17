@@ -115,6 +115,7 @@ import { fillPreview, type MergeSample } from "../email/mergeTags";
 import { UNSUBSCRIBE_TOKEN } from "../email/widgets";
 import { applyPicture, applyWords, askGate, currentWords, lumenAskSource, runAsk, textSlotOf, type AskAction, type AskSource } from "../askArgus";
 import { aiWriterMessage } from "../../lib/aiWriter";
+import { DESIGN_BUILDER_Z } from "./layers";
 
 export interface DesignMediaApi {
   list: (params: { page: number; perPage: number; search: string }) => Promise<any>;
@@ -2910,7 +2911,7 @@ function Shell({ title, toolbar, onClose, backLabel, product, children }: { titl
   // A portal to <body>: a door inside a page header (Social Studio, Design Studio)
   // sits in a stacking context the side menu would otherwise cover.
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={title} data-testid="design-builder" data-tour="ds-shell" style={{ position: "fixed", inset: 0, zIndex: 1200, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif" }}>
+    <div role="dialog" aria-modal="true" aria-label={title} data-testid="design-builder" data-tour="ds-shell" style={{ position: "fixed", inset: 0, zIndex: DESIGN_BUILDER_Z, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif" }}>
       {/* The bar wears its product's color as the rule under it, as every builder's does (walk 11 Nov 2026 step 1.6). */}
       <div style={{ ...bar, borderBottom: `3px solid ${productColor(product)}` }} data-builder-product={product}>
         <button type="button" style={ghost} onClick={onClose} aria-label={backLabel ?? "Back"} data-tour="ds-back">← {backLabel ?? "Back"}</button>
