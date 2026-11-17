@@ -163,7 +163,7 @@ export const POSTS_OPTIONS: Record<string, OptionSpec> = {
   orderby: { label: "Order by", type: "select", choices: ch([["date", "Date"], ["modified", "Last changed"], ["title", "Title"], ["comment_count", "Most comments"], ["rand", "Mixed up"]]), default: "date", section: "Query", showIf: when() },
   order: { label: "Order", type: "select", choices: ch([["DESC", "Newest first"], ["ASC", "Oldest first"]]), default: "DESC", section: "Query", showIf: when() },
   /* Filter bar */
-  filter_bar: { label: "Show the filter bar", type: "bool", default: true, section: "Filter bar", showIf: when(), help: "Category tabs over the posts. It shows only when two or more categories have posts; the preview uses sample categories until then." },
+  filter_bar: { label: "Show the filter bar", type: "bool", default: true, section: "Filter bar", showIf: when(), help: "Category tabs over the posts. On your website each tab opens every post in its topic, page by page, and every page of the list keeps the bar. It shows only when two or more categories have posts; the preview uses sample categories until then." },
   filter_style: { label: "Tabs look", type: "select", choices: ch([["underline", "Underline"], ["pills", "Pills"]]), default: "underline", section: "Filter bar", showIf: when(isOn("filter_bar")) },
   filter_max_tabs: { label: "Most tabs shown", type: "number", default: 6, min: 1, max: 20, section: "Filter bar", showIf: when(isOn("filter_bar")) },
   filter_more_label: { label: "Words on the button for the rest", type: "text", default: "More topics", section: "Filter bar", showIf: when(isOn("filter_bar")) },
@@ -380,6 +380,8 @@ interface Look {
   skin: string; cats: string[]; postType: string; colorMode: string; single: string; titleTag: string;
   /** The guide is showing the featured post while it is off (drawn faded). */
   featOff?: boolean;
+  /** The filter bar's topic pages, when publish made them (filterLinksOf). */
+  links?: FilterLinks | null;
 }
 
 function catColor(L: Look, p: PostCard, index: number): string {
@@ -479,18 +481,40 @@ function portfolioFeatured(L: Look, f: PostCard | null, focus: string): string {
   return `<div class="ia-feat-card"${focusAttr(focus, "featured", !!L.featOff)}>${sampleTag(f)}<div class="ia-feat-card-img">${picture(L, f, 0.6)}${pf.head}</div><div class="ia-feat-card-details">${title(L, f, "ia-feat-title")}${pf.body}${tags(L, f)}<a href="${esc(safeHref(f.href))}" class="ia-feat-cta">${esc(L.s("read_more_text") || "Read")}</a></div></div>`;
 }
 
+/**
+ * The topic pages publish made for this list (arion/sites/postPages.ts content.filterLinks): every tab is a
+ * link to its own pages of just that topic (page 1, 2, ...), All to the list's first page, and the tab of the
+ * page you are on is lit. Without them (the Studio preview, a list publish made no topic pages for) the tabs
+ * show and hide the posts already on the page.
+ */
+export interface FilterLinks { all: string; active: string; tabs: { name: string; href: string }[] }
+
+export function filterLinksOf(w: Pick<WidgetNode, "content">): FilterLinks | null {
+  const v = (w.content?.filterLinks ?? null) as unknown as FilterLinks | null;
+  if (!v || typeof v !== "object" || !Array.isArray(v.tabs)) return null;
+  const tabs = v.tabs.filter((t) => t && typeof t.name === "string" && t.name && typeof t.href === "string" && t.href);
+  return tabs.length >= 2 ? { all: typeof v.all === "string" && v.all ? v.all : "/", active: typeof v.active === "string" ? v.active : "", tabs } : null;
+}
+
 function filterBar(L: Look, posts: PostCard[], focus: string): string {
   const off = !L.b("filter_bar");
   if (off && !(focus === "filter" && L.ctx.preview)) return "";
-  const tabs = filterTabs(posts, L.cats.length ? L.cats : []);
+  const links = L.links;
+  const tabs = links ? links.tabs.map((t) => t.name) : filterTabs(posts, L.cats.length ? L.cats : []);
   if (!tabs.length) return "";
   L.ctx.use?.("filter");
   L.ctx.use?.("filterjs");
   const style = L.s("filter_style") === "pills" ? "pills" : "underline";
   const max = Math.max(1, Number(L.o("filter_max_tabs")) || 6);
-  const a = (t: string) => `<a href="#" data-filter="${esc(slugish(t))}">${esc(t)}</a>`;
+  const hrefOf = (t: string) => links?.tabs.find((x) => x.name === t)?.href ?? "#";
+  const a = links
+    ? (t: string) => `<a href="${esc(safeHref(hrefOf(t)))}"${links.active === t ? ` class="active" aria-current="page"` : ""}>${esc(t)}</a>`
+    : (t: string) => `<a href="#" data-filter="${esc(slugish(t))}">${esc(t)}</a>`;
+  const all = links
+    ? `<a href="${esc(safeHref(links.all))}"${links.active ? "" : ` class="active" aria-current="page"`}>All</a>`
+    : `<a href="#" class="active" data-filter="all">All</a>`;
   const more = tabs.slice(max);
-  return `<nav class="ia-filter-bar ${style}" aria-label="Show posts by category"${focusAttr(focus, "filter", off)}><a href="#" class="active" data-filter="all">All</a>${tabs.slice(0, max).map(a).join("")}`
+  return `<nav class="ia-filter-bar ${style}" aria-label="Show posts by category"${focusAttr(focus, "filter", off)}>${all}${tabs.slice(0, max).map(a).join("")}`
     + (more.length ? `<div class="ia-filter-more"><button type="button">${esc(L.s("filter_more_label") || "More topics")} &#9662;</button><div class="ia-filter-dropdown">${more.map(a).join("")}</div></div>` : "")
     + `</nav>`;
 }
@@ -760,7 +784,9 @@ function renderLooked(w: WidgetNode, ctx: RenderCtx): string {
   const knownCats: string[] = [];
   for (const p of all) for (const c of p.categories) if (c && !knownCats.includes(c)) knownCats.push(c);
   const L: Look = { w, ctx, o, b, s, skin, cats: knownCats, postType: s("post_type") || "any", colorMode: s("color_mode") || "auto", single: color(o("single_color")), titleTag: ["h2", "h3", "h4", "p"].includes(s("title_tag")) ? s("title_tag") : "h3" };
-  L.cats = cats.length ? cats : knownCats;
+  // With topic pages, every page of the list knows all of its categories (the tabs), so tabs and colors match page 1.
+  L.links = ctx.preview ? null : filterLinksOf(w);
+  L.cats = cats.length ? cats : L.links ? L.links.tabs.map((t) => t.name) : knownCats;
 
   // This page's share of the posts: page 1 of the blog page, or page N of the pages publish makes (content.page).
   const pageInfo = (w.content?.page ?? null) as { n?: number; of?: number; base?: string } | null;
