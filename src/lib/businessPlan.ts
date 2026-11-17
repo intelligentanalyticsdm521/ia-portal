@@ -48,6 +48,20 @@ export interface BusinessPlanPage {
   howCounted: { minutesPerTouch: number; overheadShare: string; tooFewJobs: number; period: string; privacy: string } | null;
   notRead: string[]; // sources not read this run, plain words
 }
+// -- seams for the server's phase 2 (contract file, "Contract changes"; not sent yet on 18 Nov 2026) -------------
+/**
+ * The strategy's "what" on GET /il/managers/:kind/page (scope row 9: il.strategy's Goal, What IDA runs, Seasons, How we
+ * judge it), as `plan.strategy`. Until LUMEN sends it, the Strategy tab shows the Playbook's plan as before.
+ */
+export interface StrategyWhat { version: number | null; quarter?: string | null; status?: string | null; sections: Array<{ heading: string; text: string }> }
+/** The fit check on a product-page change (scope 3.5, question 11), as `fit` on an Adjustments card. Never blocks. */
+export interface FitCheck { fits: boolean; words: string }
+/** The fit check's pill words: the server's, else the mockup's short form. PURE. */
+export function fitWords(f: FitCheck | null | undefined): string | null {
+  if (!f) return null;
+  return f.words || (f.fits ? "Fits your Strategic Business Plan" : "Works against your Strategic Business Plan");
+}
+
 /** GET /il/managers/:kind/report: that piece's findings from the SAME run as the plan (never a fresher solo run). */
 export interface ManagerReport { runId: string | null; runAt: string | null; findings: Finding[]; notRead: string[] }
 

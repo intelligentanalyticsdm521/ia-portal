@@ -33,8 +33,8 @@ import {
 import { MANAGER_NAMES } from "../../lib/managerNames";
 import { roleRoute } from "../../lib/agentNav";
 import {
-  BUSINESS_PLAN_ROUTE, findingCards, fromWords, getManagerReport, refusalWords, runBusinessPlan, sameRunLine, splitFindings,
-  type ManagerReport, type PlanApi,
+  BUSINESS_PLAN_ROUTE, findingCards, fitWords, fromWords, getManagerReport, refusalWords, runBusinessPlan, sameRunLine, splitFindings,
+  type FitCheck, type ManagerReport, type PlanApi, type StrategyWhat,
 } from "../../lib/businessPlan";
 import { FindingCard } from "../ida/StrategicBusinessPlanPage";
 import { Earn, Locked, OneType } from "../stella/ProfitPlanPage";
@@ -269,10 +269,11 @@ function PlaybookPlanTab({ data, m, talk }: { data: Any; m: ManagerDef; talk: ()
   const p = data.plan;
   if (p.empty) return <Card title={p.emptyWords} tour="manager-plan-empty"><div className="mt-1"><Btn onClick={talk} primary>{MANAGER_WORDS.talk}</Btn></div></Card>;
   return (
-    <Card title={`Current strategy${data.plan?.quarter?.label ? `, ${data.plan.quarter.label}` : ""} · version ${p.active.version}`} tour="manager-plan-document" right={<Btn onClick={talk} data="change-with-ida">Change it with IDA</Btn>}>
+    <Card title={`Current strategy${data.plan?.quarter?.label ? `, ${data.plan.quarter.label}` : ""} · version ${(data.plan?.strategy as StrategyWhat | undefined)?.version ?? p.active.version}`} tour="manager-plan-document" right={<Btn onClick={talk} data="change-with-ida">Change it with IDA</Btn>}>
       {p.nextNote && <p className="mb-2 text-[12px]" style={{ color: MUTED }}>{p.nextNote}</p>}
       <dl className="grid gap-2 text-[12.5px]">
-        {planSections(p.active.bodyMd).map((s, i) => <div key={i} data-plan-section={s.heading}><dt className="font-semibold">{s.heading}</dt><dd className="m-0 whitespace-pre-wrap">{s.text}</dd></div>)}
+        {/* The strategy's "what" (il.strategy) when LUMEN sends plan.strategy (phase 2 seam); until then the Playbook's plan. */}
+        {(((data.plan?.strategy as StrategyWhat | undefined)?.sections) || planSections(p.active.bodyMd)).map((s, i) => <div key={i} data-plan-section={s.heading}><dt className="font-semibold">{s.heading}</dt><dd className="m-0 whitespace-pre-wrap">{s.text}</dd></div>)}
       </dl>
       <p className="mt-2 text-[12.5px]" data-playbook-link>{MANAGER_WORDS.howWorks(m)} <Link to={roleRoute(m.role, "playbook")} className="underline">Open the Playbook</Link></p>
       {(p.versions || []).length > 1 && <p className="mt-2 text-[12px]" style={{ color: MUTED }} data-version-history>Version history: {p.versions.map((v: Any) => `version ${v.version}`).join(", ")}.</p>}
@@ -437,6 +438,8 @@ function AdjustmentsTab({ data, busy, act }: { data: Any; busy: boolean; act: (p
           <div key={c.id} className="mt-2 rounded-lg border p-2.5" style={{ borderColor: LINE }} data-change={c.id}>
             <div className="text-[13px] font-semibold">{c.title} <span className="ml-1 text-[11.5px] font-normal" style={{ color: MUTED }}>Waits for you{c.review ? `, ${c.review}` : ""} · <span data-change-from>{fromWords(c)}</span></span></div>
             <WasNow was={c.was} now={c.now} why={c.why} />
+            {/* The fit check (scope 3.5, question 11): shown before the yes, never blocks; phase 2 seam (c.fit). */}
+            {fitWords(c.fit as FitCheck | undefined) && <span className="mt-1.5 inline-block rounded-full px-2.5 py-px text-[11.5px] font-semibold" style={(c.fit as FitCheck).fits ? { background: "rgba(22,163,74,.10)", color: "#15803D" } : { background: "rgba(217,119,6,.12)", color: "#B45309" }} data-fit-check={(c.fit as FitCheck).fits ? "fits" : "against"}>{fitWords(c.fit as FitCheck)}</span>}
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Btn primary disabled={busy} data="approve-change" onClick={() => act(`changes/${c.id}/decide`, { decision: "approve" })}>{MANAGER_WORDS.approve}</Btn>
               <Btn data="change-change" onClick={() => openAskArgus({ newChat: true, message: `Change this plan change: ${c.title}` })}>{MANAGER_WORDS.change}</Btn>
