@@ -3,6 +3,7 @@ import { ArionPageHeader } from './components/ArionPageHeader';
 import { useArionContext } from './useArionContext';
 import { SiteEnvBanner } from './sites/StagingControls';
 import { BRAND } from "../config/brand";
+import { MANAGER_NAMES } from "../lib/managerNames";
 
 const SECTION_MAP: Record<string, string> = {
   website: 'Website', hosting: 'Hosting', analytics: 'Website Analytics',
@@ -49,6 +50,8 @@ const MOVED_TITLES: Record<string, { section: string; page: string }> = {
   arion_ia_insights_trends: { section: 'Insights', page: 'Trends' },
   arion_ia_insights_intelligence: { section: 'Insights', page: 'Intelligence' },
   arion_ia_insights_reports: { section: 'Insights', page: 'All reports' },
+  // The Digital Brand Manager's strategy page (walk 18 Nov 2026: the bar read "ia · insights presence plan").
+  arion_ia_insights_presence_plan: { section: 'Insights', page: MANAGER_NAMES.arion.plan },
   arion_publishing: { section: 'Settings', page: 'Publishing' },
   // Hosting > Mailboxes (16 Nov 2026): its key is the catalog's mailbox row, not arion_hosting_*.
   arion_mailboxes: { section: 'Hosting', page: 'Mailboxes' },
