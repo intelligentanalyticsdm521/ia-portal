@@ -18,6 +18,15 @@ export const OFF_MEANS: Record<FeatureKey, string> = {
   report_email: 'While it is off, no report is emailed and the Reports screen has no Scheduled emails.',
 };
 
+/**
+ * What a screen says where a switched-off feature would be
+ * (D-HESTIA-OFF-FEATURE-RED-ALERT, 17 Nov 2026): plain information, in
+ * ordinary ink, with where an administrator turns it on. Never a red error.
+ */
+export const FEATURE_OFF_WORDS: Partial<Record<FeatureKey, string>> = {
+  report_email: 'Scheduled report emails are turned off for your organization. An administrator can turn them on under Settings, Customize, Features.',
+};
+
 /* "Documents are off", "Outcomes are off"; "Board review is off". */
 const PLURAL: ReadonlySet<FeatureKey> = new Set<FeatureKey>(['documents', 'volunteer_hours', 'outcomes', 'assistance_payments']);
 

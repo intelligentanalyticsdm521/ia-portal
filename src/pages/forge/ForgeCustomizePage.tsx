@@ -28,6 +28,8 @@ import {
   type ConfigList, type CustomFieldDef, type CustomFieldKind, type EntityKey, type FeatureKey, type FeatureSet,
 } from '../../lib/forgeApi';
 import { publishFeatures } from './forgeFeatures';
+import { PlanLockNote, useForgePlan } from './ForgePlanLock';
+import { featureSwitchLock } from './forgePlan';
 import { OFF_MEANS, featureSavedNotice } from './forgeFeatureWords';
 import { Button, Card, EmptyState, ForgeLayout, Pill } from './ForgeLayout';
 import { FORGE_ENTITIES, humanizeValue } from './forgeConfig';
@@ -608,6 +610,11 @@ function NamesTab({ readOnly }: { readOnly: boolean }) {
  */
 function FeaturesTab({ readOnly }: { readOnly: boolean }) {
   const { ready, withParams, tenantId } = useForgeApi();
+  /* The plan ladder (17 Nov 2026): a switch the organization's plan does not
+     have is shown locked, with the plan that has it, and cannot be ticked.
+     forge-api says which are locked (`locked` on each feature) and refuses
+     the save either way; the plan table here is the fallback. */
+  const plan = useForgePlan();
   const [features, setFeatures] = useState<FeatureSet | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [said, setSaid] = useState<Partial<Record<FeatureKey, { text: string; bad?: boolean }>>>({});
@@ -648,8 +655,23 @@ function FeaturesTab({ readOnly }: { readOnly: boolean }) {
         {keys.map((key) => {
           const f = features[key];
           if (!f) return null;
+          const lock = featureSwitchLock(key, f, plan);
+          if (lock) {
+            return (
+              <div key={key} data-feature-switch={key} data-feature-locked>
+                <div className="flex items-start gap-3">
+                  <input type="checkbox" className="mt-1" checked={false} disabled readOnly aria-label={`${f.label}: locked`} />
+                  <span>
+                    <span className="block text-sm font-medium text-slate-500">{f.label}: locked</span>
+                    <span className="mt-0.5 block text-sm text-slate-500">{f.description}</span>
+                    <PlanLockNote lock={lock} className="mt-1" />
+                  </span>
+                </div>
+              </div>
+            );
+          }
           return (
-            <div key={key}>
+            <div key={key} data-feature-switch={key}>
               <label className="flex items-start gap-3">
                 <input
                   type="checkbox"

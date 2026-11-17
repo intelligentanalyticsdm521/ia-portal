@@ -27,6 +27,12 @@ import { ForgeBoardSummaryPage } from './ForgeBoardSummaryPage';
 import { ForgePage } from './ForgePage';
 import { Card, ForgeLayout } from './ForgeLayout';
 import { softwareBySlug, softwareRoot, visibleScreens } from './forgeSoftware';
+import { ForgePlanLocked, useForgePlanState } from './ForgePlanLock';
+import { screenLock, LOWEST_PLAN, PLAN_LADDER } from './forgePlan';
+
+/** Does any plan row above the lowest plan own this page? Only then does the page wait for the plan. */
+const pageAboveLowestPlan = (slug: string, screenPath: string): boolean => slug === 'hestia'
+  && PLAN_LADDER.features.some((f) => f.plan !== LOWEST_PLAN && (f.screens ?? []).includes(screenPath));
 
 export function ForgeSoftwareRouter() {
   const params = useParams();
@@ -34,6 +40,10 @@ export function ForgeSoftwareRouter() {
 
   const slug = String(params.software ?? '');
   const software = softwareBySlug(slug);
+  /* The organization's HESTIA plan (D-HESTIA-NO-PLAN-LADDER, 17 Nov 2026).
+     Asked only for an organization that owns the software: anyone else gets
+     the "not part of your plan" card below and forge-api is never called. */
+  const { plan, settled: planSettled } = useForgePlanState(Boolean(software && ownedProducts.has(software.serviceKey)));
 
   // Unknown build — send them to the FORGE landing page rather than a 404 the
   // user can do nothing with.
@@ -105,6 +115,28 @@ export function ForgeSoftwareRouter() {
   })();
 
   if (!body) return <Navigate to={softwareRoot(slug)} replace />;
+
+  /* A page the organization's plan does not have (pages/forge/forgePlan.ts,
+     the plan table) shows the platform's "Not in your plan" card over the
+     real page, with the plan that has it, its price and View plans. The page
+     waits for the plan before it draws either, so a reload on a locked page
+     never shows the page first; if the plan cannot be read the page draws as
+     it always has, and forge-api refuses what the plan does not have. */
+  if (pageAboveLowestPlan(slug, screen.path)) {
+    if (!planSettled) {
+      return <ForgePage><ForgeLayout title={screen.label} loading loadingLabel="Loading…" /></ForgePage>;
+    }
+    const lock = screenLock(screen.path, plan);
+    if (lock) {
+      return (
+        <ForgePage>
+          <ForgePlanLocked lock={lock}>
+            {body}
+          </ForgePlanLocked>
+        </ForgePage>
+      );
+    }
+  }
   return <ForgePage>{body}</ForgePage>;
 }
 

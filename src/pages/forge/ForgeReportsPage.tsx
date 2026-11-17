@@ -50,7 +50,9 @@ import { ForgeReportSchedules } from './ForgeReportSchedules';
 import {
   heldDownloadsState, isNumericColumn, reportCellText, reportColumns, type ReportColumn,
 } from './forgeReportFormat';
-import { useForgeApi, useForgeLookups, describeError } from './useForge';
+import { useForgeApi, useForgeLookups, describeError, isInformation } from './useForge';
+import { ForgePlanLocked, useForgePlan } from './ForgePlanLock';
+import { PLAN_LADDER, reportAreaLock, reportLock } from './forgePlan';
 import { humanizeValue } from './forgeConfig';
 import {
   filtersAtDefaults, initialFilters, isTotalRow, programColumns, programScheduleFiltersWords, reportCellText as programCellText,
@@ -62,6 +64,7 @@ import {
   AREA_LABEL, DEFAULT_SLICERS, REPORT_TOKENS_CSS, areaOfReport, isTabKey, miniChart, searchRows, sortRows, type Slicers,
 } from './forgeReportsRules';
 import {
+  LockMark,
   AllReportsView, DashboardView, ReportDialog, ReportTabs, ScheduledEmailsDialog, reportButtonClass,
 } from './ForgeReportsDashboard';
 import { Goal, HBars, LineChart } from './ForgeReportCharts';
@@ -154,6 +157,13 @@ export function ForgeReportsPage() {
   const [error, setError] = useState<string | null>(null);
   const [slicers, setSlicers] = useState<Slicers>({ ...DEFAULT_SLICERS });
   const [schedulesOpen, setSchedulesOpen] = useState(false);
+  /* The plan ladder (17 Nov 2026): Reports is on every plan; the reports and
+     the dashboard that belong to a higher plan (Fundraising) stay listed,
+     with a lock, and open the "Not in your plan" card. */
+  const plan = useForgePlan();
+  const lockedReport = useCallback((key: string) => reportLock(key, plan) !== null, [plan]);
+  const lockedTabs = useMemo(
+    () => PLAN_LADDER.features.flatMap((f) => f.reportAreas ?? []).filter((a) => reportAreaLock(a, plan) !== null), [plan]);
 
   useEffect(() => {
     if (!ready) return undefined;
@@ -185,6 +195,19 @@ export function ForgeReportsPage() {
   }, [setParams]);
   const titleOf = useCallback((k: string) => catalogue.find((r) => r.key === k)?.title ?? null, [catalogue]);
 
+  const reportPlanLock = reportKey ? reportLock(reportKey, plan) : null;
+  if (reportKey && reportPlanLock) {
+    const from = params.get('from');
+    return (
+      <ForgeLayout
+        title={titleOf(reportKey) ?? 'Report'}
+        subtitle="Reports"
+        back={{ to: `${screenRoute('hestia', 'reports')}?tab=${isTabKey(from) ? from : 'all'}`, label: 'Back' }}
+      >
+        <ForgePlanLocked lock={reportPlanLock} compact description={catalogue.find((r) => r.key === reportKey)?.description} />
+      </ForgeLayout>
+    );
+  }
   if (reportKey) {
     return (
       <ReportView
@@ -197,9 +220,11 @@ export function ForgeReportsPage() {
         onOpen={openReport}
         onTab={openTab}
         areas={cat?.areas}
+        lockedReport={lockedReport}
       />
     );
   }
+  const areaPlanLock = tab !== 'all' ? reportAreaLock(tab, plan) : null;
 
   /* The tabs sit in the header row beside Board summary and Scheduled emails,
      as in the mockup, and the dashboards carry no subtitle: at 1366x768 the
@@ -208,7 +233,7 @@ export function ForgeReportsPage() {
   const header = (
     <div className="forge-reports flex flex-wrap items-center gap-2 text-[13px]">
       <style>{REPORT_TOKENS_CSS}</style>
-      <ReportTabs tab={tab} areas={cat?.areas} onTab={openTab} />
+      <ReportTabs tab={tab} areas={cat?.areas} onTab={openTab} lockedTabs={lockedTabs} />
       {boardSummaryTo && (
         <Link to={boardSummaryTo} data-tour="forge-reports-board-summary" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
           Board summary
@@ -229,8 +254,11 @@ export function ForgeReportsPage() {
       <div className="forge-reports text-[13px] text-[color:var(--fr-ink)]">
         <style>{REPORT_TOKENS_CSS}</style>
         {tab === 'all' ? (
-          <AllReportsView catalogue={catalogue} boardSummaryTo={boardSummaryTo} areas={cat?.areas}
+          <AllReportsView catalogue={catalogue} boardSummaryTo={boardSummaryTo} areas={cat?.areas} lockedReport={lockedReport}
             onReport={openReport} onTab={openTab} onSchedules={() => setSchedulesOpen(true)} />
+        ) : areaPlanLock ? (
+          <ForgePlanLocked lock={areaPlanLock} compact
+            description="The Fundraising dashboard and its reports: giving, donors, campaigns, funds, pledges and recurring gifts." />
         ) : (
           <DashboardView key={tab} area={tab} slicers={slicers} setSlicers={setSlicers} catalogue={catalogue}
             boardSummaryTo={boardSummaryTo} onReport={openReport} onTab={openTab} onSchedules={() => setSchedulesOpen(true)} />
@@ -243,10 +271,12 @@ export function ForgeReportsPage() {
 
 /* ------------------------------------------------- level 3: one full report */
 
-function ReportView({ reportKey, catalogue, catalogueLoading, catalogueError, slicers, from, onOpen, onTab, areas }: {
+function ReportView({ reportKey, catalogue, catalogueLoading, catalogueError, slicers, from, onOpen, onTab, areas, lockedReport }: {
   reportKey: string; catalogue: ReportSummary[]; catalogueLoading: boolean; catalogueError: string | null;
   slicers: Slicers; from: string | null; onOpen: (key: string) => void; onTab: (t: ReportAreaKey | 'all') => void;
   areas?: Array<{ key: ReportAreaKey; label: string; shown: boolean }>;
+  /** A report the organization's plan does not have: listed with a lock (17 Nov 2026). */
+  lockedReport?: (key: string) => boolean;
 }) {
   const { ready, withParams } = useForgeApi();
   const { lookups } = useForgeLookups();
@@ -266,6 +296,10 @@ function ReportView({ reportKey, catalogue, catalogueLoading, catalogueError, sl
      role, a board member's unticked report) says why in the report's own
      card, beside the list it was picked from — not at the top of the page. */
   const [runError, setRunError] = useState<string | null>(null);
+  /* D-HESTIA-OFF-FEATURE-RED-ALERT (17 Nov 2026): "this feature is turned
+     off" (Volunteer hours, Committed against paid) and "not in your plan" are
+     plain information, said in ordinary ink; only a real failure is a warning. */
+  const [runInfo, setRunInfo] = useState(false);
   /* An older report's filters, as the API describes them once it is picked
      (GET /forge/reports/:key/filters): dropdowns of what the report holds, in
      words. They were boxes that wanted a stored code or an ID number, so
@@ -291,6 +325,7 @@ function ReportView({ reportKey, catalogue, catalogueLoading, catalogueError, sl
        the frame before its run starts (found clicking, 10 Oct 2026). */
     setResult(null);
     setRunError(null);
+    setRunInfo(false);
     setTq('');
     setSort(null);
   }, [slicers.county]);
@@ -321,7 +356,7 @@ function ReportView({ reportKey, catalogue, catalogueLoading, catalogueError, sl
     setRunError(null);
     withParams((p) => runReport(p, active, filters))
       .then((r) => { if (!cancelled) { setResult(r); setLastLoaded(r); } })
-      .catch((err) => { if (!cancelled) { setRunError(describeError(err, 'this report')); setResult(null); } console.error(err); })
+      .catch((err) => { if (!cancelled) { setRunError(describeError(err, 'this report')); setRunInfo(isInformation(err)); setResult(null); } console.error(err); })
       .finally(() => { if (!cancelled) setRunning(false); });
     return () => { cancelled = true; };
   }, [ready, withParams, active, filters]);
@@ -440,7 +475,7 @@ function ReportView({ reportKey, catalogue, catalogueLoading, catalogueError, sl
                           : 'text-slate-700 hover:bg-slate-100'
                       }`}
                     >
-                      {r.title}
+                      {r.title}{lockedReport?.(r.key) ? <LockMark /> : null}
                     </button>
                   </li>
                 ))}
@@ -544,7 +579,10 @@ function ReportView({ reportKey, catalogue, catalogueLoading, catalogueError, sl
               {running || (active && !result && !runError) ? (
                 <div className="py-8 text-center text-sm text-slate-500">Running…</div>
               ) : runError ? (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{runError}</div>
+                <div data-report-notice={runInfo ? 'information' : 'refused'}
+                  className={runInfo
+                    ? 'rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700'
+                    : 'rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800'}>{runError}</div>
               ) : !result || result.data.length === 0 ? (
                 <EmptyState>{result?.emptyMessage ?? 'No rows for this report yet.'}</EmptyState>
               ) : isPhone ? (

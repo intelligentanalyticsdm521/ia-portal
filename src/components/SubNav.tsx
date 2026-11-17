@@ -26,6 +26,8 @@ import { featureOn, useForgeFeatures } from "../pages/forge/forgeFeatures";
 import { useForgeLabels } from "../pages/forge/forgeCustomize";
 import { useForgeIntake } from "../pages/forge/forgeIntake";
 import { intakeShown } from "../pages/forge/forgeIntakeCore";
+import { useForgePlan } from "../pages/forge/ForgePlanLock";
+import { lockNeeds, navRowLock, optInRowShown } from "../pages/forge/forgePlan";
 import { ARGUS_RAIL_LABEL, FORGE_RAIL_LABEL } from "../config/railLabels";
 import { FEATURE_GATING_ENABLED } from "../config/featureFlags";
 import { forgeReportsSection, pageForKey } from "../lib/customReportsHome";
@@ -107,6 +109,12 @@ export interface SubNavItem extends VisibilityRules {
    * show, don't hide. Real enforcement is server-side (403).
    */
   locked?: boolean;
+  /**
+   * Set at render time with `locked` when the row's own table names the plan it needs (HESTIA's plan
+   * ladder, pages/forge/forgePlan.ts, 17 Nov 2026): "HESTIA Pro". The lock's tooltip says this instead
+   * of the catalog's answer, which has no row for a HESTIA page.
+   */
+  lockedNeeds?: string;
   /**
    * Optional outbound link. When set the row renders as an <a> instead of a
    * NavLink — used for the FORGE catalogue pointer, which leaves the portal.
@@ -1566,7 +1574,15 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
      itself, and it is off until an administrator does. Its menu item stays
      out until the organisation's setting is known to be on. Same rule as the
      names above: asked only on the FORGE nav, only for an owner. */
+  /* HESTIA's plan (D-HESTIA-NO-PLAN-LADDER, 17 Nov 2026): a row the plan does not have keeps its place
+     with a lock, read from the plan table (pages/forge/forgePlan.ts). Asked only on the FORGE nav, for an
+     owner; null until it is known, and nothing is locked on a guess. */
+  const forgePlan = useForgePlan(
+    productKey === "forge" && FORGE_SOFTWARE.some((sw) => ownedProducts.has(sw.serviceKey))
+  );
   const forgeIntake = useForgeIntake(
+    // Not asked while the plan is unknown, or for a plan without Intake: forge-api would refuse it.
+    forgePlan !== null && navRowLock("forge_hestia_intake", forgePlan) === null &&
     productKey === "forge" && FORGE_SOFTWARE.some((sw) => ownedProducts.has(sw.serviceKey))
   );
   const intakeOn = intakeShown(forgeIntake.settings);
@@ -1631,7 +1647,8 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
         .filter((it) => !it.merged && !isHiddenFeature(it.key, visCtx))
         .filter((it) => !it.argusDo || argusDoOn)
         .filter((it) => !it.connectAi || connectAiOn)
-        .filter((it) => productKey !== "forge" || optInShown(it.key, optInOn))
+        // An opt-in row (Intake, Board review) the plan does not have is SHOWN, locked: it cannot be switched on.
+        .filter((it) => productKey !== "forge" || optInRowShown(it.key, forgePlan, optInShown(it.key, optInOn)))
         .map((it) => (productKey === "forge" ? { ...it, label: forgeNames.navLabel(it.key, it.label) } : it))
         .map((it) =>
           // menuRowLocked: the page's own gate's answer, so a page that opens never wears a lock (13 Nov 2026).
@@ -1641,7 +1658,12 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
           (productKey === "forge" && pageForKey(it.key) ? FEATURE_GATING_ENABLED && !pageEntitled(it.key, visCtx) : FEATURE_GATING_ENABLED && (MOVED_ROW_PRODUCT[it.key] ? movedRowLocked(it.key) : menuRowLocked(it.key, visCtx, it.key.startsWith("my_brand_") ? myBrandLocked : productLocked)))
             ? { ...it, locked: true as const }
             : it
-        ),
+        )
+        .map((it) => {
+          // HESTIA's plan ladder: the row stays, with a lock that names the plan that has it.
+          const planLock = productKey === "forge" ? navRowLock(it.key, forgePlan) : null;
+          return planLock ? { ...it, locked: true as const, lockedNeeds: lockNeeds(planLock) } : it;
+        }),
     }))
     .filter((g) => g.items.length > 0);
 
@@ -1951,8 +1973,9 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
                             (FeatureLocked), not in the menu. API still 403s. */}
                         {item.locked && (
                           <span
-                            title={`Requires ${requirementLabel(item.key, visCtx)}`}
-                            aria-label={`Locked: requires ${requirementLabel(item.key, visCtx)}`}
+                            title={`Requires ${item.lockedNeeds ?? requirementLabel(item.key, visCtx)}`}
+                            aria-label={`Locked: requires ${item.lockedNeeds ?? requirementLabel(item.key, visCtx)}`}
+                            data-nav-lock={item.lockedNeeds ? item.key : undefined}
                             style={{
                               flexShrink: 0,
                               marginLeft: 'auto',

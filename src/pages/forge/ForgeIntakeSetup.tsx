@@ -25,11 +25,12 @@ import {
 } from './forgeIntakeCore';
 import { describeError, useForgeAccess, useForgeApi } from './useForge';
 
-export function ForgeIntakeSetup() {
+/** `locked`: drawn under the "Not in your plan" card (a plan without Intake), so nothing is asked of the API. */
+export function ForgeIntakeSetup({ locked = false }: { locked?: boolean } = {}) {
   const { withParams, tenantId } = useForgeApi();
   const access = useForgeAccess();
   const canSetUp = Boolean(access?.can.manage_organisation);
-  const { settings, loaded } = useForgeIntake();
+  const { settings, loaded } = useForgeIntake(!locked);
   const enabled = Boolean(settings?.enabled);
 
   const [busy, setBusy] = useState<'switch' | 'key' | null>(null);
@@ -78,7 +79,7 @@ export function ForgeIntakeSetup() {
 
   return (
     <Card title="Intake requests">
-      {!loaded ? <EmptyState>Loading…</EmptyState> : (
+      {!loaded && !locked ? <EmptyState>Loading…</EmptyState> : (
         <>
           <p className="text-sm text-slate-700">{intakeSwitchLine(enabled)}</p>
           {canSetUp ? (
