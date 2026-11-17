@@ -77,3 +77,14 @@ test("Gate B: the How To covers users and contacts, and the Team and Contacts st
   assert.match(read("src/journeys/content/oliverPages.ts"), /Add worker shows a red box with Add an extra user and See OLIVER plans/);
   assert.match(read("src/journeys/content/sparkPages.ts"), /Save contact shows a red box in the New contact drawer/);
 });
+
+// 17 Nov 2026 walk step 28 (phone 375 px): the page banner's way-up button ran 13 px off the screen
+// because its wrapper never shrank. Below sm it takes its own full-width line and its words wrap.
+// MUTATION T7: put the wrapper back to "flex-shrink-0" alone, or drop flex-wrap/max-w-full on the
+// button -> red here.
+test("SPARK banner: the way-up button wraps on a phone and never runs off the screen", () => {
+  const src = read("src/components/spark/SparkCapacityBanner.tsx");
+  assert.match(src, /\{action && <div className="w-full min-w-0 sm:w-auto sm:flex-shrink-0">\{action\}<\/div>\}/);
+  assert.doesNotMatch(src, /\{action && <div className="flex-shrink-0">/);
+  assert.match(src, /data-testid="spark-capacity-wayup"\s*className="inline-flex max-w-full flex-wrap /);
+});

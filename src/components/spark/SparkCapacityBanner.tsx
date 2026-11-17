@@ -103,7 +103,9 @@ export function SparkCapacityBanner({
             {full && fullNote && <div className="mt-1 text-xs opacity-90">{fullNote}</div>}
           </div>
         </div>
-        {action && <div className="flex-shrink-0">{action}</div>}
+        {/* Phone (17 Nov walk, step 28): the way-up button may not keep the sentence's line wide;
+            below sm it takes its own full-width line and its words wrap, so it never runs off. */}
+        {action && <div className="w-full min-w-0 sm:w-auto sm:flex-shrink-0">{action}</div>}
       </div>
 
       <div className="mt-2.5 h-1.5 w-full rounded-full bg-white/70 overflow-hidden">
@@ -184,7 +186,7 @@ export function SparkUsageCapacityBanner({ metric, className }: { metric: "conta
         <a
           href={way.href}
           data-testid="spark-capacity-wayup"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-current/30 bg-white/80 px-3 py-1.5 text-xs font-semibold hover:bg-white"
+          className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-lg border border-current/30 bg-white/80 px-3 py-1.5 text-xs font-semibold hover:bg-white"
         >
           <span>{way.label}</span>
           {way.detail && <span className="font-normal">{way.detail}</span>}
