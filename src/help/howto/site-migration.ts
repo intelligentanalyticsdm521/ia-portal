@@ -35,6 +35,16 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: [
+        "what does bring your current site over do",
+        "what comes over when i move my website",
+        "does moving my site change my live website",
+        "how many pages can be brought over at a time",
+        "can you copy a site that is not on wordpress",
+        "which plan can bring a site over",
+        "do my header footer and menus come over",
+        "is my old site safe while it is copied",
+      ],
       text: [
         "Bring your current site over reads your current website, page by page, and makes each page a Website Studio page: headings, words, pictures, buttons, lists, videos, maps, forms and menus become Website Studio widgets you can change. Your header and footer come over too, and so do your menus.",
         "A WordPress website with our plugin connected is read exactly as it was built. Any other WordPress website is read from its published pages, and an HTML website from its sitemap and its own links (up to 150 pages at a time).",
@@ -43,6 +53,18 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: bring it over",
+      asks: [
+        "import my existing website",
+        "bring your current site over button",
+        "bring it over button",
+        "start the website move",
+        "can i bring over a site from a different address",
+        "what is the bar doing while it copies my site",
+        "can i leave the page while it imports",
+        "moving an existing website line in the ai build",
+        "copy my old site into website studio",
+        "where do my old pictures go in the move",
+      ],
       steps: [
         "Open Digital Presence → Website → Pages and press Bring your current site over at the top. (Building a new website with AI? The line Moving an existing website? on its address step has the same Bring your current site over.)",
         "Website address is filled in with your website's own address. A website can be brought over from its own address only.",
@@ -51,6 +73,21 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: read the report",
+      asks: [
+        "what happened to my forms and popups in the move",
+        "what does imported with parts kept as html mean",
+        "why does a page say not imported",
+        "what does left out mean in the import report",
+        "how many of my pages came over",
+        "my popups did not come over",
+        "where do my old forms send now",
+        "addresses that changed after the move",
+        "a page came over empty",
+        "my header says not imported",
+        "the import results list",
+        "custom code from my old site",
+        "how many posts were found",
+      ],
       steps: [
         "The top line counts your pages: imported, imported with parts kept as HTML, kept as you have them, and not imported.",
         "Every page shows its address and its result. Imported means every part became a Website Studio widget.",
@@ -61,6 +98,21 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: bring your posts over",
+      open: { label: "Open Posts", route: "/app/services/arion_website_posts" },
+      asks: [
+        "bring my blog posts over from wordpress",
+        "bring posts over from wordpress button",
+        "import my old blog articles",
+        "do my old post addresses still work after the move",
+        "will importing again make a post twice",
+        "do post pictures stay when wordpress goes",
+        "what happens to my categories and tags in the move",
+        "what happens to author pages",
+        "put them on which landing page",
+        "leave wordpress website empty",
+        "my imported posts are not on my site yet",
+        "do post dates and authors come over",
+      ],
       steps: [
         "Open Digital Presence → Website → Posts. Posts live on a landing page, so make one first if the list is empty: press New landing page, give it a name and its address (for example Insights at /insights/), and press Save.",
         "Press Bring posts over from WordPress. In Put them on, choose the landing page. Leave WordPress website empty to read your own website's address.",
@@ -71,6 +123,16 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: check it in Website Studio",
+      asks: [
+        "look over my imported pages",
+        "open in website studio button after the import",
+        "where is the header from my old site",
+        "footer from your old site",
+        "make the imported site live",
+        "it says building in staging after the import",
+        "the moved site looks right what now",
+        "fix a page that came over wrong",
+      ],
       steps: [
         "Press Open in Website Studio, or Open on a page's row. Website Studio opens in Staging (the banner says Building in Staging) on that page.",
         "Click anything to change it. The header and footer are in Digital Presence → Website → Brand & Layout, Headers & footers, named Header (from your old site) and Footer (from your old site).",
@@ -79,6 +141,16 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Running it again",
+      asks: [
+        "can i run the site import again",
+        "what does kept as you have it mean",
+        "replace with the import next time",
+        "will importing again wipe my changes",
+        "bring it over again button",
+        "refresh a page from my old site",
+        "are pictures copied twice on a second import",
+        "import one page fresh after i changed it",
+      ],
       text: [
         "Press Bring it over again any time. A page that is still as it was imported is replaced with a fresh copy. A page you changed or removed since is kept as you have it, and the report says Kept as you have it. Tick Replace with the import next time on that row, then press Bring it over again, to replace your version.",
         "A page you built yourself in Website Studio at the same address is never replaced without that tick either. Pictures already in your Media Library are not copied twice.",

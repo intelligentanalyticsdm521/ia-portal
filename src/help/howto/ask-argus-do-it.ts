@@ -47,6 +47,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: ["what work can ida do for me", "can ida send an invoice for me", "can ida chase late invoices", "can ida write and schedule a campaign", "can ida sort my bank inbox", "can ida answer a new inquiry", "will ida do things without asking me", "does ida doing work cost ai usage", "ida only answers and wont do the work", "what is a helper", "quote follow-up helper"],
       text: [
         "IDA answers questions about your business from your own data and can do the work for you: chase late invoices, create and send an invoice, make a proposal for a customer, answer a new inquiry, write and schedule an email campaign from a sentence, and sort the lines in your bank Inbox. It can also turn on a helper, like Quote follow-up, so the work happens on its own next time.",
         "Nothing goes out, is charged or is turned on until you allow it, unless you told IDA it may always do that kind of work (within its limit) in What IDA may do.",
@@ -55,6 +56,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: ask a question",
+      asks: ["ask ida about my numbers", "ask a question about my business", "what are my projected sales next quarter", "ida is working on it", "link under idas answer", "ask ida how to do something", "tour self guided and read it buttons under an answer", "ask ida if linkedin is connected", "how can we increase sales", "suggestion cards from my numbers", "what does show me first do", "do it button on a suggestion", "turn it on button on a suggestion", "where does my new chat show up"],
       steps: [
         "Press Ask IDA at the bottom right of any page; the bigger panel opens beside the page. Or press Ask IDA at the top of the left rail for the full chat page, then + New chat.",
         "A question asked with no chat open starts a new chat, named from your question. It is listed under Chats (newest first) in the side panel and on the full page. Each chat has its own conversation with IDA.",
@@ -66,6 +68,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: make a proposal by asking",
+      asks: ["make a proposal by typing it to ida", "have ida write a proposal", "tell ida new proposal for a customer", "ask ida in the chat for a proposal", "measure it on the map card", "write it with ai or ill write it", "save as the standard text", "also add on the draft card", "review and send from the chat", "open in the proposal builder", "ask ida how much did we invoice this month"],
       steps: [
         "Type who it is for and what, like New proposal for Billy Joe for snow removal, add sidewalk staking, and press the arrow.",
         "Answer each card as it comes: pick the customer (or add them), the size if a service is priced by one (or Measure it on the map), the template, then the words (Write it with AI or I'll write it, with Save as the standard text ticked).",
@@ -75,6 +78,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: allow it, change it or say no",
+      asks: ["what does allow once mean", "what does always allow do", "change something button on idas card", "say no to ida", "stop ida before she sends", "see it link on the card", "send the change button", "say yes or no or ask something else", "can i just type yes to ida", "you said no nothing was done", "tell ida to send it a different day", "not now on a helper card", "approve what ida is about to do in the chat", "how much usage will it take before i allow", "ida is asking my permission"],
       steps: [
         "Before IDA sends, schedules, charges or turns anything on, it shows a card: what it will do, See it links to check first (the email, the list), roughly how much AI usage it uses, and how long you can undo it.",
         "Allow once does it this time.",
@@ -86,6 +90,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: done, and Undo",
+      asks: ["undo what ida did", "take back something ida sent", "undo until it sends", "how long can i undo", "what does not done mean on a card", "green done card", "open it button after ida finished", "ida used the wrong time zone", "what time zone does ida use for send times", "where is my old argus chat history", "ask ida history chat", "start another chat with new chat", "see what happened to a card i allowed", "you allowed it once"],
       steps: [
         "While it works, IDA lists its steps with a check mark as each one is done.",
         "When it is done, the green card says Done and what happened. Open it goes to the page where the work lives.",
@@ -99,6 +104,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Each morning on Home",
+      open: { label: "Open Home", route: "/app/overview" },
+      asks: ["ida this morning on home", "what did ida do yesterday", "morning summary from ida", "daily summary on the home page", "allow button on home", "anything worth a look", "what is waiting for me this morning", "ai usage on the home page"],
       text: [
         "Home shows IDA, this morning: what IDA did yesterday (your business's yesterday, on its own time zone), what is waiting for your OK with an Allow button that opens its card right there, anything worth a look from your numbers, and how much of this month's AI usage is used.",
       ],

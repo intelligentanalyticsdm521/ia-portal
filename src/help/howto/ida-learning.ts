@@ -43,7 +43,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What IDA Learning is",
-      asks: ["does ida learn from my business", "how does ida learn", "what is ida learning", "does ida use my data"],
+      asks: ["does ida learn from my business", "how does ida learn", "what is ida learning", "does ida use my data", "is my data sold or shared", "does ida learn from customer names or emails", "what does ida learn from", "are ai drafts used for learning", "is pasted text used for learning", "healthcare patient details and ida learning", "what happens if i opt out", "can another business see my data", "is ida learning on by default", "who writes my content if i opt out"],
       text: [
         "IDA uses a specialized AI model which learns your business and industry standards. That is IDA Learning, and it is on for every business unless an owner or admin turns it off. Opting out of IDA Learning means IDA cannot use your business to learn and grow.",
         "IDA uses a combination of AI models, and IDA herself is learning all the time. While IDA Learning is on, she learns from what happens in your business (the inquiries that come in, the quotes and jobs that follow, which follow-up got a reply), using the ID each customer already has, never their names, emails or phone numbers. She also learns from the posts, articles, emails and website text someone on your team wrote, or edited and approved, and how they did, with names, emails and phone numbers taken out first.",
@@ -53,7 +53,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: turn IDA Learning off or back on",
-      asks: ["how do I turn off ida learning", "opt out of ida learning", "turn ida learning back on", "switch ida learning off"],
+      asks: ["how do I turn off ida learning", "opt out of ida learning", "turn ida learning back on", "switch ida learning off", "see full details link", "read the full terms", "who changed ida learning and when", "stop ida training on my business", "opt out box when i sign up", "where is the ida learning switch", "dont use my business to learn"],
       steps: [
         "Does IDA learn from my business? Yes, while IDA Learning is on, which it is unless an owner or admin turns it off. It learns your business and industry from what happens in your business and from writing your team wrote or approved, never from names, emails or phone numbers, and never from AI drafts nobody changed or pasted text.",
         "Open Account menu (top right) → Business settings → IDA Learning.",
@@ -65,7 +65,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: I'm having problems with IDA Learning",
-      asks: ["I'm having problems with ida learning", "I can't turn off ida learning", "the ida learning switch is greyed out", "ida learning won't save"],
+      asks: ["I'm having problems with ida learning", "I can't turn off ida learning", "the ida learning switch is greyed out", "ida learning won't save", "this setting cant be saved here yet", "the ida learning switch flips back", "drafts still sound like my business after i opted out", "can an ai model unlearn my data"],
       steps: [
         "The switch is greyed out and says only an owner or admin can change it: you are signed in as a user, read-only person, consultant or agency. Ask an owner or admin of the business to change it.",
         "It says this setting can't be saved here yet, or the switch flips back: nothing was saved. Refresh the page and try again; if it still won't save, ask IDA for help and say IDA Learning would not save.",
@@ -75,6 +75,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["what was the weve updated how ida learns notice", "got it on the how ida learns notice", "one-time notice about how ida learns", "can my consultant or agency turn it off for me", "does ida note if words were typed or pasted", "does my brand check use idas shared ai", "who is allowed to change ida learning", "when did ida learning become on by default"],
       text: [
         "Only an owner or admin can change it. A consultant or agency working in your account can see it but can't change it for your business.",
         "When IDA Learning became on by default (16 Nov 2026), owners and admins of businesses that were already here saw a one-time notice: We've updated how IDA learns. Got it closes it for you.",

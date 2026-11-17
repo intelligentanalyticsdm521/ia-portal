@@ -44,6 +44,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: ["what is ida", "who is ida", "what does ida do", "is ida an ai", "which product does ida send my request to", "ida basic vs ida advanced", "what is ida advanced", "is it free to ask ida", "does ida ask before she sends or charges", "what are arion spark oliver stella and argus", "is it the same chat in every size"],
       text: [
         "IDA is the AI you talk to. It reads what you ask, sends each part to the product that does that kind of work, and shows you where it went: ARION for the website, social posts, SEO, your Google profile, reviews and ads; SPARK for customers, email and text campaigns, journeys and leads; OLIVER for quotes and proposals, jobs, invoices, payments and booking; STELLA for your books, bank activity, expenses and reports; ARGUS for automations, watches and alerts.",
         "It is one chat in every size, and the same chat follows you from the panel to the full chat and to your phone.",
@@ -52,6 +53,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: the bubble and the bigger panel",
+      asks: ["what does show work do", "show work button", "what is the amber number on the bubble", "number on the ask ida button", "open the chat at the bottom right", "where is the chat bubble", "what does looked at mean under an answer", "ida asked oliver what does that mean", "ida sent this to cards", "hide the list in the panel", "show the list button", "recent chats projects and needs you in the panel", "close the ida panel", "does the chat panel cover my page", "open full chat from the panel", "all chats link", "new chat here in a project", "send my question to ida with the arrow"],
       steps: [
         "Press Ask IDA at the bottom right of any page. The bigger panel opens on the right and the page narrows beside it; nothing is covered, so you can keep working. The bubble sits in a corner the page keeps clear and steps aside while a window is open.",
         "The amber number on the bubble counts everything waiting for your OK.",
@@ -67,6 +69,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: the full chat",
+      asks: ["what is how ida did this on the right", "how ida did this", "where this went list", "what ida looked at", "what this chat used", "rules ida followed", "search chats box", "find an old chat", "search my old conversations", "does searching chats use ai usage", "quick asks above the box", "who owes me money button", "go back to the panel from the full chat", "panel button at the top of the chat", "other chats list", "what is on the left of the full chat page", "waiting for your ok done or not done", "full chat on a smaller screen"],
       steps: [
         "Press Ask IDA at the top of the left rail, or Open full chat in the panel.",
         "On the left: + New chat, Search chats, Needs you with its number, your Projects, + New project, Chats in the project you have open, and Other chats.",
@@ -79,6 +82,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: Needs you",
+      open: { label: "Open Needs you", route: "/app/services/argus_chat?view=needs" },
+      asks: ["where do i approve what ida wants to do", "see everything waiting for my ok", "things waiting for my approval from ida", "needs you list in ask ida", "filter needs you to just my agents", "all from your chats from your agents from workflows", "review and approve an agent draft", "send them or dont send on a workflow hold", "workflow emails held for me", "open the chat button in needs you", "back to the chat from needs you", "open needs you from home", "open the workflow from needs you", "pending requests from ida"],
       steps: [
         "Needs you lists everything waiting for your OK: what IDA asked in your chats, your agents' drafts, and workflow sends held for you. It is in the panel, on the full chat's left, and on your phone.",
         "On the full chat, All, From your chats, From your agents and From workflows narrow the list.",
@@ -89,6 +94,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: on a phone",
+      asks: ["use ask ida on my phone", "no chat bubble on my phone", "where is ida on mobile", "ask ida tab at the bottom", "see my chats list on a phone", "show work on a phone", "chats at the top left on a phone", "ida as the whole screen"],
       steps: [
         "There is no floating bubble on a phone: the Ask IDA tab at the bottom opens the chat as the whole screen, and carries the same amber number.",
         "Chats at the top left opens one list: + New chat, Search chats, Needs you, your projects and your chats. Tap a chat to open it.",
@@ -97,6 +103,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: start a project",
+      asks: ["give a project instructions", "project instructions up to 2000 characters", "add a document to a project", "upload a pdf for ida to read", "what file types can ida read", "how big a file can i give ida", "ida only read part of my long document", "move a chat into a project", "take a chat out of a project", "new project button", "make a folder for my chats", "archive a project", "delete a project", "restore an archived project", "what happens to chats when i delete a project", "edit a project", "what is a project in ask ida"],
       steps: [
         "A project is a plain folder you make yourself for chats that belong together, like Winter snow routes. None are made for you.",
         "Press + New project on the left of the full chat. Type a name. Instructions are optional, up to 2,000 characters: they go with every question asked in the project. Press Save.",
@@ -107,6 +114,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: archive or delete a chat",
+      asks: ["archive this chat", "get an archived chat back", "where are archived chats", "restore a chat", "delete a chat for good", "trash can on a chat", "box icon at the top of a chat", "can i get a deleted chat back", "hide an old chat from my list", "clean up my chat list", "remove a conversation with ida"],
       steps: [
         "Open the chat. At its top, press the box icon (Archive this chat). The chat leaves your chat list on every device; its messages are kept.",
         "To find it again, press Archived chats on the left of the full page (or Edit, archive or delete projects). Archived chats lists every chat you put away, with Open, Restore and Delete.",
@@ -117,12 +125,14 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "When a request needs a product you don't have",
+      asks: ["ida says i dont have that product", "ida says my business doesnt have that yet", "ida gave me a link to plans instead", "ask ida for work in a product i havent bought", "will ida buy a product in the chat", "ida wont do it without the product"],
       text: [
         "If everything you asked for is work for a product your business doesn't have yet, IDA says so plainly and gives a link to that product's plans. Nothing is used, charged or bought in the chat. A request that also needs a product you have goes ahead for that part.",
       ],
     },
     {
       heading: "Your chats on every device",
+      asks: ["are my chats on my phone and my computer both", "do chats sync between devices", "see a phone chat on my laptop", "ida opens the last chat i was in", "do my chats follow me", "where are my chats kept"],
       text: [
         "Your chats are kept with your account, so a chat started on your phone is in the list on your computer. The panel and the full chat open the chat you were last in.",
       ],
@@ -130,6 +140,7 @@ export const TOPIC: HelpTopic = {
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Troubleshooting: when IDA's answer did not fix it",
+      asks: ["that didnt work button", "ida gave the wrong answer", "idas answer didnt help", "ida asks do you mean", "open a support ticket from the chat", "send the ticket button", "ida keeps giving me the same fix", "where is my ticket number", "tell ida it still isnt fixed"],
       steps: [
         "Tell IDA what happened in your own words (for example \"that didn't work\" or \"still not posting\"). IDA remembers what you were talking about, so \"disconnect it\" means the thing you just asked about.",
         "For a problem, IDA gives one thing to try at a time. Press That didn't work and it gives the next one.",
@@ -141,7 +152,8 @@ export const TOPIC: HelpTopic = {
     // src/lib/askIda.ts (How Ask IDA opens) and src/pages/ida/IdaSettingsPage.tsx (How IDA works for you, Usage and limits).
     {
       heading: "Steps: How IDA works for you (your IDA plan, how she talks, what she can see, how the bubble opens)",
-      asks: ["where are ida's settings", "make the ask ida bubble open small", "what can ida see"],
+      open: { label: "Open How IDA works for you", route: "/app/services/argus_settings?view=ida&tab=about" },
+      asks: ["where are ida's settings", "make the ask ida bubble open small", "what can ida see", "can i talk to ida with my voice", "talk to ida out loud", "voice chat with ida coming soon", "which ida plan do i have", "your ida plan", "how does ida know my brand voice", "change how ida writes", "can ida see my bank details or passwords", "open a small chat first switch", "small chat above the bubble like before", "how ask ida opens"],
       steps: [
         "Open Settings (the gear) → IDA → How IDA works for you.",
         "Your IDA plan says what you have: IDA Basic on every plan (answers, guides and drafts, free) and IDA Advanced (IDA does the work and uses your AI usage, after she says roughly how much and you say OK). Open AI and agent usage goes to the meter.",
@@ -153,7 +165,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: see how much AI usage IDA has used (Usage and limits)",
-      asks: ["how much has ida used this month", "what happens when ida runs out", "ida usage and limits"],
+      open: { label: "Open Usage and limits", route: "/app/services/argus_settings?view=ida&tab=usage" },
+      asks: ["how much has ida used this month", "what happens when ida runs out", "ida usage and limits", "do free answers count against my usage", "do ida basic answers use ai usage", "ai usage this month bar", "ida stopped and says the usage is used up", "will i be charged if ida runs over", "how much did this chat use", "usage line under the chat box", "open ai and agent usage from ida settings"],
       steps: [
         "Open Settings (the gear) → IDA → Usage and limits.",
         "AI usage this month shows the bar and how much of the month is used. IDA Basic answers are free and do not count.",
@@ -164,7 +177,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Which is which: Ask IDA, an agent, a workflow and the Help page",
-      asks: ["what is the difference between ida and argus", "is ida the same as an agent", "ask ida or help"],
+      asks: ["what is the difference between ida and argus", "is ida the same as an agent", "ask ida or help", "is the help page the same as ask ida", "what is the question mark at the top", "where are jobs switched on"],
       steps: [
         "Ask IDA is the chat: the bubble at the bottom right of every page, and the full page at the top of the left rail. You ask, she answers or does the work after you allow it.",
         "An agent's job is steady work IDA hands off, like writing your posts each week. Jobs are switched on in Settings (the gear) → IDA → Agents.",

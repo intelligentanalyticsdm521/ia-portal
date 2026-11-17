@@ -38,6 +38,7 @@
 // wizard so an admin can manage several.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useAppState } from "../../app/AppState";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
@@ -707,9 +708,15 @@ export function SparkSenderDomainsPage() {
       subtitle={subtitle}
       help="Decide what address your emails come from. Option 1 gives your business its own address on our email domain: nothing to set up. Option 2 sends from your own domain, which looks more professional but needs four records added to that domain once."
       actions={
-        <button data-tour="sender-add" onClick={openWizard} className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white flex items-center gap-1">
-          <Plus className="h-4 w-4" /> Add sender
-        </button>
+        <>
+          {/* Deliverability has no menu entry: it opens from here (17 Nov 2026). */}
+          <Link to="/app/services/spark_deliverability" className="text-sm px-3 py-1.5 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">
+            Check deliverability
+          </Link>
+          <button data-tour="sender-add" onClick={openWizard} className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white flex items-center gap-1">
+            <Plus className="h-4 w-4" /> Add sender
+          </button>
+        </>
       }
       loading={loading}
       error={error}

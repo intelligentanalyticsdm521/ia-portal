@@ -33,6 +33,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What they are",
+      asks: ["what is on the books insights screen", "profitability cash flow revenue quality and the books areas", "six charts on insights", "what does closing a month do", "does one month and basis apply to every report"],
       text: [
         "STELLA Insights fits on one screen: your income, expenses, net profit and cash (click one for its trend over the year), Doing well and Focus from your statements, and six charts. Its areas are Profitability, Cash Flow, Revenue Quality and The books; each report opens as a full table, and the address keeps your place. One month and one basis (cash or accrual) apply to every number and report.",
         "Closing a month locks everything dated in it, so a stray edit can't change a month you've already reported on. It only closes when the ledger balances.",
@@ -40,6 +41,19 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Run a profit and loss report",
+      asks: [
+        "p&l for last month",
+        "income statement",
+        "how do I see if I made money last month",
+        "did I turn a profit",
+        "open an area profitability",
+        "reports in this area",
+        "net income report",
+        "profit and loss for my lender",
+        "set the month on a report",
+        "all reports link on insights",
+        "earnings report",
+      ],
       steps: [
         "Open Ledger & Reporting → Insights → Overview (Insights is the last group of the menu).",
         "In Open an area at the top, pick Profitability.",
@@ -51,6 +65,20 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Close the month",
+      asks: [
+        "close a period button",
+        "lock last month so nobody changes it",
+        "month end close",
+        "close the books for the month",
+        "period close page",
+        "it refuses to close my ledger is out",
+        "from and to dates when closing",
+        "notes on what you reviewed",
+        "close the period button",
+        "where do I see closed periods",
+        "freeze a month after I reported it",
+      ],
+      open: { label: "Open Period Close", route: "/app/services/stella_settings_period_close" },
       steps: [
         "First clear the month's lines on Ledger & Reporting → Ledger → Inbox, and check the reports above.",
         "Open Settings (the gear) → STELLA → Period Close.",
@@ -63,6 +91,15 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: [
+        "which month do I close first",
+        "ask ida to close october's books",
+        "allow once when ida closes a month",
+        "is there an always allow for closing a month",
+        "period close shows not in your plan",
+        "month-end close tile says comes with stella standard",
+        "are reports included on stella free",
+      ],
       text: [
         "Close months in order, oldest first. The STELLA Dashboard's Month-end close tile names the next month to close.",
         "You can also ask IDA, for example Close October's books. IDA checks the month is ready first, then shows a card: it closes the month only when you press Allow once, it asks every time (there is no Always for closing a month), and Undo reopens it.",
@@ -73,6 +110,23 @@ export const TOPIC: HelpTopic = {
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Steps: 1099s for your contractors",
+      asks: [
+        "1099s for my subcontractors",
+        "year end tax forms for my subs",
+        "the 1099-nec button is grayed out",
+        "download all 1099s csv",
+        "who needs a 1099",
+        "1099 contractor checkbox on a vendor",
+        "tin ein or ssn for 1099 filing",
+        "w-9 on file checkbox",
+        "what address prints on the 1099",
+        "what does 1099 ready mean",
+        "paid in quickbooks this year line",
+        "irs 1099 threshold",
+        "who still needs a w-9",
+        "is a 1099 download recorded",
+      ],
+      open: { label: "Open Vendors & Customers", route: "/app/services/stella_ledger_vendors" },
       steps: [
         "Open Ledger & Reporting → Ledger → Vendors & Customers. Open each contractor you pay, tick 1099 contractor, put in their TIN (EIN or SSN for 1099 filing) and tick W-9 on file once you have their W-9, fill in Street, City, State and ZIP (the address the 1099 prints), then press Save changes. The strip under it says 1099 ready when both are on file, and a vendor brought over from QuickBooks shows Paid in QuickBooks this year as its own line: the year's 1099 counts it with what you paid in IDA.",
         "Open Ledger & Reporting → Insights → Reports and open the 1099 report (Who needs a 1099?). It totals what you paid each vendor this year against the IRS 1099 threshold, and lists who still needs a W-9.",
@@ -94,7 +148,18 @@ export const TOPIC: HelpTopic = {
     // accounting/PeriodClosePage.tsx and accounting/AccountantPack.tsx.
     {
       heading: "Steps: reopen a closed month",
-      asks: ["how do I reopen a closed period", "unlock last month so I can fix something", "undo closing the month"],
+      asks: [
+        "how do I reopen a closed period",
+        "unlock last month so I can fix something",
+        "undo closing the month",
+        "reopen button under closed periods",
+        "I closed the month too early",
+        "fix something in a month that is already closed",
+        "is reopening a month recorded",
+        "do I have to reopen for a small correction",
+        "closing a month versus closing my account",
+      ],
+      open: { label: "Open Period Close", route: "/app/services/stella_settings_period_close" },
       steps: [
         "Open Settings (the gear) → STELLA → Period Close (STELLA Standard and up).",
         "Under Closed periods, find the month and click Reopen. Confirm: everything dated in it can be edited again, and the reopening is recorded in the audit log.",
@@ -105,7 +170,25 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: open the balance sheet, cash flow and every other statement",
-      asks: ["where is my balance sheet", "who owes me money report", "where is the general ledger"],
+      asks: [
+        "where is my balance sheet",
+        "who owes me money report",
+        "where is the general ledger",
+        "what do I owe my suppliers report",
+        "aged receivables",
+        "who owes me and how late",
+        "cash flow statement",
+        "trial balance report",
+        "income by account and expenses by account",
+        "find a report box",
+        "category chips tax reports and money owed",
+        "more reports list",
+        "search this table on a statement",
+        "sort a statement by a column",
+        "list of every financial statement",
+        "budget vs actual report link",
+      ],
+      open: { label: "Open Reports", route: "/app/services/stella_ledger_reports" },
       steps: [
         "Open Ledger & Reporting → Insights → Reports. Every statement is in the list on the left; click one and it opens as a full table.",
         "The statements: Profit & Loss, income by account and expenses by account, cash flow, the balance sheet, what you're owed (who owes you, by how late), what you owe (the same for your suppliers), sales tax, the 1099 report, the trial balance and the general ledger.",
@@ -117,7 +200,19 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: export or print a statement",
-      asks: ["download my profit and loss as a pdf", "export the balance sheet to excel", "print a report for my bank"],
+      asks: [
+        "download my profit and loss as a pdf",
+        "export the balance sheet to excel",
+        "print a report for my bank",
+        "export csv excel or pdf on a statement",
+        "print button on a statement",
+        "save a statement as a spreadsheet",
+        "hand a statement to my lender",
+        "what is the exported file called",
+        "print without the menu showing",
+        "does the export hold what is on screen",
+      ],
+      open: { label: "Open Reports", route: "/app/services/stella_ledger_reports" },
       steps: [
         "Open Ledger & Reporting → Insights → Reports and click the statement you want.",
         "Set the Month it ends on and Cash basis or Accrual basis first: the file holds what is on screen.",
@@ -128,7 +223,17 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: switch your reports between cash and accrual",
-      asks: ["change my books to accrual basis", "what is cash basis vs accrual", "why is my profit different on accrual"],
+      asks: [
+        "change my books to accrual basis",
+        "what is cash basis vs accrual",
+        "why is my profit different on accrual",
+        "cash basis button",
+        "accrual basis button",
+        "count income when I invoice or when I am paid",
+        "an unpaid bill shows as an expense",
+        "does switching basis change what is in my books",
+        "two buttons beside month on reports",
+      ],
       steps: [
         "Open Ledger & Reporting → Insights → Overview (or Reports). At the top, beside Month, are two buttons: Cash basis and Accrual basis.",
         "Click Cash basis to count income when the money arrives and costs when you pay them.",
@@ -138,7 +243,18 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: see how much sales tax you owe (the Sales Tax report)",
-      asks: ["how much sales tax do I owe", "sales tax report for filing", "what sales tax did I collect"],
+      asks: [
+        "how much sales tax do I owe",
+        "sales tax report for filing",
+        "what sales tax did I collect",
+        "how much sales tax do I file",
+        "time to file sales tax where is the figure",
+        "tax collected for each place I file to",
+        "sales tax liability",
+        "does stella file my sales tax return",
+        "numbers for my state sales tax return",
+      ],
+      open: { label: "Open Reports", route: "/app/services/stella_ledger_reports" },
       steps: [
         "Open Ledger & Reporting → Insights → Reports and click the sales tax statement (How much sales tax do I file?).",
         "Set the Month it ends on. It shows what you collected for each place you file to.",

@@ -50,6 +50,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "Where you pick a plan",
+      asks: ["where is the pricing page", "where do i buy a product i don't have yet", "the start button on getida.ai", "do i see the full price before i'm charged"],
       text: [
         "A product you do not have yet is bought on the pricing page. The Start and plan buttons on getida.ai open it with your choice already filled in, so you do not pick twice.",
         "A product you already have is changed in Account menu (top right) → Business settings → Plan & Pricing.",
@@ -58,6 +59,21 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: buy a product and pick its plan",
+      asks: [
+        "add oliver to my account",
+        "sign up for another product",
+        "get spark too",
+        "subscribe to stella",
+        "add a new product to what i have",
+        "monthly or annual billing",
+        "pay yearly for a discount",
+        "10% off annual",
+        "start on a free plan without a card",
+        "your payment went through we are setting up your account",
+        "check again button after paying",
+        "what happens right after i pay",
+        "the sign-up steps after buying arion",
+      ],
       steps: [
         "Open the pricing page. One card for each product: ARION, SPARK, OLIVER, STELLA, ARGUS and FORGE (HESTIA for Nonprofits). Press the one you want.",
         "Choose Monthly or Annual at the top. Annual takes 10% off, and each plan shows its yearly total.",
@@ -69,6 +85,18 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "What each product asks you to pick",
+      asks: [
+        "what do i choose when i buy arion",
+        "seo levels essentials growth and authority",
+        "the spark slider for contacts emails and texts",
+        "spark leads card",
+        "is oliver payments free",
+        "see hestia plans button",
+        "custom data solutions and visual analytics",
+        "why does forge say book a discovery call",
+        "is consulting on the pricing page",
+        "start your free website",
+      ],
       text: [
         "ARION: Free (one website on a free address; Start free opens Start your free website) or a paid plan. Under the plans are the SEO levels Essentials, Growth and Authority; each is priced on its own, and you can add one later.",
         "SPARK: Free, or two choices. First how much you send: the slider sets your contacts, emails and texts. Then the features you want, Pro or Business. A SPARK Leads card (Essentials, Growth or Authority) adds lead search. The total at the bottom updates as you move.",
@@ -79,6 +107,18 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "ARGUS plans",
+      asks: [
+        "buy the automations plan",
+        "what does argus free include",
+        "how many workflows on standard pro and business",
+        "which plan has webhook connections",
+        "is argus pro included with my pro plan",
+        "do i pay twice for automations",
+        "switch on says i am at my plan's number",
+        "choose argus button",
+        "see plans on the argus card",
+        "move a paid automations plan to free",
+      ],
       text: [
         "ARGUS is the automations. Free comes with every account: workflow templates, Automations, Needs you, a health watch over your whole business and the accounts your products connect.",
         "Standard switches on 3 workflows and lets you build your own in the Workflow Builder. Pro switches on 10. Business switches on 50 and adds webhook connections, where another system starts a workflow or a workflow calls another system.",
@@ -89,6 +129,13 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: [
+        "when am i actually charged",
+        "does the tour press any plan buttons",
+        "what happens when my paid stella plan ends",
+        "do i lose what i made when a plan ends",
+        "drop to free when argus ends",
+      ],
       text: [
         "Nothing is charged until the payment page, and its price is the one you were shown.",
         "Changing or ending a paid plan is done in Plan & Pricing, on that product's card. This Tour and Self Guided only point at buttons; they never press one.",
@@ -99,7 +146,26 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: change your plan",
       // 18 Nov 2026: the payment fees section (invoices-getting-paid) pulled "switch to a bigger plan" toward the card-on-file steps.
-      asks: ["move up to a bigger plan", "upgrade or downgrade my plan", "how do I change my plan", "move to the free plan"],
+      asks: [
+        "move up to a bigger plan",
+        "upgrade or downgrade my plan",
+        "how do I change my plan",
+        "move to the free plan",
+        "switch from standard to pro",
+        "i picked the wrong plan",
+        "move down from business to standard",
+        "switch to a cheaper plan",
+        "manage plan button",
+        "keep my plan button",
+        "undo a downgrade before it starts",
+        "is an upgrade prorated",
+        "do i pay the whole month if i upgrade today",
+        "when does a downgrade start",
+        "move to stella free button",
+        "see other plans on the stella card",
+        "i don't see a manage plan button",
+        "why can't a team member change the plan",
+      ],
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing.",
         "On the product's card, press Manage plan. The product's plan page opens with every plan side by side.",
@@ -110,7 +176,23 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: end one product (cancel a subscription)",
-      asks: ["stop paying for one product", "remove a product from my plan", "cancel one product"],
+      asks: [
+        "stop paying for one product",
+        "remove a product from my plan",
+        "cancel one product",
+        "turn off auto renew",
+        "stop spark from renewing",
+        "drop oliver",
+        "stop paying for invoicing and administration",
+        "unsubscribe from a product",
+        "remove spark button",
+        "yes remove button",
+        "keep spark to undo the cancel",
+        "your subscription ended re-subscribe",
+        "get a product back after i ended it",
+        "does ending one product change my others",
+        "do i keep it until the end of the period i paid for",
+      ],
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing.",
         "On the product's card, press Remove (it names the product, for example Remove SPARK).",
@@ -121,7 +203,19 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: close your account",
-      asks: ["cancel my whole account", "shut down my account", "delete my account"],
+      asks: [
+        "cancel my whole account",
+        "shut down my account",
+        "delete my account",
+        "close my account",
+        "leave the platform for good",
+        "cancel everything at once",
+        "is there a close my account button",
+        "how long is my data kept after i leave",
+        "data retention policy",
+        "have all my data deleted now",
+        "90 days after my last subscription ends",
+      ],
       steps: [
         "There is no single Close my account button: an account closes when every paid product is removed. First, if you want a copy of your data, open Account menu (top right) → Data & Privacy and press Request data export (a person prepares it and emails you).",
         "Open Account menu (top right) → Business settings → Plan & Pricing and press Remove on each paid product's card, then Yes, remove. Each one runs to the end of the period you paid for. Free plans cost nothing and need no removing.",
@@ -131,6 +225,19 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: get a copy of all your data",
+      asks: [
+        "get a copy of everything in my account",
+        "download all my data",
+        "export all my data at once",
+        "request data export button",
+        "where is data & privacy",
+        "how long does the data export take",
+        "export request open",
+        "is the data export an instant download",
+        "back up everything i have here",
+        "take my data with me",
+      ],
+      open: { label: "Open Data & Privacy", route: "/app/settings/data-privacy" },
       steps: [
         "Open Account menu (top right) → Data & Privacy.",
         "Under Data export, press Request data export. It files a request and emails you a confirmation with a reference number.",
@@ -140,7 +247,20 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: change your card on file or download your bill from us",
-      asks: ["how do I update my card on file", "how do I change the card you charge each month", "where do I download my bill from you"],
+      asks: [
+        "how do I update my card on file",
+        "how do I change the card you charge each month",
+        "where do I download my bill from you",
+        "my card expired",
+        "use a different card for my plan",
+        "payment method & invoices button",
+        "where are my receipts for the subscription",
+        "receipt for what i pay you",
+        "download a pdf of my bill from you",
+        "past bills you sent me",
+        "old bills for my subscription",
+        "why don't i see payment method & invoices",
+      ],
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing.",
         "Press Payment method & invoices (on a product's card, or under Combined monthly subtotal). The payment page opens in a new tab.",
@@ -150,6 +270,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: your plan and billing",
+      asks: ["your last payment didn't go through", "update card button on a plan card", "my plan payment failed", "a billing button i need is not there"],
       steps: [
         "A card says Your last payment didn't go through: press Update card on that card and put in a card that works. The plan stays on while you do.",
         "To see or download an invoice, or change the card on file, press Payment method & invoices on Plan & Pricing. The payment page opens in a new tab.",
@@ -160,7 +281,18 @@ export const TOPIC: HelpTopic = {
     // 17 Nov 2026 (the question bank written from the screens): the words that sit next to "plan" and "cancel".
     {
       heading: "Which plan is which: your subscription, your AI usage plan, your Strategic Business Plan and your Social plan",
-      asks: ["which plan do you mean", "is my plan the same as my business plan", "where is my plan"],
+      asks: [
+        "which plan do you mean",
+        "is my plan the same as my business plan",
+        "where is my plan",
+        "where are all my plans",
+        "usage plan vs subscription plan",
+        "strategic business plan or my subscription",
+        "social plan vs product plan",
+        "financial strategy or my plan",
+        "are add-ons part of my plan",
+        "so many plans which one is which",
+      ],
       steps: [
         "The plan you pay for on each product (ARION, SPARK, OLIVER, STELLA, ARGUS, HESTIA): Account menu (top right) → Business settings → Plan & Pricing. Changing a plan, ending one and your bill from us are all there.",
         "Your AI usage plan (Standard, Extra or Max: how much AI and agent work a month): Account menu (top right) → Business settings → AI and agent usage.",
@@ -172,7 +304,15 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Which cancel is which: a plan, an add-on, the whole account, an invoice or a job",
-      asks: ["what am I canceling", "cancel my subscription or close my account", "does canceling my plan delete my data"],
+      asks: [
+        "what am I canceling",
+        "cancel my subscription or close my account",
+        "does canceling my plan delete my data",
+        "cancel an invoice or cancel my plan",
+        "cancel a job vs cancel a subscription",
+        "cancel a customer's subscription not mine",
+        "which cancel do i want",
+      ],
       steps: [
         "One product's plan: Account menu (top right) → Business settings → Plan & Pricing, then Remove on that product's card. It runs to the end of the period you paid for, and your other products are not changed.",
         "An add-on: on the same page, press Remove on the add-on's row.",
@@ -184,7 +324,21 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: see which plans you have and what you pay",
-      asks: ["what plan am I on", "how much am I paying a month", "when does my plan renew"],
+      asks: [
+        "what plan am I on",
+        "how much am I paying a month",
+        "when does my plan renew",
+        "show me everything i'm subscribed to",
+        "what am i paying you for",
+        "list of my subscriptions with you",
+        "where is plan & pricing",
+        "combined monthly subtotal",
+        "next renewal date",
+        "what day does my plan end",
+        "your plan badge on the plan page",
+        "which add-ons am i paying for",
+        "monthly total for all my products",
+      ],
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing.",
         "Each product you have has a card with its plan, its monthly price and a line saying when it renews (or the day it ends, if you removed it).",

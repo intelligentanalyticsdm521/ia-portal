@@ -42,7 +42,26 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "See what each kind of job really earns",
-      asks: ["what's my most profitable kind of job", "which jobs lose money after all the work", "which jobs pay best", "show me profit per hour by service", "which job type earns the least"],
+      asks: [
+        "what's my most profitable kind of job",
+        "which jobs lose money after all the work",
+        "which jobs pay best",
+        "show me profit per hour by service",
+        "which job type earns the least",
+        "where is my financial strategy",
+        "what ida found on the report",
+        "show the math for",
+        "money collected and profit after everything cards",
+        "hours of work all in",
+        "calls and emails per job won",
+        "margin after everything",
+        "one job type page",
+        "where the money goes and where the hours go",
+        "what the numbers are made of",
+        "how sure ida is",
+        "why does this differ from the service profitability card",
+        "is a small quick job worth taking",
+      ],
       steps: [
         `Open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. It opens on Report; What your jobs earn is under the findings.`,
         "Read What IDA found: the kinds of job that earn the most and the least for every hour of work. Show the math for opens the one that earns least; See the plan opens your Strategic Business Plan on Ask IDA.",
@@ -55,7 +74,20 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Set how long things take you",
-      asks: ["set how long a sales call takes", "change my minutes per call", "how long things take you", "change how overhead is shared", "change the too few to judge number"],
+      asks: [
+        "set how long a sales call takes",
+        "change my minutes per call",
+        "how long things take you",
+        "change how overhead is shared",
+        "change the too few to judge number",
+        "minutes for a quote visit or a sales email",
+        "minutes for a payment reminder or scheduling one job",
+        "share overhead by hours of work or by money collected",
+        "where did how it's counted go",
+        "do my minutes save by themselves",
+        "see the ranking again with my own numbers",
+      ],
+      open: { label: "Open Strategic Business Plan", route: "/app/services/argus_chat?view=plan" },
       steps: [
         "How it's counted is on your Strategic Business Plan now, one place read by every report. Open Ask IDA at the top of the left rail, click Strategic Business Plan, then How it's counted.",
         "Under How long things take you, type the minutes for A sales call, A sales email, A quote visit, A payment reminder and Scheduling one job. Each number saves when you click out of its box, and the ranking is worked out again.",
@@ -66,20 +98,17 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Approve, skip or change a plan step",
-      asks: ["approve a plan step", "skip a plan step", "change a step of my profit plan", "undo a plan step", "what is in my profit plan"],
-      steps: [
-        "The plan's steps are your Strategic Business Plan's Your actionable plan now: one plan, one set of steps. Open Ask IDA at the top of the left rail, then click Strategic Business Plan.",
-        "Read each step's why, what it is worth a year, who does it and how we will know.",
-        "Press Approve to send a step to the manager who does it. Press Skip, with a reason, pick why (Not for us, Not now, ask me next month, The numbers look wrong or Something else), then press Skip it; Cancel keeps the step open.",
-        "Press Change to ask the IDA Business Manager in the chat beside the report. Press Undo on an approved or skipped step to bring its buttons back.",
-        "When an approved step is done, press Mark it done. A price, discount or spend step asks for your own second yes: Yes, it is done.",
-        "Last month's steps lists what you decided last month.",
-      ],
-    },
-    {
       heading: "Where an approved step goes",
-      asks: ["where does an approved step go", "where do approved steps show", "who does an approved step"],
+      asks: [
+        "where does an approved step go",
+        "where do approved steps show",
+        "who does an approved step",
+        "which manager gets a price step",
+        "a manager's step shows under needs you on home",
+        "does approving a step change my prices right away",
+        "does anything change my ad spend without asking",
+        "how long does an approved step stay on my plan",
+      ],
       text: [
         `An approved step goes to the manager who does it: a price to the ${MANAGER_NAMES.oliver.name}, a campaign to the ${MANAGER_NAMES.spark.name}, website work and posts to the ${MANAGER_NAMES.arion.name}. It shows on that manager's plan and on Home under Needs you, as the manager's name and the step.`,
         "It stays on your Strategic Business Plan's Your actionable plan until you press Mark it done.",
@@ -88,7 +117,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: A job type says Too few to judge",
-      asks: ["a job type says too few to judge", "why is my service not ranked", "too few to judge"],
+      asks: ["a job type says too few to judge", "why is my service not ranked", "too few to judge", "a gray row in the job ranking", "how many finished jobs before a kind of job is ranked", "rank a new service sooner"],
       steps: [
         "A kind of job needs a number of finished jobs in the last 12 months before it is ranked; the gray row says how many it has and how many it needs.",
         "To change the number, open Ask IDA, click Strategic Business Plan, then How it's counted, and set Too few to judge. A smaller number ranks it sooner, on fewer jobs.",
@@ -97,7 +126,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: Hours are missing on some jobs",
-      asks: ["hours are missing on some jobs", "the profit plan shows no hours", "only some jobs have hours", "the profit plan says it cannot say yet", "why does the ranking say estimated", "nobody was on the job"],
+      asks: ["hours are missing on some jobs", "the profit plan shows no hours", "only some jobs have hours", "the profit plan says it cannot say yet", "why does the ranking say estimated", "nobody was on the job", "where did a job's crew hours come from", "my crew did not log their hours", "a job's hours counted as 0", "when is the financial strategy checked again"],
       steps: [
         "How sure IDA is says where each finished job's crew hours came from, the same way Pay estimate does: logged in the crew app, entered by the office on the job, the job's start and finish times, the schedule (an estimate), or nothing (counted as 0).",
         "When crew hours are known on fewer than half the finished jobs, What IDA found says it cannot say yet what each kind of job earns for an hour of work, and the ranking is marked estimated.",
@@ -107,7 +136,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: Some jobs have no service set",
-      asks: ["a job type shows not set", "jobs have no service set", "pick a service for each job", "jobs are missing from the ranking"],
+      asks: ["a job type shows not set", "jobs have no service set", "pick a service for each job", "jobs are missing from the ranking", "pick one for each button", "why are some finished jobs left out", "does picking a service change anything else on the job"],
       steps: [
         "Finished jobs with no service picked are left out of the ranking, because IDA cannot say what kind of job they are. How sure IDA is says how many there are.",
         `Open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. In How sure IDA is, press pick one for each.`,
@@ -116,7 +145,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: Drive time says estimated",
-      asks: ["drive time says estimated", "why is drive time estimated", "drive time is wrong"],
+      asks: ["drive time says estimated", "why is drive time estimated", "drive time is wrong", "the crew did not tap on my way", "how does ida guess the driving", "leave drive time estimates out"],
       steps: [
         "Drive time is recorded when the crew taps On my way in the crew app. When they did not, IDA estimates it from the distance between that day's jobs and says so in What the numbers are made of.",
         "Ask the crew to tap On my way before each job; the tap replaces the estimate whenever it is there.",
@@ -125,7 +154,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: `Troubleshooting: I'm having problems with my ${MANAGER_NAMES.stella.plan}`,
-      asks: ["I'm having problems with my profit plan", "my profit plan is not working", "the profit plan shows no hours", "the profit plan numbers look wrong"],
+      asks: ["I'm having problems with my profit plan", "my profit plan is not working", "the profit plan numbers look wrong"],
       steps: [
         `The ${MANAGER_NAMES.stella.plan} says Comes with IDA Ultra: the ${MANAGER_NAMES.stella.name} is part of IDA Ultra. See IDA Ultra opens Account menu (top right) → Business settings → Plan & Pricing at its add-ons.`,
         `The ${MANAGER_NAMES.stella.plan} says it needs finished jobs: finish and invoice jobs in Invoicing & Administration; the ${MANAGER_NAMES.stella.plan} reads finished jobs only.`,
@@ -135,6 +164,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["does ida use other businesses' prices to advise me", "are my numbers shared with anyone else", "whose numbers is the financial strategy built from"],
       text: [
         "Only your business's numbers. IDA never uses another business's prices, promotions or results to tell you anything, and never uses yours to tell anyone else.",
       ],
@@ -143,7 +173,19 @@ export const TOPIC: HelpTopic = {
     // lib/managers.ts (PLAN_TABS Report / Strategy / Adjustments / Needs you; MANAGER_WORDS).
     {
       heading: `Steps: the four tabs of the ${MANAGER_NAMES.stella.plan} page`,
-      asks: ["what are the tabs on financial strategy", "where do I approve a change to my financial strategy", "see last quarter's financial strategy"],
+      asks: [
+        "what are the tabs on financial strategy",
+        "where do I approve a change to my financial strategy",
+        "see last quarter's financial strategy",
+        "report strategy adjustments and needs you tabs",
+        "run again on the financial strategy",
+        "approve the plan change something or not now on a draft",
+        "was now and why on a finance adjustment",
+        "decline a finance adjustment with a note",
+        "approve the week on the finance card",
+        "year and quarter pickers on financial strategy",
+        "talk it through with ida about my finances",
+      ],
       steps: [
         `Open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. The tabs are Report, Strategy, Adjustments and Needs you.`,
         "Report opens first: the findings from the last run, What your jobs earn under them, and how the quarter is going. Run again writes the reports again from one set of numbers.",
@@ -155,10 +197,21 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: `Steps: ${MANAGER_NAMES.stella.plan}, Strategic Business Plan, budget or subscription plan: which is which`,
-      asks: ["where is my plan", "is the profit plan the same as my business plan", "which plan page do I want"],
+      asks: [
+        "where is my plan",
+        "is the profit plan the same as my business plan",
+        "which plan page do I want",
+        "where did the profit plan go",
+        "what is the profit plan called now",
+        "where did the profit plan's steps go",
+        "change a step of my profit plan",
+        "what is in my profit plan",
+        "financial strategy versus a budget",
+        "where are the other products' strategy pages",
+      ],
       steps: [
         `What each kind of job earns, and the finance side of IDA's plan: open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. It used to be called the Profit plan.`,
-        "The one plan across your whole business, with the steps you approve: open Ask IDA at the top of the left rail and click Strategic Business Plan.",
+        "The one plan across your whole business, with the steps you approve: Open Ask IDA at the top of the left rail, then click Strategic Business Plan. The plan steps that used to be on this page are its Your actionable plan now (one plan, one set of steps): Approve, Skip, Change, Undo and Mark it done are there.",
         "What you plan to earn and spend per account per month, beside what happened: open Ledger & Reporting → Bills, Assets & Budgets → Budgets.",
         "The plan you pay us for (Free, Standard, Pro, Business) and your add-ons: open Account menu (top right) → Business settings → Plan & Pricing.",
         "The other products' strategy pages are under their own Insights groups: Growth Strategy in CRM & Marketing, Operations Strategy in Invoicing & Administration and Digital Brand Strategy in Digital Presence.",

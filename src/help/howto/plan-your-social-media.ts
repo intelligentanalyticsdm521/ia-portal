@@ -40,6 +40,18 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: [
+        "what is the social plan",
+        "can ida run my social media for me",
+        "does making reels use ida usage",
+        "how long is a reel",
+        "do the reels have sound",
+        "does ida post without asking me",
+        "does ida use ai pictures",
+        "is the social plan the same as the playbook",
+        "what headings does the social plan have",
+        "who makes the reels and pictures",
+      ],
       text: [
         "IDA can run your social media from a plan you own. You talk it through with IDA once; IDA saves it as your Social plan only when you say Save it. It is the same document as the Playbook of ARION - Social (Settings > IDA > Agents), so there is one plan with two doors.",
         "The plan has the same headings for every business: Who it's for, What social should do, Accounts, Voice, Series, Mix, When, Reels, Pictures, Rules, Approvals and How we judge it. The words under them are yours.",
@@ -49,6 +61,19 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: make your Social plan",
+      asks: [
+        "have ida plan my social media",
+        "where is plan with ida",
+        "plan with ida button",
+        "start plan my social media",
+        "talk it through with ida",
+        "what does ida read before it plans",
+        "save this as your social plan",
+        "save it change something or not now",
+        "skip a question in the plan chat",
+        "set up a posting strategy",
+        "does saving the plan post anything",
+      ],
       steps: [
         "Open Digital Presence → Creative Studio → Social Hub and press Plan with IDA (or, in Ask IDA, Start: Plan my social media, or Talk it through with IDA on ARION - Social's banner). A new chat opens.",
         `IDA first says what it read: your business profile, your website's pages, your connected accounts, the last 90 days of posts, your current Social Media playbook and SPARK's ${MANAGER_NAMES.spark.plan}. Anything it could not read is named.`,
@@ -59,6 +84,17 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: switch on Social Media and pick its day",
+      asks: [
+        "switch on social media after saving my plan",
+        "write next weeks drafts on",
+        "pick the day ida writes my posts",
+        "turn it on",
+        "what does ask me first mean for social media",
+        "write now",
+        "choose a day in needs you",
+        "leave social media off for now",
+        "does ida pick the day for me",
+      ],
       steps: [
         "After the save, IDA asks Switch on Social Media (Ask me first)?.",
         "Under Write next week's drafts on, choose a day and a time. Both start empty; IDA never picks them.",
@@ -68,6 +104,22 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: approve a week",
+      asks: [
+        "approve this weeks social drafts",
+        "where are the drafts ida wrote for social",
+        "drafts tab on social hub",
+        "change one of idas draft posts",
+        "approve the week button",
+        "ok next weeks posts",
+        "skip a draft",
+        "open in canvas studio",
+        "make screen 2 shorter",
+        "watch a reel before it goes out",
+        "when does an approved draft go out",
+        "drafts waiting in needs you",
+        "ida this morning on home",
+      ],
+      open: { label: "Open Social Hub", route: "/app/services/my_brand_calendar" },
       steps: [
         "Open Digital Presence → Creative Studio → Social Hub and press the Drafts tab. The top line says the week and what is in it (for example Week of Mon 23 Nov · 3 reels, 1 post) and what writing it used.",
         "Each card plays the reel (click it to pause) or shows the picture, with the screens' words, the caption for each network, where it goes and the day and time from your plan.",
@@ -78,6 +130,16 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: change your plan later",
+      asks: [
+        "where did my social plan go after i saved it",
+        "plan tab on social hub",
+        "change it with ida",
+        "edit my social plan myself",
+        "history of my social plan",
+        "see older versions of my social plan",
+        "post less often",
+        "make a series every other week",
+      ],
       steps: [
         "Open Digital Presence → Creative Studio → Social Hub and press the Plan tab.",
         "Press Change it with IDA and say what to change (for example Make the CRM series every other week). IDA asks Save this as your Social plan? again; it is a new version.",
@@ -86,6 +148,17 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: [
+        "what does yours to write mean",
+        "a tiktok draft says post it yourself",
+        "does linkedin take a reel",
+        "does ida mix up my businesses",
+        "four things are called a plan",
+        "social plan or subscription plan",
+        "which plan has the plan chat",
+        "how much ida advanced usage does a week of posts use",
+        "ask me first when a week uses too much",
+      ],
       text: [
         "A post you write yourself (for example an owner's monthly take) arrives as IDA's prompt, Yours to write, never as words IDA made up for you.",
         "LinkedIn takes the reel as a video. TikTok drafts say Post it yourself, with the MP4 to download, until TikTok can be connected.",

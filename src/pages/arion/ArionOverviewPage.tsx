@@ -151,7 +151,11 @@ export function ArionOverviewPage({ service, status }: Props) {
               icon: SearchIcon,
               title: "Connect Google Search Console",
               body: "Powers rankings, impressions, and AI Search results. Takes about 2 minutes if you have a Google account on the site.",
-              cta: { label: "Connect GSC", to: "/app/services/arion_onboarding" },
+              // D-ARION-CONNECT-GSC-GOES-HOME (17 Nov 2026): this pointed at
+              // /app/services/arion_onboarding, which only redirects to Home
+              // (that page was removed 17 Jun 2026). Search Console is
+              // connected on Connected Accounts, with the Google sign-in.
+              cta: { label: "Connect GSC", to: "/app/settings/integrations" },
               // FIX B2 — was `!data?.overview.clicks && !data?.overview.impressions`
               // which produced false positives on brand-new sites that ARE
               // connected but haven't accumulated traffic yet. Read the
