@@ -1,4 +1,4 @@
-// forgeJourney.ts — page-by-page walkthrough, generated from the live FORGE nav.
+// forgeJourney.ts: page-by-page walkthrough, generated from the live FORGE nav.
 //
 // Added 2026-09-01. FORGE previously had no journey at all, so none of its
 // pages could offer help. Steps come from pageGuide so coverage tracks the nav
@@ -7,6 +7,8 @@ import type { Journey } from "./types";
 import { PRODUCT_COLORS } from "../config/productTheme";
 import { buildPageSteps } from "./pageGuide";
 import { FORGE_PAGES } from "./content/forgePages";
+// HESTIA's pages, its software picker stop and its Ask ARGUS words (13 Nov 2026, Gate B).
+import { HESTIA_PAGES, HESTIA_PICKER_STEP, withHestiaKeywords } from "./content/hestiaPages";
 
 export const FORGE_JOURNEY: Journey = {
   product: "forge",
@@ -17,5 +19,5 @@ export const FORGE_JOURNEY: Journey = {
   tourTitle: "Custom Software: Tour",
   interactiveTitle: "Custom Software: Self Guided",
   oneLiner: "Software built for one business",
-  steps: buildPageSteps("forge", FORGE_PAGES),
+  steps: [HESTIA_PICKER_STEP, ...withHestiaKeywords(buildPageSteps("forge", { ...FORGE_PAGES, ...HESTIA_PAGES }))],
 };

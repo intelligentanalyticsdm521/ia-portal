@@ -61,7 +61,7 @@ export function ForgeLinePage() {
                       to={softwareRoot(s.slug)}
                       className="text-sm font-semibold text-slate-900 underline-offset-2 hover:underline"
                     >
-                      {s.name} — {s.tagline}
+                      {s.name}, {s.tagline}
                     </Link>
                     <p className="mt-0.5 max-w-2xl text-sm text-slate-600">{s.description}</p>
                   </div>

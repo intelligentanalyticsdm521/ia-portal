@@ -19,6 +19,11 @@ import { ForgeOverviewPage } from './ForgeOverviewPage';
 import { ForgeReceiptsPage } from './ForgeReceiptsPage';
 import { ForgeReportsPage } from './ForgeReportsPage';
 import { ForgeSetupPage } from './ForgeSetupPage';
+import { ForgeRolesPage } from './ForgeRolesPage';
+import { ForgeCustomizePage } from './ForgeCustomizePage';
+import { ForgeIntakePage } from './ForgeIntakePage';
+import { ForgeBoardReviewPage } from './ForgeBoardReviewPage';
+import { ForgeBoardSummaryPage } from './ForgeBoardSummaryPage';
 import { ForgePage } from './ForgePage';
 import { Card, ForgeLayout } from './ForgeLayout';
 import { softwareBySlug, softwareRoot, visibleScreens } from './forgeSoftware';
@@ -78,6 +83,13 @@ export function ForgeSoftwareRouter() {
       case 'reports': return <ForgeReportsPage />;
       case 'receipts': return <ForgeReceiptsPage />;
       case 'setup': return <ForgeSetupPage />;
+      case 'roles': return <ForgeRolesPage />;
+      case 'customize': return <ForgeCustomizePage />;
+      /* Intake (Phase 3, D6): the page itself says when the organization has it off. */
+      case 'intake': return <ForgeIntakePage />;
+      case 'board_review': return <ForgeBoardReviewPage />;
+      /* The board one-pager (stream P, D16): opened from Reports, printable. */
+      case 'board_summary': return <ForgeBoardSummaryPage />;
       /* KEYED BY ENTITY, so moving between screens REMOUNTS the list instead of
          reusing one instance. Without the key, React reconciled Clients and
          Providers into the same component and none of its state was cleared:

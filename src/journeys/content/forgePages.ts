@@ -17,11 +17,7 @@ export const FORGE_PAGES: PageContentMap = {
 
   // 11 Nov 2026 (approved Settings > IDA): FORGE is the custom software built for a business (the rail's
   // Custom Software). Its first build is HESTIA; a business sees only the software built for it.
-  forge_hestia_overview: {
-    title: "HESTIA: your custom software",
-    body:
-      "HESTIA is case management built for a non-profit: the people you serve, the assistance and services they receive, your providers, volunteers, funders and grant applications. The Overview shows them at a glance. Only the software built for your business shows here.",
-  },
+  // HESTIA's own stops (its Overview included) are journeys/content/hestiaPages.ts (13 Nov 2026).
 
   // FORGE > Custom Reports (switch on; lib/customReportsHome.ts, Brandon A10-2, 12 Nov 2026): STELLA's
   // five custom report screens, keyed as they were; the same copy STELLA's menu uses (customReportsPages.ts).

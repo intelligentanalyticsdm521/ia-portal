@@ -20,7 +20,8 @@
 
 /** The Help page's groups, in the order they show. */
 // "ida" (11 Nov 2026): Ask IDA, its own entry at the top of the left rail (approved Ask IDA mockup).
-export type HelpGroup = "start" | "ida" | "spark" | "oliver" | "stella" | "arion" | "argus" | "insights";
+// "forge" (13 Nov 2026, rel/hestia-1119): HESTIA, the FORGE software for non-profits (help/howto/hestia.ts).
+export type HelpGroup = "start" | "ida" | "spark" | "oliver" | "stella" | "arion" | "forge" | "argus" | "insights";
 
 export interface HowToSection {
   /** "What a campaign is", "Steps", "After it goes". */

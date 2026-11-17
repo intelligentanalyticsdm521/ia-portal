@@ -69,7 +69,7 @@ test("a long value is one line with an ellipsis, the whole of it on hover, and w
 
 test("GUARD: every field on the record card can shrink to its column (min-w-0) and uses CardValue", () => {
   const src = read("src/pages/forge/ForgeRecordModal.tsx");
-  assert.match(src, /<div key=\{f\.key\} className="min-w-0" data-card-field=\{f\.key\}>/, "without min-w-0 a long email runs over the next column");
+  assert.match(src, /<div key=\{f\.key\} className="min-w-0" data-card-field=\{f\.key\}[^>]*>/, "without min-w-0 a long email runs over the next column");
   assert.match(src, /<dd className="mt-0\.5 min-w-0 text-sm text-slate-800">/);
   assert.match(src, /: <CardValue text=\{cellValue\(row, f\)\} \/>\}/);
   assert.match(src, /title=\{cellValue\(row, f\)\} className="block truncate/, "a linked value truncates too, with its title");

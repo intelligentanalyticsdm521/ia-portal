@@ -6,14 +6,31 @@
  * same idea the legacy app used, kept because it was the right one.
  */
 import type { EntityKey } from '../../lib/forgeApi';
-import { screenRoute } from './forgeSoftware';
+import { accessEnabled, peopleRecordsEnabled, screenRoute } from './forgeSoftware';
+import { memberCell, releaseAccessFeatures } from './forgeAccess';
+import { humanizeValue, lookupCell, statesNoDeductible } from './forgeValues';
+import { INTAKE_SOURCE_OPTIONS, INTAKE_STATUS_OPTIONS } from './forgeIntakeCore';
+import {
+  RESULT_CHOICES, ageBand, hoursSummary, releasePeopleFeatures, todayIso,
+} from './forgePeople';
+import { paymentsSummary } from './forgeProgram';
+import { personTags } from './forgePeopleTags';
 
 export type FieldType =
   | 'text' | 'longtext' | 'date' | 'daterange' | 'money' | 'number' | 'percent' | 'lookup' | 'entity'
   /** street/city/state/ZIP as ONE column - an address is one fact, not four. */
   | 'address'
   /** Computed from the row for display only. Never posted back. */
-  | 'derived';
+  | 'derived'
+  /** A person in the organization (a platform user id). Shown by name, picked from a list. */
+  | 'member'
+  /**
+   * One of a FIXED set of values the code depends on (an intake request's
+   * status, how it came in; an outcome's result) — not a list the
+   * organization edits on Customize. Shown and picked by label; `options`
+   * holds every value.
+   */
+  | 'choice';
 
 export interface FieldDef {
   key: string;
@@ -35,10 +52,12 @@ export interface FieldDef {
    * What the Add/Edit form calls the field when the list's name for it does
    * not fit the one box the form shows. The Clients list folds street, city,
    * state and ZIP into one Address column keyed on street; the form's box for
-   * that key is the street alone, so it is labelled Street there.
+   * that key is the street alone, so it is labeled Street there.
    */
   formLabel?: string;
   required?: boolean;
+  /** A value that must not be stated for this row: the list, the record and the CSV show a dash / an empty cell. */
+  blankWhen?: (row: Record<string, unknown>) => boolean;
   /**
    * A MAX width for the cell, not a width. Every list cell used to be
    * `whitespace-nowrap`, so each column was sized to its longest value and no
@@ -56,6 +75,66 @@ export interface FieldDef {
    * column so the sort caret sorts something real.
    */
   derive?: (row: Record<string, unknown>) => string;
+  /** A 'derived' value shown as plain text, not as a status pill (an age band). */
+  plain?: boolean;
+  /** For type 'choice': every value and its words. `formHidden` values are shown, never offered. */
+  options?: Array<{ value: string; label: string; formHidden?: boolean }>;
+  /** The step of a number box (0.25 for hours). */
+  step?: string;
+  /** Not offered as a filter on the list (a lookup the list would otherwise offer). */
+  noFilter?: boolean;
+  /** Left off the record's Overview (a date of birth, shown there as an age band). */
+  inRecord?: boolean;
+  /**
+   * Shown only when the organization has turned this on: 'demographics'
+   * (Collect demographics) or 'units' (Record units of service) on
+   * Organization Setup, or 'volunteer_hours' under Customize → Features. All
+   * OFF by default — forgePeople.applyOrgFeatures. 'funder_reports' is "Track
+   * funder reports sent" on Organization Setup (stream P, D15).
+   */
+  feature?: 'demographics' | 'units' | 'volunteer_hours' | 'funder_reports';
+  /** Money shown to the cent ($249.99), not rounded to the dollar: a payment (stream P). */
+  cents?: boolean;
+  /** The API never sends this to board or read-only; their screens leave it out. */
+  sensitive?: boolean;
+  /** Needs a release that is not on yet (forgeSoftware peopleRecordsEnabled; 'program' rides the same switch). */
+  release?: 'people' | 'program';
+  /**
+   * For type 'entity': limit the picker to records whose `column` equals this
+   * form's own `from` field — an outcome's Assistance offers only that
+   * client's awards.
+   */
+  pickerFilter?: { column: string; from: string; fromLabel?: string };
+  /**
+   * On the form: a sentence instead of the box when this value can't be
+   * changed here (a gift split across funds is changed on its Funds tab).
+   * Given the form's values; null means the box is offered as usual.
+   */
+  lockedWhen?: (values: Record<string, unknown>) => string | null;
+  /** A 'derived' cell shown as the person's role tags (Donor, Volunteer, Client), 13 Nov 2026. */
+  tags?: boolean;
+}
+
+/** A tab of child records on a record (a client's Assistance, a volunteer's Hours). */
+export interface RelatedDef {
+  entity: EntityKey;
+  foreignKey: string;
+  title: string;
+  /** Each row can be archived from the tab, with an Undo (hours, outcomes). */
+  archive?: boolean;
+  /** The button that adds one ("Add hours"); "New <singular>" when absent. */
+  addLabel?: string;
+  /** Values a new child starts with besides the parent (today's date). */
+  newDefaults?: (parent?: Record<string, unknown> | null) => Record<string, unknown>;
+  /** The add button opens "One day | Several days" (volunteer hours, 13 Nov 2026):
+   *  One day is the record's own form; Several days saves one entry per day. */
+  severalDays?: boolean;
+  /** One sentence above the rows: a total (a volunteer's hours). */
+  summarize?: (rows: Array<Record<string, unknown>>) => string;
+  /** Needs a release that is not on yet (forgeSoftware peopleRecordsEnabled; 'program' rides the same switch). */
+  release?: 'people' | 'program';
+  /** Shown only while the organization has this feature on (Customize → Features). */
+  feature?: 'volunteer_hours' | 'outcomes' | 'assistance_payments';
 }
 
 export interface EntityConfig {
@@ -67,20 +146,44 @@ export interface EntityConfig {
   primaryField: string;
   /**
    * Extra fields the PICKER appends to distinguish otherwise identical labels.
-   * Assistance is labelled by client name, and a third of clients have more
+   * Assistance is labeled by client name, and a third of clients have more
    * than one award — so a real customer's picker showed "Renee Hessing" four
    * times, identically, with no way to tell which award you were attaching to.
    * At eight fixture rows every client was distinct and it looked fine.
    */
   pickerSubtitle?: string[];
+  /**
+   * Fields added to the name once a record is CHOSEN, so a closed picker says
+   * which one: an award is labeled by its client, and a client with two
+   * awards read "Anneliese Brandt" either way (clicked, 10 Oct).
+   */
+  pickerChosen?: string[];
   detailRoute?: (id: string | number) => string;
+  /**
+   * The label of a "mine" filter (?mine=1) the API offers on this list — the
+   * clients assigned to the person looking. Absent on lists that are nobody's
+   * caseload.
+   */
+  mineFilter?: string;
+  /** A client record, so a staff member limited to their own caseload sees only theirs. */
+  clientRecord?: boolean;
   /**
    * Child records to show on this record's page. Declared here rather than
    * written per entity, so the record modal stays ONE component: a client
    * shows their assistance and services, a provider shows what it delivers,
    * a funder shows its applications.
    */
-  related?: Array<{ entity: EntityKey; foreignKey: string; title: string }>;
+  related?: RelatedDef[];
+  /**
+   * The list's "Needs review" filter and row mark, for record types whose
+   * rows can be flagged (a person a save could not decide about, a service
+   * the migration could not confirm). The label is the filter's words.
+   */
+  reviewFilter?: string;
+  /** People (13 Nov 2026): the role chips above the list, ?role=donor|volunteer|client|multi. */
+  roleChips?: boolean;
+  /** The record modal shows a "Funds" tab with the split editor (gifts only). */
+  designations?: boolean;
   fields: FieldDef[];
 }
 
@@ -88,7 +191,10 @@ const f = (
   key: string, label: string, type: FieldType = 'text', extra: Partial<FieldDef> = {}
 ): FieldDef => ({ key, label, type, inList: true, inForm: true, ...extra });
 
-export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
+/* Every record type's full configuration. Screens read FORGE_ENTITIES below,
+   which is this as the release allows it (Assigned to and My clients only once
+   the Phase 3 access release is on). */
+const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
   clients: {
     key: 'clients',
     title: 'Clients',
@@ -97,8 +203,16 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     pk: 'client_id',
     primaryField: 'full_name',
     pickerSubtitle: ['phone', 'city', 'county'],
-    related: [{ entity: 'assistance', foreignKey: 'client_id', title: 'Assistance' }, { entity: 'services', foreignKey: 'client_id', title: 'Services' }],
+    related: [
+      { entity: 'assistance', foreignKey: 'client_id', title: 'Assistance' },
+      { entity: 'services', foreignKey: 'client_id', title: 'Services' },
+      /* What changed for this client (Phase 3, D9). */
+      { entity: 'outcomes', foreignKey: 'client_id', title: 'Outcomes', archive: true,
+        newDefaults: () => ({ measured_on: todayIso() }), release: 'people', feature: 'outcomes' },
+    ],
     detailRoute: (id) => `${screenRoute('hestia', 'clients')}?record=${id}`,
+    mineFilter: 'My clients',
+    clientRecord: true,
     fields: [
       /* Contact details, and nothing else.
          This screen had assistance_count, service_count and total_awarded on it,
@@ -118,6 +232,9 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
          city, state and ZIP but never a street (MS Moments, 4 Nov 2026). */
       f('street', 'Address', 'address', { formLabel: 'Street', maxW: 'max-w-[240px]' }),
       f('county', 'County', 'text', { maxW: 'max-w-[110px]' }),
+      /* Who works this case (Phase 3). Shown by name; "Unassigned" is the
+         normal state and today every client is unassigned. */
+      f('assigned_user_id', 'Assigned to', 'member', { displayKey: 'assigned_user_name', maxW: 'max-w-[140px]' }),
       /* The one thing that is not contact detail, because "is this person
          currently being helped" is the question the list is actually opened to
          answer. Derived from a rollup the API already returns - no new column,
@@ -132,6 +249,21 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
       f('assistance_count', 'Assistance awards', 'number', { inForm: false, inList: false }),
       f('total_awarded', 'Total awarded', 'money', { inForm: false, inList: false }),
       f('additional_names', 'Additional names', 'text', { inList: false }),
+      /* Who the organization serves (Phase 3, D8). On the form only once an
+         administrator turns on "Collect demographics" (OFF by default), never
+         on the list, never sent to board or read-only by the API. A date of
+         birth shows as an age band; the date itself is only on the form. */
+      f('age_band', 'Age', 'derived', {
+        plain: true, inForm: false, inList: false, feature: 'demographics', sensitive: true,
+        derive: (row) => ageBand(row.date_of_birth),
+      }),
+      f('date_of_birth', 'Date of birth', 'date', { inList: false, inRecord: false, feature: 'demographics', sensitive: true }),
+      f('gender', 'Gender', 'lookup', { lookup: 'gender', inList: false, noFilter: true, feature: 'demographics', sensitive: true }),
+      f('race_ethnicity', 'Race and ethnicity', 'lookup', { lookup: 'race_ethnicity', inList: false, noFilter: true, feature: 'demographics', sensitive: true }),
+      f('veteran_status', 'Veteran status', 'lookup', { lookup: 'veteran_status', inList: false, noFilter: true, feature: 'demographics', sensitive: true }),
+      f('household_size', 'Household size', 'number', { step: '1', inList: false, feature: 'demographics', sensitive: true }),
+      f('household_income_band', 'Household income', 'lookup', { lookup: 'household_income_band', inList: false, noFilter: true, feature: 'demographics', sensitive: true }),
+      f('primary_language', 'Primary language', 'lookup', { lookup: 'primary_language', inList: false, noFilter: true, feature: 'demographics', sensitive: true }),
     ],
   },
 
@@ -143,8 +275,17 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     pk: 'assistance_id',
     primaryField: 'client_name',
     pickerSubtitle: ['award_ref', 'value_amount', 'start_date'],
-    related: [{ entity: 'services', foreignKey: 'assistance_id', title: 'Services delivered' }],
+    pickerChosen: ['award_ref'],
+    related: [
+      { entity: 'services', foreignKey: 'assistance_id', title: 'Services delivered' },
+      /* What was actually paid against this award (Phase 3, stream P: D14).
+         Only while the organization has "Payments on assistance" on. */
+      { entity: 'assistance_payments', foreignKey: 'assistance_id', title: 'Payments', archive: true, addLabel: 'Add payment',
+        newDefaults: () => ({ paid_on: todayIso() }), summarize: (rows) => paymentsSummary(rows), release: 'program',
+        feature: 'assistance_payments' },
+    ],
     detailRoute: (id) => `${screenRoute('hestia', 'assistance')}?record=${id}`,
+    clientRecord: true,
     fields: [
       /* WHO first, then everything about the award.
          This led with the award reference on the argument that leading with a
@@ -176,6 +317,10 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     pk: 'service_id',
     primaryField: 'client_name',
     detailRoute: (id) => `${screenRoute('hestia', 'services')}?record=${id}`,
+    clientRecord: true,
+    /* No "Needs review" filter here: the services queue it would bring back
+       was worked to zero and taken out on 2026-09-27 (forgeSoftware.ts). The
+       flag stays on the record. (Wave 2 verifier, 10 Oct.) */
     fields: [
       /* The most detailed of the three, deliberately. Assistance says what was
          committed; this says what is actually being delivered, by whom, and how
@@ -196,6 +341,13 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
       f('assistance_id', 'Assistance', 'entity', { entity: 'assistance', displayKey: 'assistance_reference', inList: false }),
       f('start_date', 'Start', 'date', { inList: false }),
       f('end_date', 'End', 'date', { inList: false }),
+      /* How much was delivered (Phase 3, D8). On the form only once an
+         administrator turns on "Record units of service" (OFF by default). */
+      /* Named so the two read as one measurement (13 Nov 2026, Brandon:
+         "Those are also confusing ... total units | unit measurement"). A
+         number needs its unit; the API refuses one without. */
+      f('units', 'Total units', 'number', { step: '0.25', inList: false, feature: 'units' }),
+      f('unit_type', 'Unit of measure', 'lookup', { lookup: 'unit_type', inList: false, noFilter: true, feature: 'units' }),
     ],
   },
 
@@ -277,8 +429,9 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
 
   applications: {
     key: 'applications',
-    title: 'Grant Applications',
-    singular: 'Application',
+    /* One default name everywhere (Phase 3, D4) — see forgeSoftware.ts. */
+    title: 'Funding Applications',
+    singular: 'Funding Application',
     subtitle: 'Applications your organization has made to funders.',
     pk: 'application_id',
     primaryField: 'funder_name',
@@ -292,6 +445,10 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
       // The date that is a DEADLINE stays in the grid; the two that merely
       // record when something already happened move to the record.
       f('reporting_due_date', 'Reporting due', 'date'),
+      /* When the report went to the funder (Phase 3, stream P: D15). On the
+         form only once an administrator turns on "Track funder reports sent";
+         a report marked sent is no longer due. */
+      f('report_submitted_on', 'Report sent', 'date', { inList: false, feature: 'funder_reports' }),
       f('decision_date', 'Decided', 'date', { inList: false }),
       f('money_received_date', 'Received', 'date', { inList: false }),
       f('stipulations', 'Stipulations', 'longtext', { inList: false }),
@@ -306,11 +463,77 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     pk: 'volunteer_id',
     primaryField: 'name',
     detailRoute: (id) => `${screenRoute('hestia', 'volunteers')}?record=${id}`,
+    /* The hours they give (Phase 3, D7): added, changed and archived here. */
+    related: [{
+      entity: 'volunteer_hours', foreignKey: 'volunteer_id', title: 'Hours', archive: true, addLabel: 'Add hours',
+      newDefaults: () => ({ worked_on: todayIso() }), summarize: (rows) => hoursSummary(rows), release: 'people',
+      feature: 'volunteer_hours', severalDays: true,
+    }],
     fields: [
       f('name', 'Name', 'text', { required: true, maxW: 'max-w-[190px]' }),
       f('status', 'Status', 'lookup', { lookup: 'volunteer_status' }),
       f('phone', 'Phone'),
       f('email', 'Email'),
+      /* All the hours this volunteer has given; archived entries do not count. */
+      f('hours_total', 'Hours', 'number', { inForm: false, release: 'people', feature: 'volunteer_hours' }),
+    ],
+  },
+
+  /* ---------- Phase 3, stream V: tabs on a record, no screen of their own ---------- */
+
+  volunteer_hours: {
+    key: 'volunteer_hours',
+    title: 'Volunteer hours',
+    singular: 'Hours entry',
+    subtitle: 'The hours a volunteer gave, one entry per day.',
+    pk: 'volunteer_hours_id',
+    primaryField: 'worked_on',
+    fields: [
+      f('volunteer_id', 'Volunteer', 'entity', { entity: 'volunteers', displayKey: 'volunteer_name', required: true }),
+      f('worked_on', 'Date worked', 'date', { required: true }),
+      f('hours', 'Hours', 'number', { required: true, step: '0.25' }),
+      f('activity_type', 'Activity', 'lookup', { lookup: 'volunteer_activity', maxW: 'max-w-[160px]' }),
+      f('note', 'Note', 'longtext', { maxW: 'max-w-[240px]' }),
+    ],
+  },
+
+  outcomes: {
+    key: 'outcomes',
+    title: 'Outcomes',
+    singular: 'Outcome',
+    subtitle: 'What changed for a client, and when it was measured.',
+    pk: 'outcome_id',
+    primaryField: 'outcome_type',
+    clientRecord: true,
+    fields: [
+      f('client_id', 'Client', 'entity', { entity: 'clients', displayKey: 'client_name', required: true }),
+      f('measured_on', 'Measured on', 'date', { required: true }),
+      f('outcome_type', 'Outcome', 'lookup', { lookup: 'outcome_type', required: true, maxW: 'max-w-[170px]' }),
+      f('result', 'Result', 'choice', { options: RESULT_CHOICES, required: true }),
+      /* Only this client's awards are offered; the API refuses any other. */
+      f('assistance_id', 'Assistance', 'entity', {
+        entity: 'assistance', displayKey: 'assistance_reference', pickerFilter: { column: 'client_id', from: 'client_id' },
+      }),
+      f('note', 'Note', 'longtext', { maxW: 'max-w-[240px]' }),
+    ],
+  },
+
+  /* ---------- Phase 3, stream P: money paid out against an award (D14) ----------
+     A tab on the assistance record, no screen of its own. */
+  assistance_payments: {
+    key: 'assistance_payments',
+    title: 'Payments',
+    singular: 'Payment',
+    subtitle: 'Money paid out against an assistance award.',
+    pk: 'assistance_payment_id',
+    primaryField: 'paid_on',
+    clientRecord: true,
+    fields: [
+      f('assistance_id', 'Assistance', 'entity', { entity: 'assistance', displayKey: 'award_reference', required: true }),
+      f('paid_on', 'Date paid', 'date', { required: true }),
+      f('amount', 'Amount', 'money', { required: true, cents: true }),
+      f('method', 'How it was paid', 'lookup', { lookup: 'assistance_payment_method', maxW: 'max-w-[160px]' }),
+      f('note', 'Note', 'longtext', { maxW: 'max-w-[240px]' }),
     ],
   },
 
@@ -325,8 +548,22 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     primaryField: 'full_name',
     related: [{ entity: 'donations', foreignKey: 'person_id', title: 'Donations' }, { entity: 'pledges', foreignKey: 'person_id', title: 'Pledges' }],
     detailRoute: (id) => `${screenRoute('hestia', 'people')}?record=${id}`,
+    /* Three people called Wren Mergetest were three identical lines in the
+       merge picker, the one screen whose whole job is telling look-alikes
+       apart (click test, 2026-10-10). The record number tells apart even two
+       with no email, phone or town. */
+    pickerSubtitle: ['email', 'phone', 'city', 'person_id'],
+    /* A person a save could not decide about carries a mark on the list, and
+       the list narrows to them — the Overview's "People to review" opens it. */
+    reviewFilter: 'Needs review',
+    /* Donor / Volunteer / Client, decided by the records (mockup Pass 13 Nov). */
+    roleChips: true,
     fields: [
       f('full_name', 'Name', 'text', { required: true, maxW: 'max-w-[190px]' }),
+      f('role_donor', 'Roles', 'derived', {
+        inForm: false, inRecord: false, tags: true, noFilter: true, maxW: 'max-w-none',
+        derive: (row) => personTags(row).map((t) => t.label).join(', ') || '—',
+      }),
       f('organization', 'Organization'),
       f('email', 'Email'),
       f('phone', 'Phone'),
@@ -347,15 +584,38 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     pk: 'donation_id',
     primaryField: 'donor_name',
     detailRoute: (id) => `${screenRoute('hestia', 'donations')}?record=${id}`,
+    designations: true,
     fields: [
       f('person_id', 'Donor', 'entity', { entity: 'people', displayKey: 'donor_name', required: true, maxW: 'max-w-[190px]' }),
       f('received_on', 'Received', 'date', { required: true }),
-      f('amount', 'Amount', 'money'),
+      // Required because the database requires it: a gift with no amount
+      // used to reach the server and come back as an error with no words.
+      f('amount', 'Amount', 'money', { required: true }),
       // Read-only in the form: the database computes it, so a form that let
       // someone type it would be offering to be wrong.
-      f('deductible_amount', 'Deductible', 'money', { inForm: false }),
+      /* For donated property the donor determines the value: no deductible
+         figure is stated for an in-kind gift (10 Oct 2026). */
+      f('deductible_amount', 'Deductible', 'money', { inForm: false, blankWhen: statesNoDeductible }),
       f('campaign_id', 'Campaign', 'entity', { entity: 'campaigns', displayKey: 'campaign_name', maxW: 'max-w-[160px]' }),
-      f('payment_method', 'Method', 'lookup', { lookup: 'payment_method' }),
+      /* The pledge this gift pays down (13 Nov 2026): only the donor's own
+         pledges are offered, and the API refuses any other. */
+      f('pledge_id', 'Toward pledge', 'entity', {
+        entity: 'pledges', displayKey: 'pledge_label', inList: false,
+        pickerFilter: { column: 'person_id', from: 'person_id', fromLabel: 'donor' },
+      }),
+      /* The gift's fund, on its own form (13 Nov 2026, Brandon: "I don't even
+         see where I'm supposed to assign this to building fund"). The whole
+         gift goes to the fund picked; a gift split across several funds says
+         so and is changed on its Funds tab. */
+      f('fund_id', 'Fund', 'entity', {
+        entity: 'funds', displayKey: 'fund_name', inList: false,
+        lockedWhen: (v) => Number(v.fund_count ?? 0) > 1
+          ? `${String(v.fund_name ?? 'Split across funds')}. Change the split on the gift's Funds tab.`
+          : null,
+      }),
+      /* How the GIFT was paid: its own list since 10 Oct 2026. payment_method is
+         how a SERVICE is paid (MS Moments' own list on production). */
+      f('payment_method', 'Method', 'lookup', { lookup: 'gift_payment_method' }),
       f('status', 'Status', 'lookup', { lookup: 'donation_status' }),
       f('non_deductible_value', 'Value received back', 'money', { inList: false }),
       f('gift_kind', 'Gift kind', 'lookup', { lookup: 'gift_kind', inList: false }),
@@ -395,6 +655,10 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     subtitle: 'Where gifts are designated, and whether the donor restricted them.',
     pk: 'fund_id',
     primaryField: 'name',
+    /* Gifts with any part designated to this fund. Donations have no fund
+       column, so the API answers ?fund_id= through the designations, and a
+       gift added here is placed in this fund in full (the split editor on the
+       gift can divide it afterwards). */
     related: [{ entity: 'donations', foreignKey: 'fund_id', title: 'Donations' }],
     detailRoute: (id) => `${screenRoute('hestia', 'funds')}?record=${id}`,
     fields: [
@@ -412,10 +676,19 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     subtitle: 'Promises to give, and how much of each is still outstanding.',
     pk: 'pledge_id',
     primaryField: 'donor_name',
+    pickerSubtitle: ['pledge_label', 'owed_label'],
+    pickerChosen: ['pledge_label'],
     detailRoute: (id) => `${screenRoute('hestia', 'pledges')}?record=${id}`,
+    /* The gifts that pay it down (13 Nov 2026). A gift added here is from
+       the pledge's donor, dated today. */
+    related: [{ entity: 'donations', foreignKey: 'pledge_id', title: 'Gifts toward it', addLabel: 'Add a gift',
+      newDefaults: (parent) => ({ person_id: parent?.person_id, received_on: todayIso(), campaign_id: parent?.campaign_id ?? undefined }) }],
     fields: [
       f('person_id', 'Donor', 'entity', { entity: 'people', displayKey: 'donor_name', required: true, maxW: 'max-w-[190px]' }),
-      f('total_amount', 'Pledged', 'money'),
+      f('total_amount', 'Pledged', 'money', { required: true }),
+      /* Worked out by the API from the gifts toward it; never typed. */
+      f('paid_amount', 'Paid so far', 'money', { inForm: false }),
+      f('outstanding_amount', 'Still owed', 'money', { inForm: false }),
       f('pledged_on', 'Pledged on', 'date'),
       f('due_by', 'Due by', 'date'),
       f('status', 'Status', 'lookup', { lookup: 'pledge_status' }),
@@ -435,14 +708,46 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     detailRoute: (id) => `${screenRoute('hestia', 'recurring')}?record=${id}`,
     fields: [
       f('person_id', 'Donor', 'entity', { entity: 'people', displayKey: 'donor_name', required: true, maxW: 'max-w-[190px]' }),
-      f('amount', 'Amount', 'money'),
-      f('frequency', 'Frequency', 'lookup', { lookup: 'recurring_frequency' }),
+      f('amount', 'Amount', 'money', { required: true }),
+      f('frequency', 'Frequency', 'lookup', { lookup: 'recurring_frequency', required: true }),
       f('status', 'Status', 'lookup', { lookup: 'recurring_status' }),
       f('next_run_on', 'Next run', 'date'),
       f('started_on', 'Started', 'date'),
       f('ended_on', 'Ended', 'date', { inList: false }),
       f('fund_id', 'Fund', 'entity', { entity: 'funds', inList: false }),
       f('campaign_id', 'Campaign', 'entity', { entity: 'campaigns', inList: false }),
+    ],
+  },
+
+  /* ---------- Phase 3: intake (D6) ----------
+     Requests for help before anyone is a client. Its own screen
+     (ForgeIntakePage), but the same record modal and form as every other
+     record. Status and the client a request became are set only by its steps
+     (Start reviewing, Accept, Decline, Withdraw), so they are never in the form. */
+  intake: {
+    key: 'intake',
+    title: 'Intake Requests',
+    singular: 'Intake Request',
+    subtitle: 'Requests for help, before anyone is a client.',
+    pk: 'intake_request_id',
+    primaryField: 'full_name',
+    detailRoute: (id) => `${screenRoute('hestia', 'intake')}?record=${id}`,
+    fields: [
+      f('full_name', 'Name', 'text', { required: true, maxW: 'max-w-[180px]' }),
+      f('received_on', 'Received', 'date'),
+      f('source', 'Came in', 'choice', { options: INTAKE_SOURCE_OPTIONS, maxW: 'max-w-[120px]' }),
+      f('requested_service_type', 'Help asked for', 'lookup', { lookup: 'service_type', maxW: 'max-w-[150px]' }),
+      f('description', 'What they need', 'longtext', { required: true, maxW: 'max-w-[280px]' }),
+      f('status', 'Status', 'choice', { options: INTAKE_STATUS_OPTIONS, inForm: false, inList: false }),
+      f('client_id', 'Client', 'entity', { entity: 'clients', displayKey: 'client_name', inForm: false, inList: false }),
+      f('phone', 'Phone', 'text', { inList: false }),
+      f('email', 'Email', 'text', { inList: false }),
+      f('street', 'Street', 'text', { inList: false }),
+      f('city', 'City', 'text', { inList: false }),
+      f('state_province', 'State', 'text', { inList: false }),
+      f('postal_code', 'ZIP', 'text', { inList: false }),
+      f('county', 'County', 'text', { inList: false }),
+      f('decline_reason', 'Reason declined', 'longtext', { inForm: false, inList: false }),
     ],
   },
 
@@ -461,22 +766,13 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
   },
 };
 
-/**
- * Lookup values are stored lower_snake_case so that a value picked in the UI is
- * byte-identical to the value every report and every CHECK constraint tests
- * against. That is right for storage and wrong for a dropdown, so the label —
- * and only the label — is turned back into English here.
- */
-const ACRONYMS: Record<string, string> = { ach: 'ACH', ein: 'EIN', sms: 'SMS' };
+export const FORGE_ENTITIES = releasePeopleFeatures(
+  releaseAccessFeatures(ALL_ENTITIES, accessEnabled), peopleRecordsEnabled,
+);
 
-export const humanizeValue = (v: string) => {
-  // Only touch values that are clearly machine identifiers. A value someone
-  // typed themselves ("Bathroom modification", "Approved") is left exactly as
-  // they typed it — this is a display nicety, not an editor.
-  if (!/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/.test(v)) return v;
-  if (ACRONYMS[v]) return ACRONYMS[v];
-  return v.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
-};
+/* Lookup words (lower_snake codes read as English) live in forgeValues.ts,
+   where they are tested; re-exported so every screen keeps its import. */
+export { humanizeValue };
 
 /* Built once, not per cell. Constructing an Intl formatter is expensive enough
    to be the whole cost of a large render: an export of a few thousand rows
@@ -515,7 +811,9 @@ export const shortDate = (v: unknown) => {
 };
 
 export const cellValue = (row: Record<string, unknown>, field: FieldDef) => {
+  if (field.blankWhen?.(row)) return '—';
   if (field.type === 'entity' && field.displayKey) return (row[field.displayKey] as string) || '—';
+  if (field.type === 'member') return memberCell(row, field.key, field.displayKey);
   /* A period is ONE fact. Start and End were two columns and two headers to say
      what "Sep 8, 2025 → " says, on the two screens that could least afford the
      width. An open end reads as ongoing rather than as a missing value, because
@@ -529,6 +827,11 @@ export const cellValue = (row: Record<string, unknown>, field: FieldDef) => {
     return `${shortDate(from)} – ${shortDate(to)}`;
   }
   if (field.type === 'derived') return field.derive ? field.derive(row) : '—';
+  if (field.type === 'choice') {
+    const v = row[field.key];
+    if (v === null || v === undefined || v === '') return '—';
+    return field.options?.find((o) => o.value === v)?.label ?? humanizeValue(String(v));
+  }
   /* An address is one fact. Four columns of street/city/state/ZIP cost most of
      the table's width to say what one line says, and three of them were empty
      on the older records anyway. */
@@ -539,9 +842,11 @@ export const cellValue = (row: Record<string, unknown>, field: FieldDef) => {
   }
   const v = row[field.key];
   if (v === null || v === undefined || v === '') return '—';
-  if (field.type === 'money') return money(v);
+  if (field.type === 'money') return field.cents ? moneyExact(v) : money(v);
   if (field.type === 'percent') return `${Math.round(Number(v))}%`;
   if (field.type === 'date') return shortDate(v);
+  /* A dropdown value reads as words: "In kind", never "in_kind" (10 Oct 2026). */
+  if (field.type === 'lookup') return lookupCell(v);
   return String(v);
 };
 

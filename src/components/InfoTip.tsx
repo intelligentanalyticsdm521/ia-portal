@@ -18,8 +18,8 @@ export function InfoTip({ text, side = "top" }: { text: string; side?: "top" | "
     function onDocClick(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
+    document.addEventListener("mousedown", onDocClick, true);
+    return () => document.removeEventListener("mousedown", onDocClick, true);
   }, [open]);
 
   const placement: React.CSSProperties =
@@ -36,7 +36,10 @@ export function InfoTip({ text, side = "top" }: { text: string; side?: "top" | "
         onMouseLeave={() => setOpen(false)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        onClick={(e) => { e.preventDefault(); setOpen((o) => !o); }}
+        /* A click OPENS it (13 Nov 2026). It toggled, and the same click had
+           already opened it on focus, so clicking the icon showed nothing;
+           a click elsewhere or leaving the box (blur) closes it. */
+        onClick={(e) => { e.preventDefault(); setOpen(true); }}
         aria-label="More information"
         style={{
           background: "transparent", border: "none", padding: 0, cursor: "help",

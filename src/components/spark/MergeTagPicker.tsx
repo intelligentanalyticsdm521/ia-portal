@@ -103,8 +103,8 @@ export function MergeTagPicker({
         setOpen(false);
       }
     };
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
+    document.addEventListener("mousedown", onDocClick, true);
+    return () => document.removeEventListener("mousedown", onDocClick, true);
   }, [open]);
 
   const insertTag = (tag: MergeTag) => {
@@ -238,8 +238,8 @@ export function useMergeTagAutoComplete({
         setFilter("");
       }
     };
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
+    document.addEventListener("mousedown", onDocClick, true);
+    return () => document.removeEventListener("mousedown", onDocClick, true);
   }, [open, targetRef]);
 
   // Detect "{{" at-or-before cursor and track the filter chars after it.
