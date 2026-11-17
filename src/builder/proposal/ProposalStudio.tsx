@@ -953,6 +953,8 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
          customer's own copy, the sent wire, a template preview — the family's
          own renderer builds the book out of the context instead. */
       extra: (w, c) => (w.kind === CUSTOM_FIELD_KIND ? renderCustomFieldWith(w, c, recordBook) : null),
+      // The same book, for "one fact once" (render.ts `withoutRepeats`).
+      recordBook,
       totals: documentTotals(doc, docMoney),
       // The ONE renderer draws the badges. The author's canvas and the
       // customer's revision page hand in the SAME map, so they cannot badge
