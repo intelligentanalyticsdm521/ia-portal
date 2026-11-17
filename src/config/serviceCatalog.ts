@@ -262,6 +262,9 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'oliver_pay_estimate', displayName: 'Pay estimate', section: 'OLIVER', route: '/app/services/oliver_pay_estimate', description: 'What each person earned this pay period, from their hours on your jobs and their rate. An estimate: IDA pays no one.' },
   { key: 'oliver_crew_performance', displayName: 'Team Performance', section: 'OLIVER', route: '/app/services/oliver_crew_performance', description: 'Per-member job completion stats and assignment counts.' },
   { key: 'oliver_contacts', displayName: 'Contacts', section: 'OLIVER', route: '/app/services/oliver_contacts', description: 'Customer contact list from SPARK CRM cache.' },
+  // Contacts > Import (no menu row of its own). Without this row the router answered "Service not found"
+  // (D-CONTACTS-IMPORT-SERVICE-NOT-FOUND, walk 17 Nov 2026).
+  { key: 'oliver_customer_import', displayName: 'Import from another system', section: 'OLIVER', route: '/app/services/oliver_customer_import', description: 'Bring customers, jobs and invoices across from Wave, Jobber, Housecall Pro or any spreadsheet, checked before anything is imported. Coming from QuickBooks Online, it opens Move from QuickBooks.' },
   { key: 'oliver_service_requests', displayName: 'Service Requests', section: 'OLIVER', route: '/app/services/oliver_service_requests', description: 'Inbound job inquiries from the customer portal.' },
   { key: 'oliver_booking', displayName: 'Booking', section: 'OLIVER', route: '/app/services/oliver_booking', description: 'Public scheduling page: configure your subdomain, availability, and what customers can book.' },
   { key: 'oliver_quotes', displayName: 'Quotes & Proposals', section: 'OLIVER', route: '/app/services/oliver_quotes', description: 'Create, send, and track quotes & proposals (one place). Convert accepted ones to invoices.' },
