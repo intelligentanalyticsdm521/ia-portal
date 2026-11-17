@@ -1,29 +1,36 @@
-// ProfitPlanNeedsYou - Home > "IDA, this morning" > Needs you: the Profit plan steps the owner approved (IDA Ultra's
-// Profit Analyst, approved 17 Nov 2026, MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17, question 6), beside the managers'
-// lines (ManagerMorningLines). One line per approved step that is not done and went to a manager that is on:
-// "<who>: <title>" with a Needs you pill. Drawn only when VITE_IDA_MANAGERS is on and oliver-api answers for an Ultra
-// business (GET /profit-plan/needs-you); off, locked or a failed read draws nothing.
+// ProfitPlanNeedsYou - Home > "IDA, this morning" > Needs you: the Strategic Business Plan's steps the owner approved
+// and that are not done yet, one line each, "<who>: <title>" with a Needs you pill (Profit Analyst question 6, carried
+// into the Strategic Business Plan, scope question 5 A). Walk 18 Nov 2026: it read oliver-api's old Profit plan list
+// (GET /profit-plan/needs-you), so with a plan step approved Home said "Nothing approved yet". It now reads the plan
+// itself (LUMEN GET /il/business-plan). Drawn only when VITE_IDA_MANAGERS is on and the business has IDA Ultra;
+// off, locked or a failed read draws nothing.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useStellaApi } from "../../../hooks/useStellaApi";
+import { useSparkApi } from "../../../hooks/useSparkApi";
 import { IDA_MANAGERS_ENABLED } from "../../../config/featureFlags";
-import { PP_WORDS, type NeedsYouPayload } from "../../../lib/profitPlan";
-// The plan's steps moved to Ask IDA > Strategic Business Plan (approved 17 Nov 2026, question 5 A): each line opens there.
-import { BUSINESS_PLAN_ROUTE } from "../../../lib/businessPlan";
+import { PP_WORDS } from "../../../lib/profitPlan";
+import { BUSINESS_PLAN_ROUTE, getBusinessPlan, whoName, type BusinessPlanPage, type PlanStep } from "../../../lib/businessPlan";
+
+/** The approved, not-done steps of the plan, in rank order. PURE. */
+export function approvedOpenSteps(page: BusinessPlanPage | null): PlanStep[] {
+  if (!page || !page.gate?.ultra) return [];
+  return (page.steps || []).filter((s) => s.status === "approved").sort((a, b) => a.rank - b.rank);
+}
 
 export function ProfitPlanNeedsYou() {
-  const { get, ready } = useStellaApi();
-  const [data, setData] = useState<NeedsYouPayload | null>(null);
+  const { get, ready } = useSparkApi() as unknown as { get: <T>(p: string) => Promise<T>; ready: boolean };
+  const [page, setPage] = useState<BusinessPlanPage | null>(null);
+  const [read, setRead] = useState(false);
   useEffect(() => {
     if (!IDA_MANAGERS_ENABLED || !ready) return;
     let gone = false;
-    get<NeedsYouPayload>("/profit-plan/needs-you")
-      .then((r) => { if (!gone) setData(r); })
-      .catch(() => { if (!gone) setData(null); });
+    getBusinessPlan({ get })
+      .then((r) => { if (!gone) { setPage(r); setRead(true); } })
+      .catch(() => { if (!gone) { setPage(null); setRead(false); } });
     return () => { gone = true; };
   }, [get, ready]);
-  if (!data || !data.enabled || data.locked) return null;
-  const items = data.items || [];
+  if (!read || !page || !page.gate?.ultra) return null;
+  const items = approvedOpenSteps(page);
   return (
     <div data-summary-profit-needs data-tour="argus-summary-profit-needs">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -34,9 +41,9 @@ export function ProfitPlanNeedsYou() {
         ? <p className="mt-1 text-sm text-slate-600" data-profit-needs-empty>{PP_WORDS.needsYouEmpty}</p>
         : (
           <ul className="mt-1 space-y-1">
-            {items.map((i) => (
-              <li key={i.stepId} className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-slate-200 py-1 text-sm text-slate-800" data-profit-needs-line={i.stepId}>
-                <Link to={BUSINESS_PLAN_ROUTE} className="min-w-0 text-slate-800 no-underline"><b>{i.who}:</b> {i.title}</Link>
+            {items.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-slate-200 py-1 text-sm text-slate-800" data-profit-needs-line={s.id}>
+                <Link to={BUSINESS_PLAN_ROUTE} className="min-w-0 text-slate-800 no-underline"><b>{whoName(s.who)}:</b> {s.title}</Link>
                 <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">{PP_WORDS.needsYouTitle}</span>
               </li>
             ))}

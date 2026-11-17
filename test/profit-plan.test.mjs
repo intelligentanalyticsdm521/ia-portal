@@ -186,9 +186,12 @@ test("Home: Needs you lines beside the managers' lines, behind the managers swit
   assert.match(sum, /<ManagerMorningLines \/>\n\s*<ProfitPlanNeedsYou \/>/);
   const ny = read("src/components/argus/do/ProfitPlanNeedsYou.tsx");
   assert.match(ny, /if \(!IDA_MANAGERS_ENABLED \|\| !ready\) return;/);
-  assert.match(ny, /"\/profit-plan\/needs-you"/);
-  assert.match(ny, /if \(!data \|\| !data\.enabled \|\| data\.locked\) return null;/);
-  assert.match(ny, /<b>\{i\.who\}:<\/b> \{i\.title\}/);
+  // Walk 18 Nov 2026: Home read oliver-api's old Profit plan list and said "Nothing approved yet" beside an approved
+  // plan step; it reads the Strategic Business Plan's own steps now (approved, not done), Ultra only.
+  assert.doesNotMatch(ny, /"\/profit-plan\/needs-you"/);
+  assert.match(ny, /getBusinessPlan\(\{ get \}\)/);
+  assert.match(ny, /if \(!read \|\| !page \|\| !page\.gate\?\.ultra\) return null;/);
+  assert.match(ny, /<b>\{whoName\(s\.who\)\}:<\/b> \{s\.title\}/);
   // The plan's steps moved to Ask IDA > Strategic Business Plan (question 5 A).
   assert.equal(PP_WORDS.needsYouEmpty, "Nothing approved yet. Approve a step on Ask IDA > Strategic Business Plan > Your actionable plan and it shows here.");
 });
@@ -364,4 +367,14 @@ test("How sure IDA is: where the crew hours came from, the five counts, nobody o
   const t = { hoursLogged: { n: 0, of: 10 }, hoursKnown: { n: 10, of: 10 }, hoursFrom: { logged: 0, office: 0, span: 10, scheduled: 0, none: 0 }, nobodyOn: 10 };
   assert.equal(crewMadeOf(t), "Crew hours by the same rule as Pay estimate: logged in the crew app or by the office, else the job's start and finish times, else the schedule (estimated). Known on 10 of 10 jobs (0 logged, 0 by the office, 10 start and finish; 0 from the schedule, 0 with nothing). Times each worker's pay (hourly, per job, or salary). Nobody was on 10 of them on the Job Board, so their pay uses your crew's middle hourly rate.");
   assert.equal(PP_WORDS.estimated, "estimated");
+});
+
+test("approvedOpenSteps: only approved, not-done steps, in rank order, Ultra only", async () => {
+  const { approvedOpenSteps } = await import("../src/components/argus/do/ProfitPlanNeedsYou.tsx");
+  const page = { gate: { ultra: true }, steps: [
+    { id: "a", rank: 3, status: "approved", who: "oliver", title: "Collect" }, { id: "b", rank: 1, status: "approved", who: "arion", title: "Social" },
+    { id: "c", rank: 2, status: "waiting" }, { id: "d", rank: 4, status: "done" }, { id: "e", rank: 5, status: "skipped" } ] };
+  assert.deepEqual(approvedOpenSteps(page).map((s) => s.id), ["b", "a"]);
+  assert.deepEqual(approvedOpenSteps({ ...page, gate: { ultra: false } }), []);
+  assert.deepEqual(approvedOpenSteps(null), []);
 });
