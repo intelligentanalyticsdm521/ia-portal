@@ -237,7 +237,9 @@ describe("4. Ask ARGUS answers each topic at a high level, with the three ways i
     assert.match(parts, /onTopic\(topic\.id, "self"\)/);
     // 1 Nov 2026: Read it opens the section's How To page (help/helpDocs.ts).
     assert.match(parts, /to=\{readRouteForTopic\(topic\.id\)\}/);
-    assert.match(parts, /\{topic\.open\.label\}/);
+    // 17 Nov 2026: the button is the topic's Open <page> unless the answer's section names its own page (topicOpenOf).
+    assert.match(parts, /const open = topicOpenOf\(pg, topic\.open\);/);
+    assert.match(parts, /\{open\.label\}/);
     assert.match(parts, /\{topicLearnLine\(topic\)\}/);
   });
 });

@@ -16,6 +16,7 @@ import { topicById, topicLearnLine } from "../../help/topics";
 import { TONE } from "../../config/productTheme";
 import type { ChatMessage } from "../../lib/askArgus";
 import { isFreeNote } from "../../lib/askArgusData";
+import { topicOpenOf } from "../../lib/helpAnswer";
 
 /**
  * The walkthroughs offered when no page matched: each rail group's full walkthrough, from the
@@ -63,6 +64,8 @@ export function HelpAnswerParts({ m, onAsk, onTour, onTicket, onShowMe = launchJ
             const topic = pg.topic ? topicById(pg.topic) : null;
             if (topic) {
               const btn = "inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700";
+              // The page the answer's steps start on, when the answer's section names one (17 Nov 2026: own profile = Account Settings, not Home).
+              const open = topicOpenOf(pg, topic.open);
               return (
                 <div key={`${pg.id}-${pg.route}`} className="text-xs" data-help-page={pg.id} data-help-topic={topic.id}>
                   {pg.needs && <div className={`mb-1 text-[11px] ${TONE.warn.text}`} data-help-needs>Not in your plan yet: it comes with {pg.needs}.</div>}
@@ -72,7 +75,7 @@ export function HelpAnswerParts({ m, onAsk, onTour, onTicket, onShowMe = launchJ
                     <button type="button" onClick={() => onTopic(topic.id, "self")} className={btn} data-help-topic-self><MousePointerClick className="h-3 w-3" /> Self Guided</button>
                     {/* 17 Nov 2026 (D-HOWTO-TOPIC-SECTIONS-NOT-SHOWN): the topic's own How To (/app/help/<id>), not the section's generated page. */}
                     <Link to={readRouteForTopic(topic.id)} onClick={() => onOpen?.(readRouteForTopic(topic.id))} className={btn} data-help-topic-howto><FileText className="h-3 w-3" /> Read it</Link>
-                    <Link to={topic.open.route} onClick={() => onOpen?.(topic.open.route)} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white" data-help-open><ExternalLink className="h-3 w-3" /> {topic.open.label}</Link>
+                    <Link to={open.route} onClick={() => onOpen?.(open.route)} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white" data-help-open><ExternalLink className="h-3 w-3" /> {open.label}</Link>
                   </div>
                 </div>
               );
