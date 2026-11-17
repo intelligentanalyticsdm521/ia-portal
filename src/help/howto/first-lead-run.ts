@@ -79,7 +79,7 @@ export const TOPIC: HelpTopic = {
         "Click a Fit chip (All, Strong fit, Maybe, Not a fit, Not checked) to see only those leads; each chip says how many. Click the Fit heading to put Strong fit first.",
         "To read more of a business's website, open its row menu (the dots) and click Check fit. It reads up to 3 more pages (About, Team, Careers) and answers your strong fit questions.",
         "To check several, tick their rows. The bar says how many you picked and about what Check fit costs in all (about half a cent a lead, at no charge to you); click Check fit. If today's limit is reached, the page says so.",
-        "Click a row to open the lead. On Overview, Is it a fit? shows the verdict, Why (each reason with the page it came from), What their website shows, and Open the call with: one line to start the call, with Copy. Check again reads the website again. After a check the Score under it is worked out again with the new fit: its first words say what the fit did, and its four parts are Match, Reachability, Place and Freshness.",
+        "Click a row to open the lead. On Overview, Is it a fit? shows the verdict, Why (each reason with the page it came from), What their website shows, and Open the call with: one line to start the call, with Copy. Check again reads the website again. After a check the Score under it is worked out again with the new fit: its first words say what the fit did, and its four parts are Match, Reachability, Place and Freshness. If you press Not a lead on a lead (under Did we read this right?), its Fit reads Not a fit, whatever its website says, until you press This is real; then Check fit reads the website again.",
       ],
     },
     {

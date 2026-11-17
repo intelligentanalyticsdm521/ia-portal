@@ -79,6 +79,9 @@ test("the screens and the help say the rule: explainer, Tour, Self Guided, How T
   const howto = read("src/help/howto/first-lead-run.ts");
   assert.match(howto, /The score counts the fit: a Strong fit adds 10 points and is never scored below Warm, Maybe and Not checked change nothing, and Not a fit is held at cold\./);
   assert.doesNotMatch(howto, /does not change it/, "the old line (the fit sits beside the score and does not change it) is gone");
+  assert.ok(howto.includes("If you press Not a lead on a lead (under Did we read this right?), its Fit reads Not a fit, whatever its website says, until you press This is real; then Check fit reads the website again."), "the owner's own word (LUMEN fitScore.ownerFitPatch)");
+  const buttons = read("src/components/spark/LeadCorrectionButtons.tsx");
+  for (const words of ['"Not a lead"', '"This is real"', "Did we read this right?"]) assert.ok(buttons.includes(words), `the How To names the buttons as the screen does: ${words}`);
   const terms = read("src/help/helpTerms.ts");
   assert.match(terms, /The score counts the fit: a Strong fit adds 10 points and is never scored below Warm/);
   const index = read("src/help/helpIndex.json");
