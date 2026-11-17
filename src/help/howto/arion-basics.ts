@@ -428,7 +428,7 @@ export const TOPIC: HelpTopic = {
         "Open Settings (the gear) → ARION → Plugin Provisioning. This is for a WordPress website: the plugin sends its security scans, plugin status and content health to your dashboard. A website published from Website Studio does not need it.",
         "Under Site, pick the website, then press Mint code. A code is made for that website. It works once and ends after 7 days.",
         "Use one of the three ways shown, each with a Copy button. Magic link: send the link to whoever runs the WordPress site; one click opens WordPress and connects it. Manual paste: paste the code into the plugin's Settings, under Connect to ARION. Zero-touch: a command for the person who sets up your hosting.",
-        "When it is connected, the Install the IA plugin hint leaves Digital Presence → Dashboard and the pages that said Plugin not reachable fill in.",
+        "When it is connected, the hint on Digital Presence → Dashboard that asks you to install the plugin goes away and the pages that said Plugin not reachable fill in.",
       ],
     },
     {
