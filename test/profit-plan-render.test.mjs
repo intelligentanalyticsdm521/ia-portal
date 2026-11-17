@@ -163,7 +163,7 @@ test("What your jobs earn opens first, as drawn: header line, What IDA found, th
   assert.deepEqual(rows, ["install", "oneoff"]);
   assert.match(text(v.host.querySelector('[data-pp-too-few="gutter"]')), /Too few to judge \(3 jobs; needs 8\)/);
   assert.match(t, /Only your business's numbers\. Never another IDA customer's\./);
-  assert.match(t, /Hours logged on 648 of 688 finished jobs \(94%\)\. Drive time recorded on 444 of 688 \(65%\); the rest estimated from the distance between the day's jobs\. 2 jobs have no service set: pick one for each\./);
+  assert.match(t, /Hours logged on 648 of 688 finished jobs \(94%\)\. Drive time recorded on 444 of 688 \(65%\); the rest estimated from the distance between the day's jobs\. 2 jobs have no service set, so they are left out of the ranking: pick one for each\./);
   // pick one for each: the list opens, one pick per job, nothing else changes
   await click(v.host.querySelector("[data-pp-pick-services]"));
   assert.ok(v.host.querySelector('[data-pp-no-service-job="j1"]'));
