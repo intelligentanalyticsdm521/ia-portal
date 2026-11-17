@@ -237,7 +237,7 @@ function Earn({ d, stepsN, onType, onPlan, onCounted, reload, say }: { d: Profit
                 <tr key={x.key} data-pp-row={x.key}>
                   <td style={tdN}>{x.rank ?? i + 1}</td>
                   <td style={td}><button type="button" style={{ ...link, textDecoration: "none", textAlign: "left" }} onClick={() => onType(x.key)} data-pp-type-link={x.key}>{x.name}</button></td>
-                  <td style={{ ...tdN, color: x.profitPerHour < 0 ? NEG : INK }}><b>{money(x.profitPerHour, true)}</b></td>
+                  <td style={{ ...tdN, color: x.profitPerHour < 0 ? NEG : INK }}><b>{money(x.profitPerHour, true)}</b>{x.estimated && <span style={{ ...muted, fontSize: 11, fontWeight: 400, marginLeft: 4 }} data-pp-estimated={x.key}>{PP_WORDS.estimated}</span>}</td>
                   <td style={{ ...td, width: 120 }} aria-hidden="true">
                     <div style={{ position: "relative", height: 8, background: "#F1F5F9", borderRadius: 99 }}>
                       <i style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${barWidth(x.profitPerHour, max)}%`, background: x.profitPerHour < 0 ? NEG : STELLA_RASPBERRY, borderRadius: 99 }} />
@@ -263,6 +263,7 @@ function Earn({ d, stepsN, onType, onPlan, onCounted, reload, say }: { d: Profit
             </tbody>
           </table>
         </div>
+        {ranked.some((x) => x.estimated) && <p style={{ ...small, margin: "10px 0 0" }} data-pp-estimated-note>{PP_WORDS.estimatedNote}</p>}
         <p style={{ ...muted, margin: "10px 0 6px" }}>{PP_WORDS.formula} <button type="button" style={link} onClick={onCounted} data-pp-how-counted>{PP_WORDS.howCounted}</button></p>
         <p style={{ ...small, margin: 0 }} data-pp-privacy><PrivacyLine line={d.privacyLine} /></p>
       </div>

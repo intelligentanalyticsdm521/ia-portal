@@ -44,7 +44,7 @@ export const TOPIC: HelpTopic = {
         "Read Which jobs pay best for the work they take. Each row is a kind of job, ranked by Profit per hour of work, with its Jobs, Profit per job, Work per job, Calls and emails per job won and Margin after everything. A gray row says Too few to judge.",
         "Click a kind of job to open it on One job type. Pick another from Kind of job at the top.",
         "On One job type read the six cards, then Where the money goes (from Money collected down to Profit), Where the hours go (crew, driving, selling, office, return visits) and What the numbers are made of. The line under Where the money goes says what the Service profitability card (Invoicing & Administration, OLIVER's Insights) says today for the same service, and that it counts crew pay at the hourly rate only, so you can see why the two differ.",
-        "Read How sure IDA is at the bottom of What your jobs earn: how many jobs have their hours, how much drive time was recorded, and how many jobs have no service set.",
+        "Read How sure IDA is at the bottom of What your jobs earn: where each finished job's crew hours came from, how much drive time was recorded, and how many jobs have no service set.",
       ],
     },
     {
@@ -92,10 +92,11 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: Hours are missing on some jobs",
-      asks: ["hours are missing on some jobs", "the profit plan shows no hours", "only some jobs have hours"],
+      asks: ["hours are missing on some jobs", "the profit plan shows no hours", "only some jobs have hours", "the profit plan says it cannot say yet", "why does the ranking say estimated", "nobody was on the job"],
       steps: [
-        "How sure IDA is says how many finished jobs have the crew's hours. A job with no hours counts no crew time, so its kind of job looks better per hour than it is.",
-        "Have the crew clock in and out of each job in the crew app, or type their hours on the job, so every finished job has its hours.",
+        "How sure IDA is says where each finished job's crew hours came from, the same way Pay estimate does: logged in the crew app, entered by the office on the job, the job's start and finish times, the schedule (an estimate), or nothing (counted as 0).",
+        "When crew hours are known on fewer than half the finished jobs, What IDA found says it cannot say yet what each kind of job earns for an hour of work, and the ranking is marked estimated.",
+        "Have the crew log their hours on each job in the crew app, or enter them on the job on the Job Board, so every finished job has its hours. A job with nobody on it is priced at your crew's middle hourly rate until you put who did the work on the job.",
         "The Profit plan is checked again at the next check named under its title; open What your jobs earn then to see the numbers again.",
       ],
     },

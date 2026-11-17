@@ -315,3 +315,19 @@ test("a kind of job with no won quotes, no decided quotes and no paid date shows
   assert.doesNotMatch(text(v.host), /null|NaN|undefined/);
   v.unmount();
 });
+
+test("a row marked estimated: the ranking shows the mark and the note; How sure IDA is says where the hours came from (D-PROFIT-ANALYST-NO-HOURS-ZERO-CREW)", async () => {
+  const page = PAGE();
+  page.types = TYPES.map((x) => (x.key === "oneoff" ? { ...x, estimated: true, hoursKnown: { n: 10, of: 58 }, hoursFrom: { logged: 10, office: 0, span: 0, scheduled: 40, none: 8 }, nobodyOn: 0 } : { ...x, estimated: false }));
+  page.headline = { sentences: ["IDA cannot say yet what each kind of job earns for an hour of work.", "Crew hours are known on only 21 of 69 finished jobs (30%), and IDA needs at least 50% to judge."], small: "To fix it, have the crew log their hours in the crew app, or enter them on the job on the Job Board. Until then the ranking below is an estimate." };
+  page.sure = { ...page.sure, crewHours: { logged: 21, office: 0, span: 0, scheduled: 40, none: 8, nobody: 0, known: 21, of: 69, knownPct: 30, needPct: 50, reliable: false, middleRate: 24 } };
+  fake({ "/profit-plan": page });
+  const v = ui.mount();
+  await settle();
+  assert.ok(v.host.querySelector('[data-pp-estimated="oneoff"]'), "the one-time mow row is marked estimated");
+  assert.equal(v.host.querySelector('[data-pp-estimated="install"]'), null, "a row with known hours is not");
+  assert.match(text(v.host.querySelector("[data-pp-estimated-note]")), /Marked estimated: on most of these jobs the crew hours or the crew pay are a guess\./);
+  assert.match(text(v.host.querySelector("[data-pp-headline]")), /IDA cannot say yet what each kind of job earns for an hour of work\./);
+  assert.match(text(v.host.querySelector("[data-pp-sure]")), /Crew hours known on 21 of 69 finished jobs \(30%\): 21 logged in the crew app, 0 entered by the office, 0 from the job's start and finish times\. 40 only had a schedule \(used as an estimate\) and 8 had nothing \(counted as 0\)\./);
+  v.unmount();
+});

@@ -48,7 +48,14 @@ export interface JobType {
   calls: number; emails: number; visits: number; touchesPerWin: number | null; quotes: number; quotesWon: number; quotesLost: number; winPct: number | null; daysToPaid: number | null;
   hoursLogged: NM; driveRecorded: NM; driveEstimated: number;
   oldMarginPct: number | null;
+  // D-PROFIT-ANALYST-NO-HOURS-ZERO-CREW (18 Nov 2026): where the crew hours came from (the Pay estimate's rule),
+  // and "estimated" when they are known on fewer than the threshold's share of these jobs or nobody was on most.
+  hoursKnown?: NM; hoursFrom?: HoursFrom; nobodyOn?: number; estimated?: boolean;
 }
+/** Jobs by where their crew hours came from (oliver-api lib/profitAnalyst/sheet.js HOURS_SOURCES). */
+export interface HoursFrom { logged: number; office: number; span: number; scheduled: number; none: number }
+/** sure.crewHours: the counts, how many are known, and whether IDA may state a profit per hour. */
+export interface CrewHoursSure extends HoursFrom { nobody: number; known: number; of: number; knownPct: number; needPct: number; reliable: boolean; middleRate: number | null }
 export interface ProfitPayload {
   enabled: boolean; locked?: boolean; undecided?: boolean; message?: string; words?: LockedWords;
   period?: { from: string; to: string; label: string };
@@ -58,7 +65,7 @@ export interface ProfitPayload {
   totals?: { revenue: number; profit: number; profitPct: number; effortHours: number; profitPerHour: number };
   headline?: { sentences: string[]; small: string | null };
   types?: JobType[];
-  sure?: { hoursLogged: NM; driveRecorded: NM; driveMode: "estimate" | "leave"; notSet: { n: number } };
+  sure?: { hoursLogged: NM; driveRecorded: NM; driveMode: "estimate" | "leave"; notSet: { n: number }; crewHours?: CrewHoursSure };
   privacyLine?: string;
 }
 export type StepStatus = "open" | "approved" | "skipped";
@@ -101,6 +108,8 @@ export const PP_WORDS = Object.freeze({
   formula: "Profit = money collected minus crew pay, materials and job costs, mileage, card fees, return visits, lead spend and a share of overhead. Hours of work = crew hours + drive time + selling time (calls, emails, quote visits, on quotes you won and lost) + office time (reminders, scheduling) + return visits.",
   howCounted: "How it's counted",
   sureTitle: "How sure IDA is",
+  estimated: "estimated",
+  estimatedNote: "Marked estimated: on most of these jobs the crew hours or the crew pay are a guess. How sure IDA is says why and what to do.",
   pickOne: "pick one for each",
   moneyTitle: "Where the money goes",
   hoursTitle: "Where the hours go",
@@ -256,7 +265,7 @@ export function touchesLine(t: Pick<JobType, "calls" | "emails" | "visits">): st
 export function madeOf(t: JobType, s: Pick<ProfitSettings, "drive" | "overhead">): Array<{ k: string; v: string }> {
   return [
     { k: "Money", v: "Paid invoices for these jobs (invoice lines split by service when a job has two)" },
-    { k: "Crew", v: `Hours on the Job Board x each worker's pay (hourly, per job, or salary). Hours logged on ${t.hoursLogged.n} of ${t.hoursLogged.of} jobs.` },
+    { k: "Crew", v: crewMadeOf(t) },
     { k: "Driving", v: `"On my way" to start on ${t.driveRecorded.n} of ${t.driveRecorded.of} jobs; the rest ${s.drive === "estimate" ? "estimated from the distance between that day's jobs" : "left out"}. Miles from Mileage & Materials.` },
     { k: "Costs", v: "Mileage & Materials, bank lines, split lines and bills marked for these jobs" },
     { k: "Selling", v: "Calls and emails in CRM and quote visits on the deals and quotes for this service, won and lost" },
@@ -265,10 +274,30 @@ export function madeOf(t: JobType, s: Pick<ProfitSettings, "drive" | "overhead">
   ];
 }
 
+/** "What the numbers are made of": the Crew line. The same rule as OLIVER > Team > Pay estimate. PURE. */
+export function crewMadeOf(t: JobType): string {
+  if (!t.hoursKnown || !t.hoursFrom) {
+    return `Hours on the Job Board x each worker's pay (hourly, per job, or salary). Hours logged on ${t.hoursLogged.n} of ${t.hoursLogged.of} jobs.`;
+  }
+  const f = t.hoursFrom;
+  const nobody = t.nobodyOn ? ` Nobody was on ${t.nobodyOn} of them on the Job Board, so their pay uses your crew's middle hourly rate.` : "";
+  return `Crew hours by the same rule as Pay estimate: logged in the crew app or by the office, else the job's start and finish times, else the schedule (estimated). Known on ${t.hoursKnown.n} of ${t.hoursKnown.of} jobs (${f.logged} logged, ${f.office} by the office, ${f.span} start and finish; ${f.scheduled} from the schedule, ${f.none} with nothing). Times each worker's pay (hourly, per job, or salary).${nobody}`;
+}
+
+/** "Crew hours known on ...": where each finished job's crew hours came from, the five counts always shown. PURE. */
+export function crewHoursLine(c: CrewHoursSure): string {
+  const nobody = c.nobody > 0
+    ? ` Nobody was on ${c.nobody} of them on the Job Board, so their crew pay ${c.middleRate ? `uses your crew's middle rate of ${money(c.middleRate, true)} an hour` : "is not counted"}.`
+    : "";
+  const need = c.reliable ? "" : ` IDA needs crew hours on at least ${c.needPct}% of finished jobs before it says what each kind of job earns for an hour of work: have the crew log their hours in the crew app, or enter them on the job on the Job Board.`;
+  return `Crew hours known on ${c.known} of ${c.of} finished jobs (${c.knownPct}%): ${c.logged} logged in the crew app, ${c.office} entered by the office, ${c.span} from the job's start and finish times. ${c.scheduled} only had a schedule (used as an estimate) and ${c.none} had nothing (counted as 0).${nobody}${need}`;
+}
+
 /** "How sure IDA is": the sentences before the "pick one for each" link (the link shows when notSet > 0). PURE. */
 export function sureLine(s: NonNullable<ProfitPayload["sure"]>): { text: string; notSet: string | null } {
   const h = s.hoursLogged, d = s.driveRecorded;
-  const text = `Hours logged on ${h.n} of ${h.of} finished jobs (${pct(h.n, h.of)}%). Drive time recorded on ${d.n} of ${d.of} (${pct(d.n, d.of)}%); the rest ${s.driveMode === "estimate" ? "estimated from the distance between the day's jobs" : "left out"}.`;
+  const hours = s.crewHours ? crewHoursLine(s.crewHours) : `Hours logged on ${h.n} of ${h.of} finished jobs (${pct(h.n, h.of)}%).`;
+  const text = `${hours} Drive time recorded on ${d.n} of ${d.of} (${pct(d.n, d.of)}%); the rest ${s.driveMode === "estimate" ? "estimated from the distance between the day's jobs" : "left out"}.`;
   const n = s.notSet?.n || 0;
   return { text, notSet: n > 0 ? `${n} ${n === 1 ? "job has" : "jobs have"} no service set:` : null };
 }

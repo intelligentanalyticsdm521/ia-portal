@@ -12,13 +12,15 @@
 //   P3 madeOf says "estimated" whatever the drive setting              -> "what the numbers are made of" RED
 //   P4 ProfitPlanNeedsYou reads without the managers switch            -> "Home: Needs you" RED
 //   P5 the ranking table loses its "Calls and emails per job won" column -> "What your jobs earn: as drawn" RED
+//   P6 (D-PROFIT-ANALYST-NO-HOURS-ZERO-CREW, 18 Nov) sureLine ignores sure.crewHours -> "How sure IDA is: where the crew hours came from" RED
+//   P7 the ranking drops the "estimated" mark                          -> render "a row marked estimated" RED
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
   PROFIT_TABS, PROFIT_PLAN_KEY, PROFIT_PLAN_ROUTE, ULTRA_UPGRADE_ROUTE, PP_WORDS, MINUTE_FIELDS, DEFAULT_SKIP_REASONS,
   profitTabFrom, profitState, isUltraOpen, subLine, rankingRows, worstType, tooFewWords, barWidth, money, hrs,
-  waterfallRows, hourRows, oldMarginLine, lostQuotesLine, touchesLine, madeOf, sureLine, planBoxTitle, approvedCountWords,
+  waterfallRows, hourRows, oldMarginLine, lostQuotesLine, touchesLine, madeOf, sureLine, crewHoursLine, crewMadeOf, planBoxTitle, approvedCountWords,
   approvedPill, skippedPill, changeStarter, lastMonthDone, headlineLinks, needsYouLine, trendReport, TREND_SECTION,
 } from "../src/lib/profitPlan.ts";
 import { STELLA_DASHBOARDS } from "../src/analytics/stellaDashboards.ts";
@@ -338,4 +340,16 @@ test("the STELLA manager's words say Profit Analyst (no Books manager left in th
   for (const f of ["src/lib/team.ts", "src/lib/agentNav.ts", "src/help/howto/agents-playbook-needs-you.ts", "src/lib/managers.ts"]) assert.doesNotMatch(read(f), /Books manager/, f);
   assert.match(read("src/lib/team.ts"), /name: "Profit Analyst", line: "Works out what each kind of job really earns per hour of all the work it takes, and a plan you approve step by step\. Comes with IDA Ultra\."/);
   assert.match(read("src/lib/agentNav.ts"), /\{ role: "stella\.manager", agent: "stella", short: "Profit Analyst" \}/);
+});
+
+test("How sure IDA is: where the crew hours came from, the five counts, nobody on the job, and what to do when it is too thin", () => {
+  const thin = { logged: 3, office: 1, span: 0, scheduled: 10, none: 6, nobody: 0, known: 4, of: 20, knownPct: 20, needPct: 50, reliable: false, middleRate: 26 };
+  const s = sureLine({ hoursLogged: { n: 4, of: 20 }, driveRecorded: { n: 0, of: 20 }, driveMode: "estimate", notSet: { n: 0 }, crewHours: thin });
+  assert.equal(s.text, "Crew hours known on 4 of 20 finished jobs (20%): 3 logged in the crew app, 1 entered by the office, 0 from the job's start and finish times. 10 only had a schedule (used as an estimate) and 6 had nothing (counted as 0). IDA needs crew hours on at least 50% of finished jobs before it says what each kind of job earns for an hour of work: have the crew log their hours in the crew app, or enter them on the job on the Job Board. Drive time recorded on 0 of 20 (0%); the rest estimated from the distance between the day's jobs.");
+  const keystone = { logged: 0, office: 0, span: 2065, scheduled: 0, none: 0, nobody: 2065, known: 2065, of: 2065, knownPct: 100, needPct: 50, reliable: true, middleRate: 26 };
+  assert.equal(crewHoursLine(keystone), "Crew hours known on 2065 of 2065 finished jobs (100%): 0 logged in the crew app, 0 entered by the office, 2065 from the job's start and finish times. 0 only had a schedule (used as an estimate) and 0 had nothing (counted as 0). Nobody was on 2065 of them on the Job Board, so their crew pay uses your crew's middle rate of $26.00 an hour.");
+  assert.match(crewHoursLine({ ...keystone, middleRate: null }), /so their crew pay is not counted\.$/);
+  const t = { hoursLogged: { n: 0, of: 10 }, hoursKnown: { n: 10, of: 10 }, hoursFrom: { logged: 0, office: 0, span: 10, scheduled: 0, none: 0 }, nobodyOn: 10 };
+  assert.equal(crewMadeOf(t), "Crew hours by the same rule as Pay estimate: logged in the crew app or by the office, else the job's start and finish times, else the schedule (estimated). Known on 10 of 10 jobs (0 logged, 0 by the office, 10 start and finish; 0 from the schedule, 0 with nothing). Times each worker's pay (hourly, per job, or salary). Nobody was on 10 of them on the Job Board, so their pay uses your crew's middle hourly rate.");
+  assert.equal(PP_WORDS.estimated, "estimated");
 });
