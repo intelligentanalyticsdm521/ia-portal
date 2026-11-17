@@ -12,6 +12,7 @@
 // pre-load / offline fallback only. The card wording is the approved mockup's, word for word.
 // PURE: no React, no fetch (test/spark-plans-picker.test.mjs).
 import type { SignupCatalog } from "./signupCheckout";
+import { MANAGER_NAMES } from "./managerNames";
 
 export type SparkTierKey = "standard" | "pro" | "business";
 export type SparkCycle = "monthly" | "annual";
@@ -59,7 +60,7 @@ export const SPARK_TIER_CARDS: Record<SparkTierKey, { name: string; features: st
       "Everything in Standard", "Texting, with texts in your inbox", "Segments, auto-tags and routing",
       "Landing pages, Email Studio, A/B tests", "Full journey builder, workflows, tasks, webhooks",
       "Sales pipeline, deals, forecast, proposals", "Booking page and call list", "Referral program and partners",
-      "A Growth Strategist plan each month", "Audiences for your ads",
+      "Audiences for your ads",
     ],
     no: [],
   },
@@ -69,6 +70,8 @@ export const SPARK_TIER_CARDS: Record<SparkTierKey, { name: string; features: st
       "Everything in Pro", "360 view, health score, scoring rules", "Journey approvals and alerts",
       "Unlimited pipelines, win/loss, manager approvals", "AI deal assistant, auto-assign, attribution",
       "NPS surveys", "More than one location", "SPARK agent included",
+      // 17 Nov 2026 (Brandon): the managers are IDA Ultra, which every Business plan includes (was "A Growth Strategist plan each month" on Pro).
+      `${MANAGER_NAMES.spark.name} (IDA Ultra): a plan each month, plus a monthly review`,
     ],
     no: [],
   },

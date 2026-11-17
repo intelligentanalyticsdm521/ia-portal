@@ -1,4 +1,5 @@
 import type { HelpTopic } from "./types";
+import { MANAGER_NAMES } from "../../lib/managerNames";
 
 // Words read 16 Nov 2026 from src/components/insights/GrowthScorecardCard.tsx and
 // src/lib/growthScorecard.ts (PLAN_IDA_WORK 6.2; walks/MOCKUP_GROWTH_SCORECARD_2026-11-10.html,
@@ -53,7 +54,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "Nothing is guessed. A channel with no spend we can see says Not tracked, its cost per customer says Not worked out, and a channel with no plan says No plan yet.",
         "The spend we can see is your Google Ads and Facebook ad spend, once those accounts are connected to your website. Today ad accounts cannot be connected yet, so cost per customer reads Not worked out until they can.",
-        "The plan numbers come from your Growth Strategist plan once it has targets per channel.",
+        `The plan numbers come from your ${MANAGER_NAMES.spark.plan} (the ${MANAGER_NAMES.spark.name}'s plan) once it has targets per channel.`,
         "The same numbers, in sentences, are in your monthly Insights review email: Your <month> report.",
         "IDA suggests where to move budget, never how much, and never moves it for you.",
       ],

@@ -362,7 +362,8 @@ describe("6. the menu: Insights is the last group, a dropdown of Overview, Trend
       assert.equal(last.label, "Insights");
       assert.equal(last.collapsible, true);
       // 16 Nov 2026 (IDA as your manager, question 18): each product's plan page is the row after Intelligence.
-      const PLAN = { arion: ["Digital presence plan", "arion_ia_insights_presence_plan"], spark: ["Growth plan", "spark_ia_insights_growth_plan"], oliver: ["Office plan", "oliver_ia_insights_office_plan"] }[p];
+      // 17 Nov 2026: the plan titles are src/lib/managerNames.ts's (Digital Brand Strategy, Growth Strategy, Operations Strategy).
+      const PLAN = { arion: ["Digital Brand Strategy", "arion_ia_insights_presence_plan"], spark: ["Growth Strategy", "spark_ia_insights_growth_plan"], oliver: ["Operations Strategy", "oliver_ia_insights_office_plan"] }[p];
       const shown = last.items.filter((i) => !i.merged);
       assert.deepEqual(shown.map((i) => i.label), ["Overview", "Trends", "Intelligence", ...(PLAN ? [PLAN[0]] : [])]);
       assert.deepEqual(shown.map((i) => i.key), [INSIGHTS_KEYS[p].home, INSIGHTS_KEYS[p].trends, INSIGHTS_KEYS[p].intelligence, ...(PLAN ? [PLAN[1]] : [])]);

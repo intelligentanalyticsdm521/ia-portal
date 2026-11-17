@@ -4,6 +4,7 @@
 // placeholder it SAYS so rather than being given invented teaching copy —
 // filler is how a walkthrough loses the reader's trust.
 import type { PageContentMap } from "../pageGuide";
+import { MANAGER_NAMES } from "../../lib/managerNames";
 
 export const ARGUS_PAGES: PageContentMap = {
   // The Insights row (its own section since 31 Oct 2026, SCOPE_ARGUS_NAVIGATION); on the Insights BI pages since 11 Nov 2026.
@@ -79,7 +80,7 @@ export const ARGUS_PAGES: PageContentMap = {
 
   argus_agent_arion: {
     body:
-      "One of ARION's roles: ARION - Social, ARION - Blog, ARION - Reviews or ARION - SEO; ARION - Social Marketing (boosted posts) and ARION - SE Marketing (Google search ads) are coming, and will spend only within the budget you set. The banner card at the top says How it works (Off, Ask me first or Automatic), How it learns your business, and When it writes. Below it are the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Every new role starts off, and set to Ask me first. On Business, ARION - Digital presence manager is first: its page keeps only its switch, its modes and the day and time you pick; its plan is on Digital Presence → Insights → Digital presence plan.",
+      `One of ARION's roles: ARION - Social, ARION - Blog, ARION - Reviews or ARION - SEO; ARION - Social Marketing (boosted posts) and ARION - SE Marketing (Google search ads) are coming, and will spend only within the budget you set. The banner card at the top says How it works (Off, Ask me first or Automatic), How it learns your business, and When it writes. Below it are the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Every new role starts off, and set to Ask me first. With IDA Ultra (every Business plan has it), ARION - ${MANAGER_NAMES.arion.name} is first: its page keeps only its switch, its modes and the day and time you pick; its plan is on Digital Presence → Insights → ${MANAGER_NAMES.arion.plan}.`,
   },
 
   "role_arion.social": {

@@ -8,6 +8,8 @@ import type { HelpGroup, HelpTopic } from "./types";
 // manager's page under Agents keeps only its banner), src/components/argus/do/ManagerMorningLines.tsx (Home),
 // and LUMEN services/il/managers (what each week reads and decides). Behind VITE_IDA_MANAGERS and LUMEN's
 // IDA_MANAGERS_ENABLED (both off): until they are on, the Tour stops say the page shows once it is switched on.
+// 17 Nov 2026 (Brandon): the managers are IDA Ultra only (a Business plan, or the IDA Ultra upgrade); the names
+// and plan titles come from src/lib/managerNames.ts through each manage-*.ts.
 
 export interface ManagerHowTo {
   id: string;
@@ -31,9 +33,9 @@ export function managerTopic(h: ManagerHowTo): HelpTopic {
     id: h.id,
     group: h.group,
     title: `Let IDA manage your ${h.area}`,
-    short: `${h.name} (Business)`,
+    short: `${h.name} (IDA Ultra)`,
     answer:
-      `On Business, IDA can manage your ${h.area} for you from a plan you build with it. The ${h.plan} lives on {path}, with four buttons across the top: Plan, Results, Adjustments and Needs you. Every week on the day you pick, IDA reads your results, decides the week's work and brings one week card with Approve the week. On Pro, IDA does the jobs you switch on.`,
+      `With IDA Ultra (every Business plan has it), IDA can manage your ${h.area} for you from a plan you build with it. The ${h.plan} lives on {path}, with four buttons across the top: Plan, Results, Adjustments and Needs you. Every week on the day you pick, IDA reads your results, decides the week's work and brings one week card with Approve the week. Without IDA Ultra, IDA does the jobs you switch on.`,
     learn: `To learn how the ${h.name} works:`,
     path: h.path,
     open: { label: `Open the ${h.plan}`, route: h.route },
@@ -46,7 +48,7 @@ export function managerTopic(h: ManagerHowTo): HelpTopic {
       {
         heading: "What it is",
         text: [
-          `The ${h.name} is IDA managing your ${h.area} for you. It is part of ${h.agent} Business: on Pro, IDA does the jobs you switch on, in the amounts you set, and there is no plan page.`,
+          `The ${h.name} is IDA managing your ${h.area} for you. It comes with IDA Ultra: a Business plan, or the IDA Ultra upgrade. Without it, IDA does the jobs you switch on, in the amounts you set, and the plan page says it comes with IDA Ultra.`,
           `You talk it through with IDA once. IDA says what it read first, then asks the plan's headings one at a time. When you are happy, IDA asks "Save this as your ${h.plan}?" every time: nothing is posted and nothing is switched on when you save.`,
           ...h.week,
           "Once a month IDA judges the month against the plan's How we judge it and proposes changes as Was and Now cards on Adjustments. A change makes a new version only when you approve it.",

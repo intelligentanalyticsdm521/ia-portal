@@ -10,6 +10,7 @@
 // missing an entry rather than shipping filler.
 import type { PageContentMap } from "../pageGuide";
 import { BRAND } from "../../config/brand";
+import { MANAGER_NAMES } from "../../lib/managerNames";
 
 export const ARION_PAGES: PageContentMap = {
   // ── Dashboard ───────────────────────────────────────────────────────────
@@ -1015,11 +1016,11 @@ export const ARION_PAGES: PageContentMap = {
       { title: "Every report", body: "All reports opens every report as a full table: search, sort, filter and export, with the area's other reports on the left.", targetSelector: "[data-tour=\"insights-all-reports\"]", placement: "left" },
     ],
   },
-  // IDA as your manager (16 Nov 2026, MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16, built as drawn). Business; behind VITE_IDA_MANAGERS.
+  // IDA as your manager (16 Nov 2026, MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16, built as drawn). IDA Ultra since 17 Nov 2026; names from src/lib/managerNames.ts; behind VITE_IDA_MANAGERS.
   arion_ia_insights_presence_plan: {
-    title: "Digital presence plan: is the plan working, and what comes next?",
+    title: `${MANAGER_NAMES.arion.plan}: is the plan working, and what comes next?`,
     body:
-      "Your Digital presence plan in one place, by quarter. Four buttons across the top: Plan, Results, Adjustments and Needs you. Year and Quarter show last quarter, this quarter or next quarter. Plan is one plan for social, blog, Google profile, reviews and SEO; your Social plan is its Social part. Talk it through with IDA opens the plan chat. On Pro, IDA does the jobs you switch on and this page is part of ARION Business.",
+      `Your ${MANAGER_NAMES.arion.plan} in one place, by quarter. Four buttons across the top: Plan, Results, Adjustments and Needs you. Year and Quarter show last quarter, this quarter or next quarter. Plan is one plan for social, blog, Google profile, reviews and SEO; your Social plan is its Social part. Talk it through with IDA opens the plan chat. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
     onPage: [
       { title: "Four buttons", body: "Plan is the plan for the quarter; Results is how the quarter is going against it; Adjustments is each change IDA proposes at a monthly review, with Approve, Change something or Decline; Needs you is this week's card.", targetSelector: "[data-tour=\"manager-plan-tabs\"]", placement: "bottom", whenMissing: "This page shows once IDA as your manager is switched on for your business." },
       { title: "Year and Quarter", body: "Pick last quarter, this quarter or next quarter. Quarters after next are not offered yet.", targetSelector: "[data-tour=\"manager-plan-slicers\"]", placement: "bottom", whenMissing: "The Year and Quarter show once the page is switched on." },

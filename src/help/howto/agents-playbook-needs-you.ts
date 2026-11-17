@@ -1,4 +1,5 @@
 import type { HelpTopic } from "./types";
+import { MANAGER_NAMES } from "../../lib/managerNames";
 
 // Words read 31 Oct 2026 (after the ARGUS navigation, SCOPE_ARGUS_NAVIGATION_2026-10-31) from
 // src/components/SubNav.tsx (ARGUS_NAV: Agents → Overview, then one row per role) and src/lib/agentNav.ts
@@ -123,7 +124,7 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "Under Learnings, What it changed: a role can change one of its own settings from its results, like posts a week. Each change has Undo, and Lock keeps a setting from ever being changed by the role.",
-        "On Business, each agent's card starts with its manager (ARION Digital presence manager, SPARK Growth manager, OLIVER Office manager; STELLA Books manager coming soon). A manager's page here keeps only its banner: Off, Ask me first or Automatic, and the day and time IDA plans your week, which you pick before it switches on. Its plan, results, changes and Needs you are on that product's Insights page (for example CRM & Marketing → Insights → Growth plan). On Pro the manager says it comes with Business; every other role works as it does today.",
+        `With IDA Ultra (every Business plan has it), each agent's card starts with its manager (ARION ${MANAGER_NAMES.arion.name}, SPARK ${MANAGER_NAMES.spark.name}, OLIVER ${MANAGER_NAMES.oliver.name}; STELLA's ${MANAGER_NAMES.stella.name} coming soon). A manager's page here keeps only its banner: Off, Ask me first or Automatic, and the day and time IDA plans your week, which you pick before it switches on. Its plan, results, changes and Needs you are on that product's Insights page (for example CRM & Marketing → Insights → ${MANAGER_NAMES.spark.plan}). Without IDA Ultra the manager says it comes with IDA Ultra; every other role works as it does today.`,
         "A role never changes its own day, time or schedule. When other days or times did better, it suggests them under Learnings and waits for your Approve or Not now.",
         "Your rules on Your business (what never to say, names that stay private, work you won't take) never change by themselves.",
         "IDA never writes your own memories, opinions or stories. In a piece written as you (like a Take or a post signed with your name), every line in your voice comes from what you told it: your answers to its questions, your note, or what you said in the chat. Where your own story belongs and you have not given it, the draft says [Your name: add your story here] and waits in Needs you; Approve stays refused until you write your words there or take that line out.",

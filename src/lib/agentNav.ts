@@ -22,6 +22,7 @@
 // imports it directly.
 import { AGENTS_OVERVIEW_ROUTE, AGENT_NAME, AGENT_SERVICE_KEY, roleKeyOf, type AgentKey } from "./team";
 import { idaTabFrom } from "./idaSettings";
+import { MANAGER_NAMES } from "./managerNames";
 
 /** One role row of the Agents menu. */
 export interface RoleNav {
@@ -53,10 +54,10 @@ export const ROLE_NAV: ReadonlyArray<RoleNav> = Object.freeze([
  * and their Tour stops are exactly as before. Its page keeps only its banner; its plan is on Insights.
  */
 export const MANAGER_NAV: ReadonlyArray<RoleNav> = Object.freeze([
-  { role: "arion.manager", agent: "arion", short: "Digital presence manager" },
-  { role: "spark.manager", agent: "spark", short: "Growth manager" },
-  { role: "oliver.manager", agent: "oliver", short: "Office manager" },
-  { role: "stella.manager", agent: "stella", short: "Books manager" },
+  { role: "arion.manager", agent: "arion", short: MANAGER_NAMES.arion.name },
+  { role: "spark.manager", agent: "spark", short: MANAGER_NAMES.spark.name },
+  { role: "oliver.manager", agent: "oliver", short: MANAGER_NAMES.oliver.name },
+  { role: "stella.manager", agent: "stella", short: MANAGER_NAMES.stella.name },
 ] as RoleNav[]);
 
 /** "ARION - Social". */
