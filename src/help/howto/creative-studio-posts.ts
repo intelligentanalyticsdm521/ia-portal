@@ -139,6 +139,7 @@ export const TOPIC: HelpTopic = {
         "In Details, under Publish, leave the Date for now, or pick a later date and it waits until then.",
         "Press Save draft to keep it without publishing, or Publish.",
         "Publish now at the top of the page sends it to your live website. Until then it says it goes on your website the next time you publish.",
+        "A post on your Newsletters page (a posts page that lists Newsletter issues) is an issue of your newsletter: its box says This post is Issue #N of your newsletter, its Category and Tags start with Newsletter settings' own, and its buttons read Save draft and Publish with the newsletter (your website is published right away; the email goes at its time). The How To Write, publish and schedule your newsletter has the steps.",
       ],
     },
     {

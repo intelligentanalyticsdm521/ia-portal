@@ -8,6 +8,7 @@ import {
   type LeadGenMeter, type LeadInboxMeter,
 } from "../../lib/leadsMeter";
 import { sparkUsageVersion, subscribeSparkUsage } from "../../lib/sparkUsageRefresh";
+import { useProductAccess } from "../../hooks/useProductAccess";
 
 // UsageChip — compact tier-usage chip rendered in the SparkPageHeader on
 // every Spark*Page. Replaces the deleted "Tier usage" card on the old
@@ -73,6 +74,10 @@ export function UsageChip() {
   const { isPhone } = useBreakpoint();
   // D-USAGE-STRIP-STALE-AFTER-SAVE (17 Nov 2026): read again when a page says its contacts changed.
   const version = useSyncExternalStore(subscribeSparkUsage, sparkUsageVersion, sparkUsageVersion);
+  // D-MEDIA-STUDIO-SPARK-STRIP-WITHOUT-SPARK (17 Nov 2026): the shell draws this strip on pages outside
+  // SPARK too (Creative Studio > Media Studio). A business without SPARK (the rail's "SPARK is not part
+  // of your plan", the same answer) sees no SPARK meters there.
+  const noSpark = useProductAccess().isLockedOnRail("spark") === true;
 
   useEffect(() => {
     if (!ready) return;
@@ -90,7 +95,7 @@ export function UsageChip() {
     return () => { cancelled = true; };
   }, [get, ready, version]);
 
-  if (!usage) return null;
+  if (!usage || noSpark) return null;
 
   if (isPhone) {
     const pct = (used: number, limit: number | null | undefined) => (limit ? used / limit : 0);

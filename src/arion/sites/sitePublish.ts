@@ -131,6 +131,27 @@ export async function postsStep(ops: Pick<SiteOps, 'postsForPublish'>, siteId: s
 }
 
 /**
+ * ONE publish (the Publish bar, and Publish with the newsletter on a post on
+ * the Newsletters page, 17 Nov 2026): the site's posts compiled with it, the
+ * environment's public address, the files the pages name on this app, then
+ * arion-api's publish. Same compiler as the builder's preview.
+ */
+export async function compileAndPublish(
+  ops: Pick<SiteOps, 'postsForPublish' | 'publishing' | 'publish'>,
+  o: { siteId: string; env: 'production' | 'staging'; site: DesignSite; kit?: BrandKit; brandIcon?: SiteIcon | null; origin?: string | null; formAction?: string; extraPages?: (s: DesignSite) => DesignSite; label?: string },
+): Promise<Awaited<ReturnType<SiteOps['publish']>>> {
+  const siteId = o.siteId;
+  // The website's posts are compiled with it (piece 5); a caller's own extra pages first.
+  const addPosts = await postsStep(ops, siteId);
+  const extraPages = (x: DesignSite) => addPosts(o.extraPages ? o.extraPages(x) : x);
+  // The environment's public address: the sitemap, robots.txt and canonical links (piece 6).
+  const address = o.origin ?? await originFor(ops, siteId, o.env);
+  const files = compileForPublish(o.site, { kit: o.kit, brandIcon: o.brandIcon ?? null, origin: address, formAction: o.formAction, extraPages });
+  const withMedia = await withLocalMedia(files);
+  return ops.publish(siteId, o.env, withMedia, o.label || undefined);
+}
+
+/**
  * The public address of an environment (piece 6: the sitemap, robots.txt and
  * canonical links need it): the host's address IA set for that environment,
  * else (production) the website's own domain. Null when neither is known.

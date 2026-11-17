@@ -1085,7 +1085,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_posts: {
     title: "Posts: your blog",
     body:
-      "Every post on your website, newest first. On a website built in Website Studio, posts live on a blog page (a blog, a newsletter or a portfolio). With none yet, + New post says Create your blog page first, and its button opens Website Studio on a new blog page with IDA's guide: what it lists and its name, one of 13 looks, then the features one at a time (heading band, featured post, filter bar, post cards, page numbers, subscribe bar, stats strip, call to action) and Create blog page. Every plan has 1 blog page. Posts go through the same steps as pages: + New post sets the post up (title, address, category, tags, summary, share picture, search title and description, its own header and footer), Start your post shows the post templates, and Website Studio opens on its body. Edit opens a post's body in Website Studio; Details holds the words editor, the date and Publish. Which posts a page shows is the Posts block's Query in Website Studio: Show posts from (a landing page, or every one), Include and Leave out (pick categories and tags with + Add) and Any or All of them. On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish.",
+      "Every post on your website, newest first. On a website built in Website Studio, posts live on a blog page (a blog, a newsletter or a portfolio). With none yet, + New post says Create your blog page first, and its button opens Website Studio on a new blog page with IDA's guide: what it lists and its name, one of 13 looks, then the features one at a time (heading band, featured post, filter bar, post cards, page numbers, subscribe bar, stats strip, call to action) and Create blog page. Every plan has 1 blog page. Posts go through the same steps as pages: + New post sets the post up (title, address, category, tags, summary, share picture, search title and description, its own header and footer), Start your post shows the post templates, and Website Studio opens on its body. Edit opens a post's body in Website Studio; Details holds the words editor, the date and Publish. Which posts a page shows is the Posts block's Query in Website Studio: Show posts from (a landing page, or every one), Include and Leave out (pick categories and tags with + Add) and Any or All of them. On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish. A post on your Newsletters page (a blog page that lists Newsletter issues) is an issue of your newsletter: its box says This post is Issue #N of your newsletter, and its buttons read Save draft and Publish with the newsletter.",
     onPage: [
       {
         title: "Start a post here",
@@ -1098,6 +1098,13 @@ export const ARION_PAGES: PageContentMap = {
         body: "Edit opens the post's body in Website Studio, under its title, date and picture, with its header and footer greyed. Details is the title, address, picture, categories, tags, search words, the date and Publish.",
         targetSelector: '[data-tour="posts-row-edit"]',
         placement: "left",
+      },
+      // Newsletter from a post (approved 17 Nov 2026).
+      {
+        title: "A post on your Newsletters page is your newsletter",
+        body: "Write a newsletter issue here: + New post, Landing page your Newsletters page (Category and Tags start with Newsletter settings' own). The box This post is Issue #N of your newsletter says when it goes: the website as soon as you press Publish with the newsletter, the email at its time to your list, with Open in Newsletter Studio and Send me a test. In Website Studio and in Details the buttons read Save draft (the issue stays a Draft) and Publish with the newsletter (your website is published now, so the post is live, and the issue waits in the queue for its email time). The email is made from the post for inboxes and follows it until you change the email in Newsletter Studio.",
+        targetSelector: '[data-tour="posts-new"]',
+        placement: "bottom",
       },
       {
         title: "Bring posts over from WordPress",

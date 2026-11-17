@@ -206,7 +206,9 @@ describe("Site icon: the Studio", () => {
 
   test("every Publish button waits for the Brand kit icon", () => {
     for (const f of ["../src/arion/sites/SitePublishBar.tsx", "../src/arion/sites/StagingControls.tsx", "../src/arion/pages/website/WebsiteStaging.tsx"]) {
-      assert.match(fs.readFileSync(new URL(f, import.meta.url), "utf8"), /compileForPublish\([^;]*brandIcon: await loadBrandIcon\(lumen\.get, kit\)/, f);
+      // SitePublishBar hands it to the one publish (sitePublish.compileAndPublish, 17 Nov 2026), which compiles with it.
+      assert.match(fs.readFileSync(new URL(f, import.meta.url), "utf8"), /compile(ForPublish|AndPublish)\([^;]*brandIcon: await loadBrandIcon\(lumen\.get, kit\)/, f);
     }
+    assert.match(fs.readFileSync(new URL("../src/arion/sites/sitePublish.ts", import.meta.url), "utf8"), /compileForPublish\(o\.site, \{ kit: o\.kit, brandIcon: o\.brandIcon \?\? null/);
   });
 });

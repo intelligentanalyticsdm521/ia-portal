@@ -331,8 +331,16 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "The header: settings, schedule, new issues",
         body:
-          "Newsletter settings says where it goes and to whom. Schedule shows when issues go out by themselves (none means you send them yourself). + Website post starts an issue from a post on your website. + New issue starts a new one.",
+          "Newsletter settings says where it goes and to whom. Schedule shows when issues go out by themselves (none means you send them yourself). + New post writes the next issue as a post on your website's Newsletters page. + Website post starts an issue from a post on your website. + New issue starts a new one, email first.",
         targetSelector: '[data-tour="newsletter-new-issue"]',
+        placement: "bottom",
+      },
+      // Newsletter from a post (approved 17 Nov 2026): the issue written as a post in Website Studio.
+      {
+        title: "+ New post: write the issue as a post",
+        body:
+          "+ New post opens Digital Presence → Website → Posts on your Newsletters page and sets up a new post there: its Category and Tags start with Newsletter settings' own. It opens in Website Studio, where every post is written. Every post on that page is an issue: its email is made from the post for inboxes (one column, your logo, pictures at full address, a Read it on our website button) and follows the post until you change the email here. Save draft keeps the issue a Draft; Publish with the newsletter puts the post on your live website now and the issue in the queue, so the email goes at its time.",
+        targetSelector: '[data-tour="newsletter-new-post"]',
         placement: "bottom",
       },
       {
@@ -359,7 +367,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "An issue's ... menu",
         body:
-          "Open opens the issue in Newsletter Studio. Send me a test mails it to you. Send now sends it to your list now, whatever the schedule, and asks first: an email cannot be taken back. Post to my website now puts it live on your website. Back to draft takes a published issue out of the queue. Delete, in red, asks first.",
+          "Open opens the issue in Newsletter Studio (an issue written as a post reads Open (the email), with Open the post beside it for Website Studio). Send me a test mails it to you. Send now sends it to your list now, whatever the schedule, and asks first: an email cannot be taken back. Post to my website now puts it live on your website. Back to draft takes a published issue out of the queue. Delete, in red, asks first. A row that says The post changed after you edited the email has Refresh from the post: the email is made from the post again.",
         targetSelector: '[data-tour="newsletter-row-menu"], [data-tour="newsletter-new-issue"]',
         placement: "left",
       },
@@ -402,6 +410,14 @@ export const SPARK_PAGES: PageContentMap = {
         title: "When issues go out by themselves",
         body: "Pick None (send manually), Weekly, Every other week, Monthly or Custom, and the times. Each time, the oldest published issue that hasn't been sent goes. Press Cancel to keep your schedule as it is, then Next.",
         placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="newsletter-new-post"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Or write it as a post",
+        body: "+ New post writes the next issue as a post on your website's Newsletters page, in Website Studio; its email is made from the post. This practice doesn't press it. Press Next.",
+        placement: "bottom",
       },
       {
         targetSelector: '[data-tour="newsletter-new-issue"]',

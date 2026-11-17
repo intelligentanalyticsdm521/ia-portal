@@ -182,6 +182,8 @@ export interface SitePost {
   postId: string; landingId: string; title: string; slug: string; excerpt: string | null; bodyHtml: string; image: PostImage | null;
   status: 'draft' | 'published'; publishedAt: string | null; authorName: string | null; seoTitle: string | null; seoDescription: string | null;
   focusKeyword: string | null; noindex: boolean; source: 'platform' | 'wordpress'; trashed: boolean; updatedAt: string; updatedBy?: string | null; termIds: string[];
+  /** The WordPress post an import brought it over from (arion-api 17 Nov 2026): a newsletter issue's wp_post_id. */
+  sourceRef?: string | null;
   /** Built in Website Studio (6 Nov 2026): the post's body as Studio sections and its own header and footer; null = the words editor's body. */
   design?: PostDesign | null;
 }
@@ -330,6 +332,8 @@ export function useSiteOps() {
       importWordPress: async (siteId: string, landingId: string, address?: string) => (await request<{ data: ImportResult }>(`${posts(siteId)}/import-wordpress`, { method: 'POST', body: { landingId, address: address || undefined }, timeoutMs: 180_000 })).data,
       downloadSite: (siteId: string, env: PublishEnv = 'production') => download(`${site(siteId)}/export/site.zip?env=${env}`),
       exportWordPress: (siteId: string) => download(`${site(siteId)}/export/wordpress.xml`),
+      /** Where the newsletter is written (Newsletter from a post): the Website Studio site with a Newsletter page, and that page. */
+      newsletterHome: async () => (await request<{ data: { siteId: string; domain: string | null; landing: { landingId: string; name: string; slug: string } } | null }>('/arion/newsletter/site-posts')).data,
       postsForPublish: async (siteId: string) => (await request<{ data: PostsForPublish }>(`${posts(siteId)}/publish`)).data,
       restore: async (siteId: string, releaseId: string) => (await request<{ data: PublishResult }>(`${site(siteId)}/publish/${encodeURIComponent(releaseId)}/restore`, { method: 'POST', timeoutMs: 180_000 })).data,
     };

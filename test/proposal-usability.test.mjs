@@ -395,7 +395,8 @@ describe("D-36 · Save draft stays in the builder, Save and close is its own but
   // old shell. Document Studio's Save draft keeps the studio open; Back with
   // unsaved changes asks, and its Save as draft saves and then closes.
   test("Save draft stays open; the leave question's Save as draft is the one that closes", () => {
-    assert.ok(STUDIO.includes('{props.onSaveDraft ? "Save draft" : "Save"}</button>'), "there is no Save draft");
+    // 17 Nov 2026: a post on the Newsletters page names its own Save (saveLabel); every other studio as before.
+    assert.ok(STUDIO.includes('{props.saveLabel ?? (props.onSaveDraft ? "Save draft" : "Save")}</button>'), "there is no Save draft");
     assert.ok(STUDIO.includes("if (props.onSaveDraft) { void saveDraft(false); return; }"), "Save draft closes the studio");
     assert.ok(STUDIO.includes("if (thenClose) { setLeaving(false); props.onClose(); return; }"));
     assert.ok(STUDIO.includes("onClick={() => { void saveDraft(true); }}>{savingDraft ? \"Saving\u2026\" : \"Save as draft\"}"),

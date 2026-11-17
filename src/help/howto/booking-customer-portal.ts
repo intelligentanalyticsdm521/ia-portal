@@ -23,10 +23,10 @@ export const TOPIC: HelpTopic = {
     "crew portal",
     "where do bookings go",
     "publish my customer portal",
-    "add bookings to my google calendar",
-    "add bookings to my outlook calendar",
-    "sync bookings with my calendar",
-    "stop double booking",
+    "how do I put a book now button on my website",
+    "how do I embed my booking page",
+    "how do I add a question to my booking page",
+    "how do I add a category to my booking page",
   ],
   minutes: 5,
   updated: "2026-11-16",
@@ -61,6 +61,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Connect your own calendar",
+      asks: ["add bookings to my google calendar", "add bookings to my outlook calendar", "sync bookings with my calendar", "stop double booking"],
       steps: [
         "On Invoicing & Administration → Customers → Booking, find Calendar sync and click Connect Microsoft 365 or Connect Google Calendar. Sign in and allow it.",
         "From then on, times you are busy on that calendar are hidden from your booking pages. On Google, Choose calendars picks which of your calendars count as busy.",
@@ -90,7 +91,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: put a Book now button on your website",
-      asks: ["how do I let customers book from my website", "how do I get the booking link", "how do I show my booking page on my site", "how do I put a book now button on my website", "how do I embed my booking page"],
+      asks: ["how do I let customers book from my website", "how do I get the booking link", "how do I show my booking page on my site"],
       steps: [
         "Open Invoicing & Administration → Customers → Booking and publish your booking page first. The copy buttons stay grey until it is live.",
         "Under How to use it, find Add to your website. Click Copy link to point a Book now button on your site at the page, or click Copy button code and paste it into your website (on WordPress, a Custom HTML block).",
@@ -100,7 +101,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: add a question or a category to a booking page",
-      asks: ["how do I ask customers more when they book", "how do I add a type of job to my booking page", "how do I change what my booking page says", "how do I add a question to my booking page", "how do I add a category to my booking page"],
+      asks: ["how do I ask customers more when they book", "how do I add a type of job to my booking page", "how do I change what my booking page says"],
       steps: [
         "Open Invoicing & Administration → Customers → Booking and click Edit on the card for the page.",
         "Under the questions section, click + Add a question to ask something you need before the visit, and remove one with its X.",
