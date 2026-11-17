@@ -225,3 +225,11 @@ test("phase 2 seams: the fit check and the strategy's what render when LUMEN sen
   assert.match(mp, /data-fit-check=/);
   assert.match(mp, /\(data\.plan\?\.strategy as StrategyWhat \| undefined\)\?\.sections\) \|\| planSections\(p\.active\.bodyMd\)/);
 });
+
+// Walk 18 Nov 2026: "Not read this run" read "gross profit.; Your 2026 budget ..." and "(2 billed of 3)..".
+test("notReadWords: sentences joined by spaces, one period each", async () => {
+  const { notReadWords } = await import("../src/lib/businessPlan.ts");
+  assert.equal(notReadWords(["6 jobs have no invoice yet.", "Snow Removal (2 billed of 3).", "Growth scorecard (SPARK)"]),
+    "6 jobs have no invoice yet. Snow Removal (2 billed of 3). Growth scorecard (SPARK).");
+  assert.equal(notReadWords([]), "");
+});

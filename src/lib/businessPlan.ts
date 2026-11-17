@@ -258,6 +258,13 @@ export function runDay(iso: string | null | undefined): string {
 
 // -- verdicts and notes (the never-conflict rule, question 7) --------------------------------------------------
 
+/** "Not read this run" lines as one paragraph: each line a sentence, joined by spaces (walk 18 Nov 2026: they were
+ *  joined with "; " and a closing ".", so the screen read "gross profit.; Your 2026 budget" and "(2 billed of 3).."). PURE. */
+export function notReadWords(lines: readonly string[] | null | undefined): string {
+  return (lines || []).map((s) => String(s || "").trim()).filter(Boolean)
+    .map((s) => (/[.!?]$/.test(s) ? s : `${s}.`)).join(" ");
+}
+
 export const VERDICT_WORDS: Readonly<Record<Verdict, string>> = Object.freeze({ doing_well: "Doing well", watch: "Watch", focus: "Focus here" });
 /** The verdict pill: the shared verdict; ", set by IDA" when her downstream note changed the product's own reading. PURE. */
 export function verdictPill(f: Pick<Finding, "verdict" | "downstreamNote">): string {

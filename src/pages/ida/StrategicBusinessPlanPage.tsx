@@ -31,7 +31,7 @@ import { Counted, JobsWithoutService, OneType } from "../stella/ProfitPlanPage";
 import {
   BP_TABS, BP_WORDS, FOCUS_CHOICES, FOCUS_WORDS, PIECE_COLOR, PIECE_LABEL, STATUS_WORDS, STEP_SKIP_REASONS,
   approveBusinessPlan, bpTabFrom, decideStep, decideUpdate, decisionLine, defaultPlanYear, focusMeaning, focusSummary, getBusinessPlan,
-  movementLine, noteWho, planStamp, planYears, refusalWords, runBusinessPlan, setPieceFocus, statusTone, stepButtons, stepChangeStarter,
+  movementLine, noteWho, notReadWords, planStamp, planYears, refusalWords, runBusinessPlan, setPieceFocus, statusTone, stepButtons, stepChangeStarter,
   stepPill, strategyLine, strategyMeta, updateChangeStarter, verdictPill, verdictTone, waitingUpdates, whoName, worthWords,
   type BusinessPlanPage, type Finding, type Focus, type Piece, type PlanApi, type PlanDecision, type PlanStep, type PlatformUpdate, type Strategy,
 } from "../../lib/businessPlan";
@@ -206,7 +206,7 @@ export function StrategicBusinessPlanPage({ chat, onAsk }: StrategicBusinessPlan
             )}
             <FocusBox strategies={page.strategies} busy={busy} hasNot={(p) => isLockedOnRail(p) === true}
               onPick={(s, f) => void doing(`focus:${s.piece}`, () => setPieceFocus(lumen, s.piece, f), `${s.strategyName}: ${FOCUS_WORDS[f]}.`)} />
-            {(page.notRead || []).length > 0 && <p className="m-0 text-[12px]" style={{ color: MUTED }} data-sbp-not-read><b>{BP_WORDS.notRead}:</b> {page.notRead.join("; ")}.</p>}
+            {(page.notRead || []).length > 0 && <p className="m-0 text-[12px]" style={{ color: MUTED }} data-sbp-not-read><b>{BP_WORDS.notRead}:</b> {notReadWords(page.notRead)}</p>}
             {plan && (
               <div className="flex flex-wrap items-center gap-2" data-tour="sbp-run-again">
                 <Btn disabled={busy === "run"} onClick={() => void doing("run", () => runBusinessPlan(lumen), "Done. The five reports were written again from one set of numbers.")} data={{ "data-sbp-run-again": "" }}>{BP_WORDS.runAgain}</Btn>
