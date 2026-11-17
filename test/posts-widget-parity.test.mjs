@@ -96,8 +96,10 @@ const SETUP = {
   show_price: { post_type: "portfolio" }, show_status: { post_type: "portfolio" }, show_specs: { post_type: "portfolio" }, show_days: { post_type: "portfolio" }, days_mode: { post_type: "portfolio" },
   featured_post_id: { featured_mode: "static" }, single_color: { color_mode: "single" }, footer_cta_headline: { footer_cta_layout: "banner" },
   filter_style: { filter_max_tabs: 6 }, image_position: { image_mode: "featured_image" },
+  // The Query picker (approved 17 Nov 2026): Any or All only matters with two pieces in Include.
+  query_match: { query_include: "category:tips,tag:lawn" },
 };
-const ALT = { post_type: "newsletter", post_skin: "archive", featured_post_id: "Big job recap", category_ids: "Tips", card_padding: "8 12", card_shadow_box_shadow: "2 4 6 0 #112233", hero_cta_url: "/other/", archive_link: "/everything/", stats_count: 3, footer_cta_1_url: "555-1234", footer_cta_2_url: "a@b.co", posts_per_page: 2, filter_max_tabs: 2 };
+const ALT = { query_exclude: "category:tips", post_type: "newsletter", post_skin: "archive", featured_post_id: "Big job recap", category_ids: "Tips", card_padding: "8 12", card_shadow_box_shadow: "2 4 6 0 #112233", hero_cta_url: "/other/", archive_link: "/everything/", stats_count: 3, footer_cta_1_url: "555-1234", footer_cta_2_url: "a@b.co", posts_per_page: 2, filter_max_tabs: 2 };
 
 function alt(key, spec, cur) {
   if (key in ALT && ALT[key] !== cur) return ALT[key];

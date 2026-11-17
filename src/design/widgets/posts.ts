@@ -42,7 +42,7 @@ import type { SlotValue, WidgetNode } from "../schema";
    THE PLUGIN'S OWN LISTS
    ══════════════════════════════════════════════════════════════════════════ */
 
-import { POSTS_SKINS, SKINS_WITHOUT_FEATURED, cardsFrom, featuredOf, filterTabs, hashN, queryPosts, samplePosts, slugish, type PostCard, type PostsSkin } from "../postsQuery";
+import { POSTS_SKINS, SKINS_WITHOUT_FEATURED, cardsFrom, featuredOf, filterTabs, hashN, queryPosts, samplePosts, scopeOf, slugish, type PostCard, type PostsSkin } from "../postsQuery";
 export { POSTS_SKINS, SKINS_WITHOUT_FEATURED, featuredOf, filterTabs, queryPosts, samplePosts, planBlogPages, type PostCard, type PostsSkin } from "../postsQuery";
 
 /** What each look is, in a few words (the plugin's own descriptions). */
@@ -160,6 +160,10 @@ export const POSTS_OPTIONS: Record<string, OptionSpec> = {
   /* Query */
   post_type: { label: "What it lists", type: "select", choices: ch([["any", "Everything"], ["post", "Blog posts"], ["portfolio", "Portfolio items"], ["newsletter", "Newsletter issues"], ["magazine", "Magazine stories"], ["editorial", "Editorial stories"]]), default: "any", section: "Query", showIf: when() },
   category_ids: { label: "Only these categories (names, separated by commas; empty = all)", type: "text", default: "", section: "Query", showIf: when() },
+  /* The Query picker (design/ui/PostsQueryPicker.tsx draws these three; approved mockup 17 Nov 2026). */
+  query_include: { label: "Include", type: "text", default: "", section: "Query", showIf: when(), help: "Categories and tags, as category:<address> or tag:<address>, separated by commas. Empty means every post on the landing page." },
+  query_exclude: { label: "Leave out", type: "text", default: "", section: "Query", showIf: when() },
+  query_match: { label: "A post shows when it has", type: "select", choices: ch([["any", "Any of the included pieces"], ["all", "All of the included pieces"]]), default: "any", section: "Query", showIf: when() },
   orderby: { label: "Order by", type: "select", choices: ch([["date", "Date"], ["modified", "Last changed"], ["title", "Title"], ["comment_count", "Most comments"], ["rand", "Mixed up"]]), default: "date", section: "Query", showIf: when() },
   order: { label: "Order", type: "select", choices: ch([["DESC", "Newest first"], ["ASC", "Oldest first"]]), default: "DESC", section: "Query", showIf: when() },
   /* Filter bar */
@@ -780,7 +784,7 @@ function renderLooked(w: WidgetNode, ctx: RenderCtx): string {
   const perPage = Math.max(1, Math.min(48, Number(o("posts_per_page")) || 9));
   const cats = (s("category_ids") || "").split(",").map((x) => x.trim()).filter(Boolean);
   const sample = !real.length && !!ctx.preview;
-  const all = queryPosts(real.length ? real : sample ? samplePosts(Math.max(perPage, 6), guide?.categories?.length ? guide.categories : cats) : [], { categories: cats, orderby: s("orderby"), order: s("order"), postType: s("post_type") || "any" });
+  const all = queryPosts(real.length ? real : sample ? samplePosts(Math.max(perPage, 6), guide?.categories?.length ? guide.categories : cats) : [], { categories: cats, orderby: s("orderby"), order: s("order"), postType: s("post_type") || "any", scope: real.length ? scopeOf({ query_include: o("query_include"), query_exclude: o("query_exclude"), query_match: o("query_match") }) : undefined });
   const knownCats: string[] = [];
   for (const p of all) for (const c of p.categories) if (c && !knownCats.includes(c)) knownCats.push(c);
   const L: Look = { w, ctx, o, b, s, skin, cats: knownCats, postType: s("post_type") || "any", colorMode: s("color_mode") || "auto", single: color(o("single_color")), titleTag: ["h2", "h3", "h4", "p"].includes(s("title_tag")) ? s("title_tag") : "h3" };

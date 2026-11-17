@@ -25,7 +25,7 @@ import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type P
 import { mapChrome } from '../../design/siteParts';
 import { hash8 } from '../../design/html';
 import type { PostsForPublish, PublishedPost, PostLanding, PostLook } from './siteOpsApi';
-import { cardsFrom, filterTabs, planBlogPages } from '../../design/postsQuery';
+import { cardsFrom, filterTabs, inScope, planBlogPages, scopeOf } from '../../design/postsQuery';
 
 export const PER_PAGE = 12;
 const MORE = 3;
@@ -112,8 +112,8 @@ function card(post: PublishedPost, landing: PostLanding | undefined): SlotRecord
     category: post.categories[0]?.name || '',
     date: postDate(post.publishedAt),
     // What the Posts widget's looks show on a card (design/widgets/posts.ts): every category, tags, the author, read time, the dates, the kind of page.
-    categories: post.categories.map((c) => ({ name: c.name })),
-    tags: post.tags.map((t) => ({ name: t.name })),
+    categories: post.categories.map((c) => ({ name: c.name, slug: c.slug })),
+    tags: post.tags.map((t) => ({ name: t.name, slug: t.slug })),
     author: post.authorName || '',
     readTime: readTime(post),
     iso: post.publishedAt ? String(post.publishedAt).slice(0, 10) : '',
@@ -123,6 +123,16 @@ function card(post: PublishedPost, landing: PostLanding | undefined): SlotRecord
   if (post.image?.src) rec.image = { src: post.image.src, alt: post.image.alt || '', ...(post.image.width ? { width: post.image.width } : {}), ...(post.image.height ? { height: post.image.height } : {}) };
   return rec;
 }
+
+/** A post's categories and tags as the Query picker names them. */
+const termsOf = (p: PublishedPost) => [...p.categories.map((c) => `category:${c.slug}`), ...p.tags.map((t) => `tag:${t.slug}`)];
+/** The posts a widget's Query picker lets through (Include, Leave out, Any or All). */
+const scoped = (list: PublishedPost[], options: Record<string, unknown> | undefined) => {
+  const q = scopeOf(options ?? {});
+  return list.filter((p) => inScope(termsOf(p), q));
+};
+/** A look's options without its Query picker choice (a category page, related posts: every post of theirs). */
+const unscoped = <T extends Record<string, unknown>>(o: T): T => ({ ...o, query_include: '', query_exclude: '', query_match: 'any' });
 
 const newest = (a: PublishedPost, b: PublishedPost) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || ''));
 
@@ -179,7 +189,7 @@ function lookPages(site: DesignSite, base: string, title: string, posts: Publish
   return plan.pages.map((chunk, i) => {
     const slug = i === 0 ? base : `${base}/page/${i + 1}`;
     const next = ids(`pp-${hash8(slug)}`);
-    const x = listing ? listingPatch(listing, look.options, active, i + 1, plan.pages.length, base) : null;
+    const x = listing ? listingPatch(listing, listing.listingPaths, look.options, active, i + 1, plan.pages.length, base) : null;
     const w = lookW(next(), look, i === 0 ? cards : chunk, { ...facts, page: { n: i + 1, of: plan.pages.length, base: `/${base}/` }, ...(x?.content ?? {}) }, x?.options ?? {});
     const named = i === 0 ? title : `${title}, page ${i + 1}`;
     const list: Section = { ...section(next(), [w]), width: 'contained' };
@@ -205,7 +215,7 @@ type Listing = { base: string; tabs: { name: string; href: string }[]; listingPa
 /** The categories a list's filter bar has tabs for (the widget's own rule: filterTabs over all of its posts), with each one's address. */
 function listingOf(base: string, posts: PublishedPost[], cards: SlotRecord[], options: Record<string, unknown>, listingPaths: Set<string>): Listing | null {
   const cats = String(options.category_ids ?? '').split(',').map((x) => x.trim()).filter(Boolean);
-  const names = filterTabs(cardsFrom(cards), cats);
+  const names = filterTabs(cardsFrom(planBlogPages(cards, options as Record<string, string | number | boolean>).pages.flat()), cats);
   if (names.length < 2) return null;
   const slugOf = new Map<string, string>();
   for (const p of posts) for (const c of p.categories) if (c.name && c.slug && !slugOf.has(c.name)) slugOf.set(c.name, c.slug);
@@ -214,14 +224,22 @@ function listingOf(base: string, posts: PublishedPost[], cards: SlotRecord[], op
 }
 
 /** The filter bar's links for one page of a list, and its Older link moved along the list (or gone on the last page). */
-function listingPatch(l: Listing, options: Record<string, unknown>, active: string, n: number, of: number, at: string): { content: Record<string, unknown>; options: Record<string, string | number | boolean> } {
-  const content = { filterLinks: { all: `/${l.base}/`, active, tabs: l.tabs } };
+function listingPatch(l: Listing | null, listingPaths: Set<string>, options: Record<string, unknown>, active: string, n: number, of: number, at: string): { content: Record<string, unknown>; options: Record<string, string | number | boolean> } {
+  const content = l ? { filterLinks: { all: dirOf(l.base), active, tabs: l.tabs } } : {};
   const link = String(options.archive_link ?? '').trim();
   const m = /^\/([^?#]+?)\/(?:page\/\d+\/?)?$/.exec(link);
   // An Older link into a blog list (this one, or the blog page it is filled from) goes to the next page of the list you are on.
-  if (!m || !l.listingPaths.has(m[1].toLowerCase())) return { content, options: {} };
-  return { content, options: { archive_link: n < of ? `/${at}/page/${n + 1}/` : '' } };
+  if (!m || !listingPaths.has(m[1].toLowerCase())) return { content, options: {} };
+  return { content, options: { archive_link: n < of ? `${dirOf(at)}page/${n + 1}/` : '' } };
 }
+
+/** A page's address as a folder ("" is the home page). */
+const dirOf = (at: string) => (at ? `/${at}/` : '/');
+/** Page n of a list at `at` ("articles/page/2", or "page/2" on the home page). */
+const pageSlug = (at: string, n: number) => (n <= 1 ? at : at ? `${at}/page/${n}` : `page/${n}`);
+
+/** The block shows page numbers or Load more (its More posts is not None). */
+const paginates = (o: Record<string, unknown> | undefined) => !!o?.post_skin && String(o.pagination_type ?? 'numbers') !== 'none';
 
 /** Every widget in a list of sections, inner ones too. */
 function eachWidget(list: Section[], fn: (w: WidgetNode) => void) {
@@ -301,8 +319,9 @@ function fillWidgets(nodes: WidgetNode[], pick: (source: string) => PublishedPos
     const children = w.children ? fillWidgets(w.children, pick, landingOf, facts) : undefined;
     if (w.type !== 'posts') return children ? { ...w, children } : w;
     const source = typeof w.content.source === 'string' && w.content.source ? w.content.source : 'latest';
-    const chosen = pick(source);
-    if (!chosen) return w;
+    const picked = pick(source);
+    if (!picked) return w;
+    const chosen = scoped(picked, w.options);
     return { ...w, content: { ...w.content, posts: chosen.map((p) => card(p, landingOf(p))), ...(w.options?.post_skin ? facts : {}) } as WidgetNode['content'] };
   });
 }
@@ -347,7 +366,7 @@ function lookPostSections(site: DesignSite, l: PostLanding, p: PublishedPost, mi
   const side: WidgetNode[] = [];
   if (p.authorName) side.push(text(next(), `<p><strong>Written by ${escText(p.authorName)}</strong></p>${site.name ? `<p>${escText(site.name)}</p>` : ''}`));
   const more = mine.filter((x) => x !== p).slice(0, MORE);
-  const plain = { show_hero: false, show_featured: false, filter_bar: false, show_stats: false, show_subscribe: false, show_footer_cta: false, pagination_type: 'none', archive_link: '' };
+  const plain = { show_hero: false, show_featured: false, filter_bar: false, show_stats: false, show_subscribe: false, show_footer_cta: false, pagination_type: 'none', archive_link: '', query_include: '', query_exclude: '', query_match: 'any' };
   if (more.length) {
     side.push(heading(next(), `More from ${l.name}`, 'h2'));
     side.push(lookW(next(), look, more.map((x) => card(x, l)), facts, { ...plain, post_skin: 'dispatch', columns: '1', posts_per_page: MORE, show_excerpt: false, show_tags: false }));
@@ -407,28 +426,32 @@ export function withPostPages(siteIn: DesignSite, content: PostsForPublish | nul
   // Where an Older link may point and still be "this list" (the blog pages' own addresses).
   const blogPaths = new Set(landings.map((l) => l.slug.toLowerCase()));
 
-  // The owner's own pages (not the home page) whose Posts widget has a look and its filter bar on: the rest
-  // of the list and its topic pages, each a copy of the page with that widget holding its share (see Listing).
-  for (let i = 1; i < site.pages.length; i++) {
+  // The owner's own pages whose Posts widget has a look and pages (page numbers or Load more) or its filter bar
+  // on: the rest of the list (/<page>/page/N/, which its page numbers link to; 17 Nov 2026 they were 404s on
+  // every page but a blog page's own) and, with the filter bar, its topic pages; each a copy of the page with
+  // that widget holding its share (see Listing). The home page gets its page 2 on, never topic pages
+  // (/category/<slug>/ is the site's own category page there); its tabs show and hide as before.
+  for (let i = 0; i < site.pages.length; i++) {
     const d = pages[i];
-    const base = String(d.meta?.slug ?? '').replace(/^\/+|\/+$/g, '');
-    if (!base) continue;
+    const base = i === 0 ? '' : String(d.meta?.slug ?? '').replace(/^\/+|\/+$/g, '');
+    if (i > 0 && !base) continue;
     let found: WidgetNode | null = null;
-    eachWidget(d.sections, (x) => { if (!found && x.type === 'posts' && filterOn(x.options)) found = x; });
+    eachWidget(d.sections, (x) => { if (!found && x.type === 'posts' && (paginates(x.options) || (i > 0 && filterOn(x.options)))) found = x; });
     if (!found) continue;
     const lw = found as WidgetNode;
-    const chosen = pick(typeof lw.content.source === 'string' && lw.content.source ? lw.content.source : 'latest');
-    if (!chosen?.length) continue;
     const options = (lw.options ?? {}) as Record<string, string | number | boolean>;
-    const listing = listingOf(base, chosen, chosen.map((p) => card(p, landingOf(p))), options, new Set([...blogPaths, base.toLowerCase()]));
-    if (!listing) continue;
+    const chosen = scoped(pick(typeof lw.content.source === 'string' && lw.content.source ? lw.content.source : 'latest') ?? [], options);
+    if (!chosen.length) continue;
+    const paths = new Set([...blogPaths, base.toLowerCase()].filter(Boolean));
+    const listing = i > 0 && filterOn(options) ? listingOf(base, chosen, chosen.map((p) => card(p, landingOf(p))), options, paths) : null;
+    if (!listing && !paginates(options)) continue;
     const copies = (at: string, list: PublishedPost[], active: string, title: string): DesignDoc[] => {
       const all = list.map((p) => card(p, landingOf(p)));
       const plan = planBlogPages(all, options);
       return plan.pages.map((chunk, k) => {
-        const slug = k === 0 ? at : `${at}/page/${k + 1}`;
-        const x = listingPatch(listing, options, active, k + 1, plan.pages.length, at);
-        const sections = swapWidget(d.sections, lw.id, { posts: k === 0 ? all : chunk, page: { n: k + 1, of: plan.pages.length, base: `/${at}/` }, ...x.content }, x.options);
+        const slug = pageSlug(at, k + 1);
+        const x = listingPatch(listing, paths, options, active, k + 1, plan.pages.length, at);
+        const sections = swapWidget(d.sections, lw.id, { posts: k === 0 ? all : chunk, page: { n: k + 1, of: plan.pages.length, base: dirOf(at) }, ...x.content }, x.options);
         const named = k === 0 ? title : `${title}, page ${k + 1}`;
         const meta: NonNullable<DesignDoc['meta']> = { ...(d.meta ?? {}), slug, noindex: true };
         delete meta.title; delete meta.canonical; delete meta.parent;
@@ -439,7 +462,7 @@ export function withPostPages(siteIn: DesignSite, content: PostsForPublish | nul
     pages[i] = { ...d, sections: first.sections };
     const keep = (c: DesignDoc) => { const at = String(c.meta?.slug); if (!ownSlugs.has(at.toLowerCase()) && !taken.has(at)) { pages.push(c); taken.add(at); } };
     for (const c of rest) keep(c);
-    for (const t of listing.tabs) {
+    for (const t of listing?.tabs ?? []) {
       for (const c of copies(t.href.replace(/^\/+|\/+$/g, ''), chosen.filter((p) => p.categories.some((x) => x.name === t.name)), t.name, `${d.title}: ${t.name}`)) keep(c);
     }
   }
@@ -505,7 +528,8 @@ export function withPostPages(siteIn: DesignSite, content: PostsForPublish | nul
     const base = `${t.kind}/${t.slug}`;
     const title = t.kind === 'category' ? t.name : `Tagged: ${t.name}`;
     // A website with one blog page in a look: its category and tag pages wear it too, headed by the category's name.
-    const onlyLook = landings.length === 1 ? looks.get(landings[0]) ?? null : null;
+    const one = landings.length === 1 ? looks.get(landings[0]) ?? null : null;
+    const onlyLook = one ? { ...one, options: unscoped(one.options) } : null;
     // When the landing page opens with its own page title section, the category page wears that instead of the widget's boxed title.
     const top = onlyLook ? landingHero(site, landings[0].slug) : null;
     const lists = onlyLook && top
