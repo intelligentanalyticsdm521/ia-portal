@@ -84,7 +84,8 @@ export function kindOf(heading: string): SectionKind {
 /** "Troubleshooting: social posts (social)" names its area in the AREA table; read by idaBasic/areas.ts. */
 export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   [/social|linkedin|facebook|instagram/i, "social"],
-  [/email|campaign|newsletter/i, "email"],
+  [/newsletter/i, "newsletter"],
+  [/email|campaign/i, "email"],
   [/text|sms|phone/i, "texting"],
   [/website|site|domain|page/i, "website"],
   [/invoice|payment|stripe|getting paid/i, "payments"],

@@ -176,6 +176,11 @@
     { "q": "End one product (cancel a subscription)", "intent": "account", "expect": "choose-your-plans#steps-end-one-product-cancel-a-subscription" },
     { "q": "IDA's answer didn't help, now what", "intent": "troubleshoot", "expect": "trouble:ida" },
     { "q": "how do I make a proposal by asking IDA", "intent": "howto", "expect": "quotes-proposals#make-a-proposal-by-asking-ida" },
-    { "q": "how do I start a project in ask ida", "intent": "howto", "expect": "ask-ida#steps-projects" }
+    { "q": "how do I start a project in ask ida", "intent": "howto", "expect": "ask-ida#steps-projects" },
+    { "q": "how does my newsletter get on my website", "intent": "howto", "expect": "newsletter-studio#steps-where-your-newsletter-goes-on-your-website" },
+    { "q": "how do I post my newsletter on my website built in website studio", "intent": "howto", "expect": "newsletter-studio#steps-where-your-newsletter-goes-on-your-website" },
+    { "q": "I'm having problems with my newsletter not showing on my website", "intent": "troubleshoot", "expect": "trouble:newsletter" },
+    { "q": "my newsletter didn't go out", "intent": "troubleshoot", "expect": "trouble:newsletter" },
+    { "q": "my newsletter is not on my website", "intent": "troubleshoot", "expect": "trouble:newsletter" }
   ]
 }
