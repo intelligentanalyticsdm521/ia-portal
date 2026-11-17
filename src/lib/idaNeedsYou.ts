@@ -29,7 +29,11 @@ import { ROUTED_PRODUCTS, productOfTool, type RoutedProduct } from "./idaRouting
 export type NeedsFrom = "chat" | "agent" | "workflow";
 
 export type NeedsAction =
-  | { kind: "permission"; request: PermissionRequest; conversationId: string | null; chatId: string | null }
+  /**
+   * owner (17 Nov 2026): a card a consultant's IDA sent to this business's owner (answered on the card: Approve,
+   * the second yes, Decline). waitingOn: the consultant's own view of it ("Waiting on Nathan"; Take it back).
+   */
+  | { kind: "permission"; request: PermissionRequest; conversationId: string | null; chatId: string | null; owner?: boolean; waitingOn?: string | null }
   | { kind: "review"; href: string; openHref: string | null; openLabel: string | null }
   | { kind: "approval"; flowId: string; approvalId: string }
   | { kind: "decision"; flowId: string; runId: string }
@@ -93,9 +97,16 @@ export function chatItems(cards: readonly WaitingCard[], chats: readonly ChatLik
         product,
         title: c.request.title.replace(/\?$/, ""),
         sub: c.request.usageText || null,
-        source: withWhen(chat ? `Chat "${chat.title}"` : "Asked of IDA", agoWords(c.createdAt, now)),
+        source: withWhen(
+          c.owner && c.request.owner ? `From your consultant · ${[c.request.owner.fromName, c.request.owner.fromOrg ? `(${c.request.owner.fromOrg})` : ""].filter(Boolean).join(" ") || "your consultant"}`
+            : c.waitingOn ? `Waiting on ${c.waitingOn}`
+            : chat ? `Chat "${chat.title}"` : "Asked of IDA",
+          agoWords(c.createdAt, now)),
         at: c.createdAt,
-        action: { kind: "permission" as const, request: c.request, conversationId: c.conversationId, chatId: chat?.id || null },
+        action: {
+          kind: "permission" as const, request: c.request, conversationId: c.conversationId, chatId: chat?.id || null,
+          ...(c.owner && c.request.owner ? { owner: true } : {}), ...(c.waitingOn ? { waitingOn: c.waitingOn } : {}),
+        },
       };
     });
 }

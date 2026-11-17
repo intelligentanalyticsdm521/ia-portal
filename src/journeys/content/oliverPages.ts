@@ -448,6 +448,14 @@ export const OLIVER_PAGES: PageContentMap = {
         placement: "left",
         whenMissing: "Open a person (or + Add) to see Pay type in their drawer.",
       },
+      {
+        // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): components/oliver/WorkerRecordSummary.tsx.
+        title: "Waiting for approval, and who added them",
+        body: "A crew member your consultant's IDA added waits for your approval: an amber Waiting pill in Status and No invite sent under Crew app. Until you approve in Ask IDA, Needs you, they cannot sign in to the crew app, be put on a job or be invited. Open the person to see who added them (Added by the consultant's name, their agency, via IDA) and the Activity list.",
+        targetSelector: '[data-tour="oliver-worker-summary"]',
+        placement: "left",
+        whenMissing: "This shows at the top of a person's drawer when IDA added them or they are waiting for approval. Press Next.",
+      },
     ],
   },
   // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16): Tour stops and a Self Guided

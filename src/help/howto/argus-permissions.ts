@@ -37,7 +37,7 @@ export const TOPIC: HelpTopic = {
     "what did ida do",
   ],
   minutes: 4,
-  updated: "2026-11-17",
+  updated: "2026-11-18",
   sections: [
     {
       heading: "What it is",
@@ -53,7 +53,7 @@ export const TOPIC: HelpTopic = {
       asks: ["change what ida may do", "let ida do more on her own"],
       steps: [
         "Open Settings (the gear) → IDA → What IDA may do.",
-        "Each heading is one agent, with how many things IDA can do there, how many are on Always, and how many are coming. Every product is first; press ARION, SPARK, OLIVER, STELLA, FORGE or ARGUS to open it. The table has Area, What IDA can do, Allowed and Limit.",
+        "Each heading is one agent, with how many things IDA can do there, how many are on Always, and how many are coming. Every product is first; press ARION, SPARK, OLIVER, STELLA, FORGE or ARGUS to open it. The table has Area, What IDA can do, Allowed, Limit and When a consultant's IDA works in your business.",
         "Each line says Default, or when it was set and by whom.",
         "In Allowed, press Always, Ask first or Never. The line saves straight away and says Saved.",
         "Sending invoices, proposals, payment reminders, inquiry replies and campaigns can be Always only with a limit in the Limit column: the most per invoice or per proposal (in dollars), the most per day, or the most people per send. If you press Always before the limit is set, the line says so and the box is ready: type the limit and press Save. Anything bigger than the limit still asks you.",
@@ -70,6 +70,10 @@ export const TOPIC: HelpTopic = {
         "Publish website changes (ARION, Website) is how IDA puts a change on a website built in Website Studio: each change waits for your Approve in Ask IDA, after you see it and can preview the page. It can be Ask first (the default) or Never, never Always. It says Coming until it is switched on for your business. The How To Change your website by asking IDA has every step.",
         "Change a post's categories and tags (ARION, Website) is Ask first: IDA shows the post with its categories and tags before and after, and changes nothing until you press Allow once. Undo puts the old ones back. Your website shows the change the next time you publish.",
         "Switch on an agent's job is Ask first, so IDA never switches one on until you allow it. The jobs themselves are on Settings (the gear) → IDA → Agents.",
+        // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): src/lib/idaSettings.ts and IdaPermissionsView.tsx.
+        "Add crew members and contractors (OLIVER, Jobs and crew) is Ask first: IDA shows who would be added and waits for your Allow once, then adds them to your crew list with no invite. Invite crew to the crew app is Ask first and can never be Always, because an invite gives a new person a sign-in.",
+        "The last column, When a consultant's IDA works in your business, says what happens when your consultant uses their own IDA in your business. The owner approves means it waits for your Approve in Ask IDA, Needs you, whatever the line is set to: adding crew, inviting crew and every send. Done, with the consultant's name on it means it is done and the record says who did it. A line you set to Never stays Never for them. The How To is Approve work your consultant asked IDA to do.",
+        "Create proposal templates, Add customers and contacts, and Measure a property on the map are Coming.",
       ],
     },
     // 17 Nov 2026 (the question bank written from the screens): src/pages/ida/IdaSettingsPage.tsx IdaHistoryPage

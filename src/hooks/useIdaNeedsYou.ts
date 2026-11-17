@@ -39,7 +39,10 @@ function nextWords(parts: readonly Part[]): string | null {
   const done = parts.find((p) => p.type === "done");
   if (done && done.type === "done") return done.summary;
   const refused = parts.find((p) => p.type === "refused");
-  return refused && refused.type === "refused" ? refused.text : null;
+  if (refused && refused.type === "refused") return refused.text;
+  // A card answered with words only (the owner's Decline, the consultant's Take it back; 17 Nov 2026).
+  const text = parts.find((p) => p.type === "text");
+  return text && text.type === "text" ? text.text : null;
 }
 
 export interface IdaNeeds {
@@ -78,7 +81,12 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
   const ready = !!businessId && spark.ready && oliver.ready && arion.ready && doOn !== null && chatsReady;
 
   const readers = useMemo<NeedsReaders>(() => ({
-    waiting: doOn === true ? async (): Promise<WaitingCard[]> => {
+    // IDA off for this business (17 Nov 2026): a consultant's IDA may still have sent its owner a card, and LUMEN
+    // answers the list with those alone (the owner's door). A server that refuses (403) or has no list (404): none.
+    waiting: doOn === false ? async (): Promise<WaitingCard[]> => {
+      try { return (await doApi.waiting()).filter((c) => c.owner === true); }
+      catch (err) { if ([403, 404].includes(statusOfError(err) ?? 0)) return []; throw err; }
+    } : doOn === true ? async (): Promise<WaitingCard[]> => {
       try {
         return await doApi.waiting();
       } catch (err) {
@@ -152,6 +160,11 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
         return { ok: true, words: [answeredWords(choice, words, request.alwaysLabel), next].filter(Boolean).join(" ") };
       }
       const out = await doApi.answer(request.id, choice, words || undefined, pick);
+      // A card a consultant's IDA sent to the owner (or the consultant taking it back): what IDA did is the whole answer
+      // (the owner's reason for a Decline is not "a change").
+      if (item.action.kind === "permission" && (item.action.owner || item.action.waitingOn)) {
+        return { ok: true, words: nextWords(out.turn.parts) || (choice === "no" ? "Declined. Nothing was done." : choice === "take_back" ? "Taken back. Nothing was sent." : "Approved.") };
+      }
       // The chat's own conversation reads the answer back from the server when it is opened.
       return { ok: true, words: [answeredWords(choice, words, request.alwaysLabel), nextWords(out.turn.parts)].filter(Boolean).join(" ") };
     });

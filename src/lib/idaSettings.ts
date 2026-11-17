@@ -123,8 +123,16 @@ export interface RegistryLine {
   serverSwitch?: boolean;
   /** Ask first or Never only (each one waits for the owner's own press): no Always button. */
   noAlways?: boolean;
+  /** What happens when a consultant's IDA works in your business (17 Nov 2026); the server's words win. */
+  inClient?: string;
 }
 export interface RegistryArea { area: string; lines: RegistryLine[] }
+
+/** "When a consultant's IDA works in your business" (the approved mockup's column, 17 Nov 2026). */
+export const IN_CLIENT_HEAD = "When a consultant's IDA works in your business";
+export const IN_CLIENT_OWNER = "The owner approves";
+export const IN_CLIENT_NAMED = "Done, with the consultant's name on it";
+export const IN_CLIENT_LOOKUPS = "Done, on the consultant's look-ups";
 
 const on = (kind: string, label: string, def: PermissionMode, extra: Partial<RegistryLine> = {}): RegistryLine => ({ kind, label, default: def, live: true, ...extra });
 const soon = (kind: string, label: string, def: PermissionMode = "ask", extra: Partial<RegistryLine> = {}): RegistryLine => ({ kind, label, default: def, live: false, ...extra });
@@ -152,26 +160,38 @@ export const IDA_REGISTRY: Readonly<Record<IdaProduct, RegistryArea[]>> = Object
     { area: "SEO and ads", lines: [soon("arion.seo_fix", "Fix SEO issues on the site"), soon("arion.ad_spend", "Start or change ad spend", "never")] },
   ],
   spark: [
-    { area: "Contacts", lines: [soon("spark.contacts_update", "Add and update contacts, tags and lists", "always"), soon("spark.contacts_merge", "Merge duplicates")] },
+    // 17 Nov 2026 ("Your IDA, working in a client's business"): "Add customers and contacts" replaces the Coming line
+    // "Add and update contacts, tags and lists"; Coming until Request 2 builds its door.
+    { area: "Contacts", lines: [soon("contact.add", "Add customers and contacts", "always", { inClient: IN_CLIENT_NAMED }), soon("spark.contacts_merge", "Merge duplicates")] },
     { area: "Campaigns", lines: [
-      on("send.campaign", "Schedule email campaigns", "ask", { limitLabel: "Most people per send" }),
+      on("send.campaign", "Schedule email campaigns", "ask", { limitLabel: "Most people per send", inClient: IN_CLIENT_OWNER }),
       soon("spark.text_campaign", "Send text campaigns", "never"),
     ] },
     { area: "Sales", lines: [
       soon("spark.deal_move", "Move deals through the pipeline", "always"),
-      on("send.inquiry_reply", "Answer new inquiries", "ask", { limitLabel: "Most per day" }),
+      on("send.inquiry_reply", "Answer new inquiries", "ask", { limitLabel: "Most per day", inClient: IN_CLIENT_OWNER }),
       soon("spark.landing_page", "Build landing pages"),
+      soon("maps.measure", "Measure a property on the map", "always", { note: "Uses look-ups", inClient: IN_CLIENT_LOOKUPS }),
     ] },
   ],
   oliver: [
-    { area: "Quotes and proposals", lines: [on("send.proposal", "Send proposals", "ask", { limitLabel: "Most per proposal" })] },
+    { area: "Quotes and proposals", lines: [
+      on("send.proposal", "Send proposals", "ask", { limitLabel: "Most per proposal", inClient: IN_CLIENT_OWNER }),
+      soon("template.create", "Create proposal templates", "always", { inClient: IN_CLIENT_NAMED }),
+    ] },
     { area: "Invoices and payments", lines: [
-      on("send.invoice", "Send invoices", "ask", { limitLabel: "Most per invoice" }),
+      on("send.invoice", "Send invoices", "ask", { limitLabel: "Most per invoice", inClient: IN_CLIENT_OWNER }),
       // The approved mockup's default: Always, up to 10 a day (LUMEN carries the default limit).
-      on("send.invoice_reminder", "Send payment reminders", "always", { limitLabel: "Most per day" }),
+      on("send.invoice_reminder", "Send payment reminders", "always", { limitLabel: "Most per day", inClient: IN_CLIENT_OWNER }),
       soon("money.refund", "Refunds", "never"),
     ] },
-    { area: "Jobs and crew", lines: [soon("oliver.job_schedule", "Schedule and reschedule jobs"), soon("oliver.crew_assign", "Assign crew"), soon("oliver.on_my_way", "Text customers on-my-way", "always")] },
+    { area: "Jobs and crew", lines: [
+      // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): LUMEN add_contractor and invite_crew.
+      // An invite is a sign-in for a new person: guarded, so never Always.
+      on("crew.add_contractor", "Add crew members and contractors", "ask", { inClient: IN_CLIENT_OWNER }),
+      on("crew.invite", "Invite crew to the crew app", "ask", { guard: "users", note: "Never Always: users and sign-in", inClient: IN_CLIENT_OWNER }),
+      soon("oliver.job_schedule", "Schedule and reschedule jobs"), soon("oliver.crew_assign", "Assign crew"), soon("oliver.on_my_way", "Text customers on-my-way", "always"),
+    ] },
   ],
   stella: [
     { area: "Books", lines: [
@@ -196,7 +216,11 @@ export function registryLines(): Array<RegistryLine & { product: IdaProduct; are
 }
 
 /** One line on the page: the registry's words with the server's rule (mode, limit, who set it) when it sent one. */
-export interface IdaLine { kind: string; label: string; area: string; live: boolean; fixed: boolean; guard: string | null; note: string | null; limitLabel: string | null; rule: PermissionRule | null; noAlways?: boolean }
+export interface IdaLine {
+  kind: string; label: string; area: string; live: boolean; fixed: boolean; guard: string | null; note: string | null; limitLabel: string | null; rule: PermissionRule | null; noAlways?: boolean;
+  /** "The owner approves" and the like (the consultant column); null when the row says nothing. */
+  inClient: string | null;
+}
 export interface IdaProductBlock { product: IdaProduct; name: string; areas: Array<{ area: string; lines: IdaLine[] }>; live: number; always: number; coming: number }
 
 const asProduct = (v: unknown): IdaProduct | null => (IDA_PRODUCTS as readonly string[]).includes(String(v)) ? (v as IdaProduct) : null;
@@ -218,7 +242,7 @@ export function idaBlocks(rules: readonly PermissionRule[]): IdaProductBlock[] {
         // A line behind the server's own switch is live only when the server says it is (7.6).
         const live = l.serverSwitch ? r?.live === true : l.live && (r ? r.live !== false : true);
         const noAlways = !!(l.noAlways || r?.noAlways);
-        return { kind: l.kind, label: r?.label || l.label, area: a.area, live, fixed: !!l.fixed, guard: r?.guard ?? l.guard ?? null, note: r?.note ?? l.note ?? null, limitLabel: r?.limitLabel ?? l.limitLabel ?? null, rule: r, ...(noAlways ? { noAlways } : {}) };
+        return { kind: l.kind, label: r?.label || l.label, area: a.area, live, fixed: !!l.fixed, guard: r?.guard ?? l.guard ?? null, note: r?.note ?? l.note ?? null, limitLabel: r?.limitLabel ?? l.limitLabel ?? null, rule: r, ...(noAlways ? { noAlways } : {}), inClient: r?.inClient ?? l.inClient ?? null };
       }),
     })),
   }));
@@ -230,7 +254,7 @@ export function idaBlocks(rules: readonly PermissionRule[]): IdaProductBlock[] {
     const b = blocks.find((x) => x.product === p)!;
     let a = b.areas.find((x) => x.area === r.area);
     if (!a) { a = { area: r.area, lines: [] }; b.areas.push(a); }
-    a.lines.push({ kind: r.kind, label: r.label, area: r.area, live: r.live === true, fixed: r.fixed === true, guard: r.guard ?? null, note: r.note ?? null, limitLabel: r.limitLabel ?? null, rule: r });
+    a.lines.push({ kind: r.kind, label: r.label, area: r.area, live: r.live === true, fixed: r.fixed === true, guard: r.guard ?? null, note: r.note ?? null, limitLabel: r.limitLabel ?? null, rule: r, inClient: r.inClient ?? null });
   }
   for (const b of blocks) {
     const lines = b.areas.flatMap((a) => a.lines);

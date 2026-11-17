@@ -283,6 +283,14 @@ export const ARGUS_PAGES: PageContentMap = {
         whenMissing: "Open ARION to see the Website lines. Press Next.",
       },
       {
+        // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): the consultant column of IdaPermissionsView.tsx.
+        title: "When a consultant's IDA works in your business",
+        body: "The last column says what happens when your consultant uses their own IDA in your business. The owner approves: it waits for your Approve in Ask IDA, Needs you, whatever the line is set to (adding crew, inviting crew, every send). Done, with the consultant's name on it: it is done and the record says who did it. Never stays Never.",
+        targetSelector: '[data-in-client-head]',
+        placement: "bottom",
+        whenMissing: "Open any agent's list to see the last column. Press Next.",
+      },
+      {
         title: "Coming lines have no switch",
         body: "A line marked Coming is listed so you can see what is next. It has no switch until IDA can do it.",
         targetSelector: '[data-rule-coming]',

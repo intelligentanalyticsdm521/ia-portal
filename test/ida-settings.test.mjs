@@ -120,7 +120,9 @@ describe("2. What IDA may do", () => {
   });
   test("the live lines are exactly what IDA can do today; everything else is Coming", () => {
     assert.deepEqual(registryLines().filter((l) => l.live).map((l) => l.kind), [
-      "read", "draft", "helpers.turn_on", "website.edit", "website.post_terms", "send.campaign", "send.inquiry_reply", "send.proposal", "send.invoice", "send.invoice_reminder", "internal.bank_lines",
+      "read", "draft", "helpers.turn_on", "website.edit", "website.post_terms", "send.campaign", "send.inquiry_reply", "send.proposal", "send.invoice", "send.invoice_reminder",
+      // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): LUMEN add_contractor and invite_crew.
+      "crew.add_contractor", "crew.invite", "internal.bank_lines",
     ]);
     assert.equal(registryLines().find((l) => l.kind === "money.refund").live, false);
     assert.equal(registryLines().find((l) => l.kind === "stella.bills_pay").guard, "bank");
@@ -139,7 +141,8 @@ describe("2. What IDA may do", () => {
     assert.equal(line("read").live, true, "a live line the server did not send still shows, at its default");
     const oliver = blocks.find((b) => b.product === "oliver");
     // send.invoice (set) and payment reminders (the mockup's default Always) are on Always.
-    assert.equal(blockWords(oliver), "3 things IDA can do, 2 on Always, 4 coming");
+    // 17 Nov 2026: OLIVER gained Add crew members and contractors and Invite crew (live) and Create proposal templates (Coming).
+    assert.equal(blockWords(oliver), "5 things IDA can do, 2 on Always, 5 coming");
     assert.equal(blockWords(blocks.find((b) => b.product === "stella")), "1 thing IDA can do, 1 on Always, 4 coming", "bank lines: Always by default");
   });
   test("a line the server adds (a new feature) shows in its product and area without a new screen; one with no product is not shown", () => {

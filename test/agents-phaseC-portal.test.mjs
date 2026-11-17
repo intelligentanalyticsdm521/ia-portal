@@ -311,7 +311,10 @@ test("Ask ARGUS loads from the server first, saves every change through the save
   assert.match(sess, /saver\?\.change\(next\);/);
   assert.match(sess, /\.\.\.\(rep\.merged \? \{ state: rep\.merged \} : \{\}\)/);
   assert.match(sess, /notSaved: rep\.ok \? null : notSavedWords\(rep\.localKept, rep\.sentence\)/);
-  assert.match(read("src/hooks/useAskArgusChats.ts"), /const chatStore = useArgusChatsApi\(businessId\);/);
+  // 17 Nov 2026 (consultant mode): the server's document is still the store for a business's own people; a
+  // Consultant Workspace tab keeps the consultant's chats in this browser instead (test/ida-in-client.test.mjs D).
+  assert.match(read("src/hooks/useAskArgusChats.ts"), /const serverStore = useArgusChatsApi\(businessId\);/);
+  assert.match(read("src/hooks/useAskArgusChats.ts"), /const chatStore = localStore \|\| serverStore;/);
   assert.match(page, /\{loadNotice && <p [^>]*data-chats-load-notice>\{loadNotice\}<\/p>\}/);
   assert.match(page, /\{notSaved && <p [^>]*data-chats-not-saved>\{notSaved\}<\/p>\}/);
   assert.match(page, /if \(!loaded \|\| !ctx \|\| handledEntry\.current === location\.key\) return;/, "an entry point waits for the chats to load");

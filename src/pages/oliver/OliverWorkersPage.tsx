@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+// A crew member waiting for the owner's approval ("Your IDA, working in a client's business", 17 Nov 2026).
+import { HELD_INVITE_OFF, HELD_NO_INVITE, heldPill, isHeld, isInactive, onTheCrew } from "../../lib/workerHold";
+import { WorkerRecordSummary } from "../../components/oliver/WorkerRecordSummary";
 import { PAY_TYPE_OPTIONS, payTypesFor, workerPayWords, type PayType } from "../../lib/payEstimate";
 import { useOliverApi } from "../../hooks/useOliverApi";
+// D-OLIVER-WORKER-AVAILABILITY-SAVE-WRONG-VERB (17 Nov 2026): the week is saved with a PUT (lib/workerAvailability).
+import { saveWorkerAvailability } from "../../lib/workerAvailability";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import PhoneInput from "../../components/PhoneInput";
 import { ReportBar } from '../../components/insights/ReportBar';
@@ -50,6 +56,12 @@ interface Worker {
   invited_at?: string | null;
   first_signin_at?: string | null;
   last_seen_at?: string | null;
+  // Who added them and whether they wait for the owner's approval (oliver-api GET /workers, migration 355).
+  created_at?: string | null;
+  attribution?: string | null;
+  waiting_words?: string | null;
+  approved_by_name?: string | null;
+  approved_at?: string | null;
 }
 
 // F-74 — formal categories (drawn from oliver.service_category) the worker
@@ -150,6 +162,16 @@ export function OliverWorkersPage() {
   const [filter, setFilter] = useState("");
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
+  // "Open Jim on the crew list" (Ask IDA's link): ?worker=<id> opens that crew member's drawer once.
+  const [params, setParams] = useSearchParams();
+  const linked = params.get("worker");
+  useEffect(() => {
+    if (!linked || !workers.some((w) => w.id.toLowerCase() === linked.toLowerCase())) return;
+    setEditingId(workers.find((w) => w.id.toLowerCase() === linked.toLowerCase())!.id);
+    const next = new URLSearchParams(params);
+    next.delete("worker");
+    setParams(next, { replace: true });
+  }, [linked, workers]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reload = useCallback(async () => {
     setLoading(true); setError(null);
@@ -168,9 +190,10 @@ export function OliverWorkersPage() {
       const t = filter.split(":")[1];
       list = list.filter((w) => w.type === t);
     } else if (filter === "status:inactive") {
-      list = list.filter((w) => w.status !== "active");
+      // Someone waiting for the owner's approval is not inactive: they are on the crew list, waiting.
+      list = list.filter(isInactive);
     } else if (!filter) {
-      list = list.filter((w) => w.status === "active");
+      list = list.filter(onTheCrew);
     }
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -208,12 +231,20 @@ export function OliverWorkersPage() {
         ? <span style={{ fontFamily: "monospace", fontSize: 12 }}>{workerPayWords(w)}</span>
         : <span style={{ color: "#94A3B8", fontSize: 12 }}>—</span>,
     },
-    { key: "status", header: "Status", render: (w) => <StatusBadge status={w.status} /> },
+    {
+      key: "status", header: "Status",
+      // Waiting for the owner's approval: the amber pill with who it waits on ("Waiting for Nathan").
+      render: (w) => isHeld(w)
+        ? <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-300" data-worker-held={w.id}>{heldPill(w)}</span>
+        : <StatusBadge status={w.status} />,
+    },
     {
       key: "portal", header: "Crew app", sortable: true,
       sortAccessor: (w) => w.portal_status ?? "never_invited",
       render: (w) => {
         const st = w.portal_status ?? "never_invited";
+        // Waiting for approval: nothing was sent, and the Invite button is off until the owner approves.
+        if (isHeld(w)) return <span style={{ fontSize: 12, color: "#B45309", fontWeight: 600 }} title={HELD_INVITE_OFF} data-worker-no-invite={w.id}>{HELD_NO_INVITE}</span>;
         if (st === "signed_in") {
           return <span style={{ fontSize: 12, fontWeight: 600, color: "#059669" }}>
             Signed in{w.last_seen_at ? ` · ${new Date(w.last_seen_at).toLocaleDateString()}` : ""}
@@ -444,7 +475,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
           ...(multi ? { location_ids: locationIds } : {}),
         }).catch(() => null);
         if (slots.length) {
-          await api.post(`/availability/workers/${workerIdForSync}`, { slots: slots.map((s) => ({ dayOfWeek: s.day_of_week, startTime: s.start_time, endTime: s.end_time })) });
+          await saveWorkerAvailability(api, workerIdForSync, slots);
         }
       } else {
         // F-44 fix — actually PATCH the worker (was previously a no-op fetch
@@ -462,7 +493,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
           skills,
           ...(multi ? { location_ids: locationIds } : {}),
         });
-        await api.post(`/availability/workers/${workerIdForSync}`, { slots: slots.map((s) => ({ dayOfWeek: s.day_of_week, startTime: s.start_time, endTime: s.end_time })) });
+        await saveWorkerAvailability(api, workerIdForSync, slots);
       }
       // F-74 — replace category assignments (idempotent PUT)
       await api.put(`/service-categories/by-worker/${workerIdForSync}`, { category_ids: selectedCategoryIds }).catch(() => null);
@@ -503,6 +534,14 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
     >
       {err && <div className="mb-4 rounded-lg bg-red-50 ring-1 ring-red-200 px-4 py-2 text-sm text-red-800">{err}</div>}
       {limit && <PlanLimitBox limit={limit} className="mb-4" testid="add-worker-limit" />}
+
+      {!isNew && (
+        <WorkerRecordSummary
+          worker={worker}
+          lines={allCategories.filter((c) => selectedCategoryIds.includes(c.category_id)).map((c) => c.name)}
+          get={api.get}
+        />
+      )}
 
       <section className="space-y-4">
         <h3 className="text-sm font-semibold uppercase tracking-wide text-oliver-teal">Profile</h3>

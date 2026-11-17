@@ -500,7 +500,7 @@ describe("F. Settings > IDA > What IDA may do", () => {
     await settle();
     assert.deepEqual([...m.host.querySelectorAll("[data-ida-product]")].map((b) => b.getAttribute("data-ida-product")), ["ida", "arion", "spark", "oliver", "stella", "forge", "argus"]);
     assert.equal(text(m.host.querySelector('[data-ida-product="ida"] [data-ida-product-words]')), "3 things IDA can do, 2 on Always");
-    assert.deepEqual([...m.host.querySelectorAll('[data-ida-product="ida"] thead th')].map(text), ["Area", "What IDA can do", "Allowed", "Limit"]);
+    assert.deepEqual([...m.host.querySelectorAll('[data-ida-product="ida"] thead th')].map(text), ["Area", "What IDA can do", "Allowed", "Limit", "When a consultant's IDA works in your business"]); // the last column: 17 Nov 2026, test/ida-in-client.test.mjs F
     assert.deepEqual([...m.host.querySelectorAll("[data-rule]")].map((r) => r.getAttribute("data-rule")), ["read", "draft", "helpers.turn_on"], "only Every product is open");
     assert.ok(row(m.host, "read").querySelector("[data-rule-fixed]"), "answering is always on: no switch");
     assert.equal(seg(row(m.host, "read"), "never"), null);

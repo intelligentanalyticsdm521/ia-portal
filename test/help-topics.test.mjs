@@ -39,6 +39,8 @@ const SCOPE_TOPICS = [
   "ask-ida", "ask-argus-do-it", "ida-website-changes",
   // 18 Nov 2026: the Strategic Business Plan (MOCKUP_STRATEGIC_BUSINESS_PLAN_2026-11-17, approved 17 Nov 2026).
   "strategic-business-plan",
+  // 17 Nov 2026: "Your IDA, working in a client's business", Request 1 (approved): the agency's side and the client owner's side.
+  "ida-in-client-business", "approve-consultant-work",
   "spark-basics", "contacts-companies", "group-contacts" /* 11 Nov 2026: business groups phase 2 */, "set-up-lead-gen", "first-lead-run", "website-chat" /* 15 Nov 2026: Ask your business, Phase 1 */, "email-campaign", "email-sending-limits" /* 16 Nov 2026: MOCKUP_EMAIL_SENDING_LIMITS */, "newsletter-studio", "landing-page-studio", "pipeline-deals", "sales-addon", "property-maps", "growth-scorecard" /* 16 Nov 2026: PLAN_IDA_WORK 6.2 */, "referrals" /* 16 Nov 2026: PLAN_IDA_WORK 6.4 */, "manage-growth" /* 16 Nov 2026: IDA as your manager */,
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal", "pay-estimate" /* 16 Nov 2026: Pay estimate, OLIVER > Team */, "manage-office",
   "stella-basics", "move-from-quickbooks" /* 18 Nov 2026: Move from QuickBooks, Ledger > Accounting */, "bank-inbox", "import-statement", "payroll-runs", "reports-close-month", "custom-reports", "profit-plan" /* 17 Nov 2026: IDA Ultra's Profit Analyst */,

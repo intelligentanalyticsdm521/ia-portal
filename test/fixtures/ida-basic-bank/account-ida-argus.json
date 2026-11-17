@@ -785,6 +785,17 @@
     {"q":"see who is a donor and a volunteer","intent":"howto","expect":"hestia-contacts#steps-who-is-a-donor-a-volunteer-a-client","page":"Custom Software > HESTIA and its plans","split":"train"},
     {"q":"log volunteer hours","intent":"howto","expect":"hestia-contacts#steps-volunteer-hours","page":"Custom Software > HESTIA and its plans","split":"test"},
     {"q":"hestia organization setup","intent":"howto","expect":"hestia-settings#steps-organization-setup","page":"Custom Software > HESTIA and its plans","split":"train"},
-    {"q":"hide a report from board members","intent":"howto","expect":"hestia-settings#steps-what-board-members-see","page":"Custom Software > HESTIA and its plans","split":"test"}
+    {"q":"hide a report from board members","intent":"howto","expect":"hestia-settings#steps-what-board-members-see","page":"Custom Software > HESTIA and its plans","split":"test"},
+    {"q":"how do i use my ida in a clients business","intent":"howto","expect":"ida-in-client-business#what-it-is","page":"Ask IDA > doing work","split":"test"},
+    {"q":"add a contractor to my clients crew with ida","intent":"howto","expect":"ida-in-client-business#steps-add-a-contractor-to-a-client-s-crew","page":"Ask IDA > doing work","split":"test"},
+    {"q":"take back something i sent the owner for approval","intent":"howto","expect":"ida-in-client-business#steps-see-what-the-owner-answered-or-take-it-back","page":"Ask IDA > doing work","split":"train"},
+    {"q":"im having problems getting ida to work in my clients business","intent":"troubleshoot","expect":"trouble:inclient","page":"Ask IDA > doing work","split":"train"},
+    {"q":"how do i approve what my consultant asked ida to do","intent":"howto","expect":"approve-consultant-work#steps-answer-the-card","page":"Ask IDA > doing work","split":"train"},
+    {"q":"who added this crew member and what happened","intent":"howto","expect":"approve-consultant-work#steps-see-who-added-a-crew-member-and-what-happened","page":"Ask IDA > doing work","split":"train"},
+    {"q":"im having problems approving my consultants request","intent":"troubleshoot","expect":"trouble:consultantwork","page":"Ask IDA > doing work","split":"train"},
+    {"q":"ida add a 1099 contractor for my client","intent":"howto","expect":"ida-in-client-business#steps-add-a-contractor-to-a-client-s-crew","page":"Ask IDA > doing work","split":"train"},
+    {"q":"did the owner approve what i sent them","intent":"howto","expect":"ida-in-client-business#steps-see-what-the-owner-answered-or-take-it-back","page":"Ask IDA > doing work","split":"train"},
+    {"q":"where is the card my consultant sent me to approve","intent":"howto","expect":"approve-consultant-work#steps-answer-the-card","page":"Ask IDA > doing work","split":"train"},
+    {"q":"see what ida did to a worker my consultant added","intent":"howto","expect":"approve-consultant-work#steps-see-who-added-a-crew-member-and-what-happened","page":"Ask IDA > doing work","split":"test"}
   ]
 }

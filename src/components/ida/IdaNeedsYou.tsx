@@ -20,6 +20,8 @@ import { NEEDS_FILTERS, filterLabel, type NeedsFrom, type NeedsItem } from "../.
 import type { IdaNeeds } from "../../hooks/useIdaNeedsYou";
 import { PermissionCard } from "../argus/do/ArgusDoParts";
 import { IDA_ACCENT, IDA_DARK } from "./IdaParts";
+// A card a consultant's IDA sent to this business's owner (17 Nov 2026): the approved mockup's owner card.
+import { OwnerApprovalCard } from "./InClientCards";
 
 const LINK_BTN = "font-semibold underline focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:opacity-50";
 const BTN = "inline-flex items-center rounded-md border px-2.5 py-1 text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50";
@@ -50,6 +52,24 @@ function QuickActions({ item, needs, busy, onReview }: { item: NeedsItem; needs:
         </>
       );
     case "permission":
+      // The consultant's own view of a card that waits for the client's owner: nothing to answer, only to take back.
+      if (a.waitingOn) {
+        return (
+          <>
+            {sep}<button type="button" disabled={busy} onClick={() => needs.answer(item, "take_back")} className={LINK_BTN} data-ida-needs-quick="take_back">Take it back</button>
+            {sep}<button type="button" onClick={() => onReview(item)} className={LINK_BTN} data-ida-needs-quick="review">Open the chat</button>
+          </>
+        );
+      }
+      // A card a consultant's IDA sent to the owner: Approve here, or read the whole card first (Review).
+      if (a.owner && a.request.owner) {
+        return (
+          <>
+            {sep}<button type="button" disabled={busy} onClick={() => needs.answer(item, "allow_once")} className={LINK_BTN} style={{ color: IDA_ACCENT }} data-ida-needs-quick="approve">{a.request.owner.approveLabel}</button>
+            {sep}<button type="button" onClick={() => onReview(item)} className={LINK_BTN} data-ida-needs-quick="review">Review</button>
+          </>
+        );
+      }
       // A card with a pick (Social Media's day and time) is answered on the card itself (Review).
       if (a.request.pick) {
         return (
@@ -150,9 +170,25 @@ function NeedsCard({ item, needs, onOpenChat }: { item: NeedsItem; needs: IdaNee
         )}
         <span className="text-[11px] text-slate-500" data-ida-needs-from>{item.source}</span>
       </div>
-      <b className="text-slate-900">{item.title}</b>
+      {!(a.kind === "permission" && a.owner && a.request.owner) && <b className="text-slate-900">{item.title}</b>}
       {item.sub && a.kind !== "permission" && <span className="text-[12px] text-slate-600">{item.sub}</span>}
-      {a.kind === "permission" && (
+      {a.kind === "permission" && a.owner && a.request.owner && (
+        <OwnerApprovalCard
+          title={a.request.title} card={a.request.owner} createdAt={item.at} busy={busy}
+          onAnswer={(choice, reason) => needs.answer(item, choice, reason || null)}
+        />
+      )}
+      {a.kind === "permission" && a.waitingOn && (
+        <>
+          {a.request.bullets.length > 0 && <ul className="list-disc space-y-0.5 pl-5 text-[12px]">{a.request.bullets.map((b, i) => <li key={i}>{b}</li>)}</ul>}
+          <p className="text-[12px] font-semibold text-slate-700" data-ida-needs-waiting-on>Waiting on {a.waitingOn}. You can't approve this one; {a.waitingOn} does.</p>
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" disabled={busy} onClick={() => needs.answer(item, "take_back")} className={PLAIN} data-ida-needs-take-back>Take it back</button>
+            <button type="button" onClick={() => onOpenChat(item)} className={PLAIN} data-ida-needs-open-chat>Open the chat</button>
+          </div>
+        </>
+      )}
+      {a.kind === "permission" && !a.owner && !a.waitingOn && (
         <>
           <PermissionCard request={a.request} busy={busy} titled={false} onChoose={(_id, choice, change, pick) => needs.answer(item, choice, change, pick)} />
           <div><button type="button" onClick={() => onOpenChat(item)} className={PLAIN} data-ida-needs-open-chat>Open the chat</button></div>

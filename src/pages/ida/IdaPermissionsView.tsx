@@ -19,7 +19,7 @@ import {
   type ArgusDoApi, type PermissionMode, type PermissionRule,
 } from "../../lib/argusDo";
 import {
-  COMING_WORDS, OWNER_ALWAYS_NOTE, PERMISSIONS_PAGE_INTRO, blockWords, guardWords, idaBlocks,
+  COMING_WORDS, IN_CLIENT_HEAD, OWNER_ALWAYS_NOTE, PERMISSIONS_PAGE_INTRO, blockWords, guardWords, idaBlocks,
   type IdaLine, type IdaProductBlock,
 } from "../../lib/idaSettings";
 import { useConfirmAutomatic } from "../../components/ida/AutomaticWarning";
@@ -150,6 +150,8 @@ function LineRow({ line, first, onSave, readOnly }: { line: IdaLine; first: bool
         {(problemShown || (dirty && problem)) && <p className={`mt-1 max-w-[18rem] text-[11px] ${TONE.warn.text}`} role="status" data-rule-problem>{problemShown || problem}</p>}
         {said && <p className={`mt-1 text-[11px] ${said.ok ? TONE.ok.text : TONE.bad.text}`} role={said.ok ? "status" : "alert"} data-rule-said={said.ok ? "ok" : "bad"}>{said.words}</p>}
       </td>
+      {/* When a consultant's IDA works in your business (approved mockup, 17 Nov 2026): what happens to this line then. */}
+      <td className="py-2 pl-3 text-[13px] text-slate-700" data-rule-in-client>{line.inClient || ""}</td>
     </tr>
   );
 }
@@ -168,15 +170,16 @@ function ProductBlock({ block, open, onToggle, onSave, readOnly }: { block: IdaP
       </button>
       {open && (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] table-fixed border-collapse text-sm">
+          <table className="w-full min-w-[900px] table-fixed border-collapse text-sm">
             {/* One column plan for every block, so the columns line up down the page. */}
-            <colgroup><col className="w-[17%]" /><col className="w-[35%]" /><col className="w-[24%]" /><col className="w-[24%]" /></colgroup>
+            <colgroup><col className="w-[14%]" /><col className="w-[28%]" /><col className="w-[21%]" /><col className="w-[17%]" /><col className="w-[20%]" /></colgroup>
             <thead>
               <tr className="border-t border-slate-200 text-left text-[11px] font-semibold text-slate-500">
                 <th scope="col" className="py-1.5 pl-3.5 pr-3">Area</th>
                 <th scope="col" className="py-1.5 pr-3">What IDA can do</th>
                 <th scope="col" className="py-1.5 pr-3">Allowed</th>
                 <th scope="col" className="py-1.5">Limit</th>
+                <th scope="col" className="py-1.5 pl-3 pr-3" data-in-client-head>{IN_CLIENT_HEAD}</th>
               </tr>
             </thead>
             <tbody className="[&>tr>*:first-child]:pl-3.5 [&>tr]:border-t [&>tr]:border-slate-100">

@@ -915,6 +915,8 @@
     {"q":"where is the jobs archive","intent":"whereis","expect":"oliver-basics#where-to-find-closed-jobs-and-how-each-worker-is-doing","page":"Invoicing & Administration > Jobs > Archive","split":"train"},
     {"q":"where can i see a history of everything in oliver","intent":"whereis","expect":"oliver-basics#steps-see-everything-that-happened-activity-log","page":"Invoicing & Administration > Dashboard","split":"train"},
     {"q":"where is the lead intake key","intent":"whereis","expect":"oliver-basics#steps-fill-in-business-setup-invoice-template-business-profile-and-lead-intake","page":"Settings > OLIVER > Business Setup","split":"test"},
-    {"q":"where do i see what failed to sync to quickbooks","intent":"whereis","expect":"oliver-basics#steps-see-what-goes-to-quickbooks-and-send-what-is-waiting","page":"Settings > OLIVER > Business Setup","split":"train"}
+    {"q":"where do i see what failed to sync to quickbooks","intent":"whereis","expect":"oliver-basics#steps-see-what-goes-to-quickbooks-and-send-what-is-waiting","page":"Settings > OLIVER > Business Setup","split":"train"},
+    {"q":"what does waiting for approval mean on a crew member","intent":"howto","expect":"jobs-scheduling#a-crew-member-who-is-waiting-for-approval","page":"Invoicing & Administration > Team > Workers","split":"train"},
+    {"q":"why cant i invite a crew member who is waiting for approval","intent":"howto","expect":"jobs-scheduling#a-crew-member-who-is-waiting-for-approval","page":"Invoicing & Administration > Team > Workers","split":"test"}
   ]
 }
