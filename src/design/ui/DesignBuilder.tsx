@@ -41,6 +41,7 @@ import { keyAction } from "./keys";
 import { missingAlt, renamePage } from "../pagesOps";
 import { setAddress } from "../newPage";
 import { PostsGuide } from "./PostsGuide";
+import { PostsQueryPicker } from "./PostsQueryPicker";
 import { addBlogToMenu } from "../blogPage";
 import type { PostsGuideHost } from "../postsGuide";
 import { PagesDialog } from "./PagesDialog";
@@ -2063,6 +2064,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                             </div>
                           )}
                           {Object.entries(def.slots).filter(([, sp]) => slotShown(w, def, sp)).map(([k, raw]) => {
+                            // The Posts block's Fill from is the Query picker (approved mockup 17 Nov 2026): in Query once it has a look, here before.
+                            if (w.type === "posts" && mode === "website" && k === "source") return w.options?.post_skin ? null : (
+                              <PostsQueryPicker key={`${w.id}-query`} source={String(w.content.source ?? "")} options={{ ...(w.options ?? {}) }} data={props.postsGuide?.query ?? null}
+                                onChange={(src, o) => commit(Object.entries(o).reduce((s2, [ok, ov]) => setOption(s2, page, w.id, ok, ov), setSlot(site, page, w.id, "source", src)))} />
+                            );
                             // A tab that holds widgets has no words box of its own (its Container holds them).
                             const spec = w.type === "tabs" && k === "items" && holdsWidgets(w) && raw.item ? { ...raw, item: Object.fromEntries(Object.entries(raw.item).filter(([f]) => f !== "body")) } : raw;
                             return (
@@ -2118,7 +2124,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                                 {(["base", "tablet", "phone"] as const).map((d) => <button key={d} type="button" aria-pressed={dev === d} style={{ ...smallBtn, flex: 1, background: dev === d ? "#E0F2FE" : "#fff" }} onClick={() => { setStyleDevice(d); setDevice(d === "base" ? "desktop" : d); }}>{d === "base" ? "All screens" : d === "tablet" ? "Tablet" : "Phone"}</button>)}
                               </div>
                             )}
-                            {entries.filter(([, o]) => (o.section ?? "") === sec).map(([k, o]) => field1(k, o))}
+                            {w.type === "posts" && mode === "website" && sec === "Query" && (
+                              <PostsQueryPicker source={String(w.content.source ?? "")} options={Object.fromEntries(Object.entries(def.options ?? {}).map(([ok, o]) => [ok, w.options?.[ok] !== undefined ? w.options[ok] : o.default]))} data={props.postsGuide?.query ?? null}
+                                onChange={(src, o) => commit(Object.entries(o).reduce((s2, [ok, ov]) => setOption(s2, page, w.id, ok, ov), setSlot(site, page, w.id, "source", src)))} />
+                            )}
+                            {entries.filter(([k, o]) => (o.section ?? "") === sec && !(w.type === "posts" && mode === "website" && /^query_/.test(k))).map(([k, o]) => field1(k, o))}
                             {!sec && w.type === "group" && <span style={{ fontSize: 11, color: "#64748B" }}>A Container is a box that holds other widgets. Drag widgets into it on the page, or select it and click a widget on the left; then set them side by side, stacked or in a grid here.</span>}
                           </Group>
                         ));

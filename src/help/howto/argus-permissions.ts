@@ -37,7 +37,7 @@ export const TOPIC: HelpTopic = {
     "what did ida do",
   ],
   minutes: 4,
-  updated: "2026-11-16",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "What it is",
@@ -67,6 +67,7 @@ export const TOPIC: HelpTopic = {
         "Looking at your data to answer is always on and can't change: that is how IDA answers your questions.",
         "Refunds are Coming: IDA doesn't refund anything. You can refund a payment yourself in OLIVER under Invoices.",
         "Publish website changes (ARION, Website) is how IDA puts a change on a website built in Website Studio: each change waits for your Approve in Ask IDA, after you see it and can preview the page. It can be Ask first (the default) or Never, never Always. It says Coming until it is switched on for your business. The How To Change your website by asking IDA has every step.",
+        "Change a post's categories and tags (ARION, Website) is Ask first: IDA shows the post with its categories and tags before and after, and changes nothing until you press Allow once. Undo puts the old ones back. Your website shows the change the next time you publish.",
         "Switch on an agent's job is Ask first, so IDA never switches one on until you allow it. The jobs themselves are on Settings (the gear) → IDA → Agents.",
       ],
     },

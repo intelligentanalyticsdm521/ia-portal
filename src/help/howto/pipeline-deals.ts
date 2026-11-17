@@ -60,6 +60,7 @@ export const TOPIC: HelpTopic = {
       heading: "Set up the columns",
       steps: [
         "Open CRM & Marketing → Sales → Pipelines.",
+        "If Deals says You have no pipeline yet, click Make your pipeline. If it says This pipeline has no stages yet, click Add its stages. Both take you to this page.",
         "Most businesses need one pipeline. New pipeline adds another, for a kind of customer with a different sales cycle.",
         "Pick the pipeline and add the columns of your sales process; mark one as Won and one as Lost. Four or five columns you would recognize is plenty.",
       ],

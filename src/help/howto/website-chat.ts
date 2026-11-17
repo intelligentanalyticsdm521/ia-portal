@@ -52,7 +52,7 @@ export const TOPIC: HelpTopic = {
         "Under Color, pick one of your My Brand colors, or click Pick another color. The words on the bubble turn dark on a light color so they stay readable.",
         "Type your Greeting: the first thing a visitor reads.",
         "Under Where on the screen, pick Bottom right or Bottom left.",
-        "Under Pages it shows on, pick Every page, Only these pages or Every page except these. For a list, type a page address like /careers/ and click Add page; Remove takes one away.",
+        "Under Pages it shows on, pick Every page, Only these pages or Every page except these. For a list, type a page address like /careers/ in the Add a page box and click Add page; Remove takes one away.",
       ],
     },
     {

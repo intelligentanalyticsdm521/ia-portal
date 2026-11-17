@@ -50,7 +50,7 @@ import { DEFAULT_ICON, glyphFor } from "../../glyph";
 import { str } from "./shared";
 import { borderStyle, colour, firstStr, num, on, shapeRadius } from "./deep";
 import { rows as iconListRows } from "./iconList";
-import { SOCIAL_NETWORKS, socialRows } from "./socialIcons";
+import { LEGACY_NETWORKS, SOCIAL_NETWORKS, socialRows } from "./socialIcons";
 
 /** What this module needs off the adapter's context, and nothing more. */
 interface Ctx extends EmailRenderContext {
@@ -327,7 +327,7 @@ export function emailSocialIcons(w: Widget, c: Ctx): string {
   const stroke = borderStyle(p.image_border_border, "none");
 
   const tds = shown.slice(0, 8).map((r) => {
-    const net = SOCIAL_NETWORKS.find((n) => n.value === str(r?.social ?? r?.network)) || SOCIAL_NETWORKS[0];
+    const net = [...SOCIAL_NETWORKS, ...LEGACY_NETWORKS].find((n) => n.value === str(r?.social ?? r?.network)) || SOCIAL_NETWORKS[0];
     const bg = official ? net.brand : colour(p.icon_primary_color, accentOf(c));
     const ink = official ? "#FFFFFF" : colour(p.icon_secondary_color, "#FFFFFF");
     const border = stroke === "none" ? ""

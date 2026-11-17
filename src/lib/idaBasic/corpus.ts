@@ -8,15 +8,36 @@
 //   title     the topic's title and short name (1.5)
 //   path      the menu path, "Digital Presence → Creative Studio → Social Hub" (1)
 //   body      the steps and paragraphs (1; "Good to know" sections 0.6)
-//   asks      the topic's ways people ask (0.6)
+//   asks      the topic's ways people ask (0.6), and the section's own ways (HowToSection.asks, 3)
 // plus the concepts its heading and title name (actions, objects), which the engine
 // matches against the question's entities (idaBasic/engine.ts).
 //
 // PURE: no React, no fetch.
 
 import { HELP_TOPICS, pathWords, type HelpTopic, type HowToSection } from "../../help/topics";
-import { conceptsIn, tokens, wordsOf } from "./text";
+import { conceptsIn, normalize, tokens, wordsOf } from "./text";
 import { ACTION_IDS, CONCEPTS, OBJECT_IDS, PRODUCT_IDS } from "./vocab";
+
+/** What a category or a tag is on, when it is a website post's: posts, the blog, the website, a landing page. */
+export const POST_TERM_CONTEXT: ReadonlySet<string> = new Set(["social", "blog", "website", "landing"]);
+/** The same, said in words ("a post's category", "the blog's tags", "issue 7 of the newsletter"). */
+const POST_TERM_WORDS = /\b(posts?|blog|blogs|article|articles|website|site|landing page|issue)\b/;
+/** Things with categories or tags of their own (a contact's tags, a bank line's category, a hashtag on a network). */
+const OWN_TERMS: ReadonlySet<string> = new Set(["contact", "company", "bank", "expense", "tax1099", "lead", "invoice", "quote", "proposal", "job", "worker", "report", "workflow", "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet"]);
+
+/**
+ * "Category" and "tag" are a website post's only when the question is about posts or the website and
+ * names nothing else that has its own (D-ASK-IDA-POST-CATEGORY-MISROUTE, 17 Nov 2026). Otherwise the
+ * words stay plain words and the question is read as before. A section's heading is read the same way,
+ * so "Add a question or a category to a booking page" is about a booking page only.
+ */
+export function postTermsInContext(objects: readonly string[], text = ""): string[] {
+  if (!objects.includes("postterm")) return [...objects];
+  // "a post's category" is one phrase (the post is in it), so the words count as well as the objects.
+  const about = objects.some((o) => POST_TERM_CONTEXT.has(o)) || POST_TERM_WORDS.test(normalize(text));
+  const keep = about && !objects.some((o) => OWN_TERMS.has(o));
+  return keep ? [...objects] : objects.filter((o) => o !== "postterm");
+}
 
 export type SectionKind = "steps" | "trouble" | "about" | "notes";
 
@@ -32,6 +53,8 @@ export interface SectionDoc {
   path: string;
   steps: string[];
   text: string[];
+  /** How an owner asks for exactly this job (HowToSection.asks). */
+  asks: string[];
   /** Actions, objects and products its heading (and for objects, its title) names. */
   actions: string[];
   objects: string[];
@@ -62,7 +85,7 @@ export interface Corpus {
   known: Set<string>;
 }
 
-export const FIELD_BOOST = Object.freeze({ heading: 4, title: 1.5, path: 1, body: 1, notesBody: 0.6, asks: 0.6 });
+export const FIELD_BOOST = Object.freeze({ heading: 4, title: 1.5, path: 1, body: 1, notesBody: 0.6, asks: 0.6, sectionAsks: 3 });
 
 /** "Steps: disconnect a social channel" -> "steps-disconnect-a-social-channel". */
 export function slug(s: string): string {
@@ -83,9 +106,22 @@ export function kindOf(heading: string): SectionKind {
 
 /** "Troubleshooting: social posts (social)" names its area in the AREA table; read by idaBasic/areas.ts. */
 export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
+  // 16 Nov 2026: the more specific areas come first, so "bills, receipts" is not the bank area and "booking and the customer portal" is not jobs.
+  [/ida learning/i, "learning"],
+  [/turning on automatic|\bautomatic\b/i, "automatic"],
+  [/sign-up form|subscribe/i, "signup"],
+  [/\bforms?\b|qr code|survey/i, "forms"],
+  [/product|price|coupon|shipping/i, "catalog"],
+  [/portal|booking/i, "portal"],
+  [/\bbills\b|receipt|reconcil/i, "books"],
+  [/google listing|search results/i, "listings"],
+  [/design|picture/i, "studio"],
+  [/webhook|integration key/i, "api"],
+  [/categor|\btags?\b/i, "posts"],
   [/other business|your businesses|switch/i, "businesses"],
   [/social|linkedin|facebook|instagram/i, "social"],
-  [/email|campaign|newsletter/i, "email"],
+  [/newsletter/i, "newsletter"],
+  [/email|campaign/i, "email"],
   [/text|sms|phone/i, "texting"],
   [/website|site|domain|page/i, "website"],
   [/invoice|payment|stripe|getting paid/i, "payments"],
@@ -111,8 +147,8 @@ export function headingText(t: HelpTopic, s: HowToSection): string {
 function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionDoc, "tf" | "len"> {
   const heading = headingText(t, s);
   const kind = kindOf(heading);
-  const headConcepts = conceptsIn(heading);
-  const titleConcepts = conceptsIn(`${t.title} ${t.short}`);
+  const headConcepts = postTermsInContext(conceptsIn(heading), heading);
+  const titleConcepts = postTermsInContext(conceptsIn(`${t.title} ${t.short}`), `${t.title} ${t.short}`);
   const area = kind === "trouble" ? (TROUBLE_AREA_OF_HEADING.find(([re]) => re.test(heading))?.[1] ?? null) : null;
   return {
     id: `${t.id}#${slug(s.heading)}`,
@@ -124,6 +160,7 @@ function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionD
     path: pathWords(t.path),
     steps: s.steps || [],
     text: s.text || [],
+    asks: s.asks || [],
     actions: headConcepts.filter((c) => ACTION_IDS.has(c)),
     headObjects: headConcepts.filter((c) => OBJECT_IDS.has(c)),
     overview: /-basics$|^find-your-way-around$/.test(t.id),
@@ -155,6 +192,7 @@ export function buildCorpus(topics: readonly HelpTopic[] = HELP_TOPICS): Corpus 
         for (const tok of tokens(text)) tf.set(tok, (tf.get(tok) || 0) + w);
       };
       add(headingText(t, s), FIELD_BOOST.heading);
+      if (s.asks?.length) add(s.asks.join(" . "), FIELD_BOOST.sectionAsks);
       add(`${t.title} ${t.short}`, FIELD_BOOST.title);
       add(t.path.join(" "), FIELD_BOOST.path);
       const bodyW = base.kind === "notes" ? FIELD_BOOST.notesBody : FIELD_BOOST.body;

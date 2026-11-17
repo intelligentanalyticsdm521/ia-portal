@@ -33,7 +33,6 @@ export const CANVAS_SIZES: NamedSize[] = [
   PX("story", "Story", 1080, 1920),
   PX("facebook-link", "Facebook link", 1200, 630),
   PX("linkedin", "LinkedIn", 1200, 627),
-  PX("x", "X post", 1600, 900),
   PX("google-business", "Google Business", 1200, 900),
   IN("flyer-letter", "Flyer", 8.5, 11),
   IN("postcard", "Postcard", 4, 6),

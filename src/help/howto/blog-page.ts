@@ -5,6 +5,13 @@ import type { HelpTopic } from "./types";
 // src/design/postsGuide.ts (Set up with IDA: Basics, Look, Features, Review), src/design/ui/DesignBuilder.tsx
 // (Set up with IDA | All settings on a selected Posts widget) and src/design/widgets/posts.ts (the 13 looks
 // and the 14 panels). Approved mockups MOCKUP_POSTS_LANDING_FLOW_2026-11-11 and MOCKUP_BLOG_PAGE_GUIDED_2026-11-12.
+// 17 Nov 2026 (D-ASK-IDA-POST-CATEGORY-MISROUTE, Gate B+): "Change a post's category or tag" and its
+// troubleshooting, words read from PostsHub.tsx PostEditor (the title opens it; the right column's Publish,
+// Landing page, Picture, Summary, Categories and Tags cards; NamesInput's chips with x and "Add a category,
+// then Enter"; Update when the post is published) and TermsModal (Categories & tags: Rename, Delete).
+// The filter bar's topic pages (D-POSTS-FILTER-TABS-PAGE-ONLY, 17 Nov 2026) read from src/arion/sites/postPages.ts
+// (Listing) and the Filter bar and Pagination panels in src/design/widgets/posts.ts. The Query picker (approved mockup
+// MOCKUP_POSTS_QUERY_PICKER_2026-11-17) read from src/design/ui/PostsQueryPicker.tsx and src/design/postsQueryPicker.ts.
 export const TOPIC: HelpTopic = {
   id: "blog-page",
   group: "arion",
@@ -30,9 +37,11 @@ export const TOPIC: HelpTopic = {
     "blog categories as tabs",
     "stats on my blog page",
     "set up with ida",
+    "change a post's category",
+    "change the tag on a post",
   ],
   minutes: 7,
-  updated: "2026-11-12",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "What your blog page is",
@@ -68,11 +77,104 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "Steps: change, add or remove a post's category or tag",
+      steps: [
+        "Open Digital Presence → Website → Posts.",
+        "Click the post's title in the list (Details on its row opens the same page). Edit opens only the post's words in Website Studio, so use the title.",
+        "In the right column, below Summary, are Categories and Tags. Each one the post has is a chip with an x.",
+        "To take one off, press the x on its chip (for example Newsletter).",
+        "To add one, type its name in the box (Add a category, then Enter, or Add a tag, then Enter) and press Enter. A name you have used before is offered as you type; a new name is made for you.",
+        "Scroll up and press Update in the Publish box (Publish when the post is not published yet; Save draft keeps it a draft).",
+        "The change reaches your website the next time you publish: the Publish bar at the top of Posts.",
+        "Landing page, in the same column, is the listing page the post belongs to (your blog or your newsletter, for example). Change it there when the post is on the wrong one.",
+        "To rename a category or tag on every post at once, press Categories & tags at the top of Posts and press Rename beside it. Delete there takes it off every post and keeps the posts.",
+        "IDA Advanced can make this change for you: on Ask IDA's full page, ask it (for example, move Issue 007 from Newsletter to The Intelligence Brief). It shows you the change and does nothing until you press Allow once.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: post categories and tags",
+      steps: [
+        "Can't find where to change the category? On Digital Presence → Website → Posts, click the post's title, not Edit. Edit opens only the post's words in Website Studio; the title opens the page with Categories and Tags in the right column, below Summary.",
+        "The new category or tag is not on the post? Type the name and press Enter so it becomes a chip, then press Update (or Publish) in the Publish box. Going back to All posts without Update keeps the old ones.",
+        "The website still shows the old category? The change reaches your website when you publish. Press Publish now on the Publish bar at the top of Posts.",
+        "Still not right? Press Open a support ticket. It is filled in with your question and your business.",
+      ],
+    },
+    {
+      heading: "Where your newsletter sign-ups go",
+      asks: ["where do my newsletter sign-ups go", "who signed up on my website", "where do subscribers from my blog go"],
+      text: [
+        "A contact you deleted is not used again: they come back as a new contact.",
+        "Your visitor stays on your page and sees your Thank-you words. When After signing up, go to has an address, they go there.",
+      ],
+      steps: [
+        "Everyone who signs up in the Subscribe bar goes to your SPARK contacts (CRM & Marketing → CRM → Contacts): a new contact, or the one you already have with that email. A sign-up says yes to your marketing email, so they can get your newsletter.",
+        "They join the SPARK list named in the Subscribe bar's setting SPARK list (the tag sign-ups get). When none of your lists has that name, they get a tag with that name instead, so you can still find them.",
+        "To see who signed up, open CRM & Marketing → CRM → Lists and click that list (for example Newsletter), or open CRM & Marketing → CRM → Contacts and look for the tag.",
+        "To change the list, open Digital Presence → Website → Pages, press Edit on the page, click the posts on the page, and in All settings → Subscribe bar type the list's name in SPARK list (the tag sign-ups get). Publish the page again.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: I'm having problems with my website sign-up form",
+      asks: ["I'm having problems with my website sign-up form", "my subscribe box sends people to an error page"],
+      steps: [
+        "The visitor left your website after signing up: publish the page again from Digital Presence → Website → Pages, so it gets the newest sign-up script. Then sign up once yourself to check: you stay on the page and see your Thank-you words.",
+        "The sign-up is not on your list: check the list's name in the Subscribe bar's SPARK list setting matches a list on CRM & Marketing → CRM → Lists. A name with no list gives a tag of that name instead.",
+        "A sign-up shows as spam: a robot check stops very fast or repeated sends. Wait a moment and send it once.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer. Say which page the form is on and when you signed up.",
+      ],
+    },
+    {
       heading: "Good to know",
       text: [
         "The Stats strip counts its numbers when you publish (posts, posts this month, topics, days publishing). A number that is not counted yet, like subscribers or views, is left out; it is never made up.",
-        "Posts per page sets how many show on the blog page; page 2 and on are made for you at publish, in the same look. Load more shows the next ones on the same page.",
+        "Posts per page sets how many show on the blog page; page 2 and on are made for you at publish, in the same look, on any page whose posts show page numbers or Load more. Load more shows the next ones on the same page.",
         "A Posts widget on any other page (your home page, for example) can use a look too: click it and pick one under Look (skin), or use Set up with IDA.",
+      ],
+    },
+    {
+      heading: "Choose which posts a page shows",
+      steps: [
+        "Open the page in Website Studio (Digital Presence → Website → Pages, then Edit) and click the posts on the page. In All settings, open Query.",
+        "Show posts from: pick the landing page whose posts this page shows (each is listed with its address), or Every landing page.",
+        "Include: press + Add. In the pop-up, pick Both, Categories or Tags, type to find one, tick as many as you like (Select all shown ticks every one in the list; each shows how many posts it has), then press Add selected. Empty means every post on the landing page.",
+        "Leave out: press + Add and tick the categories and tags this page should never show, then Add selected. Press × on a chip to take it off.",
+        "A post shows when it has: Any of the included pieces (the usual choice), or All of the included pieces (only posts that have every one).",
+        "Read the line under it: This page will show about so many posts, in their order, so many per page. Press Save, then Publish now.",
+      ],
+      text: [
+        "A category you make later is not added to any page by itself: a page with an Include shows only what it names, so add the new one here when you want it on the page. A page with Include empty shows every post on its landing page, new categories too.",
+        "The filter bar's tabs and their topic pages hold only the posts the Query lets through.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: the wrong posts on a page",
+      steps: [
+        "A post is missing: open the page in Website Studio, click the posts, and in All settings, Query, check Show posts from is the landing page the post is on (or Every landing page), that Include names one of its categories or tags (or is empty), and that Leave out names none of them.",
+        "Too few posts: A post shows when it has All of the included pieces shows only posts with every one; set it to Any of the included pieces.",
+        "A new category's posts do not show: a page with an Include shows only what it names. Press + Add under Include and tick the new category.",
+        "Posts from another landing page show: set Show posts from to this page's landing page instead of Every landing page, then press Publish now.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
+      ],
+    },
+    {
+      heading: "Filter bar: your posts by topic",
+      text: [
+        "The filter bar is the row of category tabs over your posts: All, then one tab for each category that has posts. Turn it on in Website Studio: click the posts on the page, open All settings, and in the Filter bar group turn on Show the filter bar. Most tabs shown sets how many sit in the row; the rest go under the More topics button (Words on the button for the rest sets its words).",
+        "On your published website each tab opens that topic's own pages: every post in that category, Posts per page at a time, with page 1, 2 and on (for example /news/category/tips/). The tab you are on is lit, and All takes you back to the first page. Page 2 and on, and every topic page, keep the same look and the same filter bar, with the page numbers (back to page 1, each page, and on to the next) even when More posts is None.",
+        "A tab only holds the posts the block's Query lets through (Show posts from, Include and Leave out): a block on one landing page shows that landing page's posts, never another one's.",
+        "A Link to all posts (in the Pagination group of All settings) that points at a blog page, like Older articles going to /blog/page/2/, takes you to the next page of the list you are on, so you stay on the same look and topic. It is left off the last page.",
+        "In Website Studio the tabs show and hide the posts on the page, so you can try them; the topic pages are made when you publish. They are kept out of search; your site's own category pages (/category/...) are the ones search shows.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: the filter bar",
+      steps: [
+        "A tab shows only a few posts: the topic pages are made when you publish. Press Publish now (Digital Presence → Website → Pages), then reload the page and click the tab again.",
+        "No filter bar on the page: it shows only when two or more categories have posts. Give your posts their categories (Digital Presence → Website → Posts, open the post, Category), then press Publish now.",
+        "A post is missing from its tab: check that the post is published and has that category, and that the Posts block's Query lets it through (Show posts from is the landing page the post is on, or Every landing page; Include names it or is empty; Leave out does not name it).",
+        "The filter bar is gone on another page: each Posts block has its own settings. Click the posts on that page in Website Studio, open All settings, turn on Show the filter bar in the Filter bar group, then press Publish now.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
   ],

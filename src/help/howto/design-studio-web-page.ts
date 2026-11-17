@@ -68,7 +68,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Steps: build or change a page",
+      heading: "Steps: change a page",
       steps: [
         "Open Digital Presence → Website → Pages.",
         "To change a page, press Edit on its row. Website Studio opens on that page. To make a new page, press + New page (the steps are in New page, below).",
@@ -273,6 +273,15 @@ export const TOPIC: HelpTopic = {
         "The brand check at the top of the builder reads On brand when everything uses your Brand kit.",
         "The tools from Canvas Studio work on a web page too: Shape (the full set, with a Linear or Radial gradient fill), Frame (a photo inside a shape), Grid (a photo collage) and Chart are on the left. A Heading or Text has Text on the right with an Effect (Shadow, Lift, Hollow, Splice, Outline, Echo, Glitch, Neon, Background) and a Curve (Arc up, Arc down, Full circle); on the Style tab, Colors has Text fill (Gradient or Radial gradient). A picture has Crop, Flip, Adjust and Remove background on the right. A section's Background type has Color, Gradient and Radial gradient.",
         "If the website on your account changed while you were working (another tab, someone else in your business, or Staging), the builder does not save over it: it asks which copy you want, and keeps the other in Versions.",
+      ],
+    },
+    {
+      heading: "Steps: add a picture, a gallery or a hero image to a page",
+      asks: ["how do I put a picture on my page", "how do I make a photo gallery", "how do I swap the image in a box"],
+      steps: [
+        "Open Digital Presence → Website → Pages, press Edit on a page, and click the picture or box you want to change. The panel on the right opens on Content.",
+        "For one picture, click Choose Image and pick it from your library or upload a new one.",
+        "For a gallery or a carousel, use Add Images and pick several pictures at once. Drag them to put them in order.",
       ],
     },
   ],

@@ -33,9 +33,13 @@ export const TOPIC: HelpTopic = {
     "who outranks me",
     "broken links on my website",
     "seo overview",
+    "how do I add a competitor",
+    "how do I track my competitors",
+    "how do I add an ai search prompt",
+    "what is duplicate content",
   ],
   minutes: 5,
-  updated: "2026-10-31",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What SEO is here",
@@ -80,6 +84,17 @@ export const TOPIC: HelpTopic = {
         "Digital Presence → SEO → Search Performance: the actual searches that showed your website on Google and Bing, and how often people clicked.",
         "Digital Presence → SEO → Redirects & 404s: keeps old addresses working when a page moves.",
         "For a local business, your Google listing matters as much as your website: see Digital Presence → Business Profile → Overview.",
+      ],
+    },
+    {
+      heading: "Steps: track competitors and AI search prompts",
+      asks: ["how do I compare myself to other businesses", "how do I see if ai assistants mention me", "how do I watch my competitors"],
+      steps: [
+        "Open Digital Presence → SEO → Keywords & Rankings. Competitor Tracking says how many competitor slots you have used (it depends on your tier).",
+        "Click + Add Competitor, type the competitor's website and add it. When all slots are used the button is grey: remove one first or move to a higher tier.",
+        "Click Choose competitors to pick which sites you compare yourself with. You and your competitors then shows your share of page one on each keyword.",
+        "For AI search, open Digital Presence → SEO → AI Search, click Add a prompt and type a question a customer might ask an AI assistant into the New prompt box. The page lists each prompt with its latest check. Without the SEO add-on it says Add-on not active.",
+        "Duplicate Content and Change Magnitude Distribution appear on the Site Audit and monitor charts. Read them as warnings: they are about copied text and how much of a page changed between checks.",
       ],
     },
   ],

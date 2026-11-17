@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
     "why is make one here locked",
   ],
   minutes: 5,
-  updated: "2026-11-12",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "Which is which",
@@ -96,6 +96,16 @@ export const TOPIC: HelpTopic = {
         "Your website's own look (its colors, text styles, header and footer) starts from your brand and is set in Digital Presence → Website → Brand & Layout.",
         "A website for a second brand (a sister company or a product with its own look) can have its own brand kit: in Website Studio, with nothing selected, open Site settings and tick This website has its own brand kit under Brand kit for this site. Its colors, fonts and logo then show on that website only; this Brand kit and your other websites do not change.",
         "What your agents know about the business (what you do, where you work, how you talk) is a different page: Account menu (top right) → Business settings → Your business.",
+      ],
+    },
+    {
+      heading: "Steps: change how your writing sounds (your voice profile)",
+      asks: ["how do I make ida write like me", "how do I set the tone for my posts", "where is my voice profile"],
+      steps: [
+        "Open Settings (the gear) → ARION → Brand kit and open the page's Profile tab.",
+        "Click Edit voice profile. Pick up to 5 tone words that sound like you (for example friendly or straight-talking).",
+        "Save. IDA uses it when it writes posts, emails and pages for you, so what it drafts sounds like your business.",
+        "Your colors, fonts and logo are on the other tabs of the same Brand kit page.",
       ],
     },
   ],

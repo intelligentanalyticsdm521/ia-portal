@@ -68,6 +68,25 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      // 16 Nov 2026 (Brandon): the warning before any work goes automatic (lib/automaticWarning.ts).
+      heading: "Steps: turn on automatic after IDA's warning",
+      asks: ["why does it warn me when I turn on automatic", "turn on automatic", "keep reviewing or turn on anyway", "IDA AI can make mistakes"],
+      steps: [
+        "Whenever you switch a piece of work from Ask me first to Automatic (a role's How it works, The Responder's small quotes, a workflow's Runs, Always in Settings (the gear) → IDA → What IDA may do, or unticking a workflow's Ask me before each day's emails go out), IDA asks first: IDA AI can make mistakes. We always recommend reviewing before anything is posted or sent.",
+        "Keep reviewing changes nothing: the work still asks you first.",
+        "Turn on anyway switches it to Automatic. Both answers are kept in the Audit Log, with who answered and when.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: I'm having problems turning on automatic",
+      asks: ["I'm having problems turning on automatic", "turn on anyway did nothing", "we couldn't record this just now"],
+      steps: [
+        "It says We couldn't record this just now, so nothing changed: the record of your choice could not be written, so IDA did not switch anything. Press Turn on anyway again in a moment.",
+        "Automatic is greyed out or names a plan: your plan does not include Automatic for that work yet; the line under it says which plan does.",
+        "Still not fixed? Open Ask IDA, click the I'm stuck button and send the support ticket. It carries what you tried.",
+      ],
+    },
+    {
       heading: "How it learns your business",
       steps: [
         "Under How it learns your business, press Add your process document (a .md or .txt file, or paste the words) or Answer a few questions (leave out any you don't know yet). The Set up ARION panel opens under the banner. It takes 5 to 10 minutes. On ARION - Social, Talk it through with IDA opens the plan chat in Ask IDA instead (see Plan your social media with IDA).",

@@ -40,6 +40,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "Switch between your businesses",
+      asks: ["how do I switch businesses", "how do I switch business", "how do I open my other business", "go to my other business"],
       steps: [
         "Press the business name at the top of the page (Business: and the name, beside your name).",
         "Your businesses lists every business you belong to. The one you are in says Open now.",

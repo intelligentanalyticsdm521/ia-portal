@@ -114,7 +114,7 @@ test("every new part of the wizard shows only when the server says the template 
 
 test("Gate D: today's controls on steps A, B and G are still drawn (the mockup's section 7)", () => {
   for (const s of [
-    'Field title="How you sound"', 'Licenses, certifications and insurance', 'Where your reviews are', '+ Add a social link', '+ Add a person', 'OPT_OUT_WORDS',
+    'Field title="How you sound"', 'Licenses, certifications and insurance', 'Where your reviews are', '+ Add a social link', '+ Add a person', 'OPT_OUT_LABEL' /* main's IDA Learning box (16 Nov 2026) took the place of OPT_OUT_WORDS */,
     'Let us put in stand-ins (marked as stand-ins until you replace them)', 'Use my own job photos', 'The address of a photo of your work (https://...)',
     'See it full size', 'data-testid="build-open-portal"', "'Sent to the client' : 'Send it to the client'", 'stand-in picture',
   ]) assert.ok(WIZARD.includes(s), s);

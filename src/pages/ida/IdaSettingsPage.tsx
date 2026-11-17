@@ -44,9 +44,9 @@ import { IdaPermissionsView } from "./IdaPermissionsView";
 import { ConnectYourAiView } from "./ConnectYourAiView";
 import { useConnectAiSwitch, useConnectedAiApi } from "../../hooks/useConnectYourAi";
 import { BRAND } from "../../config/brand";
-import { ModelLearningRow } from "../../components/ida/ModelLearningRow";
 import { usePreference } from "../../prefs/preferencesContext";
 import { SMALL_CHAT_HELP, SMALL_CHAT_LABEL, SMALL_CHAT_TITLE } from "../../lib/askIda";
+import { IdaLearningRow } from "../../components/ida/IdaLearningPanel";
 import {
   AGENTS_PAGE_INTRO, BRIEF_LINE, BRIEF_OPEN_WORDS, BRIEF_TITLE, COMING_WORDS, HISTORY_EMPTY_WORDS, IDA_AGENTS, IDA_AGENT_LINE, IDA_AGENT_NAME,
   IDA_PLAN_WORDS, IDA_PRODUCT_NAME, IDA_SEES_WORDS, IDA_SETTINGS_CRUMB, IDA_TALKS_WORDS, IDA_VOICE_WORDS, IN_ASK_IDA_WORDS,
@@ -235,7 +235,8 @@ function IdaAboutPage() {
         <h3 className="font-semibold text-slate-900">What IDA can see</h3>
         <p className="text-sm text-slate-700">{IDA_SEES_WORDS}</p>
       </section>
-      <ModelLearningRow />
+      {/* IDA Learning, the one switch (16 Nov 2026): the same switch as Business settings > IDA Learning. */}
+      <IdaLearningRow />
       <SmallChatRow />
     </div>
   );

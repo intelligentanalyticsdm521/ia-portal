@@ -44,12 +44,12 @@ describe("This design > Size", () => {
     const t0 = widgets(before).find((w) => w.id === "title"), t1 = widgets(story).find((w) => w.id === "title");
     assert.equal(t1.frame.x, t0.frame.x);
     assert.equal(t1.frame.y, t0.frame.y + 420);
-    const x = resizeDesign(before, 0, chosenSize("designhub", "x"), "fit");
-    // 1080 x 1080 into 1600 x 900: scaled by 900 / 1080 and centered across.
-    const k = 900 / 1080;
+    const x = resizeDesign(before, 0, chosenSize("designhub", "linkedin"), "fit");
+    // 1080 x 1080 into 1200 x 627: scaled by 627 / 1080 and centered across.
+    const k = 627 / 1080;
     const t2 = widgets(x).find((w) => w.id === "title");
     assert.equal(t2.frame.w, Math.round(t0.frame.w * k));
-    assert.equal(t2.frame.x, Math.round(t0.frame.x * k + (1600 - 1080 * k) / 2));
+    assert.equal(t2.frame.x, Math.round(t0.frame.x * k + (1200 - 1080 * k) / 2));
     assert.equal(t2.style.base.fontSize, Math.round(t0.style.base.fontSize * k));
   });
 

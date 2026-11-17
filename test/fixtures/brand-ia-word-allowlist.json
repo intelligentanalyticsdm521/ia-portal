@@ -144,11 +144,6 @@
     "group": "c",
     "why": "Iowa, the US state abbreviation"
   },
-  "src/pages/settings/TenantSettings.tsx": {
-    "count": 1,
-    "group": "b",
-    "why": "Intelligent Analytics' own account or books (its master Google/Hostinger/Stripe/Ads accounts, staff), where IA itself is the subject"
-  },
   "src/pages/settings/YourBusinessPage.tsx": {
     "count": 1,
     "group": "c",

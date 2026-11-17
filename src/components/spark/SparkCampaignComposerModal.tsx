@@ -53,6 +53,7 @@ import {
 } from "../../lib/abAutoFinish";
 import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
 import { PlanLimitBox } from "../planLimit/PlanLimit";
+import { useTextEntry } from "../../lib/textEntry";
 
 const SPARK_COLOR = PRODUCT_COLORS.spark;
 
@@ -223,6 +224,9 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
   // Form state
   const [name, setName] = useState("");
   const [subject, setSubject] = useState("");
+  // How the words arrived (typed or pasted), sent with each save (lib/textEntry.ts; Terms "IDA Learning").
+  const textEntry = useTextEntry();
+  useEffect(() => { if (open) textEntry.reset(); }, [open, textEntry]);
   const [fromName, setFromName] = useState("");
   const [fromEmail, setFromEmail] = useState("");
   const [replyTo, setReplyTo] = useState("");
@@ -561,6 +565,8 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       // built rather than on the rendered HTML (migration 184). Null for a body
       // typed straight into the composer, which stays a supported way to send.
       payload.document_json = documentJson || null;
+      const typedOrPasted = textEntry.read();
+      if (typedOrPasted) payload.text_entry = typedOrPasted;
     } else {
       payload.content_sms = contentSms || null;
     }
@@ -998,6 +1004,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
         </>
       }
     >
+      <div className="contents" {...textEntry.capture}>
       <div className="relative p-5">
           {/* The composer stays open after a save now, so it has to report the
               save itself. Shown until the next edit, schedule or send. */}
@@ -1678,6 +1685,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           </div>
         </IadmModal>
       )}
+      </div>
     </IadmModal>
   );
 }

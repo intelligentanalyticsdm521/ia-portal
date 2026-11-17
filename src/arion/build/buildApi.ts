@@ -195,7 +195,7 @@ export interface StartInputs {
    * there now is kept as a version, and the website stays at its address.
    */
   mode?: 'new' | 'update';
-  /** Right after buying ARION: the unchecked learning opt-out box on step A (arion-api lib/modelLearning.js). */
+  /** Right after buying ARION: the unchecked "Opt out of IDA Learning" box on step A (arion-api lib/modelLearning.js; one switch since 16 Nov 2026). */
   modelLearningOptOut?: boolean;
 }
 

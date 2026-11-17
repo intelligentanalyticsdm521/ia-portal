@@ -34,6 +34,7 @@ import { leadsBucketLines, hasLeadsPackage, type LeadGenCredits } from "./leadge
 import { usedWords, usageFullWords, type CreditBalance } from "./usagePlan";
 import { toCard, type HelpCard, type HelpEntry, type HelpIndex, type FeatureAnswerLike, editDistance } from "./helpAnswer";
 import { connectAnswer, connectIntentOf, type SocialConnectionLike } from "./socialConnect";
+import type { GoogleBusinessState } from "./googleBusinessConnect";
 
 // 16 Nov 2026 (D-ASKIDA-CANNED-HELP-MISSES-QUESTION): "channel", connecting a social
 // network, answered with its live state and the steps (lib/socialConnect.ts).
@@ -151,6 +152,8 @@ export interface DataSources {
   oliverGet?: (<T = unknown>(path: string) => Promise<T>) | null;
   /** The last 30 days' failed social posts, as "LinkedIn: token_expired" (for a support ticket, never on screen). */
   recentSocialErrors?: (() => Promise<string[]>) | null;
+  /** Google Business Profile: connected, and whether an agency connects it for this business (hooks/useGoogleBusinessReader.ts); null when it can't be read here. */
+  googleBusiness?: (() => Promise<GoogleBusinessState>) | null;
   now?: number;
 }
 
@@ -454,10 +457,15 @@ async function planAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnsw
 async function channelAnswer(question: string, src: DataSources): Promise<LocalAnswer> {
   const intent = connectIntentOf(question);
   let conns: SocialConnectionLike[] | null = null;
-  if (src.socialConnections) {
+  if (src.socialConnections && intent?.network !== "google") {
     try { conns = await src.socialConnections(); } catch { conns = null; }
   }
-  const a = connectAnswer(intent?.network ?? null, conns, { business: src.business ?? null, features: src.features });
+  // Google Business Profile reads its own state (Business Profile, and who connects it), never Social Channels.
+  let google: GoogleBusinessState | null = null;
+  if (intent?.network === "google" && src.googleBusiness) {
+    try { google = await src.googleBusiness(); } catch { google = null; }
+  }
+  const a = connectAnswer(intent?.network ?? null, conns, { business: src.business ?? null, features: src.features, google });
   return { text: a.text, pages: a.pages, ...(a.suggestions?.length ? { suggestions: a.suggestions } : {}), ...(a.tone ? { tone: a.tone } : {}) };
 }
 

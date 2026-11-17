@@ -4,7 +4,7 @@ import { UsageAndSalesAddOns } from '../../components/billing/UsageAndSalesAddOn
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAppState } from '../../app/AppState';
 import { useAccessToken } from '../../auth/useAccessToken';
-import { connectGoogle, getGoogleProperties, selectGoogleProperties, listArionSites, listGbpLocations, selectGbpLocation, disconnectGbp, getInternalIps, addInternalIp, removeInternalIp, type InternalIpEntry } from '../../lib/arionApi';
+import { connectGoogle, getGoogleProperties, selectGoogleProperties, listArionSites, listGbpLocations, selectGbpLocation, disconnectGbp, getAgencyIdentity, getInternalIps, addInternalIp, removeInternalIp, type InternalIpEntry } from '../../lib/arionApi';
 import { apiErrorMessage } from '../../lib/apiErrorMessage';
 import { useOliverApi } from '../../hooks/useOliverApi';
 import { PlatformTeamAccess } from './PlatformTeamAccess';
@@ -1533,11 +1533,12 @@ export function ConnectedAccountsTab() {
 /*  GBP Integration Card — explicit location picker (security fix)     */
 /* ------------------------------------------------------------------ */
 
-// 2026-06-28 — GBP picker + auto-provision gated pending Workspace migration.
-// Personal Gmail + Business Profile groups + service accounts is a Google
-// dead-end; full design + Workspace move tracked as a future enhancement.
-// Existing tenant GBP data continues to flow via prior OAuth pulls.
-const GBP_PICKER_ENABLED = false;
+// Google Business Profile card (16 Nov 2026, D-ASKIDA-GBP-SAYS-NOT-OPEN): the
+// business's own Google sign-in and the listing picker. It was a "Coming soon"
+// tile from 28 Jun 2026 because the IA master service account auto-provision is a
+// dead end on a personal Gmail; that auto-provision is not offered here (a new
+// listing is created under the business's own Google account on Business Profile >
+// Overview). An agency's client is told its agency connects it (Brandon, 16 Nov).
 
 // ─── Sept-A F4: Exclude internal traffic card ──────────────────────────────
 // Your own visits (and IA's) inflate every GA number this platform reports.
@@ -1676,29 +1677,13 @@ function GbpIntegrationCard({ siteId, gaConnected, gaConnecting, onConnectGoogle
   gaConnecting: boolean;
   onConnectGoogle: () => void;
 }) {
-  if (!GBP_PICKER_ENABLED) {
-    return (
-      <div className="rounded-lg border bg-white p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <div className="text-sm font-semibold text-gray-900">Google Business Profile</div>
-            <div className="mt-1 flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-amber-400" />
-              <span className="text-xs text-amber-700 font-medium">Improved integration coming soon</span>
-            </div>
-            <div className="mt-2 text-[11px] text-gray-500 leading-relaxed max-w-md">
-              GBP auto-provisioning is being rebuilt against Google Workspace so new clients connect with zero clicks. Existing GBP data already wired to a site continues to populate ARION dashboards through the prior Google OAuth pull: no action needed.
-            </div>
-          </div>
-          <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-amber-700 whitespace-nowrap">
-            Coming soon
-          </span>
-        </div>
-      </div>
-    );
-  }
-  // — original picker UI (kept intact for the post-Workspace re-enable) —
   return <GbpIntegrationCardFull siteId={siteId} gaConnected={gaConnected} gaConnecting={gaConnecting} onConnectGoogle={onConnectGoogle} />;
+}
+
+/** The line an agency's client reads on the card. PURE. */
+export function gbpAgencyNote(agencyName: string | null | undefined): string {
+  const n = String(agencyName || '').trim() || 'Your service provider';
+  return `${n} connects your Google Business Profile for you. Ask them to set it up, or connect it yourself here.`;
 }
 
 function GbpIntegrationCardFull({ siteId, gaConnected, gaConnecting, onConnectGoogle }: {
@@ -1716,9 +1701,21 @@ function GbpIntegrationCardFull({ siteId, gaConnected, gaConnecting, onConnectGo
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const [siteDomain, setSiteDomain] = useState<string | null>(null);
   const [noMatching, setNoMatching] = useState(false);
-  const [canAutoProvision, setCanAutoProvision] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  const [provisioning, setProvisioning] = useState(false);
+  // An agency's client: "<agency> connects your Google Business Profile for you" (arion-api GET /arion/agency/identity).
+  const [agencyNote, setAgencyNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!activeTenantId || !apiBaseUrl) return;
+    let alive = true;
+    (async () => {
+      try {
+        const token = await getToken();
+        const id = await getAgencyIdentity({ baseUrl: apiBaseUrl, bearerToken: token.accessToken, tenantId: activeTenantId });
+        if (alive && id?.agencyClient === true) setAgencyNote(gbpAgencyNote(id.name));
+      } catch { /* no note: the card works the same */ }
+    })();
+    return () => { alive = false; };
+  }, [activeTenantId, apiBaseUrl, getToken]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -1736,7 +1733,6 @@ function GbpIntegrationCardFull({ siteId, gaConnected, gaConnecting, onConnectGo
       setSuggestion(res.data.suggestion);
       setSiteDomain(res.data.site_domain || null);
       setNoMatching(!!res.data.no_matching_locations);
-      setCanAutoProvision(!!res.data.can_auto_provision);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Failed to load locations');
     } finally {
@@ -1749,36 +1745,6 @@ function GbpIntegrationCardFull({ siteId, gaConnected, gaConnecting, onConnectGo
     setShowAll(false);
     await loadPicker(false);
   }, [loadPicker]);
-
-  const handleAutoProvision = useCallback(async () => {
-    if (!siteId || !activeTenantId) return;
-    setProvisioning(true);
-    setErrorMsg(null);
-    try {
-      const token = await getToken();
-      const { autoProvisionGoogle } = await import('../../lib/arionApi');
-      const resp = await autoProvisionGoogle({ baseUrl: apiBaseUrl, bearerToken: token.accessToken, tenantId: activeTenantId, siteId });
-      const p = resp?.data?.provision;
-      if (!p) {
-        setErrorMsg('Auto-provision returned an empty response.');
-      } else {
-        const fails: string[] = [];
-        if (!p.ga4?.ok) fails.push(`GA4: ${p.ga4?.error || 'failed'}`);
-        if (!p.gsc?.ok) fails.push(`GSC: ${p.gsc?.error || 'failed'}`);
-        if (!p.gbp?.ok) fails.push(`GBP: ${p.gbp?.error || 'failed'}`);
-        if (fails.length === 3) {
-          setErrorMsg(`Auto-provision failed for all three APIs:\n• ${fails.join('\n• ')}\n\nMost common cause: the IA master service account (id-ia-master-provisioner@iadm-arion-prod.iam.gserviceaccount.com) is not yet a member with create permission of your GA4 account / GBP business group.`);
-        } else if (fails.length > 0) {
-          setErrorMsg(`Partial provision, some sub-tasks failed:\n• ${fails.join('\n• ')}`);
-        }
-      }
-      await loadPicker(false);
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Auto-provision failed');
-    } finally {
-      setProvisioning(false);
-    }
-  }, [siteId, activeTenantId, apiBaseUrl, getToken, loadPicker]);
 
   const toggleShowAll = useCallback(async () => {
     const next = !showAll;
@@ -1805,7 +1771,7 @@ function GbpIntegrationCardFull({ siteId, gaConnected, gaConnecting, onConnectGo
 
   const handleDisconnect = useCallback(async () => {
     if (!siteId || !activeTenantId) return;
-    if (!confirm('Disconnect Google Business Profile? You will need to reconnect via Google OAuth to use GBP again.')) return;
+    if (!confirm('Disconnect Google Business Profile? To use it again, press Connect and sign in with Google.')) return;
     try {
       const token = await getToken();
       await disconnectGbp({ baseUrl: apiBaseUrl, bearerToken: token.accessToken, tenantId: activeTenantId, siteId });
@@ -1827,8 +1793,11 @@ function GbpIntegrationCardFull({ siteId, gaConnected, gaConnecting, onConnectGo
               <span className="text-xs text-gray-500">{gaConnected ? 'Connected' : 'Not connected'}</span>
             </div>
             <div className="mt-1 text-[10px] text-gray-400">Uses the same Google connection as Analytics</div>
+            {agencyNote && (
+              <div className="mt-2 max-w-md text-[11px] text-gray-600 leading-relaxed" data-tour="settings-gbp-agency">{agencyNote}</div>
+            )}
             {gaConnected && (
-              <div className="mt-1 text-[10px] text-blue-600">⚠ Each site must explicitly select its GBP location</div>
+              <div className="mt-1 text-[10px] text-blue-600">Press Select Business to choose which Google listing this website shows.</div>
             )}
           </div>
           <div className="flex flex-col gap-2">
@@ -1845,7 +1814,7 @@ function GbpIntegrationCardFull({ siteId, gaConnected, gaConnecting, onConnectGo
               type="button"
               disabled={gaConnecting || !siteId}
               onClick={onConnectGoogle}
-              title={gaConnected ? 'Re-run Google OAuth (use a different account if needed)' : 'Start Google OAuth'}
+              title={gaConnected ? 'Sign in with Google again (choose a different account if needed)' : 'Sign in with Google'}
               className="rounded-md bg-black px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800 disabled:opacity-50"
             >
               {gaConnecting ? 'Connecting...' : gaConnected ? 'Reconnect' : 'Connect'}
@@ -1873,42 +1842,33 @@ function GbpIntegrationCardFull({ siteId, gaConnected, gaConnecting, onConnectGo
               </div>
               <div className="text-xs text-gray-500 mt-1">
                 {showAll
-                  ? 'Showing all GBP listings on the connected account: be careful to pick the one for ' + (siteDomain || 'this site') + '.'
+                  ? 'Showing every listing on the connected Google account: pick the one for ' + (siteDomain || 'this site') + '.'
                   : 'Only listings matching this domain are shown.'}
               </div>
             </div>
             <div className="flex-1 overflow-auto px-5 py-4">
               {loading ? (
-                <div className="text-sm text-gray-500 py-4 text-center">Loading your GBP listings...</div>
+                <div className="text-sm text-gray-500 py-4 text-center">Loading your Google listings...</div>
               ) : errorMsg ? (
                 <div className="bg-red-50 border-l-4 border-red-500 text-red-800 text-sm p-3 rounded">{errorMsg}</div>
               ) : locations.length === 0 ? (
                 <div className="rounded-lg bg-blue-50 border border-blue-200 p-4">
                   <p className="text-sm font-semibold text-blue-900">
-                    No GBP listing found for {siteDomain || 'this site'}.
+                    No Google listing found for {siteDomain || 'this site'}.
                   </p>
                   <p className="mt-1 text-xs text-blue-800">
-                    {canAutoProvision
-                      ? "We'll create a new listing under our master Google account and invite the client as Manager: they receive an email invite, you click nothing else."
-                      : 'No matches on the connected Google account. Use Show all below if you have it under another account name, or click Reconnect to switch accounts.'}
+                    No listing on the connected Google account matches this website. Press Show all if it is under another name, press Reconnect to choose a different Google account, or create a listing you own on Business Profile.
                   </p>
-                  {canAutoProvision && (
-                    <button
-                      type="button"
-                      onClick={handleAutoProvision}
-                      disabled={provisioning}
-                      className="mt-3 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
-                    >
-                      {provisioning ? 'Creating…' : `Create new for ${siteDomain || 'this site'}`}
-                    </button>
-                  )}
+                  <Link to="/app/services/arion_business_overview" className="mt-3 inline-block rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
+                    Create my Business Profile
+                  </Link>
                   {!showAll && (
                     <button
                       type="button"
                       onClick={toggleShowAll}
                       className="ml-3 text-xs font-medium text-blue-700 underline hover:text-blue-900"
                     >
-                      Show all (advanced)
+                      Show all
                     </button>
                   )}
                 </div>

@@ -79,5 +79,117 @@ export const TOPIC: HelpTopic = {
         "Connecting a bank is done on your bank's own pages. The Tour and Self Guided explain that button and never press it. The Self Guided practice here records a small test expense, marks it reimbursed and deletes it.",
       ],
     },
+    {
+      heading: "Steps: record a bill you owe",
+      asks: ["how do I enter a bill from a supplier", "where do I pay a vendor bill", "how do I track money I owe"],
+      steps: [
+        "Open Ledger & Reporting → Bills, Assets & Budgets → Bills and click Record a bill.",
+        "Pick the Supplier (or add one), type Their bill number if it has one, the Bill date and the Due date. Add each line with What it is for (a Category), a Description and the amount, with the tax included.",
+        "Add a Note if you want to remember anything, then save. The bill goes straight into your books as money you owe, and shows under Owed right now (and Overdue when it is past its due date).",
+        "When you pay it, open the bill and click Pay this bill. Enter the Amount, the date under Paid on, the account under From, and a Check / reference. The bill shows This bill is settled once it is paid in full.",
+        "A bill entered by mistake can be removed with Void this bill.",
+        "No bank connected yet? The Dashboard's glance cards have a Connect a bank account link that opens Settings (the gear) → STELLA → Bank and card accounts.",
+      ],
+    },
+    {
+      heading: "Steps: add an asset and spread its cost",
+      asks: ["how do I add a vehicle or equipment to my books", "how do I depreciate a purchase", "how do I track something I own"],
+      steps: [
+        "Open Ledger & Reporting → Bills, Assets & Budgets → Assets and click Add an asset. An asset is something the business owns and will use for more than a year.",
+        "Type What is it (for example 2024 F-250), pick the Kind (Vehicle, Machine, Tool or Other equipment), and add the Serial / VIN, the date Bought on and the date you Started using it.",
+        "Type What it cost, what it will be Worth at the end and the Months you will use it.",
+        "Under How did you pay for it? choose From the bank account, With a loan, or It is already in my books so nothing is posted twice.",
+        "Save. Each month a slice of the cost is written off for you. Use Bring depreciation up to to catch up to a date, and the asset's page shows Month by month what was posted.",
+      ],
+    },
+    {
+      heading: "Steps: make a budget",
+      asks: ["how do I plan next year's spending", "how do I compare my plan to what happened", "how do I set a budget for each account"],
+      steps: [
+        "Open Ledger & Reporting → Bills, Assets & Budgets → Budgets and click New budget.",
+        "Call it something (for example 2027 Plan) and pick the Year.",
+        "Open the budget and click Edit the numbers. Type a figure per account per month, and leave a cell blank where you have no plan.",
+        "The page then shows Planned to earn, Planned to spend and Planned profit beside what actually happened, account by account, with the Difference.",
+      ],
+    },
+    {
+      heading: "Steps: keep receipts, mileage and materials",
+      asks: ["where do I upload receipts", "how do I track business miles", "how do I log materials for a job"],
+      steps: [
+        "Receipts: open Ledger & Reporting → Ledger → Receipts and click Add a receipt. Choose a file, type the Vendor, Date, Total and Sales tax, pick a Category and add Notes.",
+        "To fix one, open it and click Edit this receipt. To put it in your books, click Book this receipt, check the Description, and book it.",
+        "Mileage: open Ledger & Reporting → Ledger → Mileage & Materials and click Log a trip. Type the Date, the Miles and the Purpose. Business miles are valued at the IRS rate.",
+        "Materials: on the same page click Add materials and type What did you buy (for example Mulch, 40 bags), the Quantity and the Unit cost. They feed each job's margin.",
+      ],
+    },
+    {
+      heading: "Steps: journal entries, reconciling and reminders",
+      asks: ["how do I make a manual entry", "how do I match my books to my bank statement", "how do I remember my annual filing"],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Accounting. The Journal lists every entry. Click New journal entry to add one by hand: the Date, a Memo, and the account lines. Each line takes an amount on the debit side or on the other side, and the entry can only be saved when it shows Balanced, with both sides equal.",
+        "To check your books against a bank statement, open the Reconciliations area and click Start a reconciliation. Pick the Account, the Statement from date, and the Opening balance and Closing balance from your statement. Work down the lines until the Difference is zero, then complete it.",
+        "The Audit log shows who did what, and when.",
+        "Filings and renewals: open the reminders area and click New reminder. Pick the Type, say What is it (for example File LLC annual report) and the Due date. Click Mark done when you have filed it, or Dismiss to hide it. Reopen brings it back.",
+        "Documents: open the Document Library area, click Add a document, choose the File, give it a Title, a Type and an Expires date if it has one.",
+      ],
+    },
+    {
+      heading: "Steps: import a chart of accounts",
+      asks: ["how do I bring my accounts list from another program", "how do I undo a chart of accounts import", "how do I load my account list"],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Chart of Accounts and click Import a chart of accounts.",
+        "Pick your file. The page reads it and shows Their account types, and ours: for each type in your file choose Pick our type.",
+        "Check every row (Number, Account, Type and Parent). Set a row to Add or Skip.",
+        "Import. If it is not right, Recent imports lists it with an undo: Yes, undo it, or Keep it.",
+        "When you have read through the list and it is right, click the confirm button on that page (its hover text says Record that you've looked the list over and it's right). It ticks the setup step on the Dashboard.",
+      ],
+    },
+    {
+      heading: "Steps: use tags, and filter the transaction list",
+      asks: ["how do I tag a transaction for a grant", "how do I label spending", "how do I clear the filter on transactions"],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Transactions and click the Tags tab. Click New tag, type a Name (for example Grant: Community Fund), pick a Color and save.",
+        "On any transaction, click + Add a tag and pick one. To see where a tag is used, click See where. Take off removes it from a transaction, and Delete tag removes the tag itself.",
+        "When you filter the list by an account or a job, a chip shows it. Click Clear account filter or Clear job filter on the chip to see everything again.",
+      ],
+    },
+    {
+      heading: "Steps: send your accountant a year of numbers",
+      asks: ["what does my accountant need at year end", "how do I get a trial balance", "how do I export a year for my cpa"],
+      steps: [
+        "Open Ledger & Reporting → Insights → Reports and open the Accountant pack.",
+        "Pick the Year above, and the Basis: Cash or Accrual.",
+        "The page checks the numbers and shows the Journal lines, Accounts, Transactions, Total debits and the matching total on the other side, with the trial balance.",
+        "Download it and send it to your accountant. A year with nothing posted says Nothing posted in this year.",
+      ],
+    },
+    {
+      heading: "Steps: add a sales tax rate",
+      asks: ["how do I change my sales tax", "where do I set my tax rates", "how do I charge tax to a customer"],
+      steps: [
+        "Open Settings (the gear) → STELLA → Sales tax and click Add a rate.",
+        "Call it something (for example Ohio state + Franklin County), say who You file it to, the Percent (for example 7.5), and How often you file: Monthly, Quarterly or Once a year.",
+        "Save. You keep these rates current yourself, so change one here when the rate changes. The Sales Tax report then shows what you owe each place.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: bills, receipts and reconciling",
+      steps: [
+        "A bill is in the wrong place: open Ledger & Reporting → Bills, Assets & Budgets → Bills, open it and click Void this bill, then record it again with the right Supplier and Category.",
+        "A receipt will not save: open Ledger & Reporting → Ledger → Receipts and check you chose a file. Receipts need a stored file, so if the page says it cannot be stored, open Ask IDA and send a ticket.",
+        "A reconciliation will not reach a zero Difference: open Ledger & Reporting → Ledger → Accounting and check the Opening balance and Closing balance match your statement. Then look for a line cleared twice, or a bank line still in the Inbox.",
+        "A journal entry will not save: it must show Balanced, with the two sides equal.",
+        "A chart of accounts import is wrong: open Ledger & Reporting → Ledger → Chart of Accounts, find the import under Recent imports and click Yes, undo it, then import again with the right types.",
+        "Still wrong? Open Ask IDA, click the I'm stuck button and send the support ticket. It carries what you tried.",
+      ],
+    },
+    {
+      heading: "Where to find: the unusual things STELLA noticed",
+      asks: ["where do I see unusual spending", "where are the cash flow warnings", "where does ida point out money problems"],
+      steps: [
+        "Open Ledger & Reporting → Insights → Overview and look for Intelligence among its tabs. It lists what IDA noticed in your books: spending that jumped, costs that came in over what you planned, and cash flow signals.",
+        "From Ledger & Reporting → Insights → Overview you can also open the Trends and Reports tabs for the numbers behind them.",
+      ],
+    },
   ],
 };

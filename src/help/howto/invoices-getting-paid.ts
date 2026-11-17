@@ -25,6 +25,8 @@ export const TOPIC: HelpTopic = {
     "who owes me money",
     "record a check payment",
     "when does my money reach my bank",
+    "how do I change a draft invoice",
+    "how do I add a line to an invoice",
   ],
   minutes: 6,
   updated: "2026-11-16",
@@ -60,6 +62,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Send a payment link or take a card",
+      asks: ["how do I take card payments", "how do I take a card payment", "how do I let a customer pay by card"],
       steps: [
         "Open Invoicing & Administration → Customers → Contacts and click the customer.",
         "Click the Invoices tab. Each unpaid invoice has two buttons.",
@@ -99,6 +102,36 @@ export const TOPIC: HelpTopic = {
         "Money was paid but the invoice still shows Sent: payments by card mark the invoice paid by themselves. A check or cash payment does not, so open the invoice and press Mark paid.",
         "Payouts to your bank are on Invoicing & Administration → Billing → Payments. A first payout can take a few days while the payment company checks your details.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
+      ],
+    },
+    {
+      heading: "Steps: edit the lines on a draft invoice",
+      asks: ["how do I fix a mistake on an invoice I haven't sent", "how do I add another charge to a draft invoice", "how do I add a tax line"],
+      steps: [
+        "Open Invoicing & Administration → Billing → Invoices and click the draft invoice. Only a draft can be changed: once it is sent, use Void or make a new one.",
+        "Under Line items, click Edit (its hover text says Change the lines on this draft).",
+        "Click + Line to add another line to this invoice, or + Tax line to add a tax line (a tax line is never taxed again). Pick a product or service from your catalog, or choose + Add custom line to type your own description and price.",
+        "To take a line off, click Remove line (or the Remove this line button) at the end of its row.",
+        "Save. The total updates, and you can then click Send invoice.",
+      ],
+    },
+    {
+      heading: "Steps: save an invoice as a PDF, or all your invoices as a CSV",
+      asks: ["how do I get a pdf of an invoice", "how do I export all my invoices", "how do I send my accountant a list of invoices"],
+      steps: [
+        "To get one invoice as a PDF exactly as the customer receives it, open it in Invoicing & Administration → Billing → Invoices and click Download PDF.",
+        "To get the whole list, click Download this list as a CSV file at the top of the page. It opens in Excel or Google Sheets.",
+        "Duplicate, at the bottom of an invoice, copies it into a new draft.",
+      ],
+    },
+    {
+      heading: "Steps: mark an invoice paid with cash or a check, write off, void or refund",
+      asks: ["a customer paid me cash, how do I mark it paid", "how do I cancel an invoice I sent by mistake", "how do I give a customer their money back"],
+      steps: [
+        "Cash or a check: open the invoice in Invoicing & Administration → Billing → Invoices and click Mark as paid. This is Record a payment you took outside the system: it records money you took in cash or by check and does not charge anyone.",
+        "A customer who will never pay: on a sent invoice, click Mark uncollectible to write it off. It stays on the record, written off as money you will not collect.",
+        "A wrong invoice: click Void. It stays on the record but is no longer owed.",
+        "A refund on a paid invoice: Partial refund (hover text: Refund part of what was paid) opens a box for the amount, and the button showing the full amount refunds everything that was paid. A refund sends real money back to the customer's card, so check the amount before you confirm, and expect it to take a few days to show with their bank.",
       ],
     },
   ],

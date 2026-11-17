@@ -16,6 +16,7 @@ import { TOUCH_ACCORDION_CSS, TOUCH_CSS, TOUCH_DRILL_CSS, TOUCH_JS, TOUCH_LEVELS
 import { list, opt, optAt, slot, str, type HeaderFacts, type RenderCtx, type WidgetDef } from "./types";
 import type { Section, WidgetNode } from "../schema";
 import { BRAND } from "../../config/brand";
+import { FORM_JS } from "./formScript";
 
 export const SITE_LOGO: WidgetDef = {
   type: "site-logo", label: "Site logo", group: "Site", modes: ["website", "document", "designhub", "social", "email"], elementor: ["theme-site-logo", "site-logo"],
@@ -545,21 +546,7 @@ export const FORM: WidgetDef = {
   },
   css: ".ds-form{display:grid;gap:1em}.ds-form label{display:grid;gap:.35em;font-weight:500;font-size:.95rem}.ds-form input,.ds-form textarea,.ds-form select{font:inherit;padding:.75em .9em;border:1px solid var(--ds-border);border-radius:var(--ds-radius);background:var(--ds-bg);color:var(--ds-text);width:100%;box-sizing:border-box}.ds-form input:focus,.ds-form textarea:focus,.ds-form select:focus{outline:2px solid var(--ds-action);outline-offset:1px}.ds-form textarea{min-height:8em;resize:vertical}.ds-form .ds-req{color:#c0392b}.ds-form .ds-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.ds-form .ds-msg{font-weight:600}.ds-form .ds-small{font-size:.8rem;color:var(--ds-muted)}.ds-form button{justify-self:start;cursor:pointer;font:inherit}"
     + ".ds-form:has(.ds-half){grid-template-columns:repeat(2,minmax(0,1fr))}.ds-form:has(.ds-half)>:not(.ds-half){grid-column:1/-1}.ds-form .ds-fs{border:0;margin:0;padding:0;display:grid;gap:.35em}.ds-form .ds-fs legend{font-weight:500;font-size:.95rem;padding:0;margin-bottom:.35em}.ds-form .ds-opt{display:flex;align-items:center;gap:.5em;font-weight:400}.ds-form .ds-opt input{width:auto}@media (max-width:767px){.ds-form:has(.ds-half){grid-template-columns:1fr}}",
-  js: {
-    id: "form",
-    code: `document.querySelectorAll("form.ds-form").forEach(function(f){
-var t=f.querySelector("input[name=_t]");if(t)t.value=String(Date.now());
-f.addEventListener("submit",function(e){
-if(!window.fetch||!window.FormData)return;
-e.preventDefault();
-var b=f.querySelector("button[type=submit]"),m=f.querySelector(".ds-msg");if(b)b.disabled=true;
-fetch(f.action,{method:"POST",body:new FormData(f),headers:{Accept:"application/json"}}).then(function(r){return r.ok?r.json().catch(function(){return{}}):Promise.reject(r.status);}).then(function(j){
-var to=f.getAttribute("data-redirect");if(to){location.href=to;return;}
-if(m){m.textContent=f.getAttribute("data-thanks")||"Thanks!";m.hidden=false;}f.reset();
-}).catch(function(){if(m){m.textContent="That did not send. Please try again, or call us.";m.hidden=false;}}).then(function(){if(b)b.disabled=false;});
-});
-});`,
-  },
+  js: FORM_JS,
   render(w, ctx) {
     const fields = list(slot(w, FORM, "fields"));
     const noLabels = opt(w, FORM, "labels") === false;

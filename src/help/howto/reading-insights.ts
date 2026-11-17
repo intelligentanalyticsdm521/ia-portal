@@ -80,5 +80,14 @@ export const TOPIC: HelpTopic = {
         "A chart that splits one number states that number, not its own sum: the note under Visits by channel is your Sessions, the same as the Sessions card, and the bars split it by channel.",
       ],
     },
+    {
+      heading: "Steps: clear a filter on an Insights page",
+      asks: ["how do I get rid of the filter on my insights", "why is my insights page only showing some of my data", "how do I see everything again"],
+      steps: [
+        "When an Insights page is filtered, for example to one lead source or one stage, a small chip near the top names the filter.",
+        "Click the X on the chip (Clear the filter) to see everything again.",
+        "Numbers such as New contacts by source, New leads by source and Change in cash are measures on the charts, not buttons: click a bar or a row to filter to it.",
+      ],
+    },
   ],
 };

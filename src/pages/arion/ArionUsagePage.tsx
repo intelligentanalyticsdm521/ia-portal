@@ -47,7 +47,7 @@ const BASE_TIERS: BaseTier[] = [
   { key: "standard", name: "Standard", monthly: 49.99, sites: "1 website on your own domain",
     bullets: ["Unlimited pages", "Full backups, firewall, vulnerability scans and speed", "Google Analytics, Search Console and Bing", "Google Business Profile: locations, posts, services and performance", "Your reviews in one place", "Facebook and Instagram, 30 days ahead", "Media Library and brand voice", "1 business mailbox (coming soon)", "10 GB storage"] },
   { key: "pro", name: "Pro", monthly: 99.99, badge: "Most Popular", highlight: true, sites: "1 website + staging",
-    bullets: ["Everything in Standard", "Change your site by asking IDA (AI usage)", "Audience, content and conversion analytics, Insights Intelligence", "Bing Places and Apple listings", "X and LinkedIn, 90 days ahead (TikTok, YouTube, comments and messages coming soon)", "Image Studio and background remover", "IDA Shop included", "3 business mailboxes (coming soon)", "50 GB storage", "ARION agent add-on ($10 a month), Free AI usage plan"] },
+    bullets: ["Everything in Standard", "Change your site by asking IDA (AI usage)", "Audience, content and conversion analytics, Insights Intelligence", "Bing Places and Apple listings", "LinkedIn, 90 days ahead (TikTok, YouTube, comments and messages coming soon)", "Image Studio and background remover", "IDA Shop included", "3 business mailboxes (coming soon)", "50 GB storage", "ARION agent add-on ($10 a month), Free AI usage plan"] },
   { key: "business", name: "Business", monthly: 199.99, sites: "3 websites included",
     bullets: ["Everything in Pro", "3 websites included, $19.99 a month each extra", "Analytics reports", "Multiple locations", "Several accounts per network, unlimited scheduling, approvals, CSV export", "ARION agent included, Lite AI usage plan", "10 business mailboxes (coming soon)", "200 GB storage"] },
 ];
@@ -110,7 +110,7 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
   { section: "Social Media", rows: [
     { label: "1 network, 10 posts a month", lite: true, std: false, pro: false, biz: false, status: "built" },
     { label: "Facebook and Instagram, 30 days ahead, 30 days of analytics", lite: false, std: true, pro: true, biz: true, status: "built" },
-    { label: "X and LinkedIn, 90 days ahead, 90 days of analytics", lite: false, std: false, pro: true, biz: true, status: "built" },
+    { label: "LinkedIn, 90 days ahead, 90 days of analytics", lite: false, std: false, pro: true, biz: true, status: "built" },
     { label: "Several accounts per network, unlimited scheduling, approvals, CSV export", lite: false, std: false, pro: false, biz: true, status: "built" } ] },
   { section: "Creative Studio", rows: [
     { label: "Design Studio", lite: true, std: true, pro: true, biz: true, status: "built" },

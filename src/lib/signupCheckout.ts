@@ -225,7 +225,7 @@ export interface SignupProfileInput {
   postalCode?: string; countryRegion?: string; websiteUrl?: string;
   /** Post-checkout site picker — drives ARION provisioning gating later. */
   websiteStatus?: 'existing_ia' | 'migrate' | 'new';
-  /** The unchecked "Opt out: don't use my data to make IDA smarter." box (Brandon, 13 Nov 2026; oliver-api lib/modelLearning.js). */
+  /** The unchecked "Opt out of IDA Learning" box (Brandon, 16 Nov 2026; oliver-api lib/modelLearning.js stamps the one switch). */
   modelLearningOptOut?: boolean;
   /**
    * 2026-06-25 — Simplified brand intake (sliders, voice traits, tones to

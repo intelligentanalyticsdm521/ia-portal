@@ -29,6 +29,12 @@ export interface HowToSection {
   text?: string[];
   /** Numbered steps. A menu path is written "CRM & Marketing → Outreach → Campaigns". */
   steps?: string[];
+  /**
+   * How an owner asks for exactly this job, in their own words ("how do I get rid of old leads").
+   * IDA Basic reads them as part of the section's heading (lib/idaBasic/corpus.ts), so a section
+   * whose heading says it one way still answers the other ways. Plain words, no punctuation tricks.
+   */
+  asks?: string[];
 }
 
 export interface HelpTopic {

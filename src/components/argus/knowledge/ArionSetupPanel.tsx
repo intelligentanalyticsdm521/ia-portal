@@ -37,6 +37,8 @@ import {
 } from "../../../lib/agentKnowledge";
 import { MarkdownView } from "./MarkdownView";
 import { agentOfJob } from "../../../lib/team";
+import { useConfirmAutomatic } from "../../ida/AutomaticWarning";
+import { modeGoesAutomatic } from "../../../lib/automaticWarning";
 
 type Step = "choose" | "document" | "interview" | "reading" | "review" | "saving" | "saved";
 
@@ -47,6 +49,7 @@ const fieldLabel = (k: string) => FIELD_LABELS[k] || settingLabel(k);
 const EDITED_SETTINGS = ["mode", "posts_per_week", "run_day", "run_days", "days", "run_time"];
 
 function RoleSettings({ settings, onChange }: { settings: Record<string, unknown>; onChange: (next: Record<string, unknown>) => void }) {
+  const confirmAutomatic = useConfirmAutomatic();
   const days = daysOf(settings);
   // Several days are kept as a list; one day is the role's one Post day (run_day).
   const setDays = (next: string[]) => {
@@ -90,7 +93,11 @@ function RoleSettings({ settings, onChange }: { settings: Record<string, unknown
             {([["review", "Ask me first"], ["automatic", "Automatic"]] as const).map(([v, label]) => (
               <button
                 key={v} type="button" role="radio" aria-checked={mode === v}
-                onClick={() => onChange({ ...settings, mode: v })}
+                onClick={() => void (async () => {
+                  // Ask me first -> Automatic: IDA's warning first (Brandon, 16 Nov 2026; lib/automaticWarning.ts).
+                  if (modeGoesAutomatic(mode, v) && !(await confirmAutomatic({ what: "This role's posts", kind: "setup", product: "arion" }))) return;
+                  onChange({ ...settings, mode: v });
+                })()}
                 className={`px-2.5 py-1 font-semibold ${mode === v ? "bg-slate-900 text-white" : "bg-white text-slate-700 hover:bg-slate-50"}`}
                 data-setup-mode={v}
               >{label}</button>

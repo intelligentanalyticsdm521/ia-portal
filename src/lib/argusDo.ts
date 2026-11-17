@@ -779,6 +779,8 @@ export const KIND_ORDER: readonly string[] = Object.freeze([
   "read", "draft", "internal.bank_lines", "send.campaign", "send.invoice", "send.proposal", "send.invoice_reminder", "send.inquiry_reply", "website.publish", "money.refund", "helpers.turn_on",
   // 11 Nov 2026: the website proposals' own kind (ARION > Website > Edit pages).
   "website.edit",
+  // 17 Nov 2026: a post's categories and tags (ARION > Website), Ask first.
+  "website.post_terms",
 ]);
 
 export const DEFAULT_MODES: Readonly<Record<string, PermissionMode>> = Object.freeze({
@@ -795,6 +797,7 @@ export const DEFAULT_MODES: Readonly<Record<string, PermissionMode>> = Object.fr
   "money.refund": "never",
   "website.publish": "ask",
   "website.edit": "always",
+  "website.post_terms": "ask",
 });
 
 /** The table's words for a kind when the server sends no label (mockup tab 6). */
@@ -811,6 +814,7 @@ export const KIND_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "money.refund": "Refunds and payments",
   "helpers.turn_on": "Turn helpers on or off (follow-ups, reminders)",
   "website.edit": "Edit pages (you approve each change)",
+  "website.post_terms": "Change a post's categories and tags",
 });
 
 /** The Limit column's words for a kind with no limit to set (mockup tab 6). */

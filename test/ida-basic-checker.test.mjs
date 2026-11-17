@@ -24,8 +24,8 @@ import { fileURLToPath } from "node:url";
 
 import { evaluate, grade, INDEX } from "../scripts/ida-basic-eval.mjs";
 import { loadBank, trainedModel } from "../scripts/train-ida-basic.mjs";
-import { basicRoute, withLiveState, TICKET_LABEL, DIDNT_WORK_LABEL, FIXED_LABEL } from "../src/lib/idaBasic/route.ts";
-import { idaBasic, resolve, intentOf } from "../src/lib/idaBasic/engine.ts";
+import { basicRoute, withLiveState, TICKET_LABEL, DIDNT_WORK_LABEL, FIXED_LABEL, ADVANCED_CAN_DO, ADVANCED_ROUTE } from "../src/lib/idaBasic/route.ts";
+import { idaBasic, resolve, intentOf, setHeadExtraFactor, HEAD_EXTRA_FACTOR, isTrouble, understand, postTermsInContext, TROUBLE, EDITION_ISSUE } from "../src/lib/idaBasic/engine.ts";
 import { buildCorpus } from "../src/lib/idaBasic/corpus.ts";
 import { AREAS } from "../src/lib/idaBasic/areas.ts";
 import { anonymize, logBody } from "../src/lib/idaBasic/misses.ts";
@@ -38,15 +38,17 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g
 const DEPS = { index: INDEX, features: null, flowNames: [], business: "Intelligent Analytics" };
 
 /** The floors the checker holds (raise them as the bank grows; never lower one to pass). */
-const FLOOR_ALL = 0.94;
-const FLOOR_HELD_OUT = 0.9;
+const FLOOR_ALL = 0.95;
+const FLOOR_HELD_OUT = 0.95;
 
 describe("1. the question bank", () => {
   const r = evaluate(DEPS);
   test(`the bank has at least 150 real questions across every area (${r.total})`, () => {
     assert.ok(r.total >= 150, String(r.total));
     const areas = new Set(loadBank().map((q) => (q.expect.startsWith("trouble:") ? q.expect : q.expect.split("#")[0])));
-    for (const need of ["creative-studio-posts", "choose-your-plans", "team-roles-agency", "jobs-scheduling", "invoices-getting-paid", "bank-inbox", "reports-close-month", "email-campaign", "contacts-companies", "first-lead-run", "design-studio-web-page", "argus-permissions", "trouble:social", "trouble:payments", "trouble:bank", "trouble:website", "trouble:email", "trouble:jobs", "trouble:signin", "data:today", "channel"]) {
+    for (const need of ["creative-studio-posts", "choose-your-plans", "team-roles-agency", "jobs-scheduling", "invoices-getting-paid", "bank-inbox", "reports-close-month", "email-campaign", "contacts-companies", "first-lead-run", "design-studio-web-page", "argus-permissions", "trouble:social", "trouble:payments", "trouble:bank", "trouble:website", "trouble:email", "trouble:jobs", "trouble:signin", "data:today", "channel",
+      // 16 Nov 2026 (D-HELP-COVERAGE-ALL-SCREENS): the areas added with the rest of the screens
+      "trouble:forms", "trouble:catalog", "trouble:portal", "trouble:books", "trouble:listings", "trouble:studio", "trouble:api"]) {
       assert.ok(areas.has(need), `the bank asks about ${need}`);
     }
   });
@@ -57,7 +59,9 @@ describe("1. the question bank", () => {
     assert.ok(r.top1HeldOut >= FLOOR_HELD_OUT, JSON.stringify(r.misses.filter((m) => m.split === "test"), null, 1));
   });
   test("every miss is a \"Do you mean\" between two real places, or a known hard one (listed here)", () => {
-    const KNOWN_HARD = new Set(["how do I change a page on my website", "how do I make a proposal by asking IDA", "how do I start a project in ask ida", "how do I build a page on my website"]);
+    // "where are my connected apps" (main's bank): since Connect your AI (review/1117, Thursday 19 Nov) the Connect your AI page
+    // has its own Connected apps list, so the words name two real places; main's answer (Automations) is the bank's.
+    const KNOWN_HARD = new Set(["how do I make a proposal by asking IDA", "how do I build a page on my website", "where are my connected apps"]);
     for (const m of r.misses) assert.ok(m.got === "choose" || KNOWN_HARD.has(m.q), `${m.q}: want ${m.expect}, got ${m.got}`);
   });
   test("the committed intent model is the one the training split makes (scripts/train-ida-basic.mjs)", () => {
@@ -216,6 +220,38 @@ describe("5. what should I work on today", () => {
   });
 });
 
+describe("5b. every screen's How To is asked about (D-HELP-COVERAGE-ALL-SCREENS, 16 Nov 2026)", () => {
+  const bank = loadBank();
+  const corpus = buildCorpus();
+  test("every troubleshooting area (but the two that only point at the ticket) has a question worded as a problem", () => {
+    for (const key of Object.keys(AREAS).filter((k) => k !== "connections" && k !== "general")) {
+      const qs = bank.filter((b) => b.expect === `trouble:${key}`);
+      assert.ok(qs.length >= 1, `${key}: no trouble question`);
+    }
+  });
+  test("every section named by a bank question exists (a renamed heading fails here, not in production)", () => {
+    const bad = bank.filter((b) => b.expect.includes("#") && !corpus.byId.has(b.expect)).map((b) => `${b.q} -> ${b.expect}`);
+    assert.deepEqual(bad, []);
+  });
+  test("the How To sections added for every screen are each asked at least twice", () => {
+    const asked = new Map();
+    for (const b of bank) if (b.expect.includes("#")) asked.set(b.expect, (asked.get(b.expect) || 0) + 1);
+    const missing = corpus.docs
+      .filter((d) => d.kind === "steps" && /^(steps|where to find):/i.test(d.heading) && d.asks?.length)
+      .filter((d) => (asked.get(d.id) || 0) < 2)
+      .map((d) => d.id);
+    assert.deepEqual(missing, []);
+  });
+  test("the narrow-job rule matters: with it off the bank loses a question (mutation)", () => {
+    const on = evaluate(DEPS);
+    try {
+      setHeadExtraFactor(1);
+      const off = evaluate(DEPS);
+      assert.ok(off.misses.length > on.misses.length, `on ${on.misses.length}, off ${off.misses.length}`);
+    } finally { setHeadExtraFactor(HEAD_EXTRA_FACTOR); }
+  });
+});
+
 describe("6. MUTATIONS: each part, switched off, turns a passing question red", () => {
   test("the follow-up resolver: without it \"disconnect it\" loses LinkedIn", () => {
     const q = resolve("how do I disconnect it", [{ from: "you", text: "how do I connect my linkedin page" }]);
@@ -227,7 +263,8 @@ describe("6. MUTATIONS: each part, switched off, turns a passing question red", 
     const item = { q: "I'm having problems getting my linked in posts to work", intent: "troubleshoot", expect: "trouble:social" };
     assert.equal(grade(item, DEPS).ok, true);
     const src = read("src/lib/idaBasic/engine.ts");
-    assert.match(src, /if \(TROUBLE\.test\(t\) && !FIND_NOT_TROUBLE\.test\(t\)\) return \{ intent: "troubleshoot"/, "the rule is where the mutation removes it");
+    assert.match(src, /if \(isTrouble\(t\)\) return \{ intent: "troubleshoot"/, "the rule is where the mutation removes it");
+    assert.match(src, /return TROUBLE\.test\(t\) && !FIND_NOT_TROUBLE\.test\(t\);/, "the trouble words, with an edition's issue taken out");
     // The same question routed as a plain how-to (the rule removed) is the connect answer: red.
     const asHowTo = basicRoute("how do I get my linked in posts to work", [], DEPS);
     assert.notEqual(asHowTo.kind === "answer" && asHowTo.result.kind, "trouble");
@@ -289,4 +326,122 @@ test("how do I buy an add-on: the add-ons How To, never HESTIA", () => {
   }
   assert.equal(basicRoute("how do I remove an add-on", [], DEPS).result.doc?.id, "buy-add-ons#steps-change-or-remove-an-add-on");
   assert.equal(basicRoute("how do I buy HESTIA", [], DEPS).result.doc?.id, "hestia-plans#steps-buy-hestia-on-the-pricing-page");
+});
+
+// D-ASK-IDA-POST-CATEGORY-MISROUTE (Brandon, IA production, 17 Nov 2026): "in website studio for my posts how can I
+// update the October issue 007 so it has the tag The Intelligence Brief instead of newsletter?" got the email
+// Campaigns troubleshooting ("issue" read as a problem, "newsletter" as a campaign). His words: "it should A) be
+// able to understand what I'm talking about and B) ask if I want IDA to update the category."
+describe("7. a website post's category or tag (D-ASK-IDA-POST-CATEGORY-MISROUTE)", () => {
+  const BRANDON = "in website studio for my posts how can I update the October issue 007 so it has the tag The Intelligence Brief instead of newsletter?";
+  const STEPS = "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag";
+  test("his question, as he asked it: the Posts steps (click the title, Categories and Tags, Update), never Campaigns", () => {
+    const r = basicRoute(BRANDON, [], DEPS);
+    assert.equal(r.kind, "answer");
+    assert.equal(r.result.kind, "answer", "a how-to, not troubleshooting");
+    assert.equal(r.result.doc.id, STEPS);
+    assert.match(r.message.text, /^Change, add or remove a post's category or tag\n1\. Open Digital Presence → Website → Posts\./);
+    assert.match(r.message.text, /Click the post's title in the list/);
+    assert.match(r.message.text, /Edit opens only the post's words in Website Studio/);
+    assert.match(r.message.text, /below Summary, are Categories and Tags/);
+    assert.match(r.message.text, /press Update in the Publish box/);
+    assert.doesNotMatch(r.message.text, /Campaigns|emails and campaigns|bounce/);
+    assert.equal(r.message.suggestions, undefined, "no That didn't work / That fixed it");
+    assert.equal(r.message.pages[0]?.id, "topic:blog-page", "Tour | Self Guided | Read it | Open Posts");
+  });
+  test("B) IDA Basic says IDA Advanced can make the change and offers the button; it never changes the post itself", () => {
+    const r = basicRoute(BRANDON, [], DEPS);
+    assert.match(r.message.text, /IDA Advanced can make this change for you: on Ask IDA's full page, ask it \(for example, move Issue 007 from Newsletter to The Intelligence Brief\)\. It shows you the change and does nothing until you press Allow once\./);
+    assert.deepEqual(r.message.cta, { label: ADVANCED_CAN_DO[STEPS], to: ADVANCED_ROUTE });
+    assert.equal(ADVANCED_ROUTE, "/app/services/argus_chat?view=new");
+    assert.equal(r.message.action, undefined, "no action on a Basic answer: Basic never changes a record");
+  });
+  test("the bubble gives the same steps; where IDA does work, IDA Advanced answers it (it can make the change)", () => {
+    const b = routeBubble(BRANDON, "/app", { ...bubbleDeps(), turns: [] });
+    assert.match(b.message.text, /^Change, add or remove a post's category or tag\n/);
+    const d = doRoute(BRANDON, "/app", { ...bubbleDeps(), turns: [] });
+    assert.equal(d.kind, "do", "not the free troubleshooting it got on 17 Nov");
+  });
+  test("an edition's \"issue\" is not a problem; a real issue still is", () => {
+    for (const q of [BRANDON, "how do I add issue #7 to the newsletter page", "move the October issue to another category", "where is this month's issue", "tag the latest issue", "the newsletter issues page"]) {
+      assert.equal(isTrouble(q), false, q);
+    }
+    for (const q of ["I have an issue with my newsletter", "my newsletter campaign has issues", "there's an issue with my invoice", "issues sending my campaign", "the October issue of my newsletter bounced"]) {
+      assert.equal(isTrouble(q), true, q);
+    }
+  });
+  // A real "issue" is still a trouble. Since D-NEWSLETTER-TO-STUDIO-SITE (17 Nov 2026) a newsletter has its own
+  // troubleshooting (Newsletter Studio: the website half and the email half); a campaign's stays email.
+  test("real newsletter trouble goes to the newsletter troubleshooting, campaign trouble to email", () => {
+    for (const q of ["I have an issue with my newsletter", "my newsletter campaign has issues", "the October issue of my newsletter bounced", "my newsletter is not sending"]) {
+      const r = basicRoute(q, [], DEPS);
+      assert.equal(r.result.kind, "trouble", q);
+      assert.equal(r.result.area, "newsletter", q);
+    }
+    const c = basicRoute("my email campaign has issues", [], DEPS);
+    assert.equal(c.result.kind, "trouble");
+    assert.equal(c.result.area, "email");
+  });
+  test("\"I'm having problems changing a post's category\": click the title, not Edit; then Update; then the ticket", () => {
+    const q = "I'm having problems changing a post's category";
+    const r1 = basicRoute(q, [], DEPS);
+    assert.equal(r1.result.kind, "trouble");
+    assert.equal(r1.result.area, "posts");
+    assert.match(r1.message.text, /^Let's get post categories and tags working\. Try this first:\nCan't find where to change the category\? On Digital Presence → Website → Posts, click the post's title, not Edit\./);
+    assert.deepEqual(r1.message.suggestions, [DIDNT_WORK_LABEL, FIXED_LABEL]);
+    const turns = [{ from: "you", text: q }, { from: "ida", text: r1.message.text, basic: r1.message.basic }];
+    const r2 = basicRoute(DIDNT_WORK_LABEL, turns, DEPS);
+    assert.equal(r2.result.step, 2);
+    assert.match(r2.message.text, /press Update \(or Publish\) in the Publish box/);
+    const turns2 = [...turns, { from: "you", text: DIDNT_WORK_LABEL }, { from: "ida", text: r2.message.text, basic: r2.message.basic }];
+    const r3 = basicRoute("still not working", turns2, DEPS);
+    assert.equal(r3.message.ticket, true);
+    assert.match(r3.message.basic.ticket.description, /Area: post categories and tags/);
+  });
+  test("\"I can't find where to change the category on my post\" is a where-is: the steps", () => {
+    const r = basicRoute("I can't find where to change the category on my post", [], DEPS);
+    assert.equal(r.result.kind, "answer");
+    assert.equal(r.result.doc.id, STEPS);
+  });
+  test("a contact's tag, a bank line's category or a hashtag is never a website post's", () => {
+    assert.ok(!understand("how do I add a tag to a contact").objects.includes("postterm"));
+    assert.ok(!understand("change the category of a bank line").objects.includes("postterm"));
+    assert.ok(!understand("tag someone in my facebook post").objects.includes("postterm"));
+    assert.ok(understand("change the category on my blog post").objects.includes("postterm"));
+    assert.ok(understand("I'm having problems changing a post's category").objects.includes("postterm"), "the post is in the phrase");
+    assert.deepEqual(postTermsInContext(["postterm", "contact"], "tag a contact"), ["contact"]);
+  });
+  test("MUTATION: without the edition rule his question is troubleshooting again (the 17 Nov answer)", () => {
+    assert.equal(TROUBLE.test(BRANDON), true, "the raw trouble words see \"issue\"");
+    assert.equal(TROUBLE.test(BRANDON.replace(EDITION_ISSUE, " ")), false, "the edition rule is what takes it out");
+  });
+});
+
+describe("8. a website's newsletter sign-ups (D-SUBSCRIBE-NO-SPARK-CONTACT, D-SUBSCRIBE-REDIRECT-API-HOST, 17 Nov 2026)", () => {
+  const WHERE = "blog-page#where-your-newsletter-sign-ups-go";
+  test("\"where do my newsletter sign-ups go\": SPARK contacts, the list named in the Subscribe bar, else a tag", () => {
+    const r = basicRoute("where do my newsletter sign-ups go", [], DEPS);
+    assert.equal(r.result.kind, "answer");
+    assert.equal(r.result.doc.id, WHERE);
+    assert.match(r.message.text, /SPARK contacts/);
+    assert.match(r.message.text, /SPARK list \(the tag sign-ups get\)/);
+    assert.match(r.message.text, /a tag with that name instead/);
+    assert.match(r.message.text, /CRM & Marketing → CRM → Lists/);
+  });
+  test("\"I'm having problems with my website sign-up form\": republish first, then the list name, then the ticket", () => {
+    const q = "I'm having problems with my website sign-up form";
+    const r1 = basicRoute(q, [], DEPS);
+    assert.equal(r1.result.kind, "trouble");
+    assert.equal(r1.result.area, "signup");
+    assert.match(r1.message.text, /publish the page again from Digital Presence → Website → Pages/);
+    assert.deepEqual(r1.message.suggestions, [DIDNT_WORK_LABEL, FIXED_LABEL]);
+    const turns = [{ from: "you", text: q }, { from: "ida", text: r1.message.text, basic: r1.message.basic }];
+    const r2 = basicRoute(DIDNT_WORK_LABEL, turns, DEPS);
+    assert.equal(r2.result.step, 2);
+    assert.match(r2.message.text, /SPARK list setting matches a list/);
+  });
+  test("a SPARK form's trouble is still the forms area; the website sign-up words are what move it", () => {
+    assert.equal(basicRoute("my qr code form is not working", [], DEPS).result.area, "forms");
+    assert.equal(AREAS.signup.section, "blog-page#troubleshooting-i-m-having-problems-with-my-website-sign-up-form");
+  });
 });

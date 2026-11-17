@@ -37,7 +37,7 @@ export const TOPIC: HelpTopic = {
     "how much storage do I have",
   ],
   minutes: 7,
-  updated: "2026-11-12",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What OLIVER is",
@@ -99,6 +99,87 @@ export const TOPIC: HelpTopic = {
         "The Client Experience add-on is retired, and nothing it did was lost. Your customer portal look and brand colors are on Invoicing & Administration → Customers → Customer & Crew Portals (click Edit portal, then the Look tab), on Standard and up; removing the Powered by line is on Pro. Your own web address for the portal is on the same Edit portal, Domain tab, on Standard and up. Your automations are in OLIVER Workflows (Agents & Automations → Workflows, filtered to OLIVER).",
         "Over your storage? Uploading a file says You're over your storage, with what you use and what your plan allows. Remove files you no longer need, then try again.",
         "To see or change your plan: Account menu (top right) → Business settings → Plan & Pricing.",
+      ],
+    },
+    {
+      heading: "Steps: put a new service or product in your catalog, with its prices",
+      asks: ["how do I put a new service in my catalog", "how do I set a price for something I sell", "how do I make something monthly or one time"],
+      steps: [
+        "Open Invoicing & Administration → Products & Services → Products & Services and click + Add service.",
+        "Type the name, pick the Type (product or service) and a Category, and add a Description. The description shows to customers on invoices, quotes and the portal.",
+        "Tick Self-bookable by customers if they can book it online, Requires quote first if you always quote it, and Active (available to sell). For a scheduled service, set the Default job duration in minutes.",
+        "Under Pricing, click + Add price. Pick the Billing cadence (One-time, Weekly, Bi-weekly, Monthly, Quarterly, Every 6 months, Annual or Custom), type the Amount, and a Label if you like. Add a Free trial days number for a subscription. The first price is the DEFAULT; use Make default on another to switch.",
+        "Click Save. A service needs at least one price before you can sell it.",
+        "If the list is missing something you already sell on Stripe, click Sync from Stripe to pull it in.",
+      ],
+    },
+    {
+      heading: "Steps: archive or delete a product or service",
+      asks: ["how do I remove a service I no longer sell", "how do I get rid of a product in my catalog", "how do I change a price later"],
+      steps: [
+        "Open Invoicing & Administration → Products & Services → Products & Services and click the service.",
+        "To change a price later, open the service and click Edit price. To retire a service, click Archive. An archived service can be removed for good with Delete permanently. That cannot be undone, so archive instead if you are unsure.",
+      ],
+    },
+    {
+      heading: "Steps: add a service category for your crew skills and your catalog",
+      asks: ["how do I group my services", "how do I make a category for what I sell", "where do I add skills for my crew"],
+      steps: [
+        "Open Invoicing & Administration → Products & Services → Categories (or click Manage categories on the Products & Services page).",
+        "Under Add a category, type a name (for example Cleaning or Tax Prep), pick a color, and click Add category.",
+        "Categories only help you group and browse. Services can also stay uncategorized.",
+        "Crew skills have their own list: open Settings (the gear) → OLIVER → Service Categories, type a Service category such as Plumbing, and click Add category. It is used to tag workers and to assign jobs automatically.",
+      ],
+    },
+    {
+      heading: "Steps: make a coupon or a shipping rate",
+      asks: ["how do I give a customer a discount code", "how do I charge for shipping", "how do I make a promo"],
+      steps: [
+        "Open Invoicing & Administration → Products & Services → Products & Services and click the Coupons tab, then + New coupon.",
+        "Type a Name (for example Spring Sale 10% off), pick the Discount type and amount, and say how long it applies: Once (first invoice only), Forever, or Multiple months with a Duration in months.",
+        "Optionally set Max redemptions and a Redeem by date. Click Create coupon.",
+        "For shipping, click the Shipping rates tab and + New shipping rate. Type a Display name (for example Standard Shipping), the Amount, and the Delivery min and max in days. Click Create rate. Archive removes it from sale.",
+      ],
+    },
+    {
+      heading: "Steps: add or fix a customer, and their service addresses",
+      asks: ["how do I add where I do the work for a customer", "how do I change a customer's details", "how do I tag or invite several customers at once"],
+      steps: [
+        "Open Invoicing & Administration → Customers → Contacts and click + New customer. Type the First name and Last name, and the Email, Phone and Company name if you have them. Click Save.",
+        "To fix a customer, click their row and then Edit customer. Edit template, on a customer's subscription, opens the recurring job it came from.",
+        "To add a place you work for them, open the customer and click + Add address under Service addresses. The box is called Add service address. Type a Label (Home, Office), the Street address, the City, State and ZIP.",
+        "To act on many customers, tick their rows: Tag, Invite to portal and Export CSV appear, and Clear selection unticks them all.",
+        "Find duplicates lists customers who look like the same person.",
+        "To charge a customer's saved card for what they owe, open the customer and click Charge the default card on file. It asks you to confirm the amount first. It takes real money, so use it only when they agreed.",
+      ],
+    },
+    {
+      heading: "Steps: connect QuickBooks and set up the office",
+      asks: ["how do I send my invoices to quickbooks", "how do I run another branch", "how do I send a confirmation email after a booking"],
+      steps: [
+        "Open Settings (the gear) → OLIVER → Business Setup. The Accounting: QuickBooks Online card has Connect QuickBooks. You sign in to QuickBooks and choose which company to connect. It takes about a minute, and you can disconnect at any time.",
+        "After that the card shows when it last sent to QuickBooks. If it says to reconnect, click Reconnect QuickBooks. Sync now sends what is waiting, and Disconnect stops new customers, invoices, payments and refunds from going to QuickBooks.",
+        "To run more than one branch, open Settings (the gear) → OLIVER → Locations and click + Add first location, then Add location. Type the Name, address and Phone. A second location needs the additional locations add-on. Make default picks the one new work goes to, and Deactivate hides one you closed.",
+        "To send customers a branded confirmation email after they book, open Settings (the gear) → OLIVER → Workflow Settings and tick Send branded confirmation email. It uses your colors and logo. Auto-create invoice there says when an invoice is made: never, on booking confirmation, or when the job is marked complete.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: products, prices and coupons",
+      steps: [
+        "A service will not show on a quote or invoice: open Invoicing & Administration → Products & Services → Products & Services, open it and check Active (available to sell) is ticked and it has at least one price.",
+        "A price is wrong: open the service and click Edit price. Old invoices keep the price they were made with.",
+        "A service you sell on Stripe is missing: click Sync from Stripe on that page and check again.",
+        "A coupon does not apply: check its dates and Max redemptions on the Coupons tab, and that its discount type fits what you are selling.",
+        "Customers see a wrong shipping rate: open the Shipping rates tab, Archive the old rate and click + New shipping rate for the right one.",
+        "Still wrong? Open Ask IDA, click the I'm stuck button and send the support ticket. It carries what you tried.",
+      ],
+    },
+    {
+      heading: "Where to find: closed jobs and how each worker is doing",
+      asks: ["where do I see old jobs that are finished", "where do I see how each of my workers is doing", "where are canceled jobs"],
+      steps: [
+        "Closed jobs, both paid and canceled: open Invoicing & Administration → Jobs → Archive. Pick a date range. It reaches back further than the rolling seven days the Job Board shows.",
+        "How each worker is doing: open Invoicing & Administration → Team → Performance. It shows jobs finished and jobs assigned for each person.",
       ],
     },
   ],

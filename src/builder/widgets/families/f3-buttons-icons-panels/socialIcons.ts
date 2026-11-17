@@ -51,9 +51,13 @@ export const SOCIAL_NETWORKS: ReadonlyArray<{ value: string; label: string; mark
   { value: "facebook", label: "Facebook", mark: "f", brand: "#1877F2" },
   { value: "instagram", label: "Instagram", mark: "in", brand: "#C13584" },
   { value: "linkedin", label: "LinkedIn", mark: "in", brand: "#0A66C2" },
-  { value: "x", label: "X", mark: "X", brand: "#000000" },
   { value: "youtube", label: "YouTube", mark: "▶", brand: "#FF0000" },
   { value: "website", label: "Website", mark: "⌂", brand: "#475569" },
+];
+
+/** X is no longer offered (16 Nov 2026) but a stored row that names it still draws as X, never as another network. */
+export const LEGACY_NETWORKS: ReadonlyArray<{ value: string; label: string; mark: string; brand: string }> = [
+  { value: "x", label: "X", mark: "X", brand: "#000000" },
 ];
 
 /**
@@ -98,7 +102,7 @@ export function renderSocialIcons(w: Widget, ctx: RenderContext): string {
     : "";
 
   const cells = shown.map((r) => {
-    const net = SOCIAL_NETWORKS.find((n) => n.value === str(r?.social ?? r?.network)) || SOCIAL_NETWORKS[0];
+    const net = [...SOCIAL_NETWORKS, ...LEGACY_NETWORKS].find((n) => n.value === str(r?.social ?? r?.network)) || SOCIAL_NETWORKS[0];
     const fill = official ? net.brand : colour(p.icon_primary_color, ctx.accent);
     const ink = official ? "#FFFFFF" : colour(p.icon_secondary_color, "#FFFFFF");
     const border = stroke === "none" ? ""

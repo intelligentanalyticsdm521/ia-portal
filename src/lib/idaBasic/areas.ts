@@ -17,8 +17,15 @@ export interface TroubleArea {
 export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   social: { key: "social", label: "social posts", section: "creative-studio-posts#troubleshooting-social-posts", state: "social" },
   email: { key: "email", label: "emails and campaigns", section: "email-campaign#troubleshooting-emails-and-campaigns" },
+  newsletter: { key: "newsletter", label: "your newsletter", section: "newsletter-studio#troubleshooting-your-newsletter" },
   texting: { key: "texting", label: "texts", section: "spark-basics#troubleshooting-texts" },
   website: { key: "website", label: "your website", section: "arion-basics#troubleshooting-your-website" },
+  // A website post's categories and tags (D-ASK-IDA-POST-CATEGORY-MISROUTE, 17 Nov 2026).
+  // A website's newsletter sign-up form (the Posts block's Subscribe bar), D-SUBSCRIBE-REDIRECT-API-HOST 17 Nov 2026.
+  signup: { key: "signup", label: "your website sign-up form", section: "blog-page#troubleshooting-i-m-having-problems-with-my-website-sign-up-form" },
+  posts: { key: "posts", label: "post categories and tags", section: "blog-page#troubleshooting-post-categories-and-tags" },
+  postquery: { key: "postquery", label: "which posts a page shows", section: "blog-page#troubleshooting-the-wrong-posts-on-a-page" },
+  filterbar: { key: "filterbar", label: "your blog's filter bar", section: "blog-page#troubleshooting-the-filter-bar" },
   payments: { key: "payments", label: "invoices and payments", section: "invoices-getting-paid#troubleshooting-invoices-and-payments" },
   jobs: { key: "jobs", label: "jobs and the schedule", section: "jobs-scheduling#troubleshooting-jobs-the-schedule-and-the-crew-app" },
   bank: { key: "bank", label: "your bank lines", section: "bank-inbox#troubleshooting-bank-lines-not-coming-in" },
@@ -32,7 +39,18 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   businesses: { key: "businesses", label: "the business picker", section: "switch-businesses#troubleshooting-seeing-your-other-business" },
   connections: { key: "connections", label: "connected accounts", section: "find-your-way-around#get-help-open-a-support-ticket" },
   ida: { key: "ida", label: "Ask IDA", section: "ask-ida#troubleshooting-when-ida-s-answer-did-not-fix-it" },
+  // 16 Nov 2026 (D-HELP-COVERAGE-ALL-SCREENS): the areas the first 16 left out.
+  forms: { key: "forms", label: "forms, QR codes and surveys", section: "spark-basics#troubleshooting-forms-qr-codes-and-surveys" },
+  catalog: { key: "catalog", label: "products, prices and coupons", section: "oliver-basics#troubleshooting-products-prices-and-coupons" },
+  portal: { key: "portal", label: "booking and the customer portal", section: "booking-customer-portal#troubleshooting-booking-and-the-customer-portal" },
+  books: { key: "books", label: "bills, receipts and reconciling", section: "stella-basics#troubleshooting-bills-receipts-and-reconciling" },
+  listings: { key: "listings", label: "your Google listing and search results", section: "arion-basics#troubleshooting-your-google-listing-and-search-results" },
+  studio: { key: "studio", label: "designs and pictures", section: "media-studio-logo#troubleshooting-designs-and-pictures" },
+  api: { key: "api", label: "webhooks and integration keys", section: "argus-basics#troubleshooting-webhooks-and-integration-keys" },
   general: { key: "general", label: "the platform", section: "find-your-way-around#get-help-open-a-support-ticket" },
+  // 16 Nov 2026 (IDA Learning, one switch, on by default; the warning before work goes automatic).
+  learning: { key: "learning", label: "IDA Learning", section: "ida-learning#troubleshooting-i-m-having-problems-with-ida-learning" },
+  automatic: { key: "automatic", label: "turning on automatic", section: "agents-playbook-needs-you#troubleshooting-i-m-having-problems-turning-on-automatic" },
 });
 
 /** A product named without a thing: the area its troubles usually are. */

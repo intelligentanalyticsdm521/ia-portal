@@ -93,6 +93,8 @@ import { TOPIC as mediaStudioLogo } from "./howto/media-studio-logo";
 import { TOPIC as blogPage } from "./howto/blog-page";
 // 15 Nov 2026: mega menus in Website Studio's Menu widget (approved mockup MOCKUP_STUDIO_MEGA_MENU_2026-11-15).
 import { TOPIC as websiteMegaMenu } from "./howto/website-mega-menu";
+// 16 Nov 2026: Google Business Profile self-connect (Brandon: a business connects its own; an agency connects it for its clients).
+import { TOPIC as googleBusinessProfile } from "./howto/google-business-profile";
 import { TOPIC as seoBasics } from "./howto/seo-basics";
 import { TOPIC as argusBasics } from "./howto/argus-basics";
 // 11 Nov 2026: Ask IDA (approved mockup) takes in Ask ARGUS and Projects (MERGED_TOPICS below).
@@ -106,8 +108,9 @@ import { TOPIC as argusPermissions } from "./howto/argus-permissions";
 import { TOPIC as connectYourAi } from "./howto/connect-your-ai";
 // 16 Nov 2026: IDA runs your social media (walks/MOCKUP_IDA_RUNS_YOUR_SOCIALS_2026-11-16.html).
 import { TOPIC as planYourSocialMedia } from "./howto/plan-your-social-media";
-// 13 Nov 2026 (Brandon): how IDA's models use a business's data, and the opt-out row (Settings > IDA > How IDA works for you since 14 Nov).
-import { TOPIC as howIdaLearns } from "./howto/how-ida-learns";
+// 16 Nov 2026 (Brandon, changed decision): IDA Learning, ONE switch, on by default with an opt-out. It took in
+// How IDA learns (13 Nov opt-out) and Help improve IDA (16 Nov opt-in); their old ids open it (MERGED_TOPICS).
+import { TOPIC as idaLearning } from "./howto/ida-learning";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
 import { TOPIC as readingInsights } from "./howto/reading-insights";
 // 16 Nov 2026 (PLAN_IDA_WORK 6.2): SPARK > Insights > Overview > Growth scorecard, behind its switch.
@@ -128,9 +131,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, payEstimate, manageOffice,
   stellaBasics, bankInbox, importStatement, payrollRuns, reportsCloseMonth, customReports,
-  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, planYourSocialMedia, mediaStudioLogo, blogPage, seoBasics, manageDigitalPresence,
+  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, planYourSocialMedia, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
   headersFooters,
-  argusBasics, argusPermissions, connectYourAi, howIdaLearns, agentsPlaybookNeedsYou,
+  argusBasics, argusPermissions, connectYourAi, idaLearning, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
 
@@ -165,6 +168,9 @@ export const MERGED_TOPICS: Readonly<Record<string, { topic: string; step: strin
   "ai-website-in-minutes": { topic: "ai-website-build", step: "arion.newsite_build" },
   // 11 Nov 2026: Ask ARGUS and Projects is Ask IDA's How To (the chats and projects are its full page).
   "ask-argus-projects": { topic: "ask-ida", step: "askida.page" },
+  // 16 Nov 2026: IDA Learning is one switch; the two How Tos it replaced open it.
+  "how-ida-learns": { topic: "ida-learning", step: "settings.settings_ida_learning" },
+  "help-improve-ida": { topic: "ida-learning", step: "settings.settings_ida_learning" },
 });
 
 export function topicById(id: string | null | undefined): HelpTopic | null {

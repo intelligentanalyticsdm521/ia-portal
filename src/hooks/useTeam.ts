@@ -21,6 +21,8 @@ import {
   getArgusChats, putArgusChats, getArgusStorage, getProjectDocuments, postProjectDocument, deleteProjectDocument,
 } from '../lib/platformApi';
 import type { AskArgusState, ChatStoreApi } from '../lib/askArgus';
+import { useConfirmAutomatic } from '../components/ida/AutomaticWarning';
+import { AUTOMATIC_WORDS, jobGoesAutomatic } from '../lib/automaticWarning';
 import {
   getArionAgentActivity, getArionAgentRuns, getArionAgentSettings, putArionAgentSettings,
   getArionLearnedVoice, postArionTeam, patchArionTeam,
@@ -153,9 +155,16 @@ export type JobWriteResult = { ok: true; job: JobView; words: string } | { ok: f
  */
 export function useJobWriter() {
   const team = useTeamApi();
+  const confirmAutomatic = useConfirmAutomatic();
   const [busy, setBusy] = useState<string | null>(null);
   const write = useCallback(
-    async (job: Pick<JobView, 'job_key' | 'display_name'>, patch: { enabled?: boolean; mode?: JobMode; vars?: Record<string, unknown> }): Promise<JobWriteResult> => {
+    async (job: Pick<JobView, 'job_key' | 'display_name'> & Partial<Pick<JobView, 'enabled' | 'mode'>>, patch: { enabled?: boolean; mode?: JobMode; vars?: Record<string, unknown> }): Promise<JobWriteResult> => {
+      // Ask me first -> Automatic (or switching on a job that runs automatic): IDA's warning first
+      // (Brandon, 16 Nov 2026; lib/automaticWarning.ts). Keep reviewing changes nothing.
+      if (jobGoesAutomatic(job, patch)) {
+        const yes = await confirmAutomatic({ what: job.display_name || 'This job', kind: 'job', id: job.job_key });
+        if (!yes) return { ok: false, words: AUTOMATIC_WORDS.kept };
+      }
       setBusy(job.job_key);
       try {
         const next = await team.putJob(job.job_key, patch);
@@ -167,7 +176,7 @@ export function useJobWriter() {
         setBusy(null);
       }
     },
-    [team],
+    [team, confirmAutomatic],
   );
   return useMemo(() => ({ busy, write, ready: team.ready }), [busy, write, team.ready]);
 }

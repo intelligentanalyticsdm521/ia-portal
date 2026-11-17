@@ -27,7 +27,7 @@
  * → emailSender → the webhooks function), not a preview renderer, so what
  * arrives is what a subscriber would get.
  */
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
@@ -81,6 +81,8 @@ export function SparkNewsletterPage() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  /** What the last save's website draft had to say (D-NEWSLETTER-TO-STUDIO-SITE: a website built in Website Studio with no Newsletters page). */
+  const webNote = useRef<string | null>(null);
   // 2026-09-25 (register spark-newsletter-list-crashes-on-a-row-action-error):
   // a failed row action says so in a red line above the table and the list
   // stays on screen; setError is for the LOAD only.
@@ -221,6 +223,7 @@ export function SparkNewsletterPage() {
       status,
     };
     let row: NewsletterIssue | null = studio.issue;
+    webNote.current = null;
     if (studio.issue) {
       const r = await put<{ data?: NewsletterIssue }>(`/api/v1/newsletters/${studio.issue.id}`, payload);
       row = ((r as any)?.data ?? studio.issue) as NewsletterIssue;
@@ -237,8 +240,10 @@ export function SparkNewsletterPage() {
       try {
         const body = webBodyOf(row, f);
         if (body.content_html.trim()) {
-          const r = await post<{ data?: NewsletterIssue; warning?: string | null }>(`/api/v1/newsletters/${row.id}/web-draft`, body);
+          const r = await post<{ data?: NewsletterIssue; warning?: string | null; note?: string | null }>(`/api/v1/newsletters/${row.id}/web-draft`, body);
           if ((r as any)?.warning) setActionError(`Saved. The website draft did not save: ${(r as any).warning}`);
+          // The draft went, with a note (a website built in Website Studio with no Newsletters page says where it went).
+          else if ((r as any)?.note) webNote.current = String((r as any).note);
         }
       } catch (err) { setActionError(`Saved. The website draft did not save: ${plainError(err)}`); }
     }
@@ -251,14 +256,14 @@ export function SparkNewsletterPage() {
     if (!studio) return;
     const row = await storeStudio(f, "published");
     setStudio(null);
-    setFlash(row ? `Issue #${row.issue_number} is published.` : "Published.");
+    setFlash(`${row ? `Issue #${row.issue_number} is published.` : "Published."}${webNote.current ? ` ${webNote.current}` : ""}`);
   }
 
   /** Save draft: it stays a draft. */
   async function saveDraft(f: FinishedEmail): Promise<string> {
     const row = await storeStudio(f, "draft");
     if (!row?.id) throw new Error("The draft did not save.");
-    setFlash(`Issue #${row.issue_number} is saved as a draft.`);
+    setFlash(`Issue #${row.issue_number} is saved as a draft.${webNote.current ? ` ${webNote.current}` : ""}`);
     return `Saved as a draft: issue #${row.issue_number}.`;
   }
 
@@ -296,9 +301,9 @@ export function SparkNewsletterPage() {
     setMenuFor(null);
     setConfirmAsk({
       title: `Post issue #${n.issue_number} “${n.title}” on your website now?`,
-      body: `It goes live on your website now, with the ${settings?.web_category || "Newsletter"} category and the ${settings?.web_tag || "Newsletter"} tag.`,
+      body: `It is posted on your website now (a website built in Website Studio shows it at its next Publish), with the ${settings?.web_category || "Newsletter"} category and the ${settings?.web_tag || "Newsletter"} tag.`,
       confirmLabel: "Yes, post it now",
-      onConfirm: () => { void rowAction(n, "post", async () => { await post(`/api/v1/newsletters/${n.id}/publish`, webBodyOf(n)); return `Issue #${n.issue_number} is live on your website.`; }); },
+      onConfirm: () => { void rowAction(n, "post", async () => { const r: any = await post(`/api/v1/newsletters/${n.id}/publish`, webBodyOf(n)); const note = (r?.data ?? r)?.wp_warning; return note ? `Issue #${n.issue_number} is posted to your website. ${note}` : `Issue #${n.issue_number} is live on your website.`; }); },
     });
   };
   const backToDraft = (n: NewsletterIssue) => rowAction(n, "put back to draft", async () => {

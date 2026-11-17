@@ -112,5 +112,80 @@ export const TOPIC: HelpTopic = {
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
+    {
+      heading: "Steps: see your Google locations and add a custom service",
+      asks: ["how do I see all my google locations", "how do I list the services I offer on google", "how do I make one location my main one"],
+      steps: [
+        "To connect or create your listing first, see the How To called Connect your Google Business Profile. On the Overview page the card that makes a new one is called Create your Google Business Profile.",
+        "To see each place on its own, open Digital Presence → Business Profile → Locations and click Connect Google Business Profile. Re-sync from Google refreshes what you see. Your Primary location is the one marked Primary.",
+        "To list what you do, open Digital Presence → Business Profile → Services. Suggested services for your category are offered. To add your own, type a name under Add a custom service (for example Emergency call-outs), add a short description if you like, and add it.",
+      ],
+    },
+    {
+      heading: "Steps: connect Google Search Console and finish the setup hints",
+      asks: ["how do I see my google search results", "how do I connect google analytics", "what are the setup tips on my digital presence dashboard"],
+      steps: [
+        "Open Digital Presence → Dashboard. It lists what is still to set up, with a button for each.",
+        "Connect Google Search Console: click Connect GSC (or Connect Google Search Console). It powers your rankings, impressions and AI Search results and takes about 2 minutes if you have a Google account on the site.",
+        "Add the SEO package: click Choose SEO tier. Without SEO you still get analytics, but rankings, audits and AI Search visibility sit behind the SEO add-on.",
+        "Install the plugin: click Open plugin provisioning, where the one-click installer is. The plugin sends site data (security scans, plugin status, content health) to your dashboard.",
+        "Website Analytics pages that say Connect Google need your Google Analytics connected: click Connect Google on that page and sign in.",
+      ],
+    },
+    {
+      heading: "Steps: post to your Google listing",
+      asks: ["how do I write a post on my google profile", "how do I put an offer on google"],
+      steps: [
+        "To post to your Google listing, open Digital Presence → Creative Studio → Social Hub and click + New post (the Google posts card is called Create a new post). Pick your Google listing as the place to post, type your words (up to 1500 characters), pick a button (Learn more, Book, Order, Shop, Sign up or Call) with its link, add a picture if you like, and publish.",
+      ],
+    },
+    {
+      heading: "Steps: see what changed on your website and update it",
+      asks: ["how do I see my website updates", "how do I update my wordpress", "how do I ask my agency for a change"],
+      steps: [
+        "To see what changed on your website, open Digital Presence → Hosting → Security and open its Plugins tab. Update history lists each update, and Update your website's core software? asks before it changes anything.",
+        "Banners that offer to change something on your website, such as a plan upgrade, have a Send Request button. Describe what you need and click Send Request: your agency or IDA gets it and replies.",
+      ],
+    },
+    {
+      heading: "Steps: go back to an earlier version of your website",
+      asks: ["I broke my website, how do I undo it", "how do I restore my site to yesterday", "where is my publish history"],
+      steps: [
+        "To go back to an earlier version of the site, open Digital Presence → Website → Staging. Publish history keeps every publish, and Restore puts an earlier one back on the website.",
+        "Nothing is lost by going back: the version you leave stays in the history too, so you can restore it again.",
+      ],
+    },
+    {
+      heading: "Steps: move pages and posts to the trash",
+      asks: ["how do I remove a page from my site", "how do I delete a blog post", "how do I bring a page back from the trash"],
+      steps: [
+        "To remove pages, open Digital Presence → Website → Pages, tick them, choose Move to Trash under Bulk actions and apply. In Trash, choose Restore to bring them back. Posts work the same way.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: your Google listing and search results",
+      steps: [
+        "Reviews, rankings or Google numbers are empty: open Digital Presence → Dashboard and check Connect Google Search Console and Connect Google Business Profile are done. Click the Connect button again if the connection shows as expired.",
+        "The wrong business shows: open Digital Presence → Business Profile → Overview and click Choose your business listing to pick the right one on your Google account. The link Change your Google listing on Overview, shown on other pages, takes you there.",
+        "Rankings or audits are locked: the SEO add-on is not on. Click Choose SEO tier on the Dashboard to add it.",
+        "A competitor will not add: on Digital Presence → SEO → Keywords & Rankings the + Add Competitor button is grey when all your competitor slots are used. Remove one first, or move to a higher tier.",
+        "Website analytics show nothing: click Connect Google on the Website Analytics page and sign in with the Google account that owns your analytics.",
+        "Still wrong? Open Ask IDA, click the I'm stuck button and send the support ticket. It carries what you tried.",
+      ],
+    },
+    {
+      heading: "Where to find: website analytics, site speed and listing performance in Digital Presence",
+      asks: ["where do I see who visits my website", "where do I see how fast my site is", "where do I see how my google listing is doing", "where do I install the plugin"],
+      steps: [
+        "Where visitors come from: open Digital Presence → Website Analytics → Traffic. It shows sources, channels, referrals and how it is trending.",
+        "Who your visitors are: open Digital Presence → Website Analytics → Audience. New and returning visitors, the browsers they use, and the hours and days they come.",
+        "What they read: open Digital Presence → Website Analytics → Content. Your top pages by views and engagement, and which landing pages work.",
+        "What they do: open Digital Presence → Website Analytics → Conversions. Form submissions, engagement and conversion tracking.",
+        "How fast the site feels: open Digital Presence → Website Analytics → Site speed. It reads the speed a real visitor sees (Core Web Vitals), and holds the cache with its purge controls.",
+        "How your Google listing is doing: open Digital Presence → Business Profile → Performance. Searches, views, requests for directions and phone calls from your listing.",
+        "Pages that say Connect Google need your Google account connected first: see Connect Google Search Console above.",
+        "To install the plugin on a WordPress site: open Settings (the gear) → ARION → Plugin Provisioning. It makes a code for the install: zero touch with WP-CLI, a magic link, or a manual paste.",
+      ],
+    },
   ],
 };

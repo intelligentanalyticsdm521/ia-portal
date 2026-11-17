@@ -41,6 +41,7 @@ import { closeStudio, openBlogGuide, openStudio, studioTarget } from './studioRo
 import { useAccountWebTemplates, useSiteDesign, useSiteRef, startingSite } from './StudioStarts';
 import { changeSiteDesign } from './siteDesignStore';
 import { ensureBlogPage } from '../../design/blogPage';
+import { useTextEntry } from '../../lib/textEntry';
 
 const KIND_WORDS: Record<LandingKind, string> = { blog: 'Blog', newsletter: 'Newsletter', portfolio: 'Portfolio' };
 const small: React.CSSProperties = { fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border, #CBD5E1)', background: 'var(--surface, #fff)', cursor: 'pointer', minHeight: 36, color: 'var(--text-primary, #0B1C24)' };
@@ -542,6 +543,8 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
   const termName = useMemo(() => new Map(state.terms.map((t) => [String(t.termId).toLowerCase(), t])), [state]);
+  // How the words arrived (typed or pasted), sent with the save (lib/textEntry.ts; Terms "IDA Learning").
+  const textEntry = useTextEntry();
 
   const [f, setF] = useState<PostInput & { slugTouched: boolean }>({
     landingId: state.landings[0]?.landingId ?? '', title: '', slug: '', excerpt: '', bodyHtml: '', image: null, status: 'draft', publishedAt: null,
@@ -571,7 +574,8 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
     setBusy(true); setError(null);
     try {
       const { slugTouched: _t, ...rest } = f;
-      const body: PostInput = { ...rest, slug: address, status, excerpt: f.excerpt || null, authorName: f.authorName || null, seoTitle: f.seoTitle || null, seoDescription: f.seoDescription || null, focusKeyword: f.focusKeyword || null };
+      const typedOrPasted = textEntry.read();
+      const body: PostInput = { ...rest, slug: address, status, excerpt: f.excerpt || null, authorName: f.authorName || null, seoTitle: f.seoTitle || null, seoDescription: f.seoDescription || null, focusKeyword: f.focusKeyword || null, ...(typedOrPasted ? { textEntry: typedOrPasted } : {}) };
       const saved = post ? await ops.updatePost(siteId, post.postId, body) : await ops.createPost(siteId, body);
       const live = saved.status === 'published' && !isFuture(saved.publishedAt);
       onClose(status === 'draft'
@@ -582,7 +586,7 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
 
   if (!full) return <Loading message="Opening the post…" />;
   return (
-    <div data-testid="post-editor">
+    <div data-testid="post-editor" {...textEntry.capture}>
       <button type="button" onClick={() => onClose()} style={{ ...small, display: 'inline-flex', alignItems: 'center', gap: 4, marginBottom: 12 }}><ChevronLeft size={14} /> All posts</button>
       {error && <Note tone="bad" onClose={() => setError(null)}>{error}</Note>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }} className="post-editor-grid">

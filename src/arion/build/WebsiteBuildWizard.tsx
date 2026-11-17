@@ -51,10 +51,10 @@ import { BUSINESS_KINDS } from '../../lib/businessProfileForm';
 import { LogoStep } from './LogoStep';
 import type { LogoAnswers } from './logoRules';
 import { BRAND } from "../../config/brand";
-import { OPT_OUT_WORDS } from '../../lib/modelLearning';
 import {
   YEAR_WORDS, PHOTO_WORDS, RESTYLE_WORDS, type PhotoSlot, photoSlots, photoAt, isTemplateBuild, leftOutLines, staffCheck, fileAsDataUrl,
 } from './templateScreens';
+import { FULL_DETAILS, FULL_DETAILS_LABEL, IDA_LEARNING_SENTENCE, OPT_OUT_LABEL } from '../../lib/idaLearning';
 
 export interface WebsiteBuildWizardProps {
   api: BuildApi;
@@ -75,7 +75,7 @@ export interface WebsiteBuildWizardProps {
   moveSiteHref?: string;
   /**
    * Right after buying ARION (the signup session, pages/signup/OnboardingFlow.tsx): step A carries the
-   * unchecked "Opt out: don't use my data to make IDA smarter." box (Brandon, 13 Nov 2026), sent with Build.
+   * unchecked "Opt out of IDA Learning" box (Brandon, 13 Nov 2026; IDA Learning since 16 Nov 2026), sent with Build.
    */
   askLearning?: boolean;
 }
@@ -612,10 +612,16 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
             <button type="button" className={`${btn} justify-self-start`} onClick={() => setB({ team: [...business.team, { name: '', role: '' }] })}>+ Add a person</button>
           </fieldset>
           {showLearning && (
-            <label className="flex items-start gap-2 text-xs text-slate-600" data-testid="build-learning-opt-out">
-              <input type="checkbox" className="mt-0.5" checked={learningOptOut} onChange={(e) => setLearningOptOut(e.target.checked)} />
-              <span>{OPT_OUT_WORDS}</span>
-            </label>
+            <div className="text-xs text-slate-600" data-testid="build-learning-opt-out">
+              <label className="flex items-start gap-2">
+                <input type="checkbox" className="mt-0.5" checked={learningOptOut} onChange={(e) => setLearningOptOut(e.target.checked)} />
+                <span><strong>{OPT_OUT_LABEL}</strong>: {IDA_LEARNING_SENTENCE}</span>
+              </label>
+              <details className="mt-1 pl-6">
+                <summary className="cursor-pointer underline">{FULL_DETAILS_LABEL}</summary>
+                {FULL_DETAILS.map((x) => <p key={x} className="mt-1">{x}</p>)}
+              </details>
+            </div>
           )}
           <Problems list={problems} />
           {/* Next opens ARGUS on the side; Looks right (or Continue without questions) goes on to Brand. */}

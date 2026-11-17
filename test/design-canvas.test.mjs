@@ -194,7 +194,7 @@ describe("Social mode (phase 4)", () => {
     const types = widgetsForMode("social").map((d) => d.type);
     assert.ok(types.length <= 6, `social offers ${types.length}`);
     for (const t of types) assert.ok(CANVAS_TYPES.has(t), t);
-    for (const n of ["instagram-square", "instagram-portrait", "story", "facebook-link", "linkedin", "x", "google-business"]) assert.ok(MODES.social.sizes.some((s) => s.name === n), n);
+    for (const n of ["instagram-square", "instagram-portrait", "story", "facebook-link", "linkedin", "google-business"]) assert.ok(MODES.social.sizes.some((s) => s.name === n), n);
   });
 
   test("checked against the content plan: topic and date", () => {

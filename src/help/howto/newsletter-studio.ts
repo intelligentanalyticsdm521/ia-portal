@@ -26,12 +26,14 @@ export const TOPIC: HelpTopic = {
     "what is newsletter settings",
     "how do I post my newsletter to my website now",
     "how do I add a website post to my newsletter",
+    "where does my newsletter go on my website",
+    "which page does my newsletter post to",
     "how do I send my newsletter now",
     "how do I send a test of my newsletter",
     "where is the newsletter",
   ],
   minutes: 7,
-  updated: "2026-11-11",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "What it is",
@@ -47,7 +49,7 @@ export const TOPIC: HelpTopic = {
         "Click Newsletter settings.",
         "Under Where it goes, pick Email only, Website only or Both.",
         "Under Email list, pick who gets the email (the list named Newsletter is picked first).",
-        "Under On your website, check the Category and the Tag every newsletter post gets.",
+        "Under On your website, check the Category and the Tag every newsletter post gets. Both start as Newsletter: type your own (for example the name of your newsletter) if your posts use another. On a website built in Website Studio, each issue goes on your Newsletters page (see Where your newsletter goes on your website).",
         "Under Reminders when nothing is published before a scheduled send, click + Add a reminder and set the hours before. Click Save.",
         "Click the Schedule button next to it (it reads Schedule: none until you set one).",
         "Pick None (send manually), Weekly, Every other week, Monthly or Custom, and the day.",
@@ -58,7 +60,7 @@ export const TOPIC: HelpTopic = {
       heading: "Write an issue",
       steps: [
         "Click + New issue.",
-        "Newsletter Studio opens on the start screen every studio has: pick a template and press Load (Monthly newsletter, the ready-made issues, your saved templates, or a past issue as a copy under Your templates), or press Start from an empty issue. To start from a post on your website, press + Website post on the list instead.",
+        "Newsletter Studio opens on the start screen every studio has: pick a template under Start your issue and press Load (Monthly newsletter, the ready-made issues, your saved templates, or a past issue as a copy under Your templates), or press Start from an empty issue. To start from a post on your website, press + Website post on the list instead.",
         "Write the issue in the Design Studio: widgets on the left (click one to add it, or drag it onto the issue), the issue in the middle, and the selected part's Content, Style and Advanced on the right. View as shows it in the main inboxes and on a phone.",
         "The builder is for a tablet or computer. On a phone it says Open this on a tablet or computer, with Email me the link and Or ask IDA to change it.",
         "Click Send me a test to get it in your own inbox, exactly as a subscriber would.",
@@ -66,10 +68,33 @@ export const TOPIC: HelpTopic = {
         "Save as template keeps this issue's design; next time it is on the start screen under Your templates.",
       ],
     },
+    // D-NEWSLETTER-TO-STUDIO-SITE (17 Nov 2026): a website built in Website Studio gets the issue on its Newsletters page.
+    {
+      heading: "Steps: where your newsletter goes on your website",
+      steps: [
+        "A website built in Website Studio: each issue becomes a post on your Newsletters page, the posts page that lists Newsletter issues (Digital Presence → Website → Posts shows it). It gets your Category and Tag from Newsletter settings.",
+        "Save draft keeps the issue there as a draft post, so its web address exists from the first save. When its slot comes (Website post at), or you press Post to my website now, the post is published.",
+        "A published post shows on your live website the next time you publish it: press Publish now at the top of Digital Presence → Website → Posts (or Publish in Website Studio). Until then, Posts says it goes on your website the next time you publish.",
+        "No posts page lists Newsletter issues: the issue goes on your first posts page, and the issue's activity says which one. To keep issues together, make a posts page that lists Newsletter issues (the How To Set up your blog page with IDA: under Basics, pick Newsletter issues).",
+        "No posts page at all: the issue is not posted, and Newsletter Studio says to add one first.",
+        "A WordPress website: the issue is a post on your WordPress site, as before.",
+      ],
+    },
+    // Gate B+ (17 Nov 2026): what IDA Basic walks through, one step at a time, for "I'm having problems with my newsletter".
+    {
+      heading: "Troubleshooting: your newsletter",
+      steps: [
+        "The issue is not on your website: open CRM & Marketing → Outreach → Newsletter Studio → Newsletter settings and check Where it goes is Website only or Both. On a website built in Website Studio the issue is a post on your Newsletters page: open Digital Presence → Website → Posts and press Publish now to put it on your live website.",
+        "It went on the wrong posts page, or with the wrong category: make a posts page that lists Newsletter issues (Digital Presence → Website → Posts), and in Newsletter settings type your own Category and Tag under On your website. A post already made keeps its page; change its category in its Details.",
+        "Nothing went out by itself: the Schedule button reads Schedule: none until you set one, and only a Published issue goes (a Draft waits). The issue's Goes out column shows the slot it takes.",
+        "The email did not arrive: Newsletter settings needs an Email list with people in it, and Send me a test shows the email as a real send. Emails and campaigns troubles are in the How To Send an email campaign.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
+      ],
+    },
     {
       heading: "Start from a website post",
       steps: [
-        "Click + Website post.",
+        "Click + Website post (its hover text says Start a new issue from a post on your website).",
         "Pick a post. It is re-formatted for email and opens in Newsletter Studio for you to check.",
         "Click Save draft or Publish.",
       ],
@@ -77,7 +102,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "An issue's ... menu",
       text: [
-        "Open opens the issue. Send me a test mails it to you. Send now sends it to your list now, whatever the schedule; it asks first, because an email cannot be taken back. Post to my website now puts it live on your website with your Category and Tag; it asks first too. Back to draft takes a published issue out of the queue. Delete, in red, asks first; an issue already on your website, or one a send was built from, can't be deleted.",
+        "Open opens the issue. Send me a test mails it to you. Send now sends it to your list now, whatever the schedule; it asks first, because an email cannot be taken back. Post to my website now publishes it on your website with your Category and Tag (on a website built in Website Studio, it shows at your next Publish); it asks first too. Back to draft takes a published issue out of the queue. Delete, in red, asks first; an issue already on your website, or one a send was built from, can't be deleted.",
       ],
     },
   ],
