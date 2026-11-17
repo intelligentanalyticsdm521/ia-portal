@@ -29,6 +29,8 @@ export interface PostCard {
   modified: string;
   /** The kind of page it lives on (blog, newsletter, portfolio), for What it lists. */
   kind: string;
+  /** Its categories and tags as the Query picker names them ("category:<slug>", "tag:<slug>"). */
+  terms: string[];
 }
 
 const SAMPLE_TITLES = [
@@ -53,6 +55,7 @@ export function samplePosts(count: number, cats: string[] = []): PostCard[] {
       title: SAMPLE_TITLES[i % SAMPLE_TITLES.length], excerpt: "This is a sample post so you can see the look. Your real posts take its place when they are published.",
       href: "#", image: null, category: names[i % names.length], categories: [names[i % names.length]], date: `October ${Math.max(1, day)}, 2026`, iso: `2026-10-${String(Math.max(1, day)).padStart(2, "0")}`,
       author: "Your team", readTime: `${3 + (i % 4)} min read`, views: 0, tags: i % 2 ? ["how-to"] : ["season"], price: "", status: "", specs: "", issue: String(9 - i), sample: true, modified: "", kind: "",
+      terms: [`category:${slugish(names[i % names.length])}`, `tag:${i % 2 ? "how-to" : "season"}`],
     };
   });
 }
@@ -60,19 +63,75 @@ export function samplePosts(count: number, cats: string[] = []): PostCard[] {
 /** A list of names, kept as [{ name }] (or plain words). */
 const names = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => (typeof x === "string" ? x : str((x as { name?: unknown } | null)?.name))).filter(Boolean) : []);
 
+/** A list's pieces as "<kind>:<slug>" (its own slug when publish gave one, else made from the name). */
+const termsIn = (v: unknown, kind: "category" | "tag"): string[] => (Array.isArray(v) ? v.map((x) => {
+  const slug = typeof x === "string" ? slugish(x) : str((x as { slug?: unknown } | null)?.slug) || slugish(str((x as { name?: unknown } | null)?.name));
+  return slug ? `${kind}:${slug}` : "";
+}).filter(Boolean) : []);
+
 export function cardsFrom(rows: Record<string, SlotValue | undefined>[]): PostCard[] {
   return rows.map((r) => {
     const cats = names(r.categories);
     const category = str(r.category) || cats[0] || "";
+    const terms = [...(cats.length ? termsIn(r.categories, "category") : category ? [`category:${slugish(category)}`] : []), ...termsIn(r.tags, "tag")];
     return {
       title: str(r.title), excerpt: str(r.excerpt), href: hrefOf(r.link), image: asImage(r.image),
       category, categories: cats.length ? cats : category ? [category] : [], date: str(r.date), iso: str(r.iso),
       author: str(r.author), readTime: str(r.readTime), views: Number(r.views) || 0,
       tags: names(r.tags),
       price: str(r.price), status: str(r.status), specs: str(r.specs), issue: str(r.issue), sample: false,
-      modified: str(r.modified), kind: str(r.kind),
+      modified: str(r.modified), kind: str(r.kind), terms,
     };
   });
+}
+
+/**
+ * The Query picker's choice (approved mockup MOCKUP_POSTS_QUERY_PICKER_2026-11-17, Brandon 17 Nov 2026: "mockup
+ * approved, go with your recommendations"): Include and Leave out are categories and tags ("category:<slug>",
+ * "tag:<slug>", kept comma separated in query_include / query_exclude), and a post shows when it has any (the
+ * default) or all of the included pieces and none of the left-out ones. Empty Include = every post.
+ */
+export interface PostScope { include: string[]; exclude: string[]; match: "any" | "all" }
+
+const pieces = (v: unknown): string[] => [...new Set(String(v ?? "").split(",").map((x) => x.trim().toLowerCase()).filter((x) => /^(category|tag):[a-z0-9][a-z0-9-]*$/.test(x)))];
+/** A piece the owner wrote that is not "category:..." or "tag:..." matches nothing (an Include of it shows no post, never every post). */
+const raw = (v: unknown): string[] => String(v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+
+export function scopeOf(options: Record<string, unknown>): PostScope {
+  const inc = raw(options.query_include);
+  return {
+    include: inc.length && !pieces(options.query_include).length ? ["none:none"] : pieces(options.query_include),
+    exclude: pieces(options.query_exclude),
+    match: options.query_match === "all" ? "all" : "any",
+  };
+}
+
+/** Does a post with these pieces show? */
+export function inScope(terms: readonly string[], q: PostScope): boolean {
+  const has = new Set(terms.map((t) => t.toLowerCase()));
+  if (q.exclude.some((t) => has.has(t))) return false;
+  if (!q.include.length) return true;
+  return q.match === "all" ? q.include.every((t) => has.has(t)) : q.include.some((t) => has.has(t));
+}
+
+/** "Every landing page" is "latest"; a landing page is "landing:<slug>"; an older saved category or tag source is that piece in Include. */
+export interface QueryChoice { landing: string; include: string[]; exclude: string[]; match: "any" | "all" }
+
+export function readQuery(source: unknown, options: Record<string, unknown>): QueryChoice {
+  const src = String(source ?? "").trim() || "latest";
+  const q = scopeOf(options);
+  const include = q.include.filter((t) => t !== "none:none");
+  const [kind, slug] = src.split(":");
+  if ((kind === "category" || kind === "tag") && slug) {
+    const t = `${kind}:${slug.toLowerCase()}`;
+    return { landing: "", include: include.includes(t) ? include : [t, ...include], exclude: q.exclude, match: q.match };
+  }
+  return { landing: kind === "landing" && slug ? slug : "", include, exclude: q.exclude, match: q.match };
+}
+
+/** What a choice saves: the widget's Fill from and its three Query options. */
+export function writeQuery(c: QueryChoice): { source: string; options: { query_include: string; query_exclude: string; query_match: "any" | "all" } } {
+  return { source: c.landing ? `landing:${c.landing}` : "latest", options: { query_include: c.include.join(","), query_exclude: c.exclude.join(","), query_match: c.match } };
 }
 
 export const slugish = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -82,10 +141,10 @@ export const hashN = (s: string) => { let h = 0; for (let i = 0; i < s.length; i
 const KIND_OF_TYPE: Record<string, string> = { post: "blog", portfolio: "portfolio", newsletter: "newsletter", magazine: "blog", editorial: "blog" };
 
 /** The order and the slice the Query panel asks for (pure, for the tests). */
-export function queryPosts(all: PostCard[], q: { categories: string[]; orderby: string; order: string; postType?: string }): PostCard[] {
+export function queryPosts(all: PostCard[], q: { categories: string[]; orderby: string; order: string; postType?: string; scope?: PostScope }): PostCard[] {
   const want = q.categories.map(slugish).filter(Boolean);
   const kind = KIND_OF_TYPE[q.postType ?? "any"];
-  let out = all.filter((p) => (!want.length || p.categories.some((c) => want.includes(slugish(c)))) && (!kind || !p.kind || p.kind === kind));
+  let out = all.filter((p) => (!want.length || p.categories.some((c) => want.includes(slugish(c)))) && (!kind || !p.kind || p.kind === kind) && (!q.scope || inScope(p.terms ?? [], q.scope)));
   const dir = q.order === "ASC" ? -1 : 1;
   if (q.orderby === "title") out.sort((a, b) => a.title.localeCompare(b.title) * (dir === 1 ? 1 : -1));
   else if (q.orderby === "rand") out = out.map((p) => [hashN(p.title + p.href), p] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
@@ -130,7 +189,7 @@ export function planBlogPages<T extends Record<string, SlotValue | undefined>>(r
   const byCard = new Map(cards.map((c, i) => [c, records[i]]));
   const cats = String(get("category_ids") || "").split(",").map((x) => x.trim()).filter(Boolean);
   const skin = (POSTS_SKINS as readonly string[]).includes(String(get("post_skin"))) ? String(get("post_skin")) : "signal";
-  const all = queryPosts(cards, { categories: cats, orderby: String(get("orderby")), order: String(get("order")), postType: String(get("post_type") || "any") });
+  const all = queryPosts(cards, { categories: cats, orderby: String(get("orderby")), order: String(get("order")), postType: String(get("post_type") || "any"), scope: scopeOf(options) });
   const featured = featuredOf(all, skin, on(get("show_featured")), String(get("featured_mode") || "recent"), String(get("featured_post_id") ?? ""));
   const rest = all.filter((p) => p !== featured);
   const per = Math.max(1, Math.min(48, Number(get("posts_per_page")) || 9));

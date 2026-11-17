@@ -91,6 +91,8 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "landing", kind: "object", area: "website", label: "landing pages", words: ["landing page", "landing pages"] },
   { id: "header", kind: "object", area: "website", label: "headers and footers", words: ["header", "footer", "headers", "footers", "headers and footers", "menu bar"] },
   { id: "comments", kind: "object", area: "website", label: "comments", words: ["comment", "comments", "commenting"] },
+  { id: "postquery", kind: "object", area: "postquery", label: "which posts a page shows", words: ["which posts", "which categories", "which tags", "wrong posts", "posts from another", "new category", "new categories", "leave out", "leave a category out", "leave it out", "include categories", "include a category", "include tags", "include a tag", "exclude a category", "exclude categories", "exclude a tag", "show posts from", "fill from", "posts query", "query section"] },
+  { id: "filterbar", kind: "object", area: "filterbar", label: "your blog's filter bar", words: ["filter bar", "blog filter", "category filter", "categories filter", "topic filter", "filter tabs", "category tabs", "categories tabs", "topic tabs", "tabs by topic", "filter by topic", "filter by category", "more topics"] },
   { id: "blog", kind: "object", area: "website", label: "blog posts", words: ["blog", "blog post", "blog posts", "article", "articles"] },
   // A website post's categories and tags (D-ASK-IDA-POST-CATEGORY-MISROUTE, 17 Nov 2026). The words alone also
   // mean a contact's tags or a bank line's category, so a question keeps this object only when it is about
@@ -212,6 +214,6 @@ export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
   "reconcile", "journal", "txtag", "coa", "salestax", "bill", "asset", "budget", "reminder",
   "competitor", "plugin", "staging", "trash", "voice", "design", "picture", "agent",
   "team", "invoice", "proposal", "quote", "payout", "payment", "worker", "job", "booking", "postterm", "campaign", "sender", "textmsg", "lead", "workflow", "report",
-  "comments", "blog", "landing", "header", "brandkit", "website", "review", "logo", "password", "notification", "app", "idaperm", "businessgroup", "plan", "account", "social", "google",
+  "comments", "postquery", "filterbar", "blog", "landing", "header", "brandkit", "website", "review", "logo", "password", "notification", "app", "idaperm", "businessgroup", "plan", "account", "social", "google",
   "expense", "company", "contact", "ticket", "project", "chat", "idalearning", "automaticmode", "data",
 ]);

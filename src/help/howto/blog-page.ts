@@ -9,6 +9,9 @@ import type { HelpTopic } from "./types";
 // troubleshooting, words read from PostsHub.tsx PostEditor (the title opens it; the right column's Publish,
 // Landing page, Picture, Summary, Categories and Tags cards; NamesInput's chips with x and "Add a category,
 // then Enter"; Update when the post is published) and TermsModal (Categories & tags: Rename, Delete).
+// The filter bar's topic pages (D-POSTS-FILTER-TABS-PAGE-ONLY, 17 Nov 2026) read from src/arion/sites/postPages.ts
+// (Listing) and the Filter bar and Pagination panels in src/design/widgets/posts.ts. The Query picker (approved mockup
+// MOCKUP_POSTS_QUERY_PICKER_2026-11-17) read from src/design/ui/PostsQueryPicker.tsx and src/design/postsQueryPicker.ts.
 export const TOPIC: HelpTopic = {
   id: "blog-page",
   group: "arion",
@@ -101,8 +104,53 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "The Stats strip counts its numbers when you publish (posts, posts this month, topics, days publishing). A number that is not counted yet, like subscribers or views, is left out; it is never made up.",
-        "Posts per page sets how many show on the blog page; page 2 and on are made for you at publish, in the same look. Load more shows the next ones on the same page.",
+        "Posts per page sets how many show on the blog page; page 2 and on are made for you at publish, in the same look, on any page whose posts show page numbers or Load more. Load more shows the next ones on the same page.",
         "A Posts widget on any other page (your home page, for example) can use a look too: click it and pick one under Look (skin), or use Set up with IDA.",
+      ],
+    },
+    {
+      heading: "Choose which posts a page shows",
+      steps: [
+        "Open the page in Website Studio (Digital Presence → Website → Pages, then Edit) and click the posts on the page. In All settings, open Query.",
+        "Show posts from: pick the landing page whose posts this page shows (each is listed with its address), or Every landing page.",
+        "Include: press + Add. In the pop-up, pick Both, Categories or Tags, type to find one, tick as many as you like (Select all shown ticks every one in the list; each shows how many posts it has), then press Add selected. Empty means every post on the landing page.",
+        "Leave out: press + Add and tick the categories and tags this page should never show, then Add selected. Press × on a chip to take it off.",
+        "A post shows when it has: Any of the included pieces (the usual choice), or All of the included pieces (only posts that have every one).",
+        "Read the line under it: This page will show about so many posts, in their order, so many per page. Press Save, then Publish now.",
+      ],
+      text: [
+        "A category you make later is not added to any page by itself: a page with an Include shows only what it names, so add the new one here when you want it on the page. A page with Include empty shows every post on its landing page, new categories too.",
+        "The filter bar's tabs and their topic pages hold only the posts the Query lets through.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: the wrong posts on a page",
+      steps: [
+        "A post is missing: open the page in Website Studio, click the posts, and in All settings, Query, check Show posts from is the landing page the post is on (or Every landing page), that Include names one of its categories or tags (or is empty), and that Leave out names none of them.",
+        "Too few posts: A post shows when it has All of the included pieces shows only posts with every one; set it to Any of the included pieces.",
+        "A new category's posts do not show: a page with an Include shows only what it names. Press + Add under Include and tick the new category.",
+        "Posts from another landing page show: set Show posts from to this page's landing page instead of Every landing page, then press Publish now.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
+      ],
+    },
+    {
+      heading: "Filter bar: your posts by topic",
+      text: [
+        "The filter bar is the row of category tabs over your posts: All, then one tab for each category that has posts. Turn it on in Website Studio: click the posts on the page, open All settings, and in the Filter bar group turn on Show the filter bar. Most tabs shown sets how many sit in the row; the rest go under the More topics button (Words on the button for the rest sets its words).",
+        "On your published website each tab opens that topic's own pages: every post in that category, Posts per page at a time, with page 1, 2 and on (for example /news/category/tips/). The tab you are on is lit, and All takes you back to the first page. Page 2 and on, and every topic page, keep the same look and the same filter bar, with the page numbers (back to page 1, each page, and on to the next) even when More posts is None.",
+        "A tab only holds the posts the block's Query lets through (Show posts from, Include and Leave out): a block on one landing page shows that landing page's posts, never another one's.",
+        "A Link to all posts (in the Pagination group of All settings) that points at a blog page, like Older articles going to /blog/page/2/, takes you to the next page of the list you are on, so you stay on the same look and topic. It is left off the last page.",
+        "In Website Studio the tabs show and hide the posts on the page, so you can try them; the topic pages are made when you publish. They are kept out of search; your site's own category pages (/category/...) are the ones search shows.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: the filter bar",
+      steps: [
+        "A tab shows only a few posts: the topic pages are made when you publish. Press Publish now (Digital Presence → Website → Pages), then reload the page and click the tab again.",
+        "No filter bar on the page: it shows only when two or more categories have posts. Give your posts their categories (Digital Presence → Website → Posts, open the post, Category), then press Publish now.",
+        "A post is missing from its tab: check that the post is published and has that category, and that the Posts block's Query lets it through (Show posts from is the landing page the post is on, or Every landing page; Include names it or is empty; Leave out does not name it).",
+        "The filter bar is gone on another page: each Posts block has its own settings. Click the posts on that page in Website Studio, open All settings, turn on Show the filter bar in the Filter bar group, then press Publish now.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
   ],
