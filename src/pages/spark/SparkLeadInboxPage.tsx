@@ -58,7 +58,7 @@ import { type SavedSearch, NEW_SEARCH_PATH, editSearchPath } from "../../lib/lea
 // 2 Oct 2026 — the run banner's counts for the website check
 import { fitSkipPhrases, fitSkipCount, notCheckedLine } from "../../lib/leadRunFit";
 import { parsePlace, cityLine } from "../../lib/leadScoreWhy";
-import { scoreTip as scoreTipFor, SCORE_PARTS_SENTENCE } from "../../lib/leadScoreParts";
+import { scoreTip as scoreTipFor, SCORE_PARTS_SENTENCE, FIT_IN_SCORE_SENTENCE } from "../../lib/leadScoreParts";
 // 13 Nov 2026: a person lead by their name, not their email; an unscored lead "—", not 0.
 import { leadTitle, leadSubLine, leadScoreText, personName, NOT_SCORED_TIP } from "../../lib/leadDisplay";
 import { runLabel, runLabelOr } from "../../lib/leadgenRunLabel";
@@ -111,7 +111,7 @@ const TAB_INFO: Record<TabKey, { title: string; body: React.ReactNode }> = {
           you sell: Strong fit, Maybe, Not a fit or Not checked, with the reasons from its own website
           when you point at it. <strong>Check fit</strong> (a row&apos;s menu, or the picked rows) reads up
           to 3 more pages of their website and answers your strong fit questions; {FIT_PAYER} pays for it.
-          Homeowner leads get no verdict.
+          Homeowner leads get no verdict. {FIT_IN_SCORE_SENTENCE}
         </p>
         <p>
           The <strong>Verified</strong> column tells you whether the lead passed our
