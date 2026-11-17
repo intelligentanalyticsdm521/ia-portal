@@ -34,7 +34,9 @@ export function SparkSearchBox({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [local, debounceMs]);
 
-  const widthCls = width === "wide" ? "w-64" : "w-48";
+  // D-CONTACTS-PHONE-SEARCH-OVERFLOW (17 Nov 2026): the wide box was w-64 at every width and ran
+  // 38 px off a phone; on a phone it takes the row's full width, from 640 px up it is w-64 as before.
+  const widthCls = width === "wide" ? "w-full min-w-0 sm:w-64" : "w-48";
 
   return (
     <div className={`relative ${widthCls}`}>
