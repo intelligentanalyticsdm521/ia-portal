@@ -685,6 +685,9 @@ describe("10. round 2: the best single ask, and a problem that has its own secti
     const q = "who changed that transaction";
     assert.equal(kindOf(q), "stella-basics#steps-see-who-changed-what-in-your-books-audit-log");
     try { setTune({ ask: 0 }); assert.notEqual(kindOf(q), "stella-basics#steps-see-who-changed-what-in-your-books-audit-log"); } finally { setTune(null); }
+    // It is the audit log's own ask word for word and only shares words with "change a transaction": an answer, not a
+    // "Do you mean" between the two (18 Nov 2026: new bank rows tipped the pair to 94.0%). Mutation: the rule off, it asks.
+    try { setDecide({ askAnswers: 0 }); assert.equal(kindOf(q), "choose"); } finally { setDecide(null); }
   });
   test("a question that IS a section's ask is never \"nothing clear\" (mutation: askAnswers off, it asks back)", () => {
     const q = "delete a secret";
