@@ -57,6 +57,20 @@ export function argusLevel(ownTier: string | null | undefined, rows: Array<{ pro
   return { tier: own, via: null };
 }
 
+/**
+ * The ARGUS card's plan from Plan & Pricing's live rows: its own ARGUS row (sub) and the other products' rows
+ * (a canceled one left out). The card's line and its badge both read this, so "included with your ... plan"
+ * and the Included badge are one fact (D-ARGUS-CARD-NOT-SUBSCRIBED-WHEN-INCLUDED, 17 Nov 2026). PURE.
+ */
+export function argusCardLevel(
+  sub: { tier?: string | null } | null | undefined,
+  rows: Array<{ product: string; tier?: string | null; status?: string | null }>,
+): { tier: ArgusTier; via: { product: string; productTier: string } | null } {
+  const ownTier = String(sub?.tier || "lite").toLowerCase();
+  const others = (rows || []).filter((r) => r.product !== "argus" && r.status !== "canceled");
+  return argusLevel(ownTier, others);
+}
+
 /** The line under the card's tier: "ARGUS Pro, included with your SPARK Pro plan." PURE. */
 export function argusCurrentLine(level: { tier: ArgusTier; via: { product: string; productTier: string } | null }): string {
   if (level.via) return `ARGUS ${NAME[level.tier]}, included with your ${level.via.product} ${level.via.productTier} plan.`;

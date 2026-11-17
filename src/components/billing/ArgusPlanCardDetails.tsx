@@ -16,7 +16,7 @@ import { leaveForCheckout } from "../../lib/leaveForCheckout";
 import { formatLongDate } from "../../lib/productAccess";
 import { PRODUCT_COLORS } from "../../config/productTheme";
 import {
-  argusLevel, argusCurrentLine, argusPriceWords, argusLimitLines, argusRowState, argusChooseWords, argusMoveToFreeConfirm, usd,
+  argusCardLevel, argusCurrentLine, argusPriceWords, argusLimitLines, argusRowState, argusChooseWords, argusMoveToFreeConfirm, usd,
   ARGUS_INCLUDED_NOTE, ARGUS_YEARLY_SAVES,
 } from "../../lib/argusPlans";
 
@@ -72,8 +72,7 @@ export function ArgusPlanCardView({ sub, rows, isOwner, canBill, onChanged, deps
   if (isOwner) return null;
 
   const ownTier = String(sub?.tier || "lite").toLowerCase();
-  const others = rows.filter((r) => r.product !== "argus" && r.status !== "canceled");
-  const level = argusLevel(ownTier, others);
+  const level = argusCardLevel(sub, rows);
   const paid = !!sub && ownTier !== "lite" && (sub.monthly_usd || 0) > 0;
   const renews = formatLongDate(sub?.current_period_end || null);
   const ending = !!sub?.cancel_at_period_end;
