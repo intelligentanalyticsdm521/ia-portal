@@ -412,7 +412,8 @@ export function leftWords(cap: PlanCap, ctx?: { tier?: string | null }): string 
 export type LimitBand = "high" | "critical";
 export function limitBand(used: number, limit: number | null): LimitBand | null {
   if (limit == null || !Number.isFinite(limit) || limit <= 0) return null;
-  const pct = Math.round((used / limit) * 100);
+  // Never rounded up (D-SPARK-BANNER-NO-LEFT-NO-CLOSE, 17 Nov 2026): 398 of 500 is 79.6%, below 80%.
+  const pct = (used / limit) * 100;
   if (pct >= 90) return "critical";
   if (pct >= 80) return "high";
   return null;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { Inbox, Mail, MessageSquare, Target, Users } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
@@ -7,6 +7,7 @@ import {
   LEAD_GEN_LABEL, LEAD_INBOX_LABEL, leadGenHover, leadInboxHover, showLeadGen,
   type LeadGenMeter, type LeadInboxMeter,
 } from "../../lib/leadsMeter";
+import { sparkUsageVersion, subscribeSparkUsage } from "../../lib/sparkUsageRefresh";
 
 // UsageChip — compact tier-usage chip rendered in the SparkPageHeader on
 // every Spark*Page. Replaces the deleted "Tier usage" card on the old
@@ -70,6 +71,8 @@ export function UsageChip() {
   // SPARK page. A phone shows one "Plan and usage" link, plus any meter that
   // is 70% used or more, so a warning is never hidden.
   const { isPhone } = useBreakpoint();
+  // D-USAGE-STRIP-STALE-AFTER-SAVE (17 Nov 2026): read again when a page says its contacts changed.
+  const version = useSyncExternalStore(subscribeSparkUsage, sparkUsageVersion, sparkUsageVersion);
 
   useEffect(() => {
     if (!ready) return;
@@ -85,7 +88,7 @@ export function UsageChip() {
       }
     })();
     return () => { cancelled = true; };
-  }, [get, ready]);
+  }, [get, ready, version]);
 
   if (!usage) return null;
 

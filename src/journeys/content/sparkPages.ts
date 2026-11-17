@@ -22,7 +22,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_contacts: {
     title: "Contacts: the foundation everything keys off",
     body:
-      "One row per human. Every campaign, automation, deal and score points back to a contact. CRMs don't die from missing features: they die when people stop trusting the data. Fifty contacts you trust beat five thousand you don't. From 80% of your plan's contacts an orange note here says how many you have, with the next plan or volume and its price; when they are all in use, Save contact shows a red box in the New contact drawer and the list stays.",
+      "One row per human. Every campaign, automation, deal and score points back to a contact. CRMs don't die from missing features: they die when people stop trusting the data. Fifty contacts you trust beat five thousand you don't. From 80% of your plan's contacts an orange note here says how many you have and how many are left, with the next plan or volume and its price, and an x to close it. All counts every contact, people at a company included; when they are all in use, Save contact shows a red box in the New contact drawer and the list stays.",
     onPage: [
       {
         // D4 (Brandon 2026-07-30): "Make sure the tours walk through the

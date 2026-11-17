@@ -179,6 +179,8 @@
     { "q": "how do I start a project in ask ida", "intent": "howto", "expect": "ask-ida#steps-projects" },
     { "q": "I'm having problems with linkedin saying my plan connects 2 social networks", "intent": "troubleshoot", "expect": "trouble:social" },
     { "q": "where do I read the how to for plan limits", "intent": "howto", "expect": "plan-limits#two-messages-the-same-on-every-limit" },
-    { "q": "why can't I connect linkedin on standard", "intent": "troubleshoot", "expect": "trouble:social" }
+    { "q": "why can't I connect linkedin on standard", "intent": "troubleshoot", "expect": "trouble:social" },
+    { "q": "I'm having problems with my contacts all count looking wrong", "intent": "troubleshoot", "expect": "trouble:crm" },
+    { "q": "what does 100 contacts left mean", "intent": "howto", "expect": "plan-limits#contacts-and-emails-spark" }
   ]
 }

@@ -16,12 +16,13 @@
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import { AlertTriangle, Info } from "lucide-react";
+import { AlertTriangle, Info, X } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { usePlanPrices } from "../../hooks/usePlanPrices";
 import { tierOf } from "../../lib/entitlements";
-import { limitKindOf, limitNotes, subscribeLimitNotes, wayUpButtons, type PlanCap } from "../../lib/planLimit";
+import { dismissLimitNote, leftWords, limitKindOf, limitNotes, subscribeLimitNotes, wayUpButtons, type PlanCap } from "../../lib/planLimit";
+import { sparkUsageVersion, subscribeSparkUsage } from "../../lib/sparkUsageRefresh";
 
 export type CapacityBand = "warning" | "high" | "critical";
 
@@ -62,16 +63,40 @@ export interface SparkCapacityBannerProps {
   alwaysShow?: boolean;
   /** The server's own sentence (a near-limit note, 3.9), shown in place of the banner's "is 80% full" line. */
   sentence?: ReactNode;
+  /** The "100 contacts left" line under the sentence (MOCKUP_PLAN_LIMITS section 5a). */
+  left?: ReactNode;
+  /** The x that closes the banner; no x without it. */
+  onClose?: () => void;
   className?: string;
 }
 
+/**
+ * The banner's percent, never rounded up (D-SPARK-BANNER-NO-LEFT-NO-CLOSE, 17 Nov 2026): 398 of 500 is
+ * 79.6%, so no banner (the 80% start, Question 2) and never "80% full". PURE.
+ */
+export function capacityPct(used: number, cap: number): number {
+  return Math.min(100, (used / cap) * 100);
+}
+
+/**
+ * The near-limit sentence for SPARK contacts when no add's note is on the page (a page opened at 80%):
+ * LUMEN lib/sparkContactCap.js contactNearWords, word for word. PURE.
+ */
+export function contactNearSentence(used: number, cap: number, free: boolean): string {
+  const n = (x: number) => x.toLocaleString("en-US");
+  const way = free ? "Upgrade to a paid SPARK plan for more." : "Choose a bigger contact volume on Plan & Pricing for more.";
+  return `You have ${n(used)} ${used === 1 ? "contact" : "contacts"} of the ${n(cap)} your SPARK plan includes. ${way}`;
+}
+
 export function SparkCapacityBanner({
-  label, used, cap, unlimited = false, action, fullNote, alwaysShow = false, sentence, className = "",
+  label, used, cap, unlimited = false, action, fullNote, alwaysShow = false, sentence, left, onClose, className = "",
 }: SparkCapacityBannerProps) {
   if (unlimited || cap == null || !Number.isFinite(cap) || cap <= 0) return null;
 
-  const pct = Math.min(100, Math.round((used / cap) * 100));
-  const band = bandFor(pct);
+  const exact = capacityPct(used, cap);
+  // Shown whole, rounded down: "79% full" at 79.6%, never 80%.
+  const pct = Math.floor(exact);
+  const band = bandFor(exact);
   if (!band && !alwaysShow) return null;
 
   const s = STYLE[band ?? "warning"];
@@ -96,14 +121,19 @@ export function SparkCapacityBanner({
                 <>
                   <strong className={s.strong}>{label} is {pct}% full</strong>
                   {": "}
-                  {used.toLocaleString()} of {cap.toLocaleString()}, {remaining.toLocaleString()} left.
+                  {used.toLocaleString()} of {cap.toLocaleString()}{left ? "." : `, ${remaining.toLocaleString()} left.`}
                 </>
               )}
             </div>
             {full && fullNote && <div className="mt-1 text-xs opacity-90">{fullNote}</div>}
           </div>
         </div>
-        {action && <div className="flex-shrink-0">{action}</div>}
+        {onClose && (
+          <button type="button" onClick={onClose} aria-label="Close" title="Close" data-testid="spark-capacity-close" className="-mr-1 -mt-1 flex-shrink-0 rounded p-1 hover:bg-white/60 sm:order-last">
+            <X className="h-4 w-4" />
+          </button>
+        )}
+        {action && !left && <div className="flex-shrink-0">{action}</div>}
       </div>
 
       <div className="mt-2.5 h-1.5 w-full rounded-full bg-white/70 overflow-hidden">
@@ -114,6 +144,12 @@ export function SparkCapacityBanner({
           style={{ width: `${Math.max(2, pct)}%` }}
         />
       </div>
+      {left && (
+        <div className="mt-1.5 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <div className="text-xs font-semibold" data-testid="spark-capacity-left">{left}</div>
+          {action && <div className="flex-shrink-0">{action}</div>}
+        </div>
+      )}
     </div>
   );
 }
@@ -140,6 +176,10 @@ export function SparkUsageCapacityBanner({ metric, className }: { metric: "conta
   const { pathname } = useLocation();
   const { payload } = useProductAccess(pathname);
   const prices = usePlanPrices("spark");
+  // D-USAGE-STRIP-STALE-AFTER-SAVE: read again when the page says its contacts changed.
+  const version = useSyncExternalStore(subscribeSparkUsage, sparkUsageVersion, sparkUsageVersion);
+  // The x (MOCKUP_PLAN_LIMITS 5a): closed at this count; the next add that moves the count shows it again.
+  const [closedAt, setClosedAt] = useState<number | null>(null);
 
   useEffect(() => {
     if (!ready) return;
@@ -155,7 +195,7 @@ export function SparkUsageCapacityBanner({ metric, className }: { metric: "conta
       }
     })();
     return () => { cancelled = true; };
-  }, [get, ready]);
+  }, [get, ready, version]);
 
   if (!usage) return null;
   const isContacts = metric === "contacts";
@@ -170,7 +210,13 @@ export function SparkUsageCapacityBanner({ metric, className }: { metric: "conta
     setting: isContacts ? "CAP_SPARK_CONTACTS_ENFORCE" : "", limit: cap, used, unit: isContacts ? "contacts" : "emails a month",
     wayUp: { kind: "upgrade", label: "" }, sentence: note?.sentence || "",
   };
-  const way = wayUpButtons(shape, { tier: tierOf(payload, "spark"), prices })[0];
+  const tier = tierOf(payload, "spark");
+  const way = wayUpButtons(shape, { tier, prices })[0];
+  // 3.9 section 5a: the sentence (the add's note, else the same words for a page opened near the plan),
+  // "100 contacts left", the way up, and the x.
+  const free = String(tier || "lite").toLowerCase() === "lite";
+  const words = note?.sentence || (isContacts && !unlimited && cap > 0 ? contactNearSentence(used, cap, free) : undefined);
+  if (closedAt !== null && closedAt === used) return null;
 
   return (
     <SparkCapacityBanner
@@ -179,7 +225,9 @@ export function SparkUsageCapacityBanner({ metric, className }: { metric: "conta
       used={used}
       cap={cap}
       unlimited={unlimited}
-      sentence={note?.sentence}
+      sentence={words}
+      left={leftWords(shape) || undefined}
+      onClose={() => { setClosedAt(used); if (note) dismissLimitNote(note); }}
       action={
         <a
           href={way.href}

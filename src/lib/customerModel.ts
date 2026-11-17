@@ -145,6 +145,35 @@ export function groupMixedList(rows: readonly MixedCustomerRow[]): MixedGroups {
  * not on this page, and pretending otherwise would let a bulk delete reach
  * rows nobody saw.
  */
+/** The mixed list's meta (LUMEN GET /customers?view=mixed). The three counts since 17 Nov 2026. */
+export interface MixedListMeta {
+  total?: number;
+  people_total?: number;
+  companies_total?: number;
+  loose_people_total?: number;
+}
+
+/**
+ * The Contacts page's counts (D-CONTACTS-ALL-COUNT-OFF, 17 Nov 2026). PURE.
+ *   all            every contact the list holds (people at a listed company and people with none): the
+ *                  "All" pill. It was meta.total, the list's ROWS (companies + people with no company),
+ *                  so a contact added at a company never moved it (396 while there were 397, then 398).
+ *   companies      the companies (the stat strip), and
+ *   notAtACompany  the people with no company ("People only" and the stat strip), both for the whole
+ *                  list, not this page of it.
+ * An older answer without the counts falls back to what the page can see.
+ */
+export function contactsCounts(meta: MixedListMeta | null | undefined, rows: readonly MixedCustomerRow[]): { all: number; companies: number; notAtACompany: number } {
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const pageCompanies = rows.filter((r) => r.customer_kind === "company");
+  const pagePeople = rows.length - pageCompanies.length;
+  return {
+    all: num(meta?.people_total) ?? (num(meta?.total) ?? rows.length),
+    companies: num(meta?.companies_total) ?? pageCompanies.length,
+    notAtACompany: num(meta?.loose_people_total) ?? pagePeople,
+  };
+}
+
 export function peopleOnly(rows: readonly MixedCustomerRow[]): MixedCustomerRow[] {
   return rows.filter((r) => r.customer_kind === "person");
 }
