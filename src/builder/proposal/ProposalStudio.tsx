@@ -111,6 +111,7 @@ import { documentMoneySettings, totalsSettings } from "../totals";
 /* Measure the property and smart pricing (SPARK Sales Authority, 22 Oct 2026). */
 import { MeasurePropertyDialog, type MeasureResult } from "../../components/propertyMeasure/MeasurePropertyDialog";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
+import { OVER_DESIGN_BUILDER_Z } from "../../design/ui/layers";
 import { PROPERTY_MAPS_KEY, propertyMapsAnswer } from "../../lib/propertyMeasure/propertyMaps";
 import { measuredNodes } from "../../components/propertyMeasure/measuredNodes";
 import { SmartPriceHint, SmartPricePanel, useSmartPricing } from "../../components/propertyMeasure/SmartPricing";
@@ -1508,7 +1509,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
           eyebrow="OLIVER · Products & services"
           title={pickingCatalogue === "product_cards" ? "Add product cards" : "Add priced lines"}
           onClose={() => setPickingCatalogue(null)}
-          z={1300}
+          z={OVER_DESIGN_BUILDER_Z}
         >
           <div style={{ padding: 16 }}>
             <CatalogueMultiPicker
@@ -1539,7 +1540,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
           eyebrow="OLIVER · Your saved terms"
           title="Add terms"
           onClose={() => setPickingTerms(false)}
-          z={1300}
+          z={OVER_DESIGN_BUILDER_Z}
         >
           <div style={{ padding: 16 }}>
             <ClausePicker
@@ -2550,7 +2551,7 @@ function AskArgusModal({ api, context, onClose, onAccept }: {
   }
 
   return (
-    <IadmModal open onClose={onClose} product="argus" brand="ida" eyebrow="Ask IDA" z={70}
+    <IadmModal open onClose={onClose} product="argus" brand="ida" eyebrow="Ask IDA" z={OVER_DESIGN_BUILDER_Z}
       title="Have IDA draft this for you"
       subtitle="IDA writes sections you can then edit like anything else. It never invents a price."
       size="info"
