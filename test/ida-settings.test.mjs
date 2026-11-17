@@ -118,7 +118,7 @@ describe("2. What IDA may do", () => {
   });
   test("the live lines are exactly what IDA can do today; everything else is Coming", () => {
     assert.deepEqual(registryLines().filter((l) => l.live).map((l) => l.kind), [
-      "read", "draft", "helpers.turn_on", "website.edit", "send.campaign", "send.inquiry_reply", "send.proposal", "send.invoice", "send.invoice_reminder", "internal.bank_lines",
+      "read", "draft", "helpers.turn_on", "website.edit", "website.post_terms", "send.campaign", "send.inquiry_reply", "send.proposal", "send.invoice", "send.invoice_reminder", "internal.bank_lines",
     ]);
     assert.equal(registryLines().find((l) => l.kind === "money.refund").live, false);
     assert.equal(registryLines().find((l) => l.kind === "stella.bills_pay").guard, "bank");

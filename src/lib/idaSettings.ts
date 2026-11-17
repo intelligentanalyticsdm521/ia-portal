@@ -127,6 +127,8 @@ export const IDA_REGISTRY: Readonly<Record<IdaProduct, RegistryArea[]>> = Object
   arion: [
     { area: "Website", lines: [
       on("website.edit", "Edit pages (you approve each change)", "always", { note: "Changes wait for your Approve" }),
+      // 17 Nov 2026 (D-ASK-IDA-POST-CATEGORY-MISROUTE): LUMEN change_post_terms, Ask first; Undo puts the old names back.
+      on("website.post_terms", "Change a post's categories and tags", "ask"),
       soon("arion.posts_menus", "Edit posts and menus"),
       soon("website.publish", "Publish website changes"),
       soon("arion.shop_add", "Add products to the IDA Shop"),
