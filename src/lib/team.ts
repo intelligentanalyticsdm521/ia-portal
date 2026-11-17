@@ -26,6 +26,7 @@
 // description, never a vendor or model name.
 
 import type { AgentActivityRow, AgentRunRow } from "../components/agents/types";
+import { MANAGER_NAMES } from "./managerNames";
 
 // ── the agents ──────────────────────────────────────────────────────────────
 
@@ -184,10 +185,11 @@ export const ROLES: ReadonlyArray<RoleDef> = Object.freeze([
  * exactly as before. Its page keeps only its banner; its plan is on the product's Insights page (lib/managers.ts).
  */
 export const MANAGER_ROLE_DEFS: ReadonlyArray<RoleDef> = Object.freeze([
-  { key: "arion.manager", agent: "arion", name: "Digital presence manager", line: "Runs your Digital presence plan every week: social, blog, Google profile, reviews and SEO, with one Approve the week. Business.", manager: true },
-  { key: "spark.manager", agent: "spark", name: "Growth manager", line: "Runs your Growth plan's SPARK lines every week and judges them on your Growth scorecard, with one Approve the week. Business.", manager: true },
-  { key: "oliver.manager", agent: "oliver", name: "Office manager", line: "Runs your Office plan every week: money due, quote follow-ups, inquiries, crews and margins, with one Approve the week. Business.", manager: true },
-  { key: "stella.manager", agent: "stella", name: "Books manager", line: "Gets each month's books ready by your close day and asks you before it closes. Business.", soon: true, manager: true },
+  // 17 Nov 2026: the managers are IDA Ultra (Brandon); names and plan titles from the one table, lib/managerNames.ts.
+  { key: "arion.manager", agent: "arion", name: MANAGER_NAMES.arion.name, line: `Runs your ${MANAGER_NAMES.arion.plan} every week: social, blog, Google profile, reviews and SEO, with one Approve the week. Comes with IDA Ultra.`, manager: true },
+  { key: "spark.manager", agent: "spark", name: MANAGER_NAMES.spark.name, line: `Runs your ${MANAGER_NAMES.spark.plan}'s SPARK lines every week and judges them on your Growth scorecard, with one Approve the week. Comes with IDA Ultra.`, manager: true },
+  { key: "oliver.manager", agent: "oliver", name: MANAGER_NAMES.oliver.name, line: `Runs your ${MANAGER_NAMES.oliver.plan} every week: money due, quote follow-ups, inquiries, crews and margins, with one Approve the week. Comes with IDA Ultra.`, manager: true },
+  { key: "stella.manager", agent: "stella", name: MANAGER_NAMES.stella.name, line: "Works out what each kind of job really earns per hour of all the work it takes, and a plan you approve step by step. Comes with IDA Ultra.", soon: true, manager: true },
 ]);
 
 /**

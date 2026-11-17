@@ -6,6 +6,7 @@
 // stops at "save as draft".
 import type { PageContentMap } from "../pageGuide";
 import { BRAND } from "../../config/brand";
+import { MANAGER_NAMES } from "../../lib/managerNames";
 
 /** Said by the new Referrals page's stops while its switch is off (16 Nov 2026, PLAN_IDA_WORK 6.4). */
 const REFERRALS_NOT_ON = "This part of Referrals shows once the new Referrals page is turned on for your business.";
@@ -1265,11 +1266,11 @@ export const SPARK_PAGES: PageContentMap = {
       { title: "What the models read", body: "What is heading the right way, and what is heading the wrong way, with what to do about it.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
     ],
   },
-  // IDA as your manager (16 Nov 2026, MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16, built as drawn). Business; behind VITE_IDA_MANAGERS.
+  // IDA as your manager (16 Nov 2026, MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16, built as drawn). IDA Ultra since 17 Nov 2026; names from src/lib/managerNames.ts; behind VITE_IDA_MANAGERS.
   spark_ia_insights_growth_plan: {
-    title: "Growth plan: is the plan working, and what comes next?",
+    title: `${MANAGER_NAMES.spark.plan}: is the plan working, and what comes next?`,
     body:
-      "Your Growth plan in one place, by quarter. Four buttons across the top: Plan, Results, Adjustments and Needs you. Year and Quarter show last quarter, this quarter or next quarter. Plan shows the goal math (each number says Your data, You said or Playbook), the channel mix and budget, and the 90-day calendar with each line's job; a draft (titled by its quarter: Next quarter's plan, or This quarter's plan for a first plan) has Approve the plan, Change something and Not now, which leaves the draft waiting. Results is the Growth scorecard against the plan by now. Talk it through with IDA opens the plan chat. On Pro, IDA does the jobs you switch on and this page is part of SPARK Business.",
+      `Your ${MANAGER_NAMES.spark.plan} in one place, by quarter. Four buttons across the top: Plan, Results, Adjustments and Needs you. Year and Quarter show last quarter, this quarter or next quarter. Plan shows the goal math (each number says Your data, You said or Playbook), the channel mix and budget, and the 90-day calendar with each line's job; a draft (titled by its quarter: Next quarter's plan, or This quarter's plan for a first plan) has Approve the plan, Change something and Not now, which leaves the draft waiting. Results is the Growth scorecard against the plan by now. Talk it through with IDA opens the plan chat. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
     onPage: [
       { title: "Four buttons", body: "Plan is the plan for the quarter; Results is how the quarter is going against it; Adjustments is each change IDA proposes at a monthly review, with Approve, Change something or Decline; Needs you is this week's card.", targetSelector: "[data-tour=\"manager-plan-tabs\"]", placement: "bottom", whenMissing: "This page shows once IDA as your manager is switched on for your business." },
       { title: "Year and Quarter", body: "Pick last quarter, this quarter or next quarter. Quarters after next are not offered yet.", targetSelector: "[data-tour=\"manager-plan-slicers\"]", placement: "bottom", whenMissing: "The Year and Quarter show once the page is switched on." },

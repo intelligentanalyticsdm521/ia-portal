@@ -1738,24 +1738,24 @@
   {
    "id": "arion_ia_insights_presence_plan",
    "kind": "page",
-   "name": "Digital presence plan",
+   "name": "Digital Brand Strategy",
    "product": "arion",
    "area": "Digital Presence",
    "section": "Insights",
    "path": [
     "Digital Presence",
     "Insights",
-    "Digital presence plan"
+    "Digital Brand Strategy"
    ],
    "route": "/app/services/arion_ia_insights_presence_plan",
-   "answer": "The Digital presence manager: its plan, results, changes and what needs you, by quarter (Business).",
+   "answer": "The Digital Brand Manager: its plan, results, changes and what needs you, by quarter (IDA Ultra).",
    "asks": [
-    "where is digital presence plan",
-    "how do I use digital presence plan",
-    "open digital presence plan"
+    "where is digital brand strategy",
+    "how do I use digital brand strategy",
+    "open digital brand strategy"
    ],
    "synonyms": [
-    "Digital presence plan: is the plan working, and what comes next?"
+    "Digital Brand Strategy: is the plan working, and what comes next?"
    ],
    "feature": null,
    "related": [
@@ -2764,24 +2764,24 @@
   {
    "id": "oliver_ia_insights_office_plan",
    "kind": "page",
-   "name": "Office plan",
+   "name": "Operations Strategy",
    "product": "oliver",
    "area": "Invoicing & Administration",
    "section": "Insights",
    "path": [
     "Invoicing & Administration",
     "Insights",
-    "Office plan"
+    "Operations Strategy"
    ],
    "route": "/app/services/oliver_ia_insights_office_plan",
-   "answer": "The Office manager: its plan, results, changes and what needs you, by quarter (Business).",
+   "answer": "The Operations Manager: its plan, results, changes and what needs you, by quarter (IDA Ultra).",
    "asks": [
-    "where is office plan",
-    "how do I use office plan",
-    "open office plan"
+    "where is operations strategy",
+    "how do I use operations strategy",
+    "open operations strategy"
    ],
    "synonyms": [
-    "Office plan: is the plan working, and what comes next?"
+    "Operations Strategy: is the plan working, and what comes next?"
    ],
    "feature": null,
    "related": [
@@ -4434,24 +4434,24 @@
   {
    "id": "spark_ia_insights_growth_plan",
    "kind": "page",
-   "name": "Growth plan",
+   "name": "Growth Strategy",
    "product": "spark",
    "area": "CRM & Marketing",
    "section": "Insights",
    "path": [
     "CRM & Marketing",
     "Insights",
-    "Growth plan"
+    "Growth Strategy"
    ],
    "route": "/app/services/spark_ia_insights_growth_plan",
-   "answer": "The Growth plan by quarter: Plan, Results (the Growth scorecard), Adjustments and Needs you (Business).",
+   "answer": "The Growth Manager's Growth Strategy by quarter: Plan, Results (the Growth scorecard), Adjustments and Needs you (IDA Ultra).",
    "asks": [
-    "where is growth plan",
-    "how do I use growth plan",
-    "open growth plan"
+    "where is growth strategy",
+    "how do I use growth strategy",
+    "open growth strategy"
    ],
    "synonyms": [
-    "Growth plan: is the plan working, and what comes next?"
+    "Growth Strategy: is the plan working, and what comes next?"
    ],
    "feature": null,
    "related": [
@@ -9610,19 +9610,21 @@
   {
    "id": "topic:manage-growth",
    "kind": "topic",
-   "name": "Growth manager (Business)",
+   "name": "Growth Manager (IDA Ultra)",
    "product": "spark",
    "area": "CRM & Marketing",
    "section": "Insights",
    "path": [
     "CRM & Marketing",
     "Insights",
-    "Growth plan"
+    "Growth Strategy"
    ],
    "route": "/app/services/spark_ia_insights_growth_plan",
-   "answer": "On Business, IDA can manage your growth for you from a plan you build with it. The Growth plan lives on CRM & Marketing → Insights → Growth plan, with four buttons across the top: Plan, Results, Adjustments and Needs you. Every week on the day you pick, IDA reads your results, decides the week's work and brings one week card with Approve the week. On Pro, IDA does the jobs you switch on.",
+   "answer": "With IDA Ultra (every Business plan has it), IDA can manage your growth for you from a plan you build with it. The Growth Strategy lives on CRM & Marketing → Insights → Growth Strategy, with four buttons across the top: Plan, Results, Adjustments and Needs you. Every week on the day you pick, IDA reads your results, decides the week's work and brings one week card with Approve the week. Without IDA Ultra, IDA does the jobs you switch on.",
    "asks": [
     "growth plan",
+    "growth strategy",
+    "growth manager",
     "marketing plan",
     "plan my growth",
     "spark strategy",
@@ -9915,20 +9917,22 @@
   {
    "id": "topic:manage-office",
    "kind": "topic",
-   "name": "Office manager (Business)",
+   "name": "Operations Manager (IDA Ultra)",
    "product": "oliver",
    "area": "Invoicing & Administration",
    "section": "Insights",
    "path": [
     "Invoicing & Administration",
     "Insights",
-    "Office plan"
+    "Operations Strategy"
    ],
    "route": "/app/services/oliver_ia_insights_office_plan",
-   "answer": "On Business, IDA can manage your office for you from a plan you build with it. The Office plan lives on Invoicing & Administration → Insights → Office plan, with four buttons across the top: Plan, Results, Adjustments and Needs you. Every week on the day you pick, IDA reads your results, decides the week's work and brings one week card with Approve the week. On Pro, IDA does the jobs you switch on.",
+   "answer": "With IDA Ultra (every Business plan has it), IDA can manage your office for you from a plan you build with it. The Operations Strategy lives on Invoicing & Administration → Insights → Operations Strategy, with four buttons across the top: Plan, Results, Adjustments and Needs you. Every week on the day you pick, IDA reads your results, decides the week's work and brings one week card with Approve the week. Without IDA Ultra, IDA does the jobs you switch on.",
    "asks": [
     "office plan",
     "office manager",
+    "operations manager",
+    "operations strategy",
     "plan my office week",
     "who should I call about money",
     "let ida run my office",
@@ -10924,23 +10928,25 @@
   {
    "id": "topic:manage-digital-presence",
    "kind": "topic",
-   "name": "Digital presence manager (Business)",
+   "name": "Digital Brand Manager (IDA Ultra)",
    "product": "arion",
    "area": "Digital Presence",
    "section": "Insights",
    "path": [
     "Digital Presence",
     "Insights",
-    "Digital presence plan"
+    "Digital Brand Strategy"
    ],
    "route": "/app/services/arion_ia_insights_presence_plan",
-   "answer": "On Business, IDA can manage your digital presence for you from a plan you build with it. The Digital presence plan lives on Digital Presence → Insights → Digital presence plan, with four buttons across the top: Plan, Results, Adjustments and Needs you. Every week on the day you pick, IDA reads your results, decides the week's work and brings one week card with Approve the week. On Pro, IDA does the jobs you switch on.",
+   "answer": "With IDA Ultra (every Business plan has it), IDA can manage your digital presence for you from a plan you build with it. The Digital Brand Strategy lives on Digital Presence → Insights → Digital Brand Strategy, with four buttons across the top: Plan, Results, Adjustments and Needs you. Every week on the day you pick, IDA reads your results, decides the week's work and brings one week card with Approve the week. Without IDA Ultra, IDA does the jobs you switch on.",
    "asks": [
     "digital presence plan",
     "social media manager",
     "plan my digital presence",
     "let ida run my social media and blog",
-    "digital presence manager"
+    "digital presence manager",
+    "digital brand manager",
+    "digital brand strategy"
    ],
    "synonyms": [
     "Let IDA manage your digital presence"
@@ -12600,17 +12606,17 @@
   {
    "id": "stella_ia_insights_books_plan",
    "kind": "page",
-   "name": "Books plan",
+   "name": "Financial Strategy",
    "product": null,
    "area": null,
    "section": null,
    "path": null,
    "route": "/app/services/stella_ia_insights_books_plan",
-   "answer": "The Books manager: coming soon, with the STELLA agent (Business).",
+   "answer": "The Finance Manager: coming soon (IDA Ultra).",
    "asks": [
-    "where is books plan",
-    "how do I use books plan",
-    "open books plan"
+    "where is financial strategy",
+    "how do I use financial strategy",
+    "open financial strategy"
    ],
    "synonyms": [],
    "feature": null,

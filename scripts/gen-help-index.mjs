@@ -64,8 +64,25 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g
 const src = (rel) => ts.createSourceFile(rel, read(rel), ts.ScriptTarget.ES2022, true, rel.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
 
 /** A literal object/array/string as plain data; anything computed is `undefined` (an icon, a spread, a call). */
+/**
+ * The managers' names and plan-page titles (src/lib/managerNames.ts, THE ONE TABLE since 17 Nov 2026): SubNav's plan
+ * rows say label: MANAGER_NAMES.<kind>.plan, read here so the menus and the help index carry the table's words.
+ */
+let managerNamesCache = null;
+function managerNames() {
+  if (managerNamesCache) return managerNamesCache;
+  const out = {};
+  for (const m of read("src/lib/managerNames.ts").matchAll(/^\s*([a-z]+): Object\.freeze\(\{ name: "([^"]+)", plan: "([^"]+)" \}\),/gm)) out[m[1]] = { name: m[2], plan: m[3] };
+  managerNamesCache = out;
+  return out;
+}
+
 function literal(node) {
   if (!node) return undefined;
+  if (ts.isPropertyAccessExpression(node)) {
+    const m = /^MANAGER_NAMES\.([a-z]+)\.(name|plan)$/.exec(node.getText());
+    if (m) return managerNames()[m[1]]?.[m[2]];
+  }
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
   if (ts.isNumericLiteral(node)) return Number(node.text);
   if (node.kind === ts.SyntaxKind.TrueKeyword) return true;
@@ -222,10 +239,22 @@ const PRODUCT_NAME = { spark: "SPARK", oliver: "OLIVER", arion: "ARION", stella:
 const TIER_NAME = { lite: "Lite", standard: "Standard", pro: "Pro", business: "Business", active: "Active" };
 
 /**
+ * The managers' rows (src/lib/managers.ts feature + page keys): platform-api decides them by the IDA level Ultra
+ * (lib/idaTier.js IDA_GATED_FEATURES, 17 Nov 2026), not by a product tier, so the help says "IDA Ultra".
+ */
+let idaUltraKeys = null;
+export function IDA_ULTRA_KEYS() {
+  if (idaUltraKeys) return idaUltraKeys;
+  idaUltraKeys = new Set([...read("src/lib/managers.ts").matchAll(/[ {,](?:feature|page): "([a-z0-9_]+)"/g)].map((m) => m[1]));
+  return idaUltraKeys;
+}
+
+/**
  * "SPARK Pro", "SPARK Pro with the leadgen add-on", "a Pro plan" (a platform-level
  * row with a tier: any product at that tier, as the catalog's needs words say;
  * Property Maps, 3 Nov 2026), null when every plan has it.
  */
+
 export function planWords(row) {
   if (!row) return null;
   const prod = row.product ? (PRODUCT_NAME[row.product] || row.product.toUpperCase()) : "";
@@ -382,7 +411,7 @@ export async function buildHelpIndex({ seedPath = SEED_PATH } = {}) {
   const featureOf = (key) => {
     const row = seed?.[key];
     if (!row) return null;
-    return { key, product: row.product || null, min_tier: row.min_tier || null, addon: row.addon || null, availability: row.availability || "live", plan: planWords(row) };
+    return { key, product: row.product || null, min_tier: row.min_tier || null, addon: row.addon || null, availability: row.availability || "live", plan: IDA_ULTRA_KEYS().has(key) ? "IDA Ultra" : planWords(row) };
   };
   const cut = (key) => seed?.[key]?.availability === "hidden";
   const synonymsFor = (key, label, extra = []) => {

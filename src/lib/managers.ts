@@ -5,14 +5,18 @@
 // Pro: IDA does the jobs the owner switches on (every role page as it is). Business: one manager per
 // product. On Agents the manager keeps only its switch, its modes and its day and time (question 3);
 // its plan, results, changes and Needs you open on the product's Insights page (question 18):
-//   ARION > Insights > Digital presence plan    arion_ia_insights_presence_plan
-//   SPARK > Insights > Growth plan              spark_ia_insights_growth_plan
-//   OLIVER > Insights > Office plan             oliver_ia_insights_office_plan
-//   STELLA > Insights > Books plan              stella_ia_insights_books_plan (coming soon, with the STELLA agent)
-// Each page key is a catalog row (min_tier business), so the menu's lock and PlanWall judge it like any
-// page: no tier is written here. Behind VITE_IDA_MANAGERS (off): off, no menu row and no Home line.
+//   ARION > Insights > <ARION's plan>     arion_ia_insights_presence_plan
+//   SPARK > Insights > <SPARK's plan>     spark_ia_insights_growth_plan
+//   OLIVER > Insights > <OLIVER's plan>   oliver_ia_insights_office_plan
+//   STELLA > Insights > <STELLA's plan>   stella_ia_insights_books_plan (coming soon)
+// RE-GATED 17 Nov 2026 (Brandon: the managers are IDA Ultra only, the four move together): each page key is a
+// catalog row platform-api decides by the IDA level Ultra (lib/idaTier.js IDA_GATED_FEATURES), so the menu's
+// lock and PlanWall judge it like any page ("IDA Ultra"): no tier is written here. The names and plan titles
+// come from ONE table, src/lib/managerNames.ts. Behind VITE_IDA_MANAGERS (off): off, no menu row and no Home line.
 //
 // PURE: no React, no MSAL, no import.meta (test/ida-managers.test.mjs imports it directly).
+
+import { MANAGER_NAMES, MANAGER_GATE, MANAGER_GATE_WORDS } from "./managerNames";
 
 export type ManagerKind = "arion" | "spark" | "oliver" | "stella";
 
@@ -33,11 +37,13 @@ export interface ManagerDef {
   state: "live" | "soon";
 }
 
+const N = MANAGER_NAMES;
 export const MANAGERS: ReadonlyArray<ManagerDef> = Object.freeze([
-  { kind: "arion", role: "arion.manager", agent: "arion", feature: "arion_manager", page: "arion_ia_insights_presence_plan", name: "Digital presence manager", plan: "Digital presence plan", area: "digital presence", starter: "Plan my digital presence", howTo: "Let IDA manage your digital presence", path: ["Digital Presence", "Insights", "Digital presence plan"], state: "live" },
-  { kind: "spark", role: "spark.manager", agent: "spark", feature: "spark_manager", page: "spark_ia_insights_growth_plan", name: "Growth manager", plan: "Growth plan", area: "growth", starter: "Plan my growth", howTo: "Let IDA manage your growth", path: ["CRM & Marketing", "Insights", "Growth plan"], state: "live" },
-  { kind: "oliver", role: "oliver.manager", agent: "oliver", feature: "oliver_manager", page: "oliver_ia_insights_office_plan", name: "Office manager", plan: "Office plan", area: "office", starter: "Plan my office week", howTo: "Let IDA manage your office", path: ["Invoicing & Administration", "Insights", "Office plan"], state: "live" },
-  { kind: "stella", role: "stella.manager", agent: "stella", feature: "stella_manager", page: "stella_ia_insights_books_plan", name: "Books manager", plan: "Books plan", area: "books", starter: "Plan my books", howTo: "Let IDA manage your books", path: ["Ledger & Reporting", "Insights", "Books plan"], state: "soon" },
+  { kind: "arion", role: "arion.manager", agent: "arion", feature: "arion_manager", page: "arion_ia_insights_presence_plan", name: N.arion.name, plan: N.arion.plan, area: "digital presence", starter: "Plan my digital presence", howTo: "Let IDA manage your digital presence", path: ["Digital Presence", "Insights", N.arion.plan], state: "live" },
+  { kind: "spark", role: "spark.manager", agent: "spark", feature: "spark_manager", page: "spark_ia_insights_growth_plan", name: N.spark.name, plan: N.spark.plan, area: "growth", starter: "Plan my growth", howTo: "Let IDA manage your growth", path: ["CRM & Marketing", "Insights", N.spark.plan], state: "live" },
+  { kind: "oliver", role: "oliver.manager", agent: "oliver", feature: "oliver_manager", page: "oliver_ia_insights_office_plan", name: N.oliver.name, plan: N.oliver.plan, area: "office", starter: "Plan my office week", howTo: "Let IDA manage your office", path: ["Invoicing & Administration", "Insights", N.oliver.plan], state: "live" },
+  // STELLA's manager is IDA Ultra's Profit Analyst (approved 17 Nov 2026); its page is not on this line, so it stays soon.
+  { kind: "stella", role: "stella.manager", agent: "stella", feature: "stella_manager", page: "stella_ia_insights_books_plan", name: N.stella.name, plan: N.stella.plan, area: "profit", starter: "Plan my profit", howTo: "Let IDA manage your profit", path: ["Ledger & Reporting", "Insights", N.stella.plan], state: "soon" },
 ] as ManagerDef[]);
 
 export const MANAGER_ROLES: ReadonlySet<string> = new Set(MANAGERS.map((m) => m.role));
@@ -92,8 +98,9 @@ export const MANAGER_WORDS = Object.freeze({
   alsoOnHome: "Home shows a line for this list under IDA, this morning.",
   agentsCard: (m: ManagerDef) => `The ${m.plan}, its results, its changes and what needs you are on ${m.path.join(" > ")}.`,
   agentsOpen: (m: ManagerDef) => `Open the ${m.plan}`,
-  proLine: (m: ManagerDef) => `The ${m.name} comes with ${m.agent.toUpperCase()} Business. On Pro, IDA does the jobs you switch on.`,
-  soon: (m: ManagerDef) => `The ${m.name} is coming soon, with the ${m.agent.toUpperCase()} agent.`,
+  // 17 Nov 2026: the managers are IDA Ultra (platform-api's IDA level gate); the same words as LUMEN's refusal.
+  proLine: (m: ManagerDef) => `The ${m.name} comes with ${MANAGER_GATE}: ${MANAGER_GATE_WORDS}. Without it, IDA does the jobs you switch on.`,
+  soon: (m: ManagerDef) => `The ${m.name} is coming soon.`,
   usage: (pct: number) => `This week used about ${pct}% of this month's IDA usage.`,
   usageEstimate: (pct: number) => `This week should use about ${pct}% of this month's IDA usage.`,
 });
@@ -132,7 +139,7 @@ export function dollars(cents: number | null | undefined): string {
   return `$${Math.round(Number(cents) / 100).toLocaleString("en-US")}`;
 }
 
-/** A number's source tag (the Growth Strategist's rule: every number says where it came from). PURE. */
+/** A number's source tag (the Growth plan's rule since HH1: every number says where it came from). PURE. */
 export function sourceTag(source: string | null | undefined): string | null {
   return source === "your_data" ? "Your data" : source === "you_said" ? "You said" : source === "playbook" ? "Playbook" : null;
 }

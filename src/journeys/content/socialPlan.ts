@@ -12,6 +12,7 @@
 // src/components/ida/IdaNeedsYou.tsx (Approve the week in Needs you) and LUMEN
 // services/argus/doer/socialTools.js (what IDA reads and asks).
 import type { JourneyStep } from "../types";
+import { MANAGER_NAMES } from "../../lib/managerNames";
 
 const HUB = "/app/services/my_brand_calendar";
 const CHAT = "/app/services/argus_chat";
@@ -39,7 +40,7 @@ export const SOCIAL_PLAN_STEPS: JourneyStep[] = [
     keywords: ["social plan chat", "save my social plan", "ida asks one question at a time", "switch on social media", "write next week's drafts on"],
     explain: {
       title: "IDA reads first, then asks one question at a time",
-      body: "IDA first says what it looked at: your business profile, your website's pages, your connected accounts, the last 90 days of posts, your current Social Media playbook, and a Growth plan; anything it could not read is said, never filled in. Then it asks one question at a time, with answer chips taken from your own pages; Skip is always there. When you have answered, the draft plan comes back as a card. Save this as your Social plan? asks every time: Save it, Change something or Not now. Every save is a new version you can go back to. Then IDA asks Switch on Social Media (Ask me first)?, with Write next week's drafts on, a day and a time that start empty: you pick them, IDA never does.",
+      body: `IDA first says what it looked at: your business profile, your website's pages, your connected accounts, the last 90 days of posts, your current Social Media playbook, and SPARK's ${MANAGER_NAMES.spark.plan}; anything it could not read is said, never filled in. Then it asks one question at a time, with answer chips taken from your own pages; Skip is always there. When you have answered, the draft plan comes back as a card. Save this as your Social plan? asks every time: Save it, Change something or Not now. Every save is a new version you can go back to. Then IDA asks Switch on Social Media (Ask me first)?, with Write next week's drafts on, a day and a time that start empty: you pick them, IDA never does.`,
       targetSelector: '[data-tour="ida-plan-social-start-page"]',
       placement: "right",
       whenMissing: "Start: Plan my social media shows in the full chat for a business with ARION.",

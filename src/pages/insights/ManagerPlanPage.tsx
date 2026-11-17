@@ -1,10 +1,11 @@
 // ManagerPlanPage - each product's plan page in its Insights (IDA as your manager, approved by Brandon
 // 16 Nov 2026: walks/MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16 section 3b and questions 15 to 18, built as drawn).
 //
-//   SPARK > Insights > Growth plan             (the Growth Strategist's plan, by calendar quarter)
-//   ARION > Insights > Digital presence plan   (the Digital presence manager's Playbook)
-//   OLIVER > Insights > Office plan            (the Office manager's Playbook)
-//   STELLA > Insights > Books plan             (coming soon, with the STELLA agent)
+//   SPARK > Insights > <SPARK's plan>    (the Growth plan by calendar quarter, LUMEN il.growth_plan)
+//   ARION > Insights > <ARION's plan>    (the ARION manager's Playbook)
+//   OLIVER > Insights > <OLIVER's plan>  (the OLIVER manager's Playbook)
+//   STELLA > Insights > <STELLA's plan>  (coming soon)
+// The names and titles come from ONE table, src/lib/managerNames.ts (through lib/managers.ts).
 //
 // The house look of the Insights BI pages: breadcrumb, the title with its question, the pill tab row, the
 // slicer bar with Year and Quarter in place of Date range. Four buttons across the top: Plan | Results |
@@ -22,6 +23,7 @@ import {
   MANAGER_WORDS, PLAN_QUESTION, PLAN_TABS, dollars, planCardTitle, planSections, planTabFrom, quarterLine, sourceTag, waitingCount,
   type ManagerDef, type PlanTab,
 } from "../../lib/managers";
+import { MANAGER_NAMES } from "../../lib/managerNames";
 
 const LINE = "#E2E6EF";
 const INK = "#0B1020";
@@ -263,7 +265,7 @@ function PlaybookPlanTab({ data, m, talk }: { data: Any; m: ManagerDef; talk: ()
 
 function GrowthResultsTab({ data, go }: { data: Any; go: (n: Record<string, string | null>) => void }) {
   const r = data.results;
-  if (r.empty) return <Card title={data.plan?.quarter?.when === "next" ? `${data.plan.quarter.label} has not started.` : "No Growth plan for this quarter, so nothing to judge."} tour="growth-results-empty"><p className="text-[12.5px]" style={{ color: MUTED }}>The Growth scorecard without a plan stays on SPARK Insights &gt; Overview.</p></Card>;
+  if (r.empty) return <Card title={data.plan?.quarter?.when === "next" ? `${data.plan.quarter.label} has not started.` : `No ${MANAGER_NAMES.spark.plan} for this quarter, so nothing to judge.`} tour="growth-results-empty"><p className="text-[12.5px]" style={{ color: MUTED }}>The Growth scorecard without a plan stays on SPARK Insights &gt; Overview.</p></Card>;
   const sc = r.scorecard;
   return (
     <div className="flex flex-col gap-2.5">

@@ -1,4 +1,5 @@
 import type { HelpTopic } from "./types";
+import { MANAGER_NAMES } from "../../lib/managerNames";
 
 // IDA runs your social media (approved by Brandon 16 Nov 2026: "yeah that mockup looks great ... But yes this
 // is approved." = walks/MOCKUP_IDA_RUNS_YOUR_SOCIALS_2026-11-16, all 13 Recommended answers).
@@ -50,7 +51,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: make your Social plan",
       steps: [
         "Open Digital Presence → Creative Studio → Social Hub and press Plan with IDA (or, in Ask IDA, Start: Plan my social media, or Talk it through with IDA on ARION - Social's banner). A new chat opens.",
-        "IDA first says what it read: your business profile, your website's pages, your connected accounts, the last 90 days of posts, your current Social Media playbook and a Growth plan. Anything it could not read is named.",
+        `IDA first says what it read: your business profile, your website's pages, your connected accounts, the last 90 days of posts, your current Social Media playbook and SPARK's ${MANAGER_NAMES.spark.plan}. Anything it could not read is named.`,
         "Answer one question at a time. The chips under each question come from your own pages; press one, type your own answer, or Skip.",
         "IDA shows the draft plan as a card. Under it, Save this as your Social plan? says it becomes ARION - Social's playbook (the next version), that it shows in Social Hub > Plan, and that nothing is posted or switched on. It also says what the chat used.",
         "Press Save it, or Change something and say what to change, or Not now.",
