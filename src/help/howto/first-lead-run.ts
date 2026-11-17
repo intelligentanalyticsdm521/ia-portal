@@ -54,6 +54,7 @@ export const TOPIC: HelpTopic = {
         "Under Location, pick the State, the Radius (miles) and the Cities. ZIP codes fill in from your cities by themselves.",
         "Under Volume & filters, set Max leads. The label shows how many you have left.",
         "Read the right side: what the search will use, the estimated time, and a note if the search looks too tight to fill.",
+        "Optional: under Who is a good customer?, below your two ideal customer questions, Strong fit questions (up to five) says what a strong fit is for you. Click Ask IDA to suggest (IDA reads your own won deals, paid invoices and kinds of job, never another business's) and Accept, Edit or Remove each suggestion, or Start from a preset; mark each question Must have, Nice to have or Deal-breaker, or click Add a question to write your own. The last box is the question you close the call opener with. They are saved with the search and answered when you click Check fit; nothing is left out because of them.",
         "Click Start Search. To keep these settings for next time, click Save this search and give it a name.",
       ],
     },
@@ -79,27 +80,6 @@ export const TOPIC: HelpTopic = {
         "To read more of a business's website, open its row menu (the dots) and click Check fit. It reads up to 3 more pages (About, Team, Careers) and answers your strong fit questions.",
         "To check several, tick their rows. The bar says how many you picked and about what Check fit costs in all (about half a cent a lead, at no charge to you); click Check fit. If today's limit is reached, the page says so.",
         "Click a row to open the lead. On Overview, Is it a fit? shows the verdict, Why (each reason with the page it came from), What their website shows, and Open the call with: one line to start the call, with Copy. Check again reads the website again.",
-      ],
-    },
-    {
-      heading: "Steps: write the strong fit questions for a lead search",
-      asks: ["how do I tell IDA what a good lead is", "how do I write strong fit questions for a search", "how do I set deal breakers for leads"],
-      steps: [
-        "Open CRM & Marketing → Leads → Find leads (or open a saved search from the Saved Searches tab).",
-        "Under Who is a good customer?, below your two ideal customer questions, find Strong fit questions (up to five).",
-        "Click Ask IDA to suggest: IDA reads your own won deals, paid invoices and kinds of job (never another business's) and adds suggestions. Click Accept on the ones you want, or Edit or Remove them (Undo brings one back). Start from a preset fills in a ready set instead.",
-        "Mark each question Must have, Nice to have or Deal-breaker, and click Add a question to write your own (five at most).",
-        "In The question you close the call opener with, type the question you want to end your opening line with.",
-        "Save the search (or Start Search). The questions are saved with it and used when you click Check fit on its leads. They label and sort your leads; nothing is left out because of them.",
-      ],
-    },
-    {
-      heading: "Steps: use the fit on your Call list",
-      asks: ["what do I say when I call a lead", "how do I use the call opener", "how do I show only strong fit calls"],
-      steps: [
-        "Open CRM & Marketing → Outreach → Call list. A lead checked for fit shows its Fit beside the score.",
-        "Under the phone number, Open the call with gives you one line to start the call, built from what their own website says.",
-        "Pick a value in the Fit filter to see only those leads; it stays in the page address like the other filters.",
       ],
     },
     {

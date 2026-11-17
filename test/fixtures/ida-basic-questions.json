@@ -404,10 +404,6 @@
     { "q": "what does publish with the newsletter do", "intent": "howto", "expect": "newsletter-studio#steps-newsletter-posts-on-your-newsletters-page" },
     { "q": "I'm having problems with my newsletter post not sending", "intent": "troubleshoot", "expect": "trouble:newsletter" },
     { "q": "how do I check if a lead is a good fit", "intent": "howto", "expect": "first-lead-run#steps-check-if-a-lead-is-a-fit" },
-    { "q": "what does check fit cost on my leads", "intent": "howto", "expect": "first-lead-run#steps-check-if-a-lead-is-a-fit" },
-    { "q": "how do I set strong fit questions for my lead search", "intent": "howto", "expect": "first-lead-run#steps-write-the-strong-fit-questions-for-a-lead-search" },
-    { "q": "how do I set deal breakers for my leads", "intent": "howto", "expect": "first-lead-run#steps-write-the-strong-fit-questions-for-a-lead-search" },
-    { "q": "how do I use the line to open the call with", "intent": "howto", "expect": "first-lead-run#steps-use-the-fit-on-your-call-list" },
-    { "q": "how do I see only the strong fit calls", "intent": "howto", "expect": "first-lead-run#steps-use-the-fit-on-your-call-list" }
+    { "q": "what does check fit cost on my leads", "intent": "howto", "expect": "first-lead-run#steps-check-if-a-lead-is-a-fit" }
   ]
 }
