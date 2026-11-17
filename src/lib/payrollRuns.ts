@@ -66,6 +66,8 @@ export interface RunTotals {
   gross: number; employee_taxes: number; employer_taxes: number; employee_deductions: number;
   employer_contributions: number; reimbursements: number; net_pay: number; total_cost: number; liability: number;
   net_debit: number; tax_debit: number; company_debit: number; kept_back: number; reconciles: boolean;
+  /** The report's net pay already holds the reimbursements (oliver-api lib/stellaPayroll.js runTotals). */
+  net_includes_reimbursements?: boolean;
 }
 
 export interface PayrollRun {
@@ -422,7 +424,10 @@ export function readySubtitle(t: RunTotals): string {
 
 /** "Gross $6,240.00 less employee taxes $1,123.20 and deductions $112.00 = net pay $5,004.80." */
 export function formulaWords(t: RunTotals): string {
-  return `Gross ${money(t.gross)} less employee taxes ${money(t.employee_taxes)} and deductions ${money(t.employee_deductions)} = net pay ${money(t.net_pay)}.`;
+  // Walk 17 Nov 2026: a report whose net pay holds the reimbursements said "... = net pay $2,443.08"
+  // where the sum is $2,418.08; the reimbursements are named when they are in net pay.
+  const plus = t.net_includes_reimbursements && t.reimbursements ? `, plus reimbursements ${money(t.reimbursements)}` : "";
+  return `Gross ${money(t.gross)} less employee taxes ${money(t.employee_taxes)} and deductions ${money(t.employee_deductions)}${plus} = net pay ${money(t.net_pay)}.`;
 }
 
 /** "11 Nov: GUSTO NET 1113 ••4410". */
