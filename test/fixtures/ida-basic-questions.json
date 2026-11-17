@@ -176,6 +176,9 @@
     { "q": "End one product (cancel a subscription)", "intent": "account", "expect": "choose-your-plans#steps-end-one-product-cancel-a-subscription" },
     { "q": "IDA's answer didn't help, now what", "intent": "troubleshoot", "expect": "trouble:ida" },
     { "q": "how do I make a proposal by asking IDA", "intent": "howto", "expect": "quotes-proposals#make-a-proposal-by-asking-ida" },
-    { "q": "how do I start a project in ask ida", "intent": "howto", "expect": "ask-ida#steps-projects" }
+    { "q": "how do I start a project in ask ida", "intent": "howto", "expect": "ask-ida#steps-projects" },
+    { "q": "I'm having problems with linkedin saying my plan connects 2 social networks", "intent": "troubleshoot", "expect": "trouble:social" },
+    { "q": "where do I read the how to for plan limits", "intent": "howto", "expect": "plan-limits#two-messages-the-same-on-every-limit" },
+    { "q": "why can't I connect linkedin on standard", "intent": "troubleshoot", "expect": "trouble:social" }
   ]
 }

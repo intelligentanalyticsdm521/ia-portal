@@ -28,6 +28,7 @@ export const TOPIC: HelpTopic = {
     "I reached my plan limit",
     "why can't I connect instagram",
     "why can't I connect another social network",
+    "why can't I connect linkedin on standard",
     "why can't I post",
     "my storage is full",
     "why can't I upload",
@@ -38,7 +39,7 @@ export const TOPIC: HelpTopic = {
     "why did my campaign not send",
   ],
   minutes: 3,
-  updated: "2026-11-16",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "Two messages, the same on every limit",
@@ -53,11 +54,13 @@ export const TOPIC: HelpTopic = {
       text: [
         "ARION Free connects 1 social network, Standard connects Facebook and Instagram, Pro adds LinkedIn, TikTok and YouTube, and Business connects several accounts per network.",
         "Connect on a network your plan has no room for answers on Social Channels at once, with no sign-in window: \"Your plan connects 1 social network. Disconnect one, or upgrade to connect more.\" The button moves you up a plan. Reconnecting a network you already have is always allowed.",
+        "LinkedIn on ARION Standard: the LinkedIn card shows Connect like the others, and pressing it shows the same red box at once with your plan's number (Your plan connects 2 social networks) and Move up to ARION Pro, which adds LinkedIn, TikTok and YouTube, with its price. The button opens Account menu (top right) → Business settings → Plan & Pricing at the ARION card.",
       ],
       steps: [
         "Go to Digital Presence → Creative Studio → Social Hub and press + New post.",
         "Next to a channel that says Not connected, press Connect. Social Channels opens.",
         "If your plan has room, Connect opens the network's sign-in. If not, the red box says your plan's number; press Move up to ARION Standard (or Pro) to see the plan and its price, or Dismiss.",
+        "Having problems connecting LinkedIn on Standard? The red box is your plan's number of social networks, not a broken sign-in. Press the button in the red box, pick the plan on Plan & Pricing, then come back to Social Channels and press Connect on LinkedIn again.",
       ],
     },
     {

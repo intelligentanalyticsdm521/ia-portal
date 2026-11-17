@@ -25,7 +25,17 @@
 // Words shown: American spelling, no em or en dashes, never "tenant" or "credits".
 
 export type CapWayUpKind = "addon" | "volume" | "upgrade";
-export interface CapWayUp { kind: CapWayUpKind; label: string; priceMonthly?: number }
+export interface CapWayUp {
+  kind: CapWayUpKind;
+  label: string;
+  priceMonthly?: number;
+  /**
+   * The plan the way up must reach, when the next plan is not enough (Portal only, never from a server):
+   * a social network the plan does not connect at all (LinkedIn on Free or Standard needs Pro, its catalog
+   * row's min_tier). Unset = the next plan.
+   */
+  toTier?: string;
+}
 export interface PlanCap {
   setting: string;
   limit: number | null;
@@ -304,7 +314,10 @@ export function wayUpButtons(limit: Pick<PlanLimit, "code" | "cap"> | PlanCap, c
   const product = PRODUCT_OF[kind];
   const name = PRODUCT_NAME[product];
   const tier = String(ctx.tier || "lite").toLowerCase();
-  const next = nextTier(tier);
+  const want = String(cap?.wayUp.toTier || "").toLowerCase();
+  const rank = (t: string) => LADDER.indexOf((t === "active" ? "standard" : t) as (typeof LADDER)[number]);
+  // A way up that names its plan (toTier) goes there when it is above this one; else the next plan.
+  const next = want && rank(want) > rank(tier) ? want : nextTier(tier);
   const price = (t: string | null) => (t && ctx.prices?.plans ? moneyMonth(ctx.prices.plans[t]) : "");
   const plansHref = planPricingHref(product);
   const out: WayUpButton[] = [];
@@ -353,6 +366,24 @@ export function wayUpButtons(limit: Pick<PlanLimit, "code" | "cap"> | PlanCap, c
   if (addon) out.push(addon);
   if (!out.length) out.push({ label: "See your plan", detail: "", href: plansHref });
   return out;
+}
+
+/** The social networks refusal's words (platform-api lib/socialOAuth/networkCap.js networkCapMessage, word for word). PURE. */
+export function networkCapWords(limit: number): string {
+  return `Your plan connects ${limit === 1 ? "1 social network" : `${n(limit)} social networks`}. Disconnect one, or upgrade to connect more.`;
+}
+
+/**
+ * The red box for a social network the plan does not connect (MOCKUP_PLAN_LIMITS_2026-11-16 section 2:
+ * "On Standard, connecting LinkedIn says 'Your plan connects 2 social networks...' with Move up to ARION Pro
+ * (adds LinkedIn, TikTok and YouTube, $99.99 a month)"). limit / used = the plan's networks
+ * (platform-api GET /social-oauth/connections network_cap); toTier = the plan the network's catalog row needs. PURE.
+ */
+export function networkPlanLimit({ limit, used, toTier }: { limit: number; used: number; toTier?: string | null }): PlanLimit {
+  const sentence = networkCapWords(limit);
+  const wayUp: CapWayUp = { kind: "upgrade", label: "Upgrade your plan" };
+  if (toTier) wayUp.toTier = String(toTier).toLowerCase();
+  return { code: "social_network_limit_reached", sentence, cap: { setting: "CAP_SOCIAL_NETWORKS_ENFORCE", limit, used, unit: "social networks", wayUp, sentence } };
 }
 
 /** "1 user left", "100 contacts left", "1.8 GB left", "2 posts left this month", "0 left on ARION Free". PURE. */

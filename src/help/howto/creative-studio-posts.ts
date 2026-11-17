@@ -50,7 +50,7 @@ export const TOPIC: HelpTopic = {
     "save a design to my media library",
   ],
   minutes: 6,
-  updated: "2026-11-16",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "What Social Hub and Creative Studio are",
@@ -65,6 +65,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: connect your LinkedIn company page",
       steps: [
         "Open Digital Presence → Creative Studio → Social Hub and press + New post. Under Destinations, LinkedIn says Not connected, with a Connect link beside it: press that link. Social Channels opens. (With no posts yet, Social Hub's Connect a channel opens it too, and so does Connect LinkedIn in Ask IDA's answer.)",
+        "LinkedIn comes with ARION Pro and Business. On ARION Free or Standard, Connect on the LinkedIn card answers on the page with a red box instead of a sign-in window: \"Your plan connects 2 social networks. Disconnect one, or upgrade to connect more.\" (1 on Free), with Move up to ARION Pro (adds LinkedIn, TikTok and YouTube) and its price; the button opens Plan & Pricing at the ARION card.",
         "On the LinkedIn card, press Connect. A LinkedIn window opens straight away, with the LinkedIn account you're signed in to in this browser. Sign in as the person who manages your company page if it asks, then press Allow.",
         "To use a different LinkedIn account, press Use a different LinkedIn account under Connect instead. It offers Sign out of LinkedIn (LinkedIn opens in a new tab and signs you out); then come back and press Connect.",
         "If you manage more than one LinkedIn page, the window closes and Choose LinkedIn pages opens on Social Channels: tick the page this business posts to (only that one), then press Save.",
@@ -233,6 +234,7 @@ export const TOPIC: HelpTopic = {
         "Check the network's card in Social Channels (ask IDA \"is LinkedIn connected\" and press Open Social Channels under the answer). If it says Expired: reconnect, press Reconnect and sign in again. If it says Not connected, press Connect.",
         "If the card says Connected but posts still don't go out, press Disconnect on that card, press OK, then press Connect and sign in again as the admin of the page. This gives the network a fresh sign-in, and it fixes most posts that fail.",
         "On Digital Presence → Creative Studio → Social Hub, open a post that shows Failed and post it again on the networks it failed on. For LinkedIn, the account that signs in must be an admin of the company page; for Facebook and Instagram, the account must manage the Page.",
+        "If Connect shows a red box that says your plan connects 1 or 2 social networks, the sign-in is fine: it is your plan. LinkedIn comes with ARION Pro. Press the button in the red box (Move up to ARION Pro), pick the plan on Plan & Pricing, then press Connect on the LinkedIn card again.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
