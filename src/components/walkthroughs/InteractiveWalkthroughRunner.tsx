@@ -26,6 +26,16 @@ import { X, ChevronLeft } from "lucide-react";
 import { placeTooltip, type Placement } from "./placeTooltip";
 import { atRoute } from "../../lib/routeMatch";
 
+/**
+ * An "input" step whose target is a dropdown asks to pick, not type (walk 17 Nov 2026:
+ * Consulting Self Guided "Group by Person" said "Type your answer" on a select).
+ */
+export function isPickTarget(selector: string | undefined, root: ParentNode = document): boolean {
+  if (!selector) return false;
+  const el = findTourTarget(selector, root);
+  return !!el && (el.tagName === "SELECT" || (!el.querySelector("input, textarea, [contenteditable]") && !!el.querySelector("select")));
+}
+
 export type InteractiveAdvanceMode = "click" | "input" | "route" | "next";
 
 export interface InteractiveStep {
@@ -122,6 +132,13 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
   const [fallbackOnly, setFallbackOnly] = useState(false);
   /** Step index we've already advanced from — see nextOrFinish. */
   const advancedForStep = useRef<number | null>(null);
+  /**
+   * The step whose highlighted control was clicked. A click that opens another page (a
+   * project row) must not be pulled back to the step's own route during the 250 ms before
+   * the walkthrough moves on (walk 17 Nov 2026: Consulting Self Guided "Open a project"
+   * advanced but the project never opened, so "Open Plan" found nothing).
+   */
+  const leftByClick = useRef<object | null>(null);
   /** The tooltip's real rendered height, so placement can't cover the target. */
   const tooltipEl = useRef<HTMLDivElement | null>(null);
   const [tooltipH, setTooltipH] = useState(0);
@@ -140,6 +157,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
   // Navigate to step.route if we're not already there
   useEffect(() => {
     if (!open || !step) return;
+    if (leftByClick.current === step) return;
     if (step.route && !atRoute(step.route, location.pathname, location.search)) {
       navigate(step.route);
     }
@@ -237,6 +255,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
           if (cancelled) return;
           const hit = (e.target as HTMLElement | null)?.closest?.(step.targetSelector);
           if (!hit) return;
+          leftByClick.current = step;
           setTimeout(nextOrFinish, 250); // let the button's own handler run first
         };
         document.addEventListener("click", onClick, true); // capture: fires even if a handler stops propagation
@@ -471,7 +490,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
     if (notFound) return null; // nothing to click — see the note instead
     switch (step.advance ?? "click") {
       case "click": return "Click the highlighted element";
-      case "input": return "Type your answer, then press Next";
+      case "input": return isPickTarget(step.targetSelector) ? "Pick one, then press Next" : "Type your answer, then press Next";
       case "route": return "Follow the highlighted link";
       case "next": return null;
     }
