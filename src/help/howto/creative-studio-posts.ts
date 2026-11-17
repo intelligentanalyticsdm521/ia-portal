@@ -65,7 +65,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: connect your LinkedIn company page",
       steps: [
         "Open Digital Presence → Creative Studio → Social Hub and press + New post. Under Destinations, LinkedIn says Not connected, with a Connect link beside it: press that link. Social Channels opens. (With no posts yet, Social Hub's Connect a channel opens it too, and so does Connect LinkedIn in Ask IDA's answer.)",
-        "LinkedIn comes with ARION Pro and Business. On ARION Free or Standard, Connect on the LinkedIn card answers on the page with a red box instead of a sign-in window: \"Your plan connects 2 social networks. Disconnect one, or upgrade to connect more.\" (1 on Free), with Move up to ARION Pro (adds LinkedIn, TikTok and YouTube) and its price; the button opens Plan & Pricing at the ARION card.",
+        "LinkedIn comes with ARION Pro and Business.",
         "On the LinkedIn card, press Connect. A LinkedIn window opens straight away, with the LinkedIn account you're signed in to in this browser. Sign in as the person who manages your company page if it asks, then press Allow.",
         "To use a different LinkedIn account, press Use a different LinkedIn account under Connect instead. It offers Sign out of LinkedIn (LinkedIn opens in a new tab and signs you out); then come back and press Connect.",
         "If you manage more than one LinkedIn page, the window closes and Choose LinkedIn pages opens on Social Channels: tick the page this business posts to (only that one), then press Save.",
