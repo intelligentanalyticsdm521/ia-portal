@@ -147,7 +147,7 @@ import { useAskArgusChats } from "../../hooks/useAskArgusChats";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { importSharedConversation, linkedConversationId, openLinkedConversation } from "../../lib/argusDoChats";
 import {
-  EMPTY_STATE, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, normalizeDocuments, PRUNED_WORDS, RESEARCH_PATH, STARTED_IN_ASK_ARGUS,
+  EMPTY_STATE, INSTRUCTIONS_MAX, instructionsCount, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, normalizeDocuments, PRUNED_WORDS, RESEARCH_PATH, STARTED_IN_ASK_ARGUS,
   PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
   actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveChat, archivedChats, archiveProject, archivedProjects, listedChats, ARCHIVED_CHATS_HEAD, ARCHIVED_CHATS_LINE, archivedChatsLink, argusIsOff, offersProject, quickStartsFor, addMessage, chatListLine, chatsIn, chatTitle, contextFromState, contextLine, contextQuestion, createProject,
   deleteChat, deleteProject, isDoChat, moveChat, newChat, newId, normalizeAnswer, pinThing, ratingPath, renameChat, researchBody,
@@ -239,7 +239,8 @@ function ProjectEditor({ project, docsApi, ensureSaved, onRequestStorage, onSave
         </label>
         <label className="mt-3 block text-xs">
           <span className="font-semibold text-slate-800">Instructions</span>
-          <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} data-tour="argus-project-instructions" rows={4} placeholder="Keep it friendly. Mention the 10% off until April 30." className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-xs" />
+          <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} maxLength={INSTRUCTIONS_MAX} data-tour="argus-project-instructions" rows={4} placeholder="Keep it friendly. Mention the 10% off until April 30." className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-xs" />
+          <span className="block text-right text-[11px] text-slate-500" data-instructions-count>{instructionsCount(instructions)}</span>
         </label>
         {project && (
           <div className="mt-3 text-xs">

@@ -447,7 +447,7 @@ export function moveChat(state: AskArgusState, chatId: string, projectId: string
 export function createProject(state: AskArgusState, opts: { id: string; now: string; name: string; instructions?: string }): AskArgusState {
   const name = opts.name.trim();
   if (!name) return state;
-  const p: Project = { id: opts.id, name: name.slice(0, 60), instructions: (opts.instructions || "").trim().slice(0, 2000), pinned: [], created_at: opts.now, updated_at: opts.now };
+  const p: Project = { id: opts.id, name: name.slice(0, 60), instructions: (opts.instructions || "").trim().slice(0, INSTRUCTIONS_MAX), pinned: [], created_at: opts.now, updated_at: opts.now };
   return { ...state, projects: [...state.projects, p] };
 }
 
@@ -457,7 +457,7 @@ export function updateProject(state: AskArgusState, projectId: string, patch: { 
     projects: state.projects.map((p) => {
       if (p.id !== projectId) return p;
       const name = patch.name !== undefined ? patch.name.trim().slice(0, 60) || p.name : p.name;
-      const instructions = patch.instructions !== undefined ? patch.instructions.trim().slice(0, 2000) : p.instructions;
+      const instructions = patch.instructions !== undefined ? patch.instructions.trim().slice(0, INSTRUCTIONS_MAX) : p.instructions;
       return { ...p, name, instructions, updated_at: now };
     }),
   };
@@ -1648,7 +1648,28 @@ export const DOC_ACCEPT = ".pdf,.docx,.txt,.md,.csv";
 /** The server's own sentences (its DOC_WORDS), said in the browser before anything is sent. */
 export const DOC_TOO_BIG_WORDS = "That file is over 10 MB. Add a smaller file, or split it into parts.";
 export const DOC_BAD_TYPE_WORDS = "That kind of file can't be read. Add a PDF, a Word document (.docx), or a text, Markdown or CSV file.";
+/**
+ * What IDA actually reads of a project (D-ASKIDA-PROJECT-DOC-CUT-SILENT, 17 Nov 2026): the answer model gets the
+ * first 20,000 characters of each document and 60,000 across them, newest first (LUMEN research.js
+ * PROJECT_DOC_MAX / PROJECT_TEXT_MAX); a project keeps 2,000 characters of instructions (saved here).
+ * Storage takes far more, so the owner is told what is read instead of finding out from an answer.
+ */
+export const IDA_READS_DOC_CHARS = 20000;
+export const IDA_READS_ALL_CHARS = 60000;
+export const INSTRUCTIONS_MAX = 2000;
 export const DOC_HELP_WORDS = "Documents you add here are read by IDA and its agents whenever you work in this project. Keep them current; remove old ones you no longer need.";
+export const DOC_READS_WORDS = "IDA reads the first 20,000 characters of each document and 60,000 across them, newest first. Split a long document into parts.";
+/** "N of 2,000 characters" under the Instructions box. */
+export function instructionsCount(text: string): string {
+  return `${(text || "").length.toLocaleString("en-US")} of ${INSTRUCTIONS_MAX.toLocaleString("en-US")} characters`;
+}
+/** The line under the list when the documents together pass what IDA reads, else null. */
+export function docsTooLongLine(docs: ReadonlyArray<{ text_chars: number }>): string | null {
+  const total = docs.reduce((n, d) => n + Math.min(Number(d.text_chars) || 0, IDA_READS_DOC_CHARS), 0);
+  return total > IDA_READS_ALL_CHARS
+    ? `Together these are ${total.toLocaleString("en-US")} characters. IDA stops at 60,000, so the oldest are left out. Remove or shorten some.`
+    : null;
+}
 export const DOC_SAVE_FIRST_WORDS = "Save the project first, then add documents.";
 export const DOC_FAILED_WORDS = "That didn't go through. Nothing was changed. Try again in a minute.";
 /** "Request more storage": the support ticket, filled in. */
@@ -1754,7 +1775,8 @@ export function storageLine(u: StorageUsage): string {
 export function documentLine(d: ProjectDocument): string {
   const when = d.created_at ? new Date(d.created_at) : null;
   const date = when && !Number.isNaN(when.getTime()) ? when.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null;
-  return [d.size_words || null, date].filter(Boolean).join(" · ");
+  const long = (Number(d.text_chars) || 0) > IDA_READS_DOC_CHARS ? "IDA reads only its first 20,000 characters" : null;
+  return [d.size_words || null, date, long].filter(Boolean).join(" · ");
 }
 
 /** A refusal's sentence (the server's { error, message }, shown as is), else the plain failed line. */

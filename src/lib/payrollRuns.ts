@@ -385,6 +385,12 @@ export const RUN_PAGE = Object.freeze({
   peopleColumns: ["Person", "Hours", "Gross", "Taxes withheld", "Deductions", "Net pay"] as const,
   estimateColumns: ["Pay estimate", "Difference"] as const,
   oliverWorker: "OLIVER worker",
+  /** Under the payroll name: "OLIVER worker" (the mockup) when the names match, "OLIVER worker: Marcus Webb" when the
+   *  payroll service calls the person something else (walk 18 Nov 2026: "Test Crew One" linked to Marcus Webb). */
+  linkedTo: (displayName: string, workerName: string | null): string => {
+    const w = (workerName || "").trim();
+    return w && w.toLowerCase() !== String(displayName || "").trim().toLowerCase() ? `OLIVER worker: ${w}` : "OLIVER worker";
+  },
   notLinked: "Not linked to a worker",
   noEstimate: "No estimate",
   // screen 6

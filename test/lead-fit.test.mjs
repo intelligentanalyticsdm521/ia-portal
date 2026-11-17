@@ -230,3 +230,13 @@ test("the Call list: a row's fit is read; the Fit filter keeps only that verdict
   assert.deepEqual(calls.readFilters(search).filters, f);
   assert.equal(calls.readFilters("?fit=superb").filters.fit, null, "an unreadable fit is no filter");
 });
+
+// Walk 18 Nov 2026 (review/1125): the Fit "All" chip said "All (240)" beside an inbox of 250: the 10 leads with no
+// website (or that are a person) have no verdict bucket. The server now sends `all`; the chip uses it.
+test("the Fit All chip counts every lead the list shows (the server's all), not only the four verdicts", () => {
+  const counts = { strong: 0, maybe: 0, not_a_fit: 0, not_checked: 240, all: 250 };
+  assert.equal(fit.fitChipCount(counts, "all"), 250);
+  assert.equal(fit.fitChipLabel("all", counts), "All (250)");
+  assert.equal(fit.fitChipCount({ strong: 1, maybe: 2, not_a_fit: 3, not_checked: 4 }, "all"), 10, "an older server: the four added up");
+  assert.equal(fit.fitChipCount(null, "all"), null);
+});
