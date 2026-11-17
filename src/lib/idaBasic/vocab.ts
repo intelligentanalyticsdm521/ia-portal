@@ -84,7 +84,9 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "payout", kind: "object", area: "payments", label: "payouts", words: ["payout", "payouts", "deposit to my bank", "paid out", "money to my bank", "transfer to my bank"] },
   { id: "contact", kind: "object", area: "crm", label: "contacts", words: ["contact", "contacts", "customer", "customers", "client", "clients", "crm", "person", "people", "customer list"] },
   { id: "company", kind: "object", area: "crm", label: "companies", words: ["company", "companies", "organization", "organisation", "account record"] },
-  { id: "campaign", kind: "object", area: "email", label: "email campaigns", words: ["campaign", "campaigns", "email blast", "mass email", "bulk email", "newsletter", "newsletters", "email marketing", "emails", "email"] },
+  { id: "campaign", kind: "object", area: "email", label: "email campaigns", words: ["campaign", "campaigns", "email blast", "mass email", "bulk email", "email marketing", "emails", "email"] },
+  // D-NEWSLETTER-TO-STUDIO-SITE (17 Nov 2026): a newsletter is its own job (Newsletter Studio), with its own troubles (the website half).
+  { id: "newsletter", kind: "object", area: "newsletter", label: "your newsletter", words: ["newsletter", "newsletters", "newsletter issue", "newsletter issues", "newsletter studio"] },
   { id: "sender", kind: "object", area: "email", label: "your sender", words: ["sender", "senders", "from address", "sending address", "sender domain", "email domain", "dns", "spf", "dkim"] },
   { id: "textmsg", kind: "object", area: "texting", label: "texting", words: ["text message", "text messages", "sms", "texting", "texts", "phone number", "business number", "10dlc", "carrier registration"] },
   { id: "website", kind: "object", area: "website", label: "your website", words: ["website", "web site", "site", "web page", "webpage", "homepage", "home page", "domain", "my site", "page", "pages"] },
@@ -213,7 +215,7 @@ export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
   "reschedule", "calendar", "writeoff", "lineitem", "coupon", "shipping", "servicecategory", "address", "location", "product",
   "reconcile", "journal", "txtag", "coa", "salestax", "bill", "asset", "budget", "reminder",
   "competitor", "plugin", "staging", "trash", "voice", "design", "picture", "agent",
-  "team", "invoice", "proposal", "quote", "payout", "payment", "worker", "job", "booking", "postterm", "campaign", "sender", "textmsg", "lead", "workflow", "report",
+  "team", "invoice", "proposal", "quote", "payout", "payment", "worker", "job", "booking", "postterm", "newsletter", "campaign", "sender", "textmsg", "lead", "workflow", "report",
   "comments", "postquery", "filterbar", "blog", "landing", "header", "brandkit", "website", "review", "logo", "password", "notification", "app", "idaperm", "businessgroup", "plan", "account", "social", "google",
   "expense", "company", "contact", "ticket", "project", "chat", "idalearning", "automaticmode", "data",
 ]);

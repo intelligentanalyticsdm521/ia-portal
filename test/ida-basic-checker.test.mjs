@@ -318,12 +318,17 @@ describe("7. a website post's category or tag (D-ASK-IDA-POST-CATEGORY-MISROUTE)
       assert.equal(isTrouble(q), true, q);
     }
   });
-  test("real campaign and newsletter trouble still goes to the email troubleshooting", () => {
+  // A real "issue" is still a trouble. Since D-NEWSLETTER-TO-STUDIO-SITE (17 Nov 2026) a newsletter has its own
+  // troubleshooting (Newsletter Studio: the website half and the email half); a campaign's stays email.
+  test("real newsletter trouble goes to the newsletter troubleshooting, campaign trouble to email", () => {
     for (const q of ["I have an issue with my newsletter", "my newsletter campaign has issues", "the October issue of my newsletter bounced", "my newsletter is not sending"]) {
       const r = basicRoute(q, [], DEPS);
       assert.equal(r.result.kind, "trouble", q);
-      assert.equal(r.result.area, "email", q);
+      assert.equal(r.result.area, "newsletter", q);
     }
+    const c = basicRoute("my email campaign has issues", [], DEPS);
+    assert.equal(c.result.kind, "trouble");
+    assert.equal(c.result.area, "email");
   });
   test("\"I'm having problems changing a post's category\": click the title, not Edit; then Update; then the ticket", () => {
     const q = "I'm having problems changing a post's category";

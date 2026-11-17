@@ -312,7 +312,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Newsletter settings",
         body:
-          "Where it goes: Email only, Website only or Both. Email list: who gets the email (the list named Newsletter is picked first). On your website: the Category and Tag every newsletter post gets. Reminders: a nudge some hours before a scheduled send when nothing is published yet.",
+          "Where it goes: Email only, Website only or Both. Email list: who gets the email (the list named Newsletter is picked first). On your website: the Category and Tag every newsletter post gets; on a website built in Website Studio, each issue is a post on your Newsletters page (Website → Posts) and shows at your next Publish. Reminders: a nudge some hours before a scheduled send when nothing is published yet.",
         targetSelector: '[data-tour="newsletter-settings"]',
         placement: "bottom",
       },

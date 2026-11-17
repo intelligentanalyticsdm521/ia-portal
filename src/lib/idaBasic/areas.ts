@@ -17,6 +17,7 @@ export interface TroubleArea {
 export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   social: { key: "social", label: "social posts", section: "creative-studio-posts#troubleshooting-social-posts", state: "social" },
   email: { key: "email", label: "emails and campaigns", section: "email-campaign#troubleshooting-emails-and-campaigns" },
+  newsletter: { key: "newsletter", label: "your newsletter", section: "newsletter-studio#troubleshooting-your-newsletter" },
   texting: { key: "texting", label: "texts", section: "spark-basics#troubleshooting-texts" },
   website: { key: "website", label: "your website", section: "arion-basics#troubleshooting-your-website" },
   // A website post's categories and tags (D-ASK-IDA-POST-CATEGORY-MISROUTE, 17 Nov 2026).

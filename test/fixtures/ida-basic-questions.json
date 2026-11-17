@@ -367,16 +367,21 @@
     { "q": "in website studio for my posts how can I update the October issue 007 so it has the tag The Intelligence Brief instead of newsletter?", "intent": "howto", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" },
     { "q": "how do I change the category on a website post", "intent": "howto", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" },
     { "q": "I'm having problems changing a post's category", "intent": "troubleshoot", "expect": "trouble:posts" },
-    { "q": "I have an issue with my newsletter", "intent": "troubleshoot", "expect": "trouble:email" },
+    { "q": "I have an issue with my newsletter", "intent": "troubleshoot", "expect": "trouble:newsletter" },
     { "q": "I can't find where to change the category on my post", "intent": "whereis", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" },
     { "q": "how do I add a tag to a blog post", "intent": "howto", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" },
-    { "q": "the October issue of my newsletter didn't send", "intent": "troubleshoot", "expect": "trouble:email" },
+    { "q": "the October issue of my newsletter didn't send", "intent": "troubleshoot", "expect": "trouble:newsletter" },
     { "q": "how can I move this month's issue to a different category on my website", "intent": "howto", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" },
     { "q": "why does my blog filter only show a few posts", "intent": "troubleshoot", "expect": "trouble:filterbar" },
     { "q": "I'm having problems with my category tabs", "intent": "troubleshoot", "expect": "trouble:filterbar" },
     { "q": "how do I turn on the filter bar on my blog", "intent": "howto", "expect": "blog-page#filter-bar-your-posts-by-topic" },
     { "q": "how do I choose which categories show on my blog page", "intent": "howto", "expect": "blog-page#choose-which-posts-a-page-shows" },
     { "q": "how do I leave a category out of my articles page", "intent": "howto", "expect": "blog-page#choose-which-posts-a-page-shows" },
-    { "q": "I'm having problems with the wrong posts showing on my blog page", "intent": "troubleshoot", "expect": "trouble:postquery" }
+    { "q": "I'm having problems with the wrong posts showing on my blog page", "intent": "troubleshoot", "expect": "trouble:postquery" },
+    { "q": "how does my newsletter get on my website", "intent": "howto", "expect": "newsletter-studio#steps-where-your-newsletter-goes-on-your-website" },
+    { "q": "how do I post my newsletter on my website built in website studio", "intent": "howto", "expect": "newsletter-studio#steps-where-your-newsletter-goes-on-your-website" },
+    { "q": "I'm having problems with my newsletter not showing on my website", "intent": "troubleshoot", "expect": "trouble:newsletter" },
+    { "q": "my newsletter didn't go out", "intent": "troubleshoot", "expect": "trouble:newsletter" },
+    { "q": "my newsletter is not on my website", "intent": "troubleshoot", "expect": "trouble:newsletter" }
   ]
 }
