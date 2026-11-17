@@ -474,7 +474,7 @@ export function OliverUsagePage() {
           <div className="px-4">
             <a href="/app/services/oliver_fees" className="flex items-center gap-2 text-xs text-[#1A7DB5] hover:underline">
               <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
-              <span>See the full fee breakdown (Stripe + platform, including caps) →</span>
+              <span>See the full fee breakdown (Stripe + platform) →</span>
             </a>
           </div>
         </div>

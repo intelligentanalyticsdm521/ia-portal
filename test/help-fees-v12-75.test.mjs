@@ -52,3 +52,10 @@ test("words that named the old claims are gone: card payments only, Business $27
   const biz = usage.slice(usage.indexOf('key: "business"'));
   assert.match(biz, /monthly: 279\.99,/);
 });
+
+// D-PRICING-LINK-SAYS-CAPS (walk 17 Nov 2026): no screen promises caps that v12.75 removed.
+test("Plan & Pricing's link to the fee breakdown never mentions caps", () => {
+  const page = read("src/pages/oliver/OliverUsagePage.tsx");
+  assert.match(page, /See the full fee breakdown \(Stripe \+ platform\) →/);
+  assert.doesNotMatch(page, /including caps/i);
+});
