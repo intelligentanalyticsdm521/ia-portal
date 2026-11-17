@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 193,
   "pages_with_tour": 244,
-  "topics": 68
+  "topics": 69
  },
  "excluded": {
   "router_keys": {
@@ -8692,15 +8692,12 @@
    "route": "/app/businesses",
    "answer": "When you own more than one company, they are a business group under one sign-in. The business picker at the top of every page (beside your name, from Home on) switches between them; All businesses shows them side by side with one AI usage allowance; and Add a business to your group adds another company with its own plans. Each business keeps its own customers, money, books and websites.",
    "asks": [
-    "switch business",
-    "switch between my businesses",
     "i have two businesses",
     "second business",
     "sister company",
     "add a business",
     "add another company",
     "all businesses",
-    "business picker",
     "business group",
     "manage two companies"
    ],
@@ -8713,6 +8710,47 @@
    "inMenu": false,
    "parent": "all_businesses",
    "topic": "business-group"
+  },
+  {
+   "id": "topic:switch-businesses",
+   "kind": "topic",
+   "name": "Switch businesses",
+   "product": null,
+   "area": "Home",
+   "section": null,
+   "path": [
+    "Home"
+   ],
+   "route": "/app/overview",
+   "answer": "When you belong to two or more businesses, the business picker at the top of every page (beside your name, from Home on) lists them under Your businesses. Press one to open it. Each business opens at its own web address in the same tab, so it wears its own name, colors and logo (an IDA business opens at app.getida.ai), and you stay signed in.",
+   "asks": [
+    "how do I switch businesses",
+    "switch between my businesses",
+    "open my other business",
+    "go to my other business",
+    "change business",
+    "where is my other business",
+    "I can't see my other business",
+    "my other business is missing",
+    "business picker",
+    "why did the colors change when I switched"
+   ],
+   "synonyms": [
+    "Switch between your businesses"
+   ],
+   "feature": {
+    "key": "portal_overview",
+    "product": null,
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "settings.portal_overview",
+   "inMenu": false,
+   "parent": "portal_overview",
+   "topic": "switch-businesses"
   },
   {
    "id": "topic:group-bill",

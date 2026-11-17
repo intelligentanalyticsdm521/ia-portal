@@ -33,7 +33,7 @@ const TREE = menuTree();
 const SCOPE_TOPICS = [
   "find-your-way-around", "business-profile-brand-kit", "team-roles-agency", "agency-platform" /* 16 Nov 2026: the agency platform, behind its switch */, "hestia-plans" /* 16 Nov 2026: HESTIA on the pricing page */, "what-reaches-your-phone", "install-the-app", "choose-your-plans" /* 16 Nov 2026: the pricing page */, "plan-limits" /* 16 Nov 2026: 3.9 plan limit screens */, "buy-add-ons" /* 16 Nov 2026: add-ons bought in the app (item 3.8) */,
   // 11 Nov 2026: business groups, phase 1 (the business picker and the group bill).
-  "business-group", "group-bill",
+  "business-group", "switch-businesses" /* 17 Nov 2026: Your businesses, each at its own address */, "group-bill",
   // 11 Nov 2026: Ask IDA's group (the approved Ask IDA chat): ask-ida took in ask-argus-projects; ask-argus-do-it moved in.
   // 16 Nov 2026: ida-website-changes joined (PLAN_IDA_WORK 7.6, change your website by asking IDA).
   "ask-ida", "ask-argus-do-it", "ida-website-changes",

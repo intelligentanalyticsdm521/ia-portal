@@ -28,6 +28,8 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   crm: { key: "crm", label: "contacts and imports", section: "contacts-companies#troubleshooting-contacts-and-imports" },
   signin: { key: "signin", label: "signing in", section: "find-your-way-around#troubleshooting-signing-in" },
   account: { key: "account", label: "your plan and billing", section: "choose-your-plans#troubleshooting-your-plan-and-billing" },
+  // 17 Nov 2026 (Your businesses): "I'm having problems seeing my other business".
+  businesses: { key: "businesses", label: "the business picker", section: "switch-businesses#troubleshooting-seeing-your-other-business" },
   connections: { key: "connections", label: "connected accounts", section: "find-your-way-around#get-help-open-a-support-ticket" },
   ida: { key: "ida", label: "Ask IDA", section: "ask-ida#troubleshooting-when-ida-s-answer-did-not-fix-it" },
   general: { key: "general", label: "the platform", section: "find-your-way-around#get-help-open-a-support-ticket" },

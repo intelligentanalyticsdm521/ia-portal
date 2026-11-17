@@ -23,15 +23,12 @@ export const TOPIC: HelpTopic = {
   tour: ["settings.settings_business_picker", "settings.settings_all_businesses", "settings.settings_add_business"],
   selfGuided: ["settings.settings_business_picker", "settings.settings_add_business"],
   asks: [
-    "switch business",
-    "switch between my businesses",
     "i have two businesses",
     "second business",
     "sister company",
     "add a business",
     "add another company",
     "all businesses",
-    "business picker",
     "business group",
     "manage two companies",
   ],
@@ -46,12 +43,11 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Switch business",
-      steps: [
-        "Press the business name at the top of the page (the business picker, beside your name).",
-        "Your businesses lists each business you run, with its plan for each product.",
-        "Press a business. The page reloads in that business: its products, customers and money.",
-        "A new browser tab opens in your first business. Use the picker again to switch in that tab.",
+      // 17 Nov 2026: switching has its own How To now, for everyone with two or more businesses
+      // (help/howto/switch-businesses.ts); the steps live there, once.
+      heading: "Good to know: switching between them",
+      text: [
+        "The business picker at the top of the page lists each business you run, with its plan for each product. Press one to work in it; a business from the other brand opens at its own address. The steps, and what to do when a business is missing, are in Switch between your businesses.",
       ],
     },
     {

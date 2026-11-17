@@ -89,7 +89,7 @@ export const BUSINESS_PICKER_STEP: JourneyStep = {
     GROUP_SECTION,
     [
       { targetSelector: '[data-tour="business-picker"]', advance: "click", waitForMs: 6000, title: "Open the business picker", body: "Press the business name at the top of the page.", placement: "bottom", whenMissing: "The business picker shows when you run two or more businesses, or can add one." },
-      { targetSelector: '[data-tour="business-picker-menu"]', advance: "next", waitForMs: 4000, title: "Your businesses", body: "Each business you run, with its plan for each product. Press a business to work in it: the page reloads in that business. Add a business to your group is at the bottom.", placement: "left" },
+      { targetSelector: '[data-tour="business-picker-menu"]', advance: "next", waitForMs: 4000, title: "Your businesses", body: "Each business you run, with its plan for each product. Press a business to work in it: the page reloads in that business, and a business from the other brand opens at its own address (Opens at, under its name). Add a business to your group is at the bottom.", placement: "left" },
       { targetSelector: '[data-tour="business-picker-all"]', advance: "click", waitForMs: 4000, title: "All businesses", body: "Press All businesses to see every business side by side.", placement: "left", whenMissing: "All businesses shows once two of your businesses are in one group." },
       { targetSelector: '[data-tour="all-businesses-tiles"]', route: "/app/businesses", advance: "next", waitForMs: 6000, title: "A tile per business", body: "Each business's key numbers this month, from the products it has. Open works in that business.", placement: "bottom" },
       { targetSelector: '[data-tour="all-businesses-usage"]', route: "/app/businesses", advance: "next", waitForMs: 4000, title: "One AI usage allowance", body: "Your businesses share one AI usage allowance: each business's included allowance added together. The bar shows how much each business used this month.", placement: "top" },
@@ -97,6 +97,29 @@ export const BUSINESS_PICKER_STEP: JourneyStep = {
   ),
   onPage: [
     { title: "The business picker", body: "Switches between the businesses you run. All businesses shows them side by side.", targetSelector: '[data-tour="business-picker"]', placement: "bottom", whenMissing: "The business picker shows when you run two or more businesses, or can add one." },
+  ],
+};
+
+// Your businesses (approved 17 Nov 2026, MOCKUP_FOUNDER_BUSINESS_PICKER_2026-11-17): the Tour and Self
+// Guided of the How To "Switch between your businesses" (help/howto/switch-businesses.ts), for anyone
+// with two or more businesses, agency and platform staff included (components/OwnBusinessPicker.tsx).
+// Words read 17 Nov 2026 from OwnBusinessPicker.tsx and BusinessPicker.tsx. The practice opens the
+// menu and stops: pressing a business reloads the page in it, which is the person's own choice.
+export const SWITCH_BUSINESSES_STEP: JourneyStep = {
+  ...step(
+    "settings_switch_businesses",
+    "Switch businesses",
+    "/app/overview",
+    "Switch between your businesses",
+    "When you belong to two or more businesses, the business picker at the top of every page lists them under Your businesses. Each one opens at its own web address in the same tab, so it wears its own name, colors and logo (an IDA business opens at app.getida.ai). You stay signed in.",
+    GROUP_SECTION,
+    [
+      { targetSelector: '[data-tour="business-picker"]', advance: "click", waitForMs: 6000, title: "Open the business picker", body: "Press Business: and the name at the top of the page.", placement: "bottom", whenMissing: "The business picker shows when you belong to two or more businesses." },
+      { targetSelector: '[data-tour="business-picker-menu"]', advance: "next", waitForMs: 4000, title: "Your businesses", body: "Every business you belong to; the one you are in says Open now. The line under a name says what it is and its address (for example Platform · app.getida.ai). Press one when you want to work in it: the page reloads there. To stop here, press Escape.", placement: "left" },
+    ],
+  ),
+  onPage: [
+    { title: "Your businesses", body: "Switches between the businesses you belong to. A business from the other brand opens at its own address, and you stay signed in.", targetSelector: '[data-tour="business-picker"]', placement: "bottom", whenMissing: "The business picker shows when you belong to two or more businesses." },
   ],
 };
 
@@ -380,6 +403,7 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   NOTIFICATIONS_STEP,
   INSTALL_APP_STEP,
   BUSINESS_PICKER_STEP,
+  SWITCH_BUSINESSES_STEP,
   ALL_BUSINESSES_STEP,
   ADD_BUSINESS_STEP,
   GROUP_BILL_STEP,
