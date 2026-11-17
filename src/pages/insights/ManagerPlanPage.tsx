@@ -267,13 +267,15 @@ export function GrowthPlanTab({ data, busy, act, talk }: { data: Any; busy: bool
 
 function PlaybookPlanTab({ data, m, talk }: { data: Any; m: ManagerDef; talk: () => void }) {
   const p = data.plan;
-  if (p.empty) return <Card title={p.emptyWords} tour="manager-plan-empty"><div className="mt-1"><Btn onClick={talk} primary>{MANAGER_WORDS.talk}</Btn></div></Card>;
+  // The strategy's "what" (il.strategy) wins over the Playbook plan's empty state (walk 18 Nov 2026: an approved
+  // Digital Brand Strategy for Q1 2027 showed "No Digital Brand Strategy yet" because plan.empty was checked first).
+  const strategy = (data.plan?.strategy as StrategyWhat | undefined) || null;
+  if (p.empty && !strategy) return <Card title={p.emptyWords} tour="manager-plan-empty"><div className="mt-1"><Btn onClick={talk} primary>{MANAGER_WORDS.talk}</Btn></div></Card>;
   return (
-    <Card title={`Current strategy${data.plan?.quarter?.label ? `, ${data.plan.quarter.label}` : ""} · version ${(data.plan?.strategy as StrategyWhat | undefined)?.version ?? p.active.version}`} tour="manager-plan-document" right={<Btn onClick={talk} data="change-with-ida">Change it with IDA</Btn>}>
-      {p.nextNote && <p className="mb-2 text-[12px]" style={{ color: MUTED }}>{p.nextNote}</p>}
+    <Card title={`Current strategy${data.plan?.quarter?.label ? `, ${data.plan.quarter.label}` : ""} · version ${strategy?.version ?? p.active?.version ?? 1}`} tour="manager-plan-document" right={<Btn onClick={talk} data="change-with-ida">Change it with IDA</Btn>}>
+      {!strategy && p.nextNote && <p className="mb-2 text-[12px]" style={{ color: MUTED }}>{p.nextNote}</p>}
       <dl className="grid gap-2 text-[12.5px]">
-        {/* The strategy's "what" (il.strategy) when LUMEN sends plan.strategy (phase 2 seam); until then the Playbook's plan. */}
-        {(((data.plan?.strategy as StrategyWhat | undefined)?.sections) || planSections(p.active.bodyMd)).map((s, i) => <div key={i} data-plan-section={s.heading}><dt className="font-semibold">{s.heading}</dt><dd className="m-0 whitespace-pre-wrap">{s.text}</dd></div>)}
+        {(strategy?.sections || planSections(p.active?.bodyMd || "")).map((s, i) => <div key={i} data-plan-section={s.heading}><dt className="font-semibold">{s.heading}</dt><dd className="m-0 whitespace-pre-wrap" style={s.text ? undefined : { color: MUTED }}>{s.text || "Not set yet."}</dd></div>)}
       </dl>
       <p className="mt-2 text-[12.5px]" data-playbook-link>{MANAGER_WORDS.howWorks(m)} <Link to={roleRoute(m.role, "playbook")} className="underline">Open the Playbook</Link></p>
       {(p.versions || []).length > 1 && <p className="mt-2 text-[12px]" style={{ color: MUTED }} data-version-history>Version history: {p.versions.map((v: Any) => `version ${v.version}`).join(", ")}.</p>}

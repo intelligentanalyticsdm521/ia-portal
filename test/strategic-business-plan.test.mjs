@@ -233,3 +233,12 @@ test("notReadWords: sentences joined by spaces, one period each", async () => {
     "6 jobs have no invoice yet. Snow Removal (2 billed of 3). Growth scorecard (SPARK).");
   assert.equal(notReadWords([]), "");
 });
+
+// Walk 18 Nov 2026: an approved Digital Brand Strategy for Q1 2027 showed "No Digital Brand Strategy yet" on the
+// Strategy tab, because the Playbook plan's empty flag was checked before plan.strategy.
+test("the Strategy tab shows plan.strategy even when the Playbook plan is empty", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../src/pages/insights/ManagerPlanPage.tsx", import.meta.url), "utf8");
+  assert.match(src, /if \(p\.empty && !strategy\) return/);
+  assert.match(src, /s\.text \|\| "Not set yet\."/);
+});
