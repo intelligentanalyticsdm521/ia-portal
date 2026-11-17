@@ -704,6 +704,11 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
       meta, confidence: 0,
     };
   }
+  // The question IS one of the top section's asks, word for word, and is not one of the runner-up's ("who changed that
+  // transaction" is the audit log's ask; "change a transaction" only shares its words): the writer of the documents
+  // already said whose question this is, so it is not a "Do you mean". (18 Nov 2026: sixteen new bank rows moved the
+  // word weights a hair and this very question tipped from 93.9% to 94.0%, into a "Do you mean" between the two.)
+  const askedOnlyOfTop = !!(D.askAnswers && top.why.includes("ask") && second && !second.why.includes("ask"));
   // Two sections that score within CLOSE of each other: ask which (DECIDE_DEFAULT says why 0.94, and why two
   // sections of one How To count). Never on a follow-up, and never when the question said a section's own label.
   const genuinelyTwo = second && (D.sameTopic || second.doc.topicId !== top.doc.topicId)
@@ -713,7 +718,7 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     // their scores. Measured and left OFF (0): on the unseen half of the tuned split it gave 0.6 points fewer "Do you mean" and
     // right 70.9% -> 71.1%, but on the held-out third it turned more of them into wrong answers (10.1% -> 11.0%).
     && !(D.otherJobExclusion && actsMatch(top) && second.why.includes("other-action"));
-  if (second && genuinelyTwo && second.score >= top.score * D.close && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question")) {
+  if (second && genuinelyTwo && second.score >= top.score * D.close && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question") && !askedOnlyOfTop) {
     const options = [top.doc, second.doc];
     return { kind: "choose", options, text: `Do you mean ${lower(top.doc.label)}, or ${lower(second.doc.label)}?`, suggestions: options.map((d) => d.label), meta, confidence };
   }

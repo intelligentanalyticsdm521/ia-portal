@@ -72,3 +72,18 @@ test("MUTATION: the check on a section's page fails a made-up address", () => {
   assert.equal(appPaths.has("account"), true);
   assert.equal(appPaths.has("my-profile-page-that-is-not-there"), false);
 });
+
+// 17 Nov 2026, found by CLICKING it on the review host: the message carried Open Account Settings, and the chat still
+// drew Open Home, because the chat's topic card (components/argus/HelpAnswerParts.tsx) took the button from the topic
+// and never looked at the card. The button's words and address now come from one function the chat calls.
+test("the chat DRAWS the section's page: the topic card's Open button is the card's when the card names one", async () => {
+  const { topicOpenOf } = await import("../src/lib/helpAnswer.ts");
+  const topicOpen = { label: "Open Home", route: "/app/overview" };
+  assert.deepEqual(topicOpenOf({ route: "/app/account", open: "Open Account Settings" }, topicOpen), { label: "Open Account Settings", route: "/app/account" });
+  assert.deepEqual(topicOpenOf({ route: "/app/overview" }, topicOpen), topicOpen);
+  const parts = readFileSync(path.join(ROOT, "src", "components", "argus", "HelpAnswerParts.tsx"), "utf8");
+  assert.match(parts, /const open = topicOpenOf\(pg, topic\.open\);/);
+  assert.match(parts, /<Link to=\{open\.route\} onClick=\{\(\) => onOpen\?\.\(open\.route\)\}[^\n]*data-help-open>[^\n]*\{open\.label\}<\/Link>/);
+  // MUTATION: the line as it was (the topic's button for every section) fails the same check.
+  assert.doesNotMatch(parts, /<Link to=\{topic\.open\.route\}/);
+});

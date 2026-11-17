@@ -354,6 +354,14 @@ export function toCard(e: HelpEntry, features?: Record<string, FeatureAnswerLike
   };
 }
 
+/**
+ * The Open button of a Help topic's card: the card's own page and words when the answer's section names one
+ * (HowToSection.open, set by lib/idaBasic/route.ts), else the topic's. The chat draws what this returns.
+ */
+export function topicOpenOf(card: Pick<HelpCard, "route" | "open">, topicOpen: { label: string; route: string }): { label: string; route: string } {
+  return card.open && card.route ? { label: card.open, route: card.route } : topicOpen;
+}
+
 /** Is this hit good enough to send someone to? */
 export function goodHit(h: HelpHit | undefined): boolean {
   return !!h && h.score >= MIN_SCORE && h.coverage >= MIN_COVERAGE;
