@@ -75,7 +75,7 @@ import {
 import { isPropertyMapsTile, propertyMapsTileLock, PROPERTY_MAPS_TILE_KIND } from "./propertyMapsTile";
 import { PROPOSAL_ANCHORS, requestItemAnchor } from "./refusalAnchors";
 import { makeContext, type LocationLite, type RenderContext } from "../render";
-import { documentTotals, money } from "../totals";
+import { documentBasisGroups, documentTotals, money } from "../totals";
 import { diffDocuments, diffSummary } from "../diff";
 import { locationsUsedBy, openProposalDocument, toWire } from "../proposalDoc";
 import {
@@ -111,6 +111,7 @@ import { documentMoneySettings, totalsSettings } from "../totals";
 /* Measure the property and smart pricing (SPARK Sales Authority, 22 Oct 2026). */
 import { MeasurePropertyDialog, type MeasureResult } from "../../components/propertyMeasure/MeasurePropertyDialog";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
+import { OVER_DESIGN_BUILDER_Z } from "../../design/ui/layers";
 import { PROPERTY_MAPS_KEY, propertyMapsAnswer } from "../../lib/propertyMeasure/propertyMaps";
 import { measuredNodes } from "../../components/propertyMeasure/measuredNodes";
 import { SmartPriceHint, SmartPricePanel, useSmartPricing } from "../../components/propertyMeasure/SmartPricing";
@@ -950,6 +951,8 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
    * total at all.
    */
   const perEventBasis = useMemo(() => pricingBasisOf(doc), [doc]);
+  /** Per storm $X · Once a season $Y — one total per basis (D-SNOW-TEMPLATE-NEVER-TOTALS). */
+  const basisRows = useMemo(() => (perEventBasis ? documentBasisGroups(doc) : null), [doc, perEventBasis]);
 
   /* ── Starting points: Document Studio's start screen ─────────────────── */
   /** A shipped template, built, its clauses filled from the library, in the business's brand. */
@@ -1400,10 +1403,11 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
       {/* SPARK Sales Authority: where this proposal stands with a manager's approval. */}
       <ProposalApprovalChip api={api} proposalId={revision ? revision.proposalId : liveId} revisionId={revision ? revision.revisionId : null}
         refreshKey={approvalTick} onDecided={(m) => setSaved(m)} />
-      {/* ONE RULE FOR THE TOTAL (D-164): no total on a document priced per event. */}
+      {/* ONE RULE FOR THE TOTAL (D-164): never one sum across billing bases;
+          a total per basis instead (D-SNOW-TEMPLATE-NEVER-TOTALS). */}
       <div data-doc-total={perEventBasis ? "" : totals.total} data-pricing-basis={perEventBasis || ""} style={{ fontWeight: 700 }}>
         {perEventBasis
-          ? PER_EVENT_SENTENCE
+          ? (basisRows ? basisRows.map((g) => `${g.label} ${money(g.amount, ctx.currency)}`).join(" · ") : PER_EVENT_SENTENCE)
           : totals.total > 0 ? `Total ${money(totals.total, ctx.currency)}` : "No priced lines yet"}
       </div>
       <SmartPricePanel smart={smart} doc={doc} noTotal={!!perEventBasis} />
@@ -1508,7 +1512,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
           eyebrow="OLIVER · Products & services"
           title={pickingCatalogue === "product_cards" ? "Add product cards" : "Add priced lines"}
           onClose={() => setPickingCatalogue(null)}
-          z={1300}
+          z={OVER_DESIGN_BUILDER_Z}
         >
           <div style={{ padding: 16 }}>
             <CatalogueMultiPicker
@@ -1539,7 +1543,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
           eyebrow="OLIVER · Your saved terms"
           title="Add terms"
           onClose={() => setPickingTerms(false)}
-          z={1300}
+          z={OVER_DESIGN_BUILDER_Z}
         >
           <div style={{ padding: 16 }}>
             <ClausePicker
@@ -2550,7 +2554,7 @@ function AskArgusModal({ api, context, onClose, onAccept }: {
   }
 
   return (
-    <IadmModal open onClose={onClose} product="argus" brand="ida" eyebrow="Ask IDA" z={70}
+    <IadmModal open onClose={onClose} product="argus" brand="ida" eyebrow="Ask IDA" z={OVER_DESIGN_BUILDER_Z}
       title="Have IDA draft this for you"
       subtitle="IDA writes sections you can then edit like anything else. It never invents a price."
       size="info"

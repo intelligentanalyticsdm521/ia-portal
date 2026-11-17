@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import {
   CUSTOM_FIELD_CHOICES, customFieldProps, renderCustomFieldWith,
 } from "../src/builder/widgets/families/ia/customField.ts";
-import { makeContext } from "../src/builder/render.ts";
+import { makeContext, renderDocument } from "../src/builder/render.ts";
 import { readFileSync } from "node:fs";
 
 import { deserialise, emptyDocument, makeSection, makeWidget, serialise, walkWidgets } from "../src/builder/model.ts";
@@ -478,27 +478,38 @@ describe("D-07 · the grand total is above the signature", () => {
     assert.equal(pricedOnOneBasis(perMonth), true, "all-per-month totals to a month");
   });
 
-  test("lines charged on DIFFERENT bases do not, and get no total above the signature", () => {
+  /* D-SNOW-TEMPLATE-NEVER-TOTALS (17 Nov 2026): lines on different bases now
+     DO get a total above the signature, and it totals within each basis and
+     never across them (approved proposal-flow design §6.2). The "never one sum
+     across bases" half of this test is unchanged and pinned in
+     test/builder-totals-by-basis.test.mjs. */
+  test("lines charged on DIFFERENT bases get a total per basis above the signature, never one sum", () => {
     const doc = priced();
     doc.sections[0].columns[0].widgets.push(
-      makeWidget("price_line", { name: "Salting", quantity: 1, unit_price: 200, cadence: "per application" }),
+      makeWidget("price_line", { name: "Salting", quantity: 1, unit_price: 200, cadence: "per month" }),
     );
     doc.sections[0].columns[0].widgets[0].props.cadence = "per push";
-    assert.equal(pricedOnOneBasis(doc), false, "per push and per application are not addable");
+    assert.equal(pricedOnOneBasis(doc), false, "per push and per month are not addable");
     const after = withTotalBeforeSignature(doc);
     const flat = after.sections.flatMap((s) => s.columns.flatMap((c) => c.widgets)).map((w) => w.kind);
-    assert.ok(!flat.includes("totals"),
-      "a per-push and a per-application line were added together above a signature");
+    assert.ok(flat.includes("totals"), "the document has no total at all");
+    const html = renderDocument(after, makeContext(after, { mode: "view" }));
+    assert.ok(html.includes('data-by-basis="1"'), "the total is not by basis");
+    assert.ok(!/>Total<\/span>/.test(html),
+      "a per-push and a per-month line were added together above a signature");
   });
 
-  test("the snow & ice agreement is per event, so it prints no season total", () => {
+  test("the snow & ice agreement totals per storm and per month, never one season sum", () => {
     const doc = withTotalBeforeSignature(templateByKey("service_agreement").build());
     assert.equal(pricedOnOneBasis(doc), false,
       "the agreement's six rates are charged on one basis — check the pricing schedule");
     const kinds = walkWidgets(doc).map((x) => x.widget.kind);
     assert.ok(kinds.includes("signature"), "the agreement cannot be signed");
     assert.ok(kinds.includes("price_line"), "the agreement has no priced lines");
-    assert.ok(!kinds.includes("totals"),
+    // D-SNOW-TEMPLATE-NEVER-TOTALS: it carries its Totals now, by basis.
+    assert.ok(kinds.includes("totals"), "the agreement has no total at all");
+    const html = renderDocument(doc, makeContext(doc, { mode: "view" }));
+    assert.ok(!/>Total<\/span>/.test(html),
       "the agreement prints a total that is neither a storm nor a season");
   });
 });

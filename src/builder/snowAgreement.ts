@@ -46,7 +46,7 @@ import {
   type BuilderDocument, type Section, type Widget,
 } from "./model";
 import { DEFAULT_CONSENT } from "./render";
-import { customFields } from "./proposal/upgradeRecordBlocks";
+import { brandLogo, customFields } from "./proposal/upgradeRecordBlocks";
 
 /* ══════════════════════════════════════════════════════════════════════════
    Small builders
@@ -195,7 +195,7 @@ function cover(): Section {
        answers under it, and it used to be printed in the band as well — the
        same dates twice on one cover, three inches apart. One fact, one place. */
     makeContainer({ gap: 16, direction: "row", alignItems: "center" }, [
-      makeWidget("image", { src: "", alt: "", caption: "" }),
+      brandLogo(),
       makeContainer(undefined, [
         makeWidget("heading", { text: "Commercial Snow & Ice Management Agreement", level: 1 }),
         makeWidget("paragraph", {

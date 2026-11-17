@@ -82,7 +82,7 @@ export const PROPOSAL_SECTION_TEMPLATES: ProposalSectionTemplate[] = [
     tags: ["Title pages"],
     build: () => sec([
       makeContainer({ direction: "column", gap: 14 }, [
-        makeWidget("image", { src: "", alt: "", caption: "" }),
+        field("business_info.logo", { label: false }),
         h("Service Agreement", 1),
         column([
           field("customer.name"),
