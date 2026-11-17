@@ -136,7 +136,7 @@ export function ArgusPayrollPage() {
       <div style={{ fontSize: 14, fontWeight: 700 }}>{PAYROLL_PAGE.peopleTitle}</div>
       <div style={{ fontSize: 12, color: MUTED, margin: "2px 0 10px" }}>{PAYROLL_PAGE.peopleSub}</div>
       <div style={{ overflowX: "auto" }}>
-        <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 420 }}>
+        <table style={{ borderCollapse: "collapse", width: "100%", tableLayout: "fixed" }}>
           <thead><tr>
             <th style={{ textAlign: "left", fontSize: 11, color: MUTED, padding: "6px 4px", borderBottom: `1px solid ${LINE}` }}>{PAYROLL_PAGE.peopleIn(label)}</th>
             <th style={{ textAlign: "left", fontSize: 11, color: MUTED, padding: "6px 4px", borderBottom: `1px solid ${LINE}` }}>{PAYROLL_PAGE.oliverWorker}</th>
@@ -148,7 +148,7 @@ export function ArgusPayrollPage() {
                 <tr key={p.payroll_person_id}>
                   <td style={{ padding: "8px 4px", borderBottom: `1px solid ${LINE}`, fontSize: 12 }}>
                     <div style={{ fontWeight: 600 }}>{p.display_name}</div>
-                    {p.email && <div style={{ fontSize: 11, color: MUTED }}>{p.email}</div>}
+                    {p.email && <div style={{ fontSize: 11, color: MUTED, overflowWrap: "anywhere" }}>{p.email}</div>}
                   </td>
                   <td style={{ padding: "8px 4px", borderBottom: `1px solid ${LINE}`, fontSize: 12 }}>
                     {linked ? (

@@ -162,6 +162,9 @@ test("screen 5: the run's words, the entry formula and Paid from the bank", () =
   assert.equal(RUN_PAGE.title("2026-11-13"), "Payroll paid 13 Nov 2026");
   assert.equal(runSubtitle(nov13), "Pay period 27 Oct to 9 Nov 2026. From Gusto. Posted 11 Nov when Gusto processed it.");
   assert.equal(formulaWords(nov13.totals), "Gross $6,240.00 less employee taxes $1,123.20 and deductions $112.00 = net pay $5,004.80.");
+  // Walk 17 Nov 2026: net pay that holds the reimbursements names them, so the sentence adds up.
+  assert.equal(formulaWords({ ...nov13.totals, gross: 2896, employee_taxes: 427.92, employee_deductions: 50, reimbursements: 25, net_pay: 2443.08, net_includes_reimbursements: true }),
+    "Gross $2,896.00 less employee taxes $427.92 and deductions $50.00, plus reimbursements $25.00 = net pay $2,443.08.");
   const rows = bankRows(nov13, [
     { transaction_id: "a", payroll_part: "net", amount: 5004.8, posted_date: "2026-11-11", description: "GUSTO NET 1113 ••4410" },
     { transaction_id: "b", payroll_part: "tax", amount: 1716, posted_date: "2026-11-11", description: "GUSTO TAX 1113 ••4410" },
@@ -326,4 +329,14 @@ test("consultant: every write control is off the screen, and nothing is worked o
   assert.match(page, /\) : ro \? \(\s*<span[^>]*>\{PAYROLL_PAGE\.officeStaff\}<\/span>/, "no Link to a worker or Add to OLIVER Team");
   assert.match(page, /disabled=\{busy \|\| ro\}/, "account picks locked");
   assert.match(page, /viewer\.pay_hidden \? PAY_HIDDEN_NOTE : CONSULTANT_READ_ONLY_NOTE/);
+});
+
+// Walk 17 Nov 2026 (DEV, Automations > Connections > Integrations > Payroll > People): the table was 420px wide
+// in a 382px card at 1280px, so it scrolled sideways and hid half the name ("t Crew One"). D-PAYROLL-PEOPLE-TABLE-SCROLLS.
+test("MUTATION guard: the People table fits its card (no fixed minimum width; long emails wrap)", () => {
+  const page = code(read("src/pages/argus/ArgusPayrollPage.tsx"));
+  const people = page.slice(page.indexOf("const peopleCard"), page.indexOf("</table>", page.indexOf("const peopleCard")));
+  assert.doesNotMatch(people, /minWidth:\s*\d/);
+  assert.match(people, /tableLayout: "fixed"/);
+  assert.match(people, /overflowWrap: "anywhere" }}>\{p\.email\}/);
 });
