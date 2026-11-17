@@ -12,6 +12,7 @@ import { headerFactsOf } from '../../design/widgets/site';
 import { regionsFor } from '../../design/siteParts';
 import type { DesignSite } from '../../design/schema';
 import type { BusinessFacts, Kind, Opts, PostsGuideHost } from '../../design/postsGuide';
+import type { QueryData } from '../../design/postsQueryPicker';
 
 /** Pages that are not something the business offers. */
 const NOT_A_SERVICE = /^(home|about|about us|contact|contact us|blog|news|newsletter|our work|portfolio|privacy|privacy policy|terms|faq|faqs|reviews|testimonials|careers|jobs|book|book now|gallery|thank you|thanks|404|lost\??)$/i;
@@ -42,6 +43,21 @@ export async function saveBlogPage(
     }
   }
   return { landingId: String(saved.landingId ?? input.landingId), slug: String(saved.slug ?? input.slug) };
+}
+
+/** The Query picker's list from the website's posts: landing pages, categories and tags, and each published post's pieces. */
+export function queryData(state: Pick<PostsState, 'landings' | 'posts' | 'terms'> | null): QueryData | null {
+  if (!state) return null;
+  const slugOf = new Map(state.landings.map((l) => [String(l.landingId).toLowerCase(), l.slug]));
+  const byId = new Map(state.terms.map((t) => [String(t.termId).toLowerCase(), t]));
+  return {
+    landings: state.landings.map((l) => ({ name: l.name, slug: l.slug })),
+    terms: state.terms.map((t) => ({ kind: t.kind, name: t.name, slug: t.slug })),
+    posts: state.posts.filter((p) => p.status === 'published' && !p.trashed).map((p) => ({
+      landing: slugOf.get(String(p.landingId).toLowerCase()) ?? '',
+      terms: (p.termIds ?? []).map((id) => byId.get(String(id).toLowerCase())).filter((t): t is NonNullable<typeof t> => !!t).map((t) => `${t.kind}:${t.slug}`),
+    })),
+  };
 }
 
 /**
@@ -81,6 +97,7 @@ export function useBlogGuideHost(p: { siteId: string | null | undefined; site: D
       },
       backToPost: p.backToPost ?? null,
       openOn: p.openOn ?? null,
+      query: queryData(state),
     } satisfies PostsGuideHost;
   }, [on, siteId, state, slug, p.site, p.business, p.booking, p.backToPost, p.openOn, lumen, ops]);
 }

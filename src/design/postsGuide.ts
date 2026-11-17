@@ -325,6 +325,8 @@ export interface PostsGuideHost {
   backToPost?: (() => void) | null;
   /** The Posts widget to open the guide on as Website Studio opens (the popup's Create your blog page). */
   openOn?: string | null;
+  /** The Query picker's list: the landing pages, categories and tags, and each live post's pieces (design/postsQueryPicker.ts). */
+  query?: import("./postsQueryPicker").QueryData | null;
 }
 
 /** Turn a name into the address it suggests ("Lawn Tips" -> "lawn-tips"). */
