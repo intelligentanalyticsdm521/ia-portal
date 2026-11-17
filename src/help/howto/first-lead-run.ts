@@ -3,7 +3,10 @@ import type { HelpTopic } from "./types";
 // Words checked against src/pages/spark/SparkLeadInboxPage.tsx (tabs, New B2B
 // Lead Run, the row menu and the picked-rows bar), src/pages/spark/SparkLeadGenNewPage.tsx
 // (New B2B Lead Search), src/pages/spark/SparkLeadGenJobPage.tsx (the run page) and
-// src/components/spark/SavedSearchesList.tsx, 31 Oct 2026.
+// src/components/spark/SavedSearchesList.tsx, 31 Oct 2026. The lead fit check
+// (18 Nov 2026): the Fit column, chips and Check fit on SparkLeadInboxPage.tsx,
+// Is it a fit? in components/spark/LeadFitPanel.tsx, the strong fit questions in
+// components/spark/LeadFitQuestions.tsx, the Fit pill and opener on SparkCallListPage.tsx.
 export const TOPIC: HelpTopic = {
   id: "first-lead-run",
   group: "spark",
@@ -32,7 +35,7 @@ export const TOPIC: HelpTopic = {
     "how do I mark new leads as seen",
   ],
   minutes: 6,
-  updated: "2026-11-16",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "What it is",
@@ -62,6 +65,41 @@ export const TOPIC: HelpTopic = {
         "Open a row for the lead's own window: notes, tags, the chat, and Add to call list.",
         "A row's menu (the dots at the right) has Move to contacts, Make a deal, Add to call list, Modify lifecycle, Suppress domain and Dismiss.",
         "Tick several rows and the bar above the list offers Move to contacts, Modify lifecycle and Add to call list for all of them.",
+      ],
+    },
+    {
+      heading: "Steps: check if a lead is a fit",
+      asks: ["is this lead a good fit", "what does strong fit mean", "how do I check fit on my leads", "what does check fit cost"],
+      text: [
+        "On SPARK Pro each business lead with a website says whether it is a fit for what you sell: Strong fit, Maybe, Not a fit or Not checked. Every reason is a sentence or a link on the business's own website, never a guess. A free check runs on every new lead; homeowner leads get no verdict. The fit sits beside the score and does not change it.",
+      ],
+      steps: [
+        "Open CRM & Marketing → Leads → Lead Inbox. The Fit column sits right after Score; point at a pill for the reasons.",
+        "Click a Fit chip (All, Strong fit, Maybe, Not a fit, Not checked) to see only those leads; each chip says how many. Click the Fit heading to put Strong fit first.",
+        "To read more of a business's website, open its row menu (the dots) and click Check fit. It reads up to 3 more pages (About, Team, Careers) and answers your strong fit questions.",
+        "To check several, tick their rows. The bar says how many you picked and about what Check fit costs in all (about half a cent a lead, paid by IA); click Check fit. If today's limit is reached, the page says so.",
+        "Click a row to open the lead. On Overview, Is it a fit? shows the verdict, Why (each reason with the page it came from), What their website shows, and Open the call with: one line to start the call, with Copy. Check again reads the website again.",
+      ],
+    },
+    {
+      heading: "Steps: write the strong fit questions for a lead search",
+      asks: ["how do I tell IDA what a good lead is", "how do I write strong fit questions for a search", "how do I set deal breakers for leads"],
+      steps: [
+        "Open CRM & Marketing → Leads → Find leads (or open a saved search from the Saved Searches tab).",
+        "Under Who is a good customer?, below your two ideal customer questions, find Strong fit questions (up to five).",
+        "Click Ask IDA to suggest: IDA reads your own won deals, paid invoices and kinds of job (never another business's) and adds suggestions. Click Accept on the ones you want, or Edit or Remove them (Undo brings one back). Start from a preset fills in a ready set instead.",
+        "Mark each question Must have, Nice to have or Deal-breaker, and click Add a question to write your own (five at most).",
+        "In The question you close the call opener with, type the question you want to end your opening line with.",
+        "Save the search (or Start Search). The questions are saved with it and used when you click Check fit on its leads. They label and sort your leads; nothing is left out because of them.",
+      ],
+    },
+    {
+      heading: "Steps: use the fit on your Call list",
+      asks: ["what do I say when I call a lead", "how do I use the call opener", "how do I show only strong fit calls"],
+      steps: [
+        "Open CRM & Marketing → Outreach → Call list. A lead checked for fit shows its Fit beside the score.",
+        "Under the phone number, Open the call with gives you one line to start the call, built from what their own website says.",
+        "Pick a value in the Fit filter to see only those leads; it stays in the page address like the other filters.",
       ],
     },
     {
