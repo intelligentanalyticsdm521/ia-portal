@@ -16,10 +16,21 @@ import { esc } from "../esc";
 import type { RenderContext } from "../render";
 import type { WidgetDef } from "../registry";
 import { bar, pictureFrom } from "../pictures";
-import { money } from "../totals";
+import { lineMinimum, money } from "../totals";
 import { editRun, fillText, proseRun } from "./text";
 import { hasTag, tagBorder, tagHtml } from "./tag";
 import { BINDING_CONTROLS, bindingDefaults, selectionOf } from "./binding";
+
+/**
+ * WHERE A LINE'S "HOW MANY" COMES FROM. The values are the ones oliver-api
+ * lib/proposalFill.js QTY_FROM reads; a test pins the two lists together.
+ */
+export const QTY_FROM_OPTIONS = [
+  { value: "typed", label: "A number I type" },
+  { value: "paved_lot_1000", label: "Measured area: Paved lot, per 1,000 sq ft" },
+  { value: "walks_1000", label: "Measured area: Walks, per 1,000 sq ft" },
+  { value: "count", label: "Count" },
+];
 
 export interface PriceLineFields {
   name: string;
@@ -93,12 +104,14 @@ export function rateMoney(unitPrice: number, formatMoney: (n: number) => string)
 }
 
 export function priceLineUnitNote(
-  f: Pick<PriceLineFields, "quantity" | "unitPrice" | "unitLabel">,
+  f: Pick<PriceLineFields, "quantity" | "unitPrice" | "unitLabel"> & { minimum?: number },
   formatMoney: (n: number) => string,
 ): string {
   const parts: string[] = [];
   if (f.quantity !== 1) parts.push(`${f.quantity} × ${rateMoney(f.unitPrice, formatMoney)}`);
   if (f.unitLabel) parts.push(f.unitLabel);
+  // The floor that set the amount, said beside the sum it replaced.
+  if (Number(f.minimum) > 0) parts.push(`minimum ${formatMoney(Number(f.minimum))}`);
   return parts.join(" · ");
 }
 
@@ -137,7 +150,8 @@ export function renderPriceLine(w: Widget, ctx: RenderContext): string {
   const border = tagBorder(p, ctx.accent);
   // How many, and what ONE of them is — see `priceLineUnitNote`. The same
   // words are printed by the customer's page and the PDF.
-  const note = priceLineUnitNote(f, (n) => money(n, ctx.currency));
+  const floor = lineMinimum(p);
+  const note = priceLineUnitNote({ ...f, minimum: floor.applies ? floor.minimum : 0 }, (n) => money(n, ctx.currency));
   const qtyLine = note
     ? `<div class="bx-card-note" style="margin:0 0 4px">${esc(note)}</div>`
     : "";
@@ -145,7 +159,7 @@ export function renderPriceLine(w: Widget, ctx: RenderContext): string {
     ${tagHtml(p, ctx.accent)}
     <div class="bx-priced-head">
       ${editRun("name", f.name, "bx-priced-name", "What are you charging for?", ctx)}
-      <div class="bx-priced-amt">${esc(money(f.quantity * f.unitPrice, ctx.currency))}${f.cadence ? ` <span class="bx-per">${esc(f.cadence)}</span>` : ""}</div>
+      <div class="bx-priced-amt">${esc(money(floor.amount, ctx.currency))}${f.cadence ? ` <span class="bx-per">${esc(f.cadence)}</span>` : ""}</div>
     </div>
     ${qtyLine}
     ${proseRun("description", f.description, "bx-prose-wrap", "", ctx)}
@@ -191,6 +205,23 @@ export const PRICE_LINE_DEF: WidgetDef = {
       key: "unit_label", label: "What one of them is", type: "text",
       tab: "content", section: "Line item",
       help: "The unit the price is charged on: e.g. Per 1,000 sq ft, or Per push",
+    },
+    /* THE LOCATION BLOCK'S TWO LINE SETTINGS (proposal flow, approved 17 Nov
+       2026, design 6.1). "How many comes from" is read when a proposal is
+       FILLED from a template (oliver-api lib/proposalFill.js): a measured line
+       takes its count from that location's saved Property Maps measurement.
+       "Minimum for this line" is the floor the amount never goes under
+       (`lineMinimum` in totals.ts): walks at $60 per 1,000 sq ft, $85 minimum. */
+    {
+      key: "qty_from", label: "How many comes from", type: "select",
+      tab: "content", section: "Line item",
+      options: QTY_FROM_OPTIONS,
+      help: "Used when a proposal is filled from this template: a measured line takes its size from each location's saved map.",
+    },
+    {
+      key: "minimum", label: "Minimum for this line", type: "money",
+      tab: "content", section: "Line item",
+      help: "The smallest amount this line is charged at. Leave blank for none.",
     },
     // THE SAME Binding section a product card has (F.2). A client who learnt
     // it on one finds it on the other, which is the whole point of the section.

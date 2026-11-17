@@ -109,6 +109,27 @@ export function lineTotals(doc: BuilderDocument, before?: string): LineTotal[] {
   return out;
 }
 
+/**
+ * A LINE'S MINIMUM (proposal flow, 17 Nov 2026; "Minimum for this line").
+ *
+ * A measured line has a floor: 850 sq ft of walks at $60 per 1,000 sq ft is
+ * $51.00, and the business charges $85.00 for any walk visit. When the floor
+ * applies the line is ONE charge of the minimum, named "(minimum)", so every
+ * reader downstream (the totals, the quote an accepted proposal becomes, the
+ * invoice) sees quantity x price = amount and none of them has to know the
+ * rule. A line counted at nothing (not measured yet) is nothing, never the
+ * minimum. Mirrored in oliver-api lib/documentModel.js `lineMinimum`.
+ */
+export function lineMinimum(props: Record<string, unknown> | undefined | null): { applies: boolean; minimum: number; amount: number } {
+  const p: any = props || {};
+  const quantity = num(p.quantity, 1);
+  const unit = num(p.unit_price ?? p.unitPrice, 0);
+  const minimum = num(p.minimum, 0);
+  const raw = round2(quantity * unit);
+  const applies = minimum > 0 && quantity > 0 && raw < minimum;
+  return { applies, minimum, amount: applies ? round2(minimum) : raw };
+}
+
 function widgetLines(widget: Widget): LineTotal[] {
   if (widget.kind === "price_line" || widget.kind === "priced_line") {
     const p: any = widget.props;
@@ -117,9 +138,13 @@ function widgetLines(widget: Widget): LineTotal[] {
     const unit = num(p.unit_price, 0);
     const base = String(p.name || p.description || "").trim();
     if (!base) return [];
+    const floor = lineMinimum(p);
+    const named = floor.applies ? `${base} (minimum)` : base;
     return [{
-      description: p.cadence && !base.includes(p.cadence) ? `${base} (${p.cadence})` : base,
-      quantity, unit_price: unit, line_total: round2(quantity * unit),
+      description: p.cadence && !named.includes(p.cadence) ? `${named} (${p.cadence})` : named,
+      quantity: floor.applies ? 1 : quantity,
+      unit_price: floor.applies ? floor.amount : unit,
+      line_total: floor.amount,
       recommended: !!p.recommended,
       /* WHICH CATALOGUE ROW — through the ONE reader (`widgets/binding.ts`).
          These two used to be read straight off `p.offering_id` / `p.price_id`,

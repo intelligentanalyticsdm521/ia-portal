@@ -32,6 +32,7 @@ import { upgradeDocument } from "./upgrade";
    widget the upgrade would unpack a line later. */
 import { customFields } from "./proposal/upgradeRecordBlocks";
 import { snowAgreementDocument } from "./snowAgreement";
+import { snowRemovalStandardDocument, SNOW_REMOVAL_STANDARD } from "./starters/snowRemovalStandard";
 import type { WidgetLock } from "./tier";
 import { DEFAULT_CONSENT, DOCUMENT_CSS, makeContext, renderDocument } from "./render";
 import {
@@ -605,6 +606,23 @@ const SHIPPED_RAW: ShippedTemplate[] = [
     bestFor: "Snow and ice contractors quoting a car park, a retail site, a dock or an office park: anywhere the work is charged per visit rather than in a lump.",
     featured: true,
     build: snowAgreementDocument,
+  },
+  {
+    /* THE GENERIC "Snow removal (standard)" STARTER (proposal flow, approved
+       17 Nov 2026, design 10.2). One block that repeats for each location.
+       Its document is ONE FILE, byte-identical in oliver-api
+       (lib/starterTemplates/snow-removal-standard.json), because the server
+       fills it. No business's words, prices or data are in it. */
+    key: SNOW_REMOVAL_STANDARD.key,
+    name: SNOW_REMOVAL_STANDARD.name,
+    purpose: "Proposal for several locations",
+    businessTypes: ["Service industry"],
+    tags: ["snow", "snow removal", "plowing", "sidewalks", "salting", "ice melt", "stakes",
+      "locations", "multi-location", "bid", "property maps", "per push", "commercial"],
+    useCase: "A snow removal proposal for a customer with one or several locations. One block repeats for each location: its address, its Property Maps sizes, plowing, sidewalks, add-ons and its totals. The lines use your own services and prices by name.",
+    bestFor: "Snow contractors bidding several properties for one customer: pick the customer, tick the locations and the proposal fills itself.",
+    featured: true,
+    build: snowRemovalStandardDocument,
   },
   {
     key: "platform_proposal",
