@@ -314,7 +314,7 @@ function RunView({ runId, onBack, onChanged, notice }: { runId: string; onBack: 
                       <tr key={p.payroll_run_line_id}>
                         <td style={td}>
                           <div style={{ fontWeight: 600 }}>{p.display_name}</div>
-                          <div style={{ fontSize: 10.5, color: p.oliver_worker_id ? MUTED : WAIT }}>{p.oliver_worker_id ? RUN_PAGE.oliverWorker : RUN_PAGE.notLinked}</div>
+                          <div style={{ fontSize: 10.5, color: p.oliver_worker_id ? MUTED : WAIT }}>{p.oliver_worker_id ? RUN_PAGE.linkedTo(p.display_name, p.worker_name) : RUN_PAGE.notLinked}</div>
                         </td>
                         <td style={{ ...td, ...r }}>{p.hours === null ? "" : p.hours.toFixed(1)}</td>
                         <td style={{ ...td, ...r }}>{money(p.gross_pay)}</td>
