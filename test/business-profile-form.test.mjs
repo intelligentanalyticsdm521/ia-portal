@@ -536,3 +536,12 @@ test("a typed line matching a catalog item switched to Don't mention is not save
   const out = toFields(draft, catalogue);
   assert.equal(out.services, null, "hidden means hidden, not re-added by its typed twin");
 });
+
+// D-YOUR-BUSINESS-SAVE-UNDER-BUBBLE (18 Nov 2026): the Ask IDA bubble covered Save.
+test("Your business's save bar clears the Ask IDA bubble (the builders' 68 px downward clearance)", () => {
+  const src = readFileSync(path.join(process.cwd(), "src/pages/settings/YourBusinessPage.tsx"), "utf8");
+  const bar = src.split("\n").find((l) => l.includes("fixed inset-x-0 bottom-0") && !l.trim().startsWith("{/*"));
+  assert.ok(bar, "the save bar is there");
+  assert.match(bar, /paddingBottom:\s*68/);
+  assert.doesNotMatch(bar, /\bpy-3\b/, "py-3 would put the bottom back at 12 px");
+});
