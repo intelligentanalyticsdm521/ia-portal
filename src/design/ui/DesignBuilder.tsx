@@ -37,7 +37,7 @@ import {
   copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
 } from "../editOps";
 import { AMBIENT_EFFECTS, AMBIENT_STRENGTHS, AURORA_DIM, ambientColorLabel, ambientFields, ambientHelp, ambientPick, auroraColorPick } from "../ambientEffects";
-import { keyAction } from "./keys";
+import { keyAction, UNDO_SCOPE_ATTR } from "./keys";
 import { missingAlt, renamePage } from "../pagesOps";
 import { setAddress } from "../newPage";
 import { PostsGuide } from "./PostsGuide";
@@ -116,6 +116,7 @@ import { UNSUBSCRIBE_TOKEN } from "../email/widgets";
 import { applyPicture, applyWords, askGate, currentWords, lumenAskSource, runAsk, textSlotOf, type AskAction, type AskSource } from "../askArgus";
 import { aiWriterMessage } from "../../lib/aiWriter";
 import { DESIGN_BUILDER_Z } from "./layers";
+import { CANVAS_READY_ATTR, holdScroll, rewriteCanvas } from "./canvasWrite";
 
 export interface DesignMediaApi {
   list: (params: { page: number; perPage: number; search: string }) => Promise<any>;
@@ -852,6 +853,15 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     }
     return compiled ? previewHtml(compiled) : "";
   }, [compiled, email, inbox, darkPreview, plainView, props.previewSample, sampleNames]);
+  /* The canvas frame's own page (D-DOC-STUDIO-SCROLL-JUMPS): `frameSrc` is what
+     the iframe was LOADED with and changes only when there is no page to write
+     into; `shownRef` is what is on it now; `liveSrc` is the latest work. */
+  const [frameSrc, setFrameSrc] = useState(srcDoc);
+  const propSrc = useRef(frameSrc);
+  const shownRef = useRef<string | null>(null);
+  const liveSrc = useRef(srcDoc);
+  const writing = useRef(false);
+  const onFrameLoadRef = useRef<() => void>(() => {});
   const inboxNotes = email && !plainView ? inboxPreview(email.html, inbox, { dark: darkPreview, sample: props.previewSample }).notes : [];
 
   /*
@@ -986,7 +996,24 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     const win = frame.current?.contentWindow;
     const d = frame.current?.contentDocument;
     if (!d || !win) return;
+    /* ONCE PER PAGE (D-DOC-STUDIO-SCROLL-JUMPS): a page written in place is
+       wired by the writer's own call; the frame's `load` after it is not a
+       second wiring. The marker lives on the page, so the next write clears it. */
+    if (d.documentElement?.hasAttribute(CANVAS_READY_ATTR)) return;
+    d.documentElement?.setAttribute(CANVAS_READY_ATTR, "");
+    // Loaded by `srcdoc` (not written): the frame shows what its prop said, and
+    // the work may have moved on while it loaded (or it was put back on screen).
+    if (!writing.current) {
+      shownRef.current = propSrc.current;
+      if (liveSrc.current !== shownRef.current && rewriteCanvas(frame.current, liveSrc.current, scrollY.current)) {
+        shownRef.current = liveSrc.current;
+        writing.current = true;
+        try { onFrameLoadRef.current(); } finally { writing.current = false; }
+        return;
+      }
+    }
     win.scrollTo(0, scrollY.current);
+    holdScroll(d, win, scrollY.current);
     win.addEventListener("scroll", () => { scrollY.current = win.scrollY; });
     d.addEventListener("submit", (e) => e.preventDefault(), true);
     // The canvas runs no scripts (sandbox); show the menu and tabs the way
@@ -1008,6 +1035,24 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     // The plain-text view has nothing to select.
     chromeRef.current = d.querySelector("[data-ds-id]") || d.querySelector("main") || d.querySelector("table.ec") ? installChrome(win, d, chromeApi) : null;
   }, [chromeApi]);
+  onFrameLoadRef.current = onFrameLoad;
+  /* EVERY EDIT AFTER THE FIRST PAGE IS WRITTEN IN PLACE (D-DOC-STUDIO-SCROLL-JUMPS).
+     A new `srcdoc` is a navigation: the page painted at the top and was scrolled
+     back only once it had loaded. Now the canvas keeps its page and its place;
+     `srcdoc` is used only when there is no finished page to write into. */
+  liveSrc.current = srcDoc;
+  useEffect(() => {
+    if (srcDoc === shownRef.current) return;
+    const wired = !!frame.current?.contentDocument?.documentElement?.hasAttribute(CANVAS_READY_ATTR);
+    if (wired && rewriteCanvas(frame.current, srcDoc, scrollY.current)) {
+      shownRef.current = srcDoc;
+      writing.current = true;
+      try { onFrameLoad(); } finally { writing.current = false; }
+      return;
+    }
+    propSrc.current = srcDoc;
+    setFrameSrc(srcDoc);
+  }, [srcDoc, onFrameLoad]);
   useEffect(() => {
     // Something picked inside a tab that is not shown (from Structure, say): show that tab (G10).
     const d = frame.current?.contentDocument;
@@ -1650,7 +1695,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                   ref={frame}
                   title="Page preview"
                   sandbox="allow-same-origin"
-                  srcDoc={srcDoc}
+                  srcDoc={frameSrc}
                   onLoad={onFrameLoad}
                   data-scale={scale.toFixed(3)}
                   style={{ border: 0, background: "#fff", width: dw, height: h, transform: `scale(${scale})`, transformOrigin: "0 0", boxShadow: "0 4px 24px rgba(0,0,0,.15)" }}
@@ -1668,6 +1713,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             : { ...pane, borderLeftWidth: 1, padding: "8px 14px 30px", color: "#0F1F2A" }}
           aria-label="Settings"
           data-tour="ds-settings"
+          {...{ [UNDO_SCOPE_ATTR]: "" }}
           data-ds-drawer={narrow ? "settings" : undefined}
         >
           {narrow && <DrawerHead title="Settings" onClose={() => setDrawer(null)} />}
