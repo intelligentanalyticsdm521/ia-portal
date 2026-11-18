@@ -371,6 +371,33 @@ export function styleOffer(mode: string): StyleOffer {
   };
 }
 
+/** Small to Extra large, as pixel sizes (a Heading in Document Studio). */
+export const SIZE_PRESETS: ReadonlyArray<readonly [string, number]> = [["Small", 16], ["Medium", 20], ["Large", 26], ["Extra large", 34]];
+
+/**
+ * A SIZE AS A NUMBER, WITH THE PRESETS BESIDE IT (18 Nov 2026).
+ *
+ * Brandon: "the heading widget I can't edit the font size I can only pick
+ * small through extra large." The presets were a separate setting a saved
+ * proposal did not even keep. Now a preset fills the number, the number is
+ * any size in px, and both are the Style tab's Typography Size: one value,
+ * on the canvas, the customer's page and the PDF.
+ */
+export function SizeWithPresets({ value, onChange }: { value: number | undefined; onChange: (v: number | undefined) => void }) {
+  return (
+    <div style={{ display: "grid", gap: 4 }} data-testid="ds-size-presets">
+      <NumberIn label="Size (px)" value={value} min={6} max={200} placeholder="As the level" onChange={onChange} />
+      <div role="group" aria-label="Size presets" style={{ display: "flex", gap: 4 }}>
+        {SIZE_PRESETS.map(([name, px]) => (
+          <button key={name} type="button" aria-pressed={value === px} title={`${name}: ${px} px`} data-size-preset={px}
+            style={{ ...smallBtn, flex: 1, padding: "4px 2px", background: value === px ? "#E0F2FE" : "#fff" }}
+            onClick={() => onChange(value === px ? undefined : px)}>{name === "Extra large" ? "XL" : name[0]}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Style > Box shadow, your own (wins over the preset): across, down, blur, spread, color, inside. */
 export function ShadowFields({ st, set }: { st: StyleProps; set: (p: Partial<StyleProps>) => void }) {
   const b = st.boxShadow;

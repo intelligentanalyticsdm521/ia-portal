@@ -97,6 +97,11 @@ export function isDrawnInPanel(c: WidgetControl): boolean {
  * SCREEN LAW (law 10) pins by name, and a two-line editor does not go in the
  * right-hand 1.25fr of a 300px panel.
  */
+/** A run of words (a one-line or a long text control). */
+export function isWords(c: WidgetControl): boolean {
+  return c.type === "text" || c.type === "textarea";
+}
+
 export function isPanelEditor(c: WidgetControl): boolean {
   return c.panel === true && c.type === "richtext";
 }
@@ -220,6 +225,18 @@ export function deviceKey(control: WidgetControl, device: PreviewKey): string {
 export interface DefinitionControlsProps {
   /** The selected widget's definition. Nothing is drawn without one. */
   def: WidgetDef | null | undefined;
+  /**
+   * EVERY WORD IN THE PANEL (18 Nov 2026, Document Studio).
+   *
+   * Brandon: "I can't edit the words here." A proposal widget's words (a
+   * Totals' heading, a Signature's labels) are `text` controls typed ON THE
+   * PAGE in the proposal builder; Document Studio draws a Proposal part as the
+   * customer sees it, with nothing to type into, so its words had no box
+   * anywhere. With this on, every `text` / `textarea` control is drawn in the
+   * panel, writing the same stored key the page would, with the words the
+   * widget prints when it is left empty as the placeholder.
+   */
+  wordsInPanel?: boolean;
   /** Which of the three tabs is showing. Only its controls are drawn. */
   tab: ControlTab;
   /** The widget's stored properties. */
@@ -516,7 +533,7 @@ export function DefinitionControls(p: DefinitionControlsProps) {
            place a definition's control becomes a row — so a family declares a
            condition and writes no code, and a control the reference hides
            cannot be on our screen by accident. */
-        const shown = grp.controls.filter((c) => isDrawnInPanel(c) && controlIsShown(c, props));
+        const shown = grp.controls.filter((c) => (isDrawnInPanel(c) || (!!p.wordsInPanel && isWords(c))) && controlIsShown(c, props));
         if (!shown.length) return null;
         /* A BAND, WHERE A BAND IS ASKED FOR (round 4 row 25). The section
            name IS the band name, so the sub-heading below never draws —
@@ -691,18 +708,20 @@ export function DefinitionControls(p: DefinitionControlsProps) {
                     single-line text field. One row shape, two boxes, chosen by
                     the control's own declared type rather than by a second
                     flag beside it. */}
-                {c.panel === true && c.type === "textarea" && (
+                {(c.panel === true || p.wordsInPanel) && c.type === "textarea" && (
                   <textarea
                     style={{ ...INPUT, minHeight: 52, resize: "vertical" }}
                     data-panel-text={c.key}
                     rows={2}
+                    placeholder={c.placeholder ?? (typeof p.def?.defaults?.[c.key] === "string" ? String(p.def.defaults[c.key]) : undefined)}
                     value={String(valueOf(c) ?? "")}
                     onChange={(e) => patch(c, e.target.value)} />
                 )}
-                {c.panel === true && c.type === "text" && (
+                {(c.panel === true || p.wordsInPanel) && c.type === "text" && (
                   <input
                     style={INPUT}
                     data-panel-text={c.key}
+                    placeholder={c.placeholder ?? (typeof p.def?.defaults?.[c.key] === "string" ? String(p.def.defaults[c.key]) : undefined)}
                     value={String(valueOf(c) ?? "")}
                     onChange={(e) => patch(c, e.target.value)} />
                 )}
