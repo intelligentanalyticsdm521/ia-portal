@@ -66,7 +66,7 @@ import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
 import { StructurePanel } from "./StructurePanel";
 import { installChrome, type ChromeApi, type DragPayload, type Structure } from "./CanvasChrome";
 import { GlobalSwatches } from "./StyleControls";
-import { Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, HoverSpinFields, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TextGradientFields, TransformFields, Typography, h4 } from "./StyleControls";
+import { styleOffer, Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, HoverSpinFields, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TextGradientFields, TransformFields, Typography, h4 } from "./StyleControls";
 import { toolOn } from "../tools";
 import { optionShown, slotShown } from "../widgets/types";
 import { REMOVE_BACKGROUND } from "../imageTools";
@@ -1980,7 +1980,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             const nodeId = hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id;
             const nodeStyle: StyleSet | undefined = hit.kind === "widget" ? hit.widget!.style : hit.kind === "column" ? hit.column!.style : hit.section.style;
             // Normal | Hover (item 9): the Hover tab edits style.hover, all screens.
-            const hovering = tab === "style" && styleState === "hover" && !isEmail && !isCanvas;
+            // What this studio can store and print (Documents: only what reaches the customer's page and the PDF).
+            const offer = styleOffer(mode);
+            const hovering = tab === "style" && styleState === "hover" && !isEmail && !isCanvas && offer.hover;
             const slotKey = hovering ? "hover" : styleDevice;
             const st = (nodeStyle?.[slotKey] ?? {}) as StyleProps;
             const set = (patch: Partial<StyleProps>) => commit(setStyle(site, page, nodeId, slotKey, patch));
@@ -2308,7 +2310,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 )}
 
                 {/* ── Style ── */}
-                {tab === "style" && web && <StateTabs value={styleState} onChange={setStyleState} />}
+                {tab === "style" && web && offer.hover && <StateTabs value={styleState} onChange={setStyleState} />}
                 {tab === "style" && hovering && (
                   <>
                     <Group title="Colors (hover)" testId="ds-hover-colors">
@@ -2339,18 +2341,21 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     {deviceSwitch}
                     {w && def && <TabOptions w={w} def={def} mode={mode} studio={studioId} tab="style" onPut={(k, v) => commit(setOption(site, page, w.id, k, v))} />}
                     {w?.type === "logo-template" && <LogoTemplateStyles site={site} page={page} commit={commit} toast={(t) => setToast(t)} />}
-                    {(hit.kind !== "widget" || (w && !NO_TYPE.has(w.type))) && (
+                    {/* Documents: a section or a column has no Typography (Elementor's container has none, and the stored section cannot carry it). */}
+                    {(hit.kind !== "widget" ? offer.hover : (w && !NO_TYPE.has(w.type))) && (
                       <Group title="Typography" testId="ds-style-typography">
-                        <Typography st={st} set={set} fonts={fonts} canvas={isCanvas} logoFonts={mode === "logo"} />
+                        <Typography st={st} set={set} fonts={fonts} canvas={isCanvas} logoFonts={mode === "logo"} offer={offer} />
                       </Group>
                     )}
+                    {/* Documents: a column's look reaches neither the customer's page nor the PDF, so it is not offered there. */}
+                    {(offer.hover || hit.kind !== "column") && (
                     <Group title="Colors">
-                      <ColorPick label="Text color" value={st.color} onChange={(v) => set({ color: v })} />
+                      {(offer.hover || hit.kind === "widget") && <ColorPick label="Text color" value={st.color} onChange={(v) => set({ color: v })} />}
                       {/* Text gradient (11 Nov 2026 port): where the studio has gradients, on words (an email client drops it). */}
-                      {w && !isEmail && TEXT_GRADIENT_TYPES.has(w.type) && toolOn(studioId, "gradient") && <TextGradientFields st={st} set={set} />}
-                      {/* On a canvas only a button has a background of its own (the page's is under This design). */}
-                      {web ? <BackgroundFields st={st} set={set} /> : (!isCanvas || w?.type === "button") && <ColorPick label="Background" value={st.background} onChange={(v) => set({ background: v })} />}
-                      {hit.kind === "section" && web && styleDevice === "base" && (
+                      {w && !isEmail && offer.textGradient && TEXT_GRADIENT_TYPES.has(w.type) && toolOn(studioId, "gradient") && <TextGradientFields st={st} set={set} />}
+                      {/* On a canvas only a button has a background of its own (the page's is under This design). Documents: a section's background is one color. */}
+                      {web && (offer.hover || hit.kind === "widget") ? <BackgroundFields st={st} set={set} glows={offer.glows} radialOk={offer.radial} viaOk={offer.gradientVia} /> : (!isCanvas || w?.type === "button") && <ColorPick label="Background" value={st.background} onChange={(v) => set({ background: v })} />}
+                      {hit.kind === "section" && web && offer.hover && styleDevice === "base" && (
                         <>
                           <ImageSlotLike label="Background picture" value={st.backgroundImage} pick={pickImage} onChange={(img) => set({ backgroundImage: img ?? undefined })} />
                           {st.backgroundImage && <ColorPick label="Overlay color" value={st.overlay?.color} onChange={(v) => set({ overlay: v ? { color: v, opacity: st.overlay?.opacity ?? 0.5 } : undefined })} />}
@@ -2358,9 +2363,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                         </>
                       )}
                     </Group>
+                    )}
                     <Group title="Alignment">
                       {/* A button, picture or icon moves as a box; words line up inside theirs (parity spec C3). */}
-                      {w && BOX_ALIGN.has(w.type) && web
+                      {w && BOX_ALIGN.has(w.type) && web && offer.boxAlign
                         ? <BoxAlignment value={st.alignSelf} onChange={(v) => set({ alignSelf: v })} />
                         : <Alignment value={st.align} onChange={(v) => set({ align: v })} />}
                       {hit.kind === "column" && <Choice label="Widgets sit (top to bottom)" value={st.alignItems} onChange={(v) => set({ alignItems: v })} choices={[["", "Top"], ["center", "Middle"], ["end", "Bottom"]]} />}
@@ -2380,13 +2386,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                         </Group>
                       </>
                     )}
-                    {!isCanvas && (
-                      <Group title="Border and shadow" open={false}>
-                        <BorderFields st={st} set={set} shadow={!isEmail} />
-                        {web && <ShadowFields st={st} set={set} />}
+                    {!isCanvas && (offer.hover || hit.kind !== "column") && (
+                      <Group title={offer.shadowPreset || offer.boxShadow ? "Border and shadow" : "Border"} open={false}>
+                        <BorderFields st={st} set={set} shadow={!isEmail && offer.shadowPreset} />
+                        {web && offer.boxShadow && <ShadowFields st={st} set={set} />}
                       </Group>
                     )}
-                    {web && (
+                    {web && offer.effects && (
                       <Group title={w && FILTER_TYPES.has(w.type) ? "Opacity and filters" : "Opacity"} open={false} testId="ds-style-effects">
                         <EffectsFields st={st} set={set} filters={!!w && FILTER_TYPES.has(w.type)} />
                       </Group>
@@ -2443,23 +2449,24 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     {!isCanvas && (
                     <Group title="Layout" testId="ds-adv-layout">
                       {/* Older designs may hold a bare px width: it shows as Custom. */}
-                      {web ? <LayoutFields st={w && typeof st.width === "number" && !st.widthMode ? { ...st, widthMode: "custom", widthUnit: "px" } : st} set={set} widget={!!w} />
-                        : (<>{w && <NumberIn label="Width (px)" value={st.width} min={8} max={4000} onChange={(v) => set({ width: v })} />}<NumberIn label="Max width (px)" value={st.maxWidth} min={40} max={4000} onChange={(v) => set({ maxWidth: v })} /></>)}
+                      {/* Documents: width and max width reach neither the customer's page nor the PDF; Min height does. */}
+                      {web && offer.width ? <LayoutFields st={w && typeof st.width === "number" && !st.widthMode ? { ...st, widthMode: "custom", widthUnit: "px" } : st} set={set} widget={!!w} />
+                        : !offer.width ? null : (<>{w && <NumberIn label="Width (px)" value={st.width} min={8} max={4000} onChange={(v) => set({ width: v })} />}<NumberIn label="Max width (px)" value={st.maxWidth} min={40} max={4000} onChange={(v) => set({ maxWidth: v })} /></>)}
                       {!isEmail && <NumberIn label="Min height (px)" value={st.minHeight} min={0} max={4000} onChange={(v) => set({ minHeight: v })} />}
                     </Group>
                     )}
-                    {web && (
+                    {web && offer.transform && (
                       <Group title="Transform" open={false} testId="ds-adv-transform">
                         <TransformFields st={st} set={set} />
                       </Group>
                     )}
-                    {web && hit.kind === "section" && hit.region !== "footer" && (
+                    {web && offer.sticky && hit.kind === "section" && hit.region !== "footer" && (
                       <Group title="Sticky" open={false} testId="ds-adv-sticky">
                         <Check label="Stay at the top of the screen while the page scrolls" checked={st.position === "sticky"} testId="ds-sticky" onChange={(v) => set({ position: v ? "sticky" : undefined, offset: v ? st.offset : undefined })} />
                         {st.position === "sticky" && <NumberIn label="Distance from the top (px)" value={typeof st.offset?.top === "number" ? st.offset.top : undefined} min={0} max={400} placeholder="0" onChange={(v) => set({ offset: v === undefined ? undefined : { top: v } })} />}
                       </Group>
                     )}
-                    {web && w && (
+                    {web && offer.position && w && (
                       <Group title="Position" open={false}>
                         <Choice<"relative" | "absolute"> label="Position" value={st.position === "sticky" ? undefined : st.position} onChange={(v) => set({ position: v })} choices={isPage ? [["", "Default"], ["relative", "Relative (lets the stacking order work)"]] : [["", "Default"], ["relative", "Relative (lets the stacking order work)"], ["absolute", "Absolute (out of the flow)"]]} />
                         {st.position === "absolute" && <SidesIn label="Offset" value={st.offset} onChange={(v) => set({ offset: v })} />}
@@ -2468,11 +2475,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     )}
                     {!isCanvas && (
                       <Group title="Responsive" testId="ds-adv-responsive">
-                        <HideOnFields value={nodeStyle?.hideOn} email={isEmail} onChange={(h) => commit(setStyleMeta(site, page, nodeId, { hideOn: h }))} />
+                        {offer.hideOn && <HideOnFields value={nodeStyle?.hideOn} email={isEmail} onChange={(h) => commit(setStyleMeta(site, page, nodeId, { hideOn: h }))} />}
                         <Check label={`Hide on ${styleDevice === "base" ? "all screens" : styleDevice === "tablet" ? "tablets and phones" : "phones"} (hidden from this screen size down)`} checked={!!st.hidden} onChange={(v) => set({ hidden: v || undefined })} />
                       </Group>
                     )}
-                    {web && (
+                    {web && offer.motion && (
                       <Group title="Motion effects" open={false}>
                         <label style={label}>Entrance effect
                           <select style={field} data-testid="ds-entrance" value={anim?.name ?? ""} onChange={(e) => commit(setAnimation(site, page, selected!, e.target.value ? { name: e.target.value as NonNullable<typeof anim>["name"], trigger: e.target.value === "words" ? "load" : anim?.trigger ?? "scroll", duration: anim?.duration ?? 600 } : undefined))}>

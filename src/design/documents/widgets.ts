@@ -135,7 +135,9 @@ export const PROPOSAL_BLOCK: WidgetDef = {
   type: "proposal-block", label: "Proposal part", group: "Document", modes: DOC, elementor: [],
   hint: "A part of an existing proposal, shown as the proposal builder draws it.",
   slots: { kind: { type: "data", label: "Kind" } },
-  css: minCss(DOCUMENT_CSS) + ".ds-legacy.bx-doc{background:transparent;color:inherit;font-size:inherit}",
+  // One class, written after DOCUMENT_CSS's .bx-doc and before the widget's own .d-ID rule: the
+  // Style tab's background, color and size win (18 Nov 2026; two classes here beat them all).
+  css: minCss(DOCUMENT_CSS) + ".ds-legacy{background:transparent;color:inherit;font-size:inherit}",
   render(w, ctx) {
     const source = (w.ext?.source ?? null) as BWidget | null;
     if (!source) return "";

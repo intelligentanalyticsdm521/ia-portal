@@ -246,7 +246,7 @@ const WEIGHT_NAMES: Record<number, string> = { 100: "Thin", 200: "Extra light", 
  * its unit; weight 100 to 900 for the chosen family; capitals (incl.
  * lowercase), style, line; line height, letter and word spacing; text shadow.
  */
-export function Typography({ st, set, fonts, compact, canvas, logoFonts }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; fonts: { heading: string; body: string }; compact?: boolean; canvas?: boolean; /** Media Studio's logo fonts (their files travel with every download; 16 Nov 2026). */ logoFonts?: boolean }) {
+export function Typography({ st, set, fonts, compact, canvas, logoFonts, offer }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; fonts: { heading: string; body: string }; compact?: boolean; canvas?: boolean; /** Media Studio's logo fonts (their files travel with every download; 16 Nov 2026). */ logoFonts?: boolean; /** What this studio can store and print (styleOffer). */ offer?: StyleOffer }) {
   const chosen = fontChoice(st.fontFamily);
   const weights = chosen?.weights ?? [300, 400, 500, 600, 700, 800, 900];
   const sh = st.textShadow;
@@ -266,7 +266,7 @@ export function Typography({ st, set, fonts, compact, canvas, logoFonts }: { st:
         </select>
       </label>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-        <UnitNumber label="Size" value={st.fontSize} unit={st.fontSizeUnit} units={canvas ? ["px"] : ["px", "em", "rem", "vw"]} min={1} max={400} step={st.fontSizeUnit && st.fontSizeUnit !== "px" ? 0.05 : 1}
+        <UnitNumber label="Size" testId="ds-font-size" value={st.fontSize} unit={st.fontSizeUnit} units={canvas ? ["px"] : offer?.sizeUnits ?? ["px", "em", "rem", "vw"]} min={1} max={400} step={st.fontSizeUnit && st.fontSizeUnit !== "px" ? 0.05 : 1}
           onChange={(v, u) => set({ fontSize: v, fontSizeUnit: v === undefined || u === "px" ? undefined : (u as StyleProps["fontSizeUnit"]) })} />
         <label style={label}>Weight
           <select style={field} value={st.fontWeight ? String(st.fontWeight) : ""} onChange={(e) => set({ fontWeight: e.target.value ? Number(e.target.value) : undefined })}>
@@ -281,14 +281,14 @@ export function Typography({ st, set, fonts, compact, canvas, logoFonts }: { st:
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
             <NumberIn label="Line height" value={st.lineHeight} onChange={(v) => set({ lineHeight: v })} min={0.5} max={4} step={0.05} placeholder="1.5" />
             <NumberIn label="Letter spacing (px)" value={st.letterSpacing} onChange={(v) => set({ letterSpacing: v })} min={-5} max={20} step={0.5} />
-            {!canvas && <NumberIn label="Word spacing (px)" value={st.wordSpacing} onChange={(v) => set({ wordSpacing: v })} min={-10} max={50} step={0.5} />}
+            {!canvas && offer?.wordSpacing !== false && <NumberIn label="Word spacing (px)" value={st.wordSpacing} onChange={(v) => set({ wordSpacing: v })} min={-10} max={50} step={0.5} />}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
             <Choice label="Capitals" value={st.textTransform} onChange={(v) => set({ textTransform: v })} choices={[["", "As written"], ["uppercase", "ALL CAPS"], ["lowercase", "lowercase"], ["capitalize", "Title Case"], ["none", "None"]]} />
             <Choice label="Style" value={st.fontStyle} onChange={(v) => set({ fontStyle: v })} choices={[["", "Normal"], ["italic", "Italic"]]} />
             <Choice label="Line" value={st.textDecoration} onChange={(v) => set({ textDecoration: v })} choices={[["", "As the theme"], ["underline", "Underline"], ["line-through", "Strike"], ["none", "None"]]} />
           </div>
-          {!canvas && (
+          {!canvas && offer?.textShadow !== false && (
             <div style={{ display: "grid", gap: 4 }}>
               <Check label="Text shadow" checked={!!sh} onChange={(v) => set({ textShadow: v ? { x: 0, y: 2, blur: 4, color: "rgba(0,0,0,0.3)" } : undefined })} testId="ds-text-shadow" />
               {sh && (
@@ -340,6 +340,37 @@ export function CanvasTypeButtons({ st, set }: { st: StyleProps; set: (p: Partia
   );
 }
 
+/**
+ * WHICH STYLE CONTROLS A STUDIO OFFERS (18 Nov 2026).
+ *
+ * Brandon in Document Studio: "I'm in style on that widget and I'm trying to
+ * edit like background type and everything and none of that changes
+ * anything." A document is stored as a proposal (design/styleMap.ts) and
+ * printed by oliver-api's PDF painter, and both say only part of what a web
+ * page can: hover, glows, radial and three-color gradients, a custom or preset
+ * shadow, opacity and filters, word spacing, text shadow and text gradient,
+ * width and max width, transform, position, sticky, entrance and ambient
+ * effects, per-screen Hide on and font sizes in em / rem / vw. In Documents
+ * those are not offered; everything that IS offered changes the canvas, the
+ * customer's page and the PDF (test/document-studio-style-reaches-every-surface.test.mjs).
+ */
+export interface StyleOffer {
+  hover: boolean; wordSpacing: boolean; textShadow: boolean; textGradient: boolean;
+  glows: boolean; radial: boolean; gradientVia: boolean; boxShadow: boolean; shadowPreset: boolean;
+  effects: boolean; width: boolean; transform: boolean; position: boolean; sticky: boolean;
+  motion: boolean; hideOn: boolean; boxAlign: boolean; sizeUnits: string[];
+}
+
+export function styleOffer(mode: string): StyleOffer {
+  const doc = mode === "document";
+  return {
+    hover: !doc, wordSpacing: !doc, textShadow: !doc, textGradient: !doc, glows: !doc, radial: !doc,
+    gradientVia: !doc, boxShadow: !doc, shadowPreset: !doc, effects: !doc, width: !doc, transform: !doc,
+    position: !doc, sticky: !doc, motion: !doc, hideOn: !doc, boxAlign: !doc,
+    sizeUnits: doc ? ["px"] : ["px", "em", "rem", "vw"],
+  };
+}
+
 /** Style > Box shadow, your own (wins over the preset): across, down, blur, spread, color, inside. */
 export function ShadowFields({ st, set }: { st: StyleProps; set: (p: Partial<StyleProps>) => void }) {
   const b = st.boxShadow;
@@ -369,7 +400,7 @@ export function ShadowFields({ st, set }: { st: StyleProps; set: (p: Partial<Sty
  * 11 Nov 2026 port too: Background type's "Radial gradient" and Gradient type's "Radial" are the
  * same switch (both write kind and type), so either one shows the other set.
  */
-export function BackgroundFields({ st, set, label: l = "Background", glows = true }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; label?: string; glows?: boolean }) {
+export function BackgroundFields({ st, set, label: l = "Background", glows = true, radialOk = true, viaOk = true }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; label?: string; glows?: boolean; /** Radial gradient offered (not in Documents: styleOffer). */ radialOk?: boolean; /** A middle color offered. */ viaOk?: boolean }) {
   const g = st.gradient;
   const radial = !!g && (g.kind === "radial" || g.type === "radial");
   const kind = !g ? undefined : radial ? "radial" : "gradient";
@@ -391,13 +422,13 @@ export function BackgroundFields({ st, set, label: l = "Background", glows = tru
         if (!v) return set({ gradient: undefined });
         if (g) return setRadial(v === "radial");
         set({ gradient: { from: st.background ?? "@action", to: "@brand-accent", angle: 135, ...(v === "radial" ? { kind: "radial" as const, type: "radial" as const } : {}) } });
-      }} choices={[["", "Color"], ["gradient", "Gradient"], ["radial", "Radial gradient"]]} />
+      }} choices={radialOk ? [["", "Color"], ["gradient", "Gradient"], ["radial", "Radial gradient"]] : [["", "Color"], ["gradient", "Gradient"]]} />
       {!g && <ColorPick label={l} value={st.background} onChange={(v) => set({ background: v })} />}
       {g && (
         <>
-          <Segments label="Gradient type" testId="ds-gradient-type" value={radial ? "radial" : undefined} onChange={(v) => setRadial(v === "radial")} choices={[["", "Linear"], ["radial", "Radial"]]} />
+          {radialOk && <Segments label="Gradient type" testId="ds-gradient-type" value={radial ? "radial" : undefined} onChange={(v) => setRadial(v === "radial")} choices={[["", "Linear"], ["radial", "Radial"]]} />}
           <ColorPick label={radial ? "Gradient: color in the middle" : "Gradient: first color"} value={g.from} onChange={(v) => setG({ from: v ?? "@action" })} />
-          <ColorPick label="Gradient: color between (optional)" value={g.via} onChange={(v) => setG({ via: v })} />
+          {viaOk && <ColorPick label="Gradient: color between (optional)" value={g.via} onChange={(v) => setG({ via: v })} />}
           <ColorPick label={radial ? "Gradient: color at the edge" : "Gradient: second color"} value={g.to} onChange={(v) => setG({ to: v ?? "@brand-accent" })} />
           {!radial && <NumberIn label="Angle (degrees)" value={g.angle} min={0} max={360} onChange={(v) => setG({ angle: v })} />}
           {radial && (
