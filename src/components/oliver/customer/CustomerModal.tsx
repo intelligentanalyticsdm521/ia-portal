@@ -20,12 +20,14 @@
  * Sections:
  *   Overview      — contact info + financial snapshot + addresses
  *   Jobs          — list; click → JobDetailPanel inline (back link returns)
- *   Quotes        — list
- *   Invoices      — list
- *   Payments      — list
+ *   Quotes        — list; click → the Quotes & Proposals list's own quote drawer
+ *   Proposals     — list; click → its proposal drawer; Edit / Delete-Archive
+ *                   are the list's own row buttons (ProposalRowActions)
+ *   Invoices      — list; click → the Invoices page's own invoice drawer
+ *   Payments      — list; click → the Payments page's own payment drawer
  *   Subscriptions — list; click → SubscriptionDetailPanel inline
  */
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DetailDrawer, Button, StatusBadge } from "../ui";
 import { JobDetailPanel } from "./JobDetailPanel";
 import { SubscriptionDetailPanel } from "./SubscriptionDetailPanel";
@@ -49,6 +51,27 @@ import { LocationPanel } from "../../customers/LocationPanel";
 import type { PersonRole, BillingProfile } from "../../../lib/customerModel";
 import { brandColor } from "../../../config/brand";
 import { ProposalFlow } from "../../proposalFlow/ProposalFlow";
+// D-CUSTOMER-WINDOW-ROWS-DONT-OPEN (Brandon, 18 Nov 2026): "I can't open an
+// edit or send or update a proposal in the OLIVER Customer modal." Every row
+// now opens the SAME drawer its own list page opens, with that page's row
+// buttons, and the Total says a per-event proposal's basis totals.
+import { amountWords } from "../../../lib/proposalFlow/amountWords";
+import { ProposalRowActions, ProposalDeleteConfirm, type ProposalRowRef } from "../ProposalRowActions";
+import type { Proposal } from "../../../pages/oliver/OliverProposalsPage";
+
+/** The list pages' own drawers, loaded when a row is first opened, so every
+ *  page that shows this window does not carry Document Studio up front. */
+const named = <T extends Record<string, unknown>>(load: () => Promise<T>, name: keyof T) =>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  lazy(() => load().then((m) => ({ default: m[name] as React.ComponentType<any> })));
+const QuoteDetailDrawer = named(() => import("../../../pages/oliver/OliverQuotesPage"), "QuoteDetailDrawer");
+const ProposalDetailDrawer = named(() => import("../../../pages/oliver/OliverProposalsPage"), "ProposalDetailDrawer");
+const CreateProposalDrawer = named(() => import("../../../pages/oliver/OliverProposalsPage"), "CreateProposalDrawer");
+const InvoiceDetailDrawer = named(() => import("../../../pages/oliver/OliverInvoicesPage"), "InvoiceDetailDrawer");
+const PaymentDetailDrawer = named(() => import("../../../pages/oliver/OliverPaymentsPage"), "PaymentDetailDrawer");
+
+/** Which record a row click opened, in the list page's own drawer. */
+type OpenDoc = { kind: "quote" | "proposal" | "invoice" | "payment"; id: string };
 
 type Tab = "overview" | "jobs" | "quotes" | "proposals" | "invoices" | "payments" | "subscriptions";
 
@@ -115,7 +138,14 @@ interface Activity {
   jobs: Array<{ job_id: string; job_number?: string; title?: string; status: string; scheduled_start?: string | null; completed_by?: string | null }>;
   quotes: Array<{ quote_id: string; status: string; total: number; valid_until?: string | null; created_at: string }>;
   /** Added 2026-09-16 — the company page's tabs include Proposals (spec 7.2). */
-  proposals?: Array<{ proposal_id: string; title?: string | null; status: string; total: number; created_at: string }>;
+  proposals?: Array<{
+    proposal_id: string; proposal_number?: string | null; title?: string | null; status: string;
+    total: number | null; created_at: string;
+    /** D-164: "per_event" when the lines are on several billing bases (no one total). */
+    pricing_basis?: string | null;
+    /** "$2,826 per storm · $840 once a season", from the server. */
+    basis_totals_words?: string | null;
+  }>;
   invoices: Array<{ invoice_id: string; invoice_number: string; status: string; total: number; amount_paid: number; balance_due: number; source?: string; created_at: string }>;
   payments: Array<{ payment_id: string; paid_at: string; invoice_number?: string; type: string; amount: number; status: string }>;
   subscriptions?: Array<{
@@ -250,6 +280,36 @@ export function CustomerModal({
   const [proposalFlowOpen, setProposalFlowOpen] = useState(false);
   const [proposalFlowSaid, setProposalFlowSaid] = useState("");
 
+  /** A row's record, open in its list page's own drawer. */
+  const [openDoc, setOpenDoc] = useState<OpenDoc | null>(null);
+  /** A proposal open in Document Studio (the row's Edit), where Send lives. */
+  const [editProposalId, setEditProposalId] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState<ProposalRowRef | null>(null);
+  const [docSaid, setDocSaid] = useState<{ text: string; ok: boolean } | null>(null);
+  /** The verbs the list pages' drawers take. Every caller passes `del`; one
+   *  that does not gets a refusal that says so, never a silent no-op. */
+  const drawerApi = useMemo(() => ({
+    get: api.get,
+    post: api.post,
+    patch: api.patch,
+    del: api.del ?? (async <T,>(_p: string): Promise<T> => { throw new Error("Delete is not available from this screen."); }),
+  }), [api.get, api.post, api.patch, api.del]);
+  /**
+   * The page behind is told when the WINDOW closes, not after every send or
+   * archive in a drawer: the page swaps its children for a spinner while it
+   * reloads, which unmounts this window and the drawer open in it (and the
+   * sentence saying what just happened). Same reason as the location page's
+   * onChanged below.
+   */
+  // The sentence belongs to the tab it was said on.
+  useEffect(() => { setDocSaid(null); }, [tab]);
+  const pageStale = useRef(false);
+  const markPageStale = () => { pageStale.current = true; };
+  const closeWindow = () => {
+    onClose();
+    if (pageStale.current) { pageStale.current = false; onChanged?.(); }
+  };
+
   const [detail, setDetail] = useState<ContactDetail | null>(null);
   const [activity, setActivity] = useState<Activity | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -361,6 +421,25 @@ export function CustomerModal({
 
   useEffect(() => { reload(); }, [reload]);
 
+  // Duplicate inside the quote or invoice drawer closes it and asks for the new
+  // copy by event (the list pages listen the same way): open it here too.
+  useEffect(() => {
+    function onQuote(e: Event) {
+      const id = (e as CustomEvent<{ quoteId: string }>).detail?.quoteId;
+      if (id) { reload(); setOpenDoc({ kind: "quote", id }); }
+    }
+    function onInvoice(e: Event) {
+      const id = (e as CustomEvent<{ invoiceId: string }>).detail?.invoiceId;
+      if (id) { reload(); setOpenDoc({ kind: "invoice", id }); }
+    }
+    window.addEventListener("oliver:open-quote", onQuote);
+    window.addEventListener("oliver:open-invoice", onInvoice);
+    return () => {
+      window.removeEventListener("oliver:open-quote", onQuote);
+      window.removeEventListener("oliver:open-invoice", onInvoice);
+    };
+  }, [reload]);
+
   /** The sites, the roles and the billing profile — once per customer. */
   const reloadModel = useCallback(async () => {
     if (!subject || !lumen.ready) return;
@@ -410,7 +489,7 @@ export function CustomerModal({
   return (
     <DetailDrawer
       open
-      onClose={onClose}
+      onClose={closeWindow}
       title={title}
       subtitle={subtitle}
       size="fixed"
@@ -755,16 +834,19 @@ export function CustomerModal({
                   <Button variant="primary" onClick={() => setCreating("quote")}>+ New quote</Button>
                 </div>
                 <table className="tbl">
-                  <thead><tr><th>Status</th><th style={{ textAlign: "right" }}>Total</th><th>Valid until</th><th>Created</th></tr></thead>
+                  <thead><tr><th>Status</th><th style={{ textAlign: "right" }}>Total</th><th>Valid until</th><th>Created</th><th></th></tr></thead>
                   <tbody>
                     {activity.quotes.length === 0 ? (
-                      <tr><td colSpan={4} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>No quotes yet: quotes are optional. Click "+ New job" to skip straight to scheduling.</td></tr>
+                      <tr><td colSpan={5} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>No quotes yet: quotes are optional. Click "+ New job" to skip straight to scheduling.</td></tr>
                     ) : activity.quotes.map((q) => (
-                      <tr key={q.quote_id}>
+                      /* The Quotes & Proposals list's own quote drawer: Send to
+                         customer (a draft), Duplicate, Convert, Delete. */
+                      <tr key={q.quote_id} data-customer-quote-row={q.quote_id} style={{ cursor: "pointer" }} onClick={() => setOpenDoc({ kind: "quote", id: q.quote_id })}>
                         <td><StatusBadge status={q.status} /></td>
                         <td style={{ textAlign: "right" }}>{fmtMoney(q.total)}</td>
                         <td>{fmtDate(q.valid_until)}</td>
                         <td>{fmtDate(q.created_at)}</td>
+                        <td style={{ textAlign: "right", color: "#1A7DB5", fontSize: 11 }}>Open →</td>
                       </tr>
                     ))}
                   </tbody>
@@ -773,21 +855,43 @@ export function CustomerModal({
             )
           )}
 
-          {/* ── Proposals (read-only here; the builder owns creating one) ── */}
+          {/* ── Proposals: a row opens the proposal (a draft straight into
+              Document Studio, where Send is); Edit and Delete/Archive are the
+              Quotes & Proposals list's own row buttons. Creating one is still
+              the builder's, from Quotes & Proposals. ── */}
           {tab === "proposals" && (
             <table className="tbl">
-              <thead><tr><th>Title</th><th>Status</th><th style={{ textAlign: "right" }}>Total</th><th>Created</th></tr></thead>
+              <thead><tr><th>Title</th><th>Status</th><th style={{ textAlign: "right" }}>Total</th><th>Created</th><th></th></tr></thead>
               <tbody>
                 {(activity.proposals?.length ?? 0) === 0 ? (
-                  <tr><td colSpan={4} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>
+                  <tr><td colSpan={5} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>
                     No proposals yet. Build one from Quotes &amp; Proposals: a proposal can cover several of this customer's locations.
                   </td></tr>
                 ) : (activity.proposals || []).map((p) => (
-                  <tr key={p.proposal_id}>
-                    <td><strong>{p.title || p.proposal_id.slice(0, 8)}</strong></td>
+                  <tr key={p.proposal_id} data-customer-proposal-row={p.proposal_id} style={{ cursor: "pointer" }} onClick={() => setOpenDoc({ kind: "proposal", id: p.proposal_id })}>
+                    <td>
+                      <strong>{p.title || p.proposal_id.slice(0, 8)}</strong>
+                      {p.proposal_number && <div style={{ fontSize: 11, color: "#5A7A8A", fontFamily: "monospace" }}>{p.proposal_number}</div>}
+                    </td>
                     <td><StatusBadge status={p.status} /></td>
-                    <td style={{ textAlign: "right" }}>{fmtMoney(p.total)}</td>
+                    {/* D-164: lines on several billing bases have no one total;
+                        the cell says each basis's total, as the list does. */}
+                    <td style={{ textAlign: "right" }}>
+                      {amountWords(p)
+                        ? <span data-per-event="1" style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}
+                            title="The lines on this document are charged on different bases, so each basis has its own total and they are never added together">
+                            {amountWords(p)}
+                          </span>
+                        : fmtMoney(p.total)}
+                    </td>
                     <td>{fmtDate(p.created_at)}</td>
+                    <td style={{ textAlign: "right" }}>
+                      <ProposalRowActions
+                        row={proposalRef(p)}
+                        onEdit={setEditProposalId}
+                        onRemove={setConfirmRemove}
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -822,7 +926,9 @@ export function CustomerModal({
                     {activity.invoices.length === 0 ? (
                       <tr><td colSpan={8} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>No invoices yet</td></tr>
                     ) : activity.invoices.map((i) => (
-                      <tr key={i.invoice_id}>
+                      /* The Invoices page's own drawer: Send invoice (a
+                         draft), Duplicate, Edit, the PDF, Refund. */
+                      <tr key={i.invoice_id} data-customer-invoice-row={i.invoice_id} style={{ cursor: "pointer" }} onClick={() => setOpenDoc({ kind: "invoice", id: i.invoice_id })}>
                         <td><strong>{i.invoice_number}</strong></td>
                         <td><StatusBadge status={i.status} /></td>
                         <td style={{ textAlign: "right" }}>{fmtMoney(i.total)}</td>
@@ -830,7 +936,7 @@ export function CustomerModal({
                         <td style={{ textAlign: "right" }}>{fmtMoney(i.balance_due)}</td>
                         <td style={{ fontSize: 10, textTransform: "uppercase", color: "#5A7A8A" }}>{i.source || "oliver"}</td>
                         <td>{fmtDate(i.created_at)}</td>
-                        <td>
+                        <td onClick={(e) => e.stopPropagation()}>
                           <InvoiceRowActions
                             invoiceId={i.invoice_id}
                             isPaid={i.status === "paid"}
@@ -850,12 +956,13 @@ export function CustomerModal({
           {/* ── Payments ── */}
           {tab === "payments" && (
             <table className="tbl">
-              <thead><tr><th>Date</th><th>Invoice</th><th>Type</th><th style={{ textAlign: "right" }}>Amount</th><th>Status</th></tr></thead>
+              <thead><tr><th>Date</th><th>Invoice</th><th>Type</th><th style={{ textAlign: "right" }}>Amount</th><th>Status</th><th></th></tr></thead>
               <tbody>
                 {activity.payments.length === 0 ? (
-                  <tr><td colSpan={5} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>No payments yet</td></tr>
+                  <tr><td colSpan={6} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>No payments yet</td></tr>
                 ) : activity.payments.map((p) => (
-                  <tr key={p.payment_id}>
+                  /* The Payments page's own drawer (Refund this payment). */
+                  <tr key={p.payment_id} data-customer-payment-row={p.payment_id} style={{ cursor: "pointer" }} onClick={() => setOpenDoc({ kind: "payment", id: p.payment_id })}>
                     <td>{fmtDate(p.paid_at)}</td>
                     <td>{p.invoice_number ? <span style={{ fontFamily: "monospace" }}>{p.invoice_number}</span> : "—"}</td>
                     <td>{p.type}</td>
@@ -863,6 +970,7 @@ export function CustomerModal({
                       {p.type === "refund" ? "−" : ""}{fmtMoney(p.amount)}
                     </td>
                     <td><StatusBadge status={p.status} /></td>
+                    <td style={{ textAlign: "right", color: "#1A7DB5", fontSize: 11 }}>Open →</td>
                   </tr>
                 ))}
               </tbody>
@@ -962,8 +1070,89 @@ export function CustomerModal({
       {proposalFlowOpen && customerId && (
         <ProposalFlow customerId={customerId} onClose={(msg) => { setProposalFlowOpen(false); if (msg) setProposalFlowSaid(msg); }} />
       )}
+
+      {/* What a drawer or a confirm did, said here (the list pages' flash). */}
+      {docSaid && (
+        <div role="status" data-customer-doc-said
+          style={{ position: "sticky", bottom: 0, marginTop: 10, padding: "8px 10px", fontSize: 12, borderRadius: 6,
+                   background: docSaid.ok ? "#D1FAE5" : "#FEF2F2", color: docSaid.ok ? "#047857" : "#991B1B",
+                   border: `1px solid ${docSaid.ok ? "#A7F3D0" : "#FECACA"}` }}>
+          {docSaid.text}
+        </div>
+      )}
+
+      {/* ── The list pages' own drawers, opened from a row ── */}
+      <Suspense fallback={null}>
+        {openDoc?.kind === "quote" && (
+          <QuoteDetailDrawer
+            quoteId={openDoc.id}
+            onClose={() => setOpenDoc(null)}
+            onChanged={() => { reload(); markPageStale(); }}
+            api={drawerApi}
+          />
+        )}
+        {openDoc?.kind === "proposal" && (
+          <ProposalDetailDrawer
+            proposalId={openDoc.id}
+            proposalSummary={proposalSummaryOf(openDoc.id)}
+            onClose={() => { setOpenDoc(null); reload(); }}
+            onChanged={() => { reload(); markPageStale(); }}
+            api={drawerApi}
+          />
+        )}
+        {openDoc?.kind === "invoice" && (
+          <InvoiceDetailDrawer
+            invoiceId={openDoc.id}
+            onClose={() => setOpenDoc(null)}
+            onChanged={() => { reload(); markPageStale(); }}
+            api={drawerApi}
+          />
+        )}
+        {openDoc?.kind === "payment" && (
+          <PaymentDetailDrawer
+            paymentId={openDoc.id}
+            onClose={() => setOpenDoc(null)}
+            onMutated={() => { reload(); markPageStale(); }}
+            api={drawerApi}
+          />
+        )}
+        {/* The row's Edit: Document Studio on the document itself (D-04), where
+            Send to customer and its gate live. No revision is created. */}
+        {editProposalId && (
+          <CreateProposalDrawer
+            proposalId={editProposalId}
+            onClose={() => { setEditProposalId(null); reload(); }}
+            onCreated={(msg: string) => { setEditProposalId(null); setDocSaid({ text: msg, ok: !/fail|could not/i.test(msg) }); reload(); markPageStale(); }}
+            api={drawerApi}
+          />
+        )}
+      </Suspense>
+      {confirmRemove && (
+        <ProposalDeleteConfirm
+          row={confirmRemove}
+          eyebrow="OLIVER · CUSTOMER"
+          del={drawerApi.del}
+          onClose={() => setConfirmRemove(null)}
+          onDone={async (msg, ok) => {
+            if (ok) setConfirmRemove(null);
+            setDocSaid({ text: msg, ok });
+            if (ok) { await reload(); markPageStale(); }
+          }}
+        />
+      )}
     </DetailDrawer>
   );
+
+  /** A proposal row as the shared row buttons and confirm name it. */
+  function proposalRef(p: NonNullable<Activity["proposals"]>[number]): ProposalRowRef {
+    return { id: p.proposal_id, title: p.title || "Proposal", number: p.proposal_number || p.proposal_id.slice(0, 8), status: p.status };
+  }
+
+  /** The row as the proposal drawer's summary (the list page hands it the list row the same way). */
+  function proposalSummaryOf(id: string): Proposal | null {
+    const p = (activity?.proposals || []).find((x) => x.proposal_id === id);
+    return p ? ({ ...p, title: p.title ?? "Proposal", proposal_number: p.proposal_number ?? "" } as unknown as Proposal) : null;
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -279,6 +279,17 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "Steps: open a proposal, quote or payment from the customer's window",
+      asks: ["how do I open a proposal from a customer", "how do I edit a proposal from the contact window"],
+      steps: [
+        "Open Invoicing & Administration → Customers → Contacts and click the customer. Their window has the tabs Overview, Jobs, Quotes, Proposals, Invoices, Payments and Subscriptions; their Notes and Files are on Overview.",
+        "Click any row to open it, the same way its own page opens it: a quote, an invoice or a payment opens with the same buttons it has there.",
+        "On the Proposals tab, click a draft to open it in Document Studio, where Send is. A sent proposal opens on its record, with Open in the builder at the top.",
+        "Each proposal row also has the same buttons as Invoicing & Administration → Billing → Quotes & Proposals: Edit (on a draft, sent or viewed proposal) and Delete, which says Archive once the proposal has been sent.",
+        "A proposal priced on several bases, such as per storm and once a season, shows each total in the Total column, one per storm and one for the season. They are never added together.",
+      ],
+    },
+    {
       heading: "Steps: connect QuickBooks",
       open: { label: "Open Business Setup", route: "/app/services/oliver_settings" },
       asks: [
