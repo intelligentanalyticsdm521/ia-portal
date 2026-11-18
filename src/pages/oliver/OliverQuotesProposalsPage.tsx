@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { FileText, Pencil, ScrollText, Trash2 } from "lucide-react";
+import { FileText, ScrollText } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { DataTable, EmptyState, FilterBar, PageHeader, type Column } from "../../components/oliver/ui";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
@@ -13,6 +13,9 @@ import { QuoteDetailDrawer } from "./OliverQuotesPage";
 import { CreateProposalDrawer, ProposalDetailDrawer, type Proposal } from "./OliverProposalsPage";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { quoteNumberOf, loadAllQuotes } from "../../lib/quoteNumber";
+// D-04 / D-14 row buttons and the confirm, shared with the OLIVER customer
+// window's Proposals tab (D-CUSTOMER-WINDOW-ROWS-DONT-OPEN, 18 Nov 2026).
+import { ProposalRowActions, ProposalDeleteConfirm } from "../../components/oliver/ProposalRowActions";
 
 // ONE list for quotes and proposals — the whole point of combining the pages.
 //
@@ -73,23 +76,8 @@ const STATUS_PILL: Record<string, { label: string; bg: string; color: string }> 
 const fmtMoney = (n?: number | null) =>
   `$${Number(n ?? 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-/**
- * Which documents go for good, and which are archived instead (D-14).
- *
- * A draft nobody has seen is the author's to destroy. A document that has been
- * sent, viewed, accepted or invoiced is a record of what was offered and what
- * was agreed, so "Delete" on it archives: off the list, still in the books.
- * The button says which, before it is pressed.
- */
-const CAN_HARD_DELETE = new Set(["draft", "expired"]);
-
-const rowBtn = (danger: boolean): React.CSSProperties => ({
-  display: "inline-flex", alignItems: "center", gap: 4,
-  border: `1px solid ${danger ? "#FECACA" : "#DBE7ED"}`,
-  background: "#fff", borderRadius: 4, padding: "3px 8px",
-  fontSize: 11, fontWeight: 600, cursor: "pointer",
-  color: danger ? "#B91C1C" : "#1A7DB5",
-});
+// Which documents go for good and which are archived (D-14), and the row
+// buttons themselves: components/oliver/ProposalRowActions.tsx.
 
 export function OliverQuotesProposalsPage() {
   const insightsPayload = useProductInsightsPayload("oliver").payload;
@@ -128,7 +116,6 @@ export function OliverQuotesProposalsPage() {
   }, [linkParams, setLinkParams]);
   /** D-14 — nothing is destroyed without being named first. */
   const [confirmDelete, setConfirmDelete] = useState<Row | null>(null);
-  const [deleting, setDeleting] = useState(false);
 
   const reload = useCallback(async () => {
     setLoading(true); setError(null);
@@ -316,37 +303,9 @@ export function OliverQuotesProposalsPage() {
       key: "actions",
       header: "",
       align: "right",
-      render: (r) => (
-        <span style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end" }}
-          onClick={(e) => e.stopPropagation()}>
-          {r.kind === "proposal" && (r.status === "draft" || r.status === "sent" || r.status === "viewed") && (
-            <button
-              type="button"
-              data-edit-proposal={r.id}
-              style={rowBtn(false)}
-              title={r.status === "draft"
-                ? "Open this draft in the builder and carry on where you left off"
-                : "Open it in the builder. It stays exactly as the customer has it until you send an update."}
-              onClick={() => setEditProposalId(r.id)}
-            >
-              <Pencil size={11} /> Edit
-            </button>
-          )}
-          {r.kind === "proposal" && (
-            <button
-              type="button"
-              data-delete-proposal={r.id}
-              style={rowBtn(true)}
-              title={CAN_HARD_DELETE.has(r.status)
-                ? "Delete this proposal. It comes off the list for good."
-                : "Archive this proposal. A document that has been sent or signed is kept, not destroyed: it comes off the list."}
-              onClick={() => setConfirmDelete(r)}
-            >
-              <Trash2 size={11} /> {CAN_HARD_DELETE.has(r.status) ? "Delete" : "Archive"}
-            </button>
-          )}
-        </span>
-      ),
+      render: (r) => (r.kind === "proposal" ? (
+        <ProposalRowActions row={r} onEdit={setEditProposalId} onRemove={() => setConfirmDelete(r)} />
+      ) : null),
     },
   ];
 
@@ -551,52 +510,17 @@ export function OliverQuotesProposalsPage() {
       {/* D-14 — a confirm that says the document's name and what will happen
           to it. "Are you sure?" on its own tells nobody anything. */}
       {confirmDelete && (
-        <IadmModal
-          open
-          onClose={() => setConfirmDelete(null)}
-          product="oliver"
+        <ProposalDeleteConfirm
+          row={confirmDelete}
           eyebrow="OLIVER · QUOTES & PROPOSALS"
-          title={CAN_HARD_DELETE.has(confirmDelete.status) ? "Delete this proposal?" : "Archive this proposal?"}
-          subtitle={`${confirmDelete.title} · ${confirmDelete.number}`}
-          size="info"
-          footer={
-            <>
-              <button type="button" style={rowBtn(false)} onClick={() => setConfirmDelete(null)}>Keep it</button>
-              <button
-                type="button"
-                data-confirm-delete="1"
-                disabled={deleting}
-                style={{ ...rowBtn(true), background: "#B91C1C", color: "#fff", borderColor: "#B91C1C", padding: "7px 14px" }}
-                onClick={async () => {
-                  setDeleting(true);
-                  const row = confirmDelete;
-                  try {
-                    await api.del(`/proposals/${row.id}`);
-                    setConfirmDelete(null);
-                    setFlash(CAN_HARD_DELETE.has(row.status)
-                      ? `Deleted ${row.number}.`
-                      : `Archived ${row.number}. It is off the list and still in your records.`);
-                    await reload();
-                  } catch (e) {
-                    // A delete that failed and said nothing is how sixteen test
-                    // rows came to sit on the list with no way to shift them.
-                    setFlash(`That failed: ${(e as Error).message}`);
-                  } finally {
-                    setDeleting(false);
-                  }
-                }}
-              >
-                {deleting ? "Working…" : CAN_HARD_DELETE.has(confirmDelete.status) ? "Delete it" : "Archive it"}
-              </button>
-            </>
-          }
-        >
-          <div style={{ padding: 20, fontSize: 13, color: "#334155", lineHeight: 1.6 }}>
-            {CAN_HARD_DELETE.has(confirmDelete.status)
-              ? "Nobody has been sent this one, so it comes off the list for good. This cannot be undone."
-              : "This one has already gone to the customer, so it is kept as a record of what you offered: it just comes off this list. Their link stops working."}
-          </div>
-        </IadmModal>
+          del={api.del}
+          onClose={() => setConfirmDelete(null)}
+          onDone={async (msg, ok) => {
+            if (ok) setConfirmDelete(null);
+            setFlash(msg);
+            if (ok) await reload();
+          }}
+        />
       )}
 
       {/* ── detail drawers ──────────────────────────────────────────────── */}
