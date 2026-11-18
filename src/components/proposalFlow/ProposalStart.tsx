@@ -83,6 +83,9 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
   const [search, setSearch] = useState("");
   const [list, setList] = useState<StartCustomer[]>([]);
   const [listErr, setListErr] = useState("");
+  // D-PROPOSAL-START-FALSE-EMPTY (18 Nov 2026): until the first answer came back the
+  // box said "No customers yet. Add the first one below." to a business with 87.
+  const [listLoaded, setListLoaded] = useState(false);
   const [customer, setCustomer] = useState<StartCustomer | null>(null);
   const [locations, setLocations] = useState<StartLocation[]>([]);
   const [ticked, setTicked] = useState<string[]>([]);
@@ -98,8 +101,8 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
     const t = setTimeout(() => {
       const qs = q ? `?search=${encodeURIComponent(q)}&per_page=25` : "?per_page=5&sort=recent";
       api.get<any>(`/contacts${qs}`)
-        .then((r) => { setList(rows<Record<string, unknown>>(r).map(customerFromRow)); setListErr(""); })
-        .catch((e) => { setList([]); setListErr(`Your customers did not load: ${apiErrorMessage(e)}`); });
+        .then((r) => { setList(rows<Record<string, unknown>>(r).map(customerFromRow)); setListErr(""); setListLoaded(true); })
+        .catch((e) => { setList([]); setListErr(`Your customers did not load: ${apiErrorMessage(e)}`); setListLoaded(true); });
     }, q ? 220 : 0);
     return () => clearTimeout(t);
   }, [api, search, step]);
@@ -245,7 +248,8 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
               <span style={{ fontSize: 12.5, color: C.muted }}>{customerSubline(c)}</span>
             </button>
           ))}
-          {!list.length && !listErr && <div style={{ color: C.muted, fontSize: 13 }}>{search.trim() ? "No customer matches that." : "No customers yet. Add the first one below."}</div>}
+          {!listLoaded && !listErr && <div data-customers-loading style={{ color: C.muted, fontSize: 13 }}>Loading your customers…</div>}
+          {listLoaded && !list.length && !listErr && <div style={{ color: C.muted, fontSize: 13 }}>{search.trim() ? "No customer matches that." : "No customers yet. Add the first one below."}</div>}
           {listErr && <div role="alert" style={{ color: "#991B1B", fontSize: 13 }}>{listErr}</div>}
         </div>
         {adding && (

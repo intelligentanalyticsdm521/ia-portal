@@ -358,7 +358,16 @@ export function toFields(draft: BusinessProfileDraft, catalogue: CatalogueOption
   const known = readCatalog
     ? catalogue.filter((c) => !hidden.has(c.offeringId)).map((c) => ({ name: c.name, offering_id: c.offeringId }))
     : draft.storedCatalogItems.filter((s) => !hidden.has(s.offering_id)).map((s) => ({ name: s.name, offering_id: s.offering_id }));
-  const typed = parseLines(draft.servicesText).map((name) => ({ name }));
+  // D-YOUR-BUSINESS-SERVICES-DUPLICATED (18 Nov 2026): a line typed before the
+  // same name came into the catalog IS that catalog item (shown or switched to
+  // "Don't mention this"); sending it again as a typed line saved it twice.
+  const sameName = (s: string) => s.trim().toLowerCase();
+  const catalogNames = new Set(
+    (readCatalog ? catalogue.map((c) => c.name) : draft.storedCatalogItems.map((s) => s.name)).map(sameName),
+  );
+  const typed = parseLines(draft.servicesText)
+    .filter((name) => !catalogNames.has(sameName(name)))
+    .map((name) => ({ name }));
   const services = [...known, ...typed];
   const notMentioned = readCatalog
     ? catalogue.filter((c) => hidden.has(c.offeringId)).map((c) => c.offeringId)

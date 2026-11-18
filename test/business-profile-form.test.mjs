@@ -509,3 +509,30 @@ test("a row saved by the older page (escalation.when) counts its list as a chang
   const moved = { ...SERVER_PROFILE, escalation: { name: "Dave", when: "A complaint\nA cancellation" }, escalationTopics: ["A complaint", "A cancellation"] };
   assert.deepEqual(changedFields(moved, toDraft(moved, CATALOGUE), CATALOGUE), {}, "once moved, nothing is pending");
 });
+
+// D-YOUR-BUSINESS-SERVICES-DUPLICATED (18 Nov 2026, found on the proposal flow walk,
+// Settings > Your business on :5173): a business whose saved "What you sell" lines
+// were typed (no offering_id) before the same names came into the catalog got each
+// of them twice on the next Save: once as the catalog item, once as the typed line.
+test("a typed service line with the same name as a known catalog item is that item, saved once", () => {
+  const catalogue = [
+    { offeringId: "EF61453E-F36B-1410-8A75-00C2CDF2FC83", name: "Irrigation Tune-Up" },
+    { offeringId: "5E0F1000-0000-4000-8000-000000000A01", name: "Snow plowing" },
+  ];
+  const loaded = { services: [{ name: "Irrigation Tune-Up" }, { name: "Hedge art" }] };
+  const out = toFields(toDraft(loaded, catalogue), catalogue);
+  const names = out.services.map((s) => s.name.toLowerCase());
+  assert.equal(names.filter((n) => n === "irrigation tune-up").length, 1, "Irrigation Tune-Up saved once");
+  assert.deepEqual(out.services.find((s) => s.name === "Irrigation Tune-Up"), { name: "Irrigation Tune-Up", offering_id: "EF61453E-F36B-1410-8A75-00C2CDF2FC83" });
+  assert.ok(out.services.some((s) => s.name === "Hedge art" && !s.offering_id), "a typed line the catalog does not have stays typed");
+  // case and spacing do not make a second item
+  const loose = toFields(toDraft({ services: [{ name: "  snow PLOWING " }] }, catalogue), catalogue);
+  assert.equal(loose.services.filter((s) => /snow plowing/i.test(s.name)).length, 1);
+});
+
+test("a typed line matching a catalog item switched to Don't mention is not saved back as a typed line", () => {
+  const catalogue = [{ offeringId: "A1", name: "Snow plowing" }];
+  const draft = { ...toDraft({ services: [{ name: "Snow plowing" }] }, catalogue), hiddenOfferingIds: ["A1"] };
+  const out = toFields(draft, catalogue);
+  assert.equal(out.services, null, "hidden means hidden, not re-added by its typed twin");
+});
