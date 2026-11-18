@@ -66,7 +66,7 @@ import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
 import { StructurePanel } from "./StructurePanel";
 import { installChrome, type ChromeApi, type DragPayload, type Structure } from "./CanvasChrome";
 import { GlobalSwatches } from "./StyleControls";
-import { styleOffer, Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, HoverSpinFields, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TextGradientFields, TransformFields, Typography, h4 } from "./StyleControls";
+import { styleOffer, SizeWithPresets, Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, HoverSpinFields, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TextGradientFields, TransformFields, Typography, h4 } from "./StyleControls";
 import { toolOn } from "../tools";
 import { optionShown, slotShown } from "../widgets/types";
 import { REMOVE_BACKGROUND } from "../imageTools";
@@ -122,6 +122,7 @@ import { applyPicture, applyWords, askGate, currentWords, lumenAskSource, runAsk
 import { aiWriterMessage } from "../../lib/aiWriter";
 import { DESIGN_BUILDER_Z } from "./layers";
 import { CANVAS_READY_ATTR, holdScroll, rewriteCanvas } from "./canvasWrite";
+import { documentDef } from "../documents/bridge";
 
 export interface DesignMediaApi {
   list: (params: { page: number; perPage: number; search: string }) => Promise<any>;
@@ -2049,7 +2050,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               </div>
             );
             const w = hit.kind === "widget" ? hit.widget! : null;
-            const def = w ? WIDGETS[w.type] : null;
+            // Documents: only what the saved proposal keeps (documents/bridge.ts DOCUMENT_UNSTORED).
+            const def = w ? (mode === "document" && WIDGETS[w.type] ? documentDef(WIDGETS[w.type]) : WIDGETS[w.type]) : null;
             return (
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 6 }}>
@@ -2126,7 +2128,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                                 : "Each tab's panel is words. Widgets puts each tab's words in a Text widget inside its own Container, so you can add any widget to a tab."}</span>
                             </div>
                           )}
-                          {Object.entries(def.slots).filter(([, sp]) => slotShown(w, def, sp)).map(([k, raw]) => {
+                          {/* A Proposal part's `kind` is what it IS (Totals, Signature), never a box to type in (18 Nov 2026: it showed "Kind: totals"). */}
+                          {Object.entries(def.slots).filter(([k, sp]) => !(w.type === "proposal-block" && k === "kind") && slotShown(w, def, sp)).map(([k, raw]) => {
                             // The Posts block's Fill from is the Query picker (approved mockup 17 Nov 2026): in Query once it has a look, here before.
                             if (w.type === "posts" && mode === "website" && k === "source") return w.options?.post_skin ? null : (
                               <PostsQueryPicker key={`${w.id}-query`} source={String(w.content.source ?? "")} options={{ ...(w.options ?? {}) }} data={props.postsGuide?.query ?? null}
@@ -2192,6 +2195,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                                 onChange={(src, o) => commit(Object.entries(o).reduce((s2, [ok, ov]) => setOption(s2, page, w.id, ok, ov), setSlot(site, page, w.id, "source", src)))} />
                             )}
                             {entries.filter(([k, o]) => (o.section ?? "") === sec && !(w.type === "posts" && mode === "website" && /^query_/.test(k))).map(([k, o]) => field1(k, o))}
+                            {/* Documents: a Heading's size is a number (px) with Small to Extra large beside it, the same value as Style > Typography > Size (18 Nov 2026). */}
+                            {!sec && mode === "document" && w.type === "heading" && (
+                              <SizeWithPresets value={w.style?.base?.fontSize} onChange={(v) => commit(setStyle(site, page, w.id, "base", { fontSize: v, fontSizeUnit: undefined }))} />
+                            )}
                             {!sec && w.type === "group" && <span style={{ fontSize: 11, color: "#64748B" }}>A Container is a box that holds other widgets. Drag widgets into it on the page, or select it and click a widget on the left; then set them side by side, stacked or in a grid here.</span>}
                           </Group>
                         ));

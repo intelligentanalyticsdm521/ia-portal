@@ -1384,7 +1384,8 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
     const swatches = [kit.colours.primary, kit.colours.secondary, kit.colours.accent, kit.colours.text, kit.colours.background];
     return (
       <div data-proposal-part={w.kind} style={{ display: "grid", gap: 8 }}>
-        <DefinitionControls def={def} tab="content" props={(w.props ?? {}) as Record<string, unknown>} device="desktop" bandTitle={def?.label} swatches={swatches} onPatch={patch} />
+        {/* wordsInPanel: a Proposal part is drawn as the customer sees it, so its words are typed here (18 Nov 2026). */}
+        <DefinitionControls def={def} tab="content" wordsInPanel props={(w.props ?? {}) as Record<string, unknown>} device="desktop" bandTitle={def?.label} swatches={swatches} onPatch={patch} />
         <DefinitionControls def={def} tab="style" asBands props={(w.props ?? {}) as Record<string, unknown>} device="desktop" swatches={swatches} onPatch={patch} />
         <WidgetExtras
           widget={w} sectionId={hit?.section.id ?? ""} doc={doc} onChange={(next) => editDoc(() => next)}

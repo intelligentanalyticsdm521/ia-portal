@@ -379,3 +379,36 @@ export function lineItemWidgets(w: WidgetNode): BWidget[] {
     },
   } as unknown as BWidget));
 }
+
+/* ── What a document cannot keep (18 Nov 2026) ─────────────────────────────
+   Brandon in Document Studio: "the heading widget I can't edit the font size
+   I can only pick small through extra large" and, on the Style tab, "none of
+   that changes anything". `propsOf` above is everything a Documents-mode
+   widget keeps when the proposal is saved, and so everything the customer's
+   page and the PDF can print. These engine slots and options are NOT in it:
+   they changed the canvas and were dropped on save. In Document Studio they
+   are not offered (DesignBuilder `documentDef`); the Heading's size is the
+   Style tab's px Size, with the presets beside it (DesignBuilder). */
+export const DOCUMENT_UNSTORED: Readonly<Record<string, readonly string[]>> = {
+  heading: ["link", "highlight", "size", "hlLook", "hlFrom", "hlVia", "hlTo", "hlAngle", "hlLine", "hlDraw", "hlWipe", "effect", "effectColor", "curve", "curveAmount"],
+  image: ["link", "signals", "sigX", "sigY", "sigEvery", "sigFlare", "sigGlow", "fit", "ratio", "height", "lightbox", "cropShape", "zoom", "panX", "panY", "straighten", "flipH", "flipV", "brightness", "contrast", "saturation", "warmth", "tint", "tintAmount", "blur", "clarity", "vignette"],
+  button: ["icon", "variant", "size", "iconPosition", "iconGap", "iconSize"],
+  divider: ["text", "icon", "weight", "lineStyle", "lineColor", "width", "align", "gap"],
+  spacer: ["unit"],
+  "icon-list": ["inline", "iconSize", "gap"],
+};
+
+/** Heading levels a document keeps: H1, H2 and H3 (H4 to H6 and Paragraph were saved as H2). */
+export const DOCUMENT_HEADING_LEVELS = ["h1", "h2", "h3"] as const;
+
+/** A widget's definition as Document Studio offers it: without what a document cannot keep. */
+export function documentDef<D extends { type: string; slots: Record<string, unknown>; options?: Record<string, { choices?: { value: string }[] }>; parts?: Record<string, unknown> }>(def: D): D {
+  const drop = DOCUMENT_UNSTORED[def.type];
+  const slots = drop ? Object.fromEntries(Object.entries(def.slots).filter(([k]) => !drop.includes(k))) : def.slots;
+  let options = def.options && drop ? Object.fromEntries(Object.entries(def.options).filter(([k]) => !drop.includes(k))) : def.options;
+  if (def.type === "heading" && options?.level) {
+    options = { ...options, level: { ...options.level, choices: (options.level.choices ?? []).filter((c) => (DOCUMENT_HEADING_LEVELS as readonly string[]).includes(c.value)) } };
+  }
+  // Style per part (a heading's highlighted words, a list's icons) is not kept either.
+  return { ...def, slots, ...(options ? { options } : {}), ...(drop && def.parts ? { parts: undefined } : {}) };
+}

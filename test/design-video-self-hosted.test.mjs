@@ -148,7 +148,7 @@ describe("Video: the editor shows only the fields for the chosen source", () => 
 
   test("the Content panel filters its fields through slotShown, and a checkbox shows its default", () => {
     const src = readFileSync(new URL("../src/design/ui/DesignBuilder.tsx", import.meta.url), "utf8");
-    assert.match(src, /Object\.entries\(def\.slots\)\.filter\(\(\[, sp\]\) => slotShown\(w, def, sp\)\)\.map/);
+    assert.match(src, /Object\.entries\(def\.slots\)\.filter\(\(\[k, sp\]\) => !\(w\.type === "proposal-block" && k === "kind"\) && slotShown\(w, def, sp\)\)\.map/);
     const slots = readFileSync(new URL("../src/design/ui/SlotEditors.tsx", import.meta.url), "utf8");
     assert.ok(slots.includes("checked={(value ?? spec.default) === true}"), "Show the play controls starts ticked");
   });
