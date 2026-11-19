@@ -96,7 +96,8 @@ before(async () => {
         import { MemoryRouter } from "react-router-dom";
         import { LeadJourneyWalkthrough } from "./src/components/spark/LeadJourneyWalkthrough.tsx";
         import { announceTourTarget } from "./src/lib/tourTarget.ts";
-        export { act, announceTourTarget };
+        import { announceSendingDomainChanged } from "./src/lib/sendingDomain.ts";
+        export { act, announceTourTarget, announceSendingDomainChanged };
         const FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true };
         export function mount() {
           const host = document.createElement("div");
@@ -358,5 +359,25 @@ describe("the words", () => {
   test("plain words: no tenant, no em dash", () => {
     const box = read("src/components/spark/LeadJourneyWalkthrough.tsx");
     for (const t of [all, box]) { assert.doesNotMatch(t, /tenant/i); assert.doesNotMatch(t, /—/); }
+  });
+});
+
+// 19 Nov 2026 (D-COLD-JOURNEY-STALE-AFTER-CHECK, found clicking the cold sender card on the spare stack): after
+// "Check again now" moved the domain to Ready to send, this box still said "Your sending domain is not ready yet"
+// and kept Publish and Run it now off until the page was reloaded. The card now tells the page its domain changed
+// (announceSendingDomainChanged) and this box reads its state again. RED before: nothing listened.
+describe("R: the box follows the cold sender card", () => {
+  test("the card says the domain changed: the box reads again, the not-ready line goes and Publish works", async () => {
+    let ready = false;
+    const { host, unmount } = await open({ get: () => view({ cold_sender: { ready, mailboxes: ready ? 2 : 0, sends_left_today: ready ? 40 : null } }), setup: view() });
+    assert.match(text(host), /Your sending domain is not ready yet/);
+    const before = api.calls.filter((c) => c.method === "GET" && c.path === "/api/v1/lead-journey").length;
+    ready = true;
+    await ui.act(async () => { ui.announceSendingDomainChanged(); for (let i = 0; i < 6; i += 1) await tick(); });
+    await settle();
+    const afterReads = api.calls.filter((c) => c.method === "GET" && c.path === "/api/v1/lead-journey").length;
+    assert.ok(afterReads > before, "read again");
+    assert.doesNotMatch(text(host), /Your sending domain is not ready yet/);
+    unmount();
   });
 });

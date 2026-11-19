@@ -320,9 +320,24 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Create a proposal",
         body:
-          "A pitch document, for when you're selling the work, not just pricing it. It starts with the customer: pick who it is for (or + New customer), pick a template (Your templates or IDA templates, each drawn in your brand kit), and for a customer with several locations tick the ones it covers, then Fill the proposal. It opens as the customer will see it, titled Preview as and their name, with What's wrong on the right, the Numbers, Save draft and Send to customer. Document Studio is for making or changing a template, or a one-off design: No customer yet: make or edit a template, or Start blank.",
+          "A pitch document, for when you're selling the work, not just pricing it. It starts with the customer: pick who it is for (or + New customer), pick a template (Your templates or IDA templates, each drawn in your brand kit), and for a customer with several locations tick the ones it covers, then Fill the proposal. When a location has no saved map, it first asks to run the maps (how many map runs it uses) and opens each map for you to review; a map you have not reviewed yet (the review was closed) opens for review again before it fills. It opens as the customer will see it, titled Preview as and their name, with What's wrong on the right, the Numbers, Save draft and Send to customer. Document Studio is for making or changing a template, or a one-off design: No customer yet: make or edit a template, or Start blank.",
         targetSelector: '[data-tour="oliver-proposal-create"]',
         placement: "bottom",
+      },
+      // Proposal flow, Slice 2 (19 Nov 2026): every proposal opens on Preview; a sent one is re-bid with Update information.
+      {
+        title: "Preview, and the More menu",
+        body:
+          "Preview on a row opens the proposal as the customer sees it. On a draft, More has Change locations, Save as template, Download PDF (marked Draft), Update information and Open in Document Studio, and the customer's name beside Preview as picks another customer. When an edit changed the template's words or lines, Save draft asks: Save template updates, or Save for this customer only.",
+        targetSelector: '[data-tour="oliver-proposal-preview"]',
+        placement: "left",
+      },
+      {
+        title: "Re-bid with Update information",
+        body:
+          "A sent proposal's row has Update information: it lists what changed since it was made (your prices, Good until, saved maps, the customer's locations), old beside new, each with a tick, and saves a NEW draft. The proposal it came from stays exactly as it was sent. A price you set by hand for this customer is kept unless you tick it.",
+        targetSelector: '[data-tour="oliver-proposal-update-information"]',
+        placement: "left",
       },
       {
         title: "The hand-off: from yes to job and invoice",
@@ -375,6 +390,14 @@ export const OLIVER_PAGES: PageContentMap = {
         title: "Who is it for?",
         body: "Type a name, email, phone or company to find a customer, or pick one under Recent. Each card says Individual or Business, how many locations they have, and a yellow tag when their real name or contact is not known yet. Click Next.",
         placement: "bottom",
+      },
+      // Slice 2 (19 Nov 2026): + New customer is the shared New customer box, with the typed name already in Business name.
+      {
+        targetSelector: '[data-tour="proposal-start-new-customer"]',
+        advance: "next",
+        title: "A customer you do not have yet",
+        body: "+ New customer opens the New customer box, the same one as Customers, with the name you typed already in Business name. Several locations gives a card for each one, and Paste a list of addresses turns one address per line into cards. Create customer and continue brings you back here on 2 Template. For practice, don't press it. Click Next.",
+        placement: "top",
       },
       {
         targetSelector: '[data-tour="proposal-start-no-customer"]',
@@ -504,6 +527,55 @@ export const OLIVER_PAGES: PageContentMap = {
         placement: "left",
         whenMissing: "This shows at the top of a person's drawer when IDA added them or they are waiting for approval. Press Next.",
       },
+      {
+        // Brandon, 19 Nov 2026: "Yes to home address and yes to qualifications" (oliver-api migration 360).
+        title: "Home address",
+        body: "Optional: where this person starts from. Saved with Save, and looked up on the map. Coverage ranks who is closest to a site by it; without one it says distance not on file.",
+        targetSelector: '[data-tour="oliver-worker-home"]',
+        placement: "left",
+        whenMissing: "Open a person (or + Add) to see Home address in their drawer.",
+      },
+      {
+        title: "Qualifications",
+        body: "Licenses, certifications, armed or unarmed and the like, from your business's own list, each with an optional expiry date. Each change saves at once. A post on Coverage can require them; one past its expiry date shows Expired and counts as missing.",
+        targetSelector: '[data-tour="oliver-worker-qualifications"]',
+        placement: "left",
+        whenMissing: "Open a person to see Qualifications (a new person gets them after the first Save).",
+      },
+    ],
+    // The practice opens one person and leaves with Cancel: nothing is saved.
+    doIt: [
+      {
+        targetSelector: '[data-tour="oliver-workers-list"]',
+        advance: "click",
+        title: "Open one person",
+        body: "Click any person in the list. We'll look at their Home address and Qualifications and leave without saving.",
+        placement: "top",
+        whenMissing: "No one is on your team yet. Press + Add worker first, then come back to this step.",
+      },
+      {
+        targetSelector: '[data-tour="oliver-worker-home"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Home address",
+        body: "Street, City, State and ZIP code. The line under it says whether the map found it. Coverage measures distance to a site from here. Click Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="oliver-worker-qualifications"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Qualifications",
+        body: "Each one with Good through, Expired or Does not expire. Add takes a name from your list (or a new one) and an optional expiry date. Click Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="oliver-worker-home"]',
+        advance: "next",
+        title: "Leave without saving",
+        body: "Press Cancel at the bottom of the drawer. Nothing was saved. Click Finish.",
+        placement: "left",
+      },
     ],
   },
   // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16): Tour stops and a Self Guided
@@ -617,7 +689,7 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         title: "Fill a call-off",
-        body: "Fill opens the list of who can take the seat, ranked by overtime risk first, then distance. People who are busy then, called off, not qualified or already on the shift are listed last and never offered.",
+        body: "Fill opens the list of who can take the seat, ranked by overtime risk first, then distance from each person's home address. People who are busy then, called off, not qualified (or whose qualification expired) or already on the shift are listed last and never offered.",
         targetSelector: '[data-tour="coverage-fill"]',
         placement: "left",
         whenMissing: "Fill shows on a site card when someone has called off a shift.",
@@ -638,7 +710,7 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         title: "Add a post, add shifts",
-        body: "Add a post puts a named post at a client's site with the qualifications it needs and the client's hourly rate. Add shifts puts a post on a day with a start, an end and how many people it needs.",
+        body: "Add a post puts a named post at a client's site with the qualifications it needs (names from your list on Team, a new one joins it) and the client's hourly rate. Add shifts puts a post on a day with a start, an end and how many people it needs.",
         targetSelector: '[data-tour="coverage-add-post"], [data-tour="coverage-add-shift"]',
         placement: "top",
       },
@@ -669,7 +741,7 @@ export const OLIVER_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 2000,
         title: "The ranked list",
-        body: "Each person shows their hours this week, what they would end at and how far they are. No overtime first, then the closest. Busy then, Called off and Not qualified are at the bottom and are never offered. Click Next.",
+        body: "Each person shows their hours this week, what they would end at and how far they are from their home address. No overtime first, then the closest. Busy then, Called off, Not qualified and Expired (a qualification past its date) are at the bottom and are never offered. Click Next.",
         placement: "left",
       },
       {

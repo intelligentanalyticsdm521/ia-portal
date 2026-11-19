@@ -9412,13 +9412,13 @@
     "how do I set up cold email",
     "how do I set up a sending domain for cold emails",
     "how do I set up mailboxes",
+    "why is my sending domain still setting up",
     "what is the warm up",
     "how many cold emails can I send a day",
     "what is the lead journey",
     "how do I turn on the lead journey",
     "how do I approve my cold emails",
     "how do I email new leads automatically",
-    "cold email sequence",
     "how do new leads get on my call list"
    ],
    "synonyms": [
@@ -19224,13 +19224,14 @@
     "Sending domain for Cold Emails card"
    ],
    "route": "/app/services/spark_senders",
-   "answer": "Cold emails to new leads go out from a separate domain and its own mailboxes, never your everyday address; replies come to your inbox. The card suggests a domain and mailbox names you can change; OK, set up buys that domain (real money), and Pick your own sending domain searches for another name. Once set up it shows each mailbox's warm-up: 20 cold emails the first day, 5 more each day, up to 50 a day.",
+   "answer": "Cold emails to new leads go out from a separate domain and its own mailboxes, never your everyday address; replies come to your inbox. The card suggests a domain and mailbox names you can change; OK, set up buys that domain (real money), and Pick your own sending domain searches for another name; a Leads plan starts the setup for you and you confirm the mailbox names. While it is set up the card shows five steps and who each waits on (our team, or you), Check again now (it never buys anything), and the support ticket if a step takes too long. Once it reads Ready to send it shows each mailbox's warm-up: 20 cold emails the first day, 5 more each day, up to 50 a day.",
    "asks": [
     "how do I set up cold email",
     "how do I set up a sending domain for cold emails",
     "how do I add a mailbox for cold email",
     "what is the warm up",
-    "cold email mailboxes"
+    "cold email mailboxes",
+    "why is my sending domain still setting up"
    ],
    "synonyms": [
     "cold email",

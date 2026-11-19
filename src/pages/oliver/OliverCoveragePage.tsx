@@ -15,6 +15,7 @@ import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import {
   STAFFING_WORDS as W, postLine, callOffLine, fillTitle, needsLine, topOfferable, tagTone, headingLine, swapLine, dayWords,
+  onYourList, SITE_NOT_ON_MAP,
   type Coverage, type CoverageSite, type CoverageShift, type FillList, type LiveHours, type StaffingSite,
 } from "../../lib/staffing";
 
@@ -103,6 +104,7 @@ function FillPanel({ jobId, onClose, onDone }: { jobId: string; onClose: () => v
         <button type="button" onClick={onClose} style={{ ...btn(false), padding: "4px 10px", minHeight: 28 }}>Close</button>
       </div>
       {list && <div style={{ fontSize: 12, color: C.muted }}>{needsLine(list.shift.requirements)}</div>}
+      {list && list.shift.site_located === false && <div style={{ fontSize: 12, color: C.amber }}>{SITE_NOT_ON_MAP}</div>}
       {err && <div role="alert" style={{ fontSize: 12, color: C.red }}>{err}</div>}
       {list && list.candidates.map((c) => {
         const tone = tagTone(c);
@@ -148,10 +150,15 @@ function FillPanel({ jobId, onClose, onDone }: { jobId: string; onClose: () => v
 function AddForms({ onDone }: { onDone: (msg: string) => void }) {
   const { get, post } = useOliverApi();
   const [sites, setSites] = useState<StaffingSite[]>([]);
+  // The business's qualification list (Team > a person > Qualifications), shown under the post's box.
+  const [qualNames, setQualNames] = useState<string[]>([]);
   const [open, setOpen] = useState<"post" | "shift" | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [f, setF] = useState({ site: "", name: "", reqs: "", rate: "", post: "", date: today(), start: "06:00", end: "14:00", headcount: "1" });
-  const load = useCallback(() => get<{ sites: StaffingSite[] }>("/staffing/sites").then((d) => setSites(d.sites)).catch(() => setSites([])), [get]);
+  const load = useCallback(() => Promise.all([
+    get<{ sites: StaffingSite[] }>("/staffing/sites").then((d) => setSites(d.sites)).catch(() => setSites([])),
+    get<{ name: string }[]>("/workers/qualifications").then((l) => setQualNames((l || []).map((q) => q.name))).catch(() => setQualNames([])),
+  ]), [get]);
   useEffect(() => { load(); }, [load]);
   const posts = useMemo(() => sites.flatMap((s) => s.posts.map((p) => ({ ...p, site: s.name }))), [sites]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -185,7 +192,8 @@ function AddForms({ onDone }: { onDone: (msg: string) => void }) {
                 </select>
               </label>
               <label style={label}>Post name<input style={input} value={f.name} onChange={set("name")} placeholder="Lobby post" /></label>
-              <label style={label}>Qualifications (comma between)<input style={input} value={f.reqs} onChange={set("reqs")} placeholder="Unarmed license, CPR" /></label>
+              <label style={label}>Qualifications (comma between)<input style={input} value={f.reqs} onChange={set("reqs")} placeholder="Unarmed license, CPR" />
+                <span style={{ fontSize: 10, color: C.faint, fontWeight: 400 }} data-testid="post-quals-list">{onYourList(qualNames)}</span></label>
               <label style={label}>Client's hourly rate<input style={input} value={f.rate} onChange={set("rate")} inputMode="decimal" placeholder="34" /></label>
             </>
           ) : (

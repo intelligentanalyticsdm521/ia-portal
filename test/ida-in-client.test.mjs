@@ -32,7 +32,7 @@ import { JSDOM } from "jsdom";
 import { readPart, readPermissionRequest, readWaiting, readRule, createArgusDoApi, answeredWords } from "../src/lib/argusDo.ts";
 import {
   readDoSession, yourIdaLine, ownerEyebrow, dayWords, askConsultantHref, sentStatusWords,
-  isConsultantWorkspace, consultantChatsKey, consultantChatStore, CONSULTANT_WORKSPACE_FLAG,
+  isConsultantWorkspace, consultantChatsKey, consultantChatStore, consultantServerStore, CONSULTANT_WORKSPACE_FLAG,
 } from "../src/lib/idaInClient.ts";
 import { chatItems } from "../src/lib/idaNeedsYou.ts";
 import { idaBlocks, IN_CLIENT_HEAD } from "../src/lib/idaSettings.ts";
@@ -402,7 +402,7 @@ function memory(seed = {}) {
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, keys: () => [...m.keys()] };
 }
 
-describe("D. a consultant's chats in a client business are kept in this browser", () => {
+describe("D. a consultant's chats in a client business are their own, kept on the server", () => {
   test("the Consultant Workspace tab is known from its own flag; its chats have their own key", () => {
     assert.equal(isConsultantWorkspace(memory({ [CONSULTANT_WORKSPACE_FLAG]: "true" })), true);
     assert.equal(isConsultantWorkspace(memory({})), false);
@@ -424,13 +424,35 @@ describe("D. a consultant's chats in a client business are kept in this browser"
     assert.deepEqual(storage.keys(), ["iadm.ida.consultantChats.v1.biz-1"]);
   });
 
-  test("GUARD the hook never starts the client's server document from a Consultant Workspace tab", () => {
+  // Brandon, 19 Nov 2026 (the walk's Question 1): "Isn't that how the chats are kept now so that they can see their
+  // projects and chats". A consultant's chats in a client are kept ON THE SERVER, as their own document (platform-api
+  // migration 208 serves a consultant their own, never the client's; test/argus-chats-consultant.test.js there).
+  test("GUARD a Consultant Workspace tab keeps its chats on the server through the consultant store, under its own key", () => {
     const src = fs.readFileSync(path.join(ROOT_DIR, "src/hooks/useAskArgusChats.ts"), "utf8").replace(/\r\n/g, "\n");
     assert.match(src, /const consultant = isConsultantWorkspace\(tabStorage\(\)\);/);
     assert.match(src, /const key = consultant \? consultantChatsKey\(businessId\) : businessId;/);
-    assert.match(src, /const chatStore = localStore \|\| serverStore;/);
+    assert.match(src, /const chatStore = useMemo\(\(\) => \(consultant \? consultantServerStore\(serverStore, browserStorage\(\), businessId\) : serverStore\)/);
     assert.match(src, /session\.start\(chatStore\)/);
-    assert.doesNotMatch(src, /session\.start\(serverStore\)/);
+    assert.doesNotMatch(src, /consultantChatStore\(/, "no consultant list kept only in this browser");
+  });
+
+  test("the server store for a consultant: the server's answer when it has one; the browser's earlier copy moves up once", async () => {
+    const state = { chats: [{ id: "chat-1", title: "Jim Kerns", do_conversation_id: "c-1" }], projects: [] };
+    const removed = [];
+    const storage = Object.assign(memory(), { removeItem(k) { removed.push(k); } });
+    await consultantChatStore(storage, "biz-1").save(state, 0); // what an earlier build kept in this browser
+    const saves = [];
+    let onServer = { data: { state: { chats: [], projects: [] }, version: 0 } };
+    const server = { ready: true, load: async () => onServer, save: async (st, v) => { saves.push([st, v]); onServer = { data: { state: st, version: v + 1 } }; return { data: { version: v + 1 } }; } };
+    const store = consultantServerStore(server, storage, "biz-1");
+    assert.deepEqual(await store.load(), { data: { state, version: 0 } }, "nothing on the server yet: the browser's copy, at version 0, so the next save writes it up");
+    assert.deepEqual(await store.save(state, 0), { data: { version: 1 } });
+    assert.deepEqual(saves, [[state, 0]], "the save went to the server");
+    assert.deepEqual(removed, ["iadm.ida.consultantChats.v1.biz-1"], "the browser's copy is cleared once the server took it");
+    const other = { chats: [{ id: "chat-9", title: "On the server" }], projects: [] };
+    onServer = { data: { state: other, version: 4 } };
+    assert.deepEqual(await consultantServerStore(server, storage, "biz-1").load(), { data: { state: other, version: 4 } }, "the server's document wins whenever it has one");
+    assert.deepEqual(await consultantServerStore(server, memory(), "biz-2").load(), { data: { state: other, version: 4 } }, "no browser copy: just the server's answer");
   });
 });
 
@@ -551,4 +573,14 @@ describe("F. the new rows in Settings > IDA > What IDA may do (mockup section 8)
       assert.equal(text(row("stella.match_payments").querySelector("[data-rule-in-client]")), "");
     } finally { v.unmount(); }
   });
+});
+
+// 19 Nov 2026 (D-OWNER-CARD-SEAT-WORDS): the owner's card no longer says "Approving adds one more seat to your bill"
+// (approving does not buy a seat; the users cap refuses the add earlier where it is enforced). The How To says the same.
+test("Gate B: the How To's Cost to you line makes no billing claim and says approving never buys a seat", async () => {
+  const { HELP_TOPICS } = await import("../src/help/topics.ts");
+  const t = HELP_TOPICS.find((x) => x.id === "approve-consultant-work");
+  const all = JSON.stringify(t.sections);
+  assert.match(all, /Your plan includes 1 crew seat and 2 are in use\. Approving never buys a seat/);
+  assert.doesNotMatch(all, /seat to your bill|adds one more seat/);
 });

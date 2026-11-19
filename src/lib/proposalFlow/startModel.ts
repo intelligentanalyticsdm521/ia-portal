@@ -33,7 +33,12 @@ export interface StartLocation {
   state?: string | null;
   postal_code?: string | null;
   is_default?: boolean;
-  map?: { has_map: boolean; label: string };
+  /**
+   * The location's saved map. `reviewed` is false for a map "Run N maps" made that the review step has
+   * not saved yet (oliver-api migration 362; N-MAPS-REVIEW-SKIPPED-AFTER-CLOSE): it comes back for
+   * review before it fills a proposal. Missing (an older server) = reviewed.
+   */
+  map?: { has_map: boolean; label: string; reviewed?: boolean; measure_id?: string | null };
 }
 
 const str = (v: unknown): string => (v == null ? "" : String(v)).trim();
@@ -202,7 +207,18 @@ export function fillingLine(customer: StartCustomer, templateName: string, locat
   return `Filling ${templateName}${where} for ${customer.name}…`;
 }
 
+/**
+ * What + New customer starts with: the words typed in the customer search, as
+ * the new customer's Business name (found clicking the shared drawer's merge,
+ * 19 Nov 2026: the name typed in the search was lost when the drawer opened).
+ */
+export function newCustomerSeed(search: string): { type: "business"; businessName: string } | undefined {
+  const name = String(search || "").trim();
+  return name ? { type: "business", businessName: name } : undefined;
+}
+
 export default {
+  newCustomerSeed,
   customerFromRow, customerBadge, customerSubline, looksLikePlaceholderName,
   stepsFor, nextStep, stepChips, defaultTicked, toggleLocation, locationAddress,
   fillRequest, pickFromEntry, fillsFrom, fillingLine, SERVER_STARTERS,

@@ -84,7 +84,7 @@ export const TOPIC: HelpTopic = {
       asks: ["are my client chats kept on another computer", "does the client see my ida chats", "does the client's never rule apply to my ida"],
       text: [
         "Your chat is yours. The client cannot read it; they see the results, the cards sent to them and the line on each record. You do not see the client's own chats either.",
-        "In a client's business your chats are kept in this browser, filed under that client. On another computer the list starts empty; the client's records and the owner's answers are the same everywhere.",
+        "In a client's business your chats and projects are kept on the server as your own, filed under that client, so they follow you to another computer. The client's own chats stay theirs: you do not see them, and they do not see yours.",
         "Each line on the worker's record is also in the client's access log, so the owner can see everything your IDA did in their business.",
         "Asking a question is free. When work uses some of your AI usage, the card says how much and that none of the client's was used.",
         "What IDA may do in the client's business follows the client's own rules on Settings (the gear) → IDA → What IDA may do. A line the client set to Never stays Never for your IDA too.",

@@ -1524,7 +1524,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "After it is set up: the warm-up",
         body:
-          "The card then shows the domain and where it is (for example Ready to send), Sends left today across your mailboxes, and each mailbox's day. A new mailbox warms up: it sends 20 cold emails on its first day, then 5 more each day, up to 50 a day. A line like Day 2 of warming up: 3 of 25 sent today is that ramp. Your Lead Journey's sends spread across the mailboxes.",
+          "While it is being set up the card shows five steps, each marked done, being worked on, waiting or a problem, and says who a waiting step waits on: our team, or you. Check again now checks it right away and never buys anything; a step that takes too long shows the support ticket we opened for you. When it reads Ready to send it shows Sends left today across your mailboxes and each mailbox's day. A new mailbox warms up: it sends 20 cold emails on its first day, then 5 more each day, up to 50 a day. A line like Day 2 of warming up: 3 of 25 sent today is that ramp. A paused mailbox says Paused, why (for example, too many bounces) and what you can do. Your Lead Journey's sends spread across the mailboxes.",
         targetSelector: '[data-tour="sending-domain-ready"], [data-tour="sending-domain-card"]',
         placement: "bottom",
       },
@@ -1571,7 +1571,7 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: '[data-tour="sending-domain-card"]',
         advance: "next",
         title: "What happens after",
-        body: "Once it is set up, the card shows the domain's status, Sends left today, and each mailbox's warm-up: 20 on the first day, 5 more each day, up to 50 a day.",
+        body: "While it is set up, the card shows five steps and who each one waits on; Check again now is safe to press, it never buys anything. Once it reads Ready to send, it shows Sends left today and each mailbox's warm-up: 20 on the first day, 5 more each day, up to 50 a day.",
         placement: "bottom",
       },
       {
