@@ -256,7 +256,7 @@ export function familyOf(action: string | null | undefined): string | null {
 export function canonicalAction(action: string | null | undefined, objects: readonly string[]): string | null {
   if (!action) return null;
   const has = (o: string) => objects.includes(o);
-  if (has("account") && !has("bank") && !NETWORK_OBJECTS_LIST.some(has) && (action === "delete" || action === "cancel" || action === "close")) return "close";
+  if (has("account") && !has("bank") && !has("team") && !NETWORK_OBJECTS_LIST.some(has) && (action === "delete" || action === "cancel" || action === "close")) return "close";
   if (has("plan") && (action === "delete" || action === "close")) return "cancel";
   if ((has("bank") || has("stripe") || has("quickbooks") || has("google") || has("gbp") || has("calendar") || NETWORK_OBJECTS_LIST.some(has) || has("social")) && (action === "delete" || action === "turnoff" || action === "close")) return "disconnect";
   if ((has("bank") || has("stripe") || has("quickbooks") || has("gbp") || has("calendar") || NETWORK_OBJECTS_LIST.some(has)) && action === "add" && !has("post") ) return "connect";

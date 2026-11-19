@@ -40,6 +40,8 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   businesses: { key: "businesses", label: "the business picker", section: "switch-businesses#troubleshooting-seeing-your-other-business" },
   // 19 Nov 2026: the Integrations hub How To has the steps to try (approved hub redesign).
   connections: { key: "connections", label: "connected apps", section: "integrations-hub#troubleshooting-when-a-connection-or-a-request-does-not-work" },
+  // 16 Nov 2026 (D-MISSING-REMOVE-TEAM-MEMBER): Team Members' Remove has its own troubleshooting.
+  team: { key: "team", label: "your team", section: "team-roles-agency#troubleshooting-team-members-and-access" },
   ida: { key: "ida", label: "Ask IDA", section: "ask-ida#troubleshooting-when-ida-s-answer-did-not-fix-it" },
   // 16 Nov 2026 (D-HELP-COVERAGE-ALL-SCREENS): the areas the first 16 left out.
   forms: { key: "forms", label: "forms, QR codes and surveys", section: "spark-basics#troubleshooting-forms-qr-codes-and-surveys" },

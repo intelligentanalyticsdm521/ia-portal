@@ -514,6 +514,16 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
             hasCalendar={hasCalendar}
             calendarNeeds={gate.needs("my_brand_social_calendar_grid")}
           />
+          {/* D-SOCIAL-CHANNELS-NO-ENTRY (16 Nov 2026): Social Channels had no way in once every network
+              was connected (the empty state's Connect a channel is the only other door). Connect, Change
+              pages, Reconnect and Disconnect live there. */}
+          <Link
+            to="/app/services/my_brand_social_channels"
+            data-tour="social-channels-link"
+            className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Social channels
+          </Link>
           <button
             type="button"
             onClick={() => setComposer({})}
