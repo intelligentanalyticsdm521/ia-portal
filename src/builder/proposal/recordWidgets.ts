@@ -259,7 +259,15 @@ export function recordBookFromContext(ctx: RenderContext): RecordBook {
   return {
     customer: clean({
       name: at("customer.name"),
-      company: at("customer.company_name") || at("customer.legal_name"),
+      /* THE COMPANY, NEVER THE PERSON (D-PROPOSAL-COMPANY-SHOWS-PERSON).
+         oliver-api's `customer.legal_name` is the company OR, when there is
+         none, the person -- so reading it as "Company" printed the person's
+         name there. `company_name` is the company alone (blank, and so
+         absent, when there is none); a legal name is only a company when it
+         is not the contact's own name, which is what keeps a document sent
+         before the server carried `company_name` right too. */
+      company: at("customer.company_name")
+        || (at("customer.legal_name") !== at("customer.contact_name") ? at("customer.legal_name") : ""),
       contact: at("customer.contact_name"),
       email: at("customer.email"),
       phone: at("customer.phone"),
@@ -292,3 +300,42 @@ export default {
   isRecordKind, fieldsOf, recordFieldLabel, shownFields, showKey, resolveRecord,
   recordValuesFor, recordBookFromContext,
 };
+
+/**
+ * ONE FACT ONCE (D-PROPOSAL-COMPANY-SHOWS-PERSON, 17 Nov 2026).
+ *
+ * A customer with no company has one name, and the cover's "Prepared for"
+ * printed it three times: Name, Company, Contact. Of a list of SIBLINGS, a
+ * Custom Field showing the same words (case and spacing aside) an earlier
+ * sibling field of the SAME record already shows is a repeat, and its id is
+ * returned so the caller can leave it out. A different value always prints,
+ * a hidden field never counts, and the logo is a picture, never a repeat.
+ *
+ * Mirrored by oliver-api `lib/documentModel.js dropRepeatedFields`, so the
+ * customer's page and the PDF drop the same lines.
+ */
+export function repeatedFieldIds(
+  list: ReadonlyArray<{ id: string; kind?: string; props?: Record<string, unknown>; style?: unknown }>,
+  ctx: RenderContext,
+): Set<string> {
+  const out = new Set<string>();
+  let book: RecordBook | null = null;
+  const seen = new Set<string>();
+  for (const w of list || []) {
+    if (!w || w.kind !== "custom_field") continue;
+    if ((w.style as any)?.hidden === true) continue;
+    const [record, key] = str((w.props as any)?.field).split(".");
+    if (!key || key === "logo" || !RECORD_KINDS.includes(record as RecordKind)) continue;
+    book = book || ctx.recordBook || recordBookFromContext(ctx);
+    const over = overridesOf(w.props);
+    const value = Object.prototype.hasOwnProperty.call(over, key)
+      ? over[key]
+      : str(recordValuesFor(record as RecordKind, w.props, ctx, book)[key]);
+    const words = value.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!words) continue;
+    const k = `${record}|${words}`;
+    if (seen.has(k)) out.add(w.id);
+    else seen.add(k);
+  }
+  return out;
+}

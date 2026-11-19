@@ -228,6 +228,12 @@ export function isTrouble(text: string): boolean {
   if (!TROUBLE.test(t) && !sloppy) return false;
   return !(HOW_ASK.test(t) && !HARD_TROUBLE.test(t) && !sloppy);
 }
+/**
+ * "X is not working", "X stopped working", "I have a problem with X", "X is broken": the thing as a whole is failing and
+ * nothing says how. That is always the area's troubleshooting (what to try, in order, then the ticket), never one how-to
+ * section, however well the thing's name matches it ("my QR code form is not working" is not "make a QR code").
+ */
+export const GENERIC_MALFUNCTION = /\b(not|n'?t|isnt|arent|doesnt|dont|wont|stopped|quit|never) work(ing|s|ed)?\b|\b(is|are|its|it'?s) (broken|down)\b|\bha(s|ve|ving) (an? |some )?(issue|problem|trouble)s?\b|\b(problem|issue|trouble)s? with\b|\bacting (up|weird)\b|\bsomething is (wrong|broken)\b/i;
 export const DIDNT_WORK = /^(no+|nope|nah|still|it still|that did( not|n'?t) (work|help|fix)|did( not|n'?t) (work|help|fix)|not (fixed|working|yet)|same( thing| problem| issue| error)?|no luck|nothing (changed|happened)|that did nothing|still (not|broken|the same|failing|nothing)|tried (that|it)|done that|already did|i did that)\b/i;
 export const IT_WORKED = /^(yes|yep|yeah|that (worked|fixed it|did it|helped)|it worked|it'?s working|fixed|works now|all good|perfect|great|thanks?|thank you|got it)\b/i;
 
@@ -235,6 +241,31 @@ export type BasicIntent = "howto" | "whereis" | "troubleshoot" | "data" | "accou
 
 /** A question about how the business is doing: its numbers (IDA Advanced, or Insights), never a How To. */
 export const INSIGHT = /^\s*how (did|is|are|was|were|has|have) (my|our|the) (business|sales|revenue|month|week|year|company|numbers)\b|\bcompared (with|to)\b|\b(best|top|worst) (customers?|clients?|services?|months?|sellers?)\b|\bhow much (did|have|do) (i|we) (make|made|earn|earned|sell|sold|spend|spent)\b|\bam i (making|losing) money\b/i;
+
+/**
+ * A question about getting more engagement (likes, comments, shares, reach, followers) or a strategy for it
+ * (N-ASK-IDA-ENGAGEMENT, Brandon's walk 19 Nov 2026: "how can I increase engagement on my social media posts" got
+ * "Do you mean what it is, or switch on Social Media", and "no I mean I need a strategy to increase engagement for
+ * them" got the connect-your-networks troubleshooting). It asks how to do better, so it is never a problem, unless
+ * a hard trouble word says something is failing ("my posts are not posting").
+ */
+export const ENGAGEMENT_ASK = /\b(increas\w*|grow\w*|improv\w*|boost\w*|rais\w*|get(ting)? more|need more|want more|driv\w*|build\w*|better|higher|strateg(y|ies)|ideas?|tips?|advice|suggestions?)\b[^.?!]*\b(engagement|engaging|interactions?|followers?|likes|comments|shares|reach|impressions)\b|\b(engagement|followers?|likes|reach)\b[^.?!]*\b(strateg(y|ies)|ideas?|tips?|advice|suggestions?)\b/i;
+/** Words that put an engagement question on social media (a network, posts, reels, followers). */
+const SOCIAL_CONTEXT = /\b(social|socials|posts?|posting|reels?|instagram|insta|ig|facebook|fb|linkedin|tiktok|youtube|followers?|likes)\b/i;
+/** The How To section that answers it (help/howto/plan-your-social-media.ts). */
+export const ENGAGEMENT_SECTION = "plan-your-social-media#steps-get-more-engagement-on-your-social-posts";
+export function asksEngagement(text: string): boolean {
+  const t = String(text || "");
+  return ENGAGEMENT_ASK.test(t) && !HARD_TROUBLE.test(t);
+}
+/** For the mutation test: with the rule off, his two questions go back to the 19 Nov answers. */
+let engagementRule = true;
+export function setEngagementRule(on: boolean): void { engagementRule = on; }
+/** An engagement question about social media: its words, or the conversation's subject ("for them" after social posts). */
+export function asksSocialEngagement(text: string, objects: readonly string[]): boolean {
+  if (!engagementRule || !asksEngagement(text)) return false;
+  return SOCIAL_CONTEXT.test(text) || objects.some((o) => o === "social" || NETWORK_OBJECTS.has(o));
+}
 
 /** The intent: rules where they are certain, the classifier for the rest. */
 export function intentOf(text: string, turns: readonly Turn[] = [], model: NBModel = MODEL): { intent: BasicIntent; p: number; by: "rule" | "model" } {
@@ -244,6 +275,8 @@ export function intentOf(text: string, turns: readonly Turn[] = [], model: NBMod
   if (lastIda?.basic?.trouble && IT_WORKED.test(t)) return { intent: "feedback_good", p: 1, by: "rule" };
   // How the business is doing ("how did my business do last month") is a question for the numbers, not a How To.
   if (INSIGHT.test(t)) return { intent: "insight", p: 1, by: "rule" };
+  // Asking how to get more engagement is a how-to, never a problem (N-ASK-IDA-ENGAGEMENT, 19 Nov 2026).
+  if (engagementRule && asksEngagement(t)) return { intent: "howto", p: 1, by: "rule" };
   if (isTrouble(t)) return { intent: "troubleshoot", p: 1, by: "rule" };
   if (TODAY.test(t)) return { intent: "data", p: 1, by: "rule" };
   if (/^\s*(where|which page|which menu)\b|\b(can'?t|can not|cannot|could not|couldn'?t) (find|locate|see where)\b/i.test(t)) return { intent: "whereis", p: 1, by: "rule" };
@@ -284,7 +317,7 @@ export const TODAY = new RegExp(
 
 // -- 4. retrieve ----------------------------------------------------------------------------
 
-export interface Hit { doc: SectionDoc; score: number; why: string[] }
+export interface Hit { doc: SectionDoc; score: number; why: string[]; /** How closely the question matches the section's best single ask (0..1). */ ask: number }
 
 /**
  * The weights of the search, in one place (17 Nov 2026, D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER). They used to be numbers
@@ -316,6 +349,10 @@ export const TUNE_DEFAULT = Object.freeze({
   stepsHeading: 1 /* 1.3 */, steps: 1 /* 1.15 */, notes: 0.5 /* 0.75 */, about: 1 /* 0.9 */, order: 0 /* 0.12 */, overview: 1 /* 0.8 */, headExtra: 0.97 /* 0.93 */,
   whereFirst: 1.15 /* 1.4 */, whereNotes: 0.5 /* 0.7 */, label: 4, labelInQuestion: 1.8,
   whatAbout: 1, compareWhich: 1.3,
+  // Round 2 (17 Nov 2026): how closely the question matches the section's best single ask (0..1, shared words by
+  // their rarity over all the words of both), added to the word score. Fitted on the half of the tuned split the
+  // document writers never saw: rank 1 79.5% -> 80.8%.
+  ask: 5,
 });
 export type Tune = { -readonly [K in keyof typeof TUNE_DEFAULT]: number };
 let T: Tune = { ...TUNE_DEFAULT };
@@ -378,6 +415,9 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
   const w = T.semantic;
   const sem = w > 0 ? semanticScores(semanticSpace(corpus), qt) : null;
   const said = new Set(qt);
+  const qWords = new Set(tokens(q.read).filter((x) => !x.startsWith("§")));
+  let qWordWeight = 0;
+  for (const t of qWords) qWordWeight += idf(t);
   const whatIs = WHAT_IS.test(q.raw);
   const compare = COMPARE.test(q.raw);
   for (const [di, d] of corpus.docs.entries()) {
@@ -393,6 +433,19 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
       const f = d.tf.get(p);
       if (!f) continue;
       s += T.pair * idf(p) * ((f * (K1 + 1)) / (f + norm));
+    }
+    // The section's best single ask (or its label) against the question: the share of their words they have in common,
+    // each word counted by how rare it is. An ask that IS the question scores 1.
+    let askBest = 0;
+    if (T.ask > 0 && s > 0 && qWordWeight > 0) {
+      for (const a of d.askWords) {
+        let inter = 0, aw = 0;
+        for (const t of a) { const wgt = idf(t); aw += wgt; if (qWords.has(t)) inter += wgt; }
+        if (!inter) continue;
+        const j = inter / (qWordWeight + aw - inter);
+        if (j > askBest) askBest = j;
+      }
+      if (askBest > 0) { s += T.ask * askBest; if (askBest > 0.999) why.push("ask"); }
     }
     if (sem) {
       const c = sem[di];
@@ -456,7 +509,7 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
     if (lab === exactLabel) { s *= T.label; why.push("label"); }
     // The question says the section's job in its words ("how do I switch business"): a strong sign.
     else if (lab.includes(" ") && rawLine.includes(` ${lab} `)) { s *= T.labelInQuestion; why.push("label-in-question"); }
-    hits.push({ doc: d, score: s, why });
+    hits.push({ doc: d, score: s, why, ask: askBest });
   }
   hits.sort((a, b) => b.score - a.score || a.doc.id.localeCompare(b.doc.id));
   return hits.slice(0, opts.limit ?? 8);
@@ -475,8 +528,21 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
  * asked with the right one offered, 11% answered wrong; never asking gives 71% right and 18% wrong; asking from 0.90
  * gives 58% right, 18% asked, 8% wrong. A top score under MIN_SCORE (nothing in the How Tos shares the question's
  * words: "how do I fly to mars") was right a quarter of the time: one question back, never steps.
+ *
+ * Round 2 (17 Nov 2026), read off the half of the tuned split the document writers never saw (1,336 questions):
+ *   troubleSection / troubleMargin / troubleAsk   a question worded as a problem is answered with ONE how-to section, not
+ *     the area's troubleshooting, when that section scores 30 or more, the runner-up is at most 90% of it, and the question
+ *     shares at least 0.4 of its words (by rarity) with one of the section's own asks, and it does not just say the thing
+ *     "is not working" (GENERIC_MALFUNCTION). Of 134 problem-worded questions 49 wanted one section: the rule answers 19
+ *     of them, 18 right, and takes 3 of the 85 that wanted troubleshooting. The
+ *     score alone (34) answered 38 (27 right) and took 20; without the ask test "my newsletter campaign has issues" got a
+ *     how-to. Sent to troubleshooting when a section was wanted: 5.4% -> about 4%.
+ *   askAnswers   a question that is one of the top section's asks word for word is never "nothing clear".
+ *   close        still 0.94. With the round 2 documents: 0.98 gives 75% right / 16% wrong; 0.94 72% / 12%; 0.90 69% / 10%;
+ *     0.85 65% / 7% (and one question in four becomes a "Do you mean"). A fitted confidence model (12 features, 5-fold)
+ *     moved that curve by about two points and was not kept: the simple rule can be read.
  */
-export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6 });
+export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1, otherJobExclusion: 0 });
 export type Decide = { -readonly [K in keyof typeof DECIDE_DEFAULT]: number };
 let D: Decide = { ...DECIDE_DEFAULT };
 /** For the measurements and the mutation tests: decide with other numbers (null = the measured ones). */
@@ -503,7 +569,7 @@ const actsMatch = (h: Hit) => h.why.some((w) => w.startsWith("action:") || w.sta
 const objMatch = (h: Hit) => h.why.some((w) => w.startsWith("object:"));
 
 export type BasicResult =
-  | { kind: "answer"; doc: SectionDoc; text: string; meta: BasicMeta; state: "social" | "profit" | null; network: string | null; confidence: number; also?: SectionDoc | null }
+  | { kind: "answer"; doc: SectionDoc; text: string; meta: BasicMeta; state: "social" | "profit" | "engagement" | null; network: string | null; confidence: number; also?: SectionDoc | null }
   | { kind: "choose"; options: SectionDoc[]; text: string; suggestions: string[]; meta: BasicMeta; confidence: number }
   | { kind: "clarify"; text: string; suggestions: string[]; meta: BasicMeta; confidence: number }
   | { kind: "trouble"; area: string; doc: SectionDoc | null; step: number; of: number; text: string; ticket: boolean; meta: BasicMeta; state: "social" | null; network: string | null; tried: string[] }
@@ -596,7 +662,24 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
 
   const q = resolve(t, turns, corpus);
 
+  // A strategy for more engagement on social posts: the engagement How To, with the business's own numbers in front
+  // (N-ASK-IDA-ENGAGEMENT, 19 Nov 2026). Never "what it is or switch it on", never the connect troubleshooting.
+  const engagement = corpus.byId.get(ENGAGEMENT_SECTION);
+  if (engagement && asksSocialEngagement(t, [...q.objects, ...subjectOf(turns, corpus).objects])) {
+    return answerOf(engagement, q, { objects: remember(q, engagement), action: null, section: engagement.id }, 1);
+  }
+
   if (it.intent === "troubleshoot") {
+    // A problem whose fix is ONE section ("it wont let me deactivate the default location", "an invoice didnt make it to
+    // QuickBooks"): that section's steps, not the area's general "what to try" (DECIDE_DEFAULT.troubleSection).
+    if (D.troubleSection > 0 && !GENERIC_MALFUNCTION.test(t)) {
+      const how = retrieve(q, corpus, { intent: "howto", limit: 4 }).filter((h) => h.doc.kind !== "trouble");
+      const one = how[0];
+      if (one && one.score >= D.troubleSection && one.ask >= D.troubleAsk && (!how[1] || how[1].score <= one.score * D.troubleMargin)) {
+        const meta0: BasicMeta = { objects: remember(q, one.doc), action: q.actions[0] ?? null, section: one.doc.id };
+        return answerOf(one.doc, q, meta0, how[1] ? 1 - how[1].score / one.score : 1, how[1]?.doc || null);
+      }
+    }
     const hits = retrieve(q, corpus, { intent: "troubleshoot", limit: 5 });
     const area = areaOf(q, hits[0]?.doc.kind === "trouble" ? hits[0].doc : null);
     const doc = corpus.byId.get(AREAS[area]?.section || "") || null;
@@ -627,14 +710,17 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
   // and "pick which LinkedIn page it posts to" are not "connect your LinkedIn company page").
   const asked = q.actions.find((a) => a !== "find") || null;
   const connectionOnly = !!top && top.doc.actions.length > 0 && top.doc.actions.every((a) => CONNECTION_ACTIONS.has(a));
-  const conflict = !!(strictGuard && top && asked && top.doc.actions.length && !actsMatch(top) && !top.why.includes("label")
+  const conflict = !!(strictGuard && top && asked && top.doc.actions.length && !actsMatch(top) && !top.why.includes("label") && !(D.askAnswers && top.why.includes("ask"))
     && (STRICT_ACTIONS.has(asked) || (connectionOnly && !CONNECTION_ACTIONS.has(asked))));
   if (conflict) {
     // The best section that DOES name the job, when it is in reach of the top one: that is the answer.
     const alt = hits.find((h) => actsMatch(h));
     if (alt && alt.score >= top.score * D.strictAlt && alt.score >= D.minScore) return answerOf(alt.doc, q, { ...meta, section: alt.doc.id }, 1 - alt.score / top.score, top.doc);
   }
-  if (!top || conflict || (top.score < D.minScore && !top.why.includes("label-in-question") && !top.why.includes("label"))) {
+  // The question IS one of the top section's asks, word for word ("delete a secret", "where is all settings"): however
+  // few and common its words, that is not "nothing clear" (a low score no longer sends it to the one-question-back).
+  const askedOutright = !!(D.askAnswers && top && top.why.includes("ask"));
+  if (!top || conflict || (top.score < D.minScore && !top.why.includes("label-in-question") && !top.why.includes("label") && !askedOutright)) {
     // Nothing clear. A thing named: the jobs IDA knows for it. Nothing named: one question back.
     // The jobs offered are the best matches that are about the thing named (17 Nov 2026: they used to be the first four
     // sections in the How To files that named it, so "contacts" offered the agency pages), then any others.
@@ -652,11 +738,21 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
       meta, confidence: 0,
     };
   }
+  // The question IS one of the top section's asks, word for word, and is not one of the runner-up's ("who changed that
+  // transaction" is the audit log's ask; "change a transaction" only shares its words): the writer of the documents
+  // already said whose question this is, so it is not a "Do you mean". (18 Nov 2026: sixteen new bank rows moved the
+  // word weights a hair and this very question tipped from 93.9% to 94.0%, into a "Do you mean" between the two.)
+  const askedOnlyOfTop = !!(D.askAnswers && top.why.includes("ask") && second && !second.why.includes("ask"));
   // Two sections that score within CLOSE of each other: ask which (DECIDE_DEFAULT says why 0.94, and why two
   // sections of one How To count). Never on a follow-up, and never when the question said a section's own label.
   const genuinelyTwo = second && (D.sameTopic || second.doc.topicId !== top.doc.topicId)
-    && !(D.entityExclusions && ((actsMatch(top) && !actsMatch(second)) || (objMatch(top) && !objMatch(second))));
-  if (second && genuinelyTwo && second.score >= top.score * D.close && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question")) {
+    && !(D.entityExclusions && ((actsMatch(top) && !actsMatch(second)) || (objMatch(top) && !objMatch(second))))
+    // Round 2: the top section's heading names the job asked and the runner-up's names a DIFFERENT job ("how do I post to
+    // LinkedIn": write and schedule a post, never "or disconnect a social channel?"). Those two are not close, whatever
+    // their scores. Measured and left OFF (0): on the unseen half of the tuned split it gave 0.6 points fewer "Do you mean" and
+    // right 70.9% -> 71.1%, but on the held-out third it turned more of them into wrong answers (10.1% -> 11.0%).
+    && !(D.otherJobExclusion && actsMatch(top) && second.why.includes("other-action"));
+  if (second && genuinelyTwo && second.score >= top.score * D.close && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question") && !askedOnlyOfTop) {
     const options = [top.doc, second.doc];
     return { kind: "choose", options, text: `Do you mean ${lower(top.doc.label)}, or ${lower(second.doc.label)}?`, suggestions: options.map((d) => d.label), meta, confidence };
   }
@@ -671,7 +767,8 @@ function answerOf(doc: SectionDoc, q: Resolved, meta: BasicMeta, confidence: num
     kind: "answer", doc, text: sectionWords(doc), meta: { ...meta, section: doc.id },
     // "profit" (17 Nov 2026): the Profit plan's "See what each kind of job really earns" is answered with the business's
     // own numbers in front (live.ts reads GET /profit-plan; lib/profitPlan profitAnswer writes the line).
-    state: network || q.objects.includes("social") ? "social" : doc.id === PROFIT_DATA_SECTION ? "profit" : null, network, confidence, also,
+    // "engagement" (19 Nov 2026): the engagement How To with the business's own last 30 days of social numbers in front.
+    state: doc.id === ENGAGEMENT_SECTION ? "engagement" : network || q.objects.includes("social") ? "social" : doc.id === PROFIT_DATA_SECTION ? "profit" : null, network, confidence, also,
   };
 }
 

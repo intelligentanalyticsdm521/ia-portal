@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { ARION_PAGES } from "../src/journeys/content/arionPages.ts";
 import { TOPIC as WEB } from "../src/help/howto/design-studio-web-page.ts";
 import { TOPIC as POSTS } from "../src/help/howto/creative-studio-posts.ts";
+import { TOPIC as HEADERS } from "../src/help/howto/headers-footers.ts";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8").replace(/\r\n/g, "\n");
@@ -86,8 +87,11 @@ describe("the words", () => {
     assert.ok((ARION_PAGES.arion_website_design.doIt ?? []).length >= 3, "Headers & footers has a Self Guided");
     assert.ok(WEB.selfGuided.includes("arion.arion_website_design"));
     const h = words(WEB);
-    assert.match(h, /Steps: headers and footers/);
-    assert.match(h, /Stick to the top when scrolling, Background when stuck, Hide on phones and Hide on desktops/);
+    // 17 Nov 2026 round 2 (one home per job): "Steps: headers and footers" left the web page How To for the Headers &
+    // footers How To's own single-job sections (make one, where it shows, sticky and phones, change or delete).
+    assert.doesNotMatch(h, /Steps: headers and footers/);
+    assert.ok(HEADERS.sections.length >= 4, "the Headers & footers How To holds the steps");
+    for (const re of [/Stick to the top when scrolling/, /Background when stuck/, /Hide on phones and Hide on desktops/]) assert.match(words(HEADERS), re);
     assert.match(h, /Steps: New page/);
     assert.match(h, /Parent page puts the page under another one/);
     // 9 Nov 2026: the How To says what a phone shows (Open this on a tablet or computer).

@@ -953,6 +953,8 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
          customer's own copy, the sent wire, a template preview — the family's
          own renderer builds the book out of the context instead. */
       extra: (w, c) => (w.kind === CUSTOM_FIELD_KIND ? renderCustomFieldWith(w, c, recordBook) : null),
+      // The same book, for "one fact once" (render.ts `withoutRepeats`).
+      recordBook,
       totals: documentTotals(doc, docMoney),
       // The ONE renderer draws the badges. The author's canvas and the
       // customer's revision page hand in the SAME map, so they cannot badge
@@ -1382,7 +1384,8 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
     const swatches = [kit.colours.primary, kit.colours.secondary, kit.colours.accent, kit.colours.text, kit.colours.background];
     return (
       <div data-proposal-part={w.kind} style={{ display: "grid", gap: 8 }}>
-        <DefinitionControls def={def} tab="content" props={(w.props ?? {}) as Record<string, unknown>} device="desktop" bandTitle={def?.label} swatches={swatches} onPatch={patch} />
+        {/* wordsInPanel: a Proposal part is drawn as the customer sees it, so its words are typed here (18 Nov 2026). */}
+        <DefinitionControls def={def} tab="content" wordsInPanel props={(w.props ?? {}) as Record<string, unknown>} device="desktop" bandTitle={def?.label} swatches={swatches} onPatch={patch} />
         <DefinitionControls def={def} tab="style" asBands props={(w.props ?? {}) as Record<string, unknown>} device="desktop" swatches={swatches} onPatch={patch} />
         <WidgetExtras
           widget={w} sectionId={hit?.section.id ?? ""} doc={doc} onChange={(next) => editDoc(() => next)}

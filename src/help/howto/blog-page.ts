@@ -45,6 +45,16 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What your blog page is",
+      asks: [
+        "what is a blog page",
+        "how many blog pages can i have",
+        "which looks can my blog have",
+        "signal spotlight dispatch stream",
+        "what does a single post page look like",
+        "author and read time on a post",
+        "what is the posts widget",
+        "can my blog be a portfolio",
+      ],
       text: [
         "Every post lives on a blog page: a page of your website that lists your posts (a blog, a newsletter or a portfolio). Every ARION plan has 1 blog page; Pro has 3 and Business 5.",
         "The blog page is a normal page of your website, built in Website Studio. On it is a Posts widget that draws your posts in one of 13 looks (Signal, Spotlight, Dispatch, Stream, Sidebar, Showcase, Atlas, Horizon, Archive, Edition, Editorial, Magazine and Broadsheet), each light or dark and Simple, Classic or Bold.",
@@ -53,6 +63,26 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: create your blog page with IDA",
+      asks: [
+        "set up a blog on my website",
+        "start a blog",
+        "it says create your blog page first",
+        "new post asks me to make a blog page",
+        "pick a look for my blog",
+        "light or dark blog",
+        "write my heading",
+        "use all my suggestions",
+        "why are there sample cards on my blog page",
+        "add from your services",
+        "make a blog subscribers list",
+        "add a subscribe bar to my blog",
+        "create blog page button",
+        "make a portfolio page for my work",
+        "make a newsletters page for my issues",
+        "keep it or turn it off",
+        "does the blog guide use ai",
+        "back to your post",
+      ],
       steps: [
         "Open Digital Presence → Website → Posts and press + New post. With no blog page yet, a box says Create your blog page first.",
         "Press Create your blog page. Website Studio opens on a new page called Blog with the Posts widget on it, and IDA's guide in the panel on the right. Until you have posts, the page shows Sample cards so you can see the look; they never go on your website.",
@@ -69,6 +99,19 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Change it later",
+      asks: [
+        "change the look of my blog later",
+        "switch my blog to a different look",
+        "run the blog guide again",
+        "set up with ida or all settings",
+        "all settings groups",
+        "save these choices to the blog page",
+        "turn on the stats strip on my blog",
+        "change the heading band of my blog",
+        "settings of the posts on my page",
+        "edit my blog page",
+      ],
+      open: { label: "Open Pages", route: "/app/services/arion_website_pages" },
       steps: [
         "Open Digital Presence → Website → Pages and press Edit on your blog page. Website Studio opens on it.",
         "Click the posts on the page. The panel on the right shows Set up with IDA and All settings.",
@@ -78,7 +121,24 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: change, add or remove a post's category or tag",
-      asks: ["change the category on a post", "where do I change the category on my post", "add a tag to a blog post"],
+      asks: [
+        "change the category on a post",
+        "where do I change the category on my post",
+        "add a tag to a blog post",
+        "take a category off one post",
+        "put a post in the tips category",
+        "remove a tag from one post",
+        "move a post to a different landing page",
+        "my post is on the wrong blog",
+        "move a post from my blog to my newsletter",
+        "x on the category chip",
+        "add a category then enter",
+        "update button on a post",
+        "why does edit not show the categories",
+        "details on a posts row",
+        "have ida move a post to another category",
+        "file a post under a topic",
+      ],
       steps: [
         "Open Digital Presence → Website → Posts.",
         "Click the post's title in the list (Details on its row opens the same page). Edit opens only the post's words in Website Studio, so use the title.",
@@ -94,6 +154,14 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: post categories and tags",
+      asks: [
+        "i cant find where to change the category",
+        "my new tag did not stick on the post",
+        "the new category is not on the post",
+        "my website still shows the old category",
+        "category change is not showing on my site",
+        "problems with post categories",
+      ],
       steps: [
         "Can't find where to change the category? On Digital Presence → Website → Posts, click the post's title, not Edit. Edit opens only the post's words in Website Studio; the title opens the page with Categories and Tags in the right column, below Summary.",
         "The new category or tag is not on the post? Type the name and press Enter so it becomes a chip, then press Update (or Publish) in the Publish box. Going back to All posts without Update keeps the old ones.",
@@ -103,7 +171,21 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Where your newsletter sign-ups go",
-      asks: ["where do my newsletter sign-ups go", "who signed up on my website", "where do subscribers from my blog go"],
+      asks: [
+        "where do my newsletter sign-ups go",
+        "who signed up on my website",
+        "where do subscribers from my blog go",
+        "change which list website subscribers join",
+        "spark list the tag sign-ups get",
+        "see who subscribed on my site",
+        "what does a visitor see after subscribing",
+        "thank-you words",
+        "send people to a page after they subscribe",
+        "after signing up go to",
+        "does a sign-up agree to marketing email",
+        "sign-ups got a tag and not a list",
+        "a contact i deleted subscribed again",
+      ],
       text: [
         "A contact you deleted is not used again: they come back as a new contact.",
         "Your visitor stays on your page and sees your Thank-you words. When After signing up, go to has an address, they go there.",
@@ -117,7 +199,15 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: I'm having problems with my website sign-up form",
-      asks: ["I'm having problems with my website sign-up form", "my subscribe box sends people to an error page"],
+      asks: [
+        "I'm having problems with my website sign-up form",
+        "my subscribe box sends people to an error page",
+        "the visitor left my website after signing up",
+        "a sign-up is not on my list",
+        "a sign-up shows as spam",
+        "subscribe form not working",
+        "test my subscribe box",
+      ],
       steps: [
         "The visitor left your website after signing up: publish the page again from Digital Presence → Website → Pages, so it gets the newest sign-up script. Then sign up once yourself to check: you stay on the page and see your Thank-you words.",
         "The sign-up is not on your list: check the list's name in the Subscribe bar's SPARK list setting matches a list on CRM & Marketing → CRM → Lists. A name with no list gives a tag of that name instead.",
@@ -127,6 +217,16 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: [
+        "how are the stats strip numbers counted",
+        "why is subscribers missing from my stats strip",
+        "posts per page",
+        "how many posts show on the blog page",
+        "load more button on my blog",
+        "page 2 of my blog",
+        "show my latest posts on my home page",
+        "look skin for a posts widget",
+      ],
       text: [
         "The Stats strip counts its numbers when you publish (posts, posts this month, topics, days publishing). A number that is not counted yet, like subscribers or views, is left out; it is never made up.",
         "Posts per page sets how many show on the blog page; page 2 and on are made for you at publish, in the same look, on any page whose posts show page numbers or Load more. Load more shows the next ones on the same page.",
@@ -135,6 +235,22 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Choose which posts a page shows",
+      asks: [
+        "leave a category out of my blog page",
+        "show only one category on a page",
+        "show only posts with a certain tag",
+        "show posts from",
+        "include and leave out",
+        "query group",
+        "any or all of the included pieces",
+        "add selected",
+        "select all shown",
+        "this page will show about so many posts",
+        "show posts from every landing page",
+        "does a new category show on my page by itself",
+        "pick which articles appear on my home page",
+      ],
+      open: { label: "Open Pages", route: "/app/services/arion_website_pages" },
       steps: [
         "Open the page in Website Studio (Digital Presence → Website → Pages, then Edit) and click the posts on the page. In All settings, open Query.",
         "Show posts from: pick the landing page whose posts this page shows (each is listed with its address), or Every landing page.",
@@ -150,6 +266,14 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: the wrong posts on a page",
+      asks: [
+        "a post is missing from my blog page",
+        "too few posts show on my page",
+        "a new categorys posts do not show",
+        "posts from another landing page show here",
+        "my page shows the wrong posts",
+        "why is my post not on my blog",
+      ],
       steps: [
         "A post is missing: open the page in Website Studio, click the posts, and in All settings, Query, check Show posts from is the landing page the post is on (or Every landing page), that Include names one of its categories or tags (or is empty), and that Leave out names none of them.",
         "Too few posts: A post shows when it has All of the included pieces shows only posts with every one; set it to Any of the included pieces.",
@@ -160,6 +284,20 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Filter bar: your posts by topic",
+      asks: [
+        "turn on the filter bar",
+        "category tabs over my posts",
+        "show the filter bar",
+        "let visitors sort posts by topic",
+        "most tabs shown",
+        "more topics button",
+        "what does a tab open on my website",
+        "topic pages for each category",
+        "link to all posts",
+        "older articles link",
+        "are topic pages in search",
+        "do the tabs work inside the builder",
+      ],
       text: [
         "The filter bar is the row of category tabs over your posts: All, then one tab for each category that has posts. Turn it on in Website Studio: click the posts on the page, open All settings, and in the Filter bar group turn on Show the filter bar. Most tabs shown sets how many sit in the row; the rest go under the More topics button (Words on the button for the rest sets its words).",
         "On your published website each tab opens that topic's own pages: every post in that category, Posts per page at a time, with page 1, 2 and on (for example /news/category/tips/). The tab you are on is lit, and All takes you back to the first page. Page 2 and on, and every topic page, keep the same look and the same filter bar, with the page numbers (back to page 1, each page, and on to the next) even when More posts is None.",
@@ -170,6 +308,14 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: the filter bar",
+      asks: [
+        "a tab on my blog shows only a few posts",
+        "no filter bar on my page",
+        "a post is missing from its tab",
+        "the filter bar is gone on another page",
+        "category tabs are not showing",
+        "filter bar problems",
+      ],
       steps: [
         "A tab shows only a few posts: the topic pages are made when you publish. Press Publish now (Digital Presence → Website → Pages), then reload the page and click the tab again.",
         "No filter bar on the page: it shows only when two or more categories have posts. Give your posts their categories (Digital Presence → Website → Posts, open the post, Category), then press Publish now.",
@@ -181,7 +327,22 @@ export const TOPIC: HelpTopic = {
     // 17 Nov 2026 (the bank written from the screens): words read from src/arion/sites/PostsHub.tsx.
     {
       heading: "Steps: make, change or delete a landing page for your posts",
-      asks: ["how do I add a second blog to my website", "how do I rename my blog page", "how do I delete a posts landing page"],
+      asks: [
+        "how do I add a second blog to my website",
+        "how do I rename my blog page",
+        "how do I delete a posts landing page",
+        "delete a posts landing page",
+        "new landing page button",
+        "why is new landing page grey",
+        "how many landing pages does my plan have",
+        "kind blog newsletter or portfolio",
+        "a line about it",
+        "change my blogs address",
+        "edit landing page",
+        "show its posts",
+        "make a news page and a tips page",
+        "landing page for posts or for an ad",
+      ],
       steps: [
         "Open Digital Presence → Website → Posts. Landing pages, near the top, lists the pages your posts live on (a blog, a newsletter or a portfolio), each with Edit, Show its posts and View.",
         "To make one, press New landing page. Type its Name (for example Lawn Tips), check its Address on your website, pick the Kind (Blog, Newsletter or Portfolio), add A line about it if you like (it shows at the top of the landing page), and press Save. It says the page is ready at its address: write its first post with New post.",
@@ -193,7 +354,20 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: move a post to the trash, bring it back, or find a draft",
-      asks: ["how do I delete a blog post", "how do I restore a deleted post", "where are my draft posts"],
+      asks: [
+        "how do I delete a blog post",
+        "how do I restore a deleted post",
+        "where are my draft posts",
+        "trash button on a post",
+        "take a post down from my website",
+        "unpublish a post without deleting it",
+        "get a post back out of the trash",
+        "does a trashed post come off my site right away",
+        "search posts",
+        "filter posts by landing page",
+        "published drafts and trash filters",
+        "remove an old article",
+      ],
       steps: [
         "Open Digital Presence → Website → Posts.",
         "To remove a post, press Trash on its row. It says the post is in the trash: it comes off your website the next time you publish (the Publish bar at the top of Posts).",
@@ -204,7 +378,18 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: add, rename or delete a category or tag for every post (Categories & tags)",
-      asks: ["how do I rename a blog category", "how do I delete a tag from all my posts", "where do I manage post categories"],
+      asks: [
+        "how do I rename a blog category",
+        "how do I delete a tag from all my posts",
+        "where do I manage post categories",
+        "categories & tags button",
+        "make a new category for my posts",
+        "new tag box",
+        "fix a typo in a category name on every post",
+        "does deleting a category delete its posts",
+        "list of all my blog tags",
+        "post categories or service categories",
+      ],
       steps: [
         "Open Digital Presence → Website → Posts and press Categories & tags at the top.",
         "Categories and Tags each have their own list. To add one, type its name in New category (or New tag) and press Add.",

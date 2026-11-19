@@ -585,7 +585,8 @@ describe("SCREEN LAW 20 — Elementor's `condition`, executed", () => {
 
   test("the panel asks it, in the one place a definition becomes a row", () => {
     const controls = code(readSrc("builder/definitionControls.tsx"));
-    assert.match(controls, /isDrawnInPanel\(c\) && controlIsShown\(c, props\)/);
+    // 18 Nov 2026: Document Studio also draws a part's words (wordsInPanel); the condition is still the one filter.
+    assert.match(controls, /\(isDrawnInPanel\(c\) \|\| \(!!p\.wordsInPanel && isWords\(c\)\)\) && controlIsShown\(c, props\)/);
     assert.match(readSrc("builder/definitionControls.tsx"),
       /import \{ controlIsShown \} from "\.\/controlCondition"/);
   });
@@ -624,8 +625,8 @@ describe("SCREEN LAW 21 — the Button's Text and the Text Editor's box", () => 
 
   test("a Button's Text is one line and a Heading's Title is two", () => {
     const controls = code(readSrc("builder/definitionControls.tsx"));
-    assert.match(controls, /c\.panel === true && c\.type === "textarea" && \(/);
-    assert.match(controls, /c\.panel === true && c\.type === "text" && \(/);
+    assert.match(controls, /\(c\.panel === true \|\| p\.wordsInPanel\) && c\.type === "textarea" && \(/);
+    assert.match(controls, /\(c\.panel === true \|\| p\.wordsInPanel\) && c\.type === "text" && \(/);
     // ABSENT: the single branch that gave a one-line field a textarea.
     assert.ok(!controls.includes('c.panel === true && (c.type === "text" || c.type === "textarea") && ('),
       "a Button's Text is a two-line textarea again");

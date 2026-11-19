@@ -299,3 +299,16 @@ describe("the generic starter", () => {
     function t() { return templateByKey("snow_removal_standard").build(); }
   });
 });
+
+// D-PROPOSAL-START-FALSE-EMPTY (18 Nov 2026, walk on :5173): the start box said
+// "No customers yet. Add the first one below." for about a second to a business
+// with 87 customers, because the empty list before the first answer looked the
+// same as an empty answer.
+test("the customer step says it is loading, never 'No customers yet', before the first answer", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../src/components/proposalFlow/ProposalStart.tsx", import.meta.url), "utf8");
+  assert.match(src, /Loading your customers/);
+  const emptyLine = src.split("\n").find((l) => l.includes("No customers yet. Add the first one below.") && !l.trim().startsWith("//"));
+  assert.ok(emptyLine && /listLoaded &&/.test(emptyLine), "the empty-list line waits for the first answer");
+  assert.equal((src.match(/setListLoaded\(true\)/g) || []).length, 2, "both the answer and a failure end the loading line");
+});

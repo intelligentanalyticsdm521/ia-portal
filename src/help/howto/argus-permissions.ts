@@ -41,6 +41,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: ["what does always ask first and never mean", "what can ida do without asking by default", "who can change what ida may do", "does ida keep a record of who allowed it", "payment reminders up to 10 a day", "idas default permissions", "what is ida allowed to do on her own"],
       text: [
         "IDA is the AI you talk to. Each product is an agent she calls: ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS. Before IDA does any work for you, she checks this list.",
         "Always means she goes ahead (within the limit). Ask first means she shows you a card and waits for Allow once, Always allow, Change something or No. Never means she does not do it and says so.",
@@ -50,7 +51,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: change a line",
-      asks: ["change what ida may do", "let ida do more on her own"],
+      asks: ["change what ida may do", "let ida do more on her own", "where is what ida may do", "set a limit for ida", "limit column", "most per invoice ida can send", "most people per send", "always needs a limit first", "the line says saved", "what does default mean on a line", "it wont let me save a line", "area what ida can do allowed and limit columns", "let ida send invoices without asking", "give ida permission to send campaigns", "let ida send reminders up to a number a day"],
       steps: [
         "Open Settings (the gear) → IDA → What IDA may do.",
         "Each heading is one agent, with how many things IDA can do there, how many are on Always, and how many are coming. Every product is first; press ARION, SPARK, OLIVER, STELLA, FORGE or ARGUS to open it. The table has Area, What IDA can do, Allowed and Limit.",
@@ -62,6 +63,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["why does a line say coming", "can ida issue a refund", "can ida delete my data", "can ida change my plan or billing", "why cant i pick always on a line", "publish website changes line", "change a posts categories and tags", "can ida switch on an agent job by herself", "can i stop ida looking at my data", "what does ida always ask first about", "can ida pay out of my bank", "can ida add users or change sign-in"],
       text: [
         "A line marked Coming is listed so you can see what is next, like writing and scheduling social posts or replying to reviews. It has no switch until IDA can do it.",
         "Whatever is set, IDA always asks you first before anything to do with users and sign-in, deleting data, paying out of the bank, or plans and billing. Always can't be chosen for those.",
@@ -76,7 +78,8 @@ export const TOPIC: HelpTopic = {
     // (When, What IDA did, Allowed by) and src/lib/idaSettings.ts (the registry's lines and limits).
     {
       heading: "Steps: see everything IDA did and who allowed it (What IDA did)",
-      asks: ["what did ida do", "where is ida's history", "who allowed ida to send that"],
+      open: { label: "Open What IDA did", route: "/app/services/argus_settings?view=ida&tab=log" },
+      asks: ["what did ida do", "where is ida's history", "who allowed ida to send that", "where is what ida did", "see a log of ida actions", "ida activity log", "record of everything ida has done", "when what ida did and allowed by columns", "what does undone mean on what ida did", "nothing yet on what ida did", "last 50 things ida did", "take back something listed in what ida did"],
       steps: [
         "Open Settings (the gear) → IDA → What IDA did.",
         "The table has When, What IDA did and Allowed by: the last 50 pieces of work IDA did for your business, each with the product it was in and what allowed it.",
@@ -87,7 +90,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: stop IDA doing something, or make her always ask",
-      asks: ["stop ida sending emails on her own", "make ida ask me first", "turn off always allow"],
+      asks: ["stop ida sending emails on her own", "make ida ask me first", "turn off always allow", "turn off ida doing stuff automatically", "stop ida from sending invoices by herself", "set a line to never", "set a line to ask first", "i pressed always allow by mistake", "take a permission away from ida", "make ida refuse to do something", "stop an agent job posting by itself", "ida should check with me every time"],
       steps: [
         "Open Settings (the gear) → IDA → What IDA may do and press the product (ARION, SPARK, OLIVER, STELLA, FORGE or ARGUS).",
         "Find the line, for example Send invoices, Send proposals, Send payment reminders, Schedule email campaigns or Answer new inquiries.",

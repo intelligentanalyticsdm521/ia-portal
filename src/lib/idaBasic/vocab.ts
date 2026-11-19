@@ -74,7 +74,7 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "stripe", kind: "object", area: "payments", label: "Stripe", words: ["stripe", "stripe account", "card processing", "merchant account", "payment processor", "stripe connect", "card reader"] },
   // 18 Nov 2026 (Move from QuickBooks, approved): moving the books over is a job of its own, not the
   // QuickBooks connection; and a carried-over invoice's reminders are not a tax-filing reminder.
-  { id: "qbomove", kind: "object", area: "books", label: "moving from QuickBooks", words: ["move from quickbooks", "moving from quickbooks", "move my books", "switch from quickbooks", "switching from quickbooks", "leave quickbooks", "carried over", "carried-over", "had not cleared", "not cleared", "uncleared"] },
+  { id: "qbomove", kind: "object", area: "qbomove", label: "moving from QuickBooks", words: ["move from quickbooks", "moving from quickbooks", "move my books", "switch from quickbooks", "switching from quickbooks", "leave quickbooks", "carried over", "carried-over", "had not cleared", "not cleared", "uncleared"] },
   { id: "quickbooks", kind: "object", area: "connections", label: "QuickBooks", words: ["quickbooks", "quick books", "qbo", "intuit", "quickbooks online", "quick books online"] },
   // A person's own profile (name, sign-in) is not the Business Profile, the Brand kit or the Google Business Profile.
   // "how do I update my profile" was answered with the business's address and phone (Brandon, 17 Nov 2026).
@@ -141,6 +141,8 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   // 17 Nov 2026: IDA Ultra's Profit Analyst (Ledger & Reporting > Insights > Profit plan): what each kind of job really earns.
   { id: "profitplan", kind: "object", area: "profitplan", label: `your ${MANAGER_NAMES.stella.plan}`, words: ["profit plan", "profit analyst", "financial strategy", "finance manager", "most profitable kind of job", "most profitable kind of work", "most profitable job", "most profitable service", "kind of job", "kinds of job", "kind of work", "job type", "job types", "profit per hour", "profit per job", "lose money after", "losing money after", "lose money on", "after all the work", "really earn", "pay best for the work"] },
   // 18 Nov 2026: the Strategic Business Plan (Ask IDA > Strategic Business Plan), run by the IDA Business Manager.
+  // 19 Nov 2026: FORGE Plan & Pricing on HESTIA (HESTIA > Settings > Plan & Pricing).
+  { id: "hestiaplan", kind: "object", area: "hestiaplan", label: "your HESTIA plan", words: ["hestia plan", "my hestia plan", "hestia pro", "hestia premium", "hestia standard", "upgrade hestia", "see hestia plans", "forge plan", "forge plans", "forge plan and pricing", "hestia staff users", "hestia extra staff users"] },
   { id: "businessplan", kind: "object", area: "businessplan", label: "your Strategic Business Plan", words: ["strategic business plan", "business plan", "my plan for next year", "plan for next year", "plan for 2027", "my plan for 2027", "ida business manager", "business manager", "actionable plan", "what do we do next year"] },
   { id: "automaticmode", kind: "object", area: "automatic", label: "turning on automatic", words: ["turn on automatic", "turning on automatic", "turn on anyway", "keep reviewing", "go automatic", "automatic mode", "ida ai can make mistakes"] },
   { id: "data", kind: "object", area: "account", label: "your data", words: ["my data", "all my data", "data export", "data", "information", "copy of my data", "everything i have"] },
@@ -256,7 +258,7 @@ const NETWORK_OBJECTS_LIST = ["linkedin", "facebook", "instagram", "tiktok", "yo
 
 /** When a question names several things, the one its area and answer follow: the most specific first. */
 export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
-  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "bank", "stripe", "quickbooks", "tax1099", "businessplan", "profitplan",
+  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "bank", "stripe", "quickbooks", "tax1099", "hestiaplan", "businessplan", "profitplan",
   "coldsender", "leadjourney", "senderdomain", "mailbox", "domain", "myprofile", "bizprofile", "custsub", "idabill",
   "idalog", "unsub", "conversation", "vendor", "deal", "redirect", "backup", "payroll", "timezone", "seo", "analytics", "tour",
   "webhook", "apiaccess", "qrcode", "survey", "referral", "anomaly", "customfield", "signature", "emailtemplate", "territory", "segment", "list", "signupform", "form", "task",

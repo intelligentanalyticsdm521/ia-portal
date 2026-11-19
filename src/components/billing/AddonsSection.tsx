@@ -54,7 +54,7 @@ export function AddonsSection() {
   return <AddonsSectionView api={api} ready={api.ready} canBill={viewer === "admin"} viewer={viewer} />;
 }
 
-type Open =
+export type Open =
   | { kind: "buy"; offer: AddonOffer; rungs?: AddonOffer[] }
   | { kind: "change"; offer: AddonOffer; rungs?: AddonOffer[] }
   | { kind: "remove"; offer: AddonOffer; rungs?: AddonOffer[] };
@@ -236,15 +236,16 @@ export function AddonsSectionView({ api, ready = true, canBill, viewer = "admin"
 
 type DialogStage = "pick" | "quote" | "done";
 
-/** The window that shows the price before anything is charged (mockup sections 2 and 3). */
-function AddonDialog({ api, open, mode, onClose, onDone }: { api: AddonsApi; open: Open; mode: string; onClose: () => void; onDone: (msg: string) => void }) {
+/** The window that shows the price before anything is charged (mockup sections 2 and 3). Also opened by FORGE Plan &
+ *  Pricing's Extra staff users row (19 Nov 2026) with the number the business set there (`initialQty`). */
+export function AddonDialog({ api, open, mode, onClose, onDone, initialQty }: { api: AddonsApi; open: Open; mode: string; onClose: () => void; onDone: (msg: string) => void; initialQty?: number }) {
   const offer = open.offer;
   const isFamily = !!open.rungs?.length;
   const heldRung = isFamily ? open.rungs!.find((o) => o.held && o.held.quantity > 0) || null : null;
   const heldQty = offer.sale === "quantity" ? offer.held?.quantity || 0 : 0;
   const [action, setAction] = useState<"buy" | "remove">(open.kind === "remove" ? "remove" : "buy");
   const [key, setKey] = useState<string | null>(isFamily && open.kind !== "remove" ? null : offer.key);
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState(initialQty && initialQty > 0 ? Math.floor(initialQty) : 1);
   const [quote, setQuote] = useState<AddonQuote | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);

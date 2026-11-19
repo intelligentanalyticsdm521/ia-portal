@@ -71,7 +71,9 @@ test("the way-up buttons go to Plan & Pricing at the product (or its add-ons)", 
   assert.deepEqual(b.map((x) => x.href), ["/app/settings/plan-pricing#plan-arion", "/app/settings/plan-pricing#plan-arion"], "ARION extra storage is bought at the ARION card");
   assert.equal(ADDONS_HREF, "/app/settings/plan-pricing#oliver-addons", "OLIVER add-ons: the panel's own anchor");
   const settings = read("src/pages/settings/SettingsRoutes.tsx");
-  assert.match(settings, /plan-\(oliver\|arion\|spark\|stella\|forge_hestia\)\$/);
+  // D-PLAN-HASH-FORGE-HESTIA (19 Nov 2026): the address's #plan-<product> goes through lib/planCardHash.ts, which
+  // opens #plan-forge_hestia at the FORGE card (id plan-forge); test/forge-plans-page.test.mjs holds the mapping.
+  assert.match(settings, /const id = planCardIdFromHash\(window\.location\.hash\);/);
   // review/1117 (16 Nov 2026): the add-ons block is the add-on purchase screen (item 3.8, AddonsSection), still at #oliver-addons.
   assert.match(settings, /<div className="mt-6 border-t pt-5">\s*<AddonsSection \/>/, "the add-ons block is in place");
   assert.match(read("src/components/billing/AddonsSection.tsx"), /id="oliver-addons"/);

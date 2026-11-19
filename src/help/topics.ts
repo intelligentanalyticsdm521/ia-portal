@@ -111,6 +111,7 @@ import { TOPIC as strategicBusinessPlan } from "./howto/strategic-business-plan"
 import { TOPIC as argusPermissions } from "./howto/argus-permissions";
 // 16 Nov 2026: Connect your AI (walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html).
 import { TOPIC as connectYourAi } from "./howto/connect-your-ai";
+import { TOPIC as integrationsHub } from "./howto/integrations-hub";
 // 16 Nov 2026: IDA runs your social media (walks/MOCKUP_IDA_RUNS_YOUR_SOCIALS_2026-11-16.html).
 import { TOPIC as planYourSocialMedia } from "./howto/plan-your-social-media";
 // 16 Nov 2026 (Brandon, changed decision): IDA Learning, ONE switch, on by default with an opt-out. It took in
@@ -141,7 +142,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, planYourSocialMedia, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
   headersFooters,
   ...HESTIA_HOWTO,
-  argusBasics, argusPermissions, connectYourAi, idaLearning, agentsPlaybookNeedsYou,
+  argusBasics, argusPermissions, connectYourAi, integrationsHub, idaLearning, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
 

@@ -73,6 +73,7 @@ import type { CatalogOffering } from "../components/oliver/ProposalCatalogPicker
 export { esc } from "./esc";
 import { esc } from "./esc";
 import { childrenOf, walkTree } from "./walk";
+import { repeatedFieldIds, type RecordBook } from "./proposal/recordWidgets";
 
 export interface LocationLite {
   location_id: string;
@@ -161,6 +162,13 @@ export interface RenderContext {
    * PDF and an already-signed copy all draw the plain paper block.
    */
   signing?: boolean;
+  /**
+   * THE RECORD BOOK the adapter drew its Custom Fields from, when it has one
+   * (the proposal builder). Read by `repeatedFieldIds` so "one fact once"
+   * judges the same values the fields print. Absent, the book is built out of
+   * the context, exactly as the Custom Field's own renderer does.
+   */
+  recordBook?: RecordBook;
 }
 
 export function makeContext(
@@ -184,6 +192,7 @@ export function makeContext(
     extra: partial.extra,
     ...(partial.changed ? { changed: partial.changed } : {}),
     ...(partial.signing ? { signing: true } : {}),
+    ...(partial.recordBook ? { recordBook: partial.recordBook } : {}),
   };
 }
 
@@ -525,6 +534,17 @@ export function renderWidget(w: Widget, ctx: RenderContext, depth = 0): string {
  * put something in it, so in edit mode it keeps a least height and says so. In
  * the customer's copy an empty box draws nothing at all.
  */
+/**
+ * ONE FACT ONCE (D-PROPOSAL-COMPANY-SHOWS-PERSON, 17 Nov 2026), on the paper
+ * surfaces only. The author's canvas draws every field it holds, because a
+ * field the author cannot see is a field they cannot select or delete.
+ */
+function withoutRepeats<T extends Node>(list: T[], ctx: RenderContext): T[] {
+  if (ctx.mode === "edit") return list;
+  const skip = repeatedFieldIds(list, ctx);
+  return skip.size ? list.filter((w) => !skip.has(w.id)) : list;
+}
+
 function renderContainer(c: Container, ctx: RenderContext, depth = 0): string {
   // THE DEPTH GUARD (stream C). A hand-edited `children` array that points back
   // at its own parent would otherwise recurse until the tab died, on a page
@@ -535,7 +555,7 @@ function renderContainer(c: Container, ctx: RenderContext, depth = 0): string {
       ? `<div class="bx-unknown">This box is nested too deeply to draw.</div>`
       : "";
   }
-  let kids = childrenOf(c).map((k) => renderWidget(k, ctx, depth + 1)).join("");
+  let kids = withoutRepeats(childrenOf(c), ctx).map((k) => renderWidget(k, ctx, depth + 1)).join("");
   if (!kids && ctx.mode !== "edit") return "";
   // An EMPTY container, in the editor: nothing but the "+" the canvas puts in
   // the middle of it, which is what the reference editor shows.
@@ -815,7 +835,7 @@ export function renderSection(s: Section, ctx: RenderContext): string {
   const host = (c: { id: string }) => (ctx.mode === "edit" ? ` data-bx-host="${esc(c.id)}"` : "");
   const cols = s.columns.map((c, i) => `
     <div class="bx-col${hasStyle(c.style) ? ` ${widgetStyleClass(c.id)}` : ""}" data-col="${i}"${host(c)}>${
-    c.widgets.map((w) => renderWidget(w, ctx)).join("")}</div>`).join("");
+    withoutRepeats(c.widgets, ctx).map((w) => renderWidget(w, ctx)).join("")}</div>`).join("");
 
   // THE SECTION'S PADDING, and which of the two owns it (§11.8).
   //
@@ -942,6 +962,14 @@ export const DOCUMENT_CSS = `
 /* A row's children share the width rather than each demanding their own. */
 .bx-box > .bx-w { min-width: 0; }
 .bx-box-row > .bx-w, .bx-box-grid > .bx-w { flex: 1 1 0; min-width: 0; }
+/* SPACE BETWEEN THE THINGS IN A COLUMN (17 Nov 2026, PROP-00001 walked at
+   100%). Every widget is its own block and a paragraph's last margin is 0, so
+   two paragraphs ran into one and a heading sat on the line above it. A
+   little air between siblings, more above a heading or a box. :where() keeps
+   it at zero specificity, so any margin the author set still wins. A box's
+   own children keep the box's gap. */
+:where(.bx-col > .bx-w + .bx-w) { margin-top: 8px; }
+:where(.bx-col > .bx-w + .bx-w-heading, .bx-col > .bx-w + .bx-box) { margin-top: 14px; }
 /* .bx-boxdrop dressed the sentence an empty box used to print. Deleted
    2026-09-19 with the sentence itself: the canvas draws a "+" in the middle of
    an empty container, as the reference editor does, and a rule for an element
@@ -1010,7 +1038,7 @@ export const DOCUMENT_CSS = `
 .bx-priced-name { font-weight: 700; } .bx-priced-amt { font-weight: 700; white-space: nowrap; }
 .bx-totals { display: grid; gap: 4px; }
 .bx-total-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #E2E8F0; }
-.bx-total-grand { border-bottom: none; border-top: 2px solid; margin-top: 4px; padding-top: 8px; font-weight: 700; font-size: 15px; }
+.bx-total-grand { border-bottom: none; border-top: 2px solid; margin-top: 4px; padding-top: 8px; font-weight: 700; font-size: 1.154em; }
 .bx-plan { display: grid; gap: 0; }
 .bx-plan-row { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid #E2E8F0; }
 .bx-plan-l { color: #5A7A8A; text-transform: uppercase; font-size: 10px; letter-spacing: .06em; font-weight: 700; }

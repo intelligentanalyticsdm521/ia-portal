@@ -39,6 +39,15 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: [
+        "what is the difference between a newsletter and a campaign",
+        "what is an issue",
+        "draft published and sent",
+        "what does published mean on an issue",
+        "which issue does the schedule send next",
+        "can an issue go to email and my website",
+        "what is newsletter studio",
+      ],
       text: [
         "A newsletter is a regular issue your audience expects: monthly news, tips, offers. Each issue can go out as an email to your list, as a post on your website, or both.",
         "An issue is Draft while you write it, Published once you approve it (it then waits in the schedule's queue), and Sent once its email has gone. The schedule sends the oldest published issue that hasn't been sent, each time it comes round.",
@@ -46,6 +55,22 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Set it up once",
+      asks: [
+        "set up my newsletter",
+        "newsletter settings button",
+        "where it goes email only website only or both",
+        "pick the email list for my newsletter",
+        "who gets my newsletter",
+        "schedule none",
+        "send my newsletter weekly or monthly",
+        "every other week",
+        "set the day my newsletter goes out",
+        "website post at and email at",
+        "what time does my newsletter send",
+        "add a reminder",
+        "remind me when nothing is published",
+        "category and tag every newsletter post gets",
+      ],
       steps: [
         "Open CRM & Marketing → Outreach → Newsletter Studio.",
         "Click Newsletter settings.",
@@ -60,7 +85,21 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Write an issue",
-      asks: ["how do I write a newsletter", "write a newsletter issue"],
+      asks: [
+        "how do I write a newsletter",
+        "write a newsletter issue",
+        "new issue button",
+        "monthly newsletter template",
+        "start from an empty issue",
+        "copy a past issue",
+        "send me a test",
+        "view as inbox or phone",
+        "save draft or publish an issue",
+        "goes out column",
+        "save my newsletter design as a template",
+        "approve an issue for sending",
+        "can i write an issue on my phone",
+      ],
       steps: [
         "Click + New issue.",
         "Newsletter Studio opens on the start screen every studio has: pick a template under Start your issue and press Load (Monthly newsletter, the ready-made issues, your saved templates, or a past issue as a copy under Your templates), or press Start from an empty issue. To start from a post on your website, press + Website post on the list instead.",
@@ -75,7 +114,21 @@ export const TOPIC: HelpTopic = {
     // NewsletterPostBox.tsx, newsletterPost.ts, design/ui/DesignBuilderDoor.tsx and pages/spark/SparkNewsletterPage.tsx).
     {
       heading: "Steps: newsletter posts on your Newsletters page",
-      asks: ["how do I write my newsletter as a post", "what does publish with the newsletter do", "how do I make an issue from a post on my newsletters page"],
+      asks: [
+        "how do I write my newsletter as a post",
+        "what does publish with the newsletter do",
+        "how do I make an issue from a post on my newsletters page",
+        "new post in newsletter studio",
+        "this post is issue of your newsletter",
+        "from your newsletters page",
+        "refresh from the post",
+        "the post changed after you edited the email",
+        "open the post or open the email",
+        "read it on our website button",
+        "is the post title the email subject",
+        "does the email follow the post",
+        "how is the email made from the post",
+      ],
       steps: [
         "Open CRM & Marketing → Outreach → Newsletter Studio and press + New post (or open Digital Presence → Website → Posts and press + New post). You need a posts page that lists Newsletter issues, your Newsletters page; with no posts page yet, Create your blog page first opens Website Studio on one (under Basics, pick Newsletter issues).",
         "Set up the post opens with Landing page on your Newsletters page. Its Category and Tags are filled from Newsletter settings (On your website); change them for this post if you like: the post's own Category and Tags are the ones it keeps.",
@@ -91,7 +144,17 @@ export const TOPIC: HelpTopic = {
     // D-NEWSLETTER-TO-STUDIO-SITE (17 Nov 2026): a website built in Website Studio gets the issue on its Newsletters page.
     {
       heading: "Steps: where your newsletter goes on your website",
-      asks: ["how does my newsletter get on my website", "where does my newsletter show on my website"],
+      asks: [
+        "how does my newsletter get on my website",
+        "where does my newsletter show on my website",
+        "does an issue become a post",
+        "which posts page does my newsletter go on",
+        "no posts page lists newsletter issues",
+        "when does the issue show on my live site",
+        "does a draft issue have a web address",
+        "newsletter on a wordpress website",
+        "it says to add a posts page first",
+      ],
       steps: [
         "A website built in Website Studio: each issue becomes a post on your Newsletters page, the posts page that lists Newsletter issues (Digital Presence → Website → Posts shows it). It gets your Category and Tag from Newsletter settings.",
         "Save draft keeps the issue there as a draft post, so its web address exists from the first save. When its slot comes (Website post at), or you press Post to my website now, the post is published.",
@@ -104,6 +167,17 @@ export const TOPIC: HelpTopic = {
     // Gate B+ (17 Nov 2026): what IDA Basic walks through, one step at a time, for "I'm having problems with my newsletter".
     {
       heading: "Troubleshooting: your newsletter",
+      asks: [
+        "problems with my newsletter",
+        "my issue is not on my website",
+        "nothing went out by itself",
+        "the newsletter email did not arrive",
+        "it went on the wrong posts page",
+        "my newsletter post is not sending",
+        "the email does not show my latest change",
+        "the post did not go live with the newsletter",
+        "it says its post is not on my website any more",
+      ],
       steps: [
         "The issue is not on your website: open CRM & Marketing → Outreach → Newsletter Studio → Newsletter settings and check Where it goes is Website only or Both. On a website built in Website Studio the issue is a post on your Newsletters page: open Digital Presence → Website → Posts and press Publish now to put it on your live website.",
         "It went on the wrong posts page, or with the wrong category: make a posts page that lists Newsletter issues (Digital Presence → Website → Posts), and in Newsletter settings type your own Category and Tag under On your website. A post already made keeps its page; change its category in its Details.",
@@ -118,6 +192,14 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Start from a website post",
+      asks: [
+        "make a newsletter from a blog post",
+        "website post button",
+        "turn a post into an issue",
+        "send my blog post as an email",
+        "which posts can i pick for an issue",
+        "reuse an article in my newsletter",
+      ],
       steps: [
         "Click + Website post (its hover text says Start a new issue from a post on your website).",
         "Pick a post: your WordPress posts, and the Blog and Portfolio posts of your website built in Website Studio (a post on your Newsletters page is already an issue). It is re-formatted for email and opens in Newsletter Studio for you to check.",
@@ -126,6 +208,18 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "An issue's ... menu",
+      asks: [
+        "send now",
+        "send my newsletter right now",
+        "post to my website now",
+        "back to draft",
+        "take an issue out of the queue",
+        "delete an issue",
+        "why cant i delete an issue",
+        "three dots menu on an issue",
+        "can i take back a newsletter i sent",
+        "unpublish an issue",
+      ],
       text: [
         "Open opens the issue (an issue written as a post on your Newsletters page reads Open (the email), with Open the post beside it, which opens the post in Website Studio). Send me a test mails it to you. Send now sends it to your list now, whatever the schedule; it asks first, because an email cannot be taken back. Post to my website now publishes it on your website with your Category and Tag (on a website built in Website Studio, it shows at your next Publish); it asks first too. Back to draft takes a published issue out of the queue. Delete, in red, asks first; an issue already on your website, or one a send was built from, can't be deleted.",
       ],

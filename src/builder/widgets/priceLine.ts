@@ -104,15 +104,26 @@ export function rateMoney(unitPrice: number, formatMoney: (n: number) => string)
 }
 
 export function priceLineUnitNote(
-  f: Pick<PriceLineFields, "quantity" | "unitPrice" | "unitLabel"> & { minimum?: number },
+  f: Pick<PriceLineFields, "quantity" | "unitPrice" | "unitLabel"> & { minimum?: number; cadence?: string | null },
   formatMoney: (n: number) => string,
 ): string {
   const parts: string[] = [];
   if (f.quantity !== 1) parts.push(`${f.quantity} × ${rateMoney(f.unitPrice, formatMoney)}`);
-  if (f.unitLabel) parts.push(f.unitLabel);
+  /* ONE OF THEM, SAID ONCE (17 Nov 2026). With a quantity of 1 the note is
+     only the unit, and when the amount beside it already says it ("$350.00
+     per push") the line under the name read a lone "push". Mirrored in
+     oliver-api lib/documentModel.js. */
+  if (f.unitLabel && !(f.quantity === 1 && unitSaidByCadence(f.unitLabel, f.cadence))) parts.push(f.unitLabel);
   // The floor that set the amount, said beside the sum it replaced.
   if (Number(f.minimum) > 0) parts.push(`minimum ${formatMoney(Number(f.minimum))}`);
   return parts.join(" · ");
+}
+
+/** Does the cadence already name this unit? "per push" names "push" and "Per push". */
+export function unitSaidByCadence(unit: string | null | undefined, cadence: string | null | undefined): boolean {
+  const u = String(unit || "").trim().toLowerCase().replace(/^per\s+/, "");
+  const c = ` ${String(cadence || "").trim().toLowerCase().replace(/\s+/g, " ")} `;
+  return !!u && c.includes(` ${u} `);
 }
 
 /**

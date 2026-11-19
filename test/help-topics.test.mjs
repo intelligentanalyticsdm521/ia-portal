@@ -46,12 +46,14 @@ const SCOPE_TOPICS = [
   "arion-basics", "ai-website-build", "add-a-website", "free-website" /* 16 Nov 2026: ARION Free */, "business-mailboxes" /* 16 Nov 2026: item 7.7 */, "site-migration", "design-studio-web-page", "website-search-data" /* 16 Nov 2026: Studio search builds B1 to B6 */, "website-mega-menu" /* 15 Nov 2026: Build a mega menu */, "website-comments", "creative-studio-posts", "plan-your-social-media" /* 16 Nov 2026: IDA runs your social media */, "media-studio-logo" /* 16 Nov 2026: Make your logo in Media Studio */, "blog-page", "seo-basics", "google-business-profile" /* 16 Nov 2026: Google Business Profile self-connect */, "manage-digital-presence",
   // 15 Nov 2026: headers-footers joined (MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15).
   "headers-footers",
-  "argus-basics", "argus-permissions", "connect-your-ai", "ida-learning" /* 16 Nov 2026: IDA Learning, one switch (took in how-ida-learns and help-improve-ida) */, "agents-playbook-needs-you",
+  "argus-basics", "argus-permissions", "connect-your-ai", "integrations-hub" /* 19 Nov 2026: the Integrations hub (approved redesign) */, "ida-learning" /* 16 Nov 2026: IDA Learning, one switch (took in how-ida-learns and help-improve-ida) */, "agents-playbook-needs-you",
   "insights-basics", "reading-insights",
 ];
 // 13 Nov 2026 (rel/hestia-1119, Gate B): HESTIA's seven, group "forge", between ARION and ARGUS as on the rail.
 SCOPE_TOPICS.splice(SCOPE_TOPICS.indexOf("argus-basics"), 0,
-  "hestia-basics", "hestia-reports", "hestia-programs", "hestia-fundraising", "hestia-grants", "hestia-contacts", "hestia-settings");
+  "hestia-basics", "hestia-reports", "hestia-programs", "hestia-fundraising", "hestia-grants", "hestia-contacts", "hestia-settings",
+  // 19 Nov 2026: FORGE Plan & Pricing on HESTIA (HESTIA > Settings > Plan & Pricing).
+  "hestia-change-plan");
 
 /** Every string a person reads in a topic, with where it is. */
 function topicWords(t) {
@@ -237,7 +239,9 @@ describe("4. Ask ARGUS answers each topic at a high level, with the three ways i
     assert.match(parts, /onTopic\(topic\.id, "self"\)/);
     // 1 Nov 2026: Read it opens the section's How To page (help/helpDocs.ts).
     assert.match(parts, /to=\{readRouteForTopic\(topic\.id\)\}/);
-    assert.match(parts, /\{topic\.open\.label\}/);
+    // 17 Nov 2026: the button is the topic's Open <page> unless the answer's section names its own page (topicOpenOf).
+    assert.match(parts, /const open = topicOpenOf\(pg, topic\.open\);/);
+    assert.match(parts, /\{open\.label\}/);
     assert.match(parts, /\{topicLearnLine\(topic\)\}/);
   });
 });
@@ -278,7 +282,7 @@ describe("5. GUARD 3: the welcome walk-through, Help and \"take a tour\" reach t
     // Ask ARGUS's answers, and /app/help/<id> opens the section's How To (help/helpDocs.ts).
     const host = read("src/components/GuidedTourLauncher.tsx");
     assert.match(host, /const tree = useHelpTree\(\);/);
-    assert.match(host, /launchJourneyStep\(stepId, mode\)/);
+    assert.match(host, /launchJourneyStep\(stepId, mode, walk !== g \? "section" : undefined\)/);
     assert.match(read("src/pages/help/HelpPage.tsx"), /const tree = useHelpTree\(\);/);
     assert.match(read("src/pages/help/HowToPage.tsx"), /docRouteForTopic\(tree, topicId\)/);
     assert.match(read("src/pages/help/DocumentationPage.tsx"), /Take the Tour[\s\S]*Do it Self Guided/);

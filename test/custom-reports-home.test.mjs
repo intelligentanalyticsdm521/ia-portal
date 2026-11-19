@@ -18,7 +18,7 @@ test("1. the name is written in ONE place, and the FORGE menu group says exactly
   const forge = SUB_NAV_CONFIGS.forge.groups.find((g) => g.sectionId === H.FORGE_REPORTS_SECTION);
   assert.ok(forge, "FORGE has the group");
   assert.equal(forge.label, H.VISUAL_ANALYTICS_NAME, "SubNav's literal (read by the help index) equals the one name");
-  assert.equal(forge.softwareKey, undefined, "not one client's software: FORGE's own-software rule never hides it");
+  assert.equal(forge.softwareKey, "visual_analytics", "its own software (19 Nov 2026): never listed under a client's build such as HESTIA");
   assert.deepEqual(forge.items.map((i) => i.key), KEYS, "the same five keys, in STELLA's order");
   assert.deepEqual(forge.items.map((i) => i.route), H.CUSTOM_REPORT_PAGES.map((p) => H.forgeRoute(p.page)));
   assert.deepEqual(forge.items.map((i) => i.label), ["Report Library", "Report Builder", "Dashboards", "Scheduled Reports", "Exports"]);

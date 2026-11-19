@@ -15,7 +15,7 @@
 // PURE: no React, no fetch.
 
 import { HELP_TOPICS, pathWords, type HelpTopic, type HowToSection } from "../../help/topics";
-import { analyze, conceptsIn, normalize, wordsOf } from "./text";
+import { analyze, conceptsIn, normalize, tokens, wordsOf } from "./text";
 import { ACTION_IDS, CONCEPTS, OBJECT_IDS, PRODUCT_IDS } from "./vocab";
 
 /** What a category or a tag is on, when it is a website post's: posts, the blog, the website, a landing page. */
@@ -55,6 +55,14 @@ export interface SectionDoc {
   text: string[];
   /** How an owner asks for exactly this job (HowToSection.asks). */
   asks: string[];
+  /**
+   * The job said each way the section knows it: its label and each of its asks, as content words (17 Nov 2026, round 2).
+   * The search adds how closely the question matches the BEST one of them (engine.ts retrieve, TUNE_DEFAULT.ask): pooled
+   * into one bag, twelve asks about twelve facts blur; one ask that is the question, word for word, should not.
+   */
+  askWords: string[][];
+  /** The page its steps start on, when it is not its topic's Open page (HowToSection.open). */
+  open: { label: string; route: string } | null;
   /** Actions, objects and products its heading (and for objects, its title) names. */
   actions: string[];
   objects: string[];
@@ -90,7 +98,13 @@ export interface Corpus {
 /** What a pair of neighboring words counts beside a word, in a section and in a question (text.ts pairs). */
 export const PAIR_WEIGHT = 0.5;
 
-export const FIELD_BOOST = Object.freeze({ heading: 4, title: 1.5, path: 1, body: 1, notesBody: 0.6, asks: 0.6, sectionAsks: 3 });
+let CACHE: Corpus | null = null;
+
+export const FIELD_BOOST_DEFAULT = Object.freeze({ heading: 4, title: 1.5, path: 1, body: 1, notesBody: 0.6, asks: 0.6, sectionAsks: 3 });
+export type FieldBoost = { -readonly [K in keyof typeof FIELD_BOOST_DEFAULT]: number };
+export let FIELD_BOOST: Readonly<FieldBoost> = FIELD_BOOST_DEFAULT;
+/** For the fitting script and the mutation tests: read the sections with other field weights (null = the fitted ones). The documents are read again. */
+export function setFieldBoost(p: Partial<FieldBoost> | null): void { FIELD_BOOST = Object.freeze({ ...FIELD_BOOST_DEFAULT, ...(p || {}) }); CACHE = null; }
 
 /** "Steps: disconnect a social channel" -> "steps-disconnect-a-social-channel". */
 export function slug(s: string): string {
@@ -115,6 +129,8 @@ export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   // 17 Nov 2026: IDA Ultra's Profit Analyst (Ledger & Reporting > Insights > Profit plan), before jobs and plan.
   // 18 Nov 2026: the Strategic Business Plan (Ask IDA), before the Profit Analyst's and plan.
   [/strategic business plan/i, "businessplan"],
+  // 19 Nov 2026: FORGE Plan & Pricing on HESTIA, before the Profit Analyst's and plan.
+  [/hestia plan/i, "hestiaplan"],
   [/profit plan|too few to judge|a job type|drive time says|hours are missing on some jobs/i, "profitplan"],
   [/ida learning/i, "learning"],
   [/turning on automatic|\bautomatic\b/i, "automatic"],
@@ -126,6 +142,8 @@ export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   [/google listing|search results/i, "listings"],
   [/design|picture/i, "studio"],
   [/webhook|integration key/i, "api"],
+  // 19 Nov 2026: the Integrations hub ("Troubleshooting: when a connection or a request does not work").
+  [/a connection or a request|integrations hub/i, "connections"],
   [/categor|\btags?\b/i, "posts"],
   [/other business|your businesses|switch/i, "businesses"],
   [/social|linkedin|facebook|instagram/i, "social"],
@@ -170,6 +188,8 @@ function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionD
     steps: s.steps || [],
     text: s.text || [],
     asks: s.asks || [],
+    askWords: [labelOf(heading), ...(s.asks || [])].map((a) => [...new Set(tokens(a).filter((w) => !w.startsWith("§")))]).filter((a) => a.length > 0),
+    open: s.open || null,
     actions: headConcepts.filter((c) => ACTION_IDS.has(c)),
     headObjects: headConcepts.filter((c) => OBJECT_IDS.has(c)),
     overview: /-basics$|^find-your-way-around$/.test(t.id),
@@ -191,7 +211,6 @@ function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionD
   };
 }
 
-let CACHE: Corpus | null = null;
 
 /** The How To sections as documents (built once). `topics` is for tests. */
 export function buildCorpus(topics: readonly HelpTopic[] = HELP_TOPICS): Corpus {

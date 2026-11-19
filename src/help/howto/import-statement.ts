@@ -31,6 +31,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: ["what happens if I import the same statement twice", "is importing statements free", "what file types can I import pdf csv ofx qfx", "is anything written before I press import", "import a statement button on the bank page"],
       text: [
         "Your bank lets you download each month's statement: the PDF itself, or a CSV or OFX/QFX file. Importing one reads every line into STELLA. You see a preview first, nothing is written until you press Import, and importing the same file twice adds nothing.",
         "On STELLA Free this is how your bank data comes in, as often as you like, at no cost. Settings (the gear) → STELLA → Bank and card accounts has an Import a statement button too. Automatic bank sync comes with STELLA Standard and up, or as a monthly add-on on Free.",
@@ -38,6 +39,25 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps",
+      asks: [
+        "import a statement button",
+        "upload a pdf statement from my bank",
+        "upload my bank statement file",
+        "+ record then import a statement",
+        "bring in last year's transactions from a csv",
+        "import a statement is the first setup step how",
+        "my credit union is not supported how do I get my transactions in",
+        "my bank has no connection so I upload a file",
+        "get my bank transactions in without linking",
+        "which account is this file from",
+        "my business bank account choice",
+        "cash operating ledger account",
+        "leave layout on auto",
+        "choose the file button",
+        "what does would import mean",
+        "import another month",
+        "load a month of bank activity from a download",
+      ],
       steps: [
         "Download the statement from your bank's website: the PDF, or a CSV or OFX/QFX export.",
         "Open Ledger & Reporting → Ledger → Inbox and click + Record.",
@@ -53,6 +73,17 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Reconcile against a statement",
+      asks: [
+        "what the bank says list how do I fill it",
+        "choose a csv on reconciliation",
+        "import a bank statement csv card",
+        "layout detect automatically",
+        "ofx qfx or qbo file when reconciling",
+        "load my statement file for reconciling",
+        "which bank lines are not in my books yet",
+        "rows money in money out would import preview",
+      ],
+      open: { label: "Open Bank Reconciliation", route: "/app/services/stella_ledger_accounting?tab=reconcile" },
       steps: [
         "Open Ledger & Reporting → Ledger → Accounting → Bank Reconciliation.",
         "Under Import a bank statement (CSV), leave Layout on Detect automatically and click Choose a CSV (it reads Choose a CSV or OFX/QFX/QBO file when those layouts are offered) and pick the file.",
@@ -62,6 +93,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["how far back does a connected bank go", "only three months of history came in", "catch up a year which month first", "can bank reconciliation read a pdf", "statement lines in a closed month were skipped"],
       text: [
         "A connected bank only sends about three months of history, so import older statements to catch up a year, oldest month first.",
         "The PDF statement can only be read by Import a statement on the Inbox; the Bank Reconciliation card takes a CSV.",
@@ -72,7 +104,21 @@ export const TOPIC: HelpTopic = {
     // importStatementWords.ts and accounting/BankStatementImport.tsx.
     {
       heading: "Steps: when a statement will not import or reads wrong",
-      asks: ["my statement says nothing to import", "the import has money in and money out backwards", "the statement file could not be read"],
+      asks: [
+        "my statement says nothing to import",
+        "the import has money in and money out backwards",
+        "the statement file could not be read",
+        "it could not read the lines in my statement file",
+        "every line in this file is already in your books",
+        "every line falls in a closed month",
+        "what does already there mean on the import preview",
+        "could not read count on the preview",
+        "my deposits are showing as money out",
+        "a scanned pdf statement will not read",
+        "change layout from auto",
+        "pick another file",
+        "the import button does nothing to add",
+      ],
       steps: [
         "Open Ledger & Reporting → Ledger → Inbox, click + Record, then Import a statement, and choose the file again to see the preview.",
         "Every line in this file is already in your books: the file was imported before, so there is nothing to add. Importing the same file twice never doubles anything.",
@@ -84,7 +130,15 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: import a statement for a personal card you use for business",
-      asks: ["import my personal credit card statement", "upload a statement for my own card", "bring in business charges from my personal card"],
+      asks: [
+        "import my personal credit card statement",
+        "upload a statement for my own card",
+        "bring in business charges from my personal card",
+        "a personal card I use for business choice",
+        "lines marked pay back on the preview",
+        "what do I do with my own charges after the import",
+        "my own card is not connected can I still bring it in",
+      ],
       steps: [
         "Open Ledger & Reporting → Ledger → Inbox, click + Record, then Import a statement.",
         "Under Which account is this file from?, click A personal card I use for business.",
@@ -95,7 +149,17 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: which import do you need (bank statement, QuickBooks, chart of accounts, payroll, contacts)",
-      asks: ["how do I import my data", "where do I import a file", "import a spreadsheet into my books"],
+      asks: [
+        "how do I import my data",
+        "where do I import a file",
+        "import a spreadsheet into my books",
+        "which import do I need",
+        "there are several import buttons which one",
+        "where does a trial balance file go",
+        "where does a gusto or adp report go",
+        "is a contact list a books import",
+        "what can I bring into my books from a file",
+      ],
       steps: [
         "A bank or card statement (PDF, CSV, OFX or QFX): open Ledger & Reporting → Ledger → Inbox, click + Record, then Import a statement.",
         "Everything from QuickBooks Online at once (accounts, customers, vendors, products, open invoices, unpaid bills and balances): open Ledger & Reporting → Ledger → Accounting and click the Move from QuickBooks tab.",

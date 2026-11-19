@@ -23,6 +23,7 @@
 // `current` is this browser's.
 //
 // PURE: no React (hooks/useAskArgusChats.ts subscribes), so tests drive it directly.
+import { OPEN_CHAT_PREFIX } from "./askArgusOpenChat";
 import {
   EMPTY_STATE, LOAD_FAILED_WORDS, firstLoad, createChatSaver, isEmptyState, mergeStates, newId, notSavedWords,
   type AskArgusState, type ChatCache, type ChatSaver, type ChatStoreApi, type StorageLike, type Timers,
@@ -63,8 +64,12 @@ export interface ChatSession {
   whenLoaded(): Promise<void>;
 }
 
-/** This browser's note of the chat you were last in, per business. */
-export const currentKey = (businessId: string) => `ask-argus:current:v1:${businessId}`;
+/**
+ * This visit's note of the chat you were last in, per business. The storage passed in is
+ * sessionStorage (hooks/useAskArgusChats.ts): every sign-in opens on a new chat (19 Nov 2026,
+ * lib/askArgusOpenChat.ts).
+ */
+export const currentKey = (businessId: string) => `${OPEN_CHAT_PREFIX}${businessId}`;
 
 function readCurrent(storage: StorageLike | null, businessId: string | null): string | null {
   if (!storage || !businessId) return null;

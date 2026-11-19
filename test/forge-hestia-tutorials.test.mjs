@@ -131,8 +131,10 @@ test("a field a step points at is a field of that form; tabs, sections and butto
 });
 
 test("every HESTIA page in the menu has its Tour, registered in the FORGE journey", () => {
-  const keys = menuScreens.map((sc) => hestiaKey(sc.path));
-  assert.equal(keys.length, 21);
+  // + Settings' last row, Plan & Pricing (FORGE Plan & Pricing on HESTIA, 19 Nov 2026; forgeSoftware.ts plansSection).
+  assert.equal(hestia.plansSection, "Settings");
+  const keys = [...menuScreens.map((sc) => hestiaKey(sc.path)), hestiaKey("plans")];
+  assert.equal(keys.length, 22);
   assert.deepEqual(keys.filter((k) => !HESTIA_PAGES[k]), [], "a page with no Tour copy");
   assert.deepEqual(Object.keys(HESTIA_PAGES).filter((k) => !keys.includes(k)), [], "Tour copy for a page not in the menu");
   for (const k of keys) assert.ok(HESTIA_KEYWORDS[k]?.length, `${k} has no Ask ARGUS words`);
@@ -154,7 +156,7 @@ test("gifts and pledges are never created as practice: their Self Guided ends on
 });
 
 test("How To: every menu path is real, every Tour and Self Guided id is a journey step", () => {
-  const sections = new Map(hestia.sections.map((s) => [s, menuScreens.filter((sc) => sc.section === s).map((sc) => sc.label)]));
+  const sections = new Map(hestia.sections.map((s) => [s, [...menuScreens.filter((sc) => sc.section === s).map((sc) => sc.label), ...(hestia.plansSection === s ? ["Plan & Pricing"] : [])]]));
   const stepIds = new Set([HESTIA_PICKER_STEP.id, ...Object.keys(HESTIA_PAGES).map((k) => `forge.${k}`)]);
   for (const t of HESTIA_HOWTO) {
     assert.equal(t.group, "forge");
