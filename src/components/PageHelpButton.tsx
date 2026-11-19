@@ -107,7 +107,7 @@ export function PageHelpButton({ compact = false }: { compact?: boolean }) {
     <div data-app-chrome className="flex items-center gap-1.5 max-md:flex-wrap">
       <button
         type="button"
-        onClick={() => launchJourneyStep(step.id, "explain")}
+        onClick={() => launchJourneyStep(step.id, "explain", "page")}
         title={`Explain this page: ${step.label}`}
         className={HELP_BUTTON_CLASS}
       >
@@ -117,7 +117,7 @@ export function PageHelpButton({ compact = false }: { compact?: boolean }) {
       {hasDoIt && !compact && (
         <button
           type="button"
-          onClick={() => launchJourneyStep(step.id, "doIt")}
+          onClick={() => launchJourneyStep(step.id, "doIt", "page")}
           title={`Self Guided: ${step.label}`}
           className={HELP_BUTTON_CLASS}
         >

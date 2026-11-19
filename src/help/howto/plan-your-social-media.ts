@@ -36,7 +36,7 @@ export const TOPIC: HelpTopic = {
     "how much ai usage do my social posts use",
   ],
   minutes: 8,
-  updated: "2026-11-16",
+  updated: "2026-11-19",
   sections: [
     {
       heading: "What it is",
@@ -100,6 +100,36 @@ export const TOPIC: HelpTopic = {
         "Under Write next week's drafts on, choose a day and a time. Both start empty; IDA never picks them.",
         "Press Turn it on. On the day you picked, IDA writes next week's drafts from your plan. Write now on ARION - Social still writes them right away.",
         "If you leave the chat first, the card waits in Ask IDA's Needs you list: Choose a day opens it, Not now leaves Social Media off.",
+      ],
+    },
+    // 19 Nov 2026 (N-ASK-IDA-ENGAGEMENT, Brandon's walk): "how can I increase engagement on my social media posts" got
+    // "Do you mean what it is, or switch on Social Media and pick its day?", and "no I mean I need a strategy to increase
+    // engagement for them" got the connect-your-networks troubleshooting. A strategy question gets a strategy answer.
+    // Words read from analytics/arionDashboards.ts (Social Presence: Reach, Engagement Rate, Total Engagements,
+    // Followers, Posts Published), pages/insights/ManagerPlanPage.tsx (Growth Strategy) and this topic's own steps.
+    // The business's own last 30 days go in front of it (lib/idaBasic/route.ts withEngagementState).
+    {
+      heading: "Steps: get more engagement on your social posts",
+      asks: [
+        "how do i get more likes and comments on my posts",
+        "social media engagement strategy",
+        "ideas to get people to comment on my facebook posts",
+        "how often should i post to get more engagement",
+        "best time to post on instagram for more reach",
+        "grow my followers on facebook",
+        "tips to improve engagement on linkedin",
+        "my posts get very little engagement what should i change",
+        "what kind of posts get the most engagement",
+      ],
+      open: { label: "Open Social Hub", route: "/app/services/my_brand_calendar" },
+      steps: [
+        "Start from your own numbers: open Digital Presence → Insights → Trends and click Social Presence. Reach, Engagement Rate (the share of the people reached who liked, commented or shared), Total Engagements, Followers and Posts Published show what is working. They fill in once Facebook, Instagram or LinkedIn is connected in Social Channels.",
+        "Post what people react to: your real work (before and after pictures, a job finished this week, your team at work), a quick tip your customers often ask about, and a question they can answer in a word. Short reels of real work often reach more people than words alone.",
+        "Keep a steady rhythm instead of bursts: pick the days you can keep up (two to four posts a week is a good start) and keep them every week. Social Hub's calendar shows what is scheduled and what went out.",
+        "Post when your customers are looking: start with early morning, lunchtime or early evening on weekdays, then keep the days and times your Social Presence numbers show work best.",
+        "Reply to every comment and message within a day, and end a post with a question. Replies show the network that people care about the post, so it is shown to more of them.",
+        "Write it down as your Social plan: open Digital Presence → Creative Studio → Social Hub and press Plan with IDA. With IDA Advanced, IDA reads your last 90 days of posts and your connected accounts, asks one question at a time, and writes next week's drafts from the plan; nothing goes out until you approve it.",
+        "Tie it to new customers: with IDA Ultra, CRM & Marketing → Insights → Growth Strategy holds the quarter's plan for new customers, and its Report shows where they came from, so you can see whether social brings in leads and not only likes.",
       ],
     },
     {

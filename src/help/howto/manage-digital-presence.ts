@@ -7,6 +7,7 @@ const BUILT: HelpTopic = managerTopic({
   id: "manage-digital-presence", group: "arion", area: "digital presence", name: MANAGER_NAMES.arion.name, plan: MANAGER_NAMES.arion.plan, agent: "ARION",
   starter: "Plan my digital presence", path: ["Digital Presence", "Insights", MANAGER_NAMES.arion.plan], route: "/app/services/arion_ia_insights_presence_plan",
   pageKey: "arion_ia_insights_presence_plan", journey: "arion",
+  questions: "what your website and social media should do for the business, who you most want to reach, which services people should find you for, your seasons, your budget and time, what has worked online, and how the business should sound",
   week: [
     "One plan for social, blog, Google profile, reviews and, with SEO tools, SEO. Your Social plan stays as it is and is the plan's Social part. Every week IDA decides the week's mix from the plan and your results and brings one week card.",
   ],

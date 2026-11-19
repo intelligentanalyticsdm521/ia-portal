@@ -50,7 +50,7 @@ const HESTIA = {
   product: "forge_hestia", coming_soon: ["Integrations"], note: "More staff users: $15 a month each.",
   plans: [
     { key: "standard", name: "Standard", description: "5 staff users, volunteers free.", features: ["Clients and case notes", "Assistance awards and services"], coming_soon: [], product: "forge_hestia", pricing: env(175, 1890), monthly_usd: 175 },
-    { key: "pro", name: "Pro", description: "10 staff users, volunteers free.", lead: "Everything in Standard, plus", features: ["Donations on your website with IDA Shop"], coming_soon: ["Fundraising: people and donations"], product: "forge_hestia", pricing: env(275, 2970), monthly_usd: 275 },
+    { key: "pro", name: "Pro", description: "10 staff users, volunteers free.", lead: "Everything in Standard, plus", features: ["Fundraising: people and donations", "Donations on your website with IDA Shop"], coming_soon: [], product: "forge_hestia", pricing: env(275, 2970), monthly_usd: 275 },
     { key: "premium", name: "Premium", description: "25 staff users, volunteers free.", lead: "Everything in Pro, plus", features: [], coming_soon: ["A client intake portal"], product: "forge_hestia", pricing: env(395, 4266), monthly_usd: 395 },
   ],
 };
@@ -165,7 +165,9 @@ test("H2 the HESTIA step: three plan cards in the plan grid with the site's word
     assert.equal(host.querySelector("[data-plan-price=premium]").textContent, "$395.00/mo");
     for (const n of ["5", "10", "25"]) assert.match(host.textContent, new RegExp(`${n} staff users, volunteers free\\.`));
     assert.equal(host.querySelector("[data-plan-lead=pro]").textContent, "Everything in Standard, plus");
-    assert.match(host.textContent, /Fundraising: people and donations \(coming soon\)/);
+    // 19 Nov 2026: Pro's fundraising is live (no tag); a line still to come keeps its tag.
+    assert.match(host.textContent, /Fundraising: people and donations(?! \(coming soon\))/);
+    assert.match(host.textContent, /A client intake portal \(coming soon\)/);
     const note = host.querySelector("[data-hestia-note]");
     assert.match(note.textContent, /More staff users: \$15 a month each\./);
     assert.equal(note.querySelector("[data-forge-discovery]").getAttribute("href"), "https://book.getida.ai/intelligent-analytics/");

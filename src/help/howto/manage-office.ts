@@ -7,6 +7,7 @@ const BASE: HelpTopic = managerTopic({
   id: "manage-office", group: "oliver", area: "office", name: MANAGER_NAMES.oliver.name, plan: MANAGER_NAMES.oliver.plan, agent: "OLIVER",
   starter: "Plan my office week", path: ["Invoicing & Administration", "Insights", MANAGER_NAMES.oliver.plan], route: "/app/services/oliver_ia_insights_office_plan",
   pageKey: "oliver_ia_insights_office_plan", journey: "oliver",
+  questions: "what would make the office run better, how customers pay and when to remind them, how soon quotes go out and when to follow up, your crews and how full a week is, your seasons, when to ask for a review, and anything IDA should never do on its own",
   week: [
     "Every Monday (or the day you pick) IDA reads what is due this week and what is overdue, quotes waiting past your plan's days, next week's jobs with nobody assigned and last week's jobs under your margin line. Payment reminders go out as you allowed (Always, up to 10 a day); anyone your plan says you call yourself is listed for you, never sent a reminder; follow-ups, crew suggestions and inquiry replies wait for your yes.",
   ],

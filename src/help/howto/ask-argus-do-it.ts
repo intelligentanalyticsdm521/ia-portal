@@ -20,7 +20,7 @@ export const TOPIC: HelpTopic = {
   title: "Ask IDA to do it",
   short: "Ask IDA to do it",
   answer:
-    "Ask IDA anything about your business, or ask it to do the work, like chasing late invoices or writing and scheduling a campaign. It does it once you allow it. Use the Ask IDA bubble at the bottom right of any page, or {path} at the top of the left rail. Each new question starts a new chat, and the chat you are in is the same in the bubble, the side panel and the full page. IDA Basic answers for free; IDA Advanced does the work and uses your AI usage (very little when IDA does it without an outside AI), and IDA says roughly how much before you allow it.",
+    "Ask IDA anything about your business, or ask it to do the work, like chasing late invoices or writing and scheduling a campaign. It does it once you allow it. Use the Ask IDA bubble at the bottom right of any page, or {path} at the top of the left rail. Each new question starts a new chat, and each time you sign in Ask IDA opens on a new chat; your earlier chats stay in its list. The chat you are in is the same in the bubble, the side panel and the full page. IDA Basic answers for free; IDA Advanced does the work and uses your AI usage (very little when IDA does it without an outside AI), and IDA says roughly how much before you allow it.",
   learn: "To learn how to ask IDA to do something:",
   path: ["Ask IDA"],
   open: { label: "Open Ask IDA", route: "/app/services/argus_chat?view=new" },
