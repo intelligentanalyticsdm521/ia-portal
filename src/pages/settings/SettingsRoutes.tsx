@@ -33,6 +33,7 @@ import {
   ConnectedAccountsTab,
   DataPrivacyTab,
 } from './TenantSettings';
+import { CloseAccountTab } from './CloseAccountTab';
 
 function SettingsLayout({
   title,
@@ -169,6 +170,18 @@ export function IntegrationsSettingsPage() {
    Sign-in facts that ARE true now live on /app/account -> Sign-in. Their routes
    in App.tsx and their tiles below were removed in the same pass. */
 
+// Close account (D-MISSING-CLOSE-ACCOUNT, 16 Nov 2026): Account menu > Business settings > Close account.
+export function CloseAccountSettingsPage() {
+  return (
+    <SettingsLayout
+      title="Close account"
+      description="Close this business's account: what happens, a copy of your data first, then confirm."
+    >
+      <CloseAccountTab />
+    </SettingsLayout>
+  );
+}
+
 /**
  * Account menu > Business settings > IDA Learning (Brandon, 16 Nov 2026, changed decision: ONE switch, ON by
  * default, opt out; lib/idaLearning.ts). It replaced Help improve IDA (/app/settings/help-improve-ida, which
@@ -214,6 +227,8 @@ const SETTINGS_TILES: Array<{
       { to: '/app/settings/usage-plan', label: 'AI and agent usage', description: 'How much of this month you have used, what each agent used, boosts, bigger plans, and switching agents on' },
       { to: '/app/settings/team-members', label: 'Team Members', description: 'Invite users to your organization' },
       { to: '/app/settings/integrations', label: 'Connected Accounts & Integrations', description: 'Google, Bing, Stripe, lead intake' },
+      // D-SOCIAL-CHANNELS-NO-ENTRY (16 Nov 2026): Social Channels had no way in once every network was connected.
+      { to: '/app/services/my_brand_social_channels', label: 'Social Channels', description: 'Connect, change pages or disconnect LinkedIn, Facebook and Instagram' },
       { to: '/app/settings/sender-domain', label: 'Email Sender Domain', description: 'Send from your own domain: DNS records + verification' },
       { to: '/app/settings/phone-texting', label: 'Phone & texting', description: 'Your numbers, texts used this month, and who has asked you to stop' },
       { to: '/app/settings/ida-learning', label: 'IDA Learning', description: 'IDA learns your business and industry so it works better for you. On unless you turn it off.' },
@@ -235,6 +250,7 @@ const SETTINGS_TILES: Array<{
     items: [
       { to: '/app/account', label: 'Account Settings', description: 'Your name, the address you sign in with, and how to change your password' },
       { to: '/app/settings/data-privacy', label: 'Data & Privacy', description: 'Request a copy of your data + retention policy' },
+      { to: '/app/settings/close-account', label: 'Close account', description: 'Close this business\'s account: what happens to your products and data' },
     ],
   },
   {

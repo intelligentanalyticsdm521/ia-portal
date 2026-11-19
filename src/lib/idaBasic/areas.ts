@@ -35,6 +35,8 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   crm: { key: "crm", label: "contacts and imports", section: "contacts-companies#troubleshooting-contacts-and-imports" },
   signin: { key: "signin", label: "signing in", section: "find-your-way-around#troubleshooting-signing-in" },
   account: { key: "account", label: "your plan and billing", section: "choose-your-plans#troubleshooting-your-plan-and-billing" },
+  // 16 Nov 2026 (D-MISSING-REMOVE-TEAM-MEMBER): Team Members' Remove has its own troubleshooting.
+  team: { key: "team", label: "your team", section: "team-roles-agency#troubleshooting-team-members-and-access" },
   connections: { key: "connections", label: "connected accounts", section: "find-your-way-around#get-help-open-a-support-ticket" },
   ida: { key: "ida", label: "Ask IDA", section: "ask-ida#troubleshooting-when-ida-s-answer-did-not-fix-it" },
   // 16 Nov 2026 (D-HELP-COVERAGE-ALL-SCREENS): the areas the first 16 left out.

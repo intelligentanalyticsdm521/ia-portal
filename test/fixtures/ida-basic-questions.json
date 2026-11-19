@@ -388,6 +388,19 @@
     { "q": "who signed up for my newsletter on my website", "intent": "howto", "expect": "blog-page#where-your-newsletter-sign-ups-go" },
     { "q": "my subscribe box on my blog takes people to an error page", "intent": "troubleshoot", "expect": "trouble:signup" },
     { "q": "how do I open a customer's proposal from their page", "intent": "howto", "expect": "oliver-basics#steps-open-a-proposal-quote-or-payment-from-the-customer-s-window" },
-    { "q": "how do I edit a proposal from the customer window", "intent": "howto", "expect": "oliver-basics#steps-open-a-proposal-quote-or-payment-from-the-customer-s-window" }
+    { "q": "how do I edit a proposal from the customer window", "intent": "howto", "expect": "oliver-basics#steps-open-a-proposal-quote-or-payment-from-the-customer-s-window" },
+    { "q": "how do I remove someone from my team", "intent": "howto", "expect": "team-roles-agency#steps-change-someone-s-role-or-remove-their-access" },
+    { "q": "remove a user from my account", "intent": "howto", "expect": "team-roles-agency#steps-change-someone-s-role-or-remove-their-access" },
+    { "q": "I'm having problems removing a team member", "intent": "troubleshoot", "expect": "trouble:team" },
+    { "q": "how do I make a worker inactive", "intent": "howto", "expect": "jobs-scheduling#steps-remove-a-worker-from-the-crew" },
+    { "q": "an employee left, how do I take him off the crew", "intent": "howto", "expect": "jobs-scheduling#steps-remove-a-worker-from-the-crew" },
+    { "q": "I'm having problems deleting a worker", "intent": "troubleshoot", "expect": "trouble:jobs" },
+    { "q": "where is the close account button", "intent": "account", "expect": "choose-your-plans#steps-close-your-account" },
+    { "q": "I want to close my business account for good", "intent": "account", "expect": "choose-your-plans#steps-close-your-account" },
+    { "q": "I'm having problems closing my account", "intent": "troubleshoot", "expect": "trouble:account" },
+    { "q": "how do I find social channels to disconnect facebook", "intent": "howto", "expect": "creative-studio-posts#steps-disconnect-a-social-channel" },
+    { "q": "I'm having problems getting to social channels", "intent": "troubleshoot", "expect": "trouble:social" },
+    { "q": "can I delete it", "intent": "followup", "expect": "contacts-companies#steps-delete-a-contact", "turns": [{ "from": "you", "text": "how do I add a contact" }, { "from": "ida", "text": "Add one person", "basic": { "objects": ["contact"], "action": "add" } }] },
+    { "q": "can I remove him", "intent": "followup", "expect": "team-roles-agency#steps-change-someone-s-role-or-remove-their-access", "turns": [{ "from": "you", "text": "how do I invite my office manager" }, { "from": "ida", "text": "Invite someone to your team", "basic": { "objects": ["team"], "action": "invite" } }] }
   ]
 }

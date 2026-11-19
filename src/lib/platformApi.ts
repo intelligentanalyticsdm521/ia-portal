@@ -467,6 +467,36 @@ export async function updateTenantUserRole(params: {
   return toTenantUser(body);
 }
 
+/**
+ * Remove a person from the business (Team Members > Remove, D-MISSING-REMOVE-TEAM-MEMBER 16 Nov 2026):
+ * DELETE /tenant-users/:userId on platform-api. They lose access at once; their work stays. The refusal
+ * (yourself, the last admin) comes back as the server's own sentence.
+ */
+export async function removeTenantUser(params: {
+  baseUrl: string;
+  bearerToken: string;
+  tenantId: string;
+  userId: string;
+}): Promise<{ user_id: string; removed: boolean; message?: string }> {
+  const url = `${normalizeBaseUrl(params.baseUrl)}/tenant-users/${encodeURIComponent(params.userId)}`;
+  const res = await fetchWithTimeout(url, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${params.bearerToken}`,
+      'x-tenant-key': params.tenantId,
+      ...emergencyActAsHeaders(),
+    },
+  });
+  const body = safeJsonParse(await res.text());
+  if (!res.ok) {
+    const b = (typeof body === 'object' && body ? body : {}) as { message?: unknown; error?: unknown };
+    const msg = typeof b.message === 'string' ? b.message
+      : typeof b.error === 'string' ? b.error : `Request failed (${res.status})`;
+    throw new PlatformApiError(msg, res.status, body);
+  }
+  return body as { user_id: string; removed: boolean; message?: string };
+}
+
 export async function updateTenantUserProducts(params: {
   baseUrl: string;
   bearerToken: string;

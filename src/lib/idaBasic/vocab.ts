@@ -34,7 +34,7 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "connect", kind: "action", words: ["connect", "link up", "hook up", "hook in", "integrate", "integration", "sync up", "authorize", "plug in", "tie in", "attach", "link my", "link the", "link a", "link it", "link to", "link our"] },
   { id: "close", kind: "action", words: ["close", "shut down", "shut it down", "terminate", "close out", "leave the platform", "quit", "stop using"] },
   { id: "cancel", kind: "action", words: ["cancel", "end my", "stop paying", "stop the subscription", "stop billing", "unsubscribe from", "get out of", "end the subscription", "end subscription", "end one product"] },
-  { id: "delete", kind: "action", words: ["delete", "remove", "get rid of", "erase", "trash", "wipe", "take off", "take out", "deactivate", "archive"] },
+  { id: "delete", kind: "action", words: ["delete", "remove", "get rid of", "erase", "trash", "wipe", "take off", "take out", "deactivate", "archive", "inactive", "make inactive", "mark inactive"] },
   { id: "invite", kind: "action", words: ["invite", "give access", "give them access", "let my", "share access", "grant access", "add a login", "add user", "add a user"] },
   { id: "add", kind: "action", words: ["add", "create", "new", "make", "start", "set up", "setup", "build", "put in", "enter", "record", "+ add", "+ new"] },
   { id: "change", kind: "action", words: ["change", "edit", "update", "modify", "switch", "rename", "adjust", "move", "fix the", "correct", "set", "take away", "turn into", "convert"] },
@@ -72,7 +72,7 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "quickbooks", kind: "object", area: "connections", label: "QuickBooks", words: ["quickbooks", "quick books", "qbo", "intuit"] },
   { id: "account", kind: "object", area: "account", label: "your account", words: ["account", "my account", "the account", "whole account", "entire account", "ida account", "platform account", "profile"] },
   { id: "plan", kind: "object", area: "account", label: "your plan", words: ["plan", "plans", "subscription", "subscriptions", "tier", "pricing", "billing", "membership", "package", "my bill", "what i pay"] },
-  { id: "team", kind: "object", area: "account", label: "your team", words: ["team member", "team members", "teammate", "teammates", "user", "users", "login for", "staff login", "office manager", "my assistant", "my partner", "accountant", "bookkeeper", "role", "roles", "permissions", "access", "their access", "someone access"] },
+  { id: "team", kind: "object", area: "team", label: "your team", words: ["team member", "team members", "teammate", "teammates", "user", "users", "login for", "staff login", "office manager", "my assistant", "my partner", "accountant", "bookkeeper", "role", "roles", "permissions", "access", "their access", "someone access"] },
   { id: "idaperm", kind: "object", area: "ida", label: "what IDA may do", words: ["what ida may do", "ida may do", "what ida can do", "ida permissions", "allow ida", "let ida"] },
   { id: "businessgroup", kind: "object", area: "account", label: "your businesses", words: ["switch business", "switch businesses", "another business", "other business", "business group", "second business", "business picker", "my group", "your group", "to the group", "all businesses"] },
   { id: "worker", kind: "object", area: "jobs", label: "a worker", words: ["worker", "workers", "crew", "crew member", "crew members", "technician", "tech", "techs", "employee", "employees", "contractor", "contractors", "helper", "laborer", "field worker", "subcontractor"] },
@@ -200,7 +200,7 @@ export function familyOf(action: string | null | undefined): string | null {
 export function canonicalAction(action: string | null | undefined, objects: readonly string[]): string | null {
   if (!action) return null;
   const has = (o: string) => objects.includes(o);
-  if (has("account") && !has("bank") && !NETWORK_OBJECTS_LIST.some(has) && (action === "delete" || action === "cancel" || action === "close")) return "close";
+  if (has("account") && !has("bank") && !has("team") && !NETWORK_OBJECTS_LIST.some(has) && (action === "delete" || action === "cancel" || action === "close")) return "close";
   if (has("plan") && (action === "delete" || action === "close")) return "cancel";
   if ((has("bank") || has("stripe") || has("quickbooks") || has("google") || NETWORK_OBJECTS_LIST.some(has) || has("social")) && (action === "delete" || action === "turnoff" || action === "close")) return "disconnect";
   if ((has("bank") || NETWORK_OBJECTS_LIST.some(has)) && action === "add" && !has("post") ) return "connect";

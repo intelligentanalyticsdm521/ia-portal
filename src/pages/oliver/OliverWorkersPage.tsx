@@ -73,7 +73,7 @@ const FILTER_PILLS = [
 
 export function OliverWorkersPage() {
   const insightsPayload = useProductInsightsPayload('oliver').payload;
-  const { get, post, patch, put, ready } = useOliverApi();
+  const { get, post, patch, put, del, ready } = useOliverApi();
   // OLIVER pack 2 — the crew invite. One person at a time, from the row: a
   // business has a handful of crew, and "invite everybody" is not an act
   // anybody needs.
@@ -296,7 +296,8 @@ export function OliverWorkersPage() {
           workerId={editingId}
           onClose={() => setEditingId(null)}
           onSaved={() => { setEditingId(null); reload(); }}
-          api={{ get, post, patch, put }}
+          onRemoved={(text) => setInviteNote({ ok: true, text })}
+          api={{ get, post, patch, put, del }}
           locations={loc.multi ? loc.activeLocations : []}
           defaultLocationId={loc.selectedLocationId !== "all" ? loc.selectedLocationId : (loc.defaultLocation?.location_id ?? null)}
         />
@@ -310,6 +311,7 @@ interface WorkerDrawerApi {
   post: <T>(p: string, b?: unknown) => Promise<T>;
   patch: <T>(p: string, b: unknown) => Promise<T>;
   put: <T>(p: string, b: unknown) => Promise<T>;
+  del: <T>(p: string) => Promise<T>;
 }
 
 function parseStringArray(v: Worker["regions"] | Worker["skills"]): string[] {
@@ -327,8 +329,10 @@ function parseStringArray(v: Worker["regions"] | Worker["skills"]): string[] {
   return [];
 }
 
-function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocationId }: {
+function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, defaultLocationId }: {
   workerId: string | "new"; onClose: () => void; onSaved: () => void; api: WorkerDrawerApi;
+  /** The sentence after Make inactive / Make active again / Delete, shown on the list. */
+  onRemoved?: (text: string) => void;
   /** Active locations to offer — EMPTY for a single-location business, which hides the control and sends no location_ids. */
   locations: OliverLocation[];
   defaultLocationId: string | null;
@@ -629,7 +633,121 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
         </div>
         <p className="text-xs text-slate-500">Save to apply changes. Auto-scheduling uses these windows + existing job assignments to place new requests.</p>
       </section>
+
+      {!isNew && (
+        <WorkerRemovalPanel
+          workerId={worker.id}
+          name={`${worker.first_name} ${worker.last_name}`.trim() || worker.email}
+          api={api}
+          onDone={(text) => { onRemoved?.(text); onSaved(); }}
+        />
+      )}
     </DetailDrawer>
+  );
+}
+
+// "Remove from the crew" (D-MISSING-WORKER-INACTIVE, Brandon 16 Nov 2026: "these are defects ... we need a
+// way to get this done"). The drawer's last section, for a worker already on the list:
+//   Make inactive         history stays; off scheduling, the crew app and the plan's user count
+//   Make active again     for an inactive worker (the plan's user cap applies)
+//   Delete                only when GET /workers/:id/removal says they have no history; otherwise the
+//                         sentence says what they have and offers Make inactive
+// Each asks first, in the section ("Yes, make inactive" / "Yes, delete" / "Keep"), and closes the drawer
+// with the list reloaded once it is done. A business admin's (oliver-api requireTenantAdmin): anyone else
+// gets the server's own sentence.
+interface WorkerRemoval {
+  status: string;
+  open_jobs: number;
+  history_words: string;
+  can_delete: boolean;
+}
+
+function WorkerRemovalPanel({ workerId, name, api, onDone }: {
+  workerId: string; name: string; api: WorkerDrawerApi; onDone: (text: string) => void;
+}) {
+  const [info, setInfo] = useState<WorkerRemoval | null>(null);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [asking, setAsking] = useState<"inactive" | "delete" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    api.get<WorkerRemoval>(`/workers/${workerId}/removal`)
+      .then((r) => { if (alive) setInfo(r); })
+      .catch(() => { if (alive) setLoadErr("We couldn't check this worker's records just now. Close and open them again."); });
+    return () => { alive = false; };
+  }, [api, workerId]);
+
+  async function run(kind: "inactive" | "active" | "delete") {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = kind === "delete"
+        ? await api.del<{ message?: string }>(`/workers/${workerId}`)
+        : await api.post<{ message?: string }>(`/workers/${workerId}/${kind === "inactive" ? "deactivate" : "reactivate"}`, {});
+      onDone(r?.message || (kind === "delete" ? `${name} was deleted.` : kind === "inactive" ? `${name} is inactive.` : `${name} is active again.`));
+    } catch (e) {
+      const body = (e as { body?: { message?: string; details?: string } })?.body;
+      setErr(body?.message || body?.details || "That didn't go through, so nothing changed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const inactive = info?.status && info.status !== "active";
+  return (
+    <section className="mt-6 space-y-3 pt-4 border-t border-gray-200" data-tour="worker-remove">
+      <div>
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-oliver-teal">Remove from the crew</h3>
+        <p className="text-xs text-slate-500 mt-1">
+          Make inactive keeps everything they did (jobs, time, pay) and takes them off scheduling and the crew app. They stop counting as a user on your plan.
+          Delete is only for someone added by mistake, with no jobs, time or pay.
+        </p>
+      </div>
+      {loadErr && <div className="text-xs text-red-700" role="alert">{loadErr}</div>}
+      {err && <div className="rounded-lg bg-red-50 ring-1 ring-red-200 px-3 py-2 text-xs text-red-800" role="alert">{err}</div>}
+      {info && !asking && (
+        <div className="flex flex-wrap items-center gap-2">
+          {inactive ? (
+            <Button variant="secondary" loading={busy} onClick={() => run("active")} data-tour="worker-make-active">Make active again</Button>
+          ) : (
+            <Button variant="secondary" onClick={() => setAsking("inactive")} data-tour="worker-make-inactive">Make inactive</Button>
+          )}
+          {info.can_delete && (
+            <Button variant="danger" onClick={() => setAsking("delete")} data-tour="worker-delete">Delete</Button>
+          )}
+        </div>
+      )}
+      {info && !info.can_delete && !asking && (
+        <p className="text-xs text-slate-500">
+          {name} has {info.history_words || "records"} in your records, so Delete isn't offered. Make inactive keeps that history.
+        </p>
+      )}
+      {asking === "inactive" && info && (
+        <div className="rounded-lg bg-amber-50 ring-1 ring-amber-200 p-3 text-xs text-amber-900">
+          <p className="font-semibold">Make {name} inactive?</p>
+          <p className="mt-1">
+            They can't sign in to the crew app and won't be offered for new jobs. Their jobs, time and pay stay in your records. You can make them active again any time.
+            {info.open_jobs > 0 ? ` They still have ${info.open_jobs} open job${info.open_jobs === 1 ? "" : "s"}: assign ${info.open_jobs === 1 ? "it" : "them"} to someone else afterwards.` : ""}
+          </p>
+          <div className="mt-2 flex gap-2">
+            <Button variant="primary" loading={busy} onClick={() => run("inactive")}>Yes, make inactive</Button>
+            <Button variant="ghost" onClick={() => setAsking(null)}>Keep</Button>
+          </div>
+        </div>
+      )}
+      {asking === "delete" && (
+        <div className="rounded-lg bg-red-50 ring-1 ring-red-200 p-3 text-xs text-red-900">
+          <p className="font-semibold">Delete {name}?</p>
+          <p className="mt-1">They come off your crew for good, with their availability and crew app invitation. This can't be undone. They have no jobs, time or pay in your records.</p>
+          <div className="mt-2 flex gap-2">
+            <Button variant="danger" loading={busy} onClick={() => run("delete")}>Yes, delete</Button>
+            <Button variant="ghost" onClick={() => setAsking(null)}>Keep</Button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 

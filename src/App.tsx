@@ -45,6 +45,7 @@ import {
   IntegrationsSettingsPage,
   DataPrivacySettingsPage,
   IdaLearningSettingsPage,
+  CloseAccountSettingsPage,
 } from './pages/settings/SettingsRoutes';
 import { BrandIdentityPage } from './pages/settings/BrandIdentityPage';
 import { YourBusinessPage } from './pages/settings/YourBusinessPage';
@@ -323,6 +324,7 @@ export function App() {
             {/* IDA Learning (16 Nov 2026): one switch, on by default; Help improve IDA's old address lands on it. */}
             <Route path="settings/ida-learning" element={<IdaLearningSettingsPage />} />
             <Route path="settings/help-improve-ida" element={<Navigate to="/app/settings/ida-learning" replace />} />
+            <Route path="settings/close-account" element={<CloseAccountSettingsPage />} />
             <Route path="settings/usage-plan" element={<UsagePlanPage />} />
             {/* Settings → Usage plan replaced the ARGUS AI Data Plan screen (15 Oct): its old address lands there. */}
             <Route path="settings/argus-data-plan" element={<Navigate to="/app/settings/usage-plan" replace />} />

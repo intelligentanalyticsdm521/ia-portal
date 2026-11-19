@@ -788,9 +788,16 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        // 16 Nov 2026 (D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR): Social Channels has no menu row, so its Connect step is told here.
+        // 16 Nov 2026 (D-SOCIAL-CHANNELS-NO-ENTRY): the way into Social Channels once every network is connected.
+        title: "Social channels",
+        body: "Social channels, beside + New post, opens Social Channels: each network's card with Connect, Change pages, Reconnect and Disconnect. It is also a tile on Account menu, All settings.",
+        targetSelector: '[data-tour="social-channels-link"]',
+        placement: "bottom",
+      },
+      {
+        // 16 Nov 2026 (D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR): Social Channels' Connect step is told here.
         title: "Connecting a channel",
-        body: "Connect a channel opens Social Channels. Connect on LinkedIn, Facebook or Instagram opens the sign-in straight away, with the account signed in to in this browser. To use another, press Use a different LinkedIn account (or Use a different Facebook account) under Connect, sign out there, then press Connect. If the account cannot post to a page, the window says why, with Try again and Back to Social Channels.",
+        body: "Social channels (or Connect a channel on an empty Social Hub) opens Social Channels. Connect on LinkedIn, Facebook or Instagram opens the sign-in straight away, with the account signed in to in this browser. To use another, press Use a different LinkedIn account (or Use a different Facebook account) under Connect, sign out there, then press Connect. If the account cannot post to a page, the window says why, with Try again and Back to Social Channels.",
         placement: "bottom",
       },
       {
@@ -800,9 +807,9 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        // 16 Nov 2026: the page picker lives on Social Channels, which has no menu item of its own.
+        // 16 Nov 2026: the page picker lives on Social Channels (Social channels, beside + New post).
         title: "Which page it posts to",
-        body: "Connect a channel opens Social Channels. If you manage more than one Facebook or LinkedIn page, or more than one Instagram account, Choose pages opens after you sign in: tick the page this business posts to and press Save. Change pages on a connected card chooses again without signing in.",
+        body: "Social channels opens Social Channels. If you manage more than one Facebook or LinkedIn page, or more than one Instagram account, Choose pages opens after you sign in: tick the page this business posts to and press Save. Change pages on a connected card chooses again without signing in.",
         placement: "bottom",
       },
     ],

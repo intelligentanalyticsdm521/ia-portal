@@ -14,7 +14,7 @@ import {
   ChevronRight,
   Palette,
   Sparkles,
-  Mail, Gauge, MonitorSmartphone, HeartHandshake } from 'lucide-react';
+  Mail, Gauge, MonitorSmartphone, DoorClosed, HeartHandshake } from 'lucide-react';
 
 /** The How To the install entry opens when the browser cannot install with one press. */
 export const INSTALL_HOWTO_ROUTE = '/app/help/install-the-app';
@@ -127,6 +127,8 @@ export function AccountMenu({
             <MenuItem to="/app/settings/sender-domain" icon={<Mail className="h-4 w-4" />} label="Email Sender Domain" onClick={close} />
             {/* 16 Nov 2026: IDA Learning, the one switch (on by default, opt out; Terms "IDA Learning"). */}
             <MenuItem to="/app/settings/ida-learning" icon={<HeartHandshake className="h-4 w-4" />} label="IDA Learning" onClick={close} />
+            {/* D-MISSING-CLOSE-ACCOUNT (16 Nov 2026): self-serve Close account, last in the business's settings. */}
+            <MenuItem to="/app/settings/close-account" icon={<DoorClosed className="h-4 w-4" />} label="Close account" onClick={close} />
           </MenuSection>
 
           {/* F-02 — REMOVED OLIVER settings block from hamburger. Per-product
