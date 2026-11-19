@@ -66,7 +66,8 @@ function HelpMenu() {
     if (!stepId) return;
     setOpen(false);
     void mark(tourKey(g.key, mode === "doIt" ? "walkthrough" : "guided"));
-    launchJourneyStep(stepId, mode);
+    // A section's own Tour or Self Guided ends with that section; a group's runs the whole walkthrough.
+    launchJourneyStep(stepId, mode, walk !== g ? "section" : undefined);
   }
 
   const toggle = (key: string) => setExpanded((cur) => {
@@ -184,8 +185,8 @@ export function GuidedTourLauncher() {
         for (const journey of js as Journey[]) {
           const step = journey.steps.find((s) => s.id === req.journeyStepId);
           if (!step) continue;
-          if (req.mode === "doIt" && (step.doIt?.length ?? 0) > 0) runFlow(journeyToInteractive(journey, step.id), journey.accent);
-          else runTour(journeyToTour(journey, step.id));
+          if (req.mode === "doIt" && (step.doIt?.length ?? 0) > 0) runFlow(journeyToInteractive(journey, step.id, req.scope), journey.accent);
+          else runTour(journeyToTour(journey, step.id, req.scope));
           return;
         }
       }
