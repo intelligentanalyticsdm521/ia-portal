@@ -48,7 +48,7 @@ import { DuplicateCheck } from "./DuplicateCheck";
 import { SparkExtras } from "./SparkExtras";
 import { OliverExtras } from "./OliverExtras";
 import {
-  ADD_DOORS, BUSINESS_POINT_LABELS, ROLE_OPTIONS,
+  ADD_DOORS, BUSINESS_POINT_LABELS, ROLE_OPTIONS, OLD_ADD_FORMS_KEPT,
   initialAddState, saveProblems, toSaveBody, matchKey, worthChecking, recordName,
   savedLines, savedSentence, apiRefusal, mainContactUnknown,
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
@@ -77,9 +77,14 @@ export interface AddCustomerDrawerProps {
   onCreated: (added: AddedCustomer) => void;
   /** Boxes to start filled (the quick add links, a name typed into a search). */
   seed?: Partial<AddCustomerState>;
+  /**
+   * Gate D: opens the page's OLD create form, so old and new can be walked side by side.
+   * Shown while OLD_ADD_FORMS_KEPT; removed with the old forms on Brandon's Pass.
+   */
+  onOpenOld?: () => void;
 }
 
-export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, seed }: AddCustomerDrawerProps) {
+export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, seed, onOpenOld }: AddCustomerDrawerProps) {
   const door = ADD_DOORS[doorKey];
   const product = door.product;
   const oliver = product === "oliver";
@@ -207,7 +212,12 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
     </>
   ) : (
     <>
-      {checking && <span className="mr-auto text-[12px] text-slate-500">Checking your records…</span>}
+      <span className="mr-auto flex items-center gap-3 text-[12px] text-slate-500">
+        {OLD_ADD_FORMS_KEPT && onOpenOld && (
+          <button type="button" data-testid="add-open-old" className="underline" onClick={onOpenOld}>Compare with the old form</button>
+        )}
+        {checking && <span>Checking your records…</span>}
+      </span>
       <button type="button" className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800" onClick={onClose}>Cancel</button>
       <button type="button" data-tour={tour.save} data-testid="add-save" onClick={save} disabled={saving || problems.length > 0}
         title={problems[0] || undefined}

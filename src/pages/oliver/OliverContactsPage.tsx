@@ -24,6 +24,7 @@ import { Building2 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { type MixedCustomerRow, hasMoney } from "../../lib/customerModel";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
+import { AddCustomerDrawer } from "../../components/customers/AddCustomerDrawer";
 import { ContactActions } from "../../components/mobile/ContactActions";
 import { brandColor } from "../../config/brand";
 
@@ -172,6 +173,8 @@ export function OliverContactsPage() {
     setLinkParams(next, { replace: true });
   }, [linkParams, setLinkParams]);
   const [showCreate, setShowCreate] = useState(false);
+  /** The old New customer form, kept for the Gate D side-by-side walk. */
+  const [showOldCreate, setShowOldCreate] = useState(false);
   // The phone's Quick add → "New customer" (?new=customer).
   useQuickAddParam("customer", () => setShowCreate(true));
   const [exporting, setExporting] = useState(false);
@@ -695,10 +698,20 @@ export function OliverContactsPage() {
           onChanged={reload}
         />
       )}
-      {showCreate && (
+      {/* THE shared add drawer (17 Nov 2026): Individual | Business, the same form SPARK opens.
+          NewContactModal below is kept (Gate D) behind "Compare with the old form" until
+          Brandon has walked both and passed the retire. */}
+      <AddCustomerDrawer
+        open={showCreate}
+        door="oliver-customers"
+        onClose={() => setShowCreate(false)}
+        onOpenOld={() => { setShowCreate(false); setShowOldCreate(true); }}
+        onCreated={() => { reload(); }}
+      />
+      {showOldCreate && (
         <NewContactModal
-          onClose={() => setShowCreate(false)}
-          onCreated={() => { setShowCreate(false); reload(); }}
+          onClose={() => setShowOldCreate(false)}
+          onCreated={() => { setShowOldCreate(false); reload(); }}
           create={(b) => post("/contacts", b)}
         />
       )}

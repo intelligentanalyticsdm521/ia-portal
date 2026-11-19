@@ -71,6 +71,14 @@ export const ADD_DOORS: Record<AddDoorKey, AddDoor> = {
   },
 };
 
+/**
+ * GATE D (WORK_PROCESS section 9): the old create forms are KEPT, reachable from the
+ * drawer's "Compare with the old form" link, until Brandon has walked old and new side
+ * by side and passed the retire. Set to false only with his Pass, quoted with its date,
+ * in the same change that deletes the old forms (test/addCustomerParity.test.ts pins both).
+ */
+export const OLD_ADD_FORMS_KEPT = true;
+
 // ── the labels on the rows (scope 3.1) ──────────────────────────────────────
 export const EMAIL_LABELS = ["Work", "Personal", "Other"] as const;
 export const PHONE_LABELS = ["Mobile", "Office", "Home", "After hours"] as const;

@@ -44,6 +44,8 @@ import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
 import { PlanLimitBox } from "../../components/planLimit/PlanLimit";
 import { importAnswer, type ImportAnswer } from "../../lib/contactImportAnswer";
 import { refreshSparkUsage } from "../../lib/sparkUsageRefresh";
+import { AddCustomerDrawer } from "../../components/customers/AddCustomerDrawer";
+import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 
 /** Initials for a person row on the mixed list. */
 function rowInitials(row: { name: string }): string {
@@ -130,8 +132,12 @@ export function SparkContactsPage() {
   const [newTagName, setNewTagName] = useState("");
 
   // Drawer state
-  const [drawer, setDrawer] = useState<"add" | "import" | "detail" | null>(null);
+  const [drawer, setDrawer] = useState<"add" | "add-old" | "import" | "detail" | null>(null);
   const [quickAdd, setQuickAdd] = useState(false);
+  // The phone's Quick add > "New contact" (?new=contact). The link was in the sheet
+  // (components/mobile/quickActions.ts) and nothing here read it until 18 Nov 2026
+  // (D-SPARK-QUICK-ADD-CONTACT-LINK-DEAD): it opened Contacts and no form.
+  useQuickAddParam("contact", () => setDrawer("add"));
   const [tagsOpen, setTagsOpen] = useState(false);
   // The open contact is an ID, not a row. The list now holds mixed rows, and a
   // stub row built to satisfy the modal's props is a record that looks loaded
@@ -892,9 +898,25 @@ export function SparkContactsPage() {
         />
       )}
 
-      {/* Add contact drawer */}
-      <SparkDrawer
+      {/* THE shared add drawer (17 Nov 2026): Individual | Business, the same form OLIVER opens.
+          It replaces the person-only form below, which is kept (Gate D) behind the drawer's
+          "Compare with the old form" link until Brandon has walked both and passed the retire. */}
+      <AddCustomerDrawer
         open={drawer === "add"}
+        door="spark-contacts"
+        onClose={() => setDrawer(null)}
+        onOpenOld={() => setDrawer("add-old")}
+        onCreated={(added) => {
+          // Keep the new person's id so its row carries the walkthrough hook (justCreatedId),
+          // and refresh the list and the usage strip, as the old form did.
+          if (added.contact_id) setJustCreatedId(added.contact_id);
+          void reload();
+        }}
+      />
+
+      {/* The OLD add contact form (kept for the Gate D side-by-side walk) */}
+      <SparkDrawer
+        open={drawer === "add-old"}
         onClose={() => { setDrawer(null); setAddError(null); }}
         title="New contact"
         subtitle="A person. Pick their company below, or add a new one."

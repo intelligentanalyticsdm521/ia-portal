@@ -24,6 +24,7 @@ import { openProposalDocument } from "../../builder/proposalDoc";
 import {
   hydrateClauses, proposalLibrary, savedIdOf, savedTemplateEntries, templateByKey, isSavedBlock, type ClauseRow,
 } from "../../builder/templates";
+import { AddCustomerDrawer } from "../customers/AddCustomerDrawer";
 import type { TemplateEntry } from "../../builder/templateLibraryModel";
 import {
   customerBadge, customerFromRow, customerSubline, defaultTicked, fillRequest, fillingLine, fillsFrom,
@@ -90,6 +91,8 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
+  /** Slice 1's inline New customer form, kept for the Gate D side-by-side walk. */
+  const [addingOld, setAddingOld] = useState(false);
 
   /* ── Step 1: the customer list (searched on the server, most recent first) ── */
   useEffect(() => {
@@ -248,12 +251,25 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
           {!list.length && !listErr && <div style={{ color: C.muted, fontSize: 13 }}>{search.trim() ? "No customer matches that." : "No customers yet. Add the first one below."}</div>}
           {listErr && <div role="alert" style={{ color: "#991B1B", fontSize: 13 }}>{listErr}</div>}
         </div>
-        {adding && (
-          <NewCustomerInline api={api} onCancel={() => setAdding(false)}
-            onCreated={(id) => { setAdding(false); void chooseCustomer(customerFromRow({ contact_id: id })); }} />
+        {/* THE shared add drawer (scope SCOPE_ADD_CONTACT_SHARED_2026-11-17: "this is that drawer").
+            "Create customer and continue" comes back with the customer chosen, on to 2 Template.
+            Slice 1's inline form is kept (Gate D) behind "Compare with the old form". */}
+        <AddCustomerDrawer
+          open={adding}
+          door="proposal-start"
+          onClose={() => setAdding(false)}
+          onOpenOld={() => { setAdding(false); setAddingOld(true); }}
+          onCreated={(added) => {
+            setAdding(false);
+            if (added.legacy_oliver_uuid) void chooseCustomer(customerFromRow({ contact_id: added.legacy_oliver_uuid }));
+          }}
+        />
+        {addingOld && (
+          <NewCustomerInline api={api} onCancel={() => setAddingOld(false)}
+            onCreated={(id) => { setAddingOld(false); void chooseCustomer(customerFromRow({ contact_id: id })); }} />
         )}
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-          {!adding && <button type="button" data-tour="proposal-start-new-customer" data-flow-new-customer style={btn} onClick={() => setAdding(true)}>+ New customer</button>}
+          {!addingOld && <button type="button" data-tour="proposal-start-new-customer" data-flow-new-customer style={btn} onClick={() => setAdding(true)}>+ New customer</button>}
           <span style={{ flex: 1 }} />
           <button type="button" data-tour="proposal-start-no-customer" data-flow-no-customer style={linkBtn} onClick={() => onStudio({})}>No customer yet: make or edit a template</button>
         </div>

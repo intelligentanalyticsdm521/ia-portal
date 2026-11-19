@@ -4,6 +4,8 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
+import { AddCustomerDrawer } from "../../components/customers/AddCustomerDrawer";
+import { LooksLikeBusinessPanel } from "../../components/customers/LooksLikeBusinessPanel";
 import { SparkTable, type SparkTableColumn } from "../../components/spark/SparkTable";
 import { SparkFilterPills } from "../../components/spark/SparkFilterPills";
 import { SparkSearchBox } from "../../components/spark/SparkSearchBox";
@@ -127,6 +129,10 @@ export function SparkAccountsPage() {
 
   // Drawer state
   const [drawerOpen, setDrawerOpen] = useState(false);
+  /** "These look like businesses": people records that are really businesses (17 Nov 2026). */
+  const [looksOpen, setLooksOpen] = useState(false);
+  /** The old New company form, kept for the Gate D side-by-side walk. */
+  const [oldDrawerOpen, setOldDrawerOpen] = useState(false);
   const [form, setForm] = useState({ name: "", domain: "", industry: "", website: "" });
   const [saving, setSaving] = useState(false);
 
@@ -292,7 +298,7 @@ export function SparkAccountsPage() {
     try {
       await post("/api/v1/lumen-accounts", form);
       setForm({ name: "", domain: "", industry: "", website: "" });
-      setDrawerOpen(false);
+      setOldDrawerOpen(false);
       await load();
     } catch (err) { setError(err); } finally { setSaving(false); }
   }
@@ -653,9 +659,14 @@ export function SparkAccountsPage() {
       subtitle="Group contacts by company: auto-matched by email domain"
       leading={<BackBar onBack={goBack} />}
       actions={
-        <button onClick={() => setDrawerOpen(true)} className="spark-btn spark-btn-accent">
-          <Plus className="h-3.5 w-3.5" /> New company
-        </button>
+        <>
+          <button onClick={() => setLooksOpen(true)} data-testid="companies-looks-like-business" className="spark-btn spark-btn-secondary">
+            These look like businesses
+          </button>
+          <button onClick={() => setDrawerOpen(true)} data-tour="new-company" className="spark-btn spark-btn-accent">
+            <Plus className="h-3.5 w-3.5" /> New company
+          </button>
+        </>
       }
       stats={
         <SparkStatStrip stats={[
@@ -699,14 +710,34 @@ export function SparkAccountsPage() {
         }
       />
 
-      <SparkDrawer
+      {/* THE shared add drawer, opened on Business (17 Nov 2026). The old four-box form below is
+          kept (Gate D) behind "Compare with the old form" until Brandon has walked both. */}
+      <AddCustomerDrawer
         open={drawerOpen}
+        door="spark-companies"
         onClose={() => setDrawerOpen(false)}
+        onOpenOld={() => { setDrawerOpen(false); setOldDrawerOpen(true); }}
+        onCreated={() => { void load(); }}
+      />
+
+      <SparkDrawer
+        open={looksOpen}
+        onClose={() => setLooksOpen(false)}
+        title="These look like businesses"
+        subtitle="People records that are really businesses. Nothing changes until you tick and confirm."
+        footer={<button onClick={() => setLooksOpen(false)} className="spark-btn spark-btn-secondary">Close</button>}
+      >
+        {looksOpen && <LooksLikeBusinessPanel oliver={false} accent="#E64A28" onChanged={() => { void load(); }} />}
+      </SparkDrawer>
+
+      <SparkDrawer
+        open={oldDrawerOpen}
+        onClose={() => setOldDrawerOpen(false)}
         title="New company"
         subtitle="Companies are auto-created from contact email domains. Create one manually if needed."
         footer={
           <>
-            <button onClick={() => setDrawerOpen(false)} className="spark-btn spark-btn-secondary">Cancel</button>
+            <button onClick={() => setOldDrawerOpen(false)} className="spark-btn spark-btn-secondary">Cancel</button>
             <button onClick={createAccount} disabled={saving || !form.name.trim()} className="spark-btn spark-btn-primary">
               {saving ? "Creating…" : "Create company"}
             </button>
