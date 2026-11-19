@@ -193,7 +193,9 @@ function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionD
     actions: headConcepts.filter((c) => ACTION_IDS.has(c)),
     headObjects: headConcepts.filter((c) => OBJECT_IDS.has(c)),
     overview: /-basics$|^find-your-way-around$/.test(t.id),
-    software: t.group === "forge",
+    // A FORGE software's How To is one about HESTIA wherever its help group puts it (19 Nov 2026, round 3: "Buy HESTIA for
+    // your nonprofit" sits in the start group for the sign-up, so the other-software rule skipped it; tuned split +2 right).
+    software: t.group === "forge" || /\bhestia\b/i.test(t.title),
     // A section names its object in its heading; the topic's title only when the heading names none. Its own asks are
     // its heading said other ways (17 Nov 2026: "Steps: change your address, phone or logo" is asked "update my business
     // profile"; read from the heading alone it was a section about a logo), so the things they name count too.

@@ -60,7 +60,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Your plan",
-        asks: ["hestia menu row has a small lock", "a hestia page says not in your plan", "which hestia plan do i need for a page", "three hestia plans standard pro and premium", "see hestia plans button in hestia", "view plans button in hestia", "who can change our hestia plan", "where do i change my hestia plan"],
+        asks: ["hestia menu row has a small lock", "a hestia page says not in your plan", "which hestia plan do i need for a page", "three hestia plans standard pro and premium", "see hestia plans button in hestia", "view plans button in hestia", "who can change our hestia plan"],
         text: [
           "HESTIA has three plans: Standard, Pro and Premium. Every plan has Home (Overview, Reports, the Board summary), Programs (Clients, Assistance, Services), Grants, Volunteers, Providers, Organization Setup and Customize.",
           "HESTIA Pro adds Fundraising (Donations, Campaigns, Pledges, Recurring Gifts, Funds, Acknowledgements, and the fundraising reports), People with merging (under Contacts), Board review, Scheduled report emails and Email acknowledgements to donors.",

@@ -30,7 +30,6 @@ export const TOPIC: HelpTopic = {
     "case management for my nonprofit",
     "how many staff users does hestia include",
     "do volunteers count as users",
-    "add more staff users",
     "what is forge",
     "custom data solutions",
   ],
@@ -86,7 +85,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Staff users and volunteers",
-      asks: ["how many staff users on hestia pro", "how many staff users does standard include", "premium staff users", "do volunteers count as users", "are volunteers free", "what is a staff user", "invite teammate says my plan is full", "add more staff users", "does a waiting invitation count as a user", "will anyone be switched off when the plan is full"],
+      asks: ["how many staff users on hestia pro", "how many staff users does standard include", "premium staff users", "do volunteers count as users", "are volunteers free", "what is a staff user", "invite teammate says my plan is full", "does a waiting invitation count as a user", "will anyone be switched off when the plan is full"],
       text: [
         "Standard includes 5 staff users, Pro 10 and Premium 25. A staff user is anyone who signs in to your business, or has an invitation waiting. Volunteers are records in HESTIA and never sign in, so they are always free.",
         "When your plan is full, Invite teammate says so and holds the next invitation back. Nobody already on your team is ever switched off. To invite more, add extra staff users or move to the next plan in HESTIA → Settings → Plan & Pricing.",
@@ -94,7 +93,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
-      asks: ["cancel hestia", "end hestia", "change my hestia plan", "what happens to my records when hestia ends", "do the tour and self guided press any buttons", "move hestia up or down a plan"],
+      asks: ["cancel hestia", "end hestia", "what happens to my records when hestia ends", "do the tour and self guided press any buttons"],
       text: [
         "Changing or ending HESTIA is done in HESTIA → Settings → Plan & Pricing. When it ends, HESTIA's pages go away from the menu; your records stay.",
         "This Tour and Self Guided only point at buttons; they never press one.",
