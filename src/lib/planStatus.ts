@@ -558,6 +558,7 @@ export async function limitAnswer(key: string, src: AccountSources): Promise<Acc
       const left = line.limit - u.used;
       if (u.bytes) lines.push(`${said} of ${n(line.limit)} GB (${Math.min(100, Math.round((u.used / (line.limit * 1024 ** 3)) * 100))}%).`);
       else if (left > 0) lines.push(`${said}${names}, so ${n(left)} more ${left === 1 ? "fits" : "fit"}${def.per ? " this month" : ""}.`);
+      else if (left < 0) lines.push(`${said}${names}: that's more than your plan's number${def.per ? " for this month" : ""}.`);
       else lines.push(`${said}${names}: that's your plan's full number${def.per ? " for this month" : ""}.`);
     } else if (said) lines.push(`${said}${names}.`);
   }
@@ -607,8 +608,11 @@ export async function accountAnswer(src: AccountSources): Promise<AccountAnswer>
     }
     for (const { d, line } of near) {
       const up = await wayUp(d, line.tier, line.limit as number, src);
-      const at = line.used && (line.used.bytes ? line.used.used >= (line.limit as number) * 1024 ** 3 : line.used.used >= (line.limit as number));
-      lines.push(`${line.label} is ${at ? "at" : "near"} your plan's number.${up ? ` ${up}` : ""}`);
+      // "Websites (ARION): 12 of 3" is OVER the number, not at it (found clicking Summit on :5173, 19 Nov 2026).
+      const cap = line.used?.bytes ? (line.limit as number) * 1024 ** 3 : (line.limit as number);
+      const usedNow = line.used ? line.used.used : 0;
+      const where = usedNow > cap ? "over" : usedNow >= cap ? "at" : "near";
+      lines.push(`${line.label} is ${where} your plan's number.${up ? ` ${up}` : ""}`);
     }
   }
   lines.push("", "To change a plan, see Plan & Pricing, or ask me how to change your plan.");
