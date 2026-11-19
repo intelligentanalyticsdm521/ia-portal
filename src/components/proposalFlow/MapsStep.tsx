@@ -13,6 +13,13 @@
  * the proposal from them. "Skip, I will type the sizes" fills it now and the
  * review screen asks for the sizes.
  *
+ * A map the run made stays "not reviewed yet" until its own review is saved
+ * (oliver-api POST /property-measure/:id/reviewed, migration 362). Closing the
+ * box (Esc, the X) does not review it: the next Fill the proposal (or Save
+ * locations on Change locations) brings Review the maps back for the ticked
+ * locations whose maps were never reviewed, before they fill the proposal
+ * (N-MAPS-REVIEW-SKIPPED-AFTER-CLOSE, found clicking 19 Nov 2026).
+ *
  * The words are lib/proposalFlow/mapsModel.ts's.
  */
 import { useEffect, useState } from "react";
@@ -24,10 +31,10 @@ import { measureGeometry, measureWords } from "../../lib/propertyMeasure/geometr
 import { MapStep, useMeasureWork, type MeasureApi } from "../propertyMeasure/MeasureWorkspace";
 import { PROPERTY_MEASURE_KEY, useSalesFeature } from "../propertyMeasure/useSalesFeature";
 import {
-  mapsPrompt, USE_AS_OPTIONS, useAsOf, isAreaShape, applyUseAs, sourceWords, reviewAreas, HONEST_LIMIT, runSummary, useTheseLabel,
+  mapsPrompt, USE_AS_OPTIONS, useAsOf, isAreaShape, applyUseAs, sourceWords, reviewAreas, HONEST_LIMIT, reviewSummary, useTheseLabel,
   type MapsUsage, type UseAs,
 } from "../../lib/proposalFlow/mapsModel";
-import type { StartLocation } from "../../lib/proposalFlow/startModel";
+import { locationAddress, type StartLocation } from "../../lib/proposalFlow/startModel";
 
 const C = { ink: "#0B1C24", muted: "#5A7A8A", line: "#CBD5E1", oliver: "#1A7DB5", warn: "#92400E", warnBg: "#FEF3C7", ok: "#15803D", okBg: "#E9F7EF" };
 const btn: React.CSSProperties = { border: `1px solid ${C.line}`, background: "#fff", borderRadius: 6, padding: "7px 13px", fontWeight: 600, fontSize: 13, cursor: "pointer", color: C.ink };
@@ -42,13 +49,17 @@ export interface MapsStepProps {
   customerName: string;
   /** The ticked locations that have no saved map, in the order ticked. */
   missing: StartLocation[];
+  /** The ticked locations whose saved map was run but never reviewed: reviewed after any new runs. */
+  toReview?: StartLocation[];
+  /** Above another box (Change locations on the review screen). */
+  z?: number;
   /** Fill the proposal (after the review, or straight away on Skip). */
   onFill: () => void;
   onBack: () => void;
   onClose: () => void;
 }
 
-export function MapsStep({ api, customerId, customerName, missing, onFill, onBack, onClose }: MapsStepProps) {
+export function MapsStep({ api, customerId, customerName, missing, toReview = [], z, onFill, onBack, onClose }: MapsStepProps) {
   const gate = useSalesFeature(PROPERTY_MEASURE_KEY);
   const [usage, setUsage] = useState<MapsUsage | null>(null);
   const [usageErr, setUsageErr] = useState("");
@@ -67,6 +78,11 @@ export function MapsStep({ api, customerId, customerName, missing, onFill, onBac
 
   const prompt = mapsPrompt({ missing: missing.length, usage, locked: gate.locked, needs: gate.needs });
 
+  // Saved maps that were never reviewed (N-MAPS-REVIEW-SKIPPED-AFTER-CLOSE): reviewed like a new run.
+  const waiting: RunResult[] = toReview.map((l) => ({
+    location_id: String(l.location_id).toLowerCase(), name: l.name, address: locationAddress(l) || undefined, ok: true, measure_id: String(l.map?.measure_id || ""),
+  })).filter((x) => x.measure_id);
+
   async function run(n: number) {
     setBusy(true); setError("");
     try {
@@ -77,15 +93,16 @@ export function MapsStep({ api, customerId, customerName, missing, onFill, onBac
       setResults(list);
       setAt(0);
       if (r?.usage) setUsage(r.usage);
-      if (!list.some((x) => x.ok)) setError(runSummary(list));
+      if (!list.some((x) => x.ok) && !waiting.length) setError(reviewSummary(list, 0));
     } catch (e) {
       setError(`The maps were not run: ${apiErrorMessage(e)}`);
     } finally { setBusy(false); }
   }
 
   /* ── 6 Review the maps ──────────────────────────────────────────────── */
-  const ran = (results || []).filter((x) => x.ok && x.measure_id);
-  if (results && ran.length) {
+  // This run's maps, then the saved maps never reviewed. With nothing to run, the review opens at once.
+  const ran = [...(results || []).filter((x) => x.ok && x.measure_id), ...waiting];
+  if ((results || !missing.length) && ran.length) {
     const cur = ran[Math.min(at, ran.length - 1)];
     const last = at >= ran.length - 1;
     return (
@@ -96,11 +113,12 @@ export function MapsStep({ api, customerId, customerName, missing, onFill, onBac
         result={cur}
         index={at}
         total={ran.length}
-        summary={runSummary(results)}
+        summary={reviewSummary(results, waiting.length)}
         reviewedCount={reviewed.size}
         last={last}
+        z={z}
         onClose={onClose}
-        onBack={() => (at > 0 ? setAt(at - 1) : setResults(null))}
+        onBack={() => (at > 0 ? setAt(at - 1) : missing.length ? setResults(null) : onBack())}
         onSaved={(next) => {
           setReviewed((s) => new Set(s).add(cur.measure_id!));
           if (next === "fill") onFill(); else setAt(at + 1);
@@ -111,7 +129,7 @@ export function MapsStep({ api, customerId, customerName, missing, onFill, onBac
 
   /* ── 5 Run them? ────────────────────────────────────────────────────── */
   return (
-    <IadmModal open onClose={onClose} product="oliver" eyebrow="OLIVER · QUOTES & PROPOSALS" title="Create a proposal"
+    <IadmModal open onClose={onClose} product="oliver" eyebrow="OLIVER · QUOTES & PROPOSALS" title="Create a proposal" z={z}
       subtitle={`For ${customerName}. Property Maps measures each location before it goes into the proposal.`} size="md"
       footer={(
         <>
@@ -140,10 +158,12 @@ export function MapsStep({ api, customerId, customerName, missing, onFill, onBac
 }
 
 /** One location's map, opened on its own address, with what each shape is. */
-function ReviewOne({ api, customerId, result, index, total, summary, reviewedCount, last, onBack, onClose, onSaved }: {
+function ReviewOne({ api, customerId, result, index, total, summary, reviewedCount, last, z, onBack, onClose, onSaved }: {
   api: MeasureApi; customerId: string; result: RunResult; index: number; total: number; summary: string; reviewedCount: number; last: boolean;
-  onBack: () => void; onClose: () => void; onSaved: (next: "next" | "fill") => void;
+  z?: number; onBack: () => void; onClose: () => void; onSaved: (next: "next" | "fill") => void;
 }) {
+  const [marking, setMarking] = useState(false);
+  const [markErr, setMarkErr] = useState("");
   const { ownedProducts } = useAppState();
   const w = useMeasureWork({ api, contactId: customerId, startMeasureId: result.measure_id, mode: pricingModeOf(ownedProducts) });
   const shapes = w.shapes.filter((s) => s.kind !== "parcel");
@@ -151,9 +171,19 @@ function ReviewOne({ api, customerId, result, index, total, summary, reviewedCou
   const measureOf = (s: any) => (s.geometry ? measureGeometry(s.geometry) : null) as any;
   const areas = reviewAreas(w.shapes as any, measureOf);
 
+  /** Save this location's map, then mark it reviewed; only then on to the next one (or the fill). */
   async function saveAnd(next: "next" | "fill") {
+    setMarkErr("");
     const id = await w.save();
-    if (id) onSaved(next);
+    if (!id) return;
+    setMarking(true);
+    try {
+      await api.post(`/property-measure/${id}/reviewed`, {});
+    } catch (e) {
+      setMarkErr(`The map was saved, but it was not marked as reviewed: ${apiErrorMessage(e)} Press it again.`);
+      return;
+    } finally { setMarking(false); }
+    onSaved(next);
   }
 
   const th: React.CSSProperties = { borderBottom: "1px solid #E2E8F0", padding: "5px 6px", textAlign: "left", fontSize: 11, textTransform: "uppercase", letterSpacing: ".04em", color: C.muted };
@@ -161,7 +191,7 @@ function ReviewOne({ api, customerId, result, index, total, summary, reviewedCou
   const doneCount = Math.min(total, reviewedCount + (last ? 1 : 0));
 
   return (
-    <IadmModal open onClose={onClose} product="oliver" eyebrow="OLIVER · QUOTES & PROPOSALS" title="Review the maps"
+    <IadmModal open onClose={onClose} product="oliver" eyebrow="OLIVER · QUOTES & PROPOSALS" title="Review the maps" z={z}
       subtitle={`${result.name || "Location"}${result.address ? `, ${result.address}` : ""} · ${index + 1} of ${total}`} size="report"
       footer={(
         <>
@@ -169,8 +199,8 @@ function ReviewOne({ api, customerId, result, index, total, summary, reviewedCou
             Paved lot {areas.paved_lot.toLocaleString("en-US")} sq ft · Walks {areas.walks.toLocaleString("en-US")} sq ft
           </span>
           <button type="button" style={btn} data-maps-review-back onClick={onBack}>Back</button>
-          {!last && <button type="button" style={btnPri} data-tour="proposal-maps-next" data-maps-next disabled={!!w.busy} onClick={() => void saveAnd("next")}>{w.busy === "save" ? "Saving…" : "Next location"}</button>}
-          {last && <button type="button" style={btnPri} data-tour="proposal-maps-use" data-maps-use disabled={!!w.busy} onClick={() => void saveAnd("fill")}>{w.busy === "save" ? "Saving…" : useTheseLabel(doneCount, total)}</button>}
+          {!last && <button type="button" style={btnPri} data-tour="proposal-maps-next" data-maps-next disabled={!!w.busy || marking} onClick={() => void saveAnd("next")}>{w.busy === "save" || marking ? "Saving…" : "Next location"}</button>}
+          {last && <button type="button" style={btnPri} data-tour="proposal-maps-use" data-maps-use disabled={!!w.busy || marking} onClick={() => void saveAnd("fill")}>{w.busy === "save" || marking ? "Saving…" : useTheseLabel(doneCount, total)}</button>}
         </>
       )}>
       <div data-maps-review={result.location_id} style={{ display: "flex", flexDirection: "column", gap: 10, color: C.ink }}>
@@ -217,6 +247,7 @@ function ReviewOne({ api, customerId, result, index, total, summary, reviewedCou
             </div>
             <div style={{ fontSize: 11.5, color: C.warn, background: C.warnBg, borderRadius: 6, padding: "6px 9px" }} data-honest-limit>{HONEST_LIMIT}</div>
             {w.error && <div role="alert" style={{ color: "#991B1B", fontSize: 12.5 }}>{w.error}</div>}
+            {markErr && <div role="alert" data-maps-mark-error style={{ color: "#991B1B", fontSize: 12.5 }}>{markErr}</div>}
             <div style={{ fontSize: 11.5, color: C.muted }}>A drawn area starts as Leave out; set it to Paved lot or Walks. Click a row to see its shape on the map.</div>
           </div>
         </div>

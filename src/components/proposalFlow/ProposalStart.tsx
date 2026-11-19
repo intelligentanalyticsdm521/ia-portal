@@ -30,7 +30,7 @@ import {
 } from "../../builder/templates";
 import { AddCustomerDrawer } from "../customers/AddCustomerDrawer";
 import { MapsStep } from "./MapsStep";
-import { locationsWithoutMap, templateNeedsMaps } from "../../lib/proposalFlow/mapsModel";
+import { locationsToReview, locationsWithoutMap, mapPill, templateNeedsMaps } from "../../lib/proposalFlow/mapsModel";
 import type { TemplateEntry } from "../../builder/templateLibraryModel";
 import {
   customerBadge, customerFromRow, customerSubline, defaultTicked, fillRequest, fillingLine, fillsFrom,
@@ -102,8 +102,8 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
   const [adding, setAdding] = useState(false);
   /** Slice 1's inline New customer form, kept for the Gate D side-by-side walk. */
   const [addingOld, setAddingOld] = useState(false);
-  /** Slice 2: the ticked locations with no saved map, asked about before the fill. */
-  const [maps, setMaps] = useState<{ pick: TemplatePick; ids: string[]; missing: StartLocation[] } | null>(null);
+  /** Slice 2: the ticked locations with no saved map, asked about before the fill; and those whose map was never reviewed. */
+  const [maps, setMaps] = useState<{ pick: TemplatePick; ids: string[]; missing: StartLocation[]; toReview: StartLocation[] } | null>(null);
   /** Does the picked template count a measured area (Paved lot, Walks)? */
   const [pickNeedsMaps, setPickNeedsMaps] = useState(false);
 
@@ -198,10 +198,15 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
   const steps = stepsFor(customer, locations.length);
   const chips = stepChips(steps, step, { customer: customer?.name, template: pick?.name });
 
-  /** Fill, or first ask about the maps the template needs and the locations do not have. */
+  /**
+   * Fill, or first ask about the maps the template needs and the locations do not have, and review the
+   * saved maps that were run but never reviewed (closing Review the maps does not make them reviewed:
+   * N-MAPS-REVIEW-SKIPPED-AFTER-CLOSE, found clicking 19 Nov 2026).
+   */
   function startFill(p: TemplatePick, ids: string[], needsMaps: boolean) {
     const missing = needsMaps ? locationsWithoutMap(locations, ids) : [];
-    if (missing.length) { setError(""); setMaps({ pick: p, ids, missing }); return; }
+    const toReview = needsMaps ? locationsToReview(locations, ids) : [];
+    if (missing.length || toReview.length) { setError(""); setMaps({ pick: p, ids, missing, toReview }); return; }
     void fill(p, ids);
   }
 
@@ -259,6 +264,7 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
         customerId={customer.contact_id}
         customerName={customer.name}
         missing={maps.missing}
+        toReview={maps.toReview}
         onFill={() => void fill(maps.pick, maps.ids)}
         onBack={() => setMaps(null)}
         onClose={onClose}
@@ -374,7 +380,7 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
                   <td style={{ borderBottom: "1px solid #E2E8F0", padding: "6px 7px" }}>{l.name}</td>
                   <td style={{ borderBottom: "1px solid #E2E8F0", padding: "6px 7px" }}>{locationAddress(l)}</td>
                   <td style={{ borderBottom: "1px solid #E2E8F0", padding: "6px 7px" }}>
-                    <span data-flow-map={l.map?.has_map ? "saved" : "none"} style={pill(l.map?.has_map ? "ok" : "warn")}>{l.map?.label || "No map yet"}</span>
+                    {(() => { const m = mapPill(l.map); return <span data-flow-map={m.state} style={pill(m.tone)}>{m.label}</span>; })()}
                   </td>
                 </tr>
               );
@@ -382,7 +388,7 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
           </tbody>
         </table>
       </div>
-      <div style={{ color: C.muted, fontSize: 12, marginTop: 6 }}>A location with a saved map loads it. No run is used. One with no map yet can be measured, or its sizes typed, on the next screen.</div>
+      <div style={{ color: C.muted, fontSize: 12, marginTop: 6 }}>A location with a saved map loads it. No run is used. One with no map yet can be measured, or its sizes typed, on the next screen. A map that was run but not reviewed yet opens for review first.</div>
     </>,
     <>
       <span style={{ marginRight: "auto", fontSize: 12.5, color: C.muted }}>{ticked.length} of {locations.length} ticked</span>

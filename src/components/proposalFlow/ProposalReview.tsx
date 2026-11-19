@@ -44,6 +44,7 @@ import {
 import { moreMenu, pdfFileName, saveChoiceNeeded, templateUpdatedLine, type TemplateEdit } from "../../lib/proposalFlow/reviewModel";
 import type { StartCustomer } from "../../lib/proposalFlow/startModel";
 import { CustomerPicker, LocationsDialog, SaveAsTemplateDialog, SaveChoiceDialog, UpdateInformation } from "./ReviewDialogs";
+import { templateNeedsMaps } from "../../lib/proposalFlow/mapsModel";
 
 interface NumberLine {
   widget_id: string; name: string; quantity: number; unit_price: number; cadence: string | null;
@@ -445,6 +446,8 @@ export function ProposalReview({ proposalId, onClose, onOpenStudio, onOpenPropos
           customerName={(locationsFor.customer || customer)!.name || "this customer"}
           ticked={locationsFor.customer ? null : (check.numbers.locations.map((r) => r.location_id).filter(Boolean) as string[])}
           title={locationsFor.title}
+          needsMaps={templateNeedsMaps(check.document)}
+          measureApi={{ get: api.get, post: api.post, patch: api.patch, put: api.put || (api.patch as any) }}
           onClose={() => setLocationsFor(null)}
           onSave={async (ids) => {
             const other = locationsFor.customer;

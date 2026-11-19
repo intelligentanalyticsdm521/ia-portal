@@ -21,7 +21,7 @@ import { readFileSync } from "node:fs";
 import { newCustomerSeed, fillsFrom } from "../src/lib/proposalFlow/startModel.ts";
 import {
   templateNeedsMaps, locationsWithoutMap, mapsPrompt, useAsOf, applyUseAs, sourceWords, reviewAreas, isAreaShape,
-  runSummary, useTheseLabel, HONEST_LIMIT,
+  runSummary, useTheseLabel, HONEST_LIMIT, locationsToReview, mapPill, reviewSummary,
 } from "../src/lib/proposalFlow/mapsModel.ts";
 import {
   moreMenu, pdfFileName, saveChoiceNeeded, saveChoiceWords, templateUpdatedLine, refreshDefaults, toggleChange, refreshSaveLabel,
@@ -126,6 +126,65 @@ describe("Review the maps (mockup screen 6)", () => {
     assert.equal(runSummary([{ ok: true }, { ok: true }, { ok: true }]), "3 maps run. Review each one before it goes into the proposal.");
     assert.match(runSummary([{ ok: true }, { ok: false, name: "Library", reason: "Could not find this address on the map." }]), /Library: Could not find this address/);
     assert.equal(useTheseLabel(3, 3), "Use these measurements (3 of 3 reviewed)");
+  });
+});
+
+describe("A map that was run but never reviewed comes back for review (N-MAPS-REVIEW-SKIPPED-AFTER-CLOSE, found clicking 19 Nov 2026)", () => {
+  // Esc on Review the maps (2 of 3) closed the whole box. The maps stayed saved, and the next Create a
+  // proposal showed all three as "Map saved 19 Nov" and filled at once: Library and 233 Center St went
+  // in without the review the run box promises. Closing the box never makes a map reviewed.
+  const locs = [
+    { location_id: "A", name: "Capitol", map: { has_map: true, reviewed: true, label: "Map saved 19 Nov", measure_id: "m-a" } },
+    { location_id: "B", name: "Library", map: { has_map: true, reviewed: false, label: "Map saved 19 Nov, not reviewed yet", measure_id: "m-b" } },
+    { location_id: "C", name: "233 Center St", map: { has_map: true, reviewed: false, label: "Map saved 19 Nov, not reviewed yet", measure_id: "m-c" } },
+    { location_id: "D", name: "Depot", map: { has_map: false, label: "No map yet" } },
+    { location_id: "E", name: "Old map", map: { has_map: true, label: "Map saved 12 Nov", measure_id: "m-e" } },
+  ];
+
+  test("only ticked saved maps the server says were never reviewed, in the order ticked", () => {
+    assert.deepEqual(locationsToReview(locs, ["c", "a", "b", "d", "e"]).map((l) => l.name), ["233 Center St", "Library"]);
+    assert.deepEqual(locationsToReview(locs, ["a", "e"]), [], "a reviewed map, or one from an older server, is not asked again");
+    assert.deepEqual(locationsWithoutMap(locs, ["b", "d"]).map((l) => l.name), ["Depot"], "an unreviewed map is not run again (no map run used)");
+  });
+
+  test("the Locations pill says so", () => {
+    assert.deepEqual(mapPill(locs[1].map), { state: "unreviewed", tone: "warn", label: "Map saved 19 Nov, not reviewed yet" });
+    assert.deepEqual(mapPill(locs[0].map), { state: "saved", tone: "ok", label: "Map saved 19 Nov" });
+    assert.deepEqual(mapPill(locs[3].map), { state: "none", tone: "warn", label: "No map yet" });
+    assert.deepEqual(mapPill(undefined), { state: "none", tone: "warn", label: "No map yet" });
+  });
+
+  test("the review's first line, with nothing to run and after a run", () => {
+    assert.equal(reviewSummary(null, 2), "2 saved maps were run but not reviewed yet. Review each one before it goes into the proposal.");
+    assert.equal(reviewSummary(null, 1), "This location's saved map was run but not reviewed yet. Review each one before it goes into the proposal.");
+    assert.equal(reviewSummary([{ ok: true }], 0), runSummary([{ ok: true }]));
+    assert.equal(reviewSummary([{ ok: true }], 2), "1 map run. Review each one before it goes into the proposal. Then 2 saved maps that were run before but not reviewed yet.");
+  });
+
+  test("the start box asks for the review before the fill, and the review opens with nothing to run", () => {
+    const start = read("../src/components/proposalFlow/ProposalStart.tsx");
+    assert.match(start, /const toReview = needsMaps \? locationsToReview\(locations, ids\) : \[\];\s*if \(missing\.length \|\| toReview\.length\) \{[^}]*setMaps\(\{ pick: p, ids, missing, toReview \}\); return; \}/);
+    assert.match(start, /toReview=\{maps\.toReview\}/);
+    const step = read("../src/components/proposalFlow/MapsStep.tsx");
+    assert.match(step, /const ran = \[\.\.\.\(results \|\| \[\]\)\.filter\(\(x\) => x\.ok && x\.measure_id\), \.\.\.waiting\];\s*if \(\(results \|\| !missing\.length\) && ran\.length\)/);
+  });
+
+  test("a map is marked reviewed only by its own review's save, and only then does the review move on", () => {
+    const step = read("../src/components/proposalFlow/MapsStep.tsx");
+    const fn = step.slice(step.indexOf("async function saveAnd"), step.indexOf("const th: React.CSSProperties"));
+    assert.match(fn, /const id = await w\.save\(\);\s*if \(!id\) return;/);
+    assert.match(fn, /await api\.post\(`\/property-measure\/\$\{id\}\/reviewed`, \{\}\);/);
+    assert.ok(fn.indexOf("/reviewed`") < fn.lastIndexOf("onSaved(next)"), "marked before it moves on");
+    assert.match(fn, /catch \(e\) \{\s*setMarkErr\([^;]*\);\s*return;/, "not marked = it does not move on");
+    assert.doesNotMatch(step.slice(step.indexOf("export function MapsStep"), step.indexOf("function ReviewOne")), /\/reviewed`/, "closing or skipping never marks a map");
+  });
+
+  test("Change locations reviews them too before the refill", () => {
+    const dlg = read("../src/components/proposalFlow/ReviewDialogs.tsx");
+    assert.match(dlg, /const waiting = !reviewedFirst && needsMaps && measureApi && locations \? locationsToReview\(locations, ticked\) : \[\];\s*if \(waiting\.length\) \{ setErr\(""\); setReviewing\(waiting\); return; \}/);
+    assert.match(dlg, /<MapsStep api=\{measureApi\}[^>]*missing=\{\[\]\} toReview=\{reviewing\}[^>]*onFill=\{\(\) => \{ setReviewing\(null\); void save\(true\); \}\}/);
+    const review = read("../src/components/proposalFlow/ProposalReview.tsx");
+    assert.match(review, /needsMaps=\{templateNeedsMaps\(check\.document\)\}/);
   });
 });
 
