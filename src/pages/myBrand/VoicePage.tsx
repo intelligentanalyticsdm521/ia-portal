@@ -260,6 +260,7 @@ export function VoicePage({ embedded = false }: { embedded?: boolean } = {}) {
     <button
       type="button"
       onClick={() => setEditorOpen(true)}
+      data-tour="brand-kit-edit-voice"
       className="rounded-lg bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25] inline-flex items-center gap-1"
     >
       <Pencil className="h-3.5 w-3.5" /> Edit voice profile
