@@ -547,8 +547,20 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
  *   close        still 0.94. With the round 2 documents: 0.98 gives 75% right / 16% wrong; 0.94 72% / 12%; 0.90 69% / 10%;
  *     0.85 65% / 7% (and one question in four becomes a "Do you mean"). A fitted confidence model (12 features, 5-fold)
  *     moved that curve by about two points and was not kept: the simple rule can be read.
+ *
+ * Round 3 (19 Nov 2026, D-IDA-CHECKER-CEILING-AT-EDGE), read off the tuned split and the first bank only:
+ *   weakScore / weakClose   a WEAK match is not a confident answer. When the top section scores under 18 (about the
+ *     weakest tenth of the answers IDA gives) and the runner-up is at 90% of it or more, IDA asks "Do you mean" with the
+ *     top two (and a third that is just as close) instead of answering with the top one. On the tuned split 28 answers were
+ *     weak and close: the top section was right in 7 and another section in 21; the offer holds a right one in 13 (8 of
+ *     them three-way). Tuned split: answered with another section 9.7% -> 9.0%, top-1 79.1% -> 79.0%, right or offered
+ *     84.4% -> 84.7%; first bank 90.1% -> 89.5%. Under 20 saved 0.2 points more wrong answers for 0.2 points of right ones
+ *     (one for one; it also turned "I need to set up an email campaign" into a question), under 24 or from 85% the same, so
+ *     18 / 90% is where it stops. A strong match with a close runner-up keeps the 94% line (`close`).
+ *   The third option is offered in every "Do you mean" (a section inside the same band as the runner-up), which alone took
+ *     the tuned "Do you mean" offering a right one 63.5% -> 67.2%.
  */
-export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1, otherJobExclusion: 0 });
+export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1, otherJobExclusion: 0, weakScore: 18, weakClose: 0.9 });
 export type Decide = { -readonly [K in keyof typeof DECIDE_DEFAULT]: number };
 let D: Decide = { ...DECIDE_DEFAULT };
 /** For the measurements and the mutation tests: decide with other numbers (null = the measured ones). */
@@ -758,9 +770,19 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     // their scores. Measured and left OFF (0): on the unseen half of the tuned split it gave 0.6 points fewer "Do you mean" and
     // right 70.9% -> 71.1%, but on the held-out third it turned more of them into wrong answers (10.1% -> 11.0%).
     && !(D.otherJobExclusion && actsMatch(top) && second.why.includes("other-action"));
-  if (second && genuinelyTwo && second.score >= top.score * D.close && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question") && !askedOnlyOfTop) {
-    const options = [top.doc, second.doc];
-    return { kind: "choose", options, text: `Do you mean ${lower(top.doc.label)}, or ${lower(second.doc.label)}?`, suggestions: options.map((d) => d.label), meta, confidence };
+  // Round 3: a weak match (the top section scores under weakScore) is "close" from weakClose, not only from CLOSE.
+  const weak = !!second && top.score < D.weakScore && second.score >= top.score * D.weakClose;
+  if (second && genuinelyTwo && (second.score >= top.score * D.close || weak) && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question") && !askedOnlyOfTop) {
+    // A third section, when it is another job again and just as close as the runner-up has to be: "Do you mean X, Y or Z?".
+    const band = weak ? D.weakClose : D.close;
+    const third = hits.slice(1).find((h) => h !== second && h.doc.kind !== "trouble" && !sameJob(h.doc, top.doc) && !sameJob(h.doc, second.doc)
+      && h.score >= top.score * band && h.score >= D.minScore && (explains || top.doc.kind !== "steps" || (h.doc.kind === "steps" && !/^which/i.test(h.doc.heading))));
+    const options = third ? [top.doc, second.doc, third.doc] : [top.doc, second.doc];
+    const text = third
+      // Semicolons: a label can hold a comma ("see your AI and agent usage, and get more ...").
+      ? `Do you mean one of these: ${lower(top.doc.label)}; ${lower(second.doc.label)}; or ${lower(third.doc.label)}?`
+      : `Do you mean ${lower(top.doc.label)}, or ${lower(second.doc.label)}?`;
+    return { kind: "choose", options, text, suggestions: options.map((d) => d.label), meta, confidence };
   }
   return answerOf(top.doc, q, meta, confidence, second?.doc || null);
 }
