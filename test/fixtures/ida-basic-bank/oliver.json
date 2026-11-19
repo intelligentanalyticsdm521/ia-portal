@@ -993,6 +993,25 @@
     {"q":"re-bid a customer for next season","intent":"howto","expect":"quotes-proposals#steps-re-bid-update-last-year-s-proposal","page":"Invoicing & Administration > Billing > Quotes & Proposals","split":"test","added":"19 Nov: proposal flow Slice 2, written from its How To sections"},
     {"q":"make a copy of a sent proposal with current prices and dates","intent":"howto","expect":"quotes-proposals#steps-re-bid-update-last-year-s-proposal","page":"Invoicing & Administration > Billing > Quotes & Proposals","split":"train","added":"19 Nov: proposal flow Slice 2, written from its How To sections"},
     {"q":"i'm having problems updating an old proposal","intent":"troubleshoot","expect":"quotes-proposals#steps-re-bid-update-last-year-s-proposal","page":"Invoicing & Administration > Billing > Quotes & Proposals","split":"test","added":"19 Nov: proposal flow Slice 2, written from its How To sections"},
-    {"q":"add a new customer with several locations while making a proposal","intent":"howto","expect":"quotes-proposals#steps-make-a-proposal-from-a-customer-and-a-template","page":"Invoicing & Administration > Billing > Quotes & Proposals","split":"test","added":"19 Nov: proposal flow Slice 2, written from its How To sections"}
+    {"q":"add a new customer with several locations while making a proposal","intent":"howto","expect":"quotes-proposals#steps-make-a-proposal-from-a-customer-and-a-template","page":"Invoicing & Administration > Billing > Quotes & Proposals","split":"test","added":"19 Nov: proposal flow Slice 2, written from its How To sections"},
+    {"q":"how do I set up a front desk tablet for my salon","intent":"howto","expect":"front-desk#steps-set-up-the-front-desk-and-its-tablet","page":"Settings > OLIVER > Your apps > Front Desk setup","split":"train"},
+    {"q":"where do I get the code to pair the counter tablet","intent":"howto","expect":"front-desk#steps-set-up-the-front-desk-and-its-tablet","page":"Settings > OLIVER > Your apps > Front Desk setup","split":"train"},
+    {"q":"how do I give my receptionist a staff pin","intent":"howto","expect":"front-desk#steps-set-up-the-front-desk-and-its-tablet","page":"Settings > OLIVER > Your apps > Front Desk setup","split":"train"},
+    {"q":"how do I add rooms and equipment for the front desk","intent":"howto","expect":"front-desk#steps-set-up-the-front-desk-and-its-tablet","page":"Settings > OLIVER > Your apps > Front Desk setup","split":"train"},
+    {"q":"how do I add the treatment rooms so they can be booked","intent":"howto","expect":"front-desk#steps-set-up-the-front-desk-and-its-tablet","page":"Settings > OLIVER > Your apps > Front Desk setup","split":"train"},
+    {"q":"how do I check a guest in on the front desk tablet","intent":"howto","expect":"front-desk#steps-check-a-guest-in-and-the-lobby-form","page":"Crew app > Front desk tablet","split":"train"},
+    {"q":"a walk in guest is here how do I check them in","intent":"howto","expect":"front-desk#steps-check-a-guest-in-and-the-lobby-form","page":"Crew app > Front desk tablet","split":"train"},
+    {"q":"how do I book someone with a room and the hot stone set at the same time","intent":"howto","expect":"front-desk#steps-book-a-person-with-a-room-and-equipment","page":"Crew app > Front desk tablet","split":"train"},
+    {"q":"how do I book a walk-in at the front desk","intent":"howto","expect":"front-desk#steps-book-a-person-with-a-room-and-equipment","page":"Crew app > Front desk tablet","split":"train"},
+    {"q":"how does a guest sign the intake form on the lobby tablet","intent":"howto","expect":"front-desk#steps-check-a-guest-in-and-the-lobby-form","page":"Crew app > Front desk tablet","split":"train"},
+    {"q":"the board says a guest has not signed the intake form, what do I do","intent":"howto","expect":"front-desk#steps-check-a-guest-in-and-the-lobby-form","page":"Crew app > Front desk tablet","split":"train"},
+    {"q":"check out a guest with a tip for the stylist","intent":"howto","expect":"front-desk#steps-check-out-with-a-staff-pin","page":"Crew app > Front desk tablet","split":"train"},
+    {"q":"how do I take a payment on the front desk tablet","intent":"howto","expect":"front-desk#steps-check-out-with-a-staff-pin","page":"Crew app > Front desk tablet","split":"train"},
+    {"q":"can I use a card reader at the front desk","intent":"howto","expect":"front-desk#what-it-is-and-what-is-coming","page":"Crew app > Front desk tablet","split":"train"},
+    {"q":"how do I switch my crew app to front desk","intent":"howto","expect":"oliver-app-versions#steps-pick-what-your-crew-app-is-for","page":"Settings > OLIVER > Your apps","split":"train"},
+    {"q":"I'm having problems with my front desk tablet","intent":"troubleshoot","expect":"trouble:frontdesk","page":"Crew app > Front desk tablet","split":"train"},
+    {"q":"I'm having problems pairing the front desk tablet","intent":"troubleshoot","expect":"trouble:frontdesk","page":"Crew app > Front desk tablet","split":"train"},
+    {"q":"my staff pin does not work on the front desk tablet","intent":"troubleshoot","expect":"trouble:frontdesk","page":"Crew app > Front desk tablet","split":"train"},
+    {"q":"the front desk tablet pin pad is locked","intent":"troubleshoot","expect":"trouble:frontdesk","page":"Crew app > Front desk tablet","split":"train"}
   ]
 }
