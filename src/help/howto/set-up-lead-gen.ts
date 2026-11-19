@@ -119,6 +119,23 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Why is my sending domain still setting up?",
+      asks: [
+        "why is my sending domain still setting up",
+        "my cold email domain has been setting up for days",
+        "i'm having problems with my cold sending domain",
+        "it says waiting on our team on the cold email card",
+        "what does this is taking longer than it should mean",
+        "check again now on the sending domain card",
+        "try again now on the cold email card",
+        "where is the support ticket for my sending domain",
+        "see the ticket on the cold email card",
+        "step 3 of 5 email turned on for the domain",
+        "a sending mailbox couldn't be made yet",
+        "send them again confirmation emails for my sending mailboxes",
+        "confirm my sending mailbox names",
+        "setup stopped on my cold sending domain",
+        "we can't read your sending domain's status right now",
+      ],
       text: [
         "Look at the card on Settings (the gear) → SPARK → Senders. The line beside your domain's name says which of the five steps it is on and who it waits on.",
         "Waiting on our team, not on you: our team turns email on for your domain by hand. It usually takes 1 business day. Past that, a support ticket opens by itself and the card shows its number.",

@@ -1,6 +1,14 @@
 {
   "about": "Written 17 Nov 2026 from the SPARK screens: every CRM & Marketing menu row (src/pages/spark, src/components/spark), Settings (the gear) > SPARK, Account menu > Email Sender Domain, Phone & texting, the Responder, website chat and Lead Gen.",
   "questions": [
+    {"q":"my cold sending domain says waiting on our team, what does that mean","intent":"howto","expect":"set-up-lead-gen#why-is-my-sending-domain-still-setting-up","page":"Settings > SPARK > Senders","split":"train"},
+    {"q":"i'm having problems with my cold email sending domain, it has been setting up for days","intent":"troubleshoot","expect":"set-up-lead-gen#why-is-my-sending-domain-still-setting-up","page":"Settings > SPARK > Senders","split":"train"},
+    {"q":"the cold email card says this is taking longer than it should","intent":"troubleshoot","expect":"set-up-lead-gen#why-is-my-sending-domain-still-setting-up","page":"Settings > SPARK > Senders","split":"train"},
+    {"q":"what does check again now do on the sending domain card","intent":"howto","expect":"set-up-lead-gen#why-is-my-sending-domain-still-setting-up","page":"Settings > SPARK > Senders","split":"train"},
+    {"q":"where do i find the support ticket for my cold sending domain","intent":"whereis","expect":"set-up-lead-gen#why-is-my-sending-domain-still-setting-up","page":"Settings > SPARK > Senders","split":"train"},
+    {"q":"cold email card says a sending mailbox couldn't be made yet","intent":"troubleshoot","expect":"set-up-lead-gen#why-is-my-sending-domain-still-setting-up","page":"Settings > SPARK > Senders","split":"train"},
+    {"q":"the sending domain card says setup stopped","intent":"troubleshoot","expect":"set-up-lead-gen#why-is-my-sending-domain-still-setting-up","page":"Settings > SPARK > Senders","split":"train"},
+    {"q":"it says we can't read your sending domain's status right now","intent":"troubleshoot","expect":"set-up-lead-gen#why-is-my-sending-domain-still-setting-up","page":"Settings > SPARK > Senders","split":"train"},
     {"q":"how do I connect a cold sending domain I already own","intent":"howto","expect":"set-up-lead-gen#steps-use-a-domain-you-already-own-for-cold-email-what-exists-today","page":"Settings > SPARK > Senders","split":"train"},
     {"q":"where is the sending domain for cold emails card","intent":"whereis","expect":"set-up-lead-gen#1-create-your-cold-email-sender","page":"Settings > SPARK > Senders","split":"train"},
     {"q":"set up cold email","intent":"howto","expect":"set-up-lead-gen#1-create-your-cold-email-sender","page":"Settings > SPARK > Senders","split":"test"},
