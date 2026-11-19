@@ -402,6 +402,16 @@ export function cardView(state: Pick<SendingDomainState, "domain" | "setup" | "r
   };
 }
 
+/**
+ * The cold sender card tells the page its domain changed (a check moved it on), so the Set up your Lead
+ * Journey box under it reads again: before 19 Nov 2026 the box kept "Your sending domain is not ready yet"
+ * and Publish off until a reload (D-COLD-JOURNEY-STALE-AFTER-CHECK).
+ */
+export const SENDING_DOMAIN_CHANGED_EVENT = "spark:sending-domain-changed";
+export function announceSendingDomainChanged(): void {
+  try { window.dispatchEvent(new CustomEvent(SENDING_DOMAIN_CHANGED_EVENT)); } catch { /* no window (a test or the server) */ }
+}
+
 /** The notice when the status cannot be read (state J; before 17 Nov 2026 the card showed only its heading). */
 export const STATUS_UNKNOWN_WORDS = "We can't read your sending domain's status right now. Nothing is lost and nothing was bought. Try again in a minute.";
 /** The names form (the approved mockup's state L fields; Brandon's caveat on the automatic setup). */

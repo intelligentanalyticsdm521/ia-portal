@@ -100,7 +100,7 @@ import { JSDOM, VirtualConsole } from "jsdom";
 
 const esbuild = createRequire(path.join(ROOT, "package.json"))("esbuild");
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/app/services/spark_senders", virtualConsole: new VirtualConsole() });
-const SET = ["window", "document", "navigator", "HTMLElement", "HTMLInputElement", "Node", "Event", "MouseEvent", "localStorage", "sessionStorage", "getComputedStyle", "location", "history"];
+const SET = ["window", "document", "navigator", "HTMLElement", "HTMLInputElement", "Node", "Event", "MouseEvent", "CustomEvent", "localStorage", "sessionStorage", "getComputedStyle", "location", "history"];
 const saved = {};
 let NodeMessageChannel;
 let ui;
@@ -233,6 +233,30 @@ test("Check again now sends nothing that could buy, reads the card again, and sh
   assert.match(m.host.textContent, /We just checked\. Try again in a minute\./);
   assert.equal(soon.calls.filter((c) => c[0] === "GET").length, 1);
   m.unmount();
+});
+
+// 19 Nov 2026 (D-COLD-JOURNEY-STALE-AFTER-CHECK): the card tells the page when a read says something new, so the
+// Lead Journey box under it follows; never on the first read, never when nothing moved.
+test("the card tells the page its domain changed only when a check moved it on", async () => {
+  const seen = [];
+  const hear = () => seen.push(1);
+  window.addEventListener("spark:sending-domain-changed", hear);
+  const before = setupOf({ state: "waiting_team", current: 3, last_checked_at: iso(2026, 11, 17, 15, 0), steps: { ...DONE12, 3: { state: "waiting", waiting_on: "team", since: iso(2026, 11, 17, 14, 14) } } });
+  const after = setupOf({ state: "setting_up", current: 4, made: [ACME[0]], last_checked_at: iso(2026, 11, 17, 15, 4), steps: { ...DONE12, 3: { state: "done", done_at: iso(2026, 11, 17, 15, 4) }, 4: { state: "working", waiting_on: "us" } } });
+  const same = fakeApi([withSetup(before), withSetup(before)], { "/api/v1/sending-domain/retry": async () => ({ ok: true, advanced: false, message: null }) });
+  const a = ui.mount(same, CLOCK);
+  await settle();
+  assert.equal(seen.length, 0, "not on the first read");
+  await click(button(a.host, /^Check again now$/));
+  assert.equal(seen.length, 0, "nothing moved: nothing said");
+  a.unmount();
+  const moved = fakeApi([withSetup(before), withSetup(after)], { "/api/v1/sending-domain/retry": async () => ({ ok: true, advanced: true, message: null }) });
+  const b = ui.mount(moved, CLOCK);
+  await settle();
+  await click(button(b.host, /^Check again now$/));
+  assert.equal(seen.length, 1, "it moved: the page is told once");
+  b.unmount();
+  window.removeEventListener("spark:sending-domain-changed", hear);
 });
 
 test("C on screen: a problem step, the amber headline, Try again now", async () => {

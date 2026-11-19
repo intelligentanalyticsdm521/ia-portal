@@ -36,14 +36,14 @@
 // button for exactly that domain. "Pick your own sending domain" ($5 a month)
 // searches the same way.
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Globe, Mail, Loader2, Search, Check, AlertTriangle } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import {
   type SendingDomainState, type SendingQuote, type FreeEmail, type StepMark, type CardButton, type SendingMailbox,
   dollars, cardView, mailboxLine, refusalBody, refusalMessage,
-  STATUS_UNKNOWN_WORDS, NAMES_HEADING, NAMES_BUTTON, TICKET_ROUTE,
+  STATUS_UNKNOWN_WORDS, NAMES_HEADING, NAMES_BUTTON, TICKET_ROUTE, announceSendingDomainChanged,
 } from "../../lib/sendingDomain";
 
 interface QuoteAnswer {
@@ -105,11 +105,17 @@ export function SendingDomainCardView({ api, now }: { api: SendingDomainApi; now
   }, [askNames, suggested]);
   const namesBody = names.length ? { mailbox_names: names.map((n) => n.trim().toLowerCase()) } : {};
 
+  // What the last read said ("status|setup state"): when a later read differs, the page is told (the Lead Journey box).
+  const lastSeen = useRef<string | null>(null);
   const load = useCallback(async () => {
     setLoadError(null);
     setLoading(true);
     try {
-      setState(await get<SendingDomainState>("/api/v1/sending-domain"));
+      const next = await get<SendingDomainState>("/api/v1/sending-domain");
+      setState(next);
+      const seen = `${next?.domain?.status ?? "none"}|${next?.setup?.state ?? ""}|${next?.status_unknown ? 1 : 0}`;
+      if (lastSeen.current !== null && lastSeen.current !== seen) announceSendingDomainChanged();
+      lastSeen.current = seen;
     } catch (e) {
       setLoadError(refusalMessage(e, "We couldn't load your sending domain just now. Try again in a minute."));
     } finally {

@@ -43,7 +43,7 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { PlatformApiError } from "../../lib/platformApi";
 import { errorsFromBody, type FlowDefinition } from "../../lib/flowDefinition";
 import { CALL_OUTCOMES } from "../../lib/callList";
-import { refusalMessage } from "../../lib/sendingDomain";
+import { refusalMessage, SENDING_DOMAIN_CHANGED_EVENT } from "../../lib/sendingDomain";
 import { TOUR_TARGET_EVENT, currentTourTarget, findTourTarget, type TourTargetDetail } from "../../lib/tourTarget";
 import {
   CALL_LIST_WHEN, EMAIL_LABEL, EMAIL_ORDER, EMAIL_STATE_WORDS, canRunNow, dayTitle, emailState, emailWhen, firstOpenStep,
@@ -105,6 +105,14 @@ export function LeadJourneyWalkthrough() {
   }, [get]);
 
   useEffect(() => { if (ready) void load(); }, [ready, load]);
+  // The cold sender card above says its domain changed (Check again now moved it on): read again, so
+  // "not ready yet", Publish and Run it now follow it without a reload (19 Nov 2026).
+  useEffect(() => {
+    if (!ready) return undefined;
+    const again = () => { void load(); };
+    window.addEventListener(SENDING_DOMAIN_CHANGED_EVENT, again);
+    return () => window.removeEventListener(SENDING_DOMAIN_CHANGED_EVENT, again);
+  }, [ready, load]);
 
   // The viewer's memory for this journey.
   useEffect(() => { if (flowId) setMem(loadMemory(flowId)); }, [flowId]);
