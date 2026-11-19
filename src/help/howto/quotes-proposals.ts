@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "how do I add a line to a quote",
   ],
   minutes: 5,
-  updated: "2026-11-17",
+  updated: "2026-11-19",
   sections: [
     {
       heading: "What quotes and proposals are",
@@ -231,12 +231,13 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Invoicing & Administration → Billing → Quotes & Proposals and click Create a proposal. From a customer's own card, click + New proposal at the top instead: the customer is already picked and you start on the template.",
-        "1 Customer. Type in Search customers by name, email, phone or company, or pick one under Recent. Each card says Individual or Business, how many locations it has, and carries a yellow tag when you do not have their real name or contact yet. + New customer adds one here: pick Individual or Business; a business needs only its business name, and you can tick the box that says you do not have their real name or contact yet.",
+        "1 Customer. Type in Search customers by name, email, phone or company, or pick one under Recent. Each card says Individual or Business, how many locations it has, and carries a yellow tag when you do not have their real name or contact yet. + New customer opens the same New customer box as Customers: the name you typed in the search is already in Business name. Pick Individual or Business; a business needs only its business name. Under How many locations?, Several locations gives a card for each one, + Add another location adds a card, and Paste a list of addresses turns one address per line into cards. Press Create customer and continue and you are on 2 Template with the new customer picked.",
         "2 Template. Your templates and IDA templates are two tabs; every card is drawn in your brand kit and its details say what it fills from (the customer, a block for each location, Property Maps, your prices, your proposal fields). Click a card, then press Use and its name. Start blank opens Document Studio with the customer loaded, for a one-off design. Back returns to the customer.",
         "3 Locations, for a business with several. Every location is ticked; untick the ones this proposal does not cover. Each row shows Map saved and the date, or No map yet. A saved map is loaded and nothing is used up. Press Fill the proposal. A person, or a business with one location, skips this step.",
+        "When the template counts a measured area and a ticked location has No map yet, Fill the proposal first asks to run the maps (No Property Maps data for these locations, and how many map runs it uses). The steps are under Steps: run the maps for a proposal's locations.",
         "The proposal opens as the customer will see it: Preview as and their name at the top, the page on the left, and on the right What's wrong (or Ready to send), the Numbers and the line that says whether Send is on.",
         "Numbers lists each location with its Per storm and Season amounts and a row for all of them. The two are never added together. Click a location to change How many and Price each for this proposal; it saves when you leave the box.",
-        "Save draft keeps it and returns to the list, where a draft has Preview to open this screen again. Send to customer emails it. More has Open in Document Studio (one-off design).",
+        "Save draft keeps it and returns to the list, where every proposal has Preview to open this screen again. Send to customer emails it. More has Change locations, Save as template, Download PDF (marked Draft), Update information and Open in Document Studio (one-off design). The customer's name beside Preview as is a button: pick another customer and the same draft fills for them.",
       ],
     },
     {
@@ -289,6 +290,109 @@ export const TOPIC: HelpTopic = {
         "+ Add a field adds one of your own: give it a name, a value and what it means, then press Add field.",
         "Storms to plan for turns on the Season estimate row on a proposal's totals: per storm times that number, plus once a season. The row says it is a planning figure, not a price. Leave it blank and no estimate is printed.",
         "A value typed on one proposal (Use on this proposal only) wins over the field for that proposal; every other proposal keeps reading the field.",
+      ],
+    },
+    // Proposal flow, Slice 2 (approved 17 Nov 2026; built 19 Nov): map runs, Change locations, Preview as, Save as template,
+    // Download PDF, the save choice and Update information. Every path and word read from the screens.
+    {
+      heading: "Steps: run the maps for a proposal's locations",
+      asks: [
+        "how do I run property maps for all the locations on a proposal",
+        "what does no property maps data for these locations mean",
+        "how many map runs does a proposal use",
+        "I'm having problems running the maps for a proposal",
+      ],
+      steps: [
+        "Start the proposal as usual: Invoicing & Administration → Billing → Quotes & Proposals → Create a proposal, pick the customer, the template and the locations, and press Fill the proposal.",
+        "When the template counts a measured area (Paved lot, Walks) and a ticked location has No map yet, a box asks first: No Property Maps data for these 3 locations. Run them now? This uses 3 of your 36 map runs left this month. The locations are named under it.",
+        "Press Run 3 maps (the number is how many locations have no map). Each location's address is found on the map, the county's lot line and the shapes the map knows are read, and the map is saved on that location. It takes a few seconds a location. A location that already has a saved map is never run again.",
+        "Review the maps opens on the first location, on its own address, with 1 of 3 at the top. What the map found lists each shape with where it came from (County lot line, Found on the map, Drawn by you) and its size. Under Use as, pick Paved lot, Walks or Leave out for each area. A line (a drive lane) says A line: not an area and is not counted. Paved lot and Walks at the bottom add up what is set.",
+        "Draw an area on the map adds what the map missed: click each corner, then double-click or press Finish; it starts as Leave out, so set it to Paved lot or Walks. Esc stops drawing without closing the box.",
+        "Press Next location for the next one. On the last, press Use these measurements: the proposal is filled with each location's own sizes.",
+        "Skip, I will type the sizes fills the proposal now. Each location with no map is listed under What's wrong with Measure on the map and Type the size.",
+        "If it says You have 2 map runs left this month and this needs 4, press Run 2 maps to run the first two and type the other sizes, or Skip. With no runs left, or on a plan without Property Maps (it says which plan has it), only Skip is offered. Map runs start again on the 1st. A location the map could not find is named in the green line at the top of the review; type its size on the proposal.",
+      ],
+    },
+    {
+      heading: "Steps: change the locations or the customer on a proposal",
+      asks: [
+        "how do I add or remove a location on a proposal",
+        "how do I see the proposal as another customer",
+        "change which properties a proposal covers",
+        "I'm having problems changing the locations on a proposal",
+      ],
+      steps: [
+        "Open the draft: Invoicing & Administration → Billing → Quotes & Proposals, then Preview on its row.",
+        "Press More (top right) and Change locations. The customer's locations are listed with their map status; tick the ones the proposal covers and press Save locations.",
+        "A location you keep keeps its own numbers (a How many or a Price each you changed stays). A location you untick is taken out. A new one is filled from the template with its saved map and your prices. Each is numbered again (Location 1, Location 2). The line under the Numbers says how many were added, taken out and kept.",
+        "To use the same draft for another customer, click the customer's name beside Preview as at the top. Search, and pick the customer. One with several locations asks which locations first; then the draft fills again from their record, their locations and their maps.",
+        "Only a draft changes this way. A proposal already sent stays as it was sent: use Update information to make a new draft.",
+        "Change locations is not in More? The proposal is sent. A location missing from the list belongs on the customer's record first: Invoicing & Administration → Customers → Contacts → the customer → Locations → Add location.",
+      ],
+    },
+    {
+      heading: "Steps: save a customer's proposal as a template",
+      asks: [
+        "how do I save a proposal as a template",
+        "turn this customer's proposal into a template for the next customer",
+        "what does save as template remove",
+      ],
+      steps: [
+        "Open the proposal (Preview on its row), press More and Save as template.",
+        "The box suggests a name; type your own in Template name.",
+        "Kept lists what goes into the template: the words and sections, every line with its price, how it is charged and how many comes from, and the business fields the words use.",
+        "Removed lists what does not: the location blocks fold back into one that repeats for each location, and the customer's name, contact, addresses, measurements, a How many typed for them, a price set by hand for them and values typed on this proposal only. No customer's facts are kept in a template.",
+        "A yellow line says how many business fields the template needs and which are blank; set those under Account menu (top right) → Business settings → Your business → Proposal fields.",
+        "Press Save template. It is under Your templates the next time you click Create a proposal.",
+      ],
+    },
+    {
+      heading: "Steps: download a proposal as a PDF",
+      asks: [
+        "how do I download a proposal as a pdf",
+        "where is download pdf on a proposal",
+        "why does my proposal pdf say draft",
+      ],
+      steps: [
+        "Open the proposal: Invoicing & Administration → Billing → Quotes & Proposals, then Preview on its row.",
+        "Press More and Download PDF. A draft says Download PDF (marked Draft).",
+        "Your browser saves the file the way it saves any download, named with the proposal's number (PROP-00160.pdf, or PROP-00159-draft.pdf for a draft).",
+        "A draft's PDF says DRAFT: not sent to the customer yet at the top of every page. The customer's own PDF, from their link, never says Draft.",
+      ],
+    },
+    {
+      heading: "Steps: save template updates or save for this customer only",
+      asks: [
+        "what does you updated the template mean",
+        "how do I put a change to a proposal back into its template",
+        "save for this customer only or save template updates",
+        "I'm having problems saving my proposal it keeps asking about the template",
+      ],
+      steps: [
+        "When you change something a template owns on a proposal made from it (the words, the sections, which lines are on it, a line's service or how it is charged), Save draft and Send to customer ask first: You updated the template and its name, with What changed under it. These changes are made in Document Studio: press More, then Open in Document Studio (one-off design); Back in Document Studio returns to the proposal.",
+        "Save template updates puts the change into the template, so future proposals from it get it. This proposal keeps it too. Proposals already made are not changed: a draft from that template says the template was updated, with Update information beside it. No customer names, addresses or measurements go into the template, and the template's earlier version is kept with who changed it and when.",
+        "Save for this customer only changes only this proposal; the template stays as it is. The same change is not asked about again.",
+        "Pick one and press Save. Cancel goes back without saving the choice.",
+        "A How many, a Price each, the locations ticked or the customer never ask: those are always this proposal only.",
+        "From an IDA template the first button says Save as your own template: IDA templates are the same for every business, so your changes become your own copy (its name ends in (your copy)) and this proposal points at it.",
+      ],
+    },
+    {
+      heading: "Steps: re-bid: update last year's proposal",
+      asks: [
+        "how do I update last year's proposal with this year's prices",
+        "how do I re-bid a customer for next season",
+        "make a copy of a sent proposal with current prices and dates",
+        "I'm having problems updating an old proposal",
+      ],
+      steps: [
+        "Open Invoicing & Administration → Billing → Quotes & Proposals. A sent proposal's row has Update information; on any proposal it is also under More, and a sent proposal's screen has it at the top right.",
+        "What changed since this was made lists each change, as it was beside now, with why: a price that changed in your services (once for all the locations it is on), Good until moved by the same number of days it was good for, a measurement from a map saved since, and a value typed on this proposal that your proposal fields now say differently. Each has a tick; they start ticked.",
+        "A price you set by hand for this customer is its own row, marked Kept unless you tick it, and starts unticked: last year's price stays unless you tick it.",
+        "Locations: changes to accept names a location added to the customer since (Add it to this bid?, with its map status) and one taken off the customer (Take it out of this bid?). These start unticked. Untouched lists the rest; their saved maps are reused and no map run is used.",
+        "Totals, all locations shows when it was made beside with the ticked changes, and changes as you tick.",
+        "Press Save as a new proposal. A NEW draft is made (its name ends in updated and the date) and opens on the usual screen: What's wrong, Preview as and Send. The proposal it came from is not changed; a sent one stays exactly as it was sent.",
+        "Everything on this proposal is current means nothing changed; saving still makes a new draft. A new location with no map shows on the new draft under What's wrong with Measure on the map and Type the size.",
       ],
     },
     // 17 Nov 2026 (D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER): every button on the list and on an open quote, read from the code.

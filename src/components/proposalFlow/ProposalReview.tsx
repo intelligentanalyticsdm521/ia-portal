@@ -19,6 +19,16 @@
  * Placeholder tag goes and Send turns on. Whether Send is on is the server's
  * answer (lib/proposalFlow/whatsWrong.ts sendIsOn), and the server refuses a
  * send it would not allow whatever this screen shows.
+ *
+ * ── SLICE 2 (mockup screens 7, 10, 11) ────────────────────────────────────
+ * "Preview as" is a customer picker: another customer, and the same draft
+ * refills from their record and the locations ticked for them. More holds
+ * Change locations, Save as template, Download PDF (marked Draft), Update
+ * information and Open in Document Studio. Save draft and Send ask "You
+ * updated the template ...: Save template updates | Save for this customer
+ * only" when an edit made in Document Studio changed something the template
+ * owns (the server compares part against part). Update information shows what
+ * changed since the proposal was made and saves it as a NEW draft.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deserialise, type BuilderDocument } from "../../builder/model";
@@ -31,6 +41,9 @@ import {
   customerFormRefusal, customerPatch, customerReason, orderedProblems, outlinedBoxes, sendIsOn, sendLine, usd, wrongHeading,
   type CheckAnswer, type CheckProblem,
 } from "../../lib/proposalFlow/whatsWrong";
+import { moreMenu, pdfFileName, saveChoiceNeeded, templateUpdatedLine, type TemplateEdit } from "../../lib/proposalFlow/reviewModel";
+import type { StartCustomer } from "../../lib/proposalFlow/startModel";
+import { CustomerPicker, LocationsDialog, SaveAsTemplateDialog, SaveChoiceDialog, UpdateInformation } from "./ReviewDialogs";
 
 interface NumberLine {
   widget_id: string; name: string; quantity: number; unit_price: number; cadence: string | null;
@@ -44,6 +57,9 @@ interface Check extends CheckAnswer {
   }) | null;
   document: unknown; render_context: any;
   numbers: { locations: NumberRow[]; per_storm: number; once_a_season: number };
+  proposal_number?: string | null;
+  template_edit?: TemplateEdit | null;
+  template_updated?: { on: string; template_name: string } | null;
 }
 
 export interface ProposalReviewProps {
@@ -52,6 +68,10 @@ export interface ProposalReviewProps {
   onClose: (message?: string) => void;
   /** More > Open in Document Studio (one-off design). */
   onOpenStudio: (proposalId: string) => void;
+  /** Update information made a new draft: open the review screen on it. */
+  onOpenProposal?: (proposalId: string, message: string) => void;
+  /** Open with Update information already showing (the list row's Update information). */
+  startWith?: "refresh" | null;
 }
 
 const C = {
@@ -64,7 +84,7 @@ const inp: React.CSSProperties = { border: `1px solid ${C.line2}`, borderRadius:
 const boxStyle: React.CSSProperties = { border: `1px solid ${C.line}`, borderRadius: 10, padding: "10px 12px" };
 const data = (r: any) => r?.data ?? r;
 
-export function ProposalReview({ proposalId, onClose, onOpenStudio }: ProposalReviewProps) {
+export function ProposalReview({ proposalId, onClose, onOpenStudio, onOpenProposal, startWith = null }: ProposalReviewProps) {
   const api = useOliverApi();
   const [check, setCheck] = useState<Check | null>(null);
   const [loadErr, setLoadErr] = useState("");
@@ -76,6 +96,12 @@ export function ProposalReview({ proposalId, onClose, onOpenStudio }: ProposalRe
   const [measuring, setMeasuring] = useState<{ address: string; contactId: string } | null>(null);
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const focusLine = useRef<string | null>(null);
+  /* Slice 2 */
+  const [picking, setPicking] = useState(false);
+  const [locationsFor, setLocationsFor] = useState<{ customer: StartCustomer | null; title: string } | null>(null);
+  const [asTemplate, setAsTemplate] = useState(false);
+  const [choiceFor, setChoiceFor] = useState<null | "save" | "send">(null);
+  const [refreshing, setRefreshing] = useState(startWith === "refresh");
 
   const load = useCallback(async () => {
     try {
@@ -116,6 +142,34 @@ export function ProposalReview({ proposalId, onClose, onOpenStudio }: ProposalRe
   const canSend = sendIsOn(check);
   const problems = orderedProblems(check);
   const customer = check?.customer || null;
+
+  /** Save draft and Send ask first when an edit changed something the template owns (scope 8.2). */
+  function guarded(action: "save" | "send") {
+    if (!check) return;
+    if (saveChoiceNeeded(check)) { setMoreOpen(false); setChoiceFor(action); return; }
+    if (action === "send") void send(); else saveDraft();
+  }
+  function saveDraft() {
+    onClose(`Saved${check?.title ? ` “${check.title}”` : ""} as a draft.`);
+  }
+
+  async function downloadPdf() {
+    setMoreOpen(false);
+    await act("Making the PDF…", async () => {
+      await api.download(`/proposals/${proposalId}/pdf`, pdfFileName(check?.proposal_number, check?.status));
+      return `The PDF was saved by your browser as ${pdfFileName(check?.proposal_number, check?.status)}.`;
+    });
+  }
+
+  /** A customer picked on Preview as: their locations first when they have several, then the same draft refills. */
+  async function previewAs(c: StartCustomer) {
+    setPicking(false);
+    if (c.type === "business" && c.location_count >= 2) { setLocationsFor({ customer: c, title: `Preview as ${c.name}` }); return; }
+    await act("Refilling…", async () => {
+      await api.post<any>(`/proposal-flow/proposals/${proposalId}/locations`, { contact_id: c.contact_id });
+      return `This draft is now for ${c.name}. It refilled from their record and location.`;
+    });
+  }
 
   async function send() {
     if (!canSend) return;
@@ -172,8 +226,17 @@ export function ProposalReview({ proposalId, onClose, onOpenStudio }: ProposalRe
       <div style={{ background: "linear-gradient(to right,#0B1C24,#1a3540)", color: "#fff", padding: "9px 14px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 13 }}>
         <button type="button" style={tb} data-review-back onClick={() => onClose()} title="Back to Quotes & Proposals. The draft is kept.">← Back</button>
         <span style={{ fontWeight: 700 }}>Preview as</span>
-        <span data-tour="proposal-review-customer" data-review-customer style={{ fontWeight: 700, border: "1px solid rgba(255,255,255,.3)", borderRadius: 5, padding: "4px 10px" }}>
-          {customer?.name || "No customer yet"}
+        <span style={{ position: "relative" }}>
+          <button type="button" data-tour="proposal-review-customer" data-review-customer aria-expanded={picking}
+            disabled={!check || check.status !== "draft" || !!busy}
+            title={check && check.status !== "draft" ? "A proposal already sent keeps its customer. Use Update information to make a copy for another." : "Pick another customer: this draft refills from their record and locations"}
+            onClick={() => setPicking((v) => !v)}
+            style={{ ...tb, fontWeight: 700, padding: "4px 10px" }}>
+            {customer?.name || "No customer yet"}{check?.status === "draft" ? " ▾" : ""}
+          </button>
+          {picking && (
+            <CustomerPicker api={api} current={customer?.contact_id || null} onClose={() => setPicking(false)} onPick={(c) => void previewAs(c)} />
+          )}
         </span>
         {customer?.placeholder && <span data-review-placeholder style={{ background: C.warnBg, color: C.warn, borderRadius: 999, padding: "1px 9px", fontSize: 11.5, fontWeight: 700 }}>Placeholder</span>}
         <span style={{ fontSize: 12 }}>
@@ -184,16 +247,38 @@ export function ProposalReview({ proposalId, onClose, onOpenStudio }: ProposalRe
           <button type="button" style={tb} data-tour="proposal-review-more" data-review-more aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>More ▾</button>
           {moreOpen && (
             <div role="menu" style={{ position: "absolute", right: 0, top: "calc(100% + 4px)", background: "#fff", color: C.ink, border: `1px solid ${C.line2}`, borderRadius: 8, boxShadow: "0 10px 30px rgba(0,0,0,.18)", minWidth: 270, zIndex: 5, padding: 6, display: "grid", gap: 2 }}>
-              <button type="button" role="menuitem" data-review-studio style={{ ...btn, border: 0, textAlign: "left" }}
-                onClick={() => { setMoreOpen(false); onOpenStudio(proposalId); }}>Open in Document Studio (one-off design)</button>
+              {moreMenu(check?.status).map((m) => (
+                <button key={m.key} type="button" role="menuitem" data-tour={m.tour} data-review-menu={m.key} disabled={!check || !!busy}
+                  {...(m.key === "studio" ? { "data-review-studio": true } : {})}
+                  style={{ ...btn, border: 0, textAlign: "left" }}
+                  onClick={() => {
+                    setMoreOpen(false);
+                    if (m.key === "studio") onOpenStudio(proposalId);
+                    else if (m.key === "locations" && customer) setLocationsFor({ customer: null, title: "Change locations" });
+                    else if (m.key === "template") setAsTemplate(true);
+                    else if (m.key === "pdf") void downloadPdf();
+                    else if (m.key === "refresh") setRefreshing(true);
+                  }}>{m.label}</button>
+              ))}
             </div>
           )}
         </span>
-        <button type="button" style={tb} data-tour="proposal-review-save" data-review-save onClick={() => onClose(`Saved${check?.title ? ` “${check.title}”` : ""} as a draft.`)}>Save draft</button>
-        <button type="button" data-tour="proposal-review-send" data-review-send disabled={!canSend || !!busy}
-          title={canSend ? "Email this proposal to the customer" : sendLine(check)}
-          style={{ ...tb, background: "#fff", color: "#0B1C24", borderColor: "#fff", opacity: canSend && !busy ? 1 : 0.45, cursor: canSend && !busy ? "pointer" : "not-allowed" }}
-          onClick={() => void send()}>{busy === "Sending…" ? "Sending…" : "Send to customer"}</button>
+        {(!check || check.status === "draft") ? (
+          <>
+            {/* Waits for the check: pressed before it answered, Save draft skipped the save choice (found clicking, 19 Nov 2026). */}
+            <button type="button" style={{ ...tb, opacity: check ? 1 : 0.5 }} data-tour="proposal-review-save" data-review-save disabled={!check || !!busy}
+              title={check ? "Keep this draft and go back to the list" : "Opening the proposal…"} onClick={() => guarded("save")}>Save draft</button>
+            <button type="button" data-tour="proposal-review-send" data-review-send disabled={!canSend || !!busy}
+              title={canSend ? "Email this proposal to the customer" : sendLine(check)}
+              style={{ ...tb, background: "#fff", color: "#0B1C24", borderColor: "#fff", opacity: canSend && !busy ? 1 : 0.45, cursor: canSend && !busy ? "pointer" : "not-allowed" }}
+              onClick={() => guarded("send")}>{busy === "Sending…" ? "Sending…" : "Send to customer"}</button>
+          </>
+        ) : (
+          <button type="button" data-tour="proposal-review-update-information" data-review-refresh
+            style={{ ...tb, background: "#fff", color: "#0B1C24", borderColor: "#fff" }}
+            title="Make a new draft of this proposal with today's prices, dates, maps and the customer's locations"
+            onClick={() => setRefreshing(true)}>Update information</button>
+        )}
       </div>
 
       <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "minmax(0,1fr) 340px" }}>
@@ -264,7 +349,20 @@ export function ProposalReview({ proposalId, onClose, onOpenStudio }: ProposalRe
               </div>
             </div>
           )}
-          {check && check.ready && (
+          {check?.template_updated && (
+            <div data-review-template-updated style={{ ...boxStyle, background: "#EEF2F6", borderColor: "transparent", fontSize: 12.5 }}>
+              {templateUpdatedLine(check.template_updated)}{" "}
+              <button type="button" style={{ border: 0, background: "none", color: C.oliver, padding: 0, textDecoration: "underline", cursor: "pointer", fontWeight: 600, fontSize: 12.5 }}
+                data-review-template-refresh onClick={() => setRefreshing(true)}>Update information</button>
+            </div>
+          )}
+          {check && check.status !== "draft" && (
+            <div data-review-not-draft style={{ ...boxStyle, background: "#EEF2F6", borderColor: "transparent", fontSize: 12.5 }}>
+              This proposal is {check.status === "sent" ? "sent" : check.status}. It stays exactly as it is. <b>Update information</b> makes a new draft with today's prices, dates, maps and the customer's locations.
+            </div>
+          )}
+          {/* A proposal already sent is not "ready to send" (found clicking 19 Nov 2026). */}
+          {check && check.ready && check.status === "draft" && (
             <div data-review-ready style={{ ...boxStyle, background: C.okBg, borderColor: "transparent", color: C.ok }}><b>Ready to send.</b> Nothing is missing.</div>
           )}
 
@@ -318,10 +416,10 @@ export function ProposalReview({ proposalId, onClose, onOpenStudio }: ProposalRe
             </div>
           )}
 
-          <div data-review-sendline role="status" style={{ color: C.muted, fontSize: 12 }}>
+          {(!check || check.status === "draft") && <div data-review-sendline role="status" style={{ color: C.muted, fontSize: 12 }}>
             {busy && busy !== "Sending…" ? busy : sendLine(check)}
             {!canSend && customerReason(check) ? ` ${customerReason(check)}` : ""}
-          </div>
+          </div>}
           {say && <div data-review-say role="status" style={{ fontSize: 12.5, background: "#EEF2F6", borderRadius: 6, padding: "6px 9px" }}>{say}</div>}
           {loadErr && <div role="alert" style={{ fontSize: 12.5, color: C.bad }}>{loadErr}</div>}
         </div>
@@ -338,6 +436,61 @@ export function ProposalReview({ proposalId, onClose, onOpenStudio }: ProposalRe
             setSay(next && sendIsOn(next) ? "Customer saved. The proposal now reads the record, and Send is on." : "Customer saved. The proposal now reads the record.");
           }}
         />
+      )}
+
+      {locationsFor && check && (locationsFor.customer || customer) && (
+        <LocationsDialog
+          api={api}
+          customerId={(locationsFor.customer || customer)!.contact_id}
+          customerName={(locationsFor.customer || customer)!.name || "this customer"}
+          ticked={locationsFor.customer ? null : (check.numbers.locations.map((r) => r.location_id).filter(Boolean) as string[])}
+          title={locationsFor.title}
+          onClose={() => setLocationsFor(null)}
+          onSave={async (ids) => {
+            const other = locationsFor.customer;
+            const r = await api.post<any>(`/proposal-flow/proposals/${proposalId}/locations`, { location_ids: ids, ...(other ? { contact_id: other.contact_id } : {}) });
+            const d = r?.data ?? r;
+            setLocationsFor(null);
+            await load();
+            setSay(other
+              ? `This draft is now for ${other.name}, ${ids.length} location${ids.length === 1 ? "" : "s"}. It refilled from their record.`
+              : `Locations changed: ${d.added || 0} added, ${d.removed || 0} taken out, ${d.kept || 0} kept as they were.`);
+          }}
+        />
+      )}
+
+      {asTemplate && (
+        <SaveAsTemplateDialog api={api} proposalId={proposalId} onClose={() => setAsTemplate(false)}
+          onSaved={(msg) => { setAsTemplate(false); setSay(msg); }} />
+      )}
+
+      {choiceFor && check?.template_edit && (
+        <SaveChoiceDialog
+          edit={check.template_edit}
+          customerName={customer?.name || ""}
+          onClose={() => setChoiceFor(null)}
+          onChoose={async (choice) => {
+            const r = await api.post<any>(`/proposal-flow/proposals/${proposalId}/template-choice`, { choice });
+            const d = r?.data ?? r;
+            const action = choiceFor;
+            setChoiceFor(null);
+            const said = choice === "template"
+              ? `${d.created ? `Saved as your own template ${d.template_name}.` : `${d.template_name} updated.`} Future proposals from it get these changes.`
+              : "Saved for this customer only. The template stays as it is.";
+            const next = await load();
+            if (action === "send") {
+              if (next && sendIsOn(next)) { await send(); return; }
+              setSay(`${said} Not sent yet: ${sendLine(next)}`);
+              return;
+            }
+            onClose(`${said} Saved${check?.title ? ` “${check.title}”` : ""} as a draft.`);
+          }}
+        />
+      )}
+
+      {refreshing && (
+        <UpdateInformation api={api} proposalId={proposalId} onClose={() => setRefreshing(false)}
+          onMade={(id, msg) => { setRefreshing(false); if (onOpenProposal) onOpenProposal(id, msg); else onClose(msg); }} />
       )}
 
       {measuring && (

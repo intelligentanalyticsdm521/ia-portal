@@ -202,7 +202,18 @@ export function fillingLine(customer: StartCustomer, templateName: string, locat
   return `Filling ${templateName}${where} for ${customer.name}…`;
 }
 
+/**
+ * What + New customer starts with: the words typed in the customer search, as
+ * the new customer's Business name (found clicking the shared drawer's merge,
+ * 19 Nov 2026: the name typed in the search was lost when the drawer opened).
+ */
+export function newCustomerSeed(search: string): { type: "business"; businessName: string } | undefined {
+  const name = String(search || "").trim();
+  return name ? { type: "business", businessName: name } : undefined;
+}
+
 export default {
+  newCustomerSeed,
   customerFromRow, customerBadge, customerSubline, looksLikePlaceholderName,
   stepsFor, nextStep, stepChips, defaultTicked, toggleLocation, locationAddress,
   fillRequest, pickFromEntry, fillsFrom, fillingLine, SERVER_STARTERS,
