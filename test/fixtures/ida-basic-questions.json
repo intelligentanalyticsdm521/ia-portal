@@ -433,6 +433,9 @@
     { "q": "how do I approve an update to a platform", "intent": "howto", "expect": "strategic-business-plan#approve-or-decline-an-update-to-a-platform" },
     { "q": "I'm having problems with my strategic business plan", "intent": "troubleshoot", "expect": "trouble:businessplan" },
     { "q": "how do I open a customer's proposal from their page", "intent": "howto", "expect": "oliver-basics#steps-open-a-proposal-quote-or-payment-from-the-customer-s-window" },
-    { "q": "how do I edit a proposal from the customer window", "intent": "howto", "expect": "oliver-basics#steps-open-a-proposal-quote-or-payment-from-the-customer-s-window" }
+    { "q": "how do I edit a proposal from the customer window", "intent": "howto", "expect": "oliver-basics#steps-open-a-proposal-quote-or-payment-from-the-customer-s-window" },
+    { "q": "can IDA pull my QuickBooks data for me", "intent": "howto", "expect": "move-from-quickbooks#steps-move-from-quickbooks-by-connecting-it" },
+    { "q": "what does IDA read from QuickBooks when I connect it for my move", "intent": "howto", "expect": "move-from-quickbooks#steps-move-from-quickbooks-by-connecting-it" },
+    { "q": "I'm having problems moving from QuickBooks", "intent": "troubleshoot", "expect": "trouble:qbomove" }
   ]
 }
