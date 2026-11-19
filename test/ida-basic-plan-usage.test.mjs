@@ -125,6 +125,14 @@ describe("1. the answer, from the business's own data", () => {
     assert.ok(!/credit/i.test(a.text), "a percentage, never credits");
     assert.ok(!paths.some((p) => MODEL.test(p)), paths.join(", "));
   });
+  test("over the number says over, not at (Summit on :5173: \"Websites (ARION): 12 of 3 ... is at your plan's number\")", async () => {
+    const { src } = sources({ features: { arion_websites: { allowed: true, limit: 3 } }, used: { arion_websites: async () => ({ used: 12 }) } });
+    const a = await answerData("plan", "what am I signed up for", src, INDEX);
+    assert.match(a.text, /^- Websites \(ARION\): 12 of 3$/m);
+    assert.match(a.text, /^Websites \(ARION\) is over your plan's number\./m);
+    const one = await answerData("plan", "how many websites can I have", src, INDEX, undefined, "arion_websites");
+    assert.match(one.text, /You have 12 websites: that's more than your plan's number\./);
+  });
   test("a reader that fails is left out, never guessed (the plan's number still shows)", async () => {
     const { src } = sources({ used: { my_brand_social_networks: async () => { throw new Error("down"); } } });
     const a = await answerData("plan", "how many social accounts can I connect", src, INDEX, undefined, "my_brand_social_networks");
