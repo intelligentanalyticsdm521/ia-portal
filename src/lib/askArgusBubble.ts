@@ -201,11 +201,22 @@ function realAnswer(r: BubbleRoute): boolean {
  * smalltalk, tours and page names, kept free by freeOnly. Never "I couldn't find a page" when a
  * How To covers it: IDA Basic answers first, and asks one question back when nothing fits.
  */
+/**
+ * Is this a pick from IDA Basic's last "Do you mean"? (N-IDA-BASIC-HOWTO-PICK-GIVES-LEVEL-LINE, 19 Nov 2026: picking
+ * "Write and schedule a social post" read as a request for work and got the IDA level line, not the How To's steps.)
+ */
+export function pickedOffered(text: string, turns: ReadonlyArray<Turn>): boolean {
+  const last = [...turns].reverse().find((x) => x.from === "ida");
+  const t = text.trim().toLowerCase();
+  return !!t && !!last?.basic?.offered?.some((o) => o.trim().toLowerCase() === t);
+}
+
 export function routeBubble(text: string, pathname: string, deps: BubbleDeps): BubbleRoute {
   const t = text.trim();
   if (!t) return { kind: "answer", message: { text: BUBBLE_INTRO } };
   if (asksAboutThisPage(t)) return { kind: "answer", message: thisPageMessage(pageEntryFor(pathname, deps.help.index), deps.help.index, deps.help.features) };
-  if (AI_WORK.test(t)) return { kind: "answer", message: aiWorkMessage(t, deps.help.index, deps.help.features, deps.idaBasicOnly ?? null) };
+  // A How To section picked from a "Do you mean" is that section's steps, even when its name starts with "Write".
+  if (AI_WORK.test(t) && !pickedOffered(t, deps.turns || [])) return { kind: "answer", message: aiWorkMessage(t, deps.help.index, deps.help.features, deps.idaBasicOnly ?? null) };
   if (ABOUT.test(t)) return { kind: "answer", message: { text: ABOUT_WORDS, cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE } } };
   const turns = deps.turns || [];
   // Hello, thanks, and "take a tour" are the old step's (it starts the tour).

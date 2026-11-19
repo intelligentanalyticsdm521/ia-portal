@@ -613,6 +613,15 @@ describe("F. Settings > IDA > What IDA may do", () => {
     assert.deepEqual(calls, []);
     assert.ok([...m.host.querySelectorAll("[data-rule-mode-button]")].every((b) => b.disabled));
   });
+  test("F7 GUARD read only (IDA Basic, no rules read): each line shows its own default, the morning summary Never, drafts Always (D-IDA-SETTINGS-READONLY-DEFAULTS)", async () => {
+    server({});
+    m = ui.mount("rules", { enabled: false });
+    await settle();
+    const on = (kind) => m.host.querySelector(`[data-rule="${kind}"] [role=radio][aria-checked=true]`)?.getAttribute("data-rule-mode-button");
+    assert.equal(on("ida.morning_summary"), "never", "the morning summary is Never by default, as in LUMEN");
+    assert.equal(on("draft"), "always", "drafts are Always by default");
+    assert.equal(on("helpers.turn_on"), "ask", "an agent's job is Ask first by default");
+  });
 });
 
 describe("G. Home: IDA, this morning", () => {
