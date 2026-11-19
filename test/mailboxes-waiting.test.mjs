@@ -174,3 +174,14 @@ test("the wiring: the cold check goes to arion-api's staff door, and the page is
   assert.match(page, /Done, check now/);
   assert.doesNotMatch(page.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, ""), /password/i, "staff never see a password here");
 });
+
+// 19 Nov 2026 (found clicking Platform Admin on the spare stack): the Platform Admin tile still described only
+// business mailboxes ("... then Try again"), while the page also lists cold sending domains with "Done, check now".
+// RED before the tile words changed.
+test("the Platform Admin tile names the cold sending domains and both buttons", () => {
+  const src = read("src/pages/PlatformAdminPage.tsx");
+  const tile = src.slice(src.indexOf('to="/app/admin/mailboxes-waiting"'), src.indexOf("</Link>", src.indexOf('to="/app/admin/mailboxes-waiting"')));
+  assert.match(tile, /cold sending domains/);
+  assert.match(tile, /Done, check now/);
+  assert.match(tile, /Try again/);
+});
