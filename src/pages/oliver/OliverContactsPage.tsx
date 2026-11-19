@@ -250,8 +250,12 @@ export function OliverContactsPage() {
     return q.toString();
   }, [filters]);
 
-  const reload = useCallback(async () => {
-    setLoading(true); setError(null);
+  // quiet: refresh the rows without the page's loading state. The page wrapper swaps its
+  // children for a spinner while loading, which unmounted the open Add drawer and threw away
+  // its "Saved." box (found clicking the shared Add drawer, 19 Nov 2026).
+  const reload = useCallback(async (opts?: { quiet?: boolean }) => {
+    if (!opts?.quiet) setLoading(true);
+    setError(null);
     try {
       const q = new URLSearchParams(queryString);
       q.set("page", String(page));
@@ -698,7 +702,7 @@ export function OliverContactsPage() {
           onMerged={() => { void reload(); setSelected(new Set()); }}
         />
       )}
-      {pickedId && <CustomerModal customerId={pickedId} onClose={() => setPickedId(null)} api={{ get, post, patch, del }} onChanged={reload} />}
+      {pickedId && <CustomerModal customerId={pickedId} onClose={() => setPickedId(null)} api={{ get, post, patch, del }} onChanged={() => { void reload({ quiet: true }); }} />}
       {pickedCompany && (
         <CustomerModal
           customerKind={pickedCompany.kind}
@@ -706,7 +710,9 @@ export function OliverContactsPage() {
           focusLocationId={focusLocationId ?? undefined}
           onClose={() => { setPickedCompany(null); setFocusLocationId(null); }}
           api={{ get, post, patch, del }}
-          onChanged={reload}
+          // quiet: a loud reload swaps the page for a spinner and closed this record the
+          // moment a location, person or note was added in it (D-OLIVER-RECORD-CLOSES-ON-ADD).
+          onChanged={() => { void reload({ quiet: true }); }}
         />
       )}
       {/* THE shared add drawer (17 Nov 2026): Individual | Business, the same form SPARK opens.
@@ -717,7 +723,7 @@ export function OliverContactsPage() {
         door="oliver-customers"
         onClose={() => setShowCreate(false)}
         onOpenOld={() => { setShowCreate(false); setShowOldCreate(true); }}
-        onCreated={() => { reload(); }}
+        onCreated={() => { void reload({ quiet: true }); }}
       />
       {showOldCreate && (
         <NewContactModal
