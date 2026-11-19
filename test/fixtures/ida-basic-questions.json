@@ -433,6 +433,8 @@
     { "q": "how do I approve an update to a platform", "intent": "howto", "expect": "strategic-business-plan#approve-or-decline-an-update-to-a-platform" },
     { "q": "I'm having problems with my strategic business plan", "intent": "troubleshoot", "expect": "trouble:businessplan" },
     { "q": "how do I open a customer's proposal from their page", "intent": "howto", "expect": "oliver-basics#steps-open-a-proposal-quote-or-payment-from-the-customer-s-window" },
-    { "q": "how do I edit a proposal from the customer window", "intent": "howto", "expect": "oliver-basics#steps-open-a-proposal-quote-or-payment-from-the-customer-s-window" }
+    { "q": "how do I edit a proposal from the customer window", "intent": "howto", "expect": "oliver-basics#steps-open-a-proposal-quote-or-payment-from-the-customer-s-window" },
+    { "q": "how can I increase engagement on my social media posts", "intent": "howto", "expect": "plan-your-social-media#steps-get-more-engagement-on-your-social-posts" },
+    { "q": "no I mean I need a strategy to increase engagement for them", "intent": "followup", "expect": "plan-your-social-media#steps-get-more-engagement-on-your-social-posts", "turns": [{ "from": "you", "text": "how can I increase engagement on my social media posts" }, { "from": "ida", "text": "Do you mean what it is, or switch on Social Media and pick its day?", "basic": { "objects": ["social"], "action": null, "section": "plan-your-social-media#what-it-is" } }] }
   ]
 }

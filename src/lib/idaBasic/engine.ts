@@ -242,6 +242,31 @@ export type BasicIntent = "howto" | "whereis" | "troubleshoot" | "data" | "accou
 /** A question about how the business is doing: its numbers (IDA Advanced, or Insights), never a How To. */
 export const INSIGHT = /^\s*how (did|is|are|was|were|has|have) (my|our|the) (business|sales|revenue|month|week|year|company|numbers)\b|\bcompared (with|to)\b|\b(best|top|worst) (customers?|clients?|services?|months?|sellers?)\b|\bhow much (did|have|do) (i|we) (make|made|earn|earned|sell|sold|spend|spent)\b|\bam i (making|losing) money\b/i;
 
+/**
+ * A question about getting more engagement (likes, comments, shares, reach, followers) or a strategy for it
+ * (N-ASK-IDA-ENGAGEMENT, Brandon's walk 19 Nov 2026: "how can I increase engagement on my social media posts" got
+ * "Do you mean what it is, or switch on Social Media", and "no I mean I need a strategy to increase engagement for
+ * them" got the connect-your-networks troubleshooting). It asks how to do better, so it is never a problem, unless
+ * a hard trouble word says something is failing ("my posts are not posting").
+ */
+export const ENGAGEMENT_ASK = /\b(increas\w*|grow\w*|improv\w*|boost\w*|rais\w*|get(ting)? more|need more|want more|driv\w*|build\w*|better|higher|strateg(y|ies)|ideas?|tips?|advice|suggestions?)\b[^.?!]*\b(engagement|engaging|interactions?|followers?|likes|comments|shares|reach|impressions)\b|\b(engagement|followers?|likes|reach)\b[^.?!]*\b(strateg(y|ies)|ideas?|tips?|advice|suggestions?)\b/i;
+/** Words that put an engagement question on social media (a network, posts, reels, followers). */
+const SOCIAL_CONTEXT = /\b(social|socials|posts?|posting|reels?|instagram|insta|ig|facebook|fb|linkedin|tiktok|youtube|followers?|likes)\b/i;
+/** The How To section that answers it (help/howto/plan-your-social-media.ts). */
+export const ENGAGEMENT_SECTION = "plan-your-social-media#steps-get-more-engagement-on-your-social-posts";
+export function asksEngagement(text: string): boolean {
+  const t = String(text || "");
+  return ENGAGEMENT_ASK.test(t) && !HARD_TROUBLE.test(t);
+}
+/** For the mutation test: with the rule off, his two questions go back to the 19 Nov answers. */
+let engagementRule = true;
+export function setEngagementRule(on: boolean): void { engagementRule = on; }
+/** An engagement question about social media: its words, or the conversation's subject ("for them" after social posts). */
+export function asksSocialEngagement(text: string, objects: readonly string[]): boolean {
+  if (!engagementRule || !asksEngagement(text)) return false;
+  return SOCIAL_CONTEXT.test(text) || objects.some((o) => o === "social" || NETWORK_OBJECTS.has(o));
+}
+
 /** The intent: rules where they are certain, the classifier for the rest. */
 export function intentOf(text: string, turns: readonly Turn[] = [], model: NBModel = MODEL): { intent: BasicIntent; p: number; by: "rule" | "model" } {
   const t = String(text || "").trim();
@@ -250,6 +275,8 @@ export function intentOf(text: string, turns: readonly Turn[] = [], model: NBMod
   if (lastIda?.basic?.trouble && IT_WORKED.test(t)) return { intent: "feedback_good", p: 1, by: "rule" };
   // How the business is doing ("how did my business do last month") is a question for the numbers, not a How To.
   if (INSIGHT.test(t)) return { intent: "insight", p: 1, by: "rule" };
+  // Asking how to get more engagement is a how-to, never a problem (N-ASK-IDA-ENGAGEMENT, 19 Nov 2026).
+  if (engagementRule && asksEngagement(t)) return { intent: "howto", p: 1, by: "rule" };
   if (isTrouble(t)) return { intent: "troubleshoot", p: 1, by: "rule" };
   if (TODAY.test(t)) return { intent: "data", p: 1, by: "rule" };
   if (/^\s*(where|which page|which menu)\b|\b(can'?t|can not|cannot|could not|couldn'?t) (find|locate|see where)\b/i.test(t)) return { intent: "whereis", p: 1, by: "rule" };
@@ -542,7 +569,7 @@ const actsMatch = (h: Hit) => h.why.some((w) => w.startsWith("action:") || w.sta
 const objMatch = (h: Hit) => h.why.some((w) => w.startsWith("object:"));
 
 export type BasicResult =
-  | { kind: "answer"; doc: SectionDoc; text: string; meta: BasicMeta; state: "social" | "profit" | null; network: string | null; confidence: number; also?: SectionDoc | null }
+  | { kind: "answer"; doc: SectionDoc; text: string; meta: BasicMeta; state: "social" | "profit" | "engagement" | null; network: string | null; confidence: number; also?: SectionDoc | null }
   | { kind: "choose"; options: SectionDoc[]; text: string; suggestions: string[]; meta: BasicMeta; confidence: number }
   | { kind: "clarify"; text: string; suggestions: string[]; meta: BasicMeta; confidence: number }
   | { kind: "trouble"; area: string; doc: SectionDoc | null; step: number; of: number; text: string; ticket: boolean; meta: BasicMeta; state: "social" | null; network: string | null; tried: string[] }
@@ -634,6 +661,13 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
   if (it.intent === "data" && TODAY.test(t)) return { kind: "data", intent: "today" };
 
   const q = resolve(t, turns, corpus);
+
+  // A strategy for more engagement on social posts: the engagement How To, with the business's own numbers in front
+  // (N-ASK-IDA-ENGAGEMENT, 19 Nov 2026). Never "what it is or switch it on", never the connect troubleshooting.
+  const engagement = corpus.byId.get(ENGAGEMENT_SECTION);
+  if (engagement && asksSocialEngagement(t, [...q.objects, ...subjectOf(turns, corpus).objects])) {
+    return answerOf(engagement, q, { objects: remember(q, engagement), action: null, section: engagement.id }, 1);
+  }
 
   if (it.intent === "troubleshoot") {
     // A problem whose fix is ONE section ("it wont let me deactivate the default location", "an invoice didnt make it to
@@ -733,7 +767,8 @@ function answerOf(doc: SectionDoc, q: Resolved, meta: BasicMeta, confidence: num
     kind: "answer", doc, text: sectionWords(doc), meta: { ...meta, section: doc.id },
     // "profit" (17 Nov 2026): the Profit plan's "See what each kind of job really earns" is answered with the business's
     // own numbers in front (live.ts reads GET /profit-plan; lib/profitPlan profitAnswer writes the line).
-    state: network || q.objects.includes("social") ? "social" : doc.id === PROFIT_DATA_SECTION ? "profit" : null, network, confidence, also,
+    // "engagement" (19 Nov 2026): the engagement How To with the business's own last 30 days of social numbers in front.
+    state: doc.id === ENGAGEMENT_SECTION ? "engagement" : network || q.objects.includes("social") ? "social" : doc.id === PROFIT_DATA_SECTION ? "profit" : null, network, confidence, also,
   };
 }
 

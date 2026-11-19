@@ -700,3 +700,83 @@ describe("10. round 2: the best single ask, and a problem that has its own secti
     assert.ok(buildCorpus().docs.reduce((n, d) => n + d.asks.length, 0) >= 9000);
   });
 });
+
+// 11. N-ASK-IDA-ENGAGEMENT (Brandon's walk, 19 Nov 2026, WORK_PROCESS 4 Gate B+ point 7). His words in Ask IDA:
+//   "how can I increase engagement on my social media posts" -> IDA offered "Do you mean what it is, or switch on Social
+//   Media and pick its day?"; he answered "no I mean I need a strategy to increase engagement for them" -> IDA gave the
+//   connect-your-networks troubleshooting ("LinkedIn isn't connected ... Let's get social posts working. Try this first").
+// EXPECTED PATH: an answer on how to raise engagement: what to post, when, how often, replying, the business's own social
+//   numbers in front when its networks are connected, Growth Strategy and IDA Advanced named. Where IDA does work (IDA
+//   Advanced), the question goes to IDA (the doer), the way "how can I increase sales" does.
+// EXPECTED BEHAVIOR: it answers the question asked; never the switch-on choice, never the troubleshooting card.
+// His two good answers that day stay passing cases.
+import { setEngagementRule, ENGAGEMENT_SECTION, asksEngagement } from "../src/lib/idaBasic/engine.ts";
+import { withEngagementState } from "../src/lib/idaBasic/route.ts";
+describe("11. a strategy for more engagement on social posts (N-ASK-IDA-ENGAGEMENT, 19 Nov 2026)", () => {
+  const FIRST = "how can I increase engagement on my social media posts";
+  const SECOND = "no I mean I need a strategy to increase engagement for them";
+  // The conversation as it happened: his question, then the "Do you mean" IDA gave him.
+  const HIS_TURNS = [
+    { from: "you", text: FIRST },
+    { from: "ida", text: "Do you mean what it is, or switch on Social Media and pick its day?", basic: { objects: ["social"], action: null, section: "plan-your-social-media#what-it-is" } },
+  ];
+  const DO_DEPS = { help: { index: INDEX, features: null, flowNames: [] }, matchIntent: () => ({ intent: null, score: 0 }), searchSteps: () => [], business: "Summit Lawn & Landscape" };
+  const basic = (q, turns = []) => basicRoute(q, turns, DEPS);
+
+  test("his first question, as he asked it: the engagement steps (what to post, when, how often, replies), never the switch-on choice", () => {
+    const r = basic(FIRST);
+    assert.equal(r.kind, "answer");
+    assert.equal(r.result.kind, "answer", r.message.text);
+    assert.equal(r.result.doc.id, ENGAGEMENT_SECTION);
+    assert.equal(r.message.basic.state, "engagement", "the business's own social numbers go in front");
+    assert.doesNotMatch(r.message.text, /Do you mean|switch on Social Media/i);
+    for (const w of [/Social Presence/, /two to four posts a week/, /Reply to every comment/, /Growth Strategy/, /IDA Advanced/]) assert.match(r.message.text, w);
+    assert.equal(r.message.cta?.label, "Ask IDA Advanced for an engagement plan");
+  });
+  test("his second turn, after the \"Do you mean\" he got: still the engagement steps, never the connect troubleshooting", () => {
+    const r = basic(SECOND, HIS_TURNS);
+    assert.equal(r.kind, "answer");
+    assert.notEqual(r.result.kind, "trouble", r.message.text);
+    assert.equal(r.result.doc?.id, ENGAGEMENT_SECTION);
+    assert.doesNotMatch(r.message.text, /Let's get social posts working|isn't connected|Try this first/);
+    assert.equal(intentOf(SECOND, HIS_TURNS).intent, "howto", "a strategy question is never a problem");
+  });
+  test("where IDA does work (IDA Advanced), both turns go to IDA, like \"how can I increase sales\"", () => {
+    assert.equal(doRoute(FIRST, "/app/overview", { ...DO_DEPS, turns: [] }).kind, "do");
+    assert.equal(doRoute(SECOND, "/app/overview", { ...DO_DEPS, turns: HIS_TURNS }).kind, "do");
+  });
+  test("his two good answers that day stay IDA's: \"ok my sales are down any suggestions on how to increase sales\" and \"what is my best job in your opinion\"", () => {
+    assert.equal(doRoute("ok my sales are down any suggestions on how to increase sales", "/app/overview", { ...DO_DEPS, turns: [] }).kind, "do");
+    assert.equal(doRoute("what is my best job in your opinion", "/app/overview", { ...DO_DEPS, turns: [] }).kind, "do");
+  });
+  test("the business's own numbers in front: posts, reach, engagement and its share; none connected says so; unread leaves the steps alone", () => {
+    const m = basic(FIRST).message;
+    const conns = [{ platform: "facebook", status: "active", display_name: "Summit" }];
+    const withNums = withEngagementState(m, { window_days: 30, posts: { published: 6 }, reach: 1240, engagement: 87 }, conns);
+    assert.match(withNums.text, /^Your social numbers \(Facebook\), last 30 days: 6 posts went out, 1,240 people reached, 87 likes, comments, shares, saves and clicks \(7\.0% of the people reached\)\./);
+    assert.match(withNums.text, /Get more engagement on your social posts/);
+    const none = withEngagementState(m, null, []);
+    assert.match(none.text, /^None of your social accounts is connected yet/);
+    assert.equal(none.pages[0].id, "my_brand_social_channels");
+    assert.equal(withEngagementState(m, null, null).text, m.text);
+  });
+  test("the neighbors keep their answers: trouble is still trouble, connecting is still connecting, email engagement is not social", () => {
+    assert.equal(basic("I'm having problems getting my linked in posts to work").result?.kind, "trouble");
+    assert.equal(basic("my facebook posts are not posting").result?.kind, "trouble");
+    assert.notEqual(basic("how do I connect my linkedin page").result?.doc?.id, ENGAGEMENT_SECTION);
+    assert.notEqual(basic("how can I increase engagement on my email campaigns").result?.doc?.id, ENGAGEMENT_SECTION);
+    assert.ok(!asksEngagement("where do I see comments on my posts"), "seeing comments is a where-is");
+  });
+  // His two turns are also answered by the new section's own words and the retrained intent model (on review/1117, before
+  // the fix, they were the "Do you mean" and the troubleshooting). The rule is what keeps a strategy question that also says
+  // something is lacking ("still not much reach") out of troubleshooting, and what sends his follow-up to IDA where IDA works.
+  test("MUTATION: with the engagement rule off, a strategy ask that names a shortfall is troubleshooting again, and his follow-up stays with IDA Basic", () => {
+    const SHORTFALL = "still not much reach on instagram, tips to grow it";
+    assert.equal(basic(SHORTFALL).result?.doc?.id, ENGAGEMENT_SECTION);
+    try {
+      setEngagementRule(false);
+      assert.equal(basic(SHORTFALL).result?.kind, "trouble");
+      assert.notEqual(doRoute(SECOND, "/app/overview", { ...DO_DEPS, turns: HIS_TURNS }).kind, "do");
+    } finally { setEngagementRule(true); }
+  });
+});

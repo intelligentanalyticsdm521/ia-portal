@@ -74,6 +74,8 @@ export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
     // 16 Nov 2026 (IDA Basic): "what should I work on today" reads OLIVER's invoices and jobs.
     oliverGet: oliver.ready ? (path) => oliver.get(path) : null,
     profitPlan: stella.ready ? () => stella.get<import("../lib/profitPlan").ProfitPayload>("/profit-plan") : null,
+    // 19 Nov 2026 (N-ASK-IDA-ENGAGEMENT): "how can I increase engagement" puts the last 30 days' social numbers in front.
+    socialSummary: () => spark.get<import("../lib/idaBasic/route").SocialSummaryLike>("/api/v1/my-brand/social/analytics/summary?days=30"),
     // The last 30 days' failed social posts, for a support ticket's prefill (never shown on screen).
     recentSocialErrors: async () => {
       const day = (d: Date) => d.toISOString().slice(0, 10);
