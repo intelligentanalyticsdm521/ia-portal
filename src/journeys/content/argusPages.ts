@@ -283,6 +283,14 @@ export const ARGUS_PAGES: PageContentMap = {
         whenMissing: "Open ARION to see the Website lines. Press Next.",
       },
       {
+        // 19 Nov 2026 (D-IDA-SETTINGS-REGISTRY-DRIFT): Save your plan, Save your Social plan, Close a month's books.
+        title: "Asks you each time",
+        body: "Save your plan, Save your Social plan and Close a month's books say Asks you each time. IDA shows you a card and waits for your own press every time; they have no switch and can't be Always.",
+        targetSelector: '[data-rule-each-time]',
+        placement: "left",
+        whenMissing: "Save your plan is under Every product, Agents. Press Next.",
+      },
+      {
         title: "Coming lines have no switch",
         body: "A line marked Coming is listed so you can see what is next. It has no switch until IDA can do it.",
         targetSelector: '[data-rule-coming]',
@@ -322,12 +330,21 @@ export const ARGUS_PAGES: PageContentMap = {
         body: "IDA can move a post to another category or change its tags. It is Ask first by default: she shows you the post before and after and waits for Allow once. Undo puts the old ones back. Press Next on this tip.",
         placement: "bottom",
       },
+      // 19 Nov 2026 (D-IDA-SETTINGS-REGISTRY-DRIFT): Write and schedule posts is live (Ask first since 16 Nov).
       {
         targetSelector: '[data-rule="arion.social_post"]',
         advance: "next",
         waitForMs: 4000,
-        title: "Coming",
-        body: "Write and schedule posts is Coming: listed, with no switch yet. Press Next on this tip.",
+        title: "Write and schedule posts",
+        body: "IDA writes your social posts and schedules them. It is Ask first by default: approve the week, or each post. Leave it as it is for this practice. Press Next on this tip.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-rule="social.plan_save"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Save your Social plan",
+        body: "Asks you each time: the Social plan steers every post, so IDA waits for your own press every time she saves it. There is no switch. Press Next on this tip.",
         placement: "bottom",
       },
       {

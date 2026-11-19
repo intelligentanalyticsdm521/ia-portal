@@ -797,3 +797,27 @@ describe("12. what the growth plan chat asks (A-GROWTH-PLAN-QUESTIONS, 19 Nov 20
     assert.equal(sectionOf("why does the growth strategy chat ask about my seasons and budget"), "manage-growth#what-it-is");
   });
 });
+
+describe("13. the lines IDA asks about each time (D-IDA-SETTINGS-REGISTRY-DRIFT, 19 Nov 2026)", () => {
+  // Settings > IDA > What IDA may do lists LUMEN's three eachTime lines (Save your plan, Save your Social plan,
+  // Close a month's books) as "Asks you each time" with no switch. IDA Basic answers why, and a problem making one
+  // automatic reaches the step that says it never is.
+  const SECTION = "argus-permissions#lines-that-say-asks-you-each-time";
+  test("why a line says Asks you each time, or has no Always: the What IDA may do section that says so", () => {
+    for (const q of ["why does close a month's books say asks you each time", "why can't I set save your plan to always", "can ida save my social plan without asking"]) {
+      const r = basicRoute(q, [], DEPS);
+      assert.equal(r.result.kind, "answer", q);
+      assert.equal(r.result.doc.id, SECTION, q);
+      assert.match(r.message.text, /Save your plan \(Every product, Agents\), Save your Social plan \(ARION, Social\) and Close a month's books \(STELLA, Books\)/, q);
+    }
+  });
+  test("\"I'm having problems making close a month's books automatic\": the automatic troubleshooting, whose second step says it never is", () => {
+    const q = "I'm having problems making close a month's books automatic";
+    const r1 = basicRoute(q, [], DEPS);
+    assert.equal(r1.result.kind, "trouble");
+    assert.equal(r1.result.area, "automatic");
+    const turns = [{ from: "you", text: q }, { from: "ida", text: r1.message.text, basic: r1.message.basic }];
+    const r2 = basicRoute(DIDNT_WORK_LABEL, turns, DEPS);
+    assert.match(r2.message.text, /closing a month's books are never automatic: on Settings \(the gear\) → IDA → What IDA may do they say Asks you each time/);
+  });
+});
