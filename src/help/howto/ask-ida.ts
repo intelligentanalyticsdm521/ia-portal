@@ -144,7 +144,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Tell IDA what happened in your own words (for example \"that didn't work\" or \"still not posting\"). IDA remembers what you were talking about, so \"disconnect it\" means the thing you just asked about.",
         "For a problem, IDA gives one thing to try at a time. Press That didn't work and it gives the next one.",
-        "When IDA isn't sure which you mean, it asks Do you mean ... or ...? with a button for each. Press the one you meant.",
+        "When IDA isn't sure which you mean, it asks Do you mean ... or ...? with a button for each (two, or three when three answers fit about as well). Press the one you meant.",
         "After two tries, IDA offers Open a support ticket, filled in with your question, your business and what you tried. Press Send the ticket; the ticket number shows in the chat.",
       ],
     },
