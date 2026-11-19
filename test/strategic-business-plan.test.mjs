@@ -93,13 +93,13 @@ test("1. where it lives: Ask IDA > Strategic Business Plan, ?view=plan (question
 const F = (o) => ({ key: "k", piece: "arion", metric: "Facebook followers", value: 212, unit: "count", period: "Q4 2026", movement: "up", verdict: "watch", downstreamNote: null, fromPieces: [], words: "Facebook followers up 38%", evidence: null, ...o });
 
 test("2. one verdict, movement as a fact, her note names where it came from (question 7)", () => {
-  assert.equal(verdictPill(F({ verdict: "watch", downstreamNote: "Growing the wrong thing." })), "Watch, set by IDA");
-  assert.equal(verdictPill(F({ verdict: "doing_well" })), "Doing well");
-  assert.equal(verdictPill(F({ verdict: "focus" })), "Focus here");
+  assert.equal(verdictPill(F({ verdict: "watch", downstreamNote: "Growing the wrong thing." })), "Keep an eye on, set by IDA"); // verdict words of 17 Nov 2026
+  assert.equal(verdictPill(F({ verdict: "doing_well" })), "On track");
+  assert.equal(verdictPill(F({ verdict: "focus" })), "Needs attention");
   assert.equal(noteWho(F({ fromPieces: ["spark", "stella"] })), "IDA Business Manager, downstream note · after SPARK and STELLA");
   assert.equal(movementLine(F({ movement: "up" })), "Movement: up. That is a fact. Whether it is good for the business is the shared verdict.");
   const { well, focus } = splitFindings([F({ key: "a", verdict: "doing_well" }), F({ key: "b", verdict: "watch" }), F({ key: "c", verdict: "focus" })]);
-  assert.deepEqual([well.map((f) => f.key), focus.map((f) => f.key)], [["a"], ["b", "c"]]);
+  assert.deepEqual([well.map((f) => f.key), focus.map((f) => f.key)], [["a"], ["c", "b"]]); // Needs attention ahead of Keep an eye on
   assert.deepEqual(findingCards([F({ value: null }), F({ key: "x", value: 1840, unit: "count" })]).map((c) => c.big), ["1,840"]);
   assert.equal(findingValue({ value: 8.51, unit: "usd_per_hour" }), "$8.51 an hour");
   assert.equal(findingValue({ value: 38, unit: "pct" }), "38%");
@@ -199,7 +199,7 @@ test("3. Your focus: Focus / Watch / Off per strategy; Off only for a product th
 
 test("3. a finding with its verdict and IDA's downstream note under it; the locked words (question 14)", () => {
   const html = ui.render(ui.FindingCard, { f: F({ downstreamNote: "24 of the 31 leads asked for cleanups.", fromPieces: ["spark", "stella"] }) });
-  assert.match(html, /Watch, set by IDA/);
+  assert.match(html, /Keep an eye on, set by IDA/);
   assert.match(html, /IDA Business Manager, downstream note · after SPARK and STELLA/);
   assert.match(html, /Movement: up\. That is a fact\./);
   const locked = ui.render(ui.LockedBox, { words: null, onUpgrade: () => {} });
@@ -266,5 +266,7 @@ test("the Business Manager's and the managers' starters always go to IDA's AI", 
   assert.match(page, /isAiStarter\(text, MANAGERS\.map\(\(m\) => m\.starter\)\) \? \(\{ kind: "research" \} as const\) : routeLocally/);
   // ...and the do-chat beside the plan (the panel the starter actually uses when IDA can do work).
   const doChat = readFileSync(new URL("../src/components/argus/do/ArgusDoChat.tsx", import.meta.url), "utf8");
-  assert.match(doChat, /if \(isAiStarter\(text, MANAGERS\.map\(\(m\) => m\.starter\)\)\) \{ ask\(text\); return; \}\n\s*const r = doRoute\(/);
+  // Before the free local route. Consultant mode's own line (everything goes to the consultant's IDA, 17 Nov 2026)
+  // sits between the two and sends to IDA's AI too.
+  assert.match(doChat, /if \(isAiStarter\(text, MANAGERS\.map\(\(m\) => m\.starter\)\)\) \{ ask\(text\); return; \}\n(?:\s*\/\/[^\n]*\n)*\s*if \(working\) \{ ask\(text\); return; \}\n\s*const r = doRoute\(/);
 });

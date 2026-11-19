@@ -19,6 +19,7 @@
 //   - Same interaction model OLIVER uses → users recognise the pattern.
 import { stageLabel, presetLabel } from "../../lib/lifecycleStages";
 import { ContactReferralLink } from "./ContactReferralLink";
+import { ContactPointsCard } from "../customers/ContactPointsCard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Mail, Phone, Building2, MapPin, Cake, Tag as TagIcon, List as ListIcon,
@@ -940,6 +941,11 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                   only for a customer, only with Referrals in the plan, only while the switch is on. */}
               {contactId != null && (
                 <ContactReferralLink contactId={contactId} stage={contact.lifecycle_stage} email={contact.email} phone={contact.phone} />
+              )}
+
+              {/* The labeled emails and phones the shared Add drawer saves (mockup section 3). */}
+              {contactId != null && (
+                <ContactPointsCard customerKind="person" customerId={String(contactId)} onChanged={() => { onChanged?.(); }} />
               )}
 
               {/* Meta */}

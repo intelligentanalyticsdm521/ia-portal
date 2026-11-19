@@ -30,6 +30,28 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "Search engines and AI tools",
+      asks: [
+        "does my site have a sitemap",
+        "where is my sitemap.xml",
+        "does my website have a robots.txt",
+        "tell google my opening hours and phone",
+        "business details for search",
+        "about this business for ai tools",
+        "what this page is under structured data",
+        "mark a page as a service for google",
+        "mark questions as faq for search engines",
+        "show when this page was last updated",
+        "what is indexnow",
+        "what does the amber line under publish mean",
+        "it says not sent to google after publish",
+        "is my street address sent to search engines",
+        "add my social profiles for search engines",
+        "help ai assistants understand my website",
+        "breadcrumbs for search engines",
+        "does staging tell google anything",
+        "page updated date at the bottom of a page",
+        "schema markup for my software product",
+      ],
       text: [
         "Website Studio tells search engines and AI tools what your website is, beyond its words. All of it goes out when you press Publish now.",
         "Every published website has a sitemap (sitemap.xml) with the date each page last changed, a robots.txt, and an llms.txt: a plain summary of your website for AI tools. It starts with your website's name and your About this business, for AI tools words, then lists every page that is in search engines, grouped like your menu, then your newest posts under Articles.",

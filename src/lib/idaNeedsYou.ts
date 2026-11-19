@@ -29,7 +29,11 @@ import { ROUTED_PRODUCTS, productOfTool, type RoutedProduct } from "./idaRouting
 export type NeedsFrom = "chat" | "agent" | "workflow";
 
 export type NeedsAction =
-  | { kind: "permission"; request: PermissionRequest; conversationId: string | null; chatId: string | null }
+  /**
+   * owner (17 Nov 2026): a card a consultant's IDA sent to this business's owner (answered on the card: Approve,
+   * the second yes, Decline). waitingOn: the consultant's own view of it ("Waiting on Nathan"; Take it back).
+   */
+  | { kind: "permission"; request: PermissionRequest; conversationId: string | null; chatId: string | null; owner?: boolean; waitingOn?: string | null }
   | { kind: "review"; href: string; openHref: string | null; openLabel: string | null }
   | { kind: "approval"; flowId: string; approvalId: string }
   | { kind: "decision"; flowId: string; runId: string }
@@ -93,9 +97,16 @@ export function chatItems(cards: readonly WaitingCard[], chats: readonly ChatLik
         product,
         title: c.request.title.replace(/\?$/, ""),
         sub: c.request.usageText || null,
-        source: withWhen(chat ? `Chat "${chat.title}"` : "Asked of IDA", agoWords(c.createdAt, now)),
+        source: withWhen(
+          c.owner && c.request.owner ? `From your consultant · ${[c.request.owner.fromName, c.request.owner.fromOrg ? `(${c.request.owner.fromOrg})` : ""].filter(Boolean).join(" ") || "your consultant"}`
+            : c.waitingOn ? `Waiting on ${c.waitingOn}`
+            : chat ? `Chat "${chat.title}"` : "Asked of IDA",
+          agoWords(c.createdAt, now)),
         at: c.createdAt,
-        action: { kind: "permission" as const, request: c.request, conversationId: c.conversationId, chatId: chat?.id || null },
+        action: {
+          kind: "permission" as const, request: c.request, conversationId: c.conversationId, chatId: chat?.id || null,
+          ...(c.owner && c.request.owner ? { owner: true } : {}), ...(c.waitingOn ? { waitingOn: c.waitingOn } : {}),
+        },
       };
     });
 }
@@ -314,6 +325,16 @@ export function createNeedsStore(): NeedsStore {
     },
   };
   return store;
+}
+
+/**
+ * The answers given here whose card has since left the list (an Approve, a Decline, a Take it back): their words stay
+ * said at the top of the list, or the person would see the card vanish with nothing said (19 Nov 2026,
+ * D-IDA-NEEDS-YOU-ANSWER-VANISHES). PURE.
+ */
+export function answeredGone(state: { items: ReadonlyArray<{ key: string }>; said: Record<string, { ok: boolean; words: string }> }): Array<{ key: string; ok: boolean; words: string }> {
+  const listed = new Set(state.items.map((i) => i.key));
+  return Object.entries(state.said || {}).filter(([k, v]) => !listed.has(k) && !!v && !!v.words).map(([key, v]) => ({ key, ok: v.ok, words: v.words }));
 }
 
 const STORES = new Map<string, NeedsStore>();

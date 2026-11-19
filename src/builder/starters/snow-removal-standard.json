@@ -1,0 +1,383 @@
+{
+  "key": "snow_removal_standard",
+  "name": "Snow removal (standard)",
+  "description": "A snow removal proposal that repeats one block for each location: address, Property Maps sizes, plowing, sidewalks, add-ons and totals. Uses your own services and prices.",
+  "document": {
+    "v": 2,
+    "settings": {
+      "style": "plain"
+    },
+    "sections": [
+      {
+        "id": "srs-s6",
+        "label": "Cover",
+        "numbered": false,
+        "layout": 1,
+        "width": "contained",
+        "background": "",
+        "padding": 28,
+        "theme": "light",
+        "visibility": "customer",
+        "columns": [
+          {
+            "id": "srs-c7",
+            "widgets": [
+              {
+                "id": "srs-b5",
+                "kind": "container",
+                "props": {},
+                "style": {
+                  "gap": 16,
+                  "direction": "row",
+                  "alignItems": "center"
+                },
+                "children": [
+                  {
+                    "id": "srs-w1",
+                    "kind": "custom_field",
+                    "props": {
+                      "_ia_source": "document",
+                      "field": "business_info.logo",
+                      "show_label": false,
+                      "locationId": ""
+                    }
+                  },
+                  {
+                    "id": "srs-b4",
+                    "kind": "container",
+                    "props": {},
+                    "children": [
+                      {
+                        "id": "srs-w2",
+                        "kind": "heading",
+                        "props": {
+                          "text": "Snow Removal Proposal",
+                          "level": 1
+                        }
+                      },
+                      {
+                        "id": "srs-w3",
+                        "kind": "paragraph",
+                        "props": {
+                          "text": "Prepared for {{customer.name}} by {{business.name}}."
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "srs-s15",
+        "label": "Service plan and terms",
+        "numbered": false,
+        "layout": 1,
+        "width": "contained",
+        "background": "",
+        "padding": 24,
+        "theme": "light",
+        "visibility": "customer",
+        "columns": [
+          {
+            "id": "srs-c16",
+            "widgets": [
+              {
+                "id": "srs-w8",
+                "kind": "heading",
+                "props": {
+                  "text": "Service plan and terms",
+                  "level": 2
+                }
+              },
+              {
+                "id": "srs-w9",
+                "kind": "paragraph",
+                "props": {
+                  "text": "Service starts when {{snow_trigger}} of snow has built up. We aim to be on site within {{response_time}} of that."
+                }
+              },
+              {
+                "id": "srs-w10",
+                "kind": "paragraph",
+                "props": {
+                  "text": "The season runs from {{season_start}} to {{season_end}}."
+                }
+              },
+              {
+                "id": "srs-w11",
+                "kind": "paragraph",
+                "props": {
+                  "text": "Plowing is charged for each completed push. If snow keeps falling and the trigger depth is reached again, that is another push."
+                }
+              },
+              {
+                "id": "srs-w12",
+                "kind": "paragraph",
+                "props": {
+                  "text": "Sidewalk clearing, lot salting and sidewalk ice melt are charged each time they are done. Snow stakes are charged once a season."
+                }
+              },
+              {
+                "id": "srs-w13",
+                "kind": "paragraph",
+                "props": {
+                  "text": "Storms over {{severe_event_threshold}} may be handled under special-event pricing that we agree with you first."
+                }
+              },
+              {
+                "id": "srs-w14",
+                "kind": "paragraph",
+                "props": {
+                  "text": "The smallest charge for any one visit is {{minimum_charge}}. Payment is due {{payment_terms}}."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "srs-s29",
+        "label": "Locations",
+        "numbered": false,
+        "layout": 1,
+        "width": "contained",
+        "background": "",
+        "padding": 24,
+        "theme": "light",
+        "visibility": "customer",
+        "columns": [
+          {
+            "id": "srs-c30",
+            "widgets": [
+              {
+                "id": "srs-b28",
+                "kind": "container",
+                "props": {
+                  "repeat": "location"
+                },
+                "style": {
+                  "gap": 10,
+                  "direction": "column"
+                },
+                "children": [
+                  {
+                    "id": "srs-w17",
+                    "kind": "heading",
+                    "props": {
+                      "text": "Location {{location.number}}",
+                      "level": 3
+                    }
+                  },
+                  {
+                    "id": "srs-b20",
+                    "kind": "container",
+                    "props": {},
+                    "style": {
+                      "gap": 4,
+                      "direction": "column"
+                    },
+                    "children": [
+                      {
+                        "id": "srs-w18",
+                        "kind": "custom_field",
+                        "props": {
+                          "_ia_source": "lumen:customer",
+                          "field": "service_location.name",
+                          "show_label": true,
+                          "locationId": ""
+                        }
+                      },
+                      {
+                        "id": "srs-w19",
+                        "kind": "custom_field",
+                        "props": {
+                          "_ia_source": "lumen:customer",
+                          "field": "service_location.address",
+                          "show_label": true,
+                          "locationId": ""
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "srs-w21",
+                    "kind": "paragraph",
+                    "props": {
+                      "text": "**Property Maps** Paved lot {{location.paved_lot}} · Walks {{location.walks}} · {{location.map_source}}"
+                    }
+                  },
+                  {
+                    "id": "srs-w22",
+                    "kind": "price_line",
+                    "props": {
+                      "name": "Snow plowing",
+                      "description": "One push of the paved lot.",
+                      "bullets": [],
+                      "quantity": 1,
+                      "unit_price": 0,
+                      "cadence": "per push",
+                      "unit_label": "Per push",
+                      "qty_from": "typed",
+                      "help": "The price comes from your own services and prices, by this name.",
+                      "_ia_source": "oliver:catalogue"
+                    }
+                  },
+                  {
+                    "id": "srs-w23",
+                    "kind": "price_line",
+                    "props": {
+                      "name": "Sidewalk clearing",
+                      "description": "The walks at this location, each visit.",
+                      "bullets": [],
+                      "quantity": 1,
+                      "unit_price": 0,
+                      "cadence": "per visit",
+                      "unit_label": "Per 1,000 sq ft",
+                      "qty_from": "walks_1000",
+                      "help": "The price comes from your own services and prices, by this name.",
+                      "_ia_source": "oliver:catalogue"
+                    }
+                  },
+                  {
+                    "id": "srs-w24",
+                    "kind": "price_line",
+                    "props": {
+                      "name": "Lot salting",
+                      "description": "The paved lot, each application.",
+                      "bullets": [],
+                      "quantity": 1,
+                      "unit_price": 0,
+                      "cadence": "per application",
+                      "unit_label": "Per 1,000 sq ft",
+                      "qty_from": "paved_lot_1000",
+                      "help": "The price comes from your own services and prices, by this name.",
+                      "_ia_source": "oliver:catalogue"
+                    }
+                  },
+                  {
+                    "id": "srs-w25",
+                    "kind": "price_line",
+                    "props": {
+                      "name": "Sidewalk ice melt",
+                      "description": "The walks at this location, each application.",
+                      "bullets": [],
+                      "quantity": 1,
+                      "unit_price": 0,
+                      "cadence": "per application",
+                      "unit_label": "Per 1,000 sq ft",
+                      "qty_from": "walks_1000",
+                      "help": "The price comes from your own services and prices, by this name.",
+                      "_ia_source": "oliver:catalogue"
+                    }
+                  },
+                  {
+                    "id": "srs-w26",
+                    "kind": "price_line",
+                    "props": {
+                      "name": "Snow stakes",
+                      "description": "Put in before the season and pulled after it.",
+                      "bullets": [],
+                      "quantity": 1,
+                      "unit_price": 0,
+                      "cadence": "per season",
+                      "unit_label": "Per stake",
+                      "qty_from": "count",
+                      "help": "The price comes from your own services and prices, by this name.",
+                      "_ia_source": "oliver:catalogue"
+                    }
+                  },
+                  {
+                    "id": "srs-w27",
+                    "kind": "totals",
+                    "props": {
+                      "heading": "Subtotal for this location",
+                      "tax_mode": "none",
+                      "tax_rate": null,
+                      "tax_label": "",
+                      "discountPercent": 0,
+                      "coupon": null
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "srs-s32",
+        "label": "Totals",
+        "numbered": false,
+        "layout": 1,
+        "width": "contained",
+        "background": "",
+        "padding": 24,
+        "theme": "light",
+        "visibility": "customer",
+        "columns": [
+          {
+            "id": "srs-c33",
+            "widgets": [
+              {
+                "id": "srs-w31",
+                "kind": "totals",
+                "props": {
+                  "heading": "Totals, all locations",
+                  "tax_mode": "none",
+                  "tax_rate": null,
+                  "tax_label": "",
+                  "discountPercent": 0,
+                  "coupon": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "srs-s37",
+        "label": "Acceptance",
+        "numbered": false,
+        "layout": 1,
+        "width": "contained",
+        "background": "",
+        "padding": 24,
+        "theme": "light",
+        "visibility": "customer",
+        "columns": [
+          {
+            "id": "srs-c38",
+            "widgets": [
+              {
+                "id": "srs-w34",
+                "kind": "heading",
+                "props": {
+                  "text": "Acceptance",
+                  "level": 2
+                }
+              },
+              {
+                "id": "srs-w35",
+                "kind": "paragraph",
+                "props": {
+                  "text": "By signing below you accept the services, the prices and the terms set out above."
+                }
+              },
+              {
+                "id": "srs-w36",
+                "kind": "signature",
+                "props": {
+                  "customerLabel": "Customer signature",
+                  "businessLabel": "For the business"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

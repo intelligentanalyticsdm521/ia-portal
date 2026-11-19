@@ -10,6 +10,7 @@ import { authScopes } from './msalConfig';
 import { resolveAuthRedirects } from './redirectOrigins';
 import { authSettingsFor } from './brandAuth';
 import { BRAND_KEY, ADDRESS_BRAND_KEY } from '../config/brand';
+import { browserStores, forgetOpenChats } from '../lib/askArgusOpenChat';
 
 let pca: IPublicClientApplication | null = null;
 let initPromise: Promise<void> | null = null;
@@ -199,6 +200,8 @@ export async function hardLogout(instance: IPublicClientApplication): Promise<vo
   const idToken = await resolveRawIdToken(instance, account);
 
   clearStaleInteractionFlags();
+  // 19 Nov 2026: the next sign-in opens Ask IDA on a new chat (lib/askArgusOpenChat.ts).
+  { const st = browserStores(); forgetOpenChats(st.session, st.local); }
   try { await instance.clearCache?.(); } catch { /* ignore */ }
 
   // Build the end-session URL BY HAND rather than going through

@@ -504,7 +504,8 @@ describe("templates and pre-made sections (§7)", () => {
   test("every shipped template builds a document, and says what it is FOR", () => {
     // §11.9 / D-146: three templates named after clients became eight named
     // after jobs, and `description` (what it LOOKS like) became `useCase`.
-    assert.equal(SHIPPED_TEMPLATES.length, 8);
+    // 9 since 17 Nov 2026: the generic "Snow removal (standard)" starter (proposal flow).
+    assert.equal(SHIPPED_TEMPLATES.length, 9);
     for (const t of SHIPPED_TEMPLATES) {
       const doc = t.build();
       assert.ok(doc.sections.length >= 4, `${t.key} built ${doc.sections.length} sections`);
@@ -535,7 +536,10 @@ describe("templates and pre-made sections (§7)", () => {
        `service_location.address`, not a block widget. The template still
        spells the old kind and `upgradeDocument` unpacks it on `build()`,
        which is exactly what a stored document from yesterday gets. */
-    for (const k of ["image", "heading", "paragraph", "data_table",
+    /* D-DOC-TEMPLATE-NO-BRANDING (17 Nov 2026): the cover's logo is the
+       business's own (a Custom Field on business_info.logo), not an empty
+       Image nobody filled; test/builder-totals-by-basis.test.mjs pins it. */
+    for (const k of ["heading", "paragraph", "data_table",
       "price_line", "alert", "signature", "custom_field"]) {
       assert.ok(kinds.includes(k), `the agreement template has no ${k}`);
     }

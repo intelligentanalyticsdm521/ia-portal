@@ -28,6 +28,8 @@
  * The old proposal editor shell (BuilderShell) is deleted. Replace means delete.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { REPEAT_RIBBON, businessFieldValues, hasLocationBlock, isLocationBlock, setLocationBlock } from "../repeatLocation";
+import { findNode } from "../treeOps";
 import { UserRound, Building2, MapPin, Plus, X } from "lucide-react";
 import { IDA_ACTION } from "../AskIdaButton";
 import { IadmModal } from "../../components/IadmModal";
@@ -75,7 +77,7 @@ import {
 import { isPropertyMapsTile, propertyMapsTileLock, PROPERTY_MAPS_TILE_KIND } from "./propertyMapsTile";
 import { PROPOSAL_ANCHORS, requestItemAnchor } from "./refusalAnchors";
 import { makeContext, type LocationLite, type RenderContext } from "../render";
-import { documentTotals, money } from "../totals";
+import { documentBasisGroups, documentTotals, money } from "../totals";
 import { diffDocuments, diffSummary } from "../diff";
 import { locationsUsedBy, openProposalDocument, toWire } from "../proposalDoc";
 import {
@@ -111,6 +113,7 @@ import { documentMoneySettings, totalsSettings } from "../totals";
 /* Measure the property and smart pricing (SPARK Sales Authority, 22 Oct 2026). */
 import { MeasurePropertyDialog, type MeasureResult } from "../../components/propertyMeasure/MeasurePropertyDialog";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
+import { OVER_DESIGN_BUILDER_Z } from "../../design/ui/layers";
 import { PROPERTY_MAPS_KEY, propertyMapsAnswer } from "../../lib/propertyMeasure/propertyMaps";
 import { measuredNodes } from "../../components/propertyMeasure/measuredNodes";
 import { SmartPriceHint, SmartPricePanel, useSmartPricing } from "../../components/propertyMeasure/SmartPricing";
@@ -156,6 +159,11 @@ export interface ProposalStudioProps {
    * (deal_id), so signing it marks the deal Won and the person a Customer.
    */
   deal?: { dealId: number; contactId: string; name: string; email?: string | null; title?: string | null } | null;
+  /**
+   * Proposal flow (17 Nov 2026): "Start blank" from the start box opens
+   * Document Studio with the customer already loaded (a one-off design).
+   */
+  startContactId?: string | null;
   /** SPARK Sales: the new proposal's id, once it is first saved, so the deal card keeps it (LUMEN POST /deals/:id/proposal). */
   onCreated?: (proposalId: string) => void;
   /**
@@ -233,7 +241,7 @@ function withDocument(site: DesignSite, bd: BuilderDocument): DesignSite {
   return { ...site, pages: [{ ...page, sections: fresh.sections, ext: { ...(page.ext ?? {}), ...fresh.ext } }, ...site.pages.slice(1)] };
 }
 
-function ProposalDocument({ api, proposalId = null, revision = null, projectId = null, deal = null, onCreated, arriving = null, onClose, onSaved }: ProposalStudioProps) {
+function ProposalDocument({ api, proposalId = null, revision = null, projectId = null, deal = null, startContactId = null, onCreated, arriving = null, onClose, onSaved }: ProposalStudioProps) {
   const { kit } = useBrandKit();
   // §9/D-121 — the ONE custom-field mechanism. The property's own fields live
   // in lumen.custom_field, which already accepts entity_kind "property", so the
@@ -244,7 +252,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
   /* ── What the document is about ──────────────────────────────────────── */
   const [contacts, setContacts] = useState<ContactRow[]>([]);
   const [contactSearch, setContactSearch] = useState("");
-  const [contactId, setContactId] = useState("");
+  const [contactId, setContactId] = useState(startContactId || "");
   // The chosen customer is REMEMBERED, not looked up in the current search
   // results: searching again must not blank the name at the top of the page.
   const [pickedContact, setPickedContact] = useState<ContactRow | null>(null);
@@ -404,6 +412,14 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
   const [catalogueLoading, setCatalogueLoading] = useState(true);
   const [savedTemplates, setSavedTemplates] = useState<Array<{ id: string; name: string; description?: string | null; document?: any; body?: any }>>([]);
   const [askOpen, setAskOpen] = useState(false);
+  /** The business's proposal fields that have a value: token -> value (Settings > Your business > Proposal fields). */
+  const [businessFields, setBusinessFields] = useState<Record<string, string>>({});
+  useEffect(() => {
+    api.get<any>("/proposal-flow/fields")
+      .then((r) => setBusinessFields(businessFieldValues((r?.data ?? r)?.fields)))
+      // Said, not hidden: without them a field shows as a blank to fill on the page, as it always did.
+      .catch((e) => console.warn("[Document Studio] proposal fields not read:", apiErrorMessage(e)));
+  }, [api]);
   // The business's own identity for the document header, resolved exactly the
   // way DocumentBrandFrame resolves it (the document template's logo/accent
   // beats the brand kit's — §2 step 0 says that override stays).
@@ -897,7 +913,12 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
     // customer's own name is authoritative and is never something to type
     // twice. `settings.merge` is still the ONE store (11.13.2) — only the
     // control that writes it moved onto the page.
-    const merge: Record<string, string> = { ...mergeValues(doc), ...autoMerge };
+    // BUSINESS FIELDS UNDER BOTH (proposal flow, 17 Nov 2026): set once in
+    // Settings > Your business > Proposal fields, they fill every proposal. A
+    // value typed on this one document still wins, and the customer over that:
+    // the same order the server renders the customer's page in
+    // (oliver-api lib/proposalContext.js).
+    const merge: Record<string, string> = { ...businessFields, ...mergeValues(doc), ...autoMerge };
 
     const locationMap: Record<string, LocationLite> = {};
     for (const l of locations) locationMap[String(l.location_id).toLowerCase()] = l;
@@ -932,13 +953,15 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
          customer's own copy, the sent wire, a template preview — the family's
          own renderer builds the book out of the context instead. */
       extra: (w, c) => (w.kind === CUSTOM_FIELD_KIND ? renderCustomFieldWith(w, c, recordBook) : null),
+      // The same book, for "one fact once" (render.ts `withoutRepeats`).
+      recordBook,
       totals: documentTotals(doc, docMoney),
       // The ONE renderer draws the badges. The author's canvas and the
       // customer's revision page hand in the SAME map, so they cannot badge
       // different sections.
       ...(revision ? { changed: diff.sections } : {}),
     });
-  }, [doc, autoMerge, locations, kit, identity, docMoney, offerings, revision, diff, recordBook]);
+  }, [doc, autoMerge, locations, kit, identity, docMoney, offerings, revision, diff, recordBook, businessFields]);
 
   const totals = ctx.totals;
 
@@ -950,6 +973,8 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
    * total at all.
    */
   const perEventBasis = useMemo(() => pricingBasisOf(doc), [doc]);
+  /** Per storm $X · Once a season $Y — one total per basis (D-SNOW-TEMPLATE-NEVER-TOTALS). */
+  const basisRows = useMemo(() => (perEventBasis ? documentBasisGroups(doc) : null), [doc, perEventBasis]);
 
   /* ── Starting points: Document Studio's start screen ─────────────────── */
   /** A shipped template, built, its clauses filled from the library, in the business's brand. */
@@ -1325,6 +1350,31 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
 
   /** A proposal part's own settings: its controls from the proposal widget's definition, and its panels. */
   const partSettings = (n: WidgetNode) => {
+    /* A BOX: "Repeat for each location" (proposal flow, approved 17 Nov 2026,
+       design 6.1). The box becomes the template's LOCATION BLOCK: when a
+       proposal is made from the template, it is copied once per location
+       ticked, each copy bound to its location. The mark lives on the box
+       itself (`props.repeat`), so it is saved with the template. */
+    if (n.type === "group") {
+      const box = findNode(doc, n.id)?.node ?? ((n.ext?.source ?? null) as Widget | null);
+      const on = isLocationBlock(box);
+      const other = !on && hasLocationBlock(doc);
+      return (
+        <div data-proposal-part="box" data-repeat-location={on ? "1" : "0"} style={{ display: "grid", gap: 6, fontSize: 12 }}>
+          {on && <div data-repeat-ribbon="1" style={{ justifySelf: "start", background: "#E8F3F8", color: "#1A7DB5", fontWeight: 700, fontSize: 12, padding: "4px 10px", borderRadius: 6 }}>{REPEAT_RIBBON}</div>}
+          <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 600, cursor: other ? "not-allowed" : "pointer" }}>
+            <input type="checkbox" data-repeat-toggle="1" checked={on} disabled={other}
+              onChange={(e) => editDoc((d) => setLocationBlock(d, n.id, e.target.checked))} />
+            Repeat for each location
+          </label>
+          <div style={{ color: "#5A7A8A" }}>
+            {other
+              ? "Another box in this template already repeats for each location. A template has one."
+              : "One copy per location ticked when a proposal is made. Put the service address, the lines and a Totals block inside it."}
+          </div>
+        </div>
+      );
+    }
     if (n.type !== "proposal-block") return null;
     const hit = walkWidgets(doc).find((x) => x.widget.id === n.id);
     const w = hit?.widget ?? ((n.ext?.source ?? null) as Widget | null);
@@ -1334,7 +1384,8 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
     const swatches = [kit.colours.primary, kit.colours.secondary, kit.colours.accent, kit.colours.text, kit.colours.background];
     return (
       <div data-proposal-part={w.kind} style={{ display: "grid", gap: 8 }}>
-        <DefinitionControls def={def} tab="content" props={(w.props ?? {}) as Record<string, unknown>} device="desktop" bandTitle={def?.label} swatches={swatches} onPatch={patch} />
+        {/* wordsInPanel: a Proposal part is drawn as the customer sees it, so its words are typed here (18 Nov 2026). */}
+        <DefinitionControls def={def} tab="content" wordsInPanel props={(w.props ?? {}) as Record<string, unknown>} device="desktop" bandTitle={def?.label} swatches={swatches} onPatch={patch} />
         <DefinitionControls def={def} tab="style" asBands props={(w.props ?? {}) as Record<string, unknown>} device="desktop" swatches={swatches} onPatch={patch} />
         <WidgetExtras
           widget={w} sectionId={hit?.section.id ?? ""} doc={doc} onChange={(next) => editDoc(() => next)}
@@ -1400,10 +1451,11 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
       {/* SPARK Sales Authority: where this proposal stands with a manager's approval. */}
       <ProposalApprovalChip api={api} proposalId={revision ? revision.proposalId : liveId} revisionId={revision ? revision.revisionId : null}
         refreshKey={approvalTick} onDecided={(m) => setSaved(m)} />
-      {/* ONE RULE FOR THE TOTAL (D-164): no total on a document priced per event. */}
+      {/* ONE RULE FOR THE TOTAL (D-164): never one sum across billing bases;
+          a total per basis instead (D-SNOW-TEMPLATE-NEVER-TOTALS). */}
       <div data-doc-total={perEventBasis ? "" : totals.total} data-pricing-basis={perEventBasis || ""} style={{ fontWeight: 700 }}>
         {perEventBasis
-          ? PER_EVENT_SENTENCE
+          ? (basisRows ? basisRows.map((g) => `${g.label} ${money(g.amount, ctx.currency)}`).join(" · ") : PER_EVENT_SENTENCE)
           : totals.total > 0 ? `Total ${money(totals.total, ctx.currency)}` : "No priced lines yet"}
       </div>
       <SmartPricePanel smart={smart} doc={doc} noTotal={!!perEventBasis} />
@@ -1508,7 +1560,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
           eyebrow="OLIVER · Products & services"
           title={pickingCatalogue === "product_cards" ? "Add product cards" : "Add priced lines"}
           onClose={() => setPickingCatalogue(null)}
-          z={1300}
+          z={OVER_DESIGN_BUILDER_Z}
         >
           <div style={{ padding: 16 }}>
             <CatalogueMultiPicker
@@ -1539,7 +1591,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
           eyebrow="OLIVER · Your saved terms"
           title="Add terms"
           onClose={() => setPickingTerms(false)}
-          z={1300}
+          z={OVER_DESIGN_BUILDER_Z}
         >
           <div style={{ padding: 16 }}>
             <ClausePicker
@@ -2550,7 +2602,7 @@ function AskArgusModal({ api, context, onClose, onAccept }: {
   }
 
   return (
-    <IadmModal open onClose={onClose} product="argus" brand="ida" eyebrow="Ask IDA" z={70}
+    <IadmModal open onClose={onClose} product="argus" brand="ida" eyebrow="Ask IDA" z={OVER_DESIGN_BUILDER_Z}
       title="Have IDA draft this for you"
       subtitle="IDA writes sections you can then edit like anything else. It never invents a price."
       size="info"

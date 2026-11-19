@@ -34,6 +34,10 @@ const pill = (bg: string, color: string, ring?: string): CSSProperties => ({
   display: "inline-block", padding: "3px 9px", borderRadius: 99, fontSize: 11, fontWeight: 600, whiteSpace: "nowrap",
   background: bg, color, boxShadow: ring ? `inset 0 0 0 1px ${ring}` : undefined,
 });
+/** The padded box a modal's details sit in (A-PAY-PADDING, 19 Nov 2026): the same border, corners and padding as the page's cards. */
+/** Space between a payroll window's edge and what is in it (IadmModal's body has no padding of its own; A-PAY-PADDING re-click 19 Nov 2026). */
+export const MODAL_BODY_PAD = "16px 20px";
+export const detailCard: CSSProperties = { background: "#fff", border: "1px solid #E2E8F0", borderRadius: 10, padding: "12px 14px", minWidth: 0 };
 const card: CSSProperties = { background: "#fff", border: `1px solid ${PE.line}`, borderRadius: 10, padding: "10px 12px", minWidth: 0, overflowX: "auto" };
 const th: CSSProperties = { textAlign: "left", fontSize: 11, fontWeight: 600, color: PE.muted, padding: "7px 8px", borderBottom: `1px solid ${PE.line}`, whiteSpace: "nowrap" };
 const td: CSSProperties = { padding: "9px 8px", borderBottom: `1px solid ${PE.row}`, verticalAlign: "middle", fontSize: 12 };

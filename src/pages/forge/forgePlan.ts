@@ -15,7 +15,8 @@
  * the organization's plan (403 plan_required). Screens use this file to show
  * a lock instead of a page that would be refused: the menu row keeps its
  * place with a lock, the page shows the platform's "Not in your plan" card
- * (components/FeatureLocked.tsx) with the plan that has it and its price.
+ * (components/FeatureLocked.tsx) with the plan that has it and See HESTIA plans
+ * (FORGE Plan & Pricing, 19 Nov 2026; no price on the lock).
  *
  * The plan comes from GET /forge/me/access (`plan`). Until it is known
  * (null) nothing is drawn locked: a lock is a statement about what was
@@ -55,7 +56,7 @@ export const PLAN_LADDER = LADDER as {
 export const PLAN_KEYS: HestiaPlan[] = PLAN_LADDER.plans.map((p) => p.key);
 export const LOWEST_PLAN: HestiaPlan = PLAN_KEYS[0];
 
-/** Where the plan is changed: Account menu (top right) > Business settings > Plan & Pricing, the FORGE card. */
+/** The hub: Account menu (top right) > Business settings > Plan & Pricing (its FORGE card opens FORGE Plan & Pricing). */
 export const PLAN_PRICING_ROUTE = '/app/settings/plan-pricing';
 export const PLAN_PRICING_PATH = ['Account menu (top right)', 'Business settings', 'Plan & Pricing'];
 
@@ -148,16 +149,35 @@ export const reportAreaLock = (area: string, plan: HestiaPlan | null): PlanLock 
 export const priceWords = (lock: Pick<PlanLock, 'priceMonthly'>): string => `$${lock.priceMonthly} a month`;
 
 /**
- * The one more line under the "Not in your plan" card's upgrade sentence: the
- * price, the yearly saving, and where the plan is changed.
+ * The lock card's line, in place of the upgrade sentence and the price (19 Nov
+ * 2026, Brandon: "we don't need to put the prices here just go to the new
+ * FORGE plan and pricing with friendly message here"): the plans that have
+ * the feature, and that moving up keeps every record. No price: the plans and
+ * their prices are on FORGE Plan & Pricing, which See HESTIA plans opens.
  */
-export function lockPriceLine(lock: PlanLock): string {
-  return `${lock.planLabel} is ${priceWords(lock)}, or ${PLAN_LADDER.annualDiscountPercent}% less billed yearly. `
-    + `Change your plan in ${PLAN_PRICING_PATH.join(' → ')}, on the FORGE card.`;
+export function lockFriendlyLine(lock: PlanLock): string {
+  return `${lock.label} comes with ${plansFrom(lock.plan)}. Have a look at what each plan adds; when you're ready, `
+    + 'you can move up in a couple of clicks and everything you have entered stays just as it is.';
 }
 
-/** The short form beside one row (a switch, a report in a list): "Part of HESTIA Pro, $275 a month." */
-export const lockShortLine = (lock: PlanLock): string => `Part of ${lock.planLabel}, ${priceWords(lock)}.`;
+/** "HESTIA Pro and Premium": the plan that has a feature and every plan above it. */
+export function plansFrom(plan: HestiaPlan): string {
+  const names = PLAN_KEYS.slice(PLAN_KEYS.indexOf(plan)).map((k) => planLabel(k).replace(/^HESTIA\s+/, ''));
+  return `HESTIA ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}`;
+}
+
+/** The short form beside one row (a switch, a report in a list): "Part of HESTIA Pro." No price (19 Nov 2026). */
+export const lockShortLine = (lock: PlanLock): string => `Part of ${lock.planLabel}.`;
+
+/** The lock's button: "See HESTIA plans". */
+export const LOCK_PLANS_LABEL = 'See HESTIA plans';
+
+/**
+ * Where a lock's button goes: FORGE Plan & Pricing on HESTIA, with the plan
+ * that has the feature picked (forgePlansCatalog.ts initialPlan).
+ */
+export const lockPlansHref = (lock: Pick<PlanLock, 'feature'>): string =>
+  `/app/services/forge_plans?software=hestia&feature=${encodeURIComponent(lock.feature)}`;
 
 /** The menu row's lock says which plan: "HESTIA Pro". */
 export const lockNeeds = (lock: PlanLock): string => lock.planLabel;

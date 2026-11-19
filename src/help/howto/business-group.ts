@@ -37,6 +37,16 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What a business group is",
+      asks: [
+        "what is a business group",
+        "i own two companies can i use one login",
+        "is a second location a second business",
+        "a new brand of the same company",
+        "what is shared across my businesses",
+        "what stays separate for each business",
+        "two llcs under one sign-in",
+        "do my businesses share customers",
+      ],
       text: [
         "A business group is two or more companies with the same owner, each its own business (its own LLC, its own books), under one sign-in. A new location or brand of the same company is not a second business: it stays in that business, with a website or a location of its own.",
         "Shared across the group: the sign-in, the business picker, All businesses, one bill where the lower plan of each product is half price, and one AI usage allowance. Kept per business: customers, lists and consent, campaigns, quotes and invoices, books and bank feeds, websites, and each business's own plans.",
@@ -46,12 +56,28 @@ export const TOPIC: HelpTopic = {
       // 17 Nov 2026: switching has its own How To now, for everyone with two or more businesses
       // (help/howto/switch-businesses.ts); the steps live there, once.
       heading: "Good to know: switching between them",
+      asks: ["the picker shows each business's plan", "a business from the other brand opens at its own address", "where are the steps to switch in a group"],
       text: [
         "The business picker at the top of the page lists each business you run, with its plan for each product. Press one to work in it; a business from the other brand opens at its own address. The steps, and what to do when a business is missing, are in Switch between your businesses.",
       ],
     },
     {
       heading: "See all your businesses together",
+      asks: [
+        "total revenue across both companies",
+        "all businesses page",
+        "compare my businesses side by side",
+        "combined numbers for my companies",
+        "money across your businesses",
+        "open button on a business tile",
+        "which business used the ai usage",
+        "one allowance for the group",
+        "new contacts were already customers of my other business",
+        "show me on ida's card",
+        "not now on ida's card",
+        "income expenses and net for each business",
+        "open invoices across all my businesses",
+      ],
       steps: [
         "Open the business picker and press All businesses.",
         "Each business has a tile with this month's key numbers from the products it has: revenue and open invoices from OLIVER, new contacts from SPARK, website leads from ARION.",
@@ -63,6 +89,17 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Add a business to your group",
+      asks: [
+        "start a second company under my login",
+        "add a sister company",
+        "add a new llc",
+        "pick products for the new business",
+        "the green line about half price",
+        "create another business",
+        "set up my other company here",
+        "leave a product off for the new business",
+      ],
+      open: { label: "Open Add a business", route: "/app/businesses/add" },
       steps: [
         "Open the business picker and press Add a business to your group.",
         "Type the new company's name under Business name.",
@@ -73,6 +110,13 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Who can do this",
+      asks: [
+        "who can add a business to the group",
+        "why can't i add a business",
+        "can a team member see all my businesses",
+        "owner or admin of every business",
+        "who can link a business to my group",
+      ],
       text: [
         "Only someone who is an owner or admin of every business in the group can add or link a business. Each business can add its own team members, and a team member sees only the businesses they were invited to.",
       ],

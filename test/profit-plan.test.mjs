@@ -103,7 +103,7 @@ test("One job type: the money rows and the hours rows in the mockup's order, the
 test("How sure IDA is", () => {
   const s = sureLine({ hoursLogged: { n: 648, of: 688 }, driveRecorded: { n: 444, of: 688 }, driveMode: "estimate", notSet: { n: 12 } });
   assert.equal(s.text, "Hours logged on 648 of 688 finished jobs (94%). Drive time recorded on 444 of 688 (65%); the rest estimated from the distance between the day's jobs.");
-  assert.equal(s.notSet, "12 jobs have no service set:");
+  assert.equal(s.notSet, "12 jobs have no service set, so they are left out of the ranking:"); // 17 Nov 2026, item 7
   assert.equal(sureLine({ hoursLogged: { n: 1, of: 1 }, driveRecorded: { n: 0, of: 1 }, driveMode: "leave", notSet: { n: 0 } }).notSet, null);
 });
 
@@ -230,16 +230,25 @@ test("Gate B: the How To sections, each with the real path and the page's words 
   assert.deepEqual(t.path, ["Ledger & Reporting", "Insights", "Financial Strategy"]);
   assert.equal(t.open.route, PROFIT_PLAN_ROUTE);
   assert.deepEqual(t.sections.map((s) => s.heading), [
-    "See what each kind of job really earns", "Set how long things take you", "Approve, skip or change a plan step", "Where an approved step goes",
-    "Troubleshooting: A job type says Too few to judge", "Troubleshooting: Hours are missing on some jobs", "Troubleshooting: A job type shows Not set", "Troubleshooting: Drive time says estimated",
+    // 17 Nov 2026 round 2 (one home per job): "Approve, skip or change a plan step" held the same steps as the Strategic Business
+    // Plan's "Approve, skip or change a step of your actionable plan"; that section is its one home now (asserted below).
+    "See what each kind of job really earns", "Set how long things take you", "Where an approved step goes",
+    "Troubleshooting: A job type says Too few to judge", "Troubleshooting: Hours are missing on some jobs", "Troubleshooting: Some jobs have no service set", "Troubleshooting: Drive time says estimated",
     "Troubleshooting: I'm having problems with my Financial Strategy", "Good to know",
+    // 17 Nov 2026 (D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER, the How To gaps read from FinancialStrategyPage): the page's four
+    // tabs, and which "plan" is which (Financial Strategy, Strategic Business Plan, a budget, the subscription).
+    "Steps: the four tabs of the Financial Strategy page", "Steps: Financial Strategy, Strategic Business Plan, budget or subscription plan: which is which",
   ]);
   const steps = t.sections.flatMap((s) => s.steps || []).join("\n");
   // 18 Nov 2026 (the Strategic Business Plan, question 5 A): How it's counted and the plan's steps moved to Ask IDA.
   for (const p of ["Ledger & Reporting → Insights → Financial Strategy. It opens on Report", "click Strategic Business Plan, then How it's counted", "Open Ask IDA at the top of the left rail, then click Strategic Business Plan."]) assert.ok(steps.includes(p), p);
-  for (const w of ["What IDA found", "Show the math for", "Which jobs pay best for the work they take", "Too few to judge", "How sure IDA is", "pick one for each", "A sales call", "Scheduling one job", "By hours of work (recommended)", "Estimate it (recommended)", "Leave it out", "Approve", "Skip it", "Cancel", "Change", "Undo", "Mark it done", "Back to the report"]) {
+  for (const w of ["What IDA found", "Show the math for", "Which jobs pay best for the work they take", "Too few to judge", "How sure IDA is", "pick one for each", "A sales call", "Scheduling one job", "By hours of work (recommended)", "Estimate it (recommended)", "Leave it out", "Back to the report"]) {
     assert.ok(JSON.stringify(t.sections).includes(w), `the How To says ${w}`);
   }
+  // 17 Nov 2026 round 2: the plan step's own buttons are said in their one home, the Strategic Business Plan's section.
+  const home = HELP_TOPICS.find((x) => x.id === "strategic-business-plan").sections.find((x) => /^Approve, skip or change a step of your actionable plan/.test(x.heading));
+  assert.ok(home, "the plan steps' one home");
+  for (const w of ["Approve", "Skip it", "Cancel", "Change", "Undo", "Mark it done"]) assert.ok(JSON.stringify(home).includes(w), `the plan steps' home says ${w}`);
 });
 
 test("Gate B: the Tour and the Self Guided are the Profit plan stop of the Ledger & Reporting walkthrough (B2)", () => {

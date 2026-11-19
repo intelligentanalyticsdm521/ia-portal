@@ -55,6 +55,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What a role's page is",
+      asks: ["what is a role page", "what is a role", "what is the number beside a job", "number on the agents row", "arion social page", "does arion blog work the same way", "do roles start switched on", "what is a job in settings ida"],
       text: [
         "Every role is a job on its agent's card in Settings (the gear) → IDA → Agents: ARION's Social Media, Blog Posts, Reviews and SEO, SPARK's Bulk Marketing, OLIVER's Customer Outreach and the rest. The number beside a job is how many of its drafts need you, and the Agents row in the menu adds them all up. A job's page is named for its agent and its job, like ARION - Social, and Back to Agents at its top left goes back to the cards. This How To uses ARION - Social, the role with the most parts; ARION - Blog works the same way.",
         "A role is one job. Nothing happens until you switch it on. Every new role starts off, and set to Ask me first.",
@@ -62,6 +63,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "The banner card: How it works",
+      asks: ["turn off the blog agent", "turn off an agent job", "switch a role on", "turn on the social media agent", "off ask me first or automatic", "what does ask me first do", "what does automatic do on a role", "how it works on the banner card", "automatic says which plan has it", "stop the agent posting", "make the agent wait for my yes", "switch on arion social"],
       steps: [
         "Open Settings (the gear) → IDA → Agents and press Social Media on the ARION card. ARION - Social opens; the banner card is at the top of the page.",
         "How it works has three choices: Off, Ask me first and Automatic. Choosing one is always your own step.",
@@ -71,7 +73,7 @@ export const TOPIC: HelpTopic = {
     {
       // 16 Nov 2026 (Brandon): the warning before any work goes automatic (lib/automaticWarning.ts).
       heading: "Steps: turn on automatic after IDA's warning",
-      asks: ["why does it warn me when I turn on automatic", "turn on automatic", "keep reviewing or turn on anyway", "IDA AI can make mistakes"],
+      asks: ["why does it warn me when I turn on automatic", "turn on automatic", "keep reviewing or turn on anyway", "IDA AI can make mistakes", "what does keep reviewing do", "turn on anyway button", "is my answer to the warning recorded", "untick ask me before each days emails go out", "let it post without my review", "which changes show the automatic warning"],
       steps: [
         "Whenever you switch a piece of work from Ask me first to Automatic (a role's How it works, The Responder's small quotes, a workflow's Runs, Always in Settings (the gear) → IDA → What IDA may do, or unticking a workflow's Ask me before each day's emails go out), IDA asks first: IDA AI can make mistakes. We always recommend reviewing before anything is posted or sent.",
         "Keep reviewing changes nothing: the work still asks you first.",
@@ -80,15 +82,18 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: I'm having problems turning on automatic",
-      asks: ["I'm having problems turning on automatic", "turn on anyway did nothing", "we couldn't record this just now"],
+      asks: ["I'm having problems turning on automatic", "turn on anyway did nothing", "we couldn't record this just now", "automatic is greyed out", "nothing changed when i picked automatic", "automatic names a plan", "cant switch to automatic", "i'm having problems making close a month's books automatic"],
       steps: [
         "It says We couldn't record this just now, so nothing changed: the record of your choice could not be written, so IDA did not switch anything. Press Turn on anyway again in a moment.",
-        "Automatic is greyed out or names a plan: your plan does not include Automatic for that work yet; the line under it says which plan does.",
+        // 19 Nov 2026 (D-IDA-SETTINGS-REGISTRY-DRIFT): LUMEN's eachTime lines can never be Always (said in the step a
+        // second try shows; a third step would never show before the ticket).
+        "Automatic is greyed out or names a plan: your plan does not include Automatic for that work yet; the line under it says which plan does. Saving your plan, saving your Social plan and closing a month's books are never automatic: on Settings (the gear) → IDA → What IDA may do they say Asks you each time, so IDA waits for your own press every time. That is on purpose.",
         "Still not fixed? Open Ask IDA, click the I'm stuck button and send the support ticket. It carries what you tried.",
       ],
     },
     {
       heading: "How it learns your business",
+      asks: ["give the agent my process document", "add your process document", "answer a few questions to set up an agent", "set up arion panel", "upload my written process for the agent", "read it button", "heres what i understood", "what i still need from you", "save and switch on", "start again throws the reading away", "talk it through with ida on arion social", "which roles can be set up from my document", "setting up from your document comes later", "paste my process for the agent", "which playbook does the role use", "how long does agent setup take", "teach the agent my business"],
       steps: [
         "Under How it learns your business, press Add your process document (a .md or .txt file, or paste the words) or Answer a few questions (leave out any you don't know yet). The Set up ARION panel opens under the banner. It takes 5 to 10 minutes. On ARION - Social, Talk it through with IDA opens the plan chat in Ask IDA instead (see Plan your social media with IDA).",
         "Press Read it. ARION shows Here's what I understood: your business details and how each role should work, with Edit on each part.",
@@ -101,6 +106,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "When it writes: the Schedule and Write now",
+      asks: ["change when the agent writes", "schedule button on a role", "write now button", "next run", "only when i ask", "have the agent write weekly or monthly", "every other week", "save schedule", "what time does the agent write", "make the agent write right now", "what does write now do on a monthly schedule", "what it writes", "set the day the agent runs"],
       steps: [
         "When it writes shows the role's schedule, its Next run and What it writes.",
         "Press Schedule. Pick Only when I ask, Weekly (on the day you pick), Every other week, or Monthly (the first, second, third, fourth or last weekday you pick, or a day of the month), then At a time, your time.",
@@ -110,6 +116,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "The tabs: Needs you, Plan, History, Playbook, Learnings and Settings",
+      asks: ["what is the playbook tab", "approve skip or edit a draft post", "skip a draft", "tell arion what to change", "rewrite this post", "keep this post write a new one for this slot", "move when a draft goes out", "plan next month", "write these drafts", "plan again", "see every time the role ran", "edit the playbook", "playbook versions was and now", "what is the learnings tab", "approve or not now on a suggestion", "how many posts before it suggests a new time", "how much limits on a role", "what i read about your business set or not set", "notes and activity on a role", "open the steps", "change a topic or keyword in the plan"],
       steps: [
         "Needs you: every draft waiting for you, shown as it will look. Approve sends it on (a post asks when it should go out), Skip drops it. Edit opens it: change the words; When it goes out moves its date and time; Tell ARION what to change takes a note, then Rewrite this post writes it again with your note, or Keep this post, write a new one for this slot moves this post to the new date and writes a new one for the old slot. Whatever ARION writes comes back to Needs you for your approval.",
         "Plan: press Plan next month and ARION plans the month: a Topic, a Keyword and a Date and time for each post. Change or Remove any row, then press Write these drafts. They are written one at a time, a minute or two each, and arrive in Needs you. Plan again replaces the rows not written yet; drafts already written stay.",
@@ -122,6 +129,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["what are the managers on the agent cards", "manager on an agent card", "manager says it comes with ida ultra", "undo a change the role made to its settings", "lock a setting so the role cant change it", "what it changed list", "will a role change its own schedule", "does ida make up my stories or opinions", "your name add your story here", "approve is refused on a draft missing my story", "do my rules on your business ever change", "does agent work count in my usage", "where is a managers plan and needs you"],
       text: [
         "Under Learnings, What it changed: a role can change one of its own settings from its results, like posts a week. Each change has Undo, and Lock keeps a setting from ever being changed by the role.",
         `With IDA Ultra (every Business plan has it), each agent's card starts with its manager (ARION ${MANAGER_NAMES.arion.name}, SPARK ${MANAGER_NAMES.spark.name}, OLIVER ${MANAGER_NAMES.oliver.name}, STELLA ${MANAGER_NAMES.stella.name}). A manager's page here keeps only its banner: Off, Ask me first or Automatic, and the day and time IDA plans your week, which you pick before it switches on. Its plan, results, changes and Needs you are on that product's Insights page (for example CRM & Marketing → Insights → ${MANAGER_NAMES.spark.plan}). Without IDA Ultra the manager says it comes with IDA Ultra; every other role works as it does today.`,

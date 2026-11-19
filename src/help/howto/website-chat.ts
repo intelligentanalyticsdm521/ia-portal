@@ -37,6 +37,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: ["where do website chats land", "what is the bubble in the corner of my website", "does ida intake use ai or usage", "can i turn off powered by ida ai", "live chat widget for my site", "does the chat wear my own name and colors"],
       text: [
         "The website chat is a bubble in the corner of your website. Every conversation lands in your Lead Inbox and your Conversations inbox, and you answer from the lead.",
         "It wears your own name and colors. It answers with IDA Intake: the products and services on your own website as buttons, a short answer with the page, then your wording and your button. IDA Intake uses no AI and no usage.",
@@ -45,6 +46,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Look: your white label",
+      asks: ["move the chat bubble to the left side", "bottom right or bottom left", "name shown on the chat", "just a question mark instead of a name", "use my logo as the chat icon", "upload a mark for the chat", "pick another color for the chat", "change the first thing a visitor reads", "show the chat only on these pages", "keep the chat off my careers page", "every page except these", "add a page box and remove", "match the chat to my brand colors"],
       steps: [
         "Open CRM & Marketing → Leads → Lead sources. Under Website chat, find your website; its settings open under it.",
         "Under Name on the bubble, pick Ask with your business name, A name I choose (type it), or Just a ?. With just a ?, the open chat's header shows your business name.",
@@ -57,6 +59,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "How your chat replies",
+      asks: ["ida intake or ida basic for websites which one", "which chat reply choice uses ai", "how much usage does one chat answer use", "why is ida basic for websites locked", "which plan answers typed questions on my website", "what does a new business's chat start on", "does my chat still work below spark pro"],
       text: [
         "You pick one. IDA Intake (every plan with website chat): visitors pick or type what they need, and your chat answers with your own short line and your button. No AI, 0 usage.",
         "IDA Basic for websites (SPARK Pro and up): your buttons still come first and use no usage; a typed question gets an answer from your own answers and your website, with a link to the right page. Each answer from your website uses 1 unit of your AI usage. Below SPARK Pro it shows locked, and your chat keeps working as IDA Intake.",
@@ -65,6 +68,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "IDA Basic for websites",
+      asks: ["add an answer to my chat", "+ add an answer button", "your answers on the chat card", "answer from my website", "never quote a price switch", "after how many answers go back to ida intake", "edit or remove one of my chat answers", "which answers show as buttons when the chat opens", "what the chat says when my pages do not say", "will the chat make up a fact or a review", "a visitor asks for a real person", "teach my chat my common questions", "link a chat answer to a page"],
       steps: [
         "Under How your chat replies, pick IDA Basic for websites.",
         "Under Your answers, click + Add an answer. Type a question your visitors ask and your answer in your own words, pick the page it links to (or No link) and click Add. Edit changes one; Remove takes one away. Each is saved at once. Your answers are used first, word for word, and use no AI usage; the first two show as buttons when the chat opens.",
@@ -77,6 +81,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Your button and wording",
+      asks: ["call book or my own button in the chat", "change the line above the chat button", "book your consultation here wording", "add a get a free quote button to the chat", "why does my phone number show as a second button", "point the chat button at my booking page link", "chat call to action"],
       steps: [
         "Under Your button, pick Call (your phone from your profile), Book (type or keep your booking page link) or My own button (type its words and its link, for example Get a free quote and /contact/).",
         "When your profile has a phone number, it always shows as a second button.",
@@ -85,6 +90,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "IDA Intake: what visitors can pick",
+      asks: ["rename a chat topic", "hide a topic from the chat", "untick show on a topic", "where do the chat topics come from", "something else option in the chat", "all services button in the chat", "see button under a topic", "my chat has no topics yet", "why is pricing or contact not a topic", "a website you do not host has no topics", "what happens when a visitor types instead of picking", "visitors pick a group first"],
       steps: [
         "The topics are the products and services found on your website, read every time you publish it in Website Studio: your menu's Services or Products list, grouped the way your menu groups them, or the services on your Services or Products page. About, Pricing, Blog, Contact and legal pages are never topics.",
         "Each shows its answer in your own words, for example Yes, your business offers Web Design, and then a See button that opens the service's page.",
@@ -97,6 +103,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Preview and save",
+      asks: ["live preview of the chat", "closed or open preview", "try the chat as a visitor before saving", "when does my website show the chat changes", "cancel puts the chat card back", "save my chat settings"],
       steps: [
         "The Live preview on the right is drawn by the same code your website loads. Pick Closed or Open; press a topic or type a question to see what a visitor gets.",
         "Click Save. Your website shows it on the next page load. Cancel puts the card back to what was saved.",
@@ -104,11 +111,26 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["does a website you host get the bubble by itself", "what happens to my live chat workflow", "what if my ai usage runs out for the chat", "this month usage on the chat card", "does every chat question land in my conversations inbox", "does my website say when chat usage ran out"],
       text: [
         "A website we host in Website Studio gets the bubble on its own when you publish it, while its chat is switched on. Any other website: copy the line under it and paste it into your website just before </body>.",
         "If you have a live chat workflow, it keeps running exactly as you built it. With IDA Basic for websites on, a question typed that the workflow does not take is answered.",
         "IDA Basic for websites uses your AI usage: 1 unit per answer from your website, shown on the card as This month: and the share used. If your usage runs out, your chat goes back to IDA Intake until the 1st or a boost, nothing on your website says so, and you get the usual usage notice.",
         "Every question and answer lands in the lead and in your Conversations inbox.",
+      ],
+    },
+    // 17 Nov 2026 (question bank from the screens): the Website chat card on SparkLeadSourcesPage.tsx.
+    {
+      heading: "Steps: turn the website chat on or off, add a website, or remove it",
+      asks: ["how do I turn off the chat on my website", "how do I add the chat bubble to my site", "how do I remove the chat widget", "the bubble is on or the bubble is off", "on switch on a website's chat row", "+ add a website we do not host", "add it button for the chat", "copy the one line and paste it before the closing body tag", "what does we host this mean", "chat look and replies link", "hide chat settings", "are my past chats kept if i remove the bubble", "put the chat on a site you do not host", "switch the bubble off on one website"],
+      steps: [
+        "Open CRM & Marketing → Leads → Lead sources and find Website chat, under Inbound: your own website.",
+        "Each website has its own row that reads The bubble is on or The bubble is off. Tick or untick the On switch on the row: the bubble appears, or stops appearing, on the next page load.",
+        "A website we host (marked We host this) needs nothing pasted.",
+        "For any other website, click + Add a website we do not host. Under Add a website, type what you call it (for example Main website) and its address, and click Add it. Then copy the one line shown and paste it into your website just before the closing body tag.",
+        "Remove, on a website we do not host, stops the bubble showing there, after asking. The conversations you already had are kept.",
+        "Chat look and replies on a row opens that website's settings (name, color, greeting, replies); Hide chat settings closes them.",
+        "Chats are answered from CRM & Marketing → Outreach → Conversations, and each one is also a lead in CRM & Marketing → Leads → Lead Inbox.",
       ],
     },
   ],

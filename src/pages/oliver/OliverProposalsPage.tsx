@@ -5,6 +5,7 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 // branded document frame moved with it: the builder renders the real branded
 // document itself, so there is nothing left here to frame.
 import { ProposalStudio } from "../../builder/proposal/ProposalStudio";
+import { amountWords } from "../../lib/proposalFlow/amountWords";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { useSearchParams } from "react-router-dom";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -40,6 +41,8 @@ export interface Proposal {
    * that is true of no invoice. Optional so an older API response still types.
    */
   pricing_basis?: string | null;
+  /** The totals by billing basis in words ("$2,918 per storm · $840 once a season"), from the server. */
+  basis_totals_words?: string | null;
   currency: string;
   valid_until: string | null;
   sent_at: string | null;
@@ -237,8 +240,8 @@ export function OliverProposalsPage({ embedded = false, createSignal = 0, create
          column prints the word instead of inventing a number. */
       render: (p) => (p.pricing_basis === "per_event" ? (
         <span data-per-event="1" style={{ fontSize: 11, color: "#5A7A8A" }}
-          title="The lines on this document are charged on different bases, per push, per application, per month, so there is no one total">
-          Per event
+          title="The lines on this document are charged on different bases, so each basis has its own total and they are never added together">
+          {amountWords(p)}
         </span>
       ) : (
         <span style={{ fontFamily: "monospace", fontWeight: 600, color: "#0B1C24" }}>{fmtMoney(p.total)}</span>
@@ -851,7 +854,7 @@ export function ProposalDetailDrawer({
               one total on the detail panel either. */}
           <span style={{ color: "#0B1C24", fontFamily: "monospace", fontWeight: 700 }}>
             {proposalSummary?.pricing_basis === "per_event"
-              ? "Per event" : fmtMoney(proposalSummary?.total)}
+              ? amountWords(proposalSummary) : fmtMoney(proposalSummary?.total)}
           </span>
         </div>
       </div>

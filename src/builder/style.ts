@@ -66,7 +66,10 @@ export interface BorderSpec {
 }
 
 export type ShadowSpec = "none" | "soft" | "strong";
-export type AlignSpec = "left" | "center" | "right";
+/* "justify" since 18 Nov 2026: Document Studio's Alignment offers Justified, and
+   the stored format dropped it (the canvas justified, the customer page and the
+   PDF did not). */
+export type AlignSpec = "left" | "center" | "right" | "justify";
 
 /* ── A CONTAINER'S LAYOUT (§11.12, D-156) ────────────────────────────────
 
@@ -237,7 +240,20 @@ export interface TypographySpec {
   letterSpacing?: number;
   font?: string;
   color?: string;
+  /* Elementor's Typography rest (18 Nov 2026, Document Studio's Capitals,
+     Style and Line): stored so the customer's page and the PDF follow the
+     canvas. */
+  /** Capitals. */
+  transform?: "uppercase" | "lowercase" | "capitalize" | "none";
+  /** Style. */
+  style?: "normal" | "italic";
+  /** Line. */
+  decoration?: "underline" | "line-through" | "none";
 }
+
+export const TYPE_TRANSFORMS = ["uppercase", "lowercase", "capitalize", "none"] as const;
+export const TYPE_STYLES = ["normal", "italic"] as const;
+export const TYPE_DECORATIONS = ["underline", "line-through", "none"] as const;
 
 /** One device's worth of styling. A partial: absent means "as inherited". */
 export interface StyleLayer {
@@ -379,7 +395,7 @@ const SIDES = ["top", "right", "bottom", "left"] as const;
 const BORDER_STYLES: ReadonlyArray<NonNullable<BorderSpec["style"]>> =
   ["none", "solid", "double", "dotted", "dashed", "groove"];
 const SHADOWS: ReadonlyArray<ShadowSpec> = ["none", "soft", "strong"];
-const ALIGNS: ReadonlyArray<AlignSpec> = ["left", "center", "right"];
+const ALIGNS: ReadonlyArray<AlignSpec> = ["left", "center", "right", "justify"];
 const DIRECTIONS: ReadonlyArray<DirectionSpec> = ["row", "column", "row-reverse", "column-reverse", "grid"];
 const JUSTIFIES: ReadonlyArray<JustifySpec> = ["start", "center", "end", "between", "around", "evenly"];
 const ITEMS: ReadonlyArray<ItemsSpec> = ["start", "center", "end", "stretch"];
@@ -485,6 +501,9 @@ function readTypography(v: unknown): TypographySpec | undefined {
   const ls = num(o.letterSpacing); if (ls !== undefined) t.letterSpacing = ls;
   if (typeof o.font === "string" && o.font.trim()) t.font = o.font.trim();
   const colour = cssColour(o.color); if (colour) t.color = colour;
+  const transform = word(o.transform, TYPE_TRANSFORMS); if (transform) t.transform = transform;
+  const style = word(o.style, TYPE_STYLES); if (style) t.style = style;
+  const decoration = word(o.decoration, TYPE_DECORATIONS); if (decoration) t.decoration = decoration;
   return Object.keys(t).length ? t : undefined;
 }
 
@@ -899,10 +918,24 @@ export function typographyDeclarations(t: TypographySpec | undefined): string[] 
   if (t.letterSpacing !== undefined) out.push(`letter-spacing:${round(t.letterSpacing, 2)}px`);
   if (t.font) out.push(`font-family:${t.font}`);
   if (t.color) out.push(`color:${t.color}`);
+  if (t.transform) out.push(`text-transform:${t.transform}`);
+  if (t.style) out.push(`font-style:${t.style}`);
+  if (t.decoration) out.push(`text-decoration:${t.decoration}`);
   return out;
 }
 
-/** A widget's own box: margin, padding, alignment, and whether it is there. */
+/**
+ * A widget's own box: margin, padding, alignment, whether it is there, and
+ * (18 Nov 2026) what it wears: background, border, corners, shadow, least
+ * height.
+ *
+ * Brandon on a Totals in Document Studio: "I'm in style on that widget and I'm
+ * trying to edit like background type and everything and none of that changes
+ * anything." The Style tab wrote background, border and corners onto the
+ * widget's stored style (design/styleMap.ts) and this emitter read only the
+ * spacing, so the customer's page never wore them. A box (`container`) already
+ * did; a widget now does the same, with the same declarations.
+ */
 export function widgetBoxDeclarations(layer: StyleLayer): string[] {
   const out: string[] = [];
   if (layer.hidden) out.push("display:none");
@@ -911,6 +944,23 @@ export function widgetBoxDeclarations(layer: StyleLayer): string[] {
   const padding = sidesToCss(layer.padding);
   if (padding) out.push(`padding:${padding}`);
   if (layer.align) out.push(`text-align:${layer.align}`);
+  out.push(...widgetLookDeclarations(layer));
+  return out;
+}
+
+/** What a widget wears: its background (a color, a picture or a gradient), border, corners, shadow and least height. */
+export function widgetLookDeclarations(layer: StyleLayer): string[] {
+  const out: string[] = [];
+  const bg = layer.background;
+  // A color or a picture with no type is the plain ("classic") background the Style tab writes.
+  if (bg) out.push(...backgroundDeclarations(bg.type ? bg : { ...bg, type: "classic" }));
+  if (layer.border?.width !== undefined || layer.border?.color || layer.border?.style) {
+    const b = layer.border!;
+    out.push(`border:${round(b.width ?? 1)}px ${b.style ?? "solid"} ${b.color ?? "#E2E8F0"}`);
+  }
+  if (layer.radius !== undefined) out.push(`border-radius:${round(layer.radius)}px`);
+  if (layer.shadow) out.push(`box-shadow:${SHADOW_CSS[layer.shadow]}`);
+  if (layer.minHeight !== undefined) out.push(`min-height:${round(layer.minHeight)}px`);
   return out;
 }
 

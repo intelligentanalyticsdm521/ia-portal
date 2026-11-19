@@ -294,6 +294,13 @@ export function isSelectableDevBusiness(
 export interface DevTenantInputs {
   /** A LIVE emergency act-as target (the caller has already checked expiry). */
   emergencyTarget?: string | null;
+  /**
+   * The client a Consultant Workspace tab was opened on (Consulting > Clients > View as: the tab's
+   * `iadm.portal.consultantTargetTid.v1`, read only while its workspace flag is on). 19 Nov 2026, "IDA works
+   * in a client business": before this the workspace tab kept naming the consultant's own business, so View as
+   * could not be clicked on dev at all.
+   */
+  consultantTarget?: string | null;
   /** `lib/actAsSession.ts` — the business THIS TAB was switched to, by either picker. */
   actAsTenantId?: string | null;
   /** AppState's persisted active business. */
@@ -308,6 +315,7 @@ export interface DevTenantInputs {
  * storage and calls this.
  *
  *   1. a live emergency act-as target — a time-boxed session already in flight
+ *   1b. the client of a Consultant Workspace tab (View as), while the tab is one
  *   2. the per-tab business pick (lib/actAsSession.ts), from either picker
  *   3. AppState's persisted active business
  *   4. the `VITE_DEV_TENANT` env pin
@@ -330,6 +338,9 @@ export function resolveDevTenantId(
 
   const emergency = norm(inputs.emergencyTarget);
   if (emergency && emergency !== founder) return emergency;
+
+  const workspace = norm(inputs.consultantTarget);
+  if (workspace && workspace !== founder) return workspace;
 
   const actAs = norm(inputs.actAsTenantId);
   if (isSelectableDevBusiness(actAs, founderTenantId)) return actAs;

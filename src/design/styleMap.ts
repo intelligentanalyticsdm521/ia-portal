@@ -35,7 +35,7 @@
  *
  * Pure: no React.
  */
-import { cssColour, type ElementStyle, type StyleLayer } from "../builder/style";
+import { cssColour, TYPE_DECORATIONS, TYPE_STYLES, TYPE_TRANSFORMS, type ElementStyle, type StyleLayer } from "../builder/style";
 import type { Sides, StyleProps, StyleSet } from "./schema";
 
 type Json = Record<string, any>;
@@ -100,13 +100,17 @@ function putBg(el: Json, bg: Json | null) {
   else delete el.background;
 }
 
-function typo(key: keyof StyleProps, stored: string, kind: "num" | "color" | "font"): Mapper {
+/** The words a stored Capitals / Style / Line may hold (builder/style.ts TYPE_*). */
+const TYPE_WORDS: Record<string, readonly string[]> = { transform: TYPE_TRANSFORMS, style: TYPE_STYLES, decoration: TYPE_DECORATIONS };
+
+function typo(key: keyof StyleProps, stored: string, kind: "num" | "color" | "font" | "word"): Mapper {
   return {
     key,
     get: (el) => el.typography?.[stored],
     set: (el, v, o) => {
       const t: Json = { ...(el.typography ?? {}) };
-      const out = kind === "num" ? (isNum(v) ? v : undefined) : kind === "color" ? colorOut(v, o) : fontOut(v, o);
+      const out = kind === "num" ? (isNum(v) ? v : undefined) : kind === "color" ? colorOut(v, o)
+        : kind === "word" ? (TYPE_WORDS[stored]?.includes(String(v)) ? String(v) : undefined) : fontOut(v, o);
       if (out === undefined) delete t[stored]; else t[stored] = out;
       if (Object.keys(t).length) el.typography = t; else delete el.typography;
     },
@@ -183,8 +187,8 @@ const MAPPERS: Mapper[] = [
   plainNum("gap"),
   {
     key: "align",
-    get: (el) => (["left", "center", "right"].includes(el.align) ? el.align : undefined),
-    set: (el, v) => { if (["left", "center", "right"].includes(v)) el.align = v; else delete el.align; },
+    get: (el) => (["left", "center", "right", "justify"].includes(el.align) ? el.align : undefined),
+    set: (el, v) => { if (["left", "center", "right", "justify"].includes(v)) el.align = v; else delete el.align; },
   },
   { key: "hidden", get: (el) => (el.hidden === true ? true : undefined), set: (el, v) => { if (v === true) el.hidden = true; else delete el.hidden; } },
   typo("fontSize", "size", "num"),
@@ -193,6 +197,10 @@ const MAPPERS: Mapper[] = [
   typo("letterSpacing", "letterSpacing", "num"),
   typo("color", "color", "color"),
   typo("fontFamily", "font", "font"),
+  // Capitals, Style and Line (18 Nov 2026): they changed the canvas only.
+  typo("textTransform", "transform", "word"),
+  typo("fontStyle", "style", "word"),
+  typo("textDecoration", "decoration", "word"),
 ];
 
 const LAYERS: [keyof StyleSet, "tablet" | "phone" | null][] = [["base", null], ["tablet", "tablet"], ["phone", "phone"]];

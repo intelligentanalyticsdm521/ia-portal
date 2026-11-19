@@ -23,7 +23,12 @@ import { readWebsiteCard, readWebsitePublish, readWebsiteChangeView, websiteChan
 import { asksAboutThisPage, routeBubble, CLOSEST_WORDS, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
 import { businessYesterdayIso } from "./businessDates";
 import { connectIntentOf } from "./socialConnect";
-import { intentOf, resolve, TODAY } from "./idaBasic/engine";
+import { asksSocialEngagement, intentOf, resolve, subjectOf, TODAY } from "./idaBasic/engine";
+// Consultant mode ("Your IDA, working in a client's business", 17 Nov 2026).
+import {
+  readDoSession, readOwnerAnswer, readOwnerCard, readReadback, readSentForApproval,
+  type DoSession, type OwnerAnswerPart, type OwnerCard, type ReadbackPart, type SentForApprovalPart,
+} from "./idaInClient";
 
 // -- the contract's shapes ---------------------------------------------------------------------------
 
@@ -64,6 +69,11 @@ export interface PermissionRequest {
    * the owner picks them; IDA never fills them in (memory feedback_never_set_agent_cadence).
    */
   pick?: SchedulePick | null;
+  /**
+   * A card a CONSULTANT's IDA sent to the client's owner ("Your IDA, working in a client's business", approved
+   * 17 Nov 2026): who asked, what happens, the cost to you, and the card's second yes (lib/idaInClient.ts).
+   */
+  owner?: OwnerCard;
 }
 
 /** The day-and-time pick on a switch-on card. */
@@ -134,7 +144,11 @@ export type Part =
   /** One question with answer chips (the Social plan chat, 16 Nov 2026): a chip sends its words; Skip says skip. */
   | { type: "question"; question: string; step: number | null; total: number | null; chips: string[]; skip: boolean; note: string | null }
   /** The draft Social plan, under its headings (mockup section 1, "Your Social plan · draft"). */
-  | { type: "social_plan"; saved: boolean; sections: Array<{ heading: string; text: string }>; link: DoLink | null };
+  | { type: "social_plan"; saved: boolean; sections: Array<{ heading: string; text: string }>; link: DoLink | null }
+  /** Consultant mode (17 Nov 2026, lib/idaInClient.ts): what IDA understood, what was sent to the owner, what the owner answered. */
+  | ReadbackPart
+  | SentForApprovalPart
+  | OwnerAnswerPart;
 
 export interface Turn { parts: Part[] }
 
@@ -148,11 +162,21 @@ export interface DoUsage { percentOfMonth: number | null; costUsd: number; ofMon
 export interface ConversationUsage { freeAnswers: number; advancedAnswers: number; ofMonth: number | null }
 
 /** One card still waiting for the owner's OK (GET /argus/do/waiting, LUMEN since 16 Nov 2026: Ask IDA's Needs you). */
-export interface WaitingCard { id: string; conversationId: string | null; createdAt: string | null; product: string | null; kind: string; request: PermissionRequest }
+export interface WaitingCard {
+  id: string; conversationId: string | null; createdAt: string | null; product: string | null; kind: string; request: PermissionRequest;
+  /** A card a consultant's IDA sent to this business's owner (17 Nov 2026): answered here, never in a chat. */
+  owner?: boolean;
+  /** The consultant's own view of a card that waits for the client's owner: who it waits on. */
+  waitingOn?: string | null;
+}
 
 export interface DoAnswer { conversationId: string | null; turn: Turn; usage: DoUsage }
 
-export type PermissionChoice = "allow_once" | "always" | "no";
+/**
+ * approve_alt: the owner's second yes on a card a consultant's IDA sent ("Approve, but don't invite Jim yet").
+ * take_back: the consultant withdraws a card still waiting for the owner (17 Nov 2026).
+ */
+export type PermissionChoice = "allow_once" | "always" | "no" | "approve_alt" | "take_back";
 export type PermissionMode = "always" | "ask" | "never";
 
 export interface PermissionRule {
@@ -180,6 +204,11 @@ export interface PermissionRule {
   fixed?: boolean;
   /** Ask first or Never only: each one waits for the owner's own press (website.publish, 7.6). */
   noAlways?: boolean;
+  /**
+   * What happens when a CONSULTANT's IDA works in your business (LUMEN since 17 Nov 2026): "The owner approves",
+   * "Done, with the consultant's name on it", "Done, on the consultant's look-ups"; null when the row says nothing.
+   */
+  inClient?: string | null;
 }
 
 export interface SummaryLine { text: string; href: string | null }
@@ -268,6 +297,7 @@ export function readPermissionRequest(v: unknown): PermissionRequest | null {
     ...(readWebsiteCard(v.website) ? { website: readWebsiteCard(v.website)! } : {}),
     // Only an EMPTY schedule pick is read: a day or time sent already filled in is never shown as chosen.
     ...(isRec(v.pick) && v.pick.kind === "schedule" ? { pick: { kind: "schedule" as const, label: str(v.pick.label) || "Write next week's drafts on", day: null, time: null } } : {}),
+    ...(readOwnerCard(v) ? { owner: readOwnerCard(v)! } : {}),
   };
 }
 
@@ -352,6 +382,9 @@ export function readPart(v: unknown): Part | null {
       const sections = arr(v.sections).map((x) => (isRec(x) && str(x.heading) && str(x.text) ? { heading: str(x.heading), text: str(x.text) } : null)).filter((x): x is { heading: string; text: string } => !!x);
       return sections.length ? { type: "social_plan", saved: v.saved === true, sections, link: readLink(v.link) } : null;
     }
+    case "readback": return readReadback(v);
+    case "sent_for_approval": return readSentForApproval(v);
+    case "owner_answer": return readOwnerAnswer(v);
     case "steps": {
       const items = arr(v.items).map((x) => {
         if (!isRec(x)) return null;
@@ -408,7 +441,11 @@ export function readWaiting(body: unknown): WaitingCard[] {
     if (!isRec(r)) continue;
     const request = readPermissionRequest(r.request);
     if (!request) continue;
-    out.push({ id: str(r.id) || request.id, conversationId: strOrNull(r.conversationId), createdAt: strOrNull(r.createdAt), product: strOrNull(r.product), kind: str(r.kind) || request.kind, request });
+    out.push({
+      id: str(r.id) || request.id, conversationId: strOrNull(r.conversationId), createdAt: strOrNull(r.createdAt), product: strOrNull(r.product), kind: str(r.kind) || request.kind, request,
+      ...(r.owner === true && request.owner ? { owner: true } : {}),
+      ...(strOrNull(r.waitingOn) ? { waitingOn: strOrNull(r.waitingOn) } : {}),
+    });
   }
   return out;
 }
@@ -458,6 +495,7 @@ export function readRule(v: unknown): PermissionRule | null {
     note: strOrNull(v.note),
     ...(typeof v.fixed === "boolean" ? { fixed: v.fixed } : {}),
     ...(v.noAlways === true ? { noAlways: true } : {}),
+    ...(strOrNull(v.inClient) ? { inClient: strOrNull(v.inClient) } : {}),
   };
 }
 
@@ -551,6 +589,8 @@ export interface AskOptions { conversationId?: string | null; page?: { path: str
 
 export interface ArgusDoApi {
   enabled: () => Promise<boolean>;
+  /** The same read, whole: is IDA on here, and the consultant's working-in strip (17 Nov 2026). */
+  session?: () => Promise<DoSession>;
   ask: (message: string, opts?: AskOptions) => Promise<DoAnswer>;
   answer: (requestId: string, choice: PermissionChoice, change?: string, pick?: SchedulePicked) => Promise<DoAnswer>;
   undo: (actionId: string) => Promise<{ ok: boolean; summary: string; publish?: WebsitePublish }>;
@@ -571,6 +611,7 @@ export interface ArgusDoApi {
 export function createArgusDoApi(t: DoTransport): ArgusDoApi {
   return {
     enabled: async () => readEnabled(await t.get<unknown>(DO_PATHS.enabled)),
+    session: async () => readDoSession(await t.get<unknown>(DO_PATHS.enabled)),
     ask: async (message, opts = {}) => {
       const body: Rec = { message };
       if (opts.conversationId) body.conversationId = opts.conversationId;
@@ -695,6 +736,9 @@ export function answeredWords(choice: PermissionChoice, change: string | null, a
   if (expired) return "This waited too long and expired. Nothing was done.";
   if (change) return `You asked for a change: ${change}`;
   if (choice === "allow_once") return "You allowed it once.";
+  // A card a consultant's IDA sent to the owner (17 Nov 2026).
+  if (choice === "approve_alt") return "You approved it.";
+  if (choice === "take_back") return "You took it back. Nothing was sent.";
   if (choice === "always") return alwaysLabel ? `You said: ${alwaysLabel}.` : "You said always.";
   return "You said no. Nothing was done.";
 }
@@ -781,6 +825,8 @@ export const KIND_ORDER: readonly string[] = Object.freeze([
   "website.edit",
   // 17 Nov 2026: a post's categories and tags (ARION > Website), Ask first.
   "website.post_terms",
+  // 19 Nov 2026 (D-IDA-SETTINGS-REGISTRY-DRIFT): IDA runs your social media, live since 16 Nov, Ask first.
+  "arion.social_post",
 ]);
 
 export const DEFAULT_MODES: Readonly<Record<string, PermissionMode>> = Object.freeze({
@@ -798,6 +844,7 @@ export const DEFAULT_MODES: Readonly<Record<string, PermissionMode>> = Object.fr
   "website.publish": "ask",
   "website.edit": "always",
   "website.post_terms": "ask",
+  "arion.social_post": "ask",
 });
 
 /** The table's words for a kind when the server sends no label (mockup tab 6). */
@@ -815,6 +862,7 @@ export const KIND_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "helpers.turn_on": "Turn helpers on or off (follow-ups, reminders)",
   "website.edit": "Edit pages (you approve each change)",
   "website.post_terms": "Change a post's categories and tags",
+  "arion.social_post": "Write and schedule posts",
 });
 
 /** The Limit column's words for a kind with no limit to set (mockup tab 6). */
@@ -953,6 +1001,10 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   // LinkedIn posts to work" is troubleshooting, never the connect answer. Where IDA does work, "who owes
   // me money" and "what should I work on today" stay IDA's: its look-ups read the same records, and more.
   const turns = deps.turns || [];
+  // A strategy for more engagement on social posts is advice, IDA's to answer from the business's own posts and numbers,
+  // even right after an IDA Basic answer (N-ASK-IDA-ENGAGEMENT, Brandon's walk 19 Nov 2026: the follow-up "no I mean I
+  // need a strategy to increase engagement for them" got the connect-your-networks troubleshooting).
+  if (asksSocialEngagement(t, subjectOf(turns).objects)) return { kind: "do" };
   const it = intentOf(t, turns);
   const basicTurn = (it.intent === "troubleshoot" || it.intent === "feedback_bad" || it.intent === "feedback_good"
     || (turns.some((x) => x.from === "ida" && x.basic) && resolve(t, turns).followUp));

@@ -48,7 +48,7 @@ test("Add to the proposal: one priced line per kept shape with the measured quan
   const nodes = measuredNodes({ address: "3850 Merle Hay Rd, Des Moines, IA", lines, exhibit: "data:image/jpeg;base64,/9j/AAAA" });
   assert.equal(nodes[0].kind, "image");
   assert.equal(nodes[0].props.src, "data:image/jpeg;base64,/9j/AAAA", "the document model reads src");
-  assert.equal(nodes[0].props.image, nodes[0].props.src, "the canvas reads image");
+  assert.equal(nodes[0].props.image, undefined, "stored once: every reader takes src (D-PROPERTY-MAPS-DOC-OVER-1MB)");
   const priced = nodes.slice(1);
   assert.equal(priced.length, lines.length);
   assert.ok(priced.every((w) => w.kind === "price_line"));

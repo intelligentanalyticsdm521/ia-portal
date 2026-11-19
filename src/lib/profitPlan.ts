@@ -42,6 +42,8 @@ export interface ProfitSettings {
 }
 export interface JobType {
   key: string; name: string; jobs: number; ranked: boolean; rank: number | null; tooFew: boolean;
+  /** Jobs with no service (key "none"): not a kind of job, left out of the ranking (17 Nov 2026, item 7). */
+  noService?: boolean;
   revenue: number; avgPrice: number; crewPay: number; costs: number; mileage: number; cardFees: number; leadSpend: number; overhead: number; returnCost: number; profit: number;
   profitPerHour: number; profitPerJob: number; margin: number;
   effortHours: number; effortPerJob: number; crewHours: number; crewPerJob: number; driveHours: number; sellHours: number; officeHours: number; returnHours: number;
@@ -210,9 +212,17 @@ export function subLine(p: Pick<ProfitPayload, "period" | "checked">): string {
   return `${base} Checked ${on}${next ? `; next check ${next}` : ""}.`;
 }
 
-/** Ranked rows first by profit per hour (highest first), then the too-few rows (the server's order, kept). PURE. */
+/** Jobs with no service set: the server's flag, or its key (an older answer). PURE. */
+export function isNoService(t: Pick<JobType, "key" | "noService">): boolean {
+  return t.noService === true || t.key === "none";
+}
+/**
+ * Ranked rows first by profit per hour (highest first), then the too-few rows (the server's order, kept). Jobs with
+ * no service are in neither (Brandon, 17 Nov 2026, approvals item 7: "leave them out of the ranking; keep the 'jobs
+ * with no service' line under it"): they are not a kind of job. PURE.
+ */
 export function rankingRows(types: JobType[] | null | undefined): { ranked: JobType[]; tooFew: JobType[] } {
-  const all = types || [];
+  const all = (types || []).filter((t) => !isNoService(t));
   const ranked = all.filter((t) => t.ranked && !t.tooFew).sort((a, b) => b.profitPerHour - a.profitPerHour);
   const tooFew = all.filter((t) => !t.ranked || t.tooFew);
   return { ranked, tooFew };
@@ -303,7 +313,7 @@ export function sureLine(s: NonNullable<ProfitPayload["sure"]>): { text: string;
   const hours = s.crewHours ? crewHoursLine(s.crewHours) : `Hours logged on ${h.n} of ${h.of} finished jobs (${pct(h.n, h.of)}%).`;
   const text = `${hours} Drive time recorded on ${d.n} of ${d.of} (${pct(d.n, d.of)}%); the rest ${s.driveMode === "estimate" ? "estimated from the distance between the day's jobs" : "left out"}.`;
   const n = s.notSet?.n || 0;
-  return { text, notSet: n > 0 ? `${n} ${n === 1 ? "job has" : "jobs have"} no service set:` : null };
+  return { text, notSet: n > 0 ? `${n} ${n === 1 ? "job has" : "jobs have"} no service set, so ${n === 1 ? "it is" : "they are"} left out of the ranking:` : null };
 }
 
 // -- the plan -----------------------------------------------------------------------------------------------

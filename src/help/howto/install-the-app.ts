@@ -40,6 +40,14 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What you get",
+      asks: [
+        "is it in the app store",
+        "is the app different from the website",
+        "do i download a file to install it",
+        "does the app update by itself",
+        "does the installed window hold creative studio too",
+        "is my work the same on every device",
+      ],
       text: [
         "IDA installs from your web browser, with no store and no download file. On a computer it opens in its own window with the IDA icon on the taskbar or Dock, and holds everything the website does, Creative Studio and the workflow builders included. On a phone it opens full screen from its icon on the Home screen.",
         "It is the same Portal you sign in to on the web, so every change reaches the app the day it ships and your work is the same on every device.",
@@ -47,6 +55,20 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Install it on your computer (Chrome or Edge)",
+      asks: [
+        "where is install the app",
+        "the install the app button",
+        "install on windows",
+        "install on my laptop",
+        "install the app on my computer",
+        "desktop app for my pc",
+        "put ida on my taskbar",
+        "ida in my start menu",
+        "my browser asks whether to install it",
+        "install the app opened a help page instead",
+        "my browser does not offer the one-press install",
+        "open ida in its own window",
+      ],
       steps: [
         "Open the Portal in Chrome or Microsoft Edge and sign in.",
         "Open the Account menu (top right). Under My account, press Install the app.",
@@ -56,6 +78,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Install it on a Mac with Safari",
+      asks: ["add to dock", "install on my macbook", "file then add to dock", "safari on a mac", "ida icon in my dock"],
       steps: [
         "Open the Portal in Safari and sign in.",
         "In the menu bar, choose File, then Add to Dock.",
@@ -64,6 +87,16 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Install it on your phone",
+      asks: [
+        "install the app on my phone",
+        "put the app on my iphone or android",
+        "add to home screen on android",
+        "add to home screen on an iphone",
+        "share button then add to home screen",
+        "install app in the three dots menu",
+        "add to home screen card on home",
+        "ida icon on my phone's home screen",
+      ],
       steps: [
         "Open the Portal in your phone's web browser (Safari on an iPhone, Chrome on Android) and sign in.",
         "iPhone: press the Share button (the square with an arrow), then Add to Home Screen, then Add. Android: on Home, press Add to home screen on the card at the top, or open the browser's menu (three dots) and press Install app.",
@@ -72,6 +105,17 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "What the phone app is for",
+      asks: [
+        "what are the five buttons at the bottom on my phone",
+        "what does the plus button do on my phone",
+        "send a quick quote from my phone",
+        "reports button on the phone",
+        "menu button in the phone app",
+        "what can i do in the phone app",
+        "command center on my phone",
+        "the bar at the bottom on mobile",
+        "social hub on my phone says open on a computer",
+      ],
       text: [
         "The phone is for the basics: finding out what to work on, looking at your reports, sending a quick quote, and asking IDA. The bar at the bottom has five buttons.",
         "Home: the Command Center, what needs you today. Reports: each product's Insights Overview, grouped All, Money, Customers and Online. The + button: Quick quote, Proposal from a template, and the other quick adds (a new invoice, job, customer, receipt, expense, contact or post). Ask IDA: the chat, full screen. Menu: every product and page.",

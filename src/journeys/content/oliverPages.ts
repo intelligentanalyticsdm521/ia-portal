@@ -73,6 +73,19 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="contacts-import"]',
         placement: "bottom",
       },
+      // The shared Add drawer (approved 17 Nov 2026): the same form SPARK > Contacts opens.
+      {
+        title: "+ New customer: a person or a business",
+        body:
+          "+ New customer opens one drawer, the same one SPARK uses. Who is this?: Individual (a person, one address) or Business (a company or property, one or several locations). A business gets its main contact, its office phone and Billing email, a billing address, and a card per location, each with its own contact when someone else runs it. Before saving it checks your records and asks; it never joins two records by itself.",
+        targetSelector: 'button[data-tour="new-customer"]',
+        placement: "bottom",
+      },
+      {
+        title: "These look like businesses",
+        body:
+          "Find duplicates has a third tab, These look like businesses: people records that are really companies (a first name that is the company, \"Stripe Customer\", \"New Inquiry\"). Tick the right ones and Make these businesses; every job and invoice stays on the same record, and Undo puts it back.",
+      },
     ],
     doIt: [
       {
@@ -83,23 +96,27 @@ export const OLIVER_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        // The drawer opens on Business; the practice makes a person (fewest boxes).
+        targetSelector: 'button[data-tour="add-type-individual"]',
+        advance: "click",
+        waitForMs: 1500,
+        title: "Who is this? Individual",
+        body: "The drawer asks Who is this?. Click Individual: a person with one address. (Business is for a company or a property with one or several locations.)",
+        placement: "bottom",
+      },
+      {
         targetSelector: 'input[data-tour="customer-first-name"]',
         advance: "input",
-        waitForMs: 1500,
+        waitForMs: 1000,
         title: "First name",
         body: "Type anything. \"Test\" is fine for this one.",
         placement: "right",
       },
       {
-        // REQUIRED FIELD — omitting this dead-ended the exercise. OliverContacts
-        // Page gates Create customer on `!first.trim() || !last.trim()`, so with
-        // only a first name the button stays disabled forever and the
-        // walkthrough sat on "Save it" with nothing the user could do. Verified
-        // in dev: saveDisabled was true with First name + Email filled.
         targetSelector: 'input[data-tour="customer-last-name"]',
         advance: "input",
         title: "Last name",
-        body: "Both names are required here. OLIVER won't save a half-named customer, because these records end up on quotes and invoices where a missing last name looks careless.",
+        body: "Type a last name too. One name or an email is enough to save, but a full name is what prints on quotes and invoices.",
         placement: "right",
       },
       {
@@ -113,7 +130,15 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="save-customer"]',
         advance: "click",
         title: "Create customer",
-        body: "Click Create customer. The record appears in the list; click it to open the customer's window with their jobs, quotes and invoices. Use this Test customer for the quote and job practice that comes next.",
+        body: "Click Create customer. If a box says This might already be in your records, press an answer first; nothing is joined unless you do.",
+        placement: "top",
+      },
+      {
+        targetSelector: 'button[data-tour="add-done"]',
+        advance: "click",
+        waitForMs: 2500,
+        title: "Saved: Done",
+        body: "The drawer says Saved. and lists what was made. Click Done. The record is in the list; click it to open the customer's window with their jobs, quotes and invoices. Use this Test customer for the quote and job practice that comes next.",
         placement: "top",
       },
     ],
@@ -295,7 +320,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Create a proposal",
         body:
-          "A pitch document, for when you're selling the work, not just pricing it. It opens Document Studio (the same Design Studio as every studio) on its start screen: your proposal templates and the ready-made ones, or an empty page. Pick the customer under This proposal on the right, add parts from the widgets on the left, then Send to customer, or Save draft. Save as template keeps one for next time. What you change on a part's Style tab is on the customer's copy and the PDF exactly as you see it.",
+          "A pitch document, for when you're selling the work, not just pricing it. It starts with the customer: pick who it is for (or + New customer), pick a template (Your templates or IDA templates, each drawn in your brand kit), and for a customer with several locations tick the ones it covers, then Fill the proposal. It opens as the customer will see it, titled Preview as and their name, with What's wrong on the right, the Numbers, Save draft and Send to customer. Document Studio is for making or changing a template, or a one-off design: No customer yet: make or edit a template, or Start blank.",
         targetSelector: '[data-tour="oliver-proposal-create"]',
         placement: "bottom",
       },
@@ -332,7 +357,30 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="oliver-quote-actions"]',
         advance: "next",
         title: "Stop here: Cancel",
-        body: "Save as draft keeps the quote without sending it. Create & send emails it to the customer now. For practice, press Cancel and nothing is saved. Click Finish when you have.",
+        body: "Save as draft keeps the quote without sending it. Create & send emails it to the customer now. For practice, press Cancel and nothing is saved. Click Next when you have.",
+        placement: "top",
+      },
+      // Proposal flow (approved 17 Nov 2026): a proposal starts with the customer. The practice stops before anything is made.
+      {
+        targetSelector: '[data-tour="oliver-proposal-create"]',
+        advance: "click",
+        title: "Start a proposal",
+        body: "Click Create a proposal. The start box opens on step 1, Customer. Nothing is made until you press Fill the proposal, and we stop before that.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="proposal-start-search"]',
+        advance: "next",
+        waitForMs: 2500,
+        title: "Who is it for?",
+        body: "Type a name, email, phone or company to find a customer, or pick one under Recent. Each card says Individual or Business, how many locations they have, and a yellow tag when their real name or contact is not known yet. Click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="proposal-start-no-customer"]',
+        advance: "next",
+        title: "The door into Document Studio",
+        body: "No customer yet: make or edit a template opens Document Studio. That is where a template is made or changed; an everyday proposal never needs it. For practice, close the box with the X at the top right: nothing was made. Click Finish when you have.",
         placement: "top",
       },
     ],
@@ -448,6 +496,14 @@ export const OLIVER_PAGES: PageContentMap = {
         placement: "left",
         whenMissing: "Open a person (or + Add) to see Pay type in their drawer.",
       },
+      {
+        // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): components/oliver/WorkerRecordSummary.tsx.
+        title: "Waiting for approval, and who added them",
+        body: "A crew member your consultant's IDA added waits for your approval: an amber Waiting pill in Status and No invite sent under Crew app. Until you approve in Ask IDA, Needs you, they cannot sign in to the crew app, be put on a job or be invited. Open the person to see who added them (Added by the consultant's name, their agency, via IDA) and the Activity list.",
+        targetSelector: '[data-tour="oliver-worker-summary"]',
+        placement: "left",
+        whenMissing: "This shows at the top of a person's drawer when IDA added them or they are waiting for approval. Press Next.",
+      },
     ],
   },
   // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16): Tour stops and a Self Guided
@@ -540,6 +596,91 @@ export const OLIVER_PAGES: PageContentMap = {
       },
     ],
   },
+  // OLIVER app versions (approved 19 Nov 2026, MOCKUP_OLIVER_APP_VERSIONS_2026-11-19 screen 2b): the Staffing
+  // version's office board. The practice opens one Fill list and closes it: nothing is offered, assigned or swapped.
+  oliver_coverage: {
+    title: "Coverage",
+    body:
+      "For the Staffing version of your crew app: your clients' sites, the posts at each one and how many people each shift needs. Fill a call-off in one tap from a list ranked by overtime risk and distance, offer a client's request for more people, and watch live hours and the overtime forecast before you assign.",
+    onPage: [
+      {
+        title: "Shifts filled, open now, overtime",
+        body: "Shifts filled counts the seats filled out of the seats needed on this day. Open now is the seats still empty. Overtime this week is the forecast for your hourly employees: hours worked plus hours still scheduled, over 40.",
+        targetSelector: '[data-tour="coverage-tiles"]',
+        placement: "bottom",
+      },
+      {
+        title: "Sites and posts",
+        body: "Each client's site with its posts and the people on each shift (Gate post 6a-2p: 1 of 2). The pill says 1 short when someone called off, Client asked for more when a client sent a request, or Covered.",
+        targetSelector: '[data-tour="coverage-sites"]',
+        placement: "right",
+      },
+      {
+        title: "Fill a call-off",
+        body: "Fill opens the list of who can take the seat, ranked by overtime risk first, then distance. People who are busy then, called off, not qualified or already on the shift are listed last and never offered.",
+        targetSelector: '[data-tour="coverage-fill"]',
+        placement: "left",
+        whenMissing: "Fill shows on a site card when someone has called off a shift.",
+      },
+      {
+        title: "A client asked for more",
+        body: "A client's Request more staff from their app shows here with their note. Offer opens the same ranked list for the new open shifts.",
+        targetSelector: '[data-tour="coverage-offer"]',
+        placement: "left",
+        whenMissing: "Offer shows when a client has asked for more people from their app.",
+      },
+      {
+        title: "Offer to the top people",
+        body: "Offer to the top 2 now offers the seat to the two best people (two for each open seat); Pick one person offers it to just one. The first to press Take it in their crew app gets it.",
+        targetSelector: '[data-tour="coverage-offer-top"]',
+        placement: "top",
+        whenMissing: "This button is in the fill list that Fill or Offer opens.",
+      },
+      {
+        title: "Add a post, add shifts",
+        body: "Add a post puts a named post at a client's site with the qualifications it needs and the client's hourly rate. Add shifts puts a post on a day with a start, an end and how many people it needs.",
+        targetSelector: '[data-tour="coverage-add-post"], [data-tour="coverage-add-shift"]',
+        placement: "top",
+      },
+      {
+        title: "Another day",
+        body: "The board shows one day. Pick another day here.",
+        targetSelector: '[data-tour="coverage-day"]',
+        placement: "bottom",
+      },
+      {
+        title: "Live hours",
+        body: "Who is on the clock now, hours this week, the overtime forecast, who is heading into overtime by Sunday, and a Swap that moves a shift to someone with no overtime.",
+        targetSelector: '[data-tour="coverage-tab-hours"]',
+        placement: "bottom",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="coverage-fill"], [data-tour="coverage-offer"]',
+        advance: "click",
+        title: "Open a fill list",
+        body: "Click Fill (or Offer) on a site card. We'll look at the list and close it without offering anything.",
+        placement: "left",
+        whenMissing: "No shift needs filling on this day. Pick another day with the day box, then come back to this step.",
+      },
+      {
+        targetSelector: '[data-tour="coverage-fill-panel"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "The ranked list",
+        body: "Each person shows their hours this week, what they would end at and how far they are. No overtime first, then the closest. Busy then, Called off and Not qualified are at the bottom and are never offered. Click Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="coverage-fill-panel"]',
+        advance: "next",
+        title: "Close without offering",
+        body: "Press Close at the top of the list. Nothing was offered. When you do offer, the people you picked see Shift offered in their crew app. Click Finish.",
+        placement: "left",
+      },
+    ],
+  },
   oliver_crew_performance: {
     body:
       "Per-worker scorecards: jobs completed, on-time rate, repeat-customer rate. Use it for coaching rather than league tables; the on-time number is usually a scheduling problem, not a person problem.",
@@ -549,6 +690,80 @@ export const OLIVER_PAGES: PageContentMap = {
   // OLIVER's Workflows is ARGUS > Workflows filtered to OLIVER (the Dashboard's
   // "Workflows for your office", step above); Customer & Crew Portals is under
   // Customers; Add-ons is a section of Plan & Pricing.
+  // OLIVER app versions (approved 19 Nov 2026, mockup screen 1): Settings > OLIVER > Your apps. The practice
+  // looks at the cards and What's on your app and picks nothing.
+  oliver_app_versions: {
+    title: "Your apps",
+    body:
+      "What your crew app is for (On-site or Staffing; Front Desk is coming next) and where your customers' app starts. A pick changes the words both apps use and which screens they show. Your customers always see your business's own name, logo, colors and address.",
+    onPage: [
+      {
+        title: "What is your crew app for?",
+        body: "Pick one card. On-site is work at the customer's place; Staffing is people at sites and shifts. The crew app comes with OLIVER Pro and Business. You can change it later; nothing you entered is lost.",
+        targetSelector: '[data-tour="app-versions-crew"]',
+        placement: "bottom",
+      },
+      {
+        title: "Staffing",
+        body: "Who is on, call-offs filled in one tap, live hours and overtime before you assign. The office runs it from Invoicing & Administration, Jobs, Coverage.",
+        targetSelector: '[data-tour="app-versions-staffing"]',
+        placement: "bottom",
+      },
+      {
+        title: "The words your apps use",
+        body: "A piece of work, the people you serve, your team and where: Job, Customer, Crew and Job address for On-site; Shift, Client, Team and Site for Staffing.",
+        targetSelector: '[data-tour="app-versions-words"]',
+        placement: "top",
+      },
+      {
+        title: "Your customers' app",
+        body: "Pick where it starts (General, On-site customers, Staffing clients or Front Desk guests), then switch on what fits. These are the same switches as Buttons & functions on the Customer & Crew Portals Look tab.",
+        targetSelector: '[data-tour="app-versions-customer"]',
+        placement: "top",
+      },
+      {
+        title: "What customers can do",
+        body: "Green is on. Buy products and packages, Membership wallet and Live visit updates with photos are coming.",
+        targetSelector: '[data-tour="app-versions-modules"]',
+        placement: "top",
+      },
+      {
+        title: "Add another crew app version",
+        body: "For a business that needs two, for example On-site and a Front Desk tablet. The price is a recommendation that is not decided yet; the button opens with IDA Apps.",
+        targetSelector: '[data-tour="app-versions-add"]',
+        placement: "top",
+      },
+      {
+        title: "What's on your app",
+        body: "Each app as it is stored: its screens in order, what customers can do and its words. Change it in IDA Apps (coming) is where you will add screens and modules, up to what your plan allows.",
+        targetSelector: '[data-tour="app-versions-on-app"]',
+        placement: "top",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="app-versions-crew"]',
+        advance: "next",
+        title: "Look at the versions",
+        body: "Read the cards. The one marked Picked is what your crew app is for now. Coming next and Coming cards cannot be picked yet. Don't pick anything for this practice. Click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="app-versions-words"]',
+        advance: "next",
+        title: "The words",
+        body: "These four words are what your crew app and screens say for the version you picked. Click Next.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="app-versions-on-app"]',
+        advance: "next",
+        title: "What's on your app",
+        body: "This is each app as your team and customers see it now. It is read only. Click Finish.",
+        placement: "top",
+      },
+    ],
+  },
   oliver_portals_hub: {
     title: "Customer & Crew Portals",
     body:
@@ -638,10 +853,10 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_ia_insights_office_plan: {
     title: `${MANAGER_NAMES.oliver.plan}: is the strategy working, and what comes next?`,
     body:
-      `Your ${MANAGER_NAMES.oliver.plan} in one place, by quarter. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. Year and Quarter show last quarter, this quarter or next quarter. Strategy is your ${MANAGER_NAMES.oliver.plan}: getting paid, quotes, reviews, crews, what IDA never does and how it is judged. Talk it through with IDA opens the plan chat. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
+      `Your ${MANAGER_NAMES.oliver.plan} in one place, by quarter. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. Year and Quarter show last quarter, this quarter or next quarter. Strategy is your ${MANAGER_NAMES.oliver.plan}: getting paid, quotes, reviews, crews, what IDA never does and how it is judged. Talk it through with IDA opens the plan chat: IDA asks what an operations manager would ask, one question at a time (what would help most, getting paid, quotes, crews and capacity, seasons, reviews, what IDA never does alone), and writes the strategy from your answers. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
     onPage: [
       { title: "Four buttons", body: "Report opens first: the run's findings and how the quarter is going. Strategy is the strategy for the quarter; Adjustments is each change proposed, here or from your Strategic Business Plan, with Approve, Change something or Decline; Needs you is this week's card.", targetSelector: "[data-tour=\"manager-plan-tabs\"]", placement: "bottom", whenMissing: "This page shows once IDA as your manager is switched on for your business." },
-      { title: "The Report", body: "Each finding has one verdict, Doing well, Watch or Focus here, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. A number going up or down is a fact; the verdict says whether it is good for the business. The line at the top says Same run as your Strategic Business Plan with the day, Open the plan and Run again.", targetSelector: "[data-tour=\"manager-report\"]", placement: "top", whenMissing: "The Report shows once the page is switched on." },
+      { title: "The Report", body: "Each finding has one verdict, On track, Keep an eye on or Needs attention, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. A number going up or down is a fact; the verdict says whether it is good for the business. The line at the top says Same run as your Strategic Business Plan with the day, Open the plan and Run again.", targetSelector: "[data-tour=\"manager-report\"]", placement: "top", whenMissing: "The Report shows once the page is switched on." },
       { title: "Year and Quarter", body: "Pick last quarter, this quarter or next quarter. Quarters after next are not offered yet.", targetSelector: "[data-tour=\"manager-plan-slicers\"]", placement: "bottom", whenMissing: "The Year and Quarter show once the page is switched on." },
       { title: "This week", body: "On Needs you: what happened against the plan, this week's lines with what each needs from you, and Approve the week. Needs you is always this week.", targetSelector: "[data-tour=\"manager-needs-you-week\"]", placement: "top", whenMissing: "Open Needs you to see this week's card." },
     ],

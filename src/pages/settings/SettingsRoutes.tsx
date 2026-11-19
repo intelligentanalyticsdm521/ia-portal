@@ -18,6 +18,7 @@
  * don't duplicate the UI.
  */
 import { Link } from 'react-router-dom';
+import { planCardIdFromHash } from '../../lib/planCardHash';
 import { useEffect } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { safeReturn } from '../../arion/build/logoRules';
@@ -85,8 +86,9 @@ export function PlanPricingSettingsPage() {
   // /app/settings/plan-pricing#plan-<product>; OLIVER's extra users and storage go to #oliver-addons, which
   // OliverAddonsPanel scrolls to itself): scroll to that card once the plans have loaded (they arrive after the page draws).
   useEffect(() => {
-    const id = window.location.hash.replace(/^#/, '');
-    if (!/^plan-(oliver|arion|spark|stella|forge_hestia)$/.test(id)) return;
+    // D-PLAN-HASH-FORGE-HESTIA (19 Nov 2026): #plan-forge_hestia opens the FORGE card (id plan-forge).
+    const id = planCardIdFromHash(window.location.hash);
+    if (!id) return;
     let tries = 0;
     const timer = window.setInterval(() => {
       const el = document.getElementById(id);

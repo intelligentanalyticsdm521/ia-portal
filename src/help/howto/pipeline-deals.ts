@@ -32,6 +32,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: ["what is a deal", "what is a sales pipeline", "what happens when a customer signs the proposal", "how does a deal become won", "is it one deal per person", "sales board with columns"],
       text: [
         "One deal per person, with money attached. Each deal sits in a column of your sales process (for example Discovery, Proposal Sent, Negotiation) and moves across the board until it is Won or Lost.",
         "Make a proposal from any card; when the customer signs it, they become a Customer and the deal is Won.",
@@ -39,6 +40,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Add a deal",
+      asks: ["new deal button", "who is this deal for", "type a deal's value and close date", "what is win chance on a new deal", "give a deal an owner", "make the deal button", "start tracking a sale i am working on", "create an opportunity", "which column does a new deal start in", "do i have to retype the person for a deal"],
       steps: [
         "Open CRM & Marketing → Sales → Deals. The page is called Deals.",
         "Click New deal.",
@@ -50,6 +52,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Move it along",
+      asks: ["move a deal to the next column", "mark a deal won", "mark a deal lost when it closes", "proposal button on a deal card", "change which column a deal is in", "push a card across the board", "advance a sale to the next step"],
       steps: [
         "On a card, click the name of another column to move the deal there.",
         "Click Won or Lost when it closes.",
@@ -58,6 +61,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Set up the columns",
+      open: { label: "Open Pipelines", route: "/app/services/spark_pipelines" },
+      asks: ["make a pipeline", "add stages to my pipeline", "deals says you have no pipeline yet", "this pipeline has no stages yet", "make your pipeline button", "add its stages button", "new pipeline for a different kind of customer", "how many columns should a pipeline have", "mark one column as won and one as lost", "set up the steps of my sales process", "do i need more than one pipeline"],
       steps: [
         "Open CRM & Marketing → Sales → Pipelines.",
         "If Deals says You have no pipeline yet, click Make your pipeline. If it says This pipeline has no stages yet, click Add its stages. Both take you to this page.",
@@ -67,6 +72,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "With SPARK Pro: follow each proposal",
+      asks: ["has my customer opened the proposal", "what does gone quiet mean on a card", "quiet n days on a deal", "viewed again on a proposal", "sales settings button", "change the days before a deal counts as gone quiet", "booking link button on a card", "send a booking link from a deal", "full report on the forecast", "did they look at what i sent", "is the deal's owner told when it goes quiet"],
       text: [
         "Each card shows its proposal: Sent, Opened, Viewed again (how many times and when) or Gone quiet. \"Quiet N days\" means nothing has happened on the deal in that long, and its owner is told once.",
       ],
@@ -80,6 +86,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Call and Follow up (SPARK Pro)",
+      asks: ["call button on a deal card", "log how a sales call went", "connected voicemail no answer or call back", "follow up button on a deal", "start the follow-up", "when does a follow-up stop by itself", "pause a deal's follow-up", "renewals and upsells card", "find them now button", "ring a prospect from their deal", "does the call go on the deal's history"],
       steps: [
         "On a card, click Call. Your phone or computer dials the number; then choose how it went (Connected, Voicemail, No answer or Call back), add the next step and notes, and save. The call goes on the deal's history.",
         "On a card, click Follow up, pick one of the Sales templates and click Start the follow-up. It emails as the deal's owner and stops by itself when they reply, book, sign the proposal, or the deal is won or lost. It shows in Journeys, where you can pause it.",
@@ -88,6 +95,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Measure the property (Property Maps, SPARK Pro)",
+      asks: ["measure button on a deal", "find the property for a deal", "draw an area or draw a line from a deal","use these lines in the proposal", "map a property already set to this deal", "size up the job site from the deal card"],
       steps: [
         "On a card, click Measure. CRM & Marketing → Sales → Property Maps opens on Map a property, already set to this deal and its person.",
         "Type the property's address and click Find the property, then pick it.",
@@ -97,6 +105,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Why a deal was lost (SPARK Business)",
+      asks: ["record why we lost a deal", "is a lost reason required", "mark lost button", "say why we won a sale", "why deals are won and lost report", "authority settings in sales settings", "which deals have stalled", "usual days in each pipeline step", "lost reason other", "count the reasons we lose sales"],
       steps: [
         "Click Lost on a card. Choose why from the list, or Other with a few words; a reason is required. Then click Mark lost.",
         "Click Won on a card to say why you won it, if you want to, and click Mark won.",
@@ -106,10 +115,33 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["make a deal from a lead's row menu", "open deals open value and expected at the top of the board", "what does expected mean on the deals board", "won and lost totals on the board", "where do i read everything sales adds plan by plan"],
       text: [
         "From the Lead Inbox, a row's menu has Make a deal, which opens this page with that lead picked.",
         "The top of the board shows Open deals, Open value, Expected (the forecast from each deal's value and win chance), Won and Lost.",
         "Everything Sales adds, plan by plan, and where each part is: read Sell with Sales in SPARK Pro and Business, or take its Tour or Self Guided walk (Help, under CRM & Marketing).",
+      ],
+    },
+    // 17 Nov 2026 (question bank from the screens): SparkDealsPage.tsx and SparkPipelinesPage.tsx have no delete call.
+    {
+      heading: "Steps: close or change a deal (deleting a deal, a stage or a pipeline: what exists today)",
+      asks: ["how do I delete a deal", "how do I remove a pipeline stage", "how do I get a dead deal off my board", "is there a delete button on a deal", "delete a stage from a pipeline", "delete a pipeline for good", "history on a deal", "add stage and new pipeline buttons", "clear old deals off the open board", "does a lost deal stay in my reports", "deal row with stage value proposal and activity"],
+      steps: [
+        "Open CRM & Marketing → Sales → Deals. Each deal is a card (or a row with Deal, Person, Stage, Value, Proposal and Activity).",
+        "A deal has no Delete button. To take a dead deal off your open board, click Lost on it; a deal you won, click Won. Both leave the open deals and stay in your Won and Lost totals and reports.",
+        "To move a deal, click the name of another stage on its card. History shows what happened on it.",
+        "Stages and pipelines are added on CRM & Marketing → Sales → Pipelines with Add stage and New pipeline. That page has no button to delete a stage or a pipeline.",
+        "Need a deal, a stage or a pipeline removed for good? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer.",
+      ],
+    },
+    {
+      heading: "Which is which: a deal, a proposal in Sales, and a quote in Invoicing",
+      asks: ["what is the difference between a deal and a quote", "where do I write a proposal", "is a proposal the same as a quote", "deal vs proposal vs quote", "make a proposal on a deal card", "where are quotes kept", "does an accepted quote turn into an invoice", "is a lead a deal yet", "does document studio open from a deal", "accepted or declined on a proposal"],
+      steps: [
+        "A deal is one sale you are chasing, with a value and a stage. It lives on CRM & Marketing → Sales → Deals.",
+        "A proposal is the document you send for a deal. Click Make a proposal on a deal card: Document Studio opens with that person picked. Every proposal and where it stands (Sent, Opened, Viewed again, Gone quiet, Accepted or Declined) is listed on CRM & Marketing → Sales → Proposals.",
+        "A quote is a short priced offer with no deal behind it. Quotes are made and kept in Invoicing & Administration → Billing → Quotes & Proposals, where an accepted one turns into an invoice.",
+        "A lead is a person who is not a deal yet: CRM & Marketing → Leads → Lead Inbox, where a row's menu has Make a deal.",
       ],
     },
   ],

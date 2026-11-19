@@ -7,6 +7,7 @@
 // chip from OLIVER's own status and view count. Quotes are not here: they stay
 // in OLIVER. test/sales-leads-menu.test.mjs executes it.
 import type { OliverProposal, ProposalsAnswer } from "./salesApi";
+import { amountWords } from "./proposalFlow/amountWords";
 import { shortDate } from "./salesSignals";
 
 export type ChipKey = "draft" | "needs_approval" | "sent" | "opened" | "viewed_again" | "gone_quiet" | "asked_for_edits" | "accepted" | "declined" | "expired";
@@ -16,6 +17,8 @@ export interface ProposalChip { key: ChipKey; label: string; tone: ChipTone }
 export interface ProposalRow {
   id: string; customer: string; title: string; dealId: number | null; dealTitle: string | null;
   total: number | null; perEvent: boolean; chip: ProposalChip; sent: string;
+  /** The totals by billing basis in words, for a proposal with no single total. */
+  amountWords?: string | null;
 }
 
 export type ProposalTab = "all" | "approval" | "quiet" | "accepted" | "drafts";
@@ -76,6 +79,7 @@ export function proposalRows(a: ProposalsAnswer): ProposalRow[] {
         dealTitle: deal?.title ?? null,
         total: perEvent || p.total === null || p.total === undefined ? null : Number(p.total) || 0,
         perEvent,
+        amountWords: amountWords(p),
         chip: proposalChip(p, quote, waiting.has(key)),
         sent: p.sent_at ? shortDate(p.sent_at) : "-",
       };

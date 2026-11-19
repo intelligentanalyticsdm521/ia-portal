@@ -40,7 +40,21 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "Switch between your businesses",
-      asks: ["how do I switch businesses", "how do I switch business", "how do I open my other business", "go to my other business"],
+      asks: [
+        "how do I switch businesses",
+        "how do I switch business",
+        "how do I open my other business",
+        "go to my other business",
+        "switch businesses",
+        "change which company i'm in",
+        "the business name at the top of the page",
+        "get into my second company",
+        "what does open now mean in the list",
+        "your businesses list",
+        "do i type my password again when i switch",
+        "a new tab opened in my first business",
+        "swap to my other llc",
+      ],
       steps: [
         "Press the business name at the top of the page (Business: and the name, beside your name).",
         "Your businesses lists every business you belong to. The one you are in says Open now.",
@@ -51,18 +65,34 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Each business opens at its own address",
+      asks: [
+        "why did the web address change when i switched",
+        "why did the colors and logo change when i switched",
+        "app.getida.ai address",
+        "which address does my business open at",
+        "the line under each business name",
+        "is my data the same on either address",
+      ],
       text: [
         "The web address decides the name, colors and logo you see. A business opens at the address of the brand it signed up with: an IDA business at app.getida.ai, a business that signed up with an agency at that agency's own address. So when you switch to a business from another brand, the address in your browser changes and the page wears that business's look. The line under each name in Your businesses says which address it opens at. Your sign-in and your data are the same on either address.",
       ],
     },
     {
       heading: "If you work for an agency",
+      asks: [
+        "i work at an agency where are my clients in the picker",
+        "why aren't my clients in the business list",
+        "access client portal button",
+        "how does agency staff open a client",
+        "the picker only shows my agency",
+      ],
       text: [
         "An agency's team sees only its own businesses here: the agency itself and, for the platform's own team, IDA. The clients an agency looks after are never in this list. Open a client from Consulting instead (Consulting, then the client, then Access client portal).",
       ],
     },
     {
       heading: "Troubleshooting: seeing your other business",
+      asks: ["my other business is not in the list", "i was added to a business but can't see it", "it asked me to sign in again after i switched"],
       steps: [
         "Check that you were added to the other business. The picker lists only businesses you belong to: ask that business's owner to invite you from Business settings, then Team Members, with the email address you sign in with.",
         "Sign out from the account menu (top right) and sign in again, so the list is read again.",
@@ -73,6 +103,13 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Who sees the picker",
+      asks: [
+        "why don't i have a business picker",
+        "it just says welcome and my business name",
+        "who gets the business picker",
+        "is there a picker with only one business",
+        "what an owner's picker shows",
+      ],
       text: [
         "Anyone who belongs to two or more businesses. With one business, the top of the page shows Welcome and your business's name instead. A business owner's picker also shows each business's plans, All businesses and Add a business to your group (see Run several businesses from one sign-in).",
       ],

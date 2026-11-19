@@ -30,14 +30,14 @@ function Back({ to, label }: { to: string; label: string }) {
 }
 
 /** Take the Tour · Do it Self Guided: the same walkthrough, opened where this guide starts. */
-function WalkLinks({ walk }: { walk: HelpWalk }) {
+function WalkLinks({ walk, scope }: { walk: HelpWalk; scope?: "section" }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-      <button type="button" onClick={() => launchJourneyStep(walk.tourStepId, "explain")} className={`${LINK} inline-flex items-center gap-1`} data-doc-tour>
+      <button type="button" onClick={() => launchJourneyStep(walk.tourStepId, "explain", scope)} className={`${LINK} inline-flex items-center gap-1`} data-doc-tour>
         <Play className="h-3 w-3" /> Take the Tour
       </button>
       {walk.selfStepId && (
-        <button type="button" onClick={() => launchJourneyStep(walk.selfStepId!, "doIt")} className={`${LINK} inline-flex items-center gap-1`} data-doc-self>
+        <button type="button" onClick={() => launchJourneyStep(walk.selfStepId!, "doIt", scope)} className={`${LINK} inline-flex items-center gap-1`} data-doc-self>
           <MousePointerClick className="h-3 w-3" /> Do it Self Guided
         </button>
       )}
@@ -54,7 +54,7 @@ function SectionGuide({ doc, heading = "h2" }: { doc: SectionDoc; heading?: "h1"
         <H className={H === "h1" ? "text-2xl font-semibold text-slate-900" : "text-lg font-semibold text-slate-900"}>
           {H === "h1" ? doc.section.label : <Link to={docRoute(doc.group.key, doc.section.label)} className="hover:underline">{doc.section.label}</Link>}
         </H>
-        <WalkLinks walk={doc.section} />
+        <WalkLinks walk={doc.section} scope="section" />
         {/* 17 Nov 2026: the Help topics of this section, each its own How To (pages/help/TopicHowTo.tsx). */}
         {doc.section.howTos.length > 0 && (
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500" data-doc-topics>

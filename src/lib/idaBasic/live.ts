@@ -5,7 +5,7 @@
 //
 // PURE: no React, no fetch (the readers are passed in).
 
-import { withLiveState, withProfitState, type BasicMessageMeta, type Message } from "./route";
+import { withEngagementState, withLiveState, withProfitState, type BasicMessageMeta, type Message, type SocialSummaryLike } from "./route";
 import type { ProfitPayload } from "../profitPlan";
 import type { SocialConnectionLike } from "../socialConnect";
 import type { FeatureAnswerLike, HelpIndex } from "../helpAnswer";
@@ -20,6 +20,8 @@ export interface LiveReaders {
   index?: HelpIndex | null;
   /** IDA Ultra's Profit plan, oliver-api GET /profit-plan (17 Nov 2026); null when it can't be read here. */
   profitPlan?: (() => Promise<ProfitPayload>) | null;
+  /** The last 30 days of social numbers, LUMEN GET /my-brand/social/analytics/summary (19 Nov 2026, N-ASK-IDA-ENGAGEMENT). */
+  socialSummary?: (() => Promise<SocialSummaryLike>) | null;
 }
 
 /** The message with its live state, when it asks for one; unchanged otherwise (or when nothing can be read). */
@@ -30,6 +32,14 @@ export async function withLive(m: Message, readers: LiveReaders): Promise<Messag
     let plan: ProfitPayload | null = null;
     if (readers.profitPlan) { try { plan = await readers.profitPlan(); } catch { plan = null; } }
     return withProfitState(m, plan);
+  }
+  if (meta?.state === "engagement") {
+    // The engagement How To with the business's own social numbers in front; a failed read: the How To alone.
+    const [summary, conns] = await Promise.all([
+      readers.socialSummary ? readers.socialSummary().catch(() => null) : Promise.resolve(null),
+      readers.socialConnections ? readers.socialConnections().catch(() => null) : Promise.resolve(null),
+    ]);
+    return withEngagementState(m, summary, conns);
   }
   if (!meta || meta.state !== "social") return m;
   let conns: SocialConnectionLike[] | null = null;

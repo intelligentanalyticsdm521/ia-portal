@@ -46,6 +46,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is, and where it is",
+      asks: ["where is the sales add-on", "is sales an add-on or part of my spark plan", "why does a sales page show a lock", "what is in the sales section of the menu", "which plan do i need for sales", "where did call list and conversations go", "all i see is pipelines and deals where is the rest", "move spark to pro or business for sales"],
       text: [
         "Sales is the Sales section of CRM & Marketing: Deals, Pipelines and Proposals. Leads, just above it, holds the Lead Inbox, Find leads and Lead sources; Call list and Conversations are in Outreach. Sales also adds tools to the buttons on each deal card and to the proposals you make from a card.",
         "It comes with your SPARK plan, not as an add-on. SPARK Pro has the pipelines, the board and its forecast, proposals, your booking page, calls and follow-ups; SPARK Business adds the team tools. Property Maps (CRM & Marketing → Sales → Property Maps, the deal card's Measure and the Property Maps widget in Document Studio) comes with SPARK Pro, and smart pricing with OLIVER Pro. A Sales page your plan does not include keeps its place in the menu with a lock and says what its plan adds; a button or a part of a page your plan does not include says what it comes with. To move SPARK to Pro or Business: Account menu (top right) → Business settings → Plan & Pricing.",
@@ -54,6 +55,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "SPARK Pro: your pipelines, the board and its forecast, proposals, your booking page, calls and follow-ups",
+      asks: ["what does spark pro include for sales", "how many pipelines can i have on pro", "win probability on a stage", "this is the won stage checkbox", "where is the sales forecast", "expected this month and expected next 90 days", "what is my win rate", "filter the full report by dates pipeline stage or lead source", "by close month and by lead source", "back to deals button", "tabs on proposals all gone quiet accepted drafts", "new proposal button on the proposals page", "set up your sales booking page", "weekly hours and length on my sales booking page", "is the sales booking page separate from my oliver booking pages", "save the call button", "follow up after a proposal template", "wake a quiet deal template", "how many days until a proposal is gone quiet"],
       steps: [
         "Make your pipeline: open CRM & Marketing → Sales → Pipelines → New pipeline, type a Name and click Create pipeline. SPARK Pro includes up to five pipelines, SPARK Business as many as you need.",
         "Add its columns: on CRM & Marketing → Sales → Pipelines → Add stage, type a Stage name (New, Visit booked, Proposal sent, Negotiation) and its Win probability, and click Add stage. Tick This is the \"Won\" stage or This is the \"Lost\" stage for the two closing ones.",
@@ -73,6 +75,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "SPARK Business: the forecast by rep, renewals and upsells, reasons, the AI assistant, round robin and approval",
+      asks: ["what does spark business add for sales", "forecast by rep", "renewal deal before a yearly plan renews", "suggested upsell", "change the 30 days ahead for renewals", "ai deal assistant", "summarize this deal button", "draft my next email button", "does the deal assistant use my ai usage", "give new deals to reps in turn", "add a rep to round robin", "require a manager's approval before a proposal goes out", "choose who approves proposals", "my proposal says needs approval", "proposal came back sent back with a note", "needs my approval tab on proposals", "share leads out evenly across my sales team", "which plan has round robin"],
       steps: [
         "Forecast by rep: CRM & Marketing → Sales → Deals → Full report → By rep has one line per rep, with their deals, open value and expected value, and the rep picker at the top.",
         "Renewals and upsells: the Renewals and upsells card on CRM & Marketing → Sales → Deals makes a Renewal deal before one of your OLIVER customers' yearly plans renews or ends (30 days ahead to start; change the number and click Save), and a Suggested upsell when their history points to a service they don't have yet. Find them now runs it at once. It needs OLIVER.",
@@ -84,6 +87,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Property Maps (SPARK Pro) and smart pricing (OLIVER Pro) in proposals",
+      open: { label: "Open Property Maps", route: "/app/services/spark_sales_property_measure" },
+      asks: ["what is smart pricing in proposals", "what your past proposals say", "property maps widget in document studio", "add the map's lines to the proposal", "county facts parcel lot size and assessed value", "is looking up a property free", "which plan has property maps", "compare my price with proposals i sent before", "year built and building sq ft for a property", "which plan has smart pricing"],
       steps: [
         "Property Maps (SPARK Pro): CRM & Marketing → Sales → Property Maps lists every map you saved; Map a property makes a new one, and a deal card's Measure opens it already set to that deal. Type the address with its city and state, click Find the property and pick it. The map shows the shapes already known (parking lot, sidewalks, lawn, roof, lot line), and the county's facts where the county publishes them free: Parcel, Lot size, Property class, Assessed value, Last sold or deeded, Building sq ft and Year built. Keep what you price, Draw an area or Draw a line for the rest, price each shape and click Save. Looking it up is free.",
         "Property Maps in a proposal: in Document Studio, click Property Maps in the widgets on the left (Document group): the measuring box opens, and Add (the number of) lines to the proposal puts the map picture and one priced line per shape after the part you selected, or after your last priced line.",
@@ -92,6 +97,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["does sales send anything to the person without me", "which sales buttons actually send", "does the sales walkthrough press send for me", "send it start the follow-up and send to customer", "make a deal from the lead inbox opens new deal"],
       text: [
         "Nothing goes to the person until you press a sending button: Send it (a booking link), Start the follow-up, or Send to customer (a proposal). The walkthrough never presses those for you, or the AI deal assistant's two buttons.",
         "From the Lead Inbox, a row's menu has Make a deal, which opens New deal with that person picked.",

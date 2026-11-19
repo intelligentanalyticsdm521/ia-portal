@@ -145,7 +145,7 @@ describe("2. Lead Gen and Agents live in their walkthroughs", () => {
     assert.deepEqual(ida.sections.map((s) => s.label), ["Ask IDA: bubble, panel, full chat", "Ask IDA to do it"]);
     // 18 Nov 2026: the Strategic Business Plan (approved 17 Nov 2026), Ask IDA's own stop and How To.
     assert.deepEqual(ida.sections[0].pages, ["The Ask IDA bubble", "The bigger panel", "The full chat page", "Needs you", "How IDA did this", "Strategic Business Plan", "Projects"]);
-    assert.deepEqual(ida.sections.flatMap((s) => s.howTos.map((t) => t.id)), ["ask-ida", "strategic-business-plan", "ask-argus-do-it", "ida-website-changes"]);
+    assert.deepEqual(ida.sections.flatMap((s) => s.howTos.map((t) => t.id)), ["ask-ida", "strategic-business-plan", "ask-argus-do-it", "ida-website-changes", "ida-in-client-business", "approve-consultant-work"]);
     const argus = TREE.find((g) => g.label === "Automations");
     // 11 Nov 2026: the chat and Ask IDA to do it moved to Ask IDA's group.
     assert.deepEqual(argus.sections.map((s) => s.label), ["Workflows", "Connections", "Insights"]);
@@ -228,7 +228,7 @@ describe("4. the dropdown, the Help page, Search and Ask ARGUS read the same tre
     assert.doesNotMatch(host, /to="\/app\/help"|navigate\(|useNavigate/, "the ? does not go to a page");
     // A launch: close the dropdown, stamp the date, start the step the tree names.
     assert.match(host, /const stepId = mode === "doIt" \? walk\.selfStepId : walk\.tourStepId;/);
-    assert.match(host, /launchJourneyStep\(stepId, mode\)/);
+    assert.match(host, /launchJourneyStep\(stepId, mode, walk !== g \? "section" : undefined\)/);
     assert.match(host, /mark\(tourKey\(g\.key, mode === "doIt" \? "walkthrough" : "guided"\)\)/);
     // The launch bus still reaches the runners: alerts, Ask ARGUS, the Senders button.
     assert.match(host, /return onWalkthroughLaunch\(handle\);/);
@@ -272,8 +272,8 @@ describe("4. the dropdown, the Help page, Search and Ask ARGUS read the same tre
     const src = read("src/components/GlobalSearch.tsx");
     assert.match(src, /run\(g\.tourStepId, "explain"\)/);
     assert.match(src, /run\(g\.selfStepId, "doIt"\)/);
-    assert.match(src, /run\(s\.tourStepId, "explain"\)/);
-    assert.match(src, /run\(s\.selfStepId, "doIt"\)/);
+    assert.match(src, /run\(s\.tourStepId, "explain", "section"\)/);
+    assert.match(src, /run\(s\.selfStepId, "doIt", "section"\)/);
     assert.match(src, /navigate\(docRoute\(g\.key\)\)/);
     assert.match(src, /navigate\(docRoute\(g\.key, s\.label\)\)/);
   });

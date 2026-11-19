@@ -11,6 +11,8 @@
 //   { queue }                 Help topics' Tours one after another (the welcome walk-through);
 //                             Skip tour ends the whole queue
 // The old { flowId } shape went with interactiveFlows.ts (retired 31 Oct 2026: nothing sent it).
+import type { RunScope } from "../../journeys/types";
+export type { RunScope };
 export type HelpMode = "explain" | "doIt";
 export type TopicMode = "tour" | "self";
 
@@ -22,6 +24,8 @@ export interface LaunchRequest {
   /** A Help topic id, e.g. "email-campaign". */
   topicId?: string;
   topicMode?: TopicMode;
+  /** With a journey step: run only its section, or only its page, and end there (default: on to the end of the walkthrough). */
+  scope?: RunScope;
   /** Help topic ids whose Tours play in turn. */
   queue?: string[];
 }
@@ -52,8 +56,8 @@ export function launchListenerCount(): number {
 }
 
 /** Launch a journey step in either mode. */
-export function launchJourneyStep(journeyStepId: string, mode: HelpMode = "explain"): void {
-  dispatch({ journeyStepId, mode });
+export function launchJourneyStep(journeyStepId: string, mode: HelpMode = "explain", scope?: RunScope): void {
+  dispatch(scope ? { journeyStepId, mode, scope } : { journeyStepId, mode });
 }
 
 /** Launch a Help topic's Tour or Self Guided. */

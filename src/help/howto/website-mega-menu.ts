@@ -39,6 +39,14 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What a mega menu is",
+      asks: [
+        "what is a mega menu",
+        "two panels or columns which kind",
+        "big panel under a menu link",
+        "is a mega menu its own widget",
+        "bar along the bottom of a mega menu",
+        "can a mega menu be the whole page wide",
+      ],
       text: [
         "A mega menu is a big panel that opens under one link of your header's Menu, in place of the plain list of links. It is not a separate widget: any link of the Menu can open one.",
         "There are two kinds. Two panels: groups on the left, each with an icon, a name and one line under it; point at a group (tap it on a phone or tablet) and its links show on the right, one under another, each with an icon or none, its words and a line under it. Columns: sections side by side, each with a picture, an icon or none, a heading and its links.",
@@ -47,6 +55,25 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: make a link open a mega menu",
+      asks: [
+        "how do i build a mega menu",
+        "set up a mega menu in my header",
+        "make my services link open a big panel",
+        "opens setting on a menu link",
+        "mega menu two panels",
+        "mega menu columns",
+        "add a group to the menu",
+        "add a section to the mega menu",
+        "sections in a row",
+        "picture or icon in a menu column",
+        "go back to a plain dropdown",
+        "open the right side on pointer or click",
+        "show the headers button in the bar",
+        "whole page width or content width",
+        "title over the links",
+        "type words inside the open mega menu",
+        "list my services under groups in the menu",
+      ],
       steps: [
         "Open Digital Presence → Website → Brand & Layout and click its Headers & footers tab.",
         "Press Edit on your header. It opens in Website Studio.",
@@ -62,6 +89,18 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Its look",
+      asks: [
+        "change the background of the menu panel",
+        "panel colors and corners",
+        "shadow on the menu panel",
+        "space between menu links",
+        "gap between the menu and its panel",
+        "style the selected group",
+        "tile behind a group icon",
+        "picture height in the menu columns",
+        "smaller gap between links on a tablet",
+        "color of a link under the pointer",
+      ],
       text: [
         "Select the Menu and open the Style tab. Mega menu: the panel sets its background, corners, shadow and the line on top. Mega menu: left side, each group's name, each group's line, the selected group, group icons and the tile behind a group's icon style the left side of two panels. The title over the links, the description, link words, the line under each link, link icons and a link with the pointer over it style the right side. Columns have their pictures (height and corners) and headings. The bar along the bottom has its own too.",
         "How far below the menu the panel opens is Mega menu: space between the menu and its panel, under Content, in the Menu's Mega menu settings.",
@@ -70,6 +109,21 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Phone menu",
+      asks: [
+        "make the phone menu full screen",
+        "what is drill-down on the phone menu",
+        "accordion menu on a phone",
+        "simple phone menu style",
+        "what does automatic pick for the phone menu",
+        "drop-down panel",
+        "opens as",
+        "header buttons at the bottom",
+        "call button in the phone menu",
+        "phone menu colors",
+        "divider lines in the phone menu",
+        "change my mobile menu",
+        "hamburger menu style",
+      ],
       text: [
         "Select the Menu; under Content, the Phone menu group sets how the menu works on a phone (and on a tablet when the Menu folds there).",
         "Style: Automatic picks for you: Drill-down when the menu has a mega menu, Accordion when it only has drop-downs, Simple for plain links. Simple shows big plain links; a link with a list under it goes to its own page. Accordion opens a link's list in place, one at a time, each group with its icon, ending with All of and the group's name. Drill-down shows one level at a time: a mega menu link opens its groups (icon, name, one line), a group opens its links, and Back at the top goes back one level.",
@@ -86,6 +140,17 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "On a phone, and with a keyboard",
+      asks: [
+        "how does a mega menu open on a phone",
+        "use the mega menu with a keyboard",
+        "escape closes the menu",
+        "tab and enter in the menu",
+        "is the mega menu accessible",
+        "does the menu move with reduced motion",
+        "does my elementor mega menu come over",
+        "wordpress mega menu after moving my site",
+        "what if the phone menu script does not load",
+      ],
       text: [
         "On a phone the mega menu opens in the phone menu: Drill-down (what Automatic picks) shows its groups first, each with its icon and one line, then a group's links. Without the phone menu's script it falls back to one list: each group a small heading with its links under it.",
         "In the phone menu, Back is a real button, the focus moves to the new level, and Escape closes the menu. Motion stops when the phone asks for reduced motion.",

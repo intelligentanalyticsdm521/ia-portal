@@ -36,6 +36,17 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: [
+        "what kinds of things can ida edit",
+        "can ida change my pictures or forms",
+        "will ida write reviews on my site",
+        "why did ida refuse to add a price",
+        "which plan lets ida edit my website",
+        "can ida basic change my website",
+        "does ida change a free website",
+        "does anything go live before i approve",
+        "ida told me it needs a fact first",
+      ],
       text: [
         "Ask IDA can change the words on your website and add a new page, when you ask in your own words. IDA only proposes: nothing is on your website until you press Approve.",
         "It works on a website built in Website Studio. Changing words this way covers headings, text, buttons and your opening hours and phone number; pictures, forms, links and code stay as they are, and you change those in Website Studio.",
@@ -45,6 +56,21 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: change the words on a page",
+      asks: [
+        "can ida change my website for me",
+        "ask ida to update my hours on the contact page",
+        "have ida fix a typo on my site",
+        "tell ida to reword a heading",
+        "preview the page button",
+        "approve button on a website change",
+        "change it button on idas change",
+        "throw away the change ida proposed",
+        "what do the struck out words mean",
+        "does a website change use my ai usage",
+        "ida saved the change but did not publish",
+        "update my phone number on my site by asking",
+        "when is idas change live",
+      ],
       steps: [
         "Press Ask IDA at the bottom right of any page, or Ask IDA at the top of the left rail.",
         "Type what to change and on which page, for example: Change our hours on the Contact page to 7 to 5, Monday to Saturday. Press the arrow.",
@@ -56,6 +82,17 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: add a page",
+      asks: [
+        "have ida write a service page",
+        "ask ida for a gutter cleaning page",
+        "approve and publish button",
+        "keep as a draft button",
+        "publish a page ida kept as a draft",
+        "what does ida put on a new page",
+        "where does idas new page go in my menu",
+        "does ida use my prices on the new page",
+        "get ida to build a page for a new service",
+      ],
       steps: [
         "Type what the page is for, for example: Add a page for gutter cleaning. Press the arrow.",
         "IDA shows A new page, Gutter Cleaning, is ready to look at, with what it holds: an intro, what we do, your prices from your OLIVER services (only prices you have set), and a quote form. The page goes at the end of your main menu.",
@@ -64,6 +101,16 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: take a change back",
+      asks: [
+        "undo button on the done card",
+        "reverse what ida did to my site",
+        "ida changed the wrong words put them back",
+        "remove the page ida added",
+        "undo says it left the words",
+        "where are idas saves in versions",
+        "saved by ida for you",
+        "take back idas edit to my site",
+      ],
       steps: [
         "On the Done card after Approve, press Undo. IDA puts the earlier words back (or takes the new page and its menu item off) and publishes your website again.",
         "Every change IDA saves is also in Website Studio's Versions list, saved by IDA for you, so you can restore any earlier save there.",
@@ -72,6 +119,15 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: [
+        "stop ida from publishing website changes",
+        "set publish website changes to never",
+        "can ida publish to my site without my approve",
+        "which website does ida change when i have two",
+        "can ida change a wordpress website from the chat",
+        "where is publish website changes on what ida may do",
+        "why is always not a choice for website changes",
+      ],
       text: [
         "Whether IDA may publish website changes is on What IDA may do, under ARION, Website: Publish website changes. It is Ask first by default, and you can set it to Never. It is never Always: each change waits for your Approve.",
         "IDA changes only your own business's website. If your business has more than one website, IDA asks which one.",

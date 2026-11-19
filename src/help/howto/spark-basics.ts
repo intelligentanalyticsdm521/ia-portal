@@ -46,6 +46,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: ["what is crm and marketing for", "what does the crm side keep", "difference between the crm side and the marketing side", "why do people give up on their crm", "is this a crm or an email tool", "what can i send from marketing"],
       text: [
         "CRM & Marketing is two tools in one menu. The CRM side keeps everyone you know: one row per person, the companies they work for, their notes, tags and lifecycle status. The marketing side is what you send them: email campaigns, your newsletter, texts, and the journeys that send for you.",
         "Most people start with the sending, and that is why most CRMs get abandoned. Learn it in this order instead: get your people in, organize them, set up sending, then send and follow up.",
@@ -53,6 +54,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "The order to learn it",
+      asks: ["where do i start with crm and marketing", "what order do i set up the crm in", "i just got the crm now what", "getting started with marketing step by step", "first things to do in a new crm", "what comes after i import my contacts", "learn the crm in the right order", "crm setup order contacts lists sender campaign", "new to crm and marketing where to begin"],
       steps: [
         "Open CRM & Marketing → Dashboard. It shows what is still to set up, with a button to the page that does it.",
         "Get your people in. Open CRM & Marketing → CRM → Contacts, then add one with New contact or bring a spreadsheet in with Import.",
@@ -69,6 +71,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Your plan: Free, or how much you send plus the features you want",
+      open: { label: "Open Plan & Pricing", route: "/app/settings/plan-pricing" },
+      asks: ["how much is the crm", "crm and marketing pricing", "what does spark cost a month", "is the crm free", "what do i get on spark free", "what does standard include", "what does spark pro add", "what does spark business add", "which crm plan has texting", "which plan has segments and landing pages", "which plan has nps surveys and the 360 view", "what is the slider on the spark plan", "does moving the slider change my features", "why do my emails say sent with ida", "is there an inbox on the free plan", "how are the leads packages sold", "essentials growth and authority leads", "will my spark price change if i already pay", "standard vs pro vs business crm"],
       text: [
         "SPARK is sold two ways. Free costs nothing and needs no card: 500 contacts and 1,000 emails a month, no texts and no inbox. On a paid plan you pick two things: how much you send (the slider), and which features you want (Standard, Pro or Business). Plan & Pricing shows each price before you pay.",
         "How much you send: the slider runs from 5k to 500k emails a month. Each stop also sets your contacts and your texts a month, and its own price. Moving the slider never changes your features.",
@@ -83,6 +87,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Pick SPARK when you sign up",
+      asks: ["sign up for the crm", "start spark free button", "do i need a card for spark free", "choose a crm plan on the sign-up page", "monthly or yearly when signing up for spark", "does yearly save money on spark", "add a leads package at sign-up", "take the leads card off at sign-up", "continue to payment on the spark step", "open a new crm and marketing account"],
       steps: [
         "On the sign-up page, pick SPARK. The SPARK step shows Free first, then or pick a paid plan.",
         "For Free, click the Free card. The total says Free, and the button says Start SPARK Free: no card and no payment page. You set up your account next.",
@@ -94,6 +99,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Look at your plan, contacts and usage",
+      open: { label: "Open Plan & Pricing", route: "/app/settings/plan-pricing" },
+      asks: ["how many emails have i sent this month", "how many contacts am i using", "check my spark usage", "when does my email count reset", "manage plan on the spark card", "move my crm plan up to pro", "downgrade spark to free", "move to free button", "what happens to my contacts if i move to free", "where do replies go on spark free", "see paid plans button", "save change on the spark plan page","live usage on the spark plan page", "which crm plan am i on"],
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing. The SPARK card shows your plan: Free, or your features and volume (for example Pro, 25k volume), what each part costs and the total a month, and this month's emails, contacts and texts against what your plan includes.",
         "On Free the card also says where replies go (your own email address) and that the inbox and texting come with a paid plan. See paid plans opens your SPARK plan page.",
@@ -105,14 +112,18 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["does practice in the crm send real emails", "is there a tour of each crm page", "what is self guided practice in crm and marketing", "is a small clean contact list better than a big one", "should i buy a big contact list", "is the deliverability checker on spark pro"],
       text: [
         "Every page has a Tour (it points at the main parts of the screen) and many have a Self Guided practice that pauses while you fill things in. Practice never sends an email to anyone.",
         "Fifty contacts you trust beat five thousand you don't. Keep the list clean and everything else works better.",
+        "On the Deliverability page, the checker for your sending domain's SPF, DKIM and DMARC records is marked SPARK Pro.",
       ],
     },
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Troubleshooting: texts",
+      open: { label: "Open Phone & texting", route: "/app/settings/phone-texting" },
+      asks: ["my texts are not going out", "a text message did not send", "why didnt my sms campaign deliver", "calls work but texts do not", "is my number approved by the carrier yet", "customer replied stop can i text them again", "text campaign has no phone numbers", "sms not delivered to my customers"],
       steps: [
         "Texts go out only after the phone carrier approves your number. Open Account menu (top right) → All settings → Phone & texting: it says whether texting is still with the carrier (Calls are working. Texting is still with the carrier.) We file the registration for you.",
         "A person replied STOP: they are never texted again. That can't be switched off.",
@@ -122,7 +133,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: finish the setup hints on the CRM & Marketing Dashboard",
-      asks: ["what are the little setup tips on my dashboard", "what should I do first in crm and marketing", "my dashboard says import your first contacts"],
+      asks: ["what are the little setup tips on my dashboard", "what should I do first in crm and marketing", "my dashboard says import your first contacts", "start a welcome journey from the dashboard", "send a starter campaign hint", "make a setup hint go away", "import contacts button on the dashboard", "open campaigns button on the crm dashboard", "dashboard says verify your sender domain", "open journeys button on the dashboard", "how long does a first campaign take", "to do list on the crm dashboard"],
       steps: [
         "Open CRM & Marketing → Dashboard. It shows a short list of setup hints, and a hint goes away once you have done it or dismissed it.",
         "Import your first contacts: click Import contacts to open the CSV import (or add one person by hand in CRM & Marketing → CRM → Contacts).",
@@ -133,7 +144,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: make a form that collects leads",
-      asks: ["how do I get a sign up form on my site", "how do I collect names and emails from visitors", "how do I make a quote request form"],
+      asks: ["how do I get a sign up form on my site", "how do I collect names and emails from visitors", "how do I make a quote request form", "new form button", "create a lead capture form", "contact us form in the crm", "where do filled-in forms go", "does a form make duplicate contacts", "name a new form", "does each form get its own page", "build a web form for leads"],
+      open: { label: "Open Forms", route: "/app/services/spark_forms" },
       steps: [
         "Open CRM & Marketing → Capture → Forms and click New form.",
         "Type a Form name (for example Quote Request) and save. The visual builder opens on its own.",
@@ -144,7 +156,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: make a QR code that tracks scans",
-      asks: ["how do I print a code people can scan", "how do I make a qr for my flyer", "how do I put my contact details in a qr code"],
+      asks: ["how do I print a code people can scan", "how do I make a qr for my flyer", "how do I put my contact details in a qr code", "new url qr button", "business card qr", "change where my qr code points", "do i have to reprint a qr code if the link changes", "add utm source medium campaign to a qr code", "reset to profile defaults", "how many times was my qr code scanned", "copy a qr code link", "delete a qr code", "edit a qr code label or target url", "what does dynamic qr code mean", "scannable code for my truck or yard sign"],
+      open: { label: "Open QR Codes", route: "/app/services/spark_qr_codes" },
       steps: [
         "Open CRM & Marketing → Capture → QR Codes.",
         "For a web page, click New URL QR. Type a Label (for example Spring flyer) and the Target URL. For tracking, add the UTM parameters source, medium and campaign. Save it.",
@@ -155,7 +168,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: ask customers how you did (NPS surveys)",
-      asks: ["how do I ask customers for feedback", "how do I send a satisfaction survey every quarter", "where do I put in a score a customer told me"],
+      asks: ["how do I ask customers for feedback", "how do I send a satisfaction survey every quarter", "where do I put in a score a customer told me", "send an nps survey", "record nps response button", "net promoter score survey", "new schedule for a survey", "csat 1 to 5 survey", "what do promoter passive and detractor mean", "survey my customers every month", "fire now to send the survey right now", "record an anonymous score", "who should i ask for a review", "send a survey to one list segment or tag", "where are my survey answers", "how likely are you to recommend us survey"],
+      open: { label: "Open NPS", route: "/app/services/spark_nps" },
       steps: [
         "Open CRM & Marketing → Customer Success → NPS. It lists the answers you have: the score, its category (promoter, passive or detractor), the comment and the date.",
         "To note an answer you got in person or by phone, click Record NPS response. Move the Score slider from 0 to 10, add a Comment, and click Submit. Leave the contact blank to record it as anonymous.",
@@ -167,7 +181,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: start a referral program",
-      asks: ["how do I reward customers who send me people", "how do I track who referred whom", "how do I set up refer a friend"],
+      asks: ["how do I reward customers who send me people", "how do I track who referred whom", "how do I set up refer a friend", "new referral program button", "log a referral someone told me about", "referral leaderboard", "reward type discount gift card or custom","who sends me the most people", "referrer contact", "how many referral programs are active"],
+      open: { label: "Open Referrals", route: "/app/services/spark_referrals" },
       steps: [
         "Open CRM & Marketing → Customer Success → Referrals and click New referral program.",
         "Type the Program name (for example Friends & Family), pick the Reward type (Discount, an account balance, Gift card or Custom) and describe the Reward value. Click Create program.",
@@ -177,17 +192,19 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: watch a number for odd changes (anomaly rule)",
-      asks: ["how do I get warned when my contacts suddenly drop", "how do I set up a rule that emails me when something changes", "where are my alerts"],
+      asks: ["how do I get warned when my contacts suddenly drop", "how do I set up a rule that emails me when something changes", "where are my alerts", "new anomaly rule", "new rule button on alerts", "alert me when my bounce rate jumps", "watch my unsubscribe rate", "tell me when sms sends spike", "set a threshold for an alert", "what are window and baseline on a rule", "which numbers can a rule watch", "comparator and threshold on an anomaly rule", "warn me when inbound webhooks fail"],
+      open: { label: "Open Alerts", route: "/app/services/spark_anomaly_alerts" },
       steps: [
-        "Open CRM & Marketing → Insights → Overview and open Alerts from its tabs.",
-        "To be emailed, type an address under Subscribe an email to anomaly notifications and add it. Without a subscriber, alerts are still recorded but no email goes out.",
-        "To watch a number, click New anomaly rule. Give it a Name, then pick the Severity, the Metric (for example New contact rate), the Comparator and Threshold, the Window in minutes and the Baseline in days. Click Create rule.",
+        "Alerts has no row of its own in the menu. Open CRM & Marketing → Insights → Overview, click an area and then one of its reports to open the full table. In the list of reports on the left, under More reports, click Alerts: when something moves sharply.",
+        "To watch a number, click New rule. The New anomaly rule form opens. Give it a Name, then pick the Severity, the Metric (SMS send rate, Email bounce rate, Email unsubscribe rate, New contact rate, Inbound webhook failures or Activity volume), the Comparator and Threshold, the Window in minutes and the Baseline in days. Click Create rule.",
+        "To be emailed when a rule fires, add an address under Subscribe an email to anomaly notifications. Without a subscriber, alerts are still recorded but no email goes out.",
         "Open alerts are listed with a filter. A rule you no longer want can be switched off and shows as Disabled.",
       ],
     },
     {
       heading: "Steps: build a task for a journey",
-      asks: ["how do I make a task that a journey can call", "how do I add a step like wait or send email", "where do I build journey steps"],
+      asks: ["how do I make a task that a journey can call", "how do I add a step like wait or send email", "where do I build journey steps", "new task button", "add step on a task", "wait delay step", "branch on score", "branch on email opened", "reorder the steps in a task", "task is active checkbox", "pause a task without deleting it", "what kinds of steps can a task have", "call task step", "add tag or remove tag step", "reusable block of steps for journeys"],
+      open: { label: "Open Tasks", route: "/app/services/spark_tasks" },
       steps: [
         "Open CRM & Marketing → Journeys → Tasks and click New task.",
         "On the Overview tab type a Name (for example Welcome follow-up) and an optional Description.",
@@ -198,7 +215,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: make an email or text template",
-      asks: ["where are my message templates", "how do I save a template to reuse", "how do I make a text message template"],
+      asks: ["where are my message templates", "how do I save a template to reuse", "how do I make a text message template", "new template button", "create a new email template", "create a new sms template", "pick the channel for a new template", "marketing transactional or system category", "reusable email layout", "write a canned text message"],
+      open: { label: "Open Campaigns", route: "/app/services/spark_campaigns" },
       steps: [
         "Open CRM & Marketing → Outreach → Campaigns and open Templates. The page lists every template with a category (Marketing, Transactional or System), and you can search by name.",
         "Click New template and pick the channel. Email opens Email Studio so you can pick a design or start blank. SMS opens a plain text box.",
@@ -207,6 +225,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: forms, QR codes and surveys",
+      open: { label: "Open Forms", route: "/app/services/spark_forms" },
+      asks: ["my form is not getting any entries", "a form entry did not show up", "cant find the person who filled in my form", "qr code opens the wrong page", "my survey did not go out", "nps schedule is not sending", "how do i test my form", "form filled in but no new contact"],
       steps: [
         "A form shows no new people: open CRM & Marketing → Capture → Forms and check the row says active. Open the hosted page in a new tab and send a test entry with a new email address.",
         "The entry arrived but you cannot find the person: open CRM & Marketing → CRM → Contacts and search the email. People are matched by email, so a person already in your contacts is updated, not added twice.",
@@ -215,31 +235,260 @@ export const TOPIC: HelpTopic = {
         "Still wrong? Open Ask IDA, click the I'm stuck button and send the support ticket. It carries what you tried.",
       ],
     },
+    // 17 Nov 2026 (question bank from the screens). Words read from the page of each section: SparkFormsPage.tsx,
+    // SparkFormBuilderPage.tsx, SparkConversationsPage.tsx, components/flows/FlowsList.tsx + FlowBuilderModal.tsx,
+    // SparkApprovalsPage.tsx, SparkAudienceSyncPage.tsx, SparkReviewsPage.tsx, SparkNpsSchedulesPage.tsx,
+    // SparkAnomalyAlertsPage.tsx, SparkIntelligencePage.tsx, SparkActivityStreamPage.tsx, SparkTemplatesPage.tsx,
+    // SparkCustomerLifecyclePage.tsx, SparkQuietHoursPage.tsx, SparkSecretsPage.tsx, SparkTrackingPage.tsx,
+    // SparkCalendarSyncPage.tsx, SparkServiceCategoryPage.tsx, SparkConfigBackupPage.tsx,
+    // pages/settings/PhoneTextingSettingsPage.tsx, PhoneRegistrationPage.tsx, ResponderSettingsPage.tsx.
     {
-      heading: "Where to find: scores, deliverability, conversations and approvals in CRM & Marketing",
-      asks: ["where do I see how healthy a customer is", "where do I see my email deliverability", "where are all my texts and calls", "where do I approve a campaign"],
+      heading: "Steps: change a form's fields, share it, or turn it off (deleting a form: what exists today)",
+      asks: ["how do I edit my form", "how do I delete a form", "where is the link to my form", "add a field to a form", "make a field required", "where is the form builder", "visual form designer", "what field types can a form have", "add a dropdown or radio choice to my form", "add a hidden field", "change a field's label or help text", "grey hint inside a form box", "copy my form's hosted url", "qr code for my form", "open full-size svg", "turn a form off", "active switch on the forms page", "is there a delete button on a form", "put my form on my website", "how many submissions has my form had", "save form button"],
+      open: { label: "Open Forms", route: "/app/services/spark_forms" },
       steps: [
-        "Everything about one person in one place: open CRM & Marketing → CRM and look for Contact 360°. It is a read-only timeline of what they did across CRM & Marketing, Invoicing & Administration and Digital Presence.",
-        "How healthy a customer is: open CRM & Marketing → CRM and look for Health Score. Each person gets a score from 0 to 100 from how much they engage, how recently, how long they have been a customer and any warning signs. You see the spread across your customers and the breakdown for each one.",
-        "Why your email lands or does not: open CRM & Marketing → Outreach and look for Deliverability. It shows opens, clicks, bounces and complaints, the suppression list of people who must not be emailed, and a checker for your sending domain's SPF, DKIM and DMARC records (SPARK Pro).",
-        "Every text, call, voicemail and website chat, including ones that have not become a lead yet: open CRM & Marketing → Outreach → Conversations. Search by a number, a name or words they said, and type your reply under a conversation.",
-        "Reviews: open CRM & Marketing → Customer Success → Reputation Hub. It gathers your reviews and shows which are Not answered. Click Respond to review, type Your response and save. A response saved here may not be posted to the review site: the label says Saved, not posted or Saved here.",
-        "Requests that need a yes before they go out (campaigns, posts, large sends): open CRM & Marketing → Journeys → Approvals. Each row shows the title, who asked and when, and who decided (Business plan).",
-        "Hashed lists for Google Ads and Meta: open CRM & Marketing → Journeys → Audience Sync. Pick a source on the left, such as All contacts, to preview the Email match and Phone match counts and the first five samples, then export (Business plan).",
-        "The scoring weights and the activity feed live in the Insights tabs: from CRM & Marketing → Insights → Overview open Contact Scoring (six sliders that must add up to 100, with a preview of how your top contacts re-rank) and Activity Stream (one filterable feed of contact activity with a 30 day summary).",
-        "The visual form designer opens from CRM & Marketing → Capture → Forms: click a form's row to open the Form Builder, where you drag in fields (text, email, phone, choices, date, number, hidden), see a live preview and get the hosted address.",
+        "Open CRM & Marketing → Capture → Forms. Each row shows the form's hosted address, how many Submissions it has and whether it is Active.",
+        "Click a form's row to open the Form Builder. Form Builder has no menu row of its own: it always opens from a form.",
+        "Under Add a field, click a field type: Text, Email, Phone, Textarea, Select, Checkbox, Radio, Date, Number or Hidden. Click a field in the live preview to set its Label, the grey hint inside the box, a Default value and Help text, and tick Required field if it must be filled in. Click Save form.",
+        "To share the form, copy its hosted URL (Copy) and link to it or put it on your website. The QR code under it scans to the same address; Open full-size SVG gives you a copy for print.",
+        "To turn a form off, click its Active switch on the Forms page (Click to disable). Click it again to turn it back on (Click to enable).",
+        "A form has no Delete button. Turn it off instead; its past entries and the contacts it made stay.",
+        "This is a SPARK form on its own hosted page. A booking page is in Invoicing & Administration → Customers → Booking, a landing page is in CRM & Marketing → Capture → Landing Pages, and the newsletter sign-up bar on your website is set on the page in Digital Presence → Website → Pages.",
       ],
     },
     {
-      heading: "Where to find: your lifecycle status, quiet hours, secrets, tracking and backup in Settings",
-      asks: ["where do I set quiet hours for texts", "where do I turn on lifecycle status rules", "where do I back up my crm settings", "where do I put the tracking snippet on my site"],
+      heading: "Steps: read and answer Conversations",
+      asks: ["how do I reply to a text", "where do I see voicemails", "how do I answer a website chat", "where are all my texts and calls", "reply to a website chat message", "answer a customer who texted me", "inbox for texts calls and chats", "someone called and left no message", "unread only filter", "taken by someone filter", "i'll take this button", "open the lead from a conversation", "search conversations by phone number or name", "show older conversations", "conversation says there is nowhere to reply", "can i text back a number that rang me", "claim a conversation so my team knows", "where do customer messages come in"],
+      open: { label: "Open Conversations", route: "/app/services/spark_conversations" },
       steps: [
-        "Lead, prospect and customer lifecycle status: open Settings (the gear) → SPARK → Customer lifecycle. Pick Basic, Moderate or Advanced and switch on the rules that move a person from Lead to Prospect to Customer by themselves.",
-        "No texts at night: open Settings (the gear) → SPARK → Quiet Hours. Set the hours when texts must not go out, and choose what happens to a text sent in that window: it is blocked, held until the window ends, or refused. A 24 hour clock shows the window.",
-        "Secrets for your integrations: open Settings (the gear) → SPARK → Business Secrets. A name in lowercase letters, digits and underscores (for example twilio_auth_token), a description and the value. Values are stored for your integrations to use, and the list shows when each was last used.",
-        "Visitor tracking: open Settings (the gear) → SPARK → Tracking Pixels. It gives you a one line snippet to paste into your website, or an address for Google Tag Manager. It drops a cookie, matches a visit to an email when you know it and records the touch for scoring. To test, add ?em= and your own email address to a page address to identify yourself.",
-        "Your industry: open Settings (the gear) → SPARK → Service Category and pick the type of business you are (home services, legal, health or business to business). It decides which benchmarks your insights are compared against.",
-        "A copy of your setup: open Settings (the gear) → SPARK → Config Backup. Export your dashboards, reports, fields, rules and templates as a file, and import one to put a setup back.",
+        "Open CRM & Marketing → Outreach → Conversations. Every text, call, voicemail and website chat lands here, including the ones that have not become a lead.",
+        "Narrow the list with Unread only, Taken by someone, or the kind (texts, Website chats, Calls & voicemails), or type a number, a name or words they said in Search. Show older loads more.",
+        "Click a conversation on the left to read it. They said shows their words.",
+        "Type under Type your reply and click Send. A conversation that is closed says there is nowhere to reply.",
+        "Click I'll take this so your team sees you have it. Open the lead goes to that person in your Lead Inbox.",
+        "Someone who rang and left no message: ring them back from your phone. Texting a number that rang you is off until the carrier registration completes.",
+        "Conversations is messages. People you plan to phone are on CRM & Marketing → Outreach → Call list, new leads are in CRM & Marketing → Leads → Lead Inbox, and deals with money attached are in CRM & Marketing → Sales → Deals.",
+      ],
+    },
+    {
+      heading: "Steps: make a journey (workflow), pause it or switch it on",
+      asks: ["how do I set up an automatic email series", "how do I pause a journey", "how do I send a welcome email automatically", "new workflow button on journeys", "start from a template on journeys", "use this on a journey template", "switch on a journey", "apply changes on a journey that is already on", "does a paused journey send anything", "drip campaign", "automatic follow up emails after someone fills in my form", "add a step to a journey with the plus", "pick a trigger for a journey", "how many people are in my journey", "difference between a journey a campaign and the newsletter", "nurture sequence for new contacts", "my journey edits are still a draft", "welcome new contacts template"],
+      open: { label: "Open Journeys", route: "/app/services/spark_journey_builder" },
+      steps: [
+        "Open CRM & Marketing → Journeys → Journeys. A journey is steps that run for each person on their own: emails, waits, tags and calls. Each row says how many people are in it now, how many finished, and Active or Paused.",
+        "Click Start from a template and pick one (for example Welcome new contacts), then Use this. It is made paused, with its steps laid out.",
+        "Or click New workflow, name it and click Create. It starts paused, so you can lay out the steps before anybody enters it.",
+        "In the builder, pick a trigger from the list on the left (on a schedule, when something happens, or by hand), then press a + on the canvas and click a step on the left to add it there.",
+        "Click Switch on to start it. Pause stops it; a paused journey sends nothing. Changes to a journey that is on stay a draft until you click Apply changes.",
+        "A journey sends by itself over time. One email to a list now is a campaign (CRM & Marketing → Outreach → Campaigns), a regular issue is the newsletter (CRM & Marketing → Outreach → Newsletter Studio), and a reusable layout is a template.",
+        "Workflows across your other products are in Automations → Workflows → Workflows.",
+      ],
+    },
+    {
+      heading: "Steps: approve, decline or cancel a request in Approvals",
+      asks: ["where do I approve a campaign", "how do I decline an approval request", "something is waiting for my approval", "approve button on a request", "decline with a reason", "cancel request i asked for", "who decided on a request", "why is my large campaign send held", "requested by column on approvals", "which plan has approvals", "approve a social post before it goes out", "read the summary of an approval request", "requests that need a yes before they go out"],
+      open: { label: "Open Approvals", route: "/app/services/spark_approvals" },
+      steps: [
+        "Open CRM & Marketing → Journeys → Approvals. Each row shows the Status, the Title, the Resource, who it was Requested by and when, and who Decided.",
+        "Click a request to open Approval request and read its Summary.",
+        "Click Approve to let it go ahead or Decline to stop it. Reason (optional) is a note kept with your decision. Cancel request withdraws one you asked for yourself.",
+        "A pending request holds back the thing it is for (a large campaign send, a social post, a high-value invoice) until someone decides.",
+        "Approvals comes with SPARK Business. A proposal that needs a manager's yes is under CRM & Marketing → Sales → Proposals, in Needs my approval.",
+      ],
+    },
+    {
+      heading: "Steps: export an audience for Google Ads or Meta (Audience Sync)",
+      asks: ["how do I upload my customers to facebook ads", "how do I make a customer match list for google ads", "what does audience sync do", "google ads csv button", "meta custom audience csv", "download a hashed audience file", "hashed list of my contacts for ads", "what do email match and phone match mean", "does audience sync upload to my ad account", "export a segment for ads", "show ads to my existing customers", "pick a source on audience sync", "sample first 5 on audience sync", "which plan has audience sync"],
+      open: { label: "Open Audience Sync", route: "/app/services/spark_audience_sync" },
+      steps: [
+        "Open CRM & Marketing → Journeys → Audience Sync. It comes with the Business plan.",
+        "Under Pick a source, click All contacts or one of your segments.",
+        "Preview + download shows Total, Email match and Phone match, so you know how many people the ad platform could find, and Sample (first 5) shows the first five.",
+        "Click Google Ads CSV or Meta Custom Audience CSV. The file downloads with emails, phones and names hashed the way that platform asks.",
+        "Upload the file yourself in Google Ads (Customer Match) or Meta Ads (Custom Audiences). Audience Sync makes the file; it does not connect to your ad account or upload for you.",
+      ],
+    },
+    {
+      heading: "Steps: answer a review in Reputation Hub",
+      asks: ["how do I reply to a google review", "where are my reviews", "how do I respond to a bad review", "respond to review button", "post on google button", "save reply on a review", "what does saved not posted mean", "what does saved here mean on a review", "which reviews are not answered", "needs response filter", "my average star rating", "how many reviews in the last 90 days", "negative reviews filter", "google would not take my reply", "is a review the same as an nps score", "thank someone for a 5 star review", "reply to reviews in crm and marketing"],
+      open: { label: "Open Reputation Hub", route: "/app/services/spark_reviews" },
+      steps: [
+        "Open CRM & Marketing → Customer Success → Reputation Hub. The top shows Avg rating, Total reviews (90d), Positives and Negatives; All, Needs response, Responded and Negative filter the list.",
+        "A review with no reply reads Not answered. Click Respond to review and type under Your response.",
+        "Click Post on Google to put the reply straight onto your Google listing. If Google will not take it, the page says so.",
+        "With no Google Business Profile connected, click Save reply: the reply is kept here and reads Saved, not posted. Connect your listing in Digital Presence → Business Profile → Overview and it can be posted for you.",
+        "A response saved here may not be posted to the review site: its label says Saved, not posted or Saved here.",
+        "Reviews are what people wrote in public. A score a customer gives you privately is an NPS answer, in CRM & Marketing → Customer Success → NPS.",
+      ],
+    },
+    {
+      heading: "Steps: edit, pause or delete an NPS schedule",
+      asks: ["how do I stop a survey going out", "how do I change who gets my nps survey", "how do I delete a survey schedule", "next fire and last fire on a schedule", "sent count on a survey schedule", "change a survey's cadence", "pause an nps schedule", "resume a paused survey", "survey schedule reads paused", "switch a schedule from nps to csat", "click to pause switch", "edit a survey schedule's audience"],
+      open: { label: "Open NPS Schedules", route: "/app/services/spark_nps_schedules" },
+      steps: [
+        "Open CRM & Marketing → Customer Success → NPS Schedules and click a schedule in the list.",
+        "Its page shows Next fire, Last fire and Sent count. Click Edit to change the Name, the Survey kind, the Cadence or the Audience type (all contacts, a list, a segment or a tag).",
+        "Click the on/off switch to pause it (Click to pause): it reads Paused and sends nothing until you click again (Click to resume).",
+        "Click Delete to remove the schedule.",
+        "Fire now sends the survey right now, whatever the schedule.",
+      ],
+    },
+    {
+      heading: "Steps: handle an alert, add who is emailed, or delete an alert rule",
+      asks: ["how do I turn off an alert", "how do I stop getting alert emails", "what do ack resolve and mute mean", "ack an anomaly alert", "resolve an open alert", "mute a marketing alert","add an address to anomaly notifications", "take an address off alert emails", "who gets the alert emails", "alerts are recorded but nobody is emailed", "switch an alert rule off", "delete an alert rule", "rule reads disabled", "lowest severity info warn or critical", "show filter on open alerts", "do old alerts stay when i delete a rule"],
+      open: { label: "Open Alerts", route: "/app/services/spark_anomaly_alerts" },
+      steps: [
+        "Alerts has no menu row. Open CRM & Marketing → Insights → Overview, click an area and one of its reports, and in the list on the left, under More reports, click Alerts: when something moves sharply.",
+        "Open alerts are listed with a Show filter. On an alert, Ack says you have seen it, Resolve closes it, and Mute quiets it.",
+        "Under Subscribe an email to anomaly notifications, type an address, pick the lowest severity it should get (info, warn or critical) and click Add. Remove takes an address off. With no subscribers, alerts are still recorded but no email goes out.",
+        "Switch a rule off and it reads Disabled. Delete removes the rule; alerts it already raised stay.",
+        "These alerts watch your marketing numbers. What buzzes your phone is set in Account menu (top right) → Account Settings, on the Notifications tab.",
+      ],
+    },
+    {
+      heading: "Steps: see how your contacts are scored and the activity feed",
+      asks: ["what do tier x y and z mean", "how do I score my contacts", "where is the activity stream", "where is contact scoring", "contact intelligence page", "score distribution by tier", "enroll all button", "it says no contacts scored yet", "tier x tier y tier z filter on contacts", "which tier is the top one", "top 5 activity types", "filter the activity feed by contact id", "filter activity by product or activity type", "load more on the activity stream", "one feed of everything my contacts did", "when was a contact's score updated"],
+      open: { label: "Open Insights Overview", route: "/app/services/spark_ia_insights_health" },
+      steps: [
+        "Contact Scoring and Activity Stream have no menu rows. Open CRM & Marketing → Insights → Overview, click an area and one of its reports, and look under More reports in the list on the left.",
+        "Score distribution by tier opens Contact Intelligence: your contacts in tiers X, Y and Z (X is the top), each with a Score and when it was Updated. The tabs show All or one tier.",
+        "If it says No contacts scored yet, click Enroll All to score every contact.",
+        "The same tier shows on CRM & Marketing → CRM → Contacts, where Tier X, Tier Y and Tier Z filter the list.",
+        "Activity stream: every event opens the Activity Stream: Top 5 activity types for the Last 30 days, then every event, newest first. Filter by Contact ID, Product (SPARK, OLIVER or ARION) or Activity Type, and click Load more for older ones.",
+      ],
+    },
+    {
+      heading: "Steps: open, change or delete a template",
+      asks: ["how do I edit an email template", "how do I delete a template", "where are the sms templates", "edit an existing template", "what does old editor mean on a template", "delete an sms template", "can i undo deleting a template", "pre-built system templates", "is there a templates row in the menu", "filter the template library by category", "find a template by name", "open a template in email studio", "template library"],
+      open: { label: "Open Campaigns", route: "/app/services/spark_campaigns" },
+      steps: [
+        "Open CRM & Marketing → Outreach → Campaigns and click Templates. Templates has no menu row of its own.",
+        "The library holds email and SMS templates together. All categories, Marketing, Transactional and System filter it, and Search by name finds one. Pre-built system templates are listed too.",
+        "Click an email template to open it in Email Studio, with your logo at the top and your unsubscribe footer at the bottom. One marked Old editor is read into Email Studio when you open it: check the layout before you send.",
+        "Click an SMS template to open its short form. Delete in that window removes it, after asking; it cannot be undone.",
+        "New template asks you to Pick a channel: Email or SMS.",
+      ],
+    },
+    {
+      heading: "Steps: set your customer lifecycle (Lead, Prospect, Customer)",
+      asks: ["how do I change my lifecycle statuses", "what makes someone a customer automatically", "when does a lead go into invoicing", "where do I turn on lifecycle status rules", "where is customer lifecycle", "basic moderate or advanced lifecycle", "qualified prospect and proposal sent statuses", "turn off a lifecycle rule", "a rule reads off you do this by hand", "when does a contact get added to invoicing", "only when i press add to oliver", "when they become an oliver customer", "move people from lead to prospect by themselves", "does saving the lifecycle move people already on a status", "change one person's lifecycle status", "sales funnel stages for my contacts"],
+      open: { label: "Open Customer lifecycle", route: "/app/services/spark_customer_lifecycle" },
+      steps: [
+        "Open Settings (the gear) → SPARK → Customer lifecycle.",
+        "Under 1. Pick your lifecycle statuses, choose Basic (simple, the right start for most businesses), Moderate (adds Qualified prospect and Proposal sent) or Advanced (every lifecycle status).",
+        "Under 2. The lifecycle statuses, and what puts someone there, each status has the rule that moves a person there by itself. Switch a rule off and it reads Off: you do this by hand.",
+        "Under 3. When they become an OLIVER customer, pick When they move to your contacts (recommended), When they become a Prospect in your contacts, or Only when I press Add to OLIVER.",
+        "Click Save. Saving applies from now on: nobody already on a lifecycle status is moved.",
+        "To change one person's status, open them and use Lifecycle, or use Modify lifecycle in the Lead Inbox.",
+      ],
+    },
+    {
+      heading: "Steps: set quiet hours so texts do not go out at night",
+      asks: ["how do I stop texts at night", "where are quiet hours", "what happens to a text sent during quiet hours", "where do I set quiet hours for texts", "enable quiet hours checkbox", "queued or rejected","no texts after 9 at night", "quiet hours timezone", "start hour and end hour", "is a held text delivered later", "right now says a text would be allowed", "24-hour window clock", "block late night sms to customers"],
+      steps: [
+        "Open Settings (the gear) → SPARK → Quiet Hours.",
+        "Tick Enable quiet hours, pick the Timezone, and set the Start hour and the End hour of the window when texts must not go out.",
+        "Under During quiet hours, blocked sends are, pick Queued (held until the window ends, then delivered automatically) or Rejected (the send is refused and not tried again).",
+        "Click Save. Right now shows whether a text would be allowed this minute, and the 24-hour window shows the quiet hours on a clock.",
+        "The same idea is on Account menu (top right) → All settings → Phone & texting, under Quiet hours: On, From, Until and Time zone, then Save.",
+        "Quiet hours are about texts to your customers. What reaches your own phone is under Account menu (top right) → Account Settings, on the Notifications tab.",
+      ],
+    },
+    {
+      heading: "Steps: keep a secret for an integration (Business Secrets)",
+      asks: ["where do I store an api token", "how do I delete a secret", "what is the secrets vault", "delete a secret", "new secret button", "save secret", "rules for a secret's name", "keep an auth token from a texting service", "reveal a secret's value", "when was a secret last used", "what breaks if i delete a secret","store a password for an outside service", "where are business secrets"],
+      steps: [
+        "Open Settings (the gear) → SPARK → Business Secrets. The page is called Secrets vault: it stores tokens for outside services that your integrations use.",
+        "Click New secret. Type a Name (lowercase letters, digits and underscores, starting with a letter, for example twilio_auth_token), a Description and the Value, and click Save secret.",
+        "The list shows each secret's Name, Description, Last used and Created. Revealing a value asks first and is logged.",
+        "Deleting a secret asks first: integrations that use it will fail.",
+        "A secret is a key you were given by another service. A key that lets another program into your account is an API key, in Settings (the gear) → SPARK → API Keys.",
+      ],
+    },
+    {
+      heading: "Steps: put visitor tracking on your website (Tracking Pixels)",
+      asks: ["how do I install the tracking code", "how do I see who visited my site", "where is my tracking snippet", "where do I put the tracking snippet on my site", "tracking pixel for my website", "install snippet copy button", "use the tracking url with google tag manager", "paste the line before the closing body tag", "recent tracked events is empty", "refresh recent tracked events", "does visitor tracking set a cookie", "track which contacts visit my site", "test tracking with my own email", "what does em= do in a page address", "visitor tracking page"],
+      steps: [
+        "Open Settings (the gear) → SPARK → Tracking Pixels. The page is called Visitor tracking.",
+        "Under Install snippet, click Copy and paste the line into your website just before the closing body tag. Or copy the address under Or use this URL with Google Tag Manager.",
+        "It sets a first-party cookie so repeat visits join up, matches a visit to a contact's email when they arrive from one of your campaign links, and records the visit for scoring.",
+        "To test, add ?em= and your own email address to a page address to identify yourself.",
+        "Recent tracked events lists the visits it has seen; Refresh reloads it. It stays empty until the snippet is live and a known contact visits.",
+      ],
+    },
+    {
+      heading: "Steps: share your content calendar or bring in an outside calendar (Calendar Sync)",
+      asks: ["how do I see my marketing calendar in google calendar", "how do I add holidays to my content calendar", "how do I stop sharing my calendar link", "create a share link for my calendar", "subscribe to my content calendar in outlook", "add an external ical feed", "add a holiday calendar feed", "sync every minutes on a feed", "sync now button on a feed", "my calendar feed shows error", "deactivate a share link", "deactivate a feed", "who can see my calendar share link", "do imported events stay if i deactivate the feed", "where is calendar sync for marketing"],
+      steps: [
+        "Open Settings (the gear) → SPARK → Calendar Sync.",
+        "To see your content calendar in Google Calendar or Outlook: under Create a share link, type a label and click Create, then Copy the link and subscribe to it in your calendar app. Anyone with the link can subscribe, so treat it like a password.",
+        "To bring events in: under Add an external iCal feed, type a label (for example Holidays), paste the feed's address, set Sync every (minutes) and click Add. Sync now fetches it at once; each feed shows OK or Error.",
+        "Deactivate on a share stops everyone who uses that link getting updates. Deactivate on a feed stops new syncs; events already brought in stay.",
+        "This is the marketing content calendar. Your jobs and bookings are synced from Invoicing & Administration → Customers → Booking, under Calendar sync.",
+      ],
+    },
+    {
+      heading: "Steps: pick your industry (Service Category)",
+      asks: ["how do I change my industry", "what does service category do", "my benchmarks are for the wrong kind of business", "choose your industry category", "what does currently saved mean on a category", "which industry benchmarks am i compared against", "set my business type to plumbing or hvac", "my industry is not listed", "typical open rate for my industry", "tell the crm what kind of business i am", "pick my industry for insights"],
+      open: { label: "Open Service Category", route: "/app/services/spark_service_category" },
+      steps: [
+        "Open Settings (the gear) → SPARK → Service Category.",
+        "Under Choose your industry category, click the row that fits the type of business you are (home services, legal, health or business to business): for example Plumbing, HVAC, Roofing, Lawn & Landscape, Dental Practice, Legal Services, Accounting, or Generic / Other.",
+        "The row you picked reads Currently saved. Pick another row to change it.",
+        "It decides which industry benchmarks your Insights compare you against, like a typical email open rate or lead win rate.",
+        "This is your industry for benchmarks. The categories your services and crew skills use are in Settings (the gear) → OLIVER → Service Categories.",
+      ],
+    },
+    {
+      heading: "Steps: back up your SPARK setup, or put one back (Config Backup)",
+      asks: ["how do I export my crm settings", "how do I restore a backup of my setup", "does the backup include my contacts", "where do I back up my crm settings", "download configuration backup", "run import on a backup file", "click to choose a backup file", "what is inside the backup file", "will importing a backup overwrite my settings", "check backup contents before importing", "save my dashboards reports and templates to a file", "configuration backup page", "does import replace what i already have"],
+      steps: [
+        "Open Settings (the gear) → SPARK → Config Backup. The page is called Configuration Backup.",
+        "Under Export, click Download configuration backup. One file downloads with your dashboards, reports, custom fields, saved searches, workflow triggers, anomaly rules, templates, quiet hours and rate-limit settings.",
+        "Your contacts and their activity are NOT in it. For contacts, use Export on CRM & Marketing → CRM → Contacts.",
+        "Under Import, click Click to choose a backup file, pick a file you exported before, check Backup contents and click Run import.",
+        "Import only adds: items you already have (same name or key) keep their settings, and only new items are added.",
+      ],
+    },
+    {
+      heading: "Steps: get a business phone number and see your texting (Phone & texting)",
+      asks: ["how do I get a texting number", "how many texts have I used", "who opted out of my texts", "ask for a number button", "does a phone line cost extra", "operations number or marketing number", "why would i want a second number", "it says calls are working texting is still with the carrier", "why did one message count as two texts", "does an emoji use more texts", "texts used this month", "people who asked you to stop texting", "add back someone who replied stop", "can they reply start to get texts again", "where is phone and texting", "which number sends appointment reminders"],
+      open: { label: "Open Phone & texting", route: "/app/settings/phone-texting" },
+      steps: [
+        "Open Account menu (top right) → All settings → Phone & texting. It shows your numbers, what they are for, how many texts you have used, and who has asked you to stop.",
+        "A phone line is an add-on. With none yet, click Ask for a number. Nothing is charged today: we set it up first, and it appears on your next bill unless it is included on your plan.",
+        "An Operations number is used for appointment reminders, payment requests and portal notices. A Marketing number is used for campaigns and replies to people who text you first. A second number keeps the two apart.",
+        "Calls are working. Texting is still with the carrier means the mobile carriers have not approved your number yet. Under What the carriers need from you, click Fill in the details (or Review the details).",
+        "This month shows texts used of what your plan includes. A long message, or one with an emoji, counts as more than one text.",
+        "People who asked you to stop texting lists everyone who replied STOP. They cannot be added back by importing your contacts: they can reply START, or you can ask us.",
+        "Quiet hours on the same page sets the times nobody is texted: On, From, Until and Time zone, then Save.",
+      ],
+    },
+    {
+      heading: "Steps: fill in the texting registration for the carriers",
+      asks: ["how do I register my number for texting", "what do the carriers need from me", "can I change my texting registration", "fill in the details button", "review the details for the carriers", "add sample messages for the carrier", "add another sample message", "get a privacy policy and texting terms", "what happens if the carriers refuse my filing", "fix a mistake after it went to the carriers", "saved everything the carriers need is in", "what the mobile carriers need to know page", "how many tries do i get at the carrier filing", "carrier approval paperwork for texting"],
+      open: { label: "Open Phone & texting", route: "/app/settings/phone-texting" },
+      steps: [
+        "Open Account menu (top right) → All settings → Phone & texting and click Fill in the details under What the carriers need from you. The page What the mobile carriers need to know opens.",
+        "Answer each question and add your Sample messages (Add another adds one). If you have no privacy policy or texting terms yet, the Phone & texting page has Get a privacy policy and texting terms.",
+        "Check your answers before you finish: the filing gets one go, and a refusal means starting again.",
+        "Click Save. Saved. Everything the carriers need is in means we file it for you next. If something is still missing, it says so.",
+        "Once it has gone to the carriers it cannot be changed from the page. If something is wrong, tell us and we will file it again.",
+      ],
+    },
+    {
+      heading: "Steps: set up the Responder (answers new inquiries for you)",
+      asks: ["how do I auto reply to new leads", "how do I turn off the auto responder", "can it send a quote by itself", "answer new inquiries for me switch", "email them back straight away", "buzz my phone when an inquiry comes in", "add new inquiries to a follow-up sequence", "draft the reply for me", "attach a quote from my price list", "how you want it to sound", "let small quotes send themselves", "send by itself up to a limit", "the responder paused itself", "switch it back on", "it says you don't have the responder yet", "instant reply when someone contacts me", "does it answer complaints or refunds by itself", "where is the responder"],
+      open: { label: "Open The Responder", route: "/app/settings/responder" },
+      steps: [
+        "Open Account menu (top right) → All settings → The Responder. If it says You don't have the Responder yet, ask us to switch it on for your business.",
+        "Answer new inquiries for me is the whole thing, on or off. Nothing below happens while it is off.",
+        "Under Answering, Email them back straight away sends a short note in your voice that says you have their message. It is email only.",
+        "Under Telling you, tick Email me or Buzz my phone.",
+        "Under Following up, tick Add them to a follow-up sequence and pick Which sequence from your journeys that are switched on.",
+        "Under Writing the reply, Draft the reply for me writes a short answer from what you told us about your business, and Attach a quote from my price list adds one when what they asked for matches your catalog. How you want it to sound sets the tone.",
+        "Under Sending without you, Let small quotes send themselves and Send by itself up to set a limit. Anything above it waits for you, and so does anything that reads like a complaint, a refund or a legal matter.",
+        "If it says The Responder paused itself, click Switch it back on.",
       ],
     },
   ],

@@ -429,9 +429,9 @@ export const STELLA_PAGES: PageContentMap = {
       `Your ${MANAGER_NAMES.stella.plan}, run by your ${MANAGER_NAMES.stella.name}, part of IDA Ultra. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. The Report holds the run's findings (costs rising quarter over quarter, spending against your budget), each with its one verdict, then What your jobs earn: each kind of job ranked by the profit it makes for every hour of work it takes, with One job type when you click one. Your plan's steps and How it's counted are on Ask IDA's Strategic Business Plan. Only your business's numbers, never another business's. Without IDA Ultra the page says Comes with IDA Ultra and See IDA Ultra opens Plan & Pricing.`,
     onPage: [
       { title: "Four buttons", body: "Report opens first: the run's findings and What your jobs earn. Strategy, Adjustments and Needs you are the Finance Manager's, as on the other strategy pages.", targetSelector: '[data-tour="manager-plan-tabs"]', placement: "bottom", whenMissing: `The ${MANAGER_NAMES.stella.plan} shows once it is switched on for your business and it has IDA Ultra.` },
-      { title: "The Report", body: "Each finding has one verdict, Doing well, Watch or Focus here, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. The line at the top says Same run as your Strategic Business Plan, Open the plan and Run again.", targetSelector: '[data-tour="manager-report"]', placement: "top", whenMissing: "The Report shows once the page is switched on." },
+      { title: "The Report", body: "Each finding has one verdict, On track, Keep an eye on or Needs attention, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. IDA comments on an expense account only when it is 5% or more of your spending for the quarter; smaller accounts are under Detailed report with their numbers and no comment. The line at the top says Same run as your Strategic Business Plan, Open the plan and Run again.", targetSelector: '[data-tour="manager-report"]', placement: "top", whenMissing: "The Report shows once the page is switched on." },
       { title: "What IDA found", body: "One or two sentences: the kinds of job that earn the most and the least for every hour of work. When crew hours are known on fewer than half the finished jobs, it says it cannot say yet, why, and what to do instead. Show the math for opens the one that earns least; See the plan opens your Strategic Business Plan.", targetSelector: '[data-tour="profit-plan-headline"]', placement: "bottom", whenMissing: "What IDA found is in What your jobs earn on the Report." },
-      { title: "Which jobs pay best for the work they take", body: "Each kind of job, ranked by Profit per hour of work, with its Jobs, Profit per job, Work per job, Calls and emails per job won and Margin after everything. A gray row says Too few to judge. A row marked estimated has crew hours or crew pay that are a guess on most of its jobs. Click a kind of job to open it.", targetSelector: '[data-tour="profit-plan-ranking"]', placement: "top", whenMissing: "The ranking is in What your jobs earn on the Report." },
+      { title: "Which jobs pay best for the work they take", body: "Each kind of job, ranked by Profit per hour of work, with its Jobs, Profit per job, Work per job, Calls and emails per job won and Margin after everything. A gray row says Too few to judge. Jobs with no service are left out of the ranking; How sure IDA is counts them. A row marked estimated has crew hours or crew pay that are a guess on most of its jobs. Click a kind of job to open it.", targetSelector: '[data-tour="profit-plan-ranking"]', placement: "top", whenMissing: "The ranking is in What your jobs earn on the Report." },
       { title: "How sure IDA is", body: "Where each finished job's crew hours came from, how much drive time the crew recorded, and how many jobs have no service set: pick one for each opens them, one pick each.", targetSelector: '[data-tour="profit-plan-sure"]', placement: "top", whenMissing: "How sure IDA is is at the bottom of What your jobs earn." },
     ],
     // Self Guided: open one job type and come back; nothing changes.
@@ -664,9 +664,18 @@ export const STELLA_PAGES: PageContentMap = {
         whenMissing: "Once a move has come over, the tab shows its totals instead of the start date. Press Next.",
       },
       {
+        // The automatic way (approved 19 Nov 2026): shown once Connect QuickBooks is switched on.
+        title: "Two ways in: connect, or upload files",
+        body:
+          "Connect QuickBooks (recommended): you sign in on Intuit's page and pick your company, and IDA reads it for you, no exports. It reads only, changes nothing in QuickBooks, and nothing comes over until you press Bring it all in. Then What we read lists each part with its count, and Check them opens the same check as the files. Upload files is today's way: nine reports, dropped here.",
+        targetSelector: '[data-tour="move-qbo-ways"]',
+        placement: "bottom",
+        whenMissing: "Connect QuickBooks shows here once it is switched on for your business. Until then, upload the files below. Press Next.",
+      },
+      {
         title: "Get these files from QuickBooks Online",
         body:
-          "Nine reports, each with the clicks in QuickBooks to export it to Excel: Account List, Customer Contact List, Vendor Contact List, Product/Service List, Open Invoices, Unpaid Bills, Trial Balance, the 1099 Transactions detail report (only if you pay contractors) and the Invoice List (optional). Copy steps puts the list on your clipboard.",
+          "Upload files: nine reports, each with the clicks in QuickBooks to export it to Excel: Account List, Customer Contact List, Vendor Contact List, Product/Service List, Open Invoices, Unpaid Bills, Trial Balance, the 1099 Transactions detail report (only if you pay contractors) and the Invoice List (optional). Copy steps puts the list on your clipboard.",
         targetSelector: '[data-tour="move-qbo-files"]',
         placement: "top",
         whenMissing: "The list of QuickBooks files shows before anything has come over. Press Next.",
@@ -686,6 +695,14 @@ export const STELLA_PAGES: PageContentMap = {
         targetSelector: '[data-tour="move-qbo-totals"]',
         placement: "top",
         whenMissing: "The totals show once your files have come over. Press Next.",
+      },
+      {
+        title: "QuickBooks is still connected (read only)",
+        body:
+          "When the move was read from QuickBooks, this line says so under the checks. Disconnect QuickBooks ends the connection at Intuit; if you leave it, IDA disconnects by itself once Undo the move is no longer available (the start date's month is closed).",
+        targetSelector: '[data-tour="move-qbo-connection"]',
+        placement: "top",
+        whenMissing: "A move read from QuickBooks shows its read-only connection here, with Disconnect QuickBooks. Press Next.",
       },
       {
         title: "Bank Reconciliation",
@@ -730,6 +747,15 @@ export const STELLA_PAGES: PageContentMap = {
         body: "Change Books start on if you like: the list below changes its as-of dates to the day before. Nothing is saved by changing it. Click Next.",
         placement: "bottom",
         whenMissing: "This business has already moved from QuickBooks, so the tab shows the totals. Click Next.",
+      },
+      {
+        targetSelector: '[data-tour="move-qbo-ways"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "How do you want to bring it over?",
+        body: "Connect QuickBooks reads your QuickBooks Online company for you; Upload files takes the nine reports. For practice, do not connect now: click Upload files to see the list, then Next.",
+        placement: "bottom",
+        whenMissing: "Connect QuickBooks is not switched on for this business yet, so the page takes files. Click Next.",
       },
       {
         targetSelector: '[data-tour="move-qbo-copy"]',

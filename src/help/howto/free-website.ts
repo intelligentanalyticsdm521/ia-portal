@@ -40,6 +40,20 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "Start your free website",
+      asks: [
+        "can i pick my idasites.com address",
+        "start free button",
+        "sign up for the no cost website",
+        "what do i need to sign up free",
+        "my free address was refused",
+        "the address i want is already taken",
+        "what characters can my free address have",
+        "do i have to prove i am a person",
+        "where do i get the code for my free website",
+        "arion free button on getida.ai",
+        "what happens after i press start free",
+        "it says yourname.idasites.com is yours",
+      ],
       text: [
         "Open the pricing page, pick ARION, and press Start free on the Free card. The ARION Free button on getida.ai opens the same screen.",
       ],
@@ -53,6 +67,16 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "What Free includes",
+      asks: [
+        "what do i get with the free website",
+        "can i have two free websites",
+        "one free website per email",
+        "my signup email was refused as a throwaway inbox",
+        "is hosting and ssl free too",
+        "do forms on a free site send me leads",
+        "own domain on a free website",
+        "is the free site really free",
+      ],
       text: [
         "One website on your free address, up to 5 pages in Website Studio, forms that send your leads to SPARK, hosting, SSL, basic backups and site health.",
         "One free website per email. A throwaway inbox cannot sign up.",
@@ -61,6 +85,19 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "The badge and Report this site",
+      asks: [
+        "report a scam website built on ida",
+        "gray line at the bottom of my free site",
+        "what does the built with ida link open",
+        "flag a phishing site",
+        "a site is pretending to be my business",
+        "send report button",
+        "must i give my email to report a site",
+        "who reads website reports",
+        "is a reported site taken down automatically",
+        "does the badge cover my page",
+        "what is wrong choices on report a website",
+      ],
       text: [
         "Every page of a free website ends with a small gray line under its own footer: Built with IDA, and Report this site. It never sits on top of the page.",
         "Built with IDA opens the ARION pricing page.",
@@ -75,6 +112,17 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Resting after 90 quiet days",
+      asks: [
+        "it says this website is resting",
+        "my free site went to sleep",
+        "email says your free website rests in 7 days",
+        "how do i keep my free website up",
+        "is my resting website deleted",
+        "how long until a resting site wakes up",
+        "my free site is paused for no visitors",
+        "bring my resting website back",
+        "what counts as 90 quiet days",
+      ],
       text: [
         "A free website with no visitors and no sign-in to IDA for 90 days rests: every address shows This website is resting. Nothing is deleted.",
         "7 days before, the owner gets an email: Your free website rests in 7 days, with Sign in to IDA. Signing in keeps it up.",
@@ -83,6 +131,15 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Taken down",
+      asks: [
+        "it says this website is not available",
+        "my free website was removed",
+        "my free site was taken offline by mistake",
+        "are my files kept after a takedown",
+        "who decides to take a free website down",
+        "appeal my website being taken offline",
+        "my free site broke the rules",
+      ],
       text: [
         "A free website that breaks the rules for free websites is taken offline by a person at IDA: it shows This website is not available, its files are kept, and the owner is emailed.",
         "If you think it is a mistake, write to IDA support.",

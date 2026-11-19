@@ -15,7 +15,7 @@
 // PURE: no React, no fetch.
 
 import { HELP_TOPICS, pathWords, type HelpTopic, type HowToSection } from "../../help/topics";
-import { conceptsIn, normalize, tokens, wordsOf } from "./text";
+import { analyze, conceptsIn, normalize, tokens, wordsOf } from "./text";
 import { ACTION_IDS, CONCEPTS, OBJECT_IDS, PRODUCT_IDS } from "./vocab";
 
 /** What a category or a tag is on, when it is a website post's: posts, the blog, the website, a landing page. */
@@ -55,6 +55,14 @@ export interface SectionDoc {
   text: string[];
   /** How an owner asks for exactly this job (HowToSection.asks). */
   asks: string[];
+  /**
+   * The job said each way the section knows it: its label and each of its asks, as content words (17 Nov 2026, round 2).
+   * The search adds how closely the question matches the BEST one of them (engine.ts retrieve, TUNE_DEFAULT.ask): pooled
+   * into one bag, twelve asks about twelve facts blur; one ask that is the question, word for word, should not.
+   */
+  askWords: string[][];
+  /** The page its steps start on, when it is not its topic's Open page (HowToSection.open). */
+  open: { label: string; route: string } | null;
   /** Actions, objects and products its heading (and for objects, its title) names. */
   actions: string[];
   objects: string[];
@@ -87,7 +95,16 @@ export interface Corpus {
   known: Set<string>;
 }
 
-export const FIELD_BOOST = Object.freeze({ heading: 4, title: 1.5, path: 1, body: 1, notesBody: 0.6, asks: 0.6, sectionAsks: 3 });
+/** What a pair of neighboring words counts beside a word, in a section and in a question (text.ts pairs). */
+export const PAIR_WEIGHT = 0.5;
+
+let CACHE: Corpus | null = null;
+
+export const FIELD_BOOST_DEFAULT = Object.freeze({ heading: 4, title: 1.5, path: 1, body: 1, notesBody: 0.6, asks: 0.6, sectionAsks: 3 });
+export type FieldBoost = { -readonly [K in keyof typeof FIELD_BOOST_DEFAULT]: number };
+export let FIELD_BOOST: Readonly<FieldBoost> = FIELD_BOOST_DEFAULT;
+/** For the fitting script and the mutation tests: read the sections with other field weights (null = the fitted ones). The documents are read again. */
+export function setFieldBoost(p: Partial<FieldBoost> | null): void { FIELD_BOOST = Object.freeze({ ...FIELD_BOOST_DEFAULT, ...(p || {}) }); CACHE = null; }
 
 /** "Steps: disconnect a social channel" -> "steps-disconnect-a-social-channel". */
 export function slug(s: string): string {
@@ -111,7 +128,12 @@ export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   // 16 Nov 2026: the more specific areas come first, so "bills, receipts" is not the bank area and "booking and the customer portal" is not jobs.
   // 17 Nov 2026: IDA Ultra's Profit Analyst (Ledger & Reporting > Insights > Profit plan), before jobs and plan.
   // 18 Nov 2026: the Strategic Business Plan (Ask IDA), before the Profit Analyst's and plan.
+  // 17 Nov 2026 ("Your IDA, working in a client's business"): the two sides' own troubleshooting sections.
+  [/in a client's business/i, "inclient"],
+  [/your consultant's request/i, "consultantwork"],
   [/strategic business plan/i, "businessplan"],
+  // 19 Nov 2026: FORGE Plan & Pricing on HESTIA, before the Profit Analyst's and plan.
+  [/hestia plan/i, "hestiaplan"],
   [/profit plan|too few to judge|a job type|drive time says|hours are missing on some jobs/i, "profitplan"],
   [/ida learning/i, "learning"],
   [/turning on automatic|\bautomatic\b/i, "automatic"],
@@ -123,6 +145,8 @@ export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   [/google listing|search results/i, "listings"],
   [/design|picture/i, "studio"],
   [/webhook|integration key/i, "api"],
+  // 19 Nov 2026: the Integrations hub ("Troubleshooting: when a connection or a request does not work").
+  [/a connection or a request|integrations hub/i, "connections"],
   [/categor|\btags?\b/i, "posts"],
   [/other business|your businesses|switch/i, "businesses"],
   [/social|linkedin|facebook|instagram/i, "social"],
@@ -167,12 +191,23 @@ function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionD
     steps: s.steps || [],
     text: s.text || [],
     asks: s.asks || [],
+    askWords: [labelOf(heading), ...(s.asks || [])].map((a) => [...new Set(tokens(a).filter((w) => !w.startsWith("§")))]).filter((a) => a.length > 0),
+    open: s.open || null,
     actions: headConcepts.filter((c) => ACTION_IDS.has(c)),
     headObjects: headConcepts.filter((c) => OBJECT_IDS.has(c)),
     overview: /-basics$|^find-your-way-around$/.test(t.id),
-    software: t.group === "forge",
-    // A section names its object in its heading; the topic's title only when the heading names none.
-    objects: (() => { const h = headConcepts.filter((c) => OBJECT_IDS.has(c)); return h.length ? h : titleConcepts.filter((c) => OBJECT_IDS.has(c)); })(),
+    // A FORGE software's How To is one about HESTIA wherever its help group puts it (19 Nov 2026, round 3: "Buy HESTIA for
+    // your nonprofit" sits in the start group for the sign-up, so the other-software rule skipped it; tuned split +2 right).
+    software: t.group === "forge" || /\bhestia\b/i.test(t.title),
+    // A section names its object in its heading; the topic's title only when the heading names none. Its own asks are
+    // its heading said other ways (17 Nov 2026: "Steps: change your address, phone or logo" is asked "update my business
+    // profile"; read from the heading alone it was a section about a logo), so the things they name count too.
+    objects: (() => {
+      const h = headConcepts.filter((c) => OBJECT_IDS.has(c));
+      const own = h.length ? h : titleConcepts.filter((c) => OBJECT_IDS.has(c));
+      const asked = (s.asks || []).flatMap((a) => postTermsInContext(conceptsIn(a), a)).filter((c) => OBJECT_IDS.has(c));
+      return [...new Set([...own, ...asked])];
+    })(),
     products: [...new Set([...headConcepts, ...titleConcepts, ...conceptsIn(t.path.join(" "))].filter((c) => PRODUCT_IDS.has(c)))],
     area,
     order,
@@ -181,7 +216,6 @@ function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionD
   };
 }
 
-let CACHE: Corpus | null = null;
 
 /** The How To sections as documents (built once). `topics` is for tests. */
 export function buildCorpus(topics: readonly HelpTopic[] = HELP_TOPICS): Corpus {
@@ -190,13 +224,18 @@ export function buildCorpus(topics: readonly HelpTopic[] = HELP_TOPICS): Corpus 
   const df = new Map<string, number>();
   const known = new Set<string>();
   for (const c of CONCEPTS) for (const w of c.words) for (const x of wordsOf(w)) known.add(x);
+  const read = new Map<string, { tokens: string[]; pairs: string[] }>();
   for (const t of topics) {
     for (const [order, s] of t.sections.entries()) {
       const base = sectionDoc(t, s, order);
       const tf = new Map<string, number>();
       const add = (text: string, w: number) => {
-        for (const x of wordsOf(text)) known.add(x);
-        for (const tok of tokens(text)) tf.set(tok, (tf.get(tok) || 0) + w);
+        // A topic's title, path and asks are the same text for each of its sections: read once.
+        let a = read.get(text);
+        if (!a) { for (const x of wordsOf(text)) known.add(x); a = analyze(text); read.set(text, a); }
+        for (const tok of a.tokens) tf.set(tok, (tf.get(tok) || 0) + w);
+        // Neighboring words as pairs, at half a word's weight (text.ts pairs).
+        for (const p of a.pairs) tf.set(p, (tf.get(p) || 0) + w * PAIR_WEIGHT);
       };
       add(headingText(t, s), FIELD_BOOST.heading);
       if (s.asks?.length) add(s.asks.join(" . "), FIELD_BOOST.sectionAsks);

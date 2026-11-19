@@ -120,7 +120,7 @@ export interface ProposalsAnswer {
 }
 export interface OliverProposal {
   proposal_id: string; proposal_number?: string | null; title?: string | null; status: string;
-  total?: number | null; pricing_basis?: string | null; sent_at?: string | null; created_at?: string | null;
+  total?: number | null; pricing_basis?: string | null; basis_totals_words?: string | null; sent_at?: string | null; created_at?: string | null;
   viewed_count?: number | null; last_viewed_at?: string | null; contact_id?: string | null;
   customer_name?: string | null; customer_company?: string | null;
   /** When the customer asked for a change and it has not been answered (not sent by OLIVER's list yet). */

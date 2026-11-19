@@ -36,6 +36,13 @@ export interface HowToSection {
    * whose heading says it one way still answers the other ways. Plain words, no punctuation tricks.
    */
   asks?: string[];
+  /**
+   * The page this section's steps START on, when it is not the topic's own Open page (17 Nov 2026,
+   * D-IDA-BASIC-OPEN-BUTTON-WRONG-PAGE: "how do I update my profile" gave the Account Settings steps under
+   * a button that said Open Home). IDA Basic's answer puts this on its Open button (lib/idaBasic/route.ts).
+   * `route` is a real /app page (test/ida-basic-section-open.test.mjs); `label` is "Open <page name>".
+   */
+  open?: { label: string; route: string };
 }
 
 export interface HelpTopic {

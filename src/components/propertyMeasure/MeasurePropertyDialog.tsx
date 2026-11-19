@@ -12,6 +12,10 @@
  * one priced line per kept shape where the author is, and the labeled picture.
  *
  * Without the plan (SPARK Pro since 6 Nov 2026; any Pro plan from 3 Nov) the box shows the plan card, not an error.
+ *
+ * It is drawn ABOVE Document Studio (`z`, OVER_DESIGN_BUILDER_Z by default):
+ * at 70 it opened under the studio's fixed layer and the drop looked refused
+ * (D-PROPERTY-MAPS-TILE-WONT-DROP, 17 Nov 2026).
  */
 import { IadmModal } from "../IadmModal";
 import FeatureLocked from "../FeatureLocked";
@@ -22,15 +26,18 @@ import { PROPERTY_MEASURE_KEY, useSalesFeature } from "./useSalesFeature";
 import type { CatalogOffering } from "../oliver/ProposalCatalogPicker";
 import { AddressStep, MapStep, PriceStep, lookupsLine, useMeasureWork, type MeasureResult } from "./MeasureWorkspace";
 import { brandColor } from "../../config/brand";
+import { OVER_DESIGN_BUILDER_Z } from "../../design/ui/layers";
 
 export type { MeasureResult } from "./MeasureWorkspace";
 export { KIND_LABELS } from "./MeasureWorkspace";
 
-export function MeasurePropertyDialog(props: {
+export function MeasurePropertyDialog({ z = OVER_DESIGN_BUILDER_Z, ...props }: {
   onClose: () => void;
   /** The deal the measurement belongs to (deal card, or a proposal made from one). */
   deal?: { dealId: number; contactId?: string | null; title?: string | null } | null;
   proposalId?: string | null;
+  /** The customer the map is saved for (proposal flow: Measure on the map, for one of their locations). */
+  contactId?: string | null;
   /** The address to start from (the proposal's location, the deal's person). */
   startAddress?: string | null;
   /** A saved map to open at once (a map added from Property Maps). */
@@ -39,11 +46,13 @@ export function MeasurePropertyDialog(props: {
   /** From a proposal: put the lines (and the picture) on it. */
   onAdd?: (r: MeasureResult) => void;
   onSaved?: (message: string) => void;
+  /** The layer it is drawn at: above the studio that opened it. */
+  z?: number;
 }) {
   const gate = useSalesFeature(PROPERTY_MEASURE_KEY);
   if (gate.locked) {
     return (
-      <IadmModal open onClose={props.onClose} product="spark" eyebrow="Property Maps" title={PW.mapTitle} size="info" z={70}>
+      <IadmModal open onClose={props.onClose} product="spark" eyebrow="Property Maps" title={PW.mapTitle} size="info" z={z}>
         <FeatureLocked name="Property Maps" requiredPlan={gate.needs} accent={brandColor("#EF6C33")}
           description="Type the address, see it from above with the parking lot, sidewalks, lawn and roof already outlined, adjust them, and every shape becomes a priced line on your quote: square feet, acres or linear feet.">
           <div style={{ height: 420, background: "#1f2937", borderRadius: 8 }} />
@@ -51,13 +60,13 @@ export function MeasurePropertyDialog(props: {
       </IadmModal>
     );
   }
-  return <MeasureBody {...props} />;
+  return <MeasureBody {...props} z={z} />;
 }
 
-function MeasureBody({ onClose, deal, proposalId, startAddress, startMeasureId, offerings, onAdd, onSaved }: Parameters<typeof MeasurePropertyDialog>[0]) {
+function MeasureBody({ onClose, deal, proposalId, contactId, startAddress, startMeasureId, offerings, onAdd, onSaved, z }: Parameters<typeof MeasurePropertyDialog>[0]) {
   const api = useOliverApi();
   const { ownedProducts } = useAppState();
-  const w = useMeasureWork({ api, deal, proposalId, startAddress, startMeasureId, offerings, mode: pricingModeOf(ownedProducts) });
+  const w = useMeasureWork({ api, deal, proposalId, contactId, startAddress, startMeasureId, offerings, mode: pricingModeOf(ownedProducts) });
 
   async function onSave() {
     const id = await w.save();
@@ -94,7 +103,7 @@ function MeasureBody({ onClose, deal, proposalId, startAddress, startMeasureId, 
 
   return (
     <IadmModal open onClose={onClose} product="spark" eyebrow="Property Maps" title={PW.mapTitle}
-      subtitle={deal?.title ? `For ${deal.title}` : undefined} size="report" z={70} footer={footer}>
+      subtitle={deal?.title ? `For ${deal.title}` : undefined} size="report" z={z} footer={footer}>
       <div className="flex flex-col gap-3" data-measure-dialog>
         <AddressStep w={w} />
         <div className="grid gap-3" style={{ gridTemplateColumns: "minmax(0, 1fr) 400px" }}>

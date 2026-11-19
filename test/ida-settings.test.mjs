@@ -41,6 +41,26 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
 const MENUS = readMenus();
 
+/**
+ * The LUMEN registry.js of the same line as the Portal folder `root` (see section 3), or null.
+ * `exists` is injectable so the choice itself is tested without the folders.
+ */
+function lumenRegistryFor(root, exists = existsSync) {
+  const dir = path.dirname(root);
+  const base = path.basename(root);
+  const names = [];
+  const dash = /^(.+)-portal$/i.exec(base);
+  if (dash) names.push(`${dash[1]}-lumen`);
+  const old = /^Portal(-.+)?$/.exec(base);
+  if (old) names.push(`LUMEN-API${old[1] || ""}`);
+  names.push("int-lumen", "LUMEN-API");
+  for (const n of names) {
+    const f = path.join(dir, n, "src", "services", "argus", "doer", "registry.js");
+    if (exists(f)) return f;
+  }
+  return null;
+}
+
 const rule = (kind, extra = {}) => readRule({ kind, label: kind, mode: "ask", limit: null, setBy: null, setAt: null, default: true, ...extra });
 
 describe("1. the pages and their address", () => {
@@ -120,8 +140,17 @@ describe("2. What IDA may do", () => {
   });
   test("the live lines are exactly what IDA can do today; everything else is Coming", () => {
     assert.deepEqual(registryLines().filter((l) => l.live).map((l) => l.kind), [
-      "read", "draft", "helpers.turn_on", "website.edit", "website.post_terms", "send.campaign", "send.inquiry_reply", "send.proposal", "send.invoice", "send.invoice_reminder", "internal.bank_lines",
+      "read", "draft", "helpers.turn_on", "manager.plan_save", "website.edit", "website.post_terms", "arion.social_post", "social.plan_save",
+      "send.campaign", "send.inquiry_reply", "send.proposal", "send.invoice", "send.invoice_reminder",
+      // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): LUMEN add_contractor and invite_crew.
+      "crew.add_contractor", "crew.invite", "internal.bank_lines", "books.close_month",
     ]);
+    // Asked EVERY time (LUMEN eachTime): no Always, no standing rule; the page says so instead of a switch.
+    assert.deepEqual(registryLines().filter((l) => l.eachTime).map((l) => l.kind), ["manager.plan_save", "social.plan_save", "books.close_month"]);
+    assert.ok(registryLines().filter((l) => l.eachTime).every((l) => l.live && l.default === "ask"));
+    // IDA runs your social media (Brandon 16 Nov 2026, question 7): live, Ask me first.
+    const social = registryLines().find((l) => l.kind === "arion.social_post");
+    assert.deepEqual([social.live, social.default, social.note], [true, "ask", "Approve the week, or each post"]);
     assert.equal(registryLines().find((l) => l.kind === "money.refund").live, false);
     assert.equal(registryLines().find((l) => l.kind === "stella.bills_pay").guard, "bank");
   });
@@ -129,18 +158,23 @@ describe("2. What IDA may do", () => {
     const blocks = idaBlocks([
       rule("send.invoice", { mode: "always", limit: { maxAmountCents: 250000 }, default: false, setBy: "o@x.com", product: "oliver", area: "Invoices and payments", live: true }),
       rule("send.campaign", { live: false }),
-      rule("arion.social_post", { live: true }),
+      rule("arion.review_reply", { live: true }),
     ]);
     const line = (k) => blocks.flatMap((b) => b.areas.flatMap((a) => a.lines)).find((l) => l.kind === k);
     assert.equal(line("send.invoice").rule.mode, "always");
     assert.equal(line("send.invoice").live, true);
     assert.equal(line("send.campaign").live, false, "the server says not yet: Coming");
-    assert.equal(line("arion.social_post").live, false, "the Portal's copy says Coming: no switch");
+    assert.equal(line("arion.review_reply").live, false, "the Portal's copy says Coming: no switch");
     assert.equal(line("read").live, true, "a live line the server did not send still shows, at its default");
     const oliver = blocks.find((b) => b.product === "oliver");
     // send.invoice (set) and payment reminders (the mockup's default Always) are on Always.
-    assert.equal(blockWords(oliver), "3 things IDA can do, 2 on Always, 4 coming");
-    assert.equal(blockWords(blocks.find((b) => b.product === "stella")), "1 thing IDA can do, 1 on Always, 4 coming", "bank lines: Always by default");
+    // 17 Nov 2026: OLIVER gained Add crew members and contractors and Invite crew (live) and Create proposal templates (Coming).
+    assert.equal(blockWords(oliver), "5 things IDA can do, 2 on Always, 5 coming");
+    assert.equal(blockWords(blocks.find((b) => b.product === "stella")), "2 things IDA can do, 1 on Always, 4 coming", "bank lines: Always by default; Close a month's books asks each time");
+    // The three ask-each-time lines: live, never on Always, and the server sends no rule for them.
+    for (const k of ["manager.plan_save", "social.plan_save", "books.close_month"]) {
+      assert.deepEqual([line(k).live, line(k).eachTime, line(k).rule], [true, true, null], k);
+    }
   });
   test("a line the server adds (a new feature) shows in its product and area without a new screen; one with no product is not shown", () => {
     const blocks = idaBlocks([rule("spark.tag_new", { label: "Tag new contacts", product: "spark", area: "Contacts", live: true }), rule("x.y", { product: "nowhere", area: "A" })]);
@@ -168,12 +202,27 @@ describe("2. What IDA may do", () => {
 });
 
 describe("3. the Portal's copy of the registry is LUMEN's", () => {
-  const lumen = ["is-lumen", "ic-lumen", "LUMEN-API"].map((d) => path.resolve(ROOT, "..", d, "src", "services", "argus", "doer", "registry.js")).find((f) => existsSync(f));
+  // D-IDA-SETTINGS-REGISTRY-DRIFT (19 Nov 2026): this block used to take the FIRST LUMEN folder it found
+  // (is-lumen, a stale line), so the Portal copy drifted from its own line's LUMEN (38 rows against 41)
+  // and nothing went red. It compares against the LUMEN sibling of the SAME line now: <x>-portal ->
+  // <x>-lumen, Portal-<x> -> LUMEN-API-<x>, then the review line (int-lumen), then LUMEN-API.
+  const lumen = lumenRegistryFor(ROOT);
   const reg = lumen ? createRequire(import.meta.url)(lumen) : null;
   const skip = reg ? false : "no LUMEN worktree with the registry beside this one";
-  test("the same products, areas, kinds, live lines, defaults and guards, in the same order", { skip }, () => {
-    const theirs = reg.allActions().map((a) => [a.product, a.area, a.kind, a.live !== false, a.default, a.guard || null]);
-    const ours = registryLines().map((l) => [l.product, l.area, l.kind, l.live, l.default, l.guard || null]);
+  test("the sibling is the same line's LUMEN, never the first folder found", () => {
+    const has = (...dirs) => (f) => dirs.some((d) => f.startsWith(path.join("C:", "dev", d) + path.sep));
+    const at = (d) => path.join("C:", "dev", d);
+    const reg = (d) => path.join(at(d), "src", "services", "argus", "doer", "registry.js");
+    assert.equal(lumenRegistryFor(at("w21x-portal"), has("is-lumen", "int-lumen", "w21x-lumen")), reg("w21x-lumen"));
+    assert.equal(lumenRegistryFor(at("int-portal"), has("is-lumen", "ic-lumen", "int-lumen")), reg("int-lumen"));
+    assert.equal(lumenRegistryFor(at("Portal-septa"), has("is-lumen", "LUMEN-API-septa", "LUMEN-API")), reg("LUMEN-API-septa"));
+    assert.equal(lumenRegistryFor(at("w21y-portal"), has("is-lumen", "int-lumen")), reg("int-lumen"), "no sibling of its own: the review line");
+    assert.equal(lumenRegistryFor(at("Portal"), has("is-lumen", "LUMEN-API")), reg("LUMEN-API"));
+    assert.equal(lumenRegistryFor(at("w21y-portal"), has("is-lumen", "ic-lumen")), null, "never a stray line");
+  });
+  test("the same products, areas, kinds, live lines, defaults, guards and ask-each-time lines, in the same order", { skip }, () => {
+    const theirs = reg.allActions().map((a) => [a.product, a.area, a.kind, a.live !== false, a.default, a.guard || null, !!a.eachTime]);
+    const ours = registryLines().map((l) => [l.product, l.area, l.kind, l.live, l.default, l.guard || null, !!l.eachTime]);
     assert.deepEqual(ours, theirs);
   });
 });
@@ -197,8 +246,8 @@ describe("4. the moves", () => {
     // The keys and addresses stay; the rail stays on ARGUS on those pages.
     for (const k of ["forge_integrations", "flow_custom_steps", "argus_settings", "argus_agents"]) assert.ok(SERVICE_CATALOG.some((s) => s.key === k), k);
     assert.match(read("src/components/AppShell.tsx"), /const PLATFORM_PAGE_PRODUCT: Record<string, ProductKey> = \{ flow_custom_steps: "argus", forge_integrations: "argus" \};/);
-    // The Integrations page is a real page now, not the placeholder.
-    assert.match(read("src/pages/ServiceRouter.tsx"), /if \(service\.key === 'forge_integrations'\) \{[\s\S]{0,200}<ArgusConnectionsPage \/>/);
+    // The Integrations page is a real page now, not the placeholder: since 19 Nov 2026 the hub (approved redesign).
+    assert.match(read("src/pages/ServiceRouter.tsx"), /if \(service\.key === 'forge_integrations'\) \{[\s\S]{0,200}<IntegrationsHubPage \/>/);
   });
   test("the Agents page lists every platform agent, FORGE and ARGUS included, with what each does", () => {
     assert.deepEqual(IDA_AGENTS, ["arion", "spark", "oliver", "stella", "forge", "argus"]);
