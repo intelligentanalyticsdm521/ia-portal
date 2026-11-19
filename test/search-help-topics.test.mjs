@@ -45,8 +45,9 @@ test("each listed walkthrough and section offers Tour, Self Guided and Read it",
   const src = readFileSync(new URL("../src/components/GlobalSearch.tsx", import.meta.url), "utf8");
   assert.match(src, /run\(g\.tourStepId, "explain"\)/);
   assert.match(src, /run\(g\.selfStepId, "doIt"\)/);
-  assert.match(src, /run\(s\.tourStepId, "explain"\)/);
-  assert.match(src, /run\(s\.selfStepId, "doIt"\)/);
+  // A section's Tour and Self Guided end at that section (A-TOUR-STOPS-AT-SECTION, 19 Nov 2026: the "section" scope).
+  assert.match(src, /run\(s\.tourStepId, "explain"(, "section")?\)/);
+  assert.match(src, /run\(s\.selfStepId, "doIt"(, "section")?\)/);
   assert.match(src, />Read it</);
   assert.doesNotMatch(src, /Read it instead/);
   assert.match(src, /searchHelpTree\(query, helpTree\)/);
