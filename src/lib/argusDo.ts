@@ -22,7 +22,7 @@
 // test/argus-do-lib.test.mjs imports it directly.
 import { ADVICE, OUT_OF_CREDITS_WORDS, type StorageLike } from "./askArgus";
 import { readWebsiteCard, readWebsitePublish, readWebsiteChangeView, websiteChangePath, type WebsiteCard, type WebsitePublish, type WebsiteChangeView } from "./idaWebsiteChanges";
-import { asksAboutThisPage, routeBubble, CLOSEST_WORDS, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
+import { asksAboutThisPage, pickedOffered, routeBubble, CLOSEST_WORDS, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
 import { businessYesterdayIso } from "./businessDates";
 import { connectIntentOf } from "./socialConnect";
 import { asksSocialEngagement, intentOf, resolve, subjectOf, TODAY } from "./idaBasic/engine";
@@ -1029,7 +1029,11 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   // need a strategy to increase engagement for them" got the connect-your-networks troubleshooting).
   if (asksSocialEngagement(t, subjectOf(turns).objects)) return { kind: "do" };
   const it = intentOf(t, turns);
+  // A button picked from IDA Basic's last "Do you mean" is that How To section's steps, never work for the doer
+  // (D-IDA-BASIC-PICK-GOES-TO-DOER, 19 Nov 2026: "Send a campaign to a list or to the people you ticked", picked from
+  // the offer, went to IDA Advanced and used AI; routeBubble already knew the pick, doRoute never asked it).
   const basicTurn = (it.intent === "troubleshoot" || it.intent === "feedback_bad" || it.intent === "feedback_good"
+    || pickedOffered(t, turns)
     || (turns.some((x) => x.from === "ida" && x.basic) && resolve(t, turns).followUp));
   if (!basicTurn && (TODAY.test(t) || it.intent === "insight")) return { kind: "do" };
   // "How do I connect my LinkedIn page", "is Facebook connected": the steps with this business's live state (lib/socialConnect.ts).
