@@ -43,6 +43,7 @@ import { PhoneInput } from "../../PhoneInput";
 // to "who is the billing contact" on both screens (spec section 7 point 2).
 import { useSparkApi } from "../../../hooks/useSparkApi";
 import { BillingCard, LocationsCard, NotesCard, ActivityCard, type LocationRow } from "../../customers/CustomerCards";
+import { ContactPointsCard } from "../../customers/ContactPointsCard";
 import { RolesCard } from "../../customers/RolesCard";
 // D-136 — the account's own files (the MSA, the COI). A SITE's files live on
 // the location page; these are the ones that cover every site.
@@ -679,6 +680,8 @@ export function CustomerModal({
                     accent="#2D9CDB"
                     onChanged={() => { reloadModel(); }}
                   />
+                  {/* The labeled emails and phones the shared Add drawer saves (mockup section 3). */}
+                  <ContactPointsCard customerKind={subject.kind} customerId={subject.id} accent="#2D9CDB" onChanged={() => { reloadModel(); }} />
                   <RolesCard
                     customerKind={subject.kind}
                     customerId={subject.id}

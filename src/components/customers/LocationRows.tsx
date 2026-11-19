@@ -12,11 +12,14 @@ import {
 } from "../../lib/customers/addCustomerModel";
 
 /** Street, City, State, ZIP on one row (two rows on a phone): the mockup's address row. */
-export function AddressRow({ value, onChange, testid }: {
+export function AddressRow({ value, onChange, testid, readOnly = false }: {
   value: AddressBoxes; onChange: (next: AddressBoxes) => void; testid: string;
+  /** Shown, not typed: "Same as the billing address" prints the billing address here (the mockup). */
+  readOnly?: boolean;
 }) {
   const box = (key: keyof AddressBoxes, placeholder: string) => (
-    <input className={addInputCls} placeholder={placeholder} aria-label={placeholder} value={value[key]}
+    <input className={`${addInputCls}${readOnly ? " bg-slate-100 text-slate-600" : ""}`} placeholder={placeholder} aria-label={placeholder} value={value[key]}
+      readOnly={readOnly} tabIndex={readOnly ? -1 : undefined}
       onChange={(e) => onChange({ ...value, [key]: e.target.value })} />
   );
   return (
@@ -48,8 +51,10 @@ export function ChoiceCards<T extends string>({ value, options, onChange, accent
   );
 }
 
-function LocationCard({ loc, index, count, oliver, sameAsBilling, onChange, onRemove }: {
+function LocationCard({ loc, index, count, oliver, sameAsBilling, billing, onChange, onRemove }: {
   loc: LocationBoxes; index: number; count: number; oliver: boolean; sameAsBilling: boolean;
+  /** The billing address, printed (not typed) when "Same as the billing address" is ticked. */
+  billing?: AddressBoxes;
   onChange: (next: LocationBoxes) => void; onRemove: () => void;
 }) {
   const c = loc.contact;
@@ -63,9 +68,9 @@ function LocationCard({ loc, index, count, oliver, sameAsBilling, onChange, onRe
       <label className={addLabelCls}>Location name
         <input className={addInputCls} placeholder="North lot" value={loc.name} onChange={(e) => onChange({ ...loc, name: e.target.value })} />
       </label>
-      {!sameAsBilling && (
-        <AddressRow testid={`add-location-${index}-address`} value={loc} onChange={(a) => onChange({ ...loc, ...a })} />
-      )}
+      {sameAsBilling
+        ? <AddressRow testid={`add-location-${index}-address`} readOnly value={billing ?? loc} onChange={() => undefined} />
+        : <AddressRow testid={`add-location-${index}-address`} value={loc} onChange={(a) => onChange({ ...loc, ...a })} />}
       <div className="flex flex-col gap-1.5 rounded-lg border border-dashed border-slate-300 bg-white p-2">
         <div className={addGroupHeadCls}><span>Contact at this location</span></div>
         <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-slate-800">
@@ -126,7 +131,7 @@ export function LocationRows({ state, onChange, oliver, accent, accentBg }: {
           <label className="flex items-center gap-2 text-[12.5px] text-slate-800">
             <input type="checkbox" data-testid="add-same-as-billing" checked={state.sameAsBilling} onChange={(e) => onChange({ sameAsBilling: e.target.checked })} /> Same as the billing address
           </label>
-          <LocationCard loc={locs[0]} index={0} count={1} oliver={oliver} sameAsBilling={state.sameAsBilling}
+          <LocationCard loc={locs[0]} index={0} count={1} oliver={oliver} sameAsBilling={state.sameAsBilling} billing={state.billing}
             onChange={(next) => setLoc(0, next)} onRemove={() => undefined} />
         </>
       ) : (

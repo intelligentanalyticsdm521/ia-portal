@@ -45,6 +45,7 @@ import { PlanLimitBox } from "../../components/planLimit/PlanLimit";
 import { importAnswer, type ImportAnswer } from "../../lib/contactImportAnswer";
 import { refreshSparkUsage } from "../../lib/sparkUsageRefresh";
 import { AddCustomerDrawer } from "../../components/customers/AddCustomerDrawer";
+import { PlaceholderPill } from "../../components/customers/PlaceholderPill";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 
 /** Initials for a person row on the mixed list. */
@@ -591,6 +592,7 @@ export function SparkContactsPage() {
           <div className="min-w-0">
             <div className="font-medium truncate text-slate-900 flex items-center gap-1.5">
               <span className="truncate">{c.name || "—"}</span>
+              <PlaceholderPill on={c.is_placeholder} />
               <SubscriptionPill status={c.subscription_status} />
             </div>
             {c.email_unsubscribed && <div className="text-[10px] text-rose-600">Unsubscribed</div>}

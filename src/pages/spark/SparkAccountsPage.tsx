@@ -6,6 +6,7 @@ import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
 import { AddCustomerDrawer } from "../../components/customers/AddCustomerDrawer";
 import { LooksLikeBusinessPanel } from "../../components/customers/LooksLikeBusinessPanel";
+import { ContactPointsCard } from "../../components/customers/ContactPointsCard";
 import { SparkTable, type SparkTableColumn } from "../../components/spark/SparkTable";
 import { SparkFilterPills } from "../../components/spark/SparkFilterPills";
 import { SparkSearchBox } from "../../components/spark/SparkSearchBox";
@@ -525,6 +526,8 @@ export function SparkAccountsPage() {
             people={selectedRoles}
             onChanged={() => { loadCustomerModel(); }}
           />
+          {/* The labeled emails and phones the shared Add drawer saves (mockup section 3). */}
+          <ContactPointsCard customerKind="company" customerId={String(selected.id)} onChanged={() => { load(); }} />
           <RolesCard
             customerKind="company"
             customerId={String(selected.id)}

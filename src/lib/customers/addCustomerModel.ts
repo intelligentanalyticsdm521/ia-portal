@@ -172,7 +172,8 @@ export function initialAddState(door: AddDoor, seed?: Partial<AddCustomerState>)
     works: false, worksAccountId: null, worksAccountName: "", worksRole: "", worksTitle: "",
     businessName: "",
     main: emptyPerson(),
-    businessPoints: [{ label: "Office phone", value: "" }],
+    // The mockup draws two rows to start: the office phone and the Billing email (where invoices go).
+    businessPoints: [{ label: "Office phone", value: "" }, { label: "Billing email", value: "" }],
     billing: emptyAddress(),
     mode: "single",
     sameAsBilling: true,

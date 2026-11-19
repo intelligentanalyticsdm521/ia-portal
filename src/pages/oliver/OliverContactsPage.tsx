@@ -25,6 +25,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { type MixedCustomerRow, hasMoney } from "../../lib/customerModel";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { AddCustomerDrawer } from "../../components/customers/AddCustomerDrawer";
+import { PlaceholderPill } from "../../components/customers/PlaceholderPill";
 import { ContactActions } from "../../components/mobile/ContactActions";
 import { brandColor } from "../../config/brand";
 
@@ -310,6 +311,14 @@ export function OliverContactsPage() {
     }
     return map;
   }, [mixed]);
+  /** "Tagged Placeholder in both lists" (shared Add contact drawer, scope 3.4): read off the mixed list. */
+  const placeholderByOliverId = useMemo(() => {
+    const set = new Set<string>();
+    for (const m of mixed) {
+      if (m.customer_kind === "person" && m.oliver_contact_id && m.is_placeholder) set.add(m.oliver_contact_id.toUpperCase());
+    }
+    return set;
+  }, [mixed]);
 
   const filtered = contacts;
 
@@ -374,6 +383,7 @@ export function OliverContactsPage() {
       render: (c) => (
         <div>
           <strong style={{ color: "#0B1C24" }}>{contactName(c)}</strong>
+          {placeholderByOliverId.has((c.contact_id || "").toUpperCase()) && <span style={{ marginLeft: 8 }}><PlaceholderPill on /></span>}
           {(c.overdue_count ?? 0) > 0 && (
             <span style={{
               display: "inline-block", marginLeft: 8, fontSize: 10, fontWeight: 600,
@@ -615,6 +625,7 @@ export function OliverContactsPage() {
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                         <Building2 size={14} color={brandColor("#0C4A60")} />
                         <strong style={{ color: "#0B1C24" }}>{c.name}</strong>
+                        <PlaceholderPill on={c.is_placeholder} />
                         {c.domain && <span style={{ fontSize: 11, color: "#5A7A8A" }}>{c.domain}</span>}
                       </span>
                     ),
