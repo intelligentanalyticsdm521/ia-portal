@@ -470,6 +470,10 @@
     { "q": "how do I take a qualification off a worker", "intent": "howto", "expect": "jobs-scheduling#steps-give-a-worker-a-home-address-and-qualifications" },
     { "q": "the fill list says expired next to my guard", "intent": "troubleshoot", "expect": "trouble:coverage" },
     { "q": "every guard says not qualified on the fill list", "intent": "troubleshoot", "expect": "trouble:coverage" },
-    { "q": "I'm having problems with distance not on file when filling a shift", "intent": "troubleshoot", "expect": "trouble:coverage" }
+    { "q": "I'm having problems with distance not on file when filling a shift", "intent": "troubleshoot", "expect": "trouble:coverage" },
+    { "q": "which plans can IDA write my social posts for me on", "intent": "howto", "expect": "ask-argus-do-it#ida-levels-which-plans-ida-does-the-work-on" },
+    { "q": "I'm having problems getting IDA to do the work, it keeps saying it is IDA Advanced", "intent": "troubleshoot", "expect": "trouble:idalevel" },
+    { "q": "how do I switch on IDA's morning summary", "intent": "howto", "expect": "argus-permissions#steps-switch-on-ida-s-morning-summary" },
+    { "q": "where do I turn on IDA's morning summary with AI", "intent": "howto", "expect": "argus-permissions#steps-switch-on-ida-s-morning-summary" }
   ]
 }

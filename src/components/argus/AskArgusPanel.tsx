@@ -79,7 +79,7 @@ import { topicForTourId } from "../../help/topics";
 import { TicketForm } from "./TicketForm";
 import { HelpAnswerParts } from "./HelpAnswerParts";
 import { TONE, textOnColor } from "../../config/productTheme";
-import { useArgusDoApi, useArgusDoConversation, useArgusDoEnabled } from "../../hooks/useArgusDo";
+import { useArgusDoApi, useArgusDoConversation, useArgusDoEnabled, useIdaBasicOnly } from "../../hooks/useArgusDo";
 import { ArgusDoChat } from "./do/ArgusDoChat";
 import { IDA_ACCENT, IDA_DARK, IdaHdLogo, IdaHead, IdaOrb, ListHead, ListItem, type HeadButton } from "../ida/IdaParts";
 import { HowIdaColumn } from "../ida/IdaWork";
@@ -277,6 +277,8 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
   // IDA does it: only a yes from the server swaps the chat's insides; null (asking) and no keep the free help.
   const doApi = useArgusDoApi();
   const doOn = useArgusDoEnabled(businessId) === true;
+  // IDA Basic (19 Nov 2026, IDA does work by level): a request for work gets IDA Basic's answer and the upgrade sentence.
+  const idaBasicOnly = useIdaBasicOnly(businessId);
   const locked = useCallback((p: RoutedProduct) => isLockedOnRail(p), [isLockedOnRail]);
 
   // IDA Basic's How To documents and meaning space, built at an idle moment once the chat is open (not on the first question).
@@ -369,7 +371,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
     // THE NO-MODEL GUARD: the bubble's routing has no Research route, and anything else is refused here.
     // IDA Basic reads the conversation so far, so "how do I disconnect it" knows what "it" is.
     const turns = turnsOf(chat?.messages || []);
-    const route = routeBubble(text, pathname, { ...free.localDeps, turns, business: free.business });
+    const route = routeBubble(text, pathname, { ...free.localDeps, turns, business: free.business, idaBasicOnly });
     assertFree(route);
     // How a troubleshooting step went goes on IDA Basic's learning log (anonymized, no business, no person).
     const lastTrouble = [...turns].reverse().find((x) => x.from === "ida")?.basic?.trouble;

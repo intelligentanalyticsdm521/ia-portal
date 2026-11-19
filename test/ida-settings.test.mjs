@@ -140,7 +140,7 @@ describe("2. What IDA may do", () => {
   });
   test("the live lines are exactly what IDA can do today; everything else is Coming", () => {
     assert.deepEqual(registryLines().filter((l) => l.live).map((l) => l.kind), [
-      "read", "draft", "helpers.turn_on", "manager.plan_save", "website.edit", "website.post_terms", "arion.social_post", "social.plan_save",
+      "read", "draft", "ida.morning_summary", "helpers.turn_on", "manager.plan_save", "website.edit", "website.post_terms", "arion.social_post", "social.plan_save",
       "send.campaign", "send.inquiry_reply", "send.proposal", "send.invoice", "send.invoice_reminder",
       // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): LUMEN add_contractor and invite_crew.
       "crew.add_contractor", "crew.invite", "internal.bank_lines", "books.close_month",
@@ -316,7 +316,7 @@ describe("6. the simple menu (12 Nov 2026, approved MOCKUP_IDA_SETTINGS_NAV_SIMP
     const page = read("src/pages/ida/IdaSettingsPage.tsx");
     assert.doesNotMatch(page, /role="tablist"|data-ida-tab=|IDA_TABS/);
     assert.match(page, /<p className="text-xs text-slate-500" data-ida-crumb>\{IDA_SETTINGS_CRUMB\}<\/p>\s*<h1 className="text-xl font-bold text-slate-900">\{idaPageLabel\(tab\)\}<\/h1>/);
-    for (const [k, c] of [["do", "IdaPermissionsView api={api} enabled={enabled}"], ["agents", "IdaAgentsPage"], ["about", "IdaAboutPage"], ["usage", "IdaUsagePage"], ["log", "IdaHistoryPage api={api} enabled={enabled}"]]) {
+    for (const [k, c] of [["do", "IdaPermissionsView api={api} enabled={enabled} offWords={basicOnly}"], ["agents", "IdaAgentsPage"], ["about", "IdaAboutPage"], ["usage", "IdaUsagePage"], ["log", "IdaHistoryPage api={api} enabled={enabled} offWords={basicOnly}"]]) {
       assert.ok(page.includes(`{tab === "${k}" && <${c} />}`), k);
     }
   });

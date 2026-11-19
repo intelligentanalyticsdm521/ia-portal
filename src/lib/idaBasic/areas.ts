@@ -55,6 +55,8 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   automatic: { key: "automatic", label: "turning on automatic", section: "agents-playbook-needs-you#troubleshooting-i-m-having-problems-turning-on-automatic" },
   // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): the consultant's side and the client owner's side.
   inclient: { key: "inclient", label: "your IDA in a client's business", section: "ida-in-client-business#troubleshooting-your-ida-in-a-client-s-business" },
+  // 19 Nov 2026 (IDA does the work by the business's IDA level): "IDA keeps saying the work is IDA Advanced".
+  idalevel: { key: "idalevel", label: "getting IDA to do the work", section: "ask-argus-do-it#troubleshooting-when-ida-says-the-work-is-ida-advanced" },
   consultantwork: { key: "consultantwork", label: "your consultant's request", section: "approve-consultant-work#troubleshooting-approving-your-consultant-s-request" },
   // 17 Nov 2026: IDA Ultra's Profit Analyst, "I'm having problems with my profit plan".
   // 18 Nov 2026: the Strategic Business Plan (Ask IDA > Strategic Business Plan), "I'm having problems with my strategic business plan".

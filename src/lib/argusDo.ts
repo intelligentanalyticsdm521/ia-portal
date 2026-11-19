@@ -10,7 +10,9 @@
 //   PUT  /argus/do/permissions/:kind        change one rule
 //   GET  /argus/do/summary?date=YYYY-MM-DD  Home's daily summary card
 //   GET  /argus/do/conversations/:id        the shared conversation's turns
-//   GET  /argus/do/enabled                  is it on for this business (ARGUS_DO_TENANTS)
+//   GET  /argus/do/enabled                  is it on for this business: its IDA level (Advanced or Ultra), or LUMEN's
+//                                           optional ARGUS_DO_TENANTS override (19 Nov 2026); level and, for IDA Basic,
+//                                           the upgrade sentence (readDoLevel)
 //
 // Every answer is read defensively: a Part the Portal does not know is dropped,
 // a link that is not a Portal path is never made a link, and a failure is said
@@ -459,6 +461,24 @@ export function readConversationUsage(v: unknown): ConversationUsage | null {
   return { freeAnswers: free, advancedAnswers: adv, ofMonth: num(v.ofMonth) };
 }
 
+/** IDA's level for doing work (19 Nov 2026: decided by the level, not a list; LUMEN services/argus/doer/gate.js). */
+export type IdaLevel = "basic" | "advanced" | "ultra";
+export interface DoLevel {
+  /** The business's IDA level as LUMEN read it; null when it could not be read (or an older server). */
+  level: IdaLevel | null;
+  /** IDA Basic: the upgrade sentence LUMEN says for work ("Writing and doing the work is IDA Advanced: ..."); else null. */
+  basicOnly: string | null;
+}
+
+/** GET /argus/do/enabled's level part: { level, why, words }. An older server sends none: no level, no upgrade line. PURE. */
+export function readDoLevel(body: unknown): DoLevel {
+  const d = unwrap(body);
+  const r = isRec(d) ? d : {};
+  const level = r.level === "basic" || r.level === "advanced" || r.level === "ultra" ? r.level : null;
+  const basicOnly = r.enabled !== true && r.why === "basic" && typeof r.words === "string" && r.words.trim() ? r.words.trim() : null;
+  return { level, basicOnly };
+}
+
 export function readEnabled(body: unknown): boolean {
   const d = unwrap(body);
   return isRec(d) && d.enabled === true;
@@ -589,8 +609,8 @@ export interface AskOptions { conversationId?: string | null; page?: { path: str
 
 export interface ArgusDoApi {
   enabled: () => Promise<boolean>;
-  /** The same read, whole: is IDA on here, and the consultant's working-in strip (17 Nov 2026). */
-  session?: () => Promise<DoSession>;
+  /** The same read, whole: is IDA on here, the consultant's working-in strip (17 Nov 2026), and IDA's level (19 Nov 2026). */
+  session?: () => Promise<DoSession & Partial<DoLevel>>;
   ask: (message: string, opts?: AskOptions) => Promise<DoAnswer>;
   answer: (requestId: string, choice: PermissionChoice, change?: string, pick?: SchedulePicked) => Promise<DoAnswer>;
   undo: (actionId: string) => Promise<{ ok: boolean; summary: string; publish?: WebsitePublish }>;
@@ -611,7 +631,10 @@ export interface ArgusDoApi {
 export function createArgusDoApi(t: DoTransport): ArgusDoApi {
   return {
     enabled: async () => readEnabled(await t.get<unknown>(DO_PATHS.enabled)),
-    session: async () => readDoSession(await t.get<unknown>(DO_PATHS.enabled)),
+    session: async () => {
+      const body = await t.get<unknown>(DO_PATHS.enabled);
+      return { ...readDoSession(body), ...readDoLevel(body) };
+    },
     ask: async (message, opts = {}) => {
       const body: Rec = { message };
       if (opts.conversationId) body.conversationId = opts.conversationId;

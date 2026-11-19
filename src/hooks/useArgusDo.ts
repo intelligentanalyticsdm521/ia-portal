@@ -4,6 +4,8 @@
 //   useArgusDoApi()            the /argus/do* client on the SPARK/LUMEN transport (hooks/useSparkApi.ts)
 //   useArgusDoEnabled(id)      GET /argus/do/enabled once per business per page load; null while it is read,
 //                              false when it can't be read (the Portal then stays exactly as today)
+//   useIdaBasicOnly(id)        the same read: IDA Basic's upgrade sentence when the business's level is Basic
+//                              (19 Nov 2026: IDA does work by level), else null
 //   useArgusDoConversation(id, chat) one chat's own conversation, shared by the bubble and AI Projects and Chat
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useSparkApi } from "./useSparkApi";
@@ -20,12 +22,15 @@ const ENABLED = new Map<string, boolean>();
 const ASKING = new Map<string, Promise<boolean>>();
 /** Consultant mode (17 Nov 2026): the working-in strip the same read answered, per business (null: your own business). */
 const WORKING = new Map<string, WorkingIn | null>();
+/** IDA's level (19 Nov 2026): IDA Basic's upgrade sentence, per business (null: not Basic, or not read). */
+const BASIC_ONLY = new Map<string, string | null>();
 
 /** Tests only: forget what was read. */
 export function forgetArgusDoEnabled(): void {
   ENABLED.clear();
   ASKING.clear();
   WORKING.clear();
+  BASIC_ONLY.clear();
 }
 
 export function useArgusDoEnabled(businessId: string | null): boolean | null {
@@ -40,7 +45,7 @@ export function useArgusDoEnabled(businessId: string | null): boolean | null {
     let asking = ASKING.get(key);
     if (!asking) {
       // One read answers both: is IDA on here, and (consultant mode) the working-in strip.
-      const read = api.session ? api.session().then((s) => { WORKING.set(key, s.workingIn); return s.enabled; }) : api.enabled();
+      const read = api.session ? api.session().then((s) => { WORKING.set(key, s.workingIn); BASIC_ONLY.set(key, s.basicOnly ?? null); return s.enabled; }) : api.enabled();
       asking = read.catch(() => false).then((on) => { ENABLED.set(key, on); ASKING.delete(key); return on; });
       ASKING.set(key, asking);
     }
@@ -48,6 +53,16 @@ export function useArgusDoEnabled(businessId: string | null): boolean | null {
     return () => { gone = true; };
   }, [businessId, key, api]);
   return enabled;
+}
+
+/**
+ * IDA Basic (19 Nov 2026, Brandon: "IDA only does the work when the business asks it to", by level): the upgrade
+ * sentence LUMEN gives a business whose IDA level is Basic, so Ask IDA answers a request for work with IDA Basic's
+ * answer and that line. null while it is read, when IDA does work here, and when the level could not be read.
+ */
+export function useIdaBasicOnly(businessId: string | null): string | null {
+  const on = useArgusDoEnabled(businessId);
+  return on === false && businessId ? BASIC_ONLY.get(businessId) ?? null : null;
 }
 
 /**

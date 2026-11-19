@@ -27,7 +27,8 @@ import type { JourneyStep } from "./types";
 
 const NEW_CHAT = "/app/services/argus_chat?view=new";
 export const ARGUS_DO_SECTION = "Ask IDA to do it";
-const NOT_ON = "IDA doing work is being turned on business by business. Until it is on for yours, this shows the chat as it is today. Press Next.";
+// 19 Nov 2026: IDA does the work by the business's IDA level (Pro = IDA Advanced, Business = IDA Ultra), not a list.
+const NOT_ON = "IDA does the work on IDA Advanced and IDA Ultra (Pro and Business plans). On IDA Basic, this shows the chat that answers questions and where things are, and a request for work says it is IDA Advanced. Press Next.";
 // "Your IDA, working in a client's business" (17 Nov 2026): the Needs you list, and the line for anyone who is not a consultant in a client's business.
 const NEEDS_YOU = "/app/services/argus_chat?view=needs";
 const IN_CLIENT_ONLY = "This strip shows only while you work in a client's business as their consultant (Consulting, Clients, View as). Press Next.";
