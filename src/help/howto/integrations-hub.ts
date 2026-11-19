@@ -11,8 +11,8 @@ export const TOPIC: HelpTopic = {
   title: "Connect your apps: the Integrations hub",
   short: "Integrations",
   answer:
-    "Integrations is one place for every app your business uses. It lives in {path}. Browse lists every app by category with its logo and state (Connected, Needs reconnect, Not set up yet, or Coming with its quarter), Connected shows every connection your business has with its health, and Requests is where you ask for an app and see every Tell me when it's ready you pressed.",
-  learn: "To learn how to find, connect and ask for an app:",
+    "Integrations is one place for every app your business uses. It lives in {path}. Browse lists every app by category with its logo and state (Connected, Needs reconnect, Not set up yet, or Coming with its quarter), Connected shows every connection your business has with its health, and Requests is where you request an app and see every Tell me when it's ready you pressed.",
+  learn: "To learn how to find, connect and request an app:",
   path: ["Automations", "Connections", "Integrations"],
   open: { label: "Open Integrations", route: "/app/services/forge_integrations" },
   tour: ["argus.forge_integrations"],
@@ -21,7 +21,7 @@ export const TOPIC: HelpTopic = {
     "integrations hub",
     "which apps can i connect",
     "is xero coming",
-    "ask for an app",
+    "request an app",
     "tell me when it's ready",
     "app not listed",
   ],
@@ -40,23 +40,23 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: Tell me when it's ready",
-      asks: ["tell me when it's ready", "notify me when xero is ready", "let me know when gusto connects", "stop telling me", "you asked", "how many businesses asked"],
+      asks: ["tell me when it's ready", "notify me when xero is ready", "let me know when gusto connects", "stop telling me", "you asked", "how many businesses want an app"],
       steps: [
         "On a Coming or Import now tile, click Tell me when it's ready. The tile then says You asked.",
         "On a Not set up yet tile, click Why?, then Tell me when it's ready.",
         "Your list is on the Requests tab under Tell me when it's ready. Click Stop telling me beside an app to come off its list.",
-        "A tile may say how many businesses asked for an app. It never says who.",
+        "A tile may count the businesses that want an app. It never says who.",
       ],
     },
     {
       heading: "Steps: see your connections and fix one",
       open: { label: "Open Integrations", route: "/app/services/forge_integrations?tab=connected" },
-      asks: ["connected tab in integrations", "every app my business has connected", "needs you on integrations", "waiting on ida", "last check on integrations"],
+      asks: ["the connected tab", "apps my business has connected", "the needs you count", "waiting on ida", "time of the last check"],
       steps: [
         "Open Automations → Connections → Integrations and click Connected.",
         "The strip at the top counts what is connected, what needs you, and what waits on IDA, with the time of the last check.",
         "An app that stopped working is amber, first in the list, with the reason in one sentence. Click Reconnect: it opens that app's own sign-in, or the screen where it is fixed.",
-        "Not set up yet rows wait on the app's approval of IDA. Nothing is wrong on your side; where the app has a file import, the row offers it until then.",
+        "Not set up yet rows wait on the app's own approval. Nothing is wrong on your side; where the app has a file import, the row offers it until then.",
       ],
     },
     {
@@ -75,14 +75,14 @@ export const TOPIC: HelpTopic = {
       asks: ["quickbooks online page in integrations", "why can't i connect quickbooks yet", "connect quickbooks is greyed out", "quickbooks not set up yet"],
       steps: [
         "Open Automations → Connections → Integrations and click Open (or Why?) on QuickBooks Online.",
-        "Until Intuit approves IDA, the page says QuickBooks can't be connected yet and Connect QuickBooks is greyed out. Click Tell me when it's ready to hear when it is.",
+        "Until Intuit approves the connection, the page says QuickBooks can't be connected yet and Connect QuickBooks is greyed out. Click Tell me when it's ready to hear when it is.",
         "The page lists What IDA reads, What IDA writes and what it Never touches, which products use QuickBooks, what your plan includes, Your connection, Needs attention and Activity.",
         "Once connected, Send now sends what is waiting, Try again resends something that was not sent, and Disconnect stops sending. Nothing already in QuickBooks changes.",
       ],
     },
     {
       heading: "Troubleshooting: when a connection or a request does not work",
-      asks: ["i'm having problems with integrations", "i'm having problems connecting an app", "tell me when it's ready did not save", "integrations page is empty", "connected tab shows nothing", "we need an email on your account"],
+      asks: ["i'm having problems with integrations", "i'm having problems connecting an app", "tell me when it's ready did not save", "connected tab shows nothing", "we need an email on your account"],
       steps: [
         "Tell me when it's ready or Send says We need an email on your account: add an email under your profile, then press it again.",
         "A tile says Not connected but you connected it: the product that owns it could not be read. Open it from its tile to check there, then come back.",
