@@ -76,7 +76,7 @@ export const HANDOFF_STEPS: JourneyStep[] = [
     ],
   },
   {
-    id: "arion.handoff_brand_kit", label: "Brand kit: hashtags, emoji, link", sectionLabel: SECTION, route: KIT,
+    id: "arion.handoff_brand_kit", label: "Brand kit: hashtags, emoji, link", sectionLabel: SECTION, route: `${KIT}?tab=voice`,
     keywords: ["hashtags per post", "emoji in my posts", "default link", "brand kit for the brand check", "avoid list brand check"],
     explain: {
       title: "Brand kit > Edit voice profile: the rules the check reads",
@@ -86,7 +86,7 @@ export const HANDOFF_STEPS: JourneyStep[] = [
       whenMissing: "Edit voice profile shows on Brand kit.",
     },
     doIt: [
-      { targetSelector: '[data-tour="brand-kit-edit-voice"]', route: KIT, advance: "next", waitForMs: 6000, title: "Edit voice profile", body: "Hashtags per post, Emoji and Default link are under the Avoid List. This practice opens nothing: press Next.", placement: "bottom", whenMissing: "Edit voice profile shows on Brand kit. Press Next." },
+      { targetSelector: '[data-tour="brand-kit-edit-voice"]', route: `${KIT}?tab=voice`, advance: "next", waitForMs: 6000, title: "Edit voice profile", body: "Hashtags per post, Emoji and Default link are under the Avoid List. This practice opens nothing: press Next.", placement: "bottom", whenMissing: "Edit voice profile shows on Brand kit. Press Next." },
     ],
   },
 ];
