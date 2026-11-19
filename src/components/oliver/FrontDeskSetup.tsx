@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import {
-  FD_WORDS, resourceLine, pinCountLine, pinLooksRight, nextQuestionKey, optionsFromText, tabletLine,
+  FD_WORDS, resourceLine, pinCountLine, pinLooksRight, nextQuestionKey, optionsFromText, tabletLine, codeIsDone,
   type FdSetup, type FdQuestion, type FdForm,
 } from "../../lib/frontDeskSetup";
 
@@ -40,13 +40,28 @@ export function FrontDeskSetup() {
   const [pin, setPin] = useState("");
   const [form, setForm] = useState<FdForm | null>(null);
   const [newQ, setNewQ] = useState({ label: "", kind: "text" as "text" | "choice", options: "" });
-  const [code, setCode] = useState<{ code: string; until: string } | null>(null);
+  const [code, setCode] = useState<{ code: string; until: string; deviceId: string } | null>(null);
 
   const take = (d: FdSetup) => { setData(d); setForm(d.form); if (d.notice) setNotice(d.notice); };
   const load = useCallback(async () => {
     try { take(await get<FdSetup>("/front-desk/setup")); } catch (e) { setNotice(apiErrorMessage(e)); }
   }, [get]);
   useEffect(() => { if (ready) load(); }, [ready, load]);
+  // While a code is shown, look every 5 seconds: once that tablet is paired (or removed, or the code ran out)
+  // the code box goes and the list says so (found clicking 19 Nov 2026: the code stayed up after pairing).
+  useEffect(() => {
+    if (!code) return undefined;
+    const t = window.setInterval(load, 5000);
+    return () => window.clearInterval(t);
+  }, [code, load]);
+  useEffect(() => {
+    if (!code || !data) return;
+    const tab = data.tablets.find((t) => t.device_id === code.deviceId);
+    if (codeIsDone(tab, code.until)) {
+      setCode(null);
+      if (tab?.state === "paired") setNotice(`${tab.name} is set up. It needs no sign-in now.`);
+    }
+  }, [code, data]);
 
   const run = useCallback(async (fn: () => Promise<FdSetup>, done?: string) => {
     setBusy(true); setNotice(null);
@@ -170,7 +185,7 @@ export function FrontDeskSetup() {
             </div>
           ))}
           <button type="button" style={{ ...btn(true, busy), alignSelf: "flex-start" }} disabled={busy}
-            onClick={async () => { const d = await run(() => post<FdSetup>("/front-desk/tablets", { name: "Front desk tablet" })); if (d?.code && d.code_expires_at) setCode({ code: d.code, until: d.code_expires_at }); }}>
+            onClick={async () => { const d = await run(() => post<FdSetup>("/front-desk/tablets", { name: "Front desk tablet" })); if (d?.code && d.code_expires_at && d.code_device_id) setCode({ code: d.code, until: d.code_expires_at, deviceId: d.code_device_id }); }}>
             {FD_WORDS.addTablet}
           </button>
         </div>

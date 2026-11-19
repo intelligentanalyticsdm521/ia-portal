@@ -27,6 +27,7 @@ export interface FdSetup {
   notice?: string;
   code?: string;
   code_expires_at?: string;
+  code_device_id?: string;
 }
 
 export const FD_WORDS = Object.freeze({
@@ -72,4 +73,11 @@ export const optionsFromText = (s: string): string[] => s.split(",").map((x) => 
 export function tabletLine(t: FdTablet, fmt: (iso: string) => string): string {
   if (t.state === "waiting") return t.pair_code_expires_at ? `Waiting for the code until ${fmt(t.pair_code_expires_at)}` : "Waiting for the code";
   return t.last_seen_at ? `Paired · last seen ${fmt(t.last_seen_at)}` : "Paired";
+}
+
+/** The code box goes once its tablet is paired, removed, or the code ran out. PURE. */
+export function codeIsDone(tablet: Pick<FdTablet, "state"> | undefined, until: string, now: Date = new Date()): boolean {
+  if (!tablet) return true;
+  if (tablet.state === "paired") return true;
+  return new Date(until).getTime() <= now.getTime();
 }

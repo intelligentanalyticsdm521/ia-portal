@@ -89,3 +89,14 @@ test('no "tenant" or em dash on the panel', () => {
   assert.doesNotMatch(text, /—/);
   assert.doesNotMatch(text, /['"`>][^'"`<>{}\n]*\btenants?\b[^'"`<>{}\n]*['"`<]/i);
 });
+
+test("the code box goes once its tablet is paired, removed or the code ran out (found clicking 19 Nov)", async () => {
+  const { codeIsDone } = await import("../src/lib/frontDeskSetup.ts");
+  const until = "2026-11-19T22:32:00Z";
+  const now = new Date("2026-11-19T22:20:00Z");
+  assert.equal(codeIsDone({ state: "waiting" }, until, now), false);
+  assert.equal(codeIsDone({ state: "paired" }, until, now), true);
+  assert.equal(codeIsDone(undefined, until, now), true, "removed");
+  assert.equal(codeIsDone({ state: "waiting" }, until, new Date("2026-11-19T22:33:00Z")), true);
+  assert.match(read("src/components/oliver/FrontDeskSetup.tsx"), /window\.setInterval\(load, 5000\)/);
+});
