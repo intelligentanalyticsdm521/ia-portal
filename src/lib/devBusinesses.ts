@@ -232,19 +232,6 @@ export const DEV_BUSINESSES: readonly DevBusiness[] = Object.freeze([
     kind: 'client',
     note: 'IDA managers: ARION, SPARK and OLIVER Pro, so every manager shows the lock',
   },
-  // PROFIT ANALYST walk (17 Nov 2026, DEV stack :5176): the agent's two made-up businesses.
-  {
-    tenantId: 'da7a0000-0000-4000-8000-000000000010',
-    name: 'Keystone Heating & Air',
-    kind: 'client',
-    note: 'Profit Analyst: STELLA Business, so IDA Ultra and the Profit plan open',
-  },
-  {
-    tenantId: 'da7a0000-0000-4000-8000-000000000012',
-    name: 'Greenfield (Profit Analyst locked)',
-    kind: 'client',
-    note: 'Profit Analyst: below Ultra, so the Profit plan shows the lock',
-  },
 ]);
 
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
