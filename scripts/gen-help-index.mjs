@@ -164,8 +164,9 @@ export function forgeMenus() {
     return {
       name: sw.name,
       slug: sw.slug,
+      // plansSection (19 Nov 2026): that section's last row is Plan & Pricing (FORGE Plan & Pricing), as SubNav draws it.
       sections: order
-        .map((label) => ({ label, items: shown.filter((sc) => (sc.section && order.includes(sc.section) ? sc.section : last) === label).map((sc) => sc.label) }))
+        .map((label) => ({ label, items: [...shown.filter((sc) => (sc.section && order.includes(sc.section) ? sc.section : last) === label).map((sc) => sc.label), ...(sw.plansSection === label ? ["Plan & Pricing"] : [])] }))
         .filter((g) => g.items.length > 0),
     };
   });

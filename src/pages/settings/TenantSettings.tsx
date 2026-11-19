@@ -12,7 +12,7 @@ import { LogoPicker } from '../../components/oliver/LogoPicker';
 import { PhoneInput } from '../../components/PhoneInput';
 // F-106 — Plan & Pricing hub (SubscriptionBillingTab)
 import { ProductPlanStatus } from '../../components/ProductPlanStatus';
-import { CatalogPlanPicker } from '../../components/billing/CatalogPlanPicker';
+import { FORGE_PLANS_ROUTE, forgePlansHref } from '../forge/forgePlansCatalog';
 import { SparkPlanCardDetails } from '../../components/billing/SparkPlanCardDetails';
 import { StellaPlanCardDetails } from '../../components/billing/StellaPlanCardDetails';
 import { ArgusPlanCardDetails } from '../../components/billing/ArgusPlanCardDetails';
@@ -713,9 +713,10 @@ export function SubscriptionBillingTab() {
                 />
               )}
 
-              {/* FORGE: HESTIA is bought here (21 Oct 2026), priced from OLIVER's
-                  catalog; its integrations are not sold yet. Other FORGE builds
-                  are set up by us. */}
+              {/* FORGE (19 Nov 2026, approved mockup walks/MOCKUP_FORGE_PLANS_PAGE_2026-11-19.html screen 3): the
+                  HESTIA line stays; "Integrations - Coming soon" is dropped (integrations are ARGUS's since 11 Nov;
+                  scope question 8, recommended). HESTIA's plans and checkout moved to FORGE Plan & Pricing
+                  (pages/forge/ForgePlansPage.tsx): this card opens it with Manage plan or See FORGE plans. */}
               {p.key === "forge" && !loading && !isOwner && (() => {
                 const hestia = rowForProduct(rows, "forge_hestia");
                 if (hestia && rowIsLive(hestia)) {
@@ -723,22 +724,53 @@ export function SubscriptionBillingTab() {
                   return (
                     <div className="mt-2 text-xs text-gray-600" data-plan-status="forge_hestia">
                       HESTIA {hestia.tier ? `${hestia.tier[0].toUpperCase()}${hestia.tier.slice(1)}` : ""} is on your plan{renews ? `. Renews ${renews}` : ""}.
-                      <p className="mt-1 text-[11px] text-gray-500" data-coming-soon>Integrations - Coming soon</p>
                     </div>
                   );
                 }
-                return canBill ? (
-                  <div className="mt-2">
-                    <CatalogPlanPicker product="forge_hestia" label="HESTIA" accent={p.accent}
-                      sentence="HESTIA, case management for non-profits. Choose a plan; you'll see the price before you pay."
-                      onDone={() => setReloadKey((k) => k + 1)} />
+                return (
+                  <div className="mt-2 text-xs text-gray-600" data-forge-card-software>
+                    HESTIA for Nonprofits, IDA Visual Analytics &amp; Custom Reports and FORGE Database.
                   </div>
-                ) : null;
+                );
               })()}
 
               {/* Actions */}
               <div className="mt-4 flex flex-col gap-1.5">
-                {isActive && stellaFree && !isOwner ? (
+                {p.key === "forge" ? (
+                  // FORGE: Manage plan (was the dashed "Plan changes handled by us") when the business has HESTIA,
+                  // else See FORGE plans (was HESTIA's three checkout buttons). Both open FORGE Plan & Pricing.
+                  hestiaLive && !isOwner ? (
+                    <>
+                      <Link
+                        to={forgePlansHref("hestia")}
+                        className="inline-flex items-center justify-center rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                        data-forge-manage-plan
+                      >
+                        Manage plan
+                      </Link>
+                      {canBill && (
+                        <button
+                          type="button"
+                          onClick={() => openPortal(p.key)}
+                          disabled={openingPortal === p.key}
+                          className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                        >
+                          {openingPortal === p.key ? "Opening…" : "Payment method & invoices"}
+                        </button>
+                      )}
+                      {portalNote?.key === p.key && <p className="text-xs text-gray-600">{portalNote.text}</p>}
+                    </>
+                  ) : (
+                    <Link
+                      to={FORGE_PLANS_ROUTE}
+                      className="inline-flex items-center justify-center rounded-md px-3 py-1.5 text-xs font-semibold text-white"
+                      style={{ background: p.accent }}
+                      data-forge-see-plans
+                    >
+                      See FORGE plans
+                    </Link>
+                  )
+                ) : isActive && stellaFree && !isOwner ? (
                   // STELLA Free: no card on file and nothing to invoice; "See paid plans" is in the card.
                   null
                 ) : isActive && sparkFree && !isOwner ? (
@@ -785,7 +817,7 @@ export function SubscriptionBillingTab() {
                   </Link>
                 ) : (
                   <span className="inline-flex items-center justify-center rounded-md border border-dashed border-gray-300 px-3 py-1.5 text-xs text-gray-500">
-                    {p.key === "forge" ? "Ask us about a custom FORGE build" : `Ask us about ${p.name}`}
+                    {`Ask us about ${p.name}`}
                   </span>
                 )}
               </div>

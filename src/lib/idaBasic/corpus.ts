@@ -129,6 +129,8 @@ export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   // 17 Nov 2026: IDA Ultra's Profit Analyst (Ledger & Reporting > Insights > Profit plan), before jobs and plan.
   // 18 Nov 2026: the Strategic Business Plan (Ask IDA), before the Profit Analyst's and plan.
   [/strategic business plan/i, "businessplan"],
+  // 19 Nov 2026: FORGE Plan & Pricing on HESTIA, before the Profit Analyst's and plan.
+  [/hestia plan/i, "hestiaplan"],
   [/profit plan|too few to judge|a job type|drive time says|hours are missing on some jobs/i, "profitplan"],
   [/ida learning/i, "learning"],
   [/turning on automatic|\bautomatic\b/i, "automatic"],

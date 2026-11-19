@@ -4,7 +4,8 @@ import type { HelpTopic } from "./types";
 //   src/pages/signup/SignupPage.tsx   the FORGE card (See HESTIA plans, Book a discovery call), the HESTIA step
 //   oliver-api lib/signupPricing.js   the HESTIA plan cards (staff users, what each plan adds)
 //   platform-api lib/hestiaStaff.js   the staff users each plan includes, what Invite teammate says when full
-//   src/pages/settings/TenantSettings.tsx  Plan & Pricing's FORGE card (the HESTIA plans for a business that has none)
+//   src/pages/settings/TenantSettings.tsx  Plan & Pricing's FORGE card (Manage plan / See FORGE plans, 19 Nov 2026)
+//   src/pages/forge/ForgePlansPage.tsx     FORGE Plan & Pricing: HESTIA's plans, prices and checkout (19 Nov 2026)
 //   src/pages/forge/hestiaPlanLadder.json  which plan has which feature (17 Nov 2026, the plan ladder), and
 //   src/pages/forge/ForgePlanLock.tsx      what a feature above the plan looks like (the Not in your plan card)
 // The pricing page is public, so the Tour and Self Guided run from Plan & Pricing. Amounts live in Stripe
@@ -15,7 +16,7 @@ export const TOPIC: HelpTopic = {
   title: "Buy HESTIA for your nonprofit",
   short: "HESTIA plans",
   answer:
-    "HESTIA for Nonprofits is bought on the pricing page: press See HESTIA plans on the FORGE card and pick Standard, Pro or Premium. A business that already has an account adds it in {path}, on the FORGE card. Each plan includes a number of staff users; volunteers are free.",
+    "HESTIA for Nonprofits is bought on the pricing page: press See HESTIA plans on the FORGE card and pick Standard, Pro or Premium. A business that already has an account adds it in {path}: the FORGE card's See FORGE plans opens FORGE Plan & Pricing. Each plan includes a number of staff users; volunteers are free.",
   learn: "To learn how HESTIA's plans work:",
   path: ["Account menu (top right)", "Business settings", "Plan & Pricing"],
   open: { label: "Open Plan & Pricing", route: "/app/settings/plan-pricing" },
@@ -34,7 +35,7 @@ export const TOPIC: HelpTopic = {
     "custom data solutions",
   ],
   minutes: 3,
-  updated: "2026-11-17",
+  updated: "2026-11-19",
   sections: [
     {
       heading: "What HESTIA is",
@@ -57,10 +58,11 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: add HESTIA to a business you already have",
-      asks: ["add hestia to my business", "get hestia on an account i already have", "hestia on the forge card", "add the nonprofit software to my existing account", "see the hestia price before i pay"],
+      asks: ["add hestia to my business", "get hestia on an account i already have", "hestia on the forge card", "add the nonprofit software to my existing account", "see the hestia price before i pay", "see forge plans button"],
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing.",
-        "On the FORGE card, press the HESTIA plan you want. You see the price on the payment page before you pay.",
+        "On the FORGE card, press See FORGE plans. FORGE Plan & Pricing opens on HESTIA for Nonprofits.",
+        "Pick the HESTIA plan you want and press Get HESTIA. You see the price on the payment page before you pay.",
       ],
     },
     {
@@ -77,7 +79,7 @@ export const TOPIC: HelpTopic = {
       asks: ["what happens to a feature above my hestia plan", "is anything hidden on a lower hestia plan", "greyed page says not in your plan", "tip on a locked menu row", "what happens to my records if i move down", "do i lose data when i downgrade hestia", "a features switch shows locked"],
       text: [
         "Nothing is hidden. The menu row stays where it is with a small lock, and its tip names the plan that has it.",
-        "The page says Not in your plan over a greyed view of itself, with the feature's name, the plan that has it, that plan's monthly price and a View plans button that opens Plan & Pricing.",
+        "The page says Not in your plan over a greyed view of itself, with the feature's name, the plan that has it, which plans include it, and a See HESTIA plans button that opens FORGE Plan & Pricing with that plan chosen. No price is shown on the lock.",
         "Under HESTIA → Settings → Customize → Features, a switch above your plan shows locked and cannot be turned on. In Reports, the Fundraising tab and its reports show a small lock.",
         "Your records are never touched by a plan: moving up a plan opens the pages, and moving down only locks them.",
       ],
@@ -87,14 +89,14 @@ export const TOPIC: HelpTopic = {
       asks: ["how many staff users on hestia pro", "how many staff users does standard include", "premium staff users", "do volunteers count as users", "are volunteers free", "what is a staff user", "invite teammate says my plan is full", "add more staff users", "does a waiting invitation count as a user", "will anyone be switched off when the plan is full"],
       text: [
         "Standard includes 5 staff users, Pro 10 and Premium 25. A staff user is anyone who signs in to your business, or has an invitation waiting. Volunteers are records in HESTIA and never sign in, so they are always free.",
-        "When your plan is full, Invite teammate says so and holds the next invitation back. Nobody already on your team is ever switched off. To invite more, contact us to add staff users, or move to the next plan in Plan & Pricing.",
+        "When your plan is full, Invite teammate says so and holds the next invitation back. Nobody already on your team is ever switched off. To invite more, add extra staff users or move to the next plan in HESTIA → Settings → Plan & Pricing.",
       ],
     },
     {
       heading: "Good to know",
       asks: ["cancel hestia", "end hestia", "change my hestia plan", "what happens to my records when hestia ends", "do the tour and self guided press any buttons", "move hestia up or down a plan"],
       text: [
-        "Changing or ending HESTIA is done in Plan & Pricing, on the FORGE card. When it ends, HESTIA's pages go away from the menu; your records stay.",
+        "Changing or ending HESTIA is done in HESTIA → Settings → Plan & Pricing. When it ends, HESTIA's pages go away from the menu; your records stay.",
         "This Tour and Self Guided only point at buttons; they never press one.",
       ],
     },

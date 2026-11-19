@@ -51,7 +51,9 @@ const SCOPE_TOPICS = [
 ];
 // 13 Nov 2026 (rel/hestia-1119, Gate B): HESTIA's seven, group "forge", between ARION and ARGUS as on the rail.
 SCOPE_TOPICS.splice(SCOPE_TOPICS.indexOf("argus-basics"), 0,
-  "hestia-basics", "hestia-reports", "hestia-programs", "hestia-fundraising", "hestia-grants", "hestia-contacts", "hestia-settings");
+  "hestia-basics", "hestia-reports", "hestia-programs", "hestia-fundraising", "hestia-grants", "hestia-contacts", "hestia-settings",
+  // 19 Nov 2026: FORGE Plan & Pricing on HESTIA (HESTIA > Settings > Plan & Pricing).
+  "hestia-change-plan");
 
 /** Every string a person reads in a topic, with where it is. */
 function topicWords(t) {

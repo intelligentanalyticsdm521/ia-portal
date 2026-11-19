@@ -438,6 +438,13 @@
     { "q": "no I mean I need a strategy to increase engagement for them", "intent": "followup", "expect": "plan-your-social-media#steps-get-more-engagement-on-your-social-posts", "turns": [{ "from": "you", "text": "how can I increase engagement on my social media posts" }, { "from": "ida", "text": "Do you mean what it is, or switch on Social Media and pick its day?", "basic": { "objects": ["social"], "action": null, "section": "plan-your-social-media#what-it-is" } }] },
     { "q": "how do I request an app you don't list in integrations", "intent": "howto", "expect": "integrations-hub#steps-ask-for-an-app-we-don-t-have" },
     { "q": "how do I get told when xero is ready", "intent": "howto", "expect": "integrations-hub#steps-tell-me-when-it-s-ready" },
-    { "q": "I'm having problems with my integrations", "intent": "troubleshoot", "expect": "trouble:connections" }
+    { "q": "I'm having problems with my integrations", "intent": "troubleshoot", "expect": "trouble:connections" },
+    { "q": "I'm having problems with my HESTIA plan", "intent": "troubleshoot", "expect": "trouble:hestiaplan" },
+    { "q": "how do I upgrade HESTIA to Pro so we get fundraising", "intent": "howto", "expect": "hestia-change-plan#steps-move-up-a-plan" },
+    { "q": "how do I add extra staff users to HESTIA", "intent": "howto", "expect": "hestia-change-plan#steps-extra-staff-users" },
+    { "q": "where do I buy more staff users for our HESTIA plan", "intent": "howto", "expect": "hestia-change-plan#steps-extra-staff-users" },
+    { "q": "how do I move HESTIA down to Standard", "intent": "howto", "expect": "hestia-change-plan#steps-move-down-a-plan" },
+    { "q": "what locks when we downgrade HESTIA", "intent": "howto", "expect": "hestia-change-plan#steps-move-down-a-plan" },
+    { "q": "how do I move up to HESTIA Premium", "intent": "howto", "expect": "hestia-change-plan#steps-move-up-a-plan" }
   ]
 }
