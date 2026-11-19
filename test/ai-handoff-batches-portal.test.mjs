@@ -250,3 +250,15 @@ test("where IDA does work, the four hand-off questions are still answered from t
   }
   assert.equal(doRoute("ChatGPT wrote this post, make it on brand", "/app/overview", deps).kind, "do");
 });
+
+// Found clicking on :5173 (19 Nov 2026): after Not now the batch left Social Hub > Drafts too, and the Tour's Brand kit stop
+// opened the Logo tab, where Edit voice profile is not.
+test("Not now quiets only the Needs you card: Social Hub keeps listing the batch; the Tour opens Brand kit on its voice tab", async () => {
+  const tab = read("src/components/myBrand/SocialDraftsTab.tsx");
+  assert.ok(tab.includes("api.batches(false).then((b) => setBatches(b.filter((x) => x.waiting > 0)))"), "every batch still waiting, snoozed ones too");
+  assert.ok(!tab.includes("api.batches(true)"));
+  const { HANDOFF_STEPS } = await import("../src/journeys/content/handoffBatches.ts");
+  const kit = HANDOFF_STEPS.find((s) => s.id === "arion.handoff_brand_kit");
+  assert.equal(kit.route, "/app/services/my_brand_voice?tab=voice");
+  assert.equal(kit.doIt[0].route, "/app/services/my_brand_voice?tab=voice");
+});

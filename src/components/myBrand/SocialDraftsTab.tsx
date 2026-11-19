@@ -132,7 +132,9 @@ export function DraftCard({ d, busy, onApprove, onSkip }: { d: WeekDraft; busy: 
 function OpenBatches() {
   const api = useHandoffDrafts();
   const [batches, setBatches] = useState<Batch[]>([]);
-  useEffect(() => { if (api.ready) api.batches(true).then(setBatches).catch(() => setBatches([])); }, [api]);
+  // Every batch with a draft still waiting, a snoozed one too: Not now only quiets its Needs you card; the drafts stay here
+  // (found clicking on :5173, 19 Nov 2026: after Not now the batch was gone from Social Hub as well).
+  useEffect(() => { if (api.ready) api.batches(false).then((b) => setBatches(b.filter((x) => x.waiting > 0))).catch(() => setBatches([])); }, [api]);
   if (!batches.length) return null;
   return (
     <section className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-3" data-handoff-open-batches data-tour="handoff-open-batches">
