@@ -237,6 +237,10 @@ const OLIVER_NAV: SubNavConfig = {
         // Standard+ gates that remain are the ones that matter:
         // /dispatch/* and /schedule/availability.
         { key: "oliver_schedule", label: "Schedule", route: "/app/services/oliver_schedule" },
+        // OLIVER app versions (approved 19 Nov 2026, MOCKUP_OLIVER_APP_VERSIONS_2026-11-19 screen 2b): the Staffing
+        // crew app version's office board (sites, posts, call-offs, the fill list, Live hours). Catalog
+        // oliver_coverage (Pro and up, migration 207).
+        { key: "oliver_coverage", label: "Coverage", route: "/app/services/oliver_coverage" },
         // Dispatch was built (OliverDispatchPage, 249 lines) and had no nav
         // entry at all, so worker assignment was unreachable from the nav.
         { key: "oliver_dispatch", label: "Dispatch", route: "/app/services/oliver_dispatch" },
@@ -1187,6 +1191,9 @@ const SETTINGS_NAV: SubNavConfig = {
         // "Templates" and nothing on screen said which was which.
         // REMOVED: oliver_addons (feature, in main nav W&A)
         { key: "oliver_settings", label: "Business Setup", route: "/app/services/oliver_settings" },
+        // OLIVER app versions (approved 19 Nov 2026, mockup screen 1): what the crew app and the customers' app
+        // are for. Catalog oliver_app_versions (Standard and up; the crew version is Pro and up).
+        { key: "oliver_app_versions", label: "Your apps", route: "/app/services/oliver_app_versions" },
         { key: "oliver_templates", label: "Document Design", route: "/app/services/oliver_templates" },
         { key: "oliver_workflow_settings", label: "Workflow Settings", route: "/app/services/oliver_workflow_settings" },
         { key: "oliver_service_categories", label: "Service Categories", route: "/app/services/oliver_service_categories" },
@@ -1444,7 +1451,7 @@ function getDefaultSection(path: string, search = ""): string | null {
   // main nav (Templates, Webhooks, Audience Sync, Audit Log, Review Widget,
   // Coupons, Categories, Booking, etc.) are intentionally excluded —
   // they expand their main-nav group instead.
-  if (path.includes("/oliver_settings") || path.includes("/oliver_templates") || path.includes("/oliver_workflow_settings") || path.includes("/oliver_service_categories") || path.includes("/oliver_team_access") || path.includes("/oliver_locations")) return "settings_oliver";
+  if (path.includes("/oliver_settings") || path.includes("/oliver_app_versions") || path.includes("/oliver_templates") || path.includes("/oliver_workflow_settings") || path.includes("/oliver_service_categories") || path.includes("/oliver_team_access") || path.includes("/oliver_locations")) return "settings_oliver";
   if (path.includes("/arion_service_area") || path.includes("/arion_plugin_provisioning") || path.includes("/arion_publishing") || path.includes("/my_brand_voice")) return "settings_arion";
   // My Brand is a FEATURE section in the ARION main nav (IA re-cut 2026-07-21)
   // — the hub (arion_brand) and every my_brand_* child expand it.
@@ -1529,7 +1536,7 @@ function getDefaultSection(path: string, search = ""): string | null {
   //     so the auto-expand picks the correct collapsed section when a deep
   //     link is opened. Their underlying routes still load (legacy pages
   //     reachable via /app/services/<key>) but new nav doesn't expose them.
-  if (path.includes("/oliver_job_board") || path.includes("/oliver_schedule") || path.includes("/oliver_jobs_archive")) return "oliver_jobs";
+  if (path.includes("/oliver_job_board") || path.includes("/oliver_schedule") || path.includes("/oliver_coverage") || path.includes("/oliver_jobs_archive")) return "oliver_jobs";
   if (path.includes("/oliver_workers") || path.includes("/oliver_pay_estimate") || path.includes("/oliver_crew_performance") || path.includes("/oliver_time_tracking")) return "oliver_team";
   if (path.includes("/oliver_contacts") || path.includes("/oliver_service_requests") || path.includes("/oliver_booking")) return "oliver_customers";
   if (path.includes("/oliver_catalog") || path.includes("/oliver_categories") || path.includes("/oliver_service_categories") || path.includes("/oliver_coupons")) return "oliver_products";

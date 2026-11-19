@@ -74,6 +74,8 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "stripe", kind: "object", area: "payments", label: "Stripe", words: ["stripe", "stripe account", "card processing", "merchant account", "payment processor", "stripe connect", "card reader"] },
   // 18 Nov 2026 (Move from QuickBooks, approved): moving the books over is a job of its own, not the
   // QuickBooks connection; and a carried-over invoice's reminders are not a tax-filing reminder.
+  { id: "appversions", kind: "object", area: "appversions", label: "your crew app version", words: ["crew app version", "app version", "staffing version", "on-site version", "front desk version", "customer app template", "your apps"] },
+  { id: "coverage", kind: "object", area: "coverage", label: "filling a shift", words: ["filling a shift", "fill a shift", "fill the shift", "called off", "call-off", "call off", "open shift", "shift offer", "coverage board"] },
   { id: "qbomove", kind: "object", area: "qbomove", label: "moving from QuickBooks", words: ["move from quickbooks", "moving from quickbooks", "move my books", "switch from quickbooks", "switching from quickbooks", "leave quickbooks", "carried over", "carried-over", "had not cleared", "not cleared", "uncleared"] },
   { id: "quickbooks", kind: "object", area: "connections", label: "QuickBooks", words: ["quickbooks", "quick books", "qbo", "intuit", "quickbooks online", "quick books online"] },
   // A person's own profile (name, sign-in) is not the Business Profile, the Brand kit or the Google Business Profile.
