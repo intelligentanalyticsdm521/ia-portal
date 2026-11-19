@@ -21,6 +21,7 @@ import { buildCorpus, type SectionDoc } from "./corpus";
 import { AREAS } from "./areas";
 import { CONCEPT_BY_ID, NETWORK_OBJECTS } from "./vocab";
 import { dataIntentOf, type DataIntent } from "../askArgusData";
+import { accountQuestion, limitKeyIn, limitKeyOfObjects } from "../planStatus";
 import { prepareIndex, toCard, type FeatureAnswerLike, type HelpCard, type HelpIndex } from "../helpAnswer";
 import { connectCard, networkCapReached, networkCapWords, stateOf, NETWORK_NAMES, PLAN_PRICING_CARD, type Network, type SocialConnectionLike } from "../socialConnect";
 import type { ChatMessage } from "../askArgus";
@@ -49,7 +50,7 @@ export type Message = Omit<ChatMessage, "id" | "at" | "from">;
 
 export type BasicRoute =
   | { kind: "ticket" }
-  | { kind: "data"; intent: DataIntent | "today"; asked: string; flowName?: string }
+  | { kind: "data"; intent: DataIntent | "today"; asked: string; flowName?: string; limit?: string | null }
   | { kind: "answer"; message: Message; result: BasicResult; log: LogEntry | null }
   | { kind: "pass" };
 
@@ -186,7 +187,9 @@ export const CAMPAIGN_STATE = /\b(scheduled|queued|upcoming|planned|lined up|nex
  * the list ("my call list"); the plan and the campaigns readers also need the words that ask for their state.
  */
 export function readerFits(intent: DataIntent, text: string, f: { job: number; data: boolean; aboutRecords: boolean }): boolean {
-  if (intent === "plan") return PLAN_STATE.test(text);
+  // "What am I signed up for", "what are my plans and usage": the account as it stands, too (lib/planStatus.ts
+  // accountQuestion; D-ASKIDA-BASIC-PLAN-USAGE-LIMITS, 19 Nov 2026).
+  if (intent === "plan") return PLAN_STATE.test(text) || !!accountQuestion(text);
   if (intent === "campaigns" && !CAMPAIGN_STATE.test(text)) return false;
   const words = text.trim().split(/\s+/).length;
   return f.aboutRecords || f.data || (!f.job && words <= 6);
@@ -210,6 +213,19 @@ export function basicRoute(text: string, turns: readonly Turn[], deps: RouteDeps
     // a question about the records ("what plan am I on", "who should I call") is the reader's.
     const job = q.actions.filter((a) => a !== "find" && a !== "approve");
     const data = dataIntentOf(t, deps.flowNames || []);
+    // The plan, usage and limits (D-ASKIDA-BASIC-PLAN-USAGE-LIMITS, 16 Nov 2026): a limit question is
+    // always the business's own numbers. "Is there a limit on how many of these I can have connected":
+    // "these" is the conversation's subject (social accounts), so the limit is the social networks'.
+    if (data && data.intent === "plan" && (data.limit || data.limitAsked)) {
+      const limit = data.limit || limitKeyOfObjects(q.objects, t) || null;
+      return { kind: "data", intent: "plan", asked: t, limit };
+    }
+    // "What about posts?" after a limit answer: that limit.
+    const lastLimit = [...turns].reverse().find((x) => x.from === "ida")?.basic?.limit;
+    if (lastLimit && /^\s*(and|also|what about|how about|same for|and for|what of)\b/i.test(t)) {
+      const limit = limitKeyIn(t) || limitKeyOfObjects(q.objects, t);
+      if (limit) return { kind: "data", intent: "plan", asked: t, limit };
+    }
     const aboutRecords = /^\s*(what|which|how many|how much|who|whom|is|are|am|do i have|did|any)\b/i.test(t);
     if (data && (data.intent === "channel" ? !q.actions.includes("reconnect") && !q.actions.includes("disconnect") : readerFits(data.intent, t, { job: job.length, data: it.intent === "data", aboutRecords }))) {
       return { kind: "data", intent: data.intent, asked: t, ...(data.flowName ? { flowName: data.flowName } : {}) };

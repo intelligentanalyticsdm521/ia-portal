@@ -17,8 +17,10 @@
 //   "what campaigns are scheduled"   LUMEN /api/v1/campaigns
 //   "what's waiting for my approval" LUMEN /api/v1/approvals?status=pending
 //        and each switched-on workflow's send days (/me/flows/:id/approvals)
-//   "what plan am I on" / "how much usage is left"
-//        the plan answer (/me/entitlements) and the usage meter (a percentage).
+//   "what plan am I on" / "what am I signed up for" / "how many social accounts can I connect"
+//        each plan and its billing, add-ons, the usage meter (a percentage) and every limit with
+//        used of allowed, or the one limit asked about, with the way up (lib/planStatus.ts,
+//        D-ASKIDA-BASIC-PLAN-USAGE-LIMITS, 16 Nov 2026).
 //
 // Each answer carries the page's card from the help index (its path, a
 // button that opens it, Show me). A page the plan doesn't include is
@@ -27,14 +29,14 @@
 // PURE: no React, no fetch, no import.meta. The page hands in the readers;
 // test/ask-argus-help-answer.test.mjs hands in fakes and records every path.
 
-import { tierDisplayName } from "./tierLabels";
 import { nodeSummary, stepSummary, catalogIndex, endIdOf, nodeExits, WEEKDAYS, timeWords, type CatalogConnector, type FlowDefinition, type FlowNodeDef, type CatalogStep } from "./flowDefinition";
 import { normalizeCallTask, sortCallTasks, bandOfRow, whyNowWords, dueBucketMatch, type CallTask } from "./callList";
 import { leadsBucketLines, hasLeadsPackage, type LeadGenCredits } from "./leadgenBilling";
 import { usedWords, usageFullWords, type CreditBalance } from "./usagePlan";
 import { toCard, type HelpCard, type HelpEntry, type HelpIndex, type FeatureAnswerLike, editDistance } from "./helpAnswer";
-import { connectAnswer, connectIntentOf, type SocialConnectionLike } from "./socialConnect";
+import { connectAnswer, connectCard, connectIntentOf, type SocialConnectionLike } from "./socialConnect";
 import type { GoogleBusinessState } from "./googleBusinessConnect";
+import { accountAnswer, accountQuestion, limitAnswer, LIMIT_BY_KEY, type AccountSources, type FeatureLimitLike } from "./planStatus";
 
 // 16 Nov 2026 (D-ASKIDA-CANNED-HELP-MISSES-QUESTION): "channel", connecting a social
 // network, answered with its live state and the steps (lib/socialConnect.ts).
@@ -60,9 +62,13 @@ const INTENTS: ReadonlyArray<[DataIntent, RegExp]> = [
  * A how-do-I question ("how do I add someone to the call list") is never a data
  * question: it asks where, not how many.
  */
-export function dataIntentOf(text: string, flowNames: string[] = []): { intent: DataIntent; flowName?: string } | null {
+export function dataIntentOf(text: string, flowNames: string[] = []): { intent: DataIntent; flowName?: string; limit?: string | null; limitAsked?: boolean } | null {
   const t = String(text || "").trim();
   if (!t) return null;
+  // The business's own plan, usage and limits (16 Nov 2026): "how many social media accounts can I
+  // connect" is the plan's number, before it is a connect question; "how do I change my plan" stays a How To.
+  const acct = accountQuestion(t);
+  if (acct && (acct.limit || acct.limitAsked || !connectIntentOf(t))) return { intent: "plan", limit: acct.limit, ...(acct.limitAsked ? { limitAsked: true } : {}) };
   // "How do I connect my LinkedIn page": the steps AND whether it is connected (a how-do-I that reads the business's state).
   if (connectIntentOf(t)) return { intent: "channel" };
   if (/^\s*(how (do|can|should) i|how to|where (do|can) i|can i|show me how|teach me)\b/i.test(t)) return null;
@@ -109,6 +115,8 @@ export interface LocalAnswer {
   tone?: "warn" | "bad";
   /** Said under the answer. A free answer has none (Brandon, 16 Nov 2026: usage shows in the usage meter only). */
   note?: string;
+  /** What the answer was about, for the next question ("these" after social accounts). */
+  basic?: { objects?: string[]; action?: string | null; limit?: string | null };
 }
 
 /**
@@ -159,6 +167,12 @@ export interface DataSources {
   socialSummary?: (() => Promise<import("./idaBasic/route").SocialSummaryLike>) | null;
   /** Google Business Profile: connected, and whether an agency connects it for this business (hooks/useGoogleBusinessReader.ts); null when it can't be read here. */
   googleBusiness?: (() => Promise<GoogleBusinessState>) | null;
+  /** oliver-api GET /billing/subscriptions rows (monthly or yearly, the renewal date, add-ons); null when unread. */
+  subscriptions?: AccountSources["subscriptions"];
+  /** The retail catalog's plans for a product (the way up's price). */
+  catalog?: AccountSources["catalog"];
+  /** Each limit's live count (social networks connected, posts this month, storage, contacts, users, workflows). */
+  used?: AccountSources["used"];
   now?: number;
 }
 
@@ -432,29 +446,37 @@ async function approvalsAnswer(src: DataSources, index: HelpIndex): Promise<Loca
 
 // -- the plan and the usage meter -------------------------------------------------------------
 
-const PRODUCT_WORDS: Record<string, string> = { spark: "CRM & Marketing (SPARK)", oliver: "Invoicing & Administration (OLIVER)", arion: "Digital Presence (ARION)", stella: "Ledger & Reporting (STELLA)", argus: "Automations (ARGUS)" };
-const TIER_WORDS: Record<string, string> = { lite: "Lite", standard: "Standard", pro: "Pro", business: "Business", active: "Active" };
-
-async function planAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnswer> {
+/**
+ * The business's plans, billing, usage and limits, or the one limit asked (lib/planStatus.ts), from its
+ * own data: the entitlement answer, /billing/subscriptions, the usage meter, the live counts and the
+ * retail catalog (D-ASKIDA-BASIC-PLAN-USAGE-LIMITS, 16 Nov 2026).
+ */
+async function planAnswer(src: DataSources, index: HelpIndex, limit: string | null = null): Promise<LocalAnswer> {
   const plan = card(index, "settings_plan_pricing", src.features);
   const usage = card(index, "settings_usage_plan", src.features);
-  const lines: string[] = [];
-  const owned = Object.entries(src.products || {}).filter(([k, v]) => v?.owned && PRODUCT_WORDS[k]);
-  if (owned.length) {
-    lines.push("Your plan:");
-    // OLIVER's `lite` is "Payments" (free, 21 Oct 2026); the one label table says so.
-    for (const [k, v] of owned) lines.push(`- ${PRODUCT_WORDS[k]}${v.tier ? `: ${k === "oliver" ? tierDisplayName("oliver", String(v.tier)) : (TIER_WORDS[String(v.tier).toLowerCase()] || v.tier)}` : ""}`);
-    if (owned.some(([k, v]) => k === "oliver" && String(v?.tier || "").toLowerCase() === "lite")) {
-      // No fee numbers in an answer (Brandon, 21 Oct 2026): the Fees page has them.
-      lines.push("OLIVER Payments is free. Fees apply on payments received; see Fees under OLIVER for the full terms.");
-    }
-  } else lines.push("I couldn't read your plan just now.");
+  const acct: AccountSources = {
+    products: src.products || null,
+    features: (src.features as unknown as Record<string, FeatureLimitLike> | null) || null,
+    subscriptions: src.subscriptions ?? null,
+    catalog: src.catalog ?? null,
+    used: src.used,
+    business: src.business ?? null,
+    now: src.now,
+  };
+  if (limit && LIMIT_BY_KEY.has(limit)) {
+    const a = await limitAnswer(limit, acct);
+    // Social Channels has no menu path of its own: the connect answer's card (Open Social Channels).
+    const social = limit === "my_brand_social_networks" ? connectCard(null, null, null) : null;
+    return { text: a.text, pages: [social, plan].filter(Boolean) as HelpCard[], basic: { objects: a.objects, action: null, limit: a.limit } };
+  }
   const bal = src.usage ? await src.usage.balance().catch(() => null) : null;
-  const used = usedWords(bal, src.usagePlan || null);
-  lines.push(`AI and agent usage: ${used}.`.replace(/\.\.$/, "."));
-  const full = usageFullWords(bal, src.usagePlan || null);
-  if (full) lines.push(full);
-  return { text: lines.join("\n"), pages: [plan, usage].filter(Boolean) as HelpCard[] };
+  const a = await accountAnswer({ ...acct, usageLine: usedWords(bal, src.usagePlan || null), usageFull: usageFullWords(bal, src.usagePlan || null) });
+  let text = a.text;
+  if (Object.entries(src.products || {}).some(([k, v]) => k === "oliver" && v?.owned && String(v?.tier || "").toLowerCase() === "lite")) {
+    // No fee numbers in an answer (Brandon, 21 Oct 2026): the Fees page has them.
+    text = text.replace(/\n(AI and agent usage:)/, "\nOLIVER Payments is free. Fees apply on payments received; see Fees under OLIVER for the full terms.\n$1");
+  }
+  return { text, pages: [plan, usage].filter(Boolean) as HelpCard[], basic: { objects: a.objects, action: null, limit: null } };
 }
 
 // -- connecting a social network (16 Nov 2026) ------------------------------------------------
@@ -555,7 +577,7 @@ export async function todayAnswer(src: DataSources, index: HelpIndex): Promise<L
  * doesn't include is answered with the plan that has it, and nothing is read.
  * A read that fails says so plainly (warn); it never falls through to a model.
  */
-export async function answerData(intent: DataIntent, question: string, src: DataSources, index: HelpIndex, flowName?: string): Promise<LocalAnswer> {
+export async function answerData(intent: DataIntent, question: string, src: DataSources, index: HelpIndex, flowName?: string, limit: string | null = null): Promise<LocalAnswer> {
   const gate = DATA_GATE[intent];
   const g = gate ? src.features?.[gate] : null;
   if (g && g.allowed === false) {
@@ -569,7 +591,7 @@ export async function answerData(intent: DataIntent, question: string, src: Data
       case "leads": return await leadsAnswer(src, index);
       case "campaigns": return await campaignsAnswer(src, index);
       case "approvals": return await approvalsAnswer(src, index);
-      case "plan": return await planAnswer(src, index);
+      case "plan": return await planAnswer(src, index, limit);
       case "channel": return await channelAnswer(question, src);
       case "today": return await todayAnswer(src, index);
     }

@@ -200,8 +200,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     store.addLocal([{ from: "you", text }]);
     setFreeBusy(true);
     try {
-      const a = await answerData(route.intent, route.asked || text, free.sources(), HELP_INDEX, route.flowName);
-      store.addLocal([{ from: "help", message: { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone } }]);
+      const a = await answerData(route.intent, route.asked || text, free.sources(), HELP_INDEX, route.flowName, route.limit ?? null);
+      store.addLocal([{ from: "help", message: { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone, ...(a.basic ? { basic: a.basic } : {}) } }]);
     } finally {
       setFreeBusy(false);
     }

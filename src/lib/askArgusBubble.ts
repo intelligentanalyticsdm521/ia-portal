@@ -145,7 +145,7 @@ export function bubbleStarts(entry: HelpEntry | null): ReadonlyArray<{ label: st
 /** What the bubble does with a question. There is no Research here: every kind is free. */
 export type BubbleRoute =
   | { kind: "answer"; message: Omit<ChatMessage, "id" | "at" | "from">; log?: LogEntry | null }
-  | { kind: "data"; intent: DataIntent; flowName?: string; asked?: string }
+  | { kind: "data"; intent: DataIntent; flowName?: string; asked?: string; limit?: string | null }
   | { kind: "ticket" };
 
 /** The only kinds the bubble may act on. */
@@ -230,7 +230,7 @@ export function routeBubble(text: string, pathname: string, deps: BubbleDeps): B
   }
   const b = basicRoute(t, turns, { index: deps.help.index, features: deps.help.features ?? null, flowNames: deps.help.flowNames || [], business: deps.business ?? null });
   if (b.kind === "ticket") return { kind: "ticket" };
-  if (b.kind === "data") return { kind: "data", intent: b.intent, asked: b.asked, ...(b.flowName ? { flowName: b.flowName } : {}) };
+  if (b.kind === "data") return { kind: "data", intent: b.intent, asked: b.asked, ...(b.flowName ? { flowName: b.flowName } : {}), ...(b.limit ? { limit: b.limit } : {}) };
   if (b.kind === "answer") {
     // Nothing fit: smalltalk and tours are the old step's; a page it finds by name is better than a question back.
     // A thing named with no job ("how do I use Social Hub") is the page's own answer: what it is and where.

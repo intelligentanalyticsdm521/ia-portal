@@ -526,6 +526,8 @@ export const TOPIC: HelpTopic = {
         "minimum advance notice",
         "how far ahead can people book",
         "close a day on one booking page",
+        "give my booking page its own hours",
+        "make the booking page follow my business hours again",
         "close without saving",
       ],
       steps: [
@@ -534,7 +536,8 @@ export const TOPIC: HelpTopic = {
         "Description (optional) shows under the title, and Confirmation message (optional) is the thank-you shown after booking.",
         "Tick Ask customers for the address if you need to know where the work is.",
         "Under Show the price on the booking page?, tick Show the price to new visitors and Show the price to returning customers, or leave them off to hide prices.",
-        "Under When you're available, narrow the hours for this page (Closed switches a day off), set the Minimum advance notice to stop last-minute bookings, and How far ahead can people book?",
+        "Under When you're available, a green note says These are your opening hours from your business profile: the page follows your business hours (Account menu (top right) → Business settings → Business Profile) and changes when they change. To narrow the hours for this page, change a day: untick a day to close it, or change its start and end time. The note turns amber, This booking page has its OWN hours, and changes to your business profile no longer reach it; Go back to my business hours makes it follow them again. Time zone these hours are in: left empty, the page uses your location's time zone.",
+        "Set the Minimum advance notice to stop last-minute bookings, and How far ahead can people book?",
         "Check the Live preview and click Save changes (Publish booking page the first time). If you close with changes not saved, it asks Close without saving?",
       ],
     },

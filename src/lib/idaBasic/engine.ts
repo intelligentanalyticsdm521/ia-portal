@@ -62,6 +62,8 @@ export interface BasicMeta {
   section?: string | null;
   /** A troubleshooting answer: its area and the step it gave (1-based) of how many. */
   trouble?: { area: string; step: number; of: number } | null;
+  /** A plan limit answer (lib/planStatus.ts): the limit it was about, so "what about posts?" stays on limits. */
+  limit?: string | null;
   /** A "Do you mean": the How To sections it offered (their labels). A pick of one is that section's steps, never a
    *  request for work (N-IDA-BASIC-HOWTO-PICK-GIVES-LEVEL-LINE, 19 Nov 2026). */
   offered?: string[] | null;
@@ -562,7 +564,7 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
  *   The third option is offered in every "Do you mean" (a section inside the same band as the runner-up), which alone took
  *     the tuned "Do you mean" offering a right one 63.5% -> 67.2%.
  */
-export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1, otherJobExclusion: 0, weakScore: 18, weakClose: 0.9 });
+export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1, otherJobExclusion: 0, weakScore: 18, weakClose: 0.9, strictMirror: 1 });
 export type Decide = { -readonly [K in keyof typeof DECIDE_DEFAULT]: number };
 let D: Decide = { ...DECIDE_DEFAULT };
 /** For the measurements and the mutation tests: decide with other numbers (null = the measured ones). */
@@ -771,7 +773,11 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     // LinkedIn": write and schedule a post, never "or disconnect a social channel?"). Those two are not close, whatever
     // their scores. Measured and left OFF (0): on the unseen half of the tuned split it gave 0.6 points fewer "Do you mean" and
     // right 70.9% -> 71.1%, but on the held-out third it turned more of them into wrong answers (10.1% -> 11.0%).
-    && !(D.otherJobExclusion && actsMatch(top) && second.why.includes("other-action"));
+    && !(D.otherJobExclusion && actsMatch(top) && second.why.includes("other-action"))
+    // The strict guard's mirror: a runner-up the guard would never let answer (asked a strict job, its heading names
+    // another job) is not offered beside the top section that names the job asked.
+    && !(D.strictMirror && strictGuard && asked && actsMatch(top) && second.doc.actions.length && !actsMatch(second) && !second.why.includes("label") && !(D.askAnswers && second.why.includes("ask"))
+      && (STRICT_ACTIONS.has(asked) || (second.doc.actions.every((a) => CONNECTION_ACTIONS.has(a)) && !CONNECTION_ACTIONS.has(asked))));
   // Round 3: a weak match (the top section scores under weakScore) is "close" from weakClose, not only from CLOSE.
   const weak = !!second && top.score < D.weakScore && second.score >= top.score * D.weakClose;
   if (second && genuinelyTwo && (second.score >= top.score * D.close || weak) && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question") && !askedOnlyOfTop) {

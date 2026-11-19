@@ -274,7 +274,7 @@ describe("4. the cost guard", () => {
   test("the page sends a data question to answerData and a help answer to say(), never to Research", () => {
     const page = read("src/pages/argus/AskArgusPage.tsx");
     const dataBlock = page.slice(page.indexOf('if (route.kind === "data")'), page.indexOf("setBusy(true);\n    try {\n      const answer = normalizeAnswer"));
-    assert.ok(dataBlock.includes("answerData(route.intent, text, sources, HELP_INDEX, route.flowName)"));
+    assert.ok(dataBlock.includes("answerData(route.intent, text, sources, HELP_INDEX, route.flowName, route.limit ?? null)"), "the plan limit asked rides along (D-ASKIDA-BASIC-PLAN-USAGE-LIMITS)");
     assert.ok(!dataBlock.includes("RESEARCH_PATH"));
     assert.match(dataBlock, /return;\s*\}$/m, "it returns before the Research call");
     assert.ok(page.indexOf('if (route.kind === "answer") { say(chatId, route.message); return; }') < page.indexOf("spark.post<unknown>(RESEARCH_PATH"));

@@ -6,9 +6,9 @@
     {"q":"what do the numbers on the digital presence dashboard mean","intent":"howto","expect":"arion-basics#what-the-dashboard-shows","page":"Digital Presence > Dashboard","split":"train"},
     {"q":"what is the arion trend score on my dashboard","intent":"howto","expect":"arion-basics#what-the-dashboard-shows","page":"Digital Presence > Dashboard","split":"train"},
     {"q":"where do i see users sessions and search clicks at a glance","intent":"whereis","expect":"arion-basics#what-the-dashboard-shows","page":"Digital Presence > Dashboard","split":"test"},
-    {"q":"where is everything for my website","intent":"whereis","expect":"arion-basics#steps-find-your-way-around","page":"Digital Presence > Dashboard","split":"train"},
-    {"q":"im lost in digital presence where do i start","intent":"whereis","expect":"arion-basics#steps-find-your-way-around","page":"Digital Presence > Dashboard","split":"train"},
-    {"q":"how do i get around the website part of the portal","intent":"howto","expect":"arion-basics#steps-find-your-way-around","page":"Digital Presence > Dashboard","split":"test"},
+    {"q":"where is everything for my website","intent":"whereis","expect":"arion-basics#steps-find-your-way-around-arion","page":"Digital Presence > Dashboard","split":"train"},
+    {"q":"im lost in digital presence where do i start","intent":"whereis","expect":"arion-basics#steps-find-your-way-around-arion","page":"Digital Presence > Dashboard","split":"train"},
+    {"q":"how do i get around the website part of the portal","intent":"howto","expect":"arion-basics#steps-find-your-way-around-arion","page":"Digital Presence > Dashboard","split":"test"},
     {"q":"what does arion pro give me that standard doesnt","intent":"account","expect":"arion-basics#your-plan-what-each-one-includes","page":"Digital Presence > Dashboard","split":"train"},
     {"q":"how many pages can i have on the free website plan","intent":"account","expect":"arion-basics#your-plan-what-each-one-includes","page":"Digital Presence > Dashboard","split":"test"},
     {"q":"which arion plan has staging","intent":"account","expect":"arion-basics#your-plan-what-each-one-includes","page":"Digital Presence > Dashboard","split":"test"},
@@ -965,6 +965,8 @@
     {"q":"how much ida usage does a week card say it uses","intent":"howto","expect":"manage-digital-presence#good-to-know","page":"Digital Presence → Insights → Digital Brand Strategy","split":"train","added":"17 Nov round 2: written blind from the section, for sections asked fewer than twice"},
     {"q":"which header layout has a book now button","intent":"howto","expect":"headers-footers#the-header-starts","page":"Digital Presence → Website → Brand & Layout","split":"train","added":"17 Nov round 2: written blind from the section, for sections asked fewer than twice"},
     {"q":"header with phone and hours in a thin bar on top","intent":"howto","expect":"headers-footers#the-header-starts","page":"Digital Presence → Website → Brand & Layout","split":"test","added":"17 Nov round 2: written blind from the section, for sections asked fewer than twice"},
-    {"q":"who is the centered logo header for","intent":"howto","expect":"headers-footers#the-header-starts","page":"Digital Presence → Website → Brand & Layout","split":"train","added":"17 Nov round 2: written blind from the section, for sections asked fewer than twice"}
+    {"q":"who is the centered logo header for","intent":"howto","expect":"headers-footers#the-header-starts","page":"Digital Presence → Website → Brand & Layout","split":"train","added":"17 Nov round 2: written blind from the section, for sections asked fewer than twice"},
+    {"q":"put opening hours on my website for google","intent":"howto","expect":"website-search-data#search-engines-and-ai-tools","page":"Digital Presence > Website > Pages > Edit > Site settings > Business details for search","split":"train"},
+    {"q":"add hours to business details for search","intent":"howto","expect":"website-search-data#search-engines-and-ai-tools","page":"Digital Presence > Website > Pages > Edit > Site settings > Business details for search","split":"train"}
   ]
 }

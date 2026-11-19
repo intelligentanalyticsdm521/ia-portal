@@ -80,7 +80,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Steps: find your way around",
+      heading: "Steps: find your way around ARION",
       asks: [
         "where is everything for my website",
         "im lost in digital presence where do i start",

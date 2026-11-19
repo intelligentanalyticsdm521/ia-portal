@@ -12,6 +12,8 @@
 import type { HelpGroup, HelpTopic } from "./howto/types";
 import { TOPIC as findYourWayAround } from "./howto/find-your-way-around";
 import { TOPIC as businessProfileBrandKit } from "./howto/business-profile-brand-kit";
+// 19 Nov 2026 (N-IDA-BASIC-NO-BUSINESS-HOURS-HOWTO): business hours, set once on Business Profile; a booking page's own hours; the website's.
+import { TOPIC as businessHours } from "./howto/business-hours";
 import { TOPIC as teamRolesAgency } from "./howto/team-roles-agency";
 // 16 Nov 2026: HESTIA for Nonprofits bought on the pricing page (feat/hestia-selfserve-1116).
 import { TOPIC as hestiaPlans } from "./howto/hestia-plans";
@@ -143,7 +145,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
-  findYourWayAround, businessProfileBrandKit, teamRolesAgency, agencyPlatform, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, planLimits, buyAddOns, businessGroup, switchBusinesses, groupBill,
+  findYourWayAround, businessProfileBrandKit, businessHours, teamRolesAgency, agencyPlatform, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, planLimits, buyAddOns, businessGroup, switchBusinesses, groupBill,
   askIda, askArgusDoIt, idaWebsiteChanges, strategicBusinessPlan, idaInClientBusiness, approveConsultantWork,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, oliverAppVersions, staffingCoverage, frontDesk, payEstimate, manageOffice,
