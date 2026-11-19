@@ -83,9 +83,9 @@ export function SocialPlanTab({ businessName, onOpenDrafts }: { businessName?: s
               <button type="button" onClick={() => setEditor("history")} className={BTN} data-social-plan-history><History className="h-3.5 w-3.5" aria-hidden />History ({versions})</button>
             </div>
           </div>
-          <dl className="mt-3 divide-y divide-slate-100" data-tour="social-plan-headings">
+          <dl className="mt-3 divide-y divide-slate-100 [container-type:inline-size]" data-tour="social-plan-headings">
             {sections.map((s) => (
-              <div key={s.heading} className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr] sm:gap-3" data-social-plan-section={s.heading}>
+              <div key={s.heading} className="grid gap-1 py-2 [@container(min-width:480px)]:grid-cols-[10rem_1fr] [@container(min-width:480px)]:gap-3" data-social-plan-section={s.heading}>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{s.heading}</dt>
                 <dd className="min-w-0 whitespace-pre-line break-words text-sm text-slate-800"><SectionWords text={s.text} /></dd>
               </div>

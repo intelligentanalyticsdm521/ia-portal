@@ -470,7 +470,10 @@ export function SocialChannelsPage() {
           Loading connections…
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        // Two cards a row only when the page column is 640 px wide, not the window (container query): with Ask IDA docked the
+        // column is about 380 px (N-HANDOFF-LIST-NARROW-WITH-IDA-OPEN sweep, 20 Nov 2026).
+        <div className="[container-type:inline-size]">
+        <div className="grid grid-cols-1 gap-4 [@container(min-width:640px)]:grid-cols-2">
           {PLATFORMS.filter((d) => !d.hidden).map((def) => {
             const conn = byPlatform.get(def.key) ?? null;
             // Coming-soon networks render the card (so people can see it's
@@ -501,6 +504,7 @@ export function SocialChannelsPage() {
               />
             );
           })}
+        </div>
         </div>
       )}
 
