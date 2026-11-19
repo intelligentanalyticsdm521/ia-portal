@@ -288,6 +288,8 @@ const OliverJobBoardPage = lazyNamed(() => import('./oliver/OliverJobBoardPage')
 const OliverJobsArchivePage = lazyNamed(() => import('./oliver/OliverJobsArchivePage'), 'OliverJobsArchivePage');
 const OliverSchedulePage = lazyNamed(() => import('./oliver/OliverSchedulePage'), 'OliverSchedulePage');
 const OliverDispatchPage = lazyNamed(() => import('./oliver/OliverDispatchPage'), 'OliverDispatchPage');
+const OliverCoveragePage = lazyNamed(() => import('./oliver/OliverCoveragePage'), 'OliverCoveragePage');
+const OliverAppVersionsPage = lazyNamed(() => import('./oliver/OliverAppVersionsPage'), 'OliverAppVersionsPage');
 // ARGUS → Agents (2026-10-15, scope SCOPE_PLATFORM_AGENTS §2.5). One page per
 // agent and the Overview replaced, and deleted, the three employee pages (which
 // had replaced the per-product Agents pages); every old key redirects
@@ -879,6 +881,8 @@ function ServiceRouterInner() {
       case 'oliver_jobs_archive': oliverPage = <OliverJobsArchivePage />; break;
       case 'oliver_schedule': oliverPage = <OliverSchedulePage />; break;
       case 'oliver_dispatch': oliverPage = <OliverDispatchPage />; break;
+      case 'oliver_coverage': oliverPage = <OliverCoveragePage />; break;
+      case 'oliver_app_versions': oliverPage = <OliverAppVersionsPage />; break;
       case 'oliver_workers': oliverPage = <OliverWorkersPage />; break;
       case 'oliver_pay_estimate': oliverPage = <OliverPayEstimatePage />; break;
       case 'oliver_crew_performance': oliverPage = <OliverCrewPerformancePage />; break;
