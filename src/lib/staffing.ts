@@ -22,11 +22,15 @@ export interface Coverage {
 export interface Candidate {
   worker_id: string; name: string; hours_now: number; hours_after: number; overtime_hours: number;
   overtime_cost: number | null; distance_mi: number | null; missing: string[];
+  /** Qualifications the person holds but that expired before the shift's day (count as missing; tag "Expired"). */
+  expired?: { name: string; expires_on: string | null }[];
   blocked: null | "busy" | "not_qualified" | "on_shift" | "called_off"; line: string; tag: string;
 }
 export interface FillList {
   shift: { job_id: string; label: string; site_name: string; post_name: string; start: string; end: string; hours: number;
-    requirements: string[]; headcount: number; filled: number; open: number; time_zone: string };
+    requirements: string[]; headcount: number; filled: number; open: number; time_zone: string;
+    /** The business's date the shift starts (qualifications must be good on it) and whether the site is on the map. */
+    day?: string | null; site_located?: boolean };
   offer_count: number; candidates: Candidate[];
 }
 
@@ -71,6 +75,14 @@ export function callOffLine(c: Pick<CoverageCallOff, "name" | "reason" | "at">, 
 export function fillTitle(f: FillList["shift"]): string {
   return `Fill: ${f.site_name}, ${f.post_name}, ${dayWords(f.start, f.time_zone)} ${shortTime(f.start, f.time_zone)}-${shortTime(f.end, f.time_zone)} (${f.hours} h)`;
 }
+
+/** Under the Add a post qualifications box: the names already on the business's list. PURE. */
+export function onYourList(names: string[]): string {
+  return names.length ? `On your list: ${names.join(", ")}. A new name joins the list.` : "Name each one; it joins your list for Team > a person > Qualifications.";
+}
+
+/** Under the fill list when the site has no point on the map. PURE. */
+export const SITE_NOT_ON_MAP = "This site's address was not found on the map, so distance is not on file for anyone. Check the site's address on the client.";
 
 /** "Needs: unarmed license, CPR. Ranked by overtime risk first, then distance." PURE. */
 export function needsLine(reqs: string[]): string {

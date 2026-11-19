@@ -504,6 +504,55 @@ export const OLIVER_PAGES: PageContentMap = {
         placement: "left",
         whenMissing: "This shows at the top of a person's drawer when IDA added them or they are waiting for approval. Press Next.",
       },
+      {
+        // Brandon, 19 Nov 2026: "Yes to home address and yes to qualifications" (oliver-api migration 360).
+        title: "Home address",
+        body: "Optional: where this person starts from. Saved with Save, and looked up on the map. Coverage ranks who is closest to a site by it; without one it says distance not on file.",
+        targetSelector: '[data-tour="oliver-worker-home"]',
+        placement: "left",
+        whenMissing: "Open a person (or + Add) to see Home address in their drawer.",
+      },
+      {
+        title: "Qualifications",
+        body: "Licenses, certifications, armed or unarmed and the like, from your business's own list, each with an optional expiry date. Each change saves at once. A post on Coverage can require them; one past its expiry date shows Expired and counts as missing.",
+        targetSelector: '[data-tour="oliver-worker-qualifications"]',
+        placement: "left",
+        whenMissing: "Open a person to see Qualifications (a new person gets them after the first Save).",
+      },
+    ],
+    // The practice opens one person and leaves with Cancel: nothing is saved.
+    doIt: [
+      {
+        targetSelector: '[data-tour="oliver-workers-list"]',
+        advance: "click",
+        title: "Open one person",
+        body: "Click any person in the list. We'll look at their Home address and Qualifications and leave without saving.",
+        placement: "top",
+        whenMissing: "No one is on your team yet. Press + Add worker first, then come back to this step.",
+      },
+      {
+        targetSelector: '[data-tour="oliver-worker-home"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Home address",
+        body: "Street, City, State and ZIP code. The line under it says whether the map found it. Coverage measures distance to a site from here. Click Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="oliver-worker-qualifications"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Qualifications",
+        body: "Each one with Good through, Expired or Does not expire. Add takes a name from your list (or a new one) and an optional expiry date. Click Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="oliver-worker-home"]',
+        advance: "next",
+        title: "Leave without saving",
+        body: "Press Cancel at the bottom of the drawer. Nothing was saved. Click Finish.",
+        placement: "left",
+      },
     ],
   },
   // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16): Tour stops and a Self Guided
@@ -617,7 +666,7 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         title: "Fill a call-off",
-        body: "Fill opens the list of who can take the seat, ranked by overtime risk first, then distance. People who are busy then, called off, not qualified or already on the shift are listed last and never offered.",
+        body: "Fill opens the list of who can take the seat, ranked by overtime risk first, then distance from each person's home address. People who are busy then, called off, not qualified (or whose qualification expired) or already on the shift are listed last and never offered.",
         targetSelector: '[data-tour="coverage-fill"]',
         placement: "left",
         whenMissing: "Fill shows on a site card when someone has called off a shift.",
@@ -638,7 +687,7 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         title: "Add a post, add shifts",
-        body: "Add a post puts a named post at a client's site with the qualifications it needs and the client's hourly rate. Add shifts puts a post on a day with a start, an end and how many people it needs.",
+        body: "Add a post puts a named post at a client's site with the qualifications it needs (names from your list on Team, a new one joins it) and the client's hourly rate. Add shifts puts a post on a day with a start, an end and how many people it needs.",
         targetSelector: '[data-tour="coverage-add-post"], [data-tour="coverage-add-shift"]',
         placement: "top",
       },
@@ -669,7 +718,7 @@ export const OLIVER_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 2000,
         title: "The ranked list",
-        body: "Each person shows their hours this week, what they would end at and how far they are. No overtime first, then the closest. Busy then, Called off and Not qualified are at the bottom and are never offered. Click Next.",
+        body: "Each person shows their hours this week, what they would end at and how far they are from their home address. No overtime first, then the closest. Busy then, Called off, Not qualified and Expired (a qualification past its date) are at the bottom and are never offered. Click Next.",
         placement: "left",
       },
       {
