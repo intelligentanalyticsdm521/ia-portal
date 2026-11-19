@@ -150,6 +150,7 @@ const ArgusWebhooksPage = lazy(() => import('./pages/argus/ArgusWebhooksPage'));
 const ArgusPayrollPage = lazy(() => import('./pages/argus/ArgusPayrollPage'));
 const IntegrationAppPage = lazy(() => import('./pages/argus/IntegrationAppPage'));
 const ForgePlansPage = lazy(() => import('./pages/forge/ForgePlansPage'));
+const ArgusConnectYourAiPage = lazy(() => import('./pages/argus/ArgusConnectYourAiPage'));
 // 2026-07-24 — Service Requests rewired onto consulting.service_request (the
 // 7-stage pipeline + OLIVER bridge). ConsultingTicketsBoardPage read the
 // abandoned lumen.consulting_ticket fork (0 rows in prod) and is retired.
@@ -676,6 +677,13 @@ export function App() {
             <Route
               path="services/argus/integrations/:app"
               element={<Suspense fallback={<AdminRouteLoading />}><IntegrationAppPage /></Suspense>}
+            />
+            {/* ARGUS > Connections > Integrations > Connect your AI (16 Nov 2026, Brandon's answer 5: a free
+                integration whose page has each AI app's steps). Every business may read it; the address shows
+                only where Connect your AI is on and the IDA usage plan allows it (LUMEN GET /argus/connect-ai). */}
+            <Route
+              path="services/argus/connect-your-ai"
+              element={<Suspense fallback={<AdminRouteLoading />}><ArgusConnectYourAiPage /></Suspense>}
             />
             {/* The old flat URLs were live only briefly; redirect them rather
                 than 404 a bookmark. Non-FORGE keys fall through untouched. */}

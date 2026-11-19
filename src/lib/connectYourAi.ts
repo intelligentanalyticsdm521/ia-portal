@@ -5,11 +5,18 @@
 // A business owner who already lives in their own AI app adds IDA as a connector. The app signs
 // them in here (the consent page), they pick ONE business, and the app can then look at that
 // business and ask IDA to do work under What IDA may do. The pieces underneath:
-//   LUMEN       GET /api/v1/argus/connect-ai -> { enabled, connectorUrl }: THE SWITCH (off by default:
-//               the pilot list CONNECT_AI_TENANTS and IDA doing work for the business). Off: no menu
-//               row, and the page says it is not switched on.
-//   platform    GET /me/connected-ai, DELETE /me/connected-ai/:id (the list, Disconnect);
-//               GET /oauth/mcp/client (the app's name), POST /oauth/mcp/consent (Allow / Look only / Cancel).
+//   LUMEN       GET /api/v1/argus/connect-ai -> { enabled, rollout, reason, needs, connectorUrl }: the rollout
+//               switch (CONNECT_AI_TENANTS and IDA doing work for the business; off by default) AND the plan
+//               (Brandon, 16 Nov 2026: an IDA usage plan, IDA Lite / Advanced, never a product tier; the
+//               catalog row oliver_connect_ai). Rollout off: no menu row, the page says it is not switched on.
+//               No plan: the page says what the plan needs. The address is https://mcp.getida.ai on production.
+//   platform    GET /me/connected-ai, DELETE /me/connected-ai/:id (the list, Disconnect: an admin any app,
+//               a member their own), GET/PUT /me/connected-ai/policy (who may connect: admins only by
+//               default, or members too; an admin changes it, audited); GET /oauth/mcp/client (the app's
+//               name, where it returns, the policy), POST /oauth/mcp/consent (Allow / Look only / Cancel).
+//   ARGUS > Connections > Integrations lists Connect your AI as a free integration whose page has each
+//               app's steps (Brandon, 16 Nov 2026, answer 5: "This connection is completed inside Claude /
+//               ChatGPT / Grok. Here are the steps.").
 //
 // The names of the customer's own AI apps (the three cards) appear only where the mockup draws them.
 // PURE: no React, no MSAL, no import.meta, so test/connect-your-ai-screens.test.mjs imports it.
@@ -31,12 +38,72 @@ export const COPY_WORDS = "Copy";
 export const COPIED_WORDS = "Copied";
 export const NO_ADDRESS_WORDS = "The connector address is not set up yet. Nothing can connect until it is.";
 
-/** The three cards: the customer's own AI apps and where each one adds a connector (the mockup's words). */
-export const APP_STEPS: ReadonlyArray<{ app: string; steps: readonly string[] }> = Object.freeze([
-  { app: "Claude", steps: ["claude.ai > Settings > Connectors", "Add custom connector", "Paste the address, then Connect"] },
-  { app: "ChatGPT", steps: ["Settings > Apps & Connectors", "Advanced settings > Developer mode", "Create, paste the address"] },
-  { app: "Grok", steps: ["grok.com/connectors", "New Connector > Custom", "Paste the address"] },
+/**
+ * The three cards: the customer's own AI apps and where each one adds a connector. Each app's CURRENT
+ * steps (Brandon, 16 Nov 2026, answer 5), read that day from each vendor's own page, never memory:
+ *   Claude   claude.com/docs/connectors/custom/add-unlisted (Customize > Connectors > Add > Add custom
+ *            connector; Team and Enterprise: an Owner adds it under Organization settings > Connectors)
+ *   ChatGPT  developers.openai.com/apps-sdk/deploy/connect-chatgpt (Plugins > + > Add custom MCP server >
+ *            name, URL, authentication, "I understand and want to continue", Create as a plugin)
+ *   Grok     docs.x.ai/grok/connectors (grok.com/connectors > New Connector > Custom > the URL, then sign in;
+ *            Business and Enterprise: an admin provisions it first)
+ * Re-read those pages before changing a step (memory feedback_vendor_ui_steps_from_docs).
+ */
+export const APP_STEPS: ReadonlyArray<{ app: string; steps: readonly string[]; note: string }> = Object.freeze([
+  {
+    app: "Claude",
+    steps: ["Customize > Connectors", "Add > Add custom connector", "Give it a name, paste the address, then Continue and Add", "Press Connect and sign in"],
+    note: "On a Team or Enterprise plan, an Owner adds it first under Organization settings > Connectors.",
+  },
+  {
+    app: "ChatGPT",
+    steps: ["Plugins > the + button > Add custom MCP server", "Give it a name, paste the address", "Pick OAuth sign-in, press I understand and want to continue, then Create as a plugin", "Sign in when ChatGPT asks"],
+    note: "Your ChatGPT plan or workspace must allow custom connectors.",
+  },
+  {
+    app: "Grok",
+    steps: ["grok.com/connectors", "New Connector > Custom", "Paste the address, then sign in"],
+    note: "On Grok Business or Enterprise, an admin adds it first.",
+  },
 ]);
+
+// -- the plan and usage (Brandon, 16 Nov 2026, answers 1 and 2) ---------------------------------------
+export const USAGE_RATES_WORDS = "Usage rates may apply.";
+export const USAGE_LINE = "Looking is free. Work that runs IDA's AI, like writing a reply or a campaign, uses this business's AI usage.";
+export const PLAN_TITLE = "Connect your AI needs an IDA usage plan";
+export const PLAN_WORDS = "It comes with IDA Advanced: the Lite usage plan or higher. A Pro plan includes it, or add the IDA Advanced upgrade on any plan.";
+export const PLAN_UNREAD_WORDS = "We couldn't check this business's plan just now. Try again in a minute.";
+/** IDA Basic (19 Nov 2026, IDA does work by IDA level): the sentence when an older server sends no words. */
+export const BASIC_WORDS = "IDA Basic answers questions from your business's data. Connecting your own AI app is IDA Advanced: a Pro plan, or the IDA Advanced upgrade on any plan, under Settings -> Plan & Pricing.";
+export const PLAN_LINK_WORDS = "Open Plan & Pricing";
+export const PLAN_ROUTE = "/app/settings/plan-pricing";
+
+// -- who may connect (answer 4) -------------------------------------------------------------------------
+export type WhoMayConnect = "admins" | "members";
+export const POLICY_TITLE = "Who may connect";
+export const POLICY_ADMINS = "Only admins";
+export const POLICY_MEMBERS = "Admins and members";
+export const POLICY_MEMBERS_HINT = "Members may connect their own AI app and use this business's AI usage.";
+export const POLICY_NOTE = "Changing back to Only admins disconnects members' apps within 15 minutes.";
+export const POLICY_READ_ONLY = "Only an admin can change this.";
+export const POLICY_SAVED = "Saved.";
+export const POLICY_FAILED = "That could not be saved just now. Nothing changed.";
+/** GET/PUT /me/connected-ai/policy -> { whoMayConnect, canChange }; anything unreadable is admins only, no change. PURE. */
+export function readPolicy(body: unknown): { whoMayConnect: WhoMayConnect; canChange: boolean } {
+  const d = isRec(body) && "data" in body ? (body as Rec).data : body;
+  if (!isRec(d)) return { whoMayConnect: "admins", canChange: false };
+  return { whoMayConnect: d.whoMayConnect === "members" ? "members" : "admins", canChange: d.canChange === true };
+}
+
+// -- ARGUS > Connections > Integrations > Connect your AI (answer 5) -------------------------------------
+export const INTEGRATION_ROUTE = "/app/services/argus/connect-your-ai";
+export const INTEGRATION_TITLE = "Connect your AI";
+export const INTEGRATION_BADGE = "FREE";
+export const INTEGRATION_CARD = "Run your business from Claude, ChatGPT or Grok.";
+export const INTEGRATION_LEAD = "This connection is completed inside Claude / ChatGPT / Grok. Here are the steps.";
+export const INTEGRATION_BACK = "Integrations";
+export const INTEGRATION_MANAGE_BEFORE = "See the apps connected now, Disconnect, and who may connect in ";
+export const INTEGRATION_MANAGE_PATH = "Settings > IDA > Connect your AI";
 
 export const CONNECTED_TITLE = "Connected apps";
 export const CONNECTED_HEADS = Object.freeze(["App", "Person", "Can", "Connected", "Last used"]);
@@ -56,8 +123,8 @@ export const OFF_WORDS = "Connect your AI is not switched on for this business y
 export const CAN_ACT_WORDS = "Look and do work";
 export const CAN_LOOK_WORDS = "Look only";
 
-/** One connected app as the table shows it. */
-export interface ConnectedApp { id: string; app: string; person: string; can: string; connectedAt: string | null; lastUsedAt: string | null }
+/** One connected app as the table shows it. canDisconnect: an admin any app, a member their own (the server says). */
+export interface ConnectedApp { id: string; app: string; person: string; can: string; connectedAt: string | null; lastUsedAt: string | null; canDisconnect: boolean }
 
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => !!v && typeof v === "object" && !Array.isArray(v);
@@ -79,6 +146,8 @@ export function readConnectedApps(body: unknown): ConnectedApp[] {
     out.push({
       id: str(r.id).toLowerCase(), app: str(r.app) || "An AI app", person: str(r.person),
       can: canWords(r.scopes), connectedAt: str(r.connectedAt) || null, lastUsedAt: str(r.lastUsedAt) || null,
+      // An older answer without the field: Disconnect shows (the server still decides).
+      canDisconnect: r.canDisconnect !== false,
     });
   }
   return out;
@@ -103,12 +172,29 @@ export function lastUsedWords(iso: string | null, now: Date = new Date()): strin
   return dayWords(iso);
 }
 
-/** LUMEN GET /argus/connect-ai -> { enabled, connectorUrl }; anything unreadable is off. PURE. */
-export function readSwitch(body: unknown): { enabled: boolean; connectorUrl: string | null } {
+/**
+ * Why Connect your AI is off for a business: not switched on, IDA Basic (19 Nov 2026: IDA does work by IDA level; the
+ * server sends the by-level upgrade sentence as words), no IDA usage plan, or the plan unread.
+ */
+export type SwitchReason = "off" | "basic" | "plan" | "plan_unread" | null;
+export interface SwitchAnswer { enabled: boolean; connectorUrl: string | null; rollout: boolean; reason: SwitchReason; words: string | null }
+
+/**
+ * LUMEN GET /argus/connect-ai -> { enabled, rollout, reason, words, connectorUrl }; anything unreadable is off.
+ * rollout: the business is on the rollout list (the Settings row shows); reason "plan": it needs the plan; "basic":
+ * the business is on IDA Basic and words is the by-level sentence (LUMEN gate.js IDA_ADVANCED_UPGRADE). PURE.
+ */
+export function readSwitch(body: unknown): SwitchAnswer {
   const d = isRec(body) && "data" in body ? (body as Rec).data : body;
-  if (!isRec(d) || d.enabled !== true) return { enabled: false, connectorUrl: null };
+  if (!isRec(d)) return { enabled: false, connectorUrl: null, rollout: false, reason: "off", words: null };
+  const enabled = d.enabled === true;
+  // An answer from before 16 Nov 2026 has no rollout field: on means rolled out.
+  const rollout = enabled || d.rollout === true;
+  const known = d.reason === "plan" || d.reason === "plan_unread" || d.reason === "basic";
+  const reason: SwitchReason = enabled ? null : (known && rollout ? (d.reason as SwitchReason) : "off");
+  const words = reason === "basic" && str(d.words).trim() ? str(d.words).trim() : null;
   const url = str(d.connectorUrl);
-  return { enabled: true, connectorUrl: /^https?:\/\//i.test(url) ? url : null };
+  return { enabled, connectorUrl: enabled && /^https?:\/\//i.test(url) ? url : null, rollout, reason, words };
 }
 
 // -- the consent page --------------------------------------------------------------------------------
@@ -172,6 +258,12 @@ export const CANCEL_WORDS = "Cancel";
 export const BUSINESS_LABEL = "Business";
 export const READ_ONLY_NOTE = "Your account in this business can only look, so the app can only look.";
 export const ADMINS_ONLY_NOTE = "Only an admin of this business can connect an AI app.";
+export const NO_PLAN_NOTE = `${PLAN_TITLE}. ${PLAN_WORDS}`;
+/** "You go back to claude.ai after you answer." (the MCP authorization spec: the person sees where they return). PURE. */
+export function returnsToWords(host: string | null | undefined): string | null {
+  const h = str(host);
+  return h ? `You go back to ${h} after you answer.` : null;
+}
 export const BAD_REQUEST_WORDS = "This connection request can't be answered: the app or its return address is not one we know. Start again from your AI app.";
 export const NO_REQUEST_WORDS = "There is no connection request here. Start from your AI app: add the connector address from Settings > IDA > Connect your AI.";
 export const SENDING_WORDS = "Connecting...";

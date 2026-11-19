@@ -204,7 +204,8 @@ test("the screens: three tabs, search, chips, tiles with logos, Tell me, the Ask
   assert.match(HUB_PAGE, /\/booking\/calendar\/\$\{provider\}\/connect/, "a calendar's Reconnect goes straight to the provider");
   assert.match(read("src/pages/ServiceRouter.tsx"), /if \(service\.key === 'forge_integrations'\) \{[\s\S]{0,200}<IntegrationsHubPage \/>/);
   assert.match(read("src/App.tsx"), /path="services\/argus\/integrations\/:app"/);
-  assert.match(read("src/components/SubNav.tsx"), /activeRoutes: \["\/app\/services\/argus\/payroll", "\/app\/services\/argus\/integrations"\]/);
+  // 19 Nov 2026 (Connect your AI decisions on review/1117): the Connect your AI steps page sits below Integrations too.
+  assert.match(read("src/components/SubNav.tsx"), /activeRoutes: \["\/app\/services\/argus\/payroll", "\/app\/services\/argus\/integrations", "\/app\/services\/argus\/connect-your-ai"\]/);
 });
 
 test("words: plain American English, no em or en dashes, never the internal word for a business", () => {
