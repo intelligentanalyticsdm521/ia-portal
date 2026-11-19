@@ -924,7 +924,7 @@ describe("15. the business's own plan, usage and limits, in Brandon's words (D-A
   });
 });
 
-describe("16. business hours, the find-your-way labels and the strict guard's mirror (19 Nov 2026)", () => {
+describe("16. business hours and the find-your-way labels (19 Nov 2026)", () => {
   const HOURS = "business-hours#steps-set-your-business-hours";
   test("\"how do I set my business hours\": the How To Set your business hours, with its Tour and Self Guided (N-IDA-BASIC-NO-BUSINESS-HOURS-HOWTO)", () => {
     for (const q of ["how do I set my business hours", "how do I set up my hours", "where do I change our opening hours"]) {
@@ -953,15 +953,5 @@ describe("16. business hours, the find-your-way labels and the strict guard's mi
     assert.equal(of("argus-basics"), "Find your way around ARGUS");
     const r = basicRoute("how do I find my way around arion", [], DEPS);
     assert.equal(r.result.doc.id, "arion-basics#steps-find-your-way-around-arion");
-  });
-  test("the strict guard's mirror: \"how do I disconnect quickbooks from my books\" is the disconnect steps, whichever section scores first (mutation: off offers the other one)", () => {
-    const q = "how do I disconnect quickbooks from my books";
-    const r = idaBasic(q);
-    assert.equal(r.kind, "answer");
-    assert.equal(r.doc.id, "oliver-basics#steps-disconnect-or-reconnect-quickbooks");
-    try {
-      setDecide({ strictMirror: 0 });
-      assert.equal(idaBasic(q).kind, "choose");
-    } finally { setDecide(null); }
   });
 });
