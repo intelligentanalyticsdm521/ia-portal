@@ -26,6 +26,7 @@ import { PhoneInput } from "../../PhoneInput";
 // create panels and the invoice form use.
 import { CustomerLocationPicker, type CustomerLocationSelection } from "../../customers/CustomerLocationPicker";
 import { brandColor } from "../../../config/brand";
+import { AddCustomerDrawer } from "../../customers/AddCustomerDrawer";
 
 interface ContactRow {
   contact_id: string;
@@ -80,6 +81,8 @@ export function NewEntityLauncher({ defaultKind = "job", api, onCancel, onResolv
   const [chosenCustomerId, setChosenCustomerId] = useState<string | null>(null);
   const [picked, setPicked] = useState<CustomerLocationSelection>({ customer: null, locationIds: [] });
   const [creatingCustomer, setCreatingCustomer] = useState(false);
+  /** The old inline New customer form, kept for the Gate D side-by-side walk. */
+  const [oldCreate, setOldCreate] = useState(false);
   const [kind, setKind] = useState<Kind>(defaultKind);
 
   return (
@@ -94,16 +97,34 @@ export function NewEntityLauncher({ defaultKind = "job", api, onCancel, onResolv
           : "Step 2 of 2: confirm what you're creating"
       }
     >
-      {step === "customer" && (creatingCustomer ? (
+      {/* THE shared add drawer (17 Nov 2026). "Create customer and continue" comes back here with
+          the customer picked and moves on to step 2, as the inline form did (Gate D row 24). */}
+      <AddCustomerDrawer
+        open={creatingCustomer}
+        door="oliver-new-job"
+        onClose={() => setCreatingCustomer(false)}
+        onOpenOld={() => { setCreatingCustomer(false); setOldCreate(true); }}
+        onCreated={(added) => {
+          const id = added.kind === "company" ? added.account_id : added.contact_id;
+          setChosenCustomerId(added.legacy_oliver_uuid || "");
+          setPicked({
+            customer: id != null ? { kind: added.kind, id: String(id), name: added.name, oliverContactId: added.legacy_oliver_uuid ?? null } : null,
+            locationIds: [],
+          });
+          setCreatingCustomer(false);
+          setStep("kind");
+        }}
+      />
+      {step === "customer" && (oldCreate ? (
         <InlineCreateCustomer
           api={api}
-          onCancel={() => setCreatingCustomer(false)}
+          onCancel={() => setOldCreate(false)}
           onCreated={(newId) => {
             // A brand-new customer has no locations yet, so there is nothing to
             // pick and nothing to force. They go straight on.
             setChosenCustomerId(newId);
             setPicked({ customer: null, locationIds: [] });
-            setCreatingCustomer(false);
+            setOldCreate(false);
             setStep("kind");
           }}
         />

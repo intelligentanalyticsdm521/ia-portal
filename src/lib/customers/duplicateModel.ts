@@ -1,0 +1,178 @@
+// duplicateModel — the drawer's duplicate check, with no screen in it.
+//
+// Scope SCOPE_ADD_CONTACT_SHARED_2026-11-17.md section 3.3 (approved 17 Nov 2026,
+// Question 3: "same email = same person; same phone only = it asks, default
+// Keep both people"). LUMEN's POST /api/v1/customers/match is a read-only
+// look-up; this file turns each match into the box the mockup draws (who, the
+// sentence, the buttons), keeps what the user pressed, and builds the
+// `decision` the Save carries so the server never guesses for this door.
+//
+// THE RULES PINNED BY test/add-customer-duplicate.test.mjs
+//   · nothing is joined without a button: the only answers that join are
+//     "use", "yes_same" and "same_person", and none of them is ever a default
+//   · a phone-only match starts on "Keep both people"
+//   · a same-email match on the person being added has no "make a second one" button
+//   · Save is held until every match has been SHOWN and every blocking one answered
+import type { AddProduct, DuplicateDecision } from "./addCustomerModel";
+
+export type MatchCase =
+  | "spark_contact" | "already_customer" | "business_alike"
+  | "person_elsewhere" | "same_phone" | "domain_company";
+
+export interface CustomerMatch {
+  case: MatchCase;
+  /** "person" | "main" | "business" | "location:2" */
+  slot: string;
+  kind: "person" | "company";
+  id: number;
+  legacy_oliver_uuid?: string | null;
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  detail?: string | null;
+  is_oliver_customer?: boolean | number | null;
+  matched_on?: string | null;
+  says?: string | null;
+}
+
+export type AnswerId =
+  | "use"            // Make Dana a customer / Use this record / Add these locations to it
+  | "different"      // It is a different business
+  | "yes_same"       // Yes: add Jordan here too
+  | "no_different"   // No, a different person
+  | "keep_both"      // Keep both people
+  | "same_person"    // It is the same person
+  | "file_under"     // Yes, file under Northgate
+  | "no_file";       // No, leave them on their own
+export type ButtonId = AnswerId | "open";
+
+export interface DupButton { id: ButtonId; label: string }
+export interface DupCard {
+  key: string;
+  match: CustomerMatch;
+  /** The colored heading of the box. */
+  heading: string;
+  /** Name · email or phone, then the grey line under it. */
+  who: string;
+  whoDetail: string;
+  sentence: string;
+  buttons: DupButton[];
+  note: string;
+}
+
+export const matchId = (m: CustomerMatch): string => `${m.case}|${m.slot}|${m.kind}|${m.id}`;
+
+const first = (name: string | null | undefined) => String(name || "").trim().split(/\s+/)[0] || "this person";
+const whoLine = (m: CustomerMatch) => [m.name, m.case === "same_phone" ? m.phone : m.email || m.phone].filter(Boolean).join(" · ");
+
+/** Which answers join two records. Never a default, never sent without a press. */
+export const JOINING: ReadonlySet<AnswerId> = new Set<AnswerId>(["use", "yes_same", "same_person"]);
+
+/** The answer a match starts on (null = the user must press one). */
+export function defaultAnswer(m: CustomerMatch): AnswerId | null {
+  if (m.case === "same_phone") return "keep_both";          // approved default
+  if (m.case === "domain_company") return "file_under";     // today's rule, now shown instead of unseen
+  return null;
+}
+
+/** The box for one match, in the mockup's words. */
+export function cardFor(m: CustomerMatch, ctx: { product: AddProduct; typedName?: string }): DupCard {
+  const name = m.name || "This record";
+  const base = { key: matchId(m), match: m, who: whoLine(m) || name, whoDetail: m.detail || "" };
+  switch (m.case) {
+    case "spark_contact":
+      return { ...base,
+        heading: "Same person, already a SPARK contact",
+        sentence: "Same email. This is the same person.",
+        buttons: [{ id: "use", label: `Make ${first(m.name)} a customer` }, { id: "open", label: "Open their record" }],
+        note: "No second record. What you typed fills their blank boxes only; nothing they already have is overwritten." };
+    case "already_customer":
+      return { ...base,
+        heading: ctx.product === "oliver" ? "Already a customer" : "Already a contact",
+        sentence: ctx.product === "oliver" ? "Same email. Already a customer." : "Same email. Already in your contacts.",
+        buttons: [{ id: "use", label: "Use this record" }, { id: "open", label: "Open it" }],
+        note: "No second record. What you typed fills their blank boxes only; nothing they already have is overwritten." };
+    case "business_alike":
+      return { ...base,
+        heading: "A business with nearly the same name",
+        sentence: ctx.typedName ? `You typed "${ctx.typedName}".` : "This might already be in your records.",
+        buttons: [{ id: "use", label: "Add these locations to it" }, { id: "open", label: "Open it" }, { id: "different", label: "It is a different business" }],
+        note: "Matched on name (ignoring Inc, LLC, punctuation), website, phone, or the street and ZIP of a location." };
+    case "person_elsewhere":
+      return { ...base,
+        heading: m.slot === "main" ? "The main contact is already in your records" : "This location's contact is already in your records",
+        sentence: `Is this the same ${first(m.name)}?`,
+        buttons: [{ id: "yes_same", label: `Yes: add ${first(m.name)} here too` }, { id: "no_different", label: "No, a different person" }],
+        note: `Yes = one person, two businesses. ${first(m.name)}'s record lists both, each with the role there. No second ${first(m.name)}.` };
+    case "same_phone":
+      return { ...base,
+        heading: "Same phone number only",
+        sentence: "You typed a different name with the same phone. Shared office lines are normal.",
+        buttons: [{ id: "keep_both", label: "Keep both people" }, { id: "same_person", label: "It is the same person" }],
+        note: "Nothing is joined unless you press It is the same person." };
+    case "domain_company":
+    default:
+      return { ...base,
+        heading: "Same email domain as a business you have",
+        sentence: `File under ${name} (same email domain)?`,
+        buttons: [{ id: "file_under", label: `Yes, file under ${name}` }, { id: "no_file", label: "No, leave them on their own" }],
+        note: "Filed as the Primary contact when the business has none yet, else a Working contact." };
+  }
+}
+
+export type Answers = Record<string, AnswerId>;
+
+/** What was pressed, else the match's starting answer. */
+export function answerOf(m: CustomerMatch, answers: Answers): AnswerId | null {
+  return answers[matchId(m)] ?? defaultAnswer(m);
+}
+
+/**
+ * Why Save is held, or null. A match must have been SHOWN in the drawer (so a
+ * starting answer is never applied unseen), and every match without a starting
+ * answer needs a press.
+ */
+export function holdReason(matches: CustomerMatch[], answers: Answers, shown: ReadonlySet<string>): string | null {
+  if (!matches.length) return null;
+  if (matches.some((m) => !shown.has(matchId(m)))) return "This might already be in your records. Check the box above, then save.";
+  if (matches.some((m) => answerOf(m, answers) == null)) return "Choose an answer in the box above, then save.";
+  return null;
+}
+
+/** The `decision` Save carries. Built only from presses and the two approved starting answers. */
+export function decisionFrom(matches: CustomerMatch[], answers: Answers): DuplicateDecision {
+  const d: DuplicateDecision = {};
+  for (const m of matches) {
+    const a = answerOf(m, answers);
+    if (!a) continue;
+    if (a === "use") d.use_existing = { kind: m.kind, id: m.id };
+    else if (a === "yes_same") (d.add_role_for ||= []).push({ slot: m.slot, person_id: m.id });
+    else if (a === "same_person") (d.same_person ||= []).push({ slot: m.slot, person_id: m.id });
+    else if (a === "different" || a === "no_different" || a === "keep_both") d.create_anyway = true;
+    else if (a === "file_under") d.file_under_account_id = m.id;
+  }
+  // "Use this record" for the person being added is the whole answer: nothing else is created.
+  if (d.use_existing?.kind === "person") { delete d.create_anyway; delete d.file_under_account_id; }
+  return d;
+}
+
+/** Matches the server sent with a 409 are the same shape; keep answers only for matches still there. */
+export function keepAnswers(matches: CustomerMatch[], answers: Answers): Answers {
+  const live = new Set(matches.map(matchId));
+  const out: Answers = {};
+  for (const [k, v] of Object.entries(answers)) if (live.has(k)) out[k] = v;
+  return out;
+}
+
+/** Where "Open it" goes (a new tab, so what was typed in the drawer stays). */
+export function recordLink(m: CustomerMatch, product: AddProduct): string {
+  if (m.kind === "company") {
+    return product === "oliver"
+      ? `/app/services/oliver_contacts?customer=company:${m.id}`
+      : `/app/services/spark_accounts?company=${m.id}`;
+  }
+  if (product === "oliver" && m.legacy_oliver_uuid && m.is_oliver_customer) {
+    return `/app/services/oliver_contacts?focus=${m.legacy_oliver_uuid}`;
+  }
+  return `/app/services/spark_contacts?contactId=${m.id}`;
+}

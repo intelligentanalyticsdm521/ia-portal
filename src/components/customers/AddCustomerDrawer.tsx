@@ -1,0 +1,362 @@
+// AddCustomerDrawer — the ONE "add" drawer for SPARK contacts and OLIVER customers.
+//
+// Scope: knowledge-base\scopes-and-research\SCOPE_ADD_CONTACT_SHARED_2026-11-17.md
+// Mockup (approved by Brandon 17 Nov 2026, "agreed to your mockup"):
+//   knowledge-base\walks\MOCKUP_ADD_CONTACT_SHARED_2026-11-17.html
+//
+// Opened by SPARK > Contacts > + New contact, SPARK > Contacts > Companies > + New
+// company (on Business), OLIVER > Customers > + New customer, the new job and job
+// form quick adds, the customer search's + New customer and the proposal start box.
+// The top is identical everywhere; only the colored box near the bottom changes
+// with the product. Top to bottom, as the mockup draws it:
+//
+//   Who is this?              Individual | Business
+//   Individual                The person (First, Last, Email rows, Phone rows) ·
+//                             Address / Service address · "This person works at a
+//                             business I already have" (Business, Role there, Title)
+//   Business                  The business (Business name *) · Main contact (Primary)
+//                             · Business phone and email · Billing address ·
+//                             How many locations? One | Several (cards, a contact at
+//                             each) · More about this business (optional)
+//   For SPARK / For OLIVER    the product's own box
+//   the duplicate check       above the buttons; nothing is joined without a button
+//   Cancel · Save contact / Create customer / Create customer and continue
+//
+// It saves through LUMEN's one writer (POST /api/v1/customers) from both products,
+// the way the Locations and People cards on an OLIVER customer already read LUMEN.
+// From an OLIVER door it then tells OLIVER (POST /contacts/announce) so QuickBooks
+// and the "Add your first customer" task run as they do today.
+//
+// The rules live in lib/customers/addCustomerModel.ts and duplicateModel.ts (pure,
+// tested). Gate D: test/addCustomerParity.test.ts lists every control of the old
+// create forms and fails while one has no home here.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { IadmModal } from "../IadmModal";
+import { useSparkApi } from "../../hooks/useSparkApi";
+import { useOliverApi } from "../../hooks/useOliverApi";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
+import { PlanLimitBox } from "../planLimit/PlanLimit";
+import { marketingAfterRoleChange } from "../../lib/contactCompany";
+import { ROLE_HELP } from "../../lib/customerModel";
+import { PRODUCT_COLORS } from "../../config/productTheme";
+import { CompanyTypeahead } from "./CompanyTypeahead";
+import { ContactPointRows, addInputCls, addLabelCls, addGroupHeadCls } from "./ContactPointRows";
+import { PersonFields } from "./PersonFields";
+import { AddressRow, ChoiceCards, LocationRows } from "./LocationRows";
+import { DuplicateCheck } from "./DuplicateCheck";
+import { SparkExtras } from "./SparkExtras";
+import { OliverExtras } from "./OliverExtras";
+import {
+  ADD_DOORS, BUSINESS_POINT_LABELS, ROLE_OPTIONS, OLD_ADD_FORMS_KEPT,
+  initialAddState, saveProblems, toSaveBody, matchKey, worthChecking, recordName,
+  savedLines, savedSentence, apiRefusal, mainContactUnknown,
+  type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
+} from "../../lib/customers/addCustomerModel";
+import {
+  decisionFrom, holdReason, keepAnswers, matchId,
+  type Answers, type AnswerId, type CustomerMatch,
+} from "../../lib/customers/duplicateModel";
+
+/** OLIVER's blue on its own screens (the mockup's --oliver), SPARK's Coral. */
+const ACCENT = { spark: PRODUCT_COLORS.spark, oliver: "#1A7DB5" } as const;
+const ACCENT_BG = { spark: "#FDEDE8", oliver: "#E8F3F8" } as const;
+
+/** What a door gets back: the record, by both products' ids. */
+export interface AddedCustomer extends SavedAnswer {
+  /** The name the drawer saved ("Northgate Property Management", "Dana Whitfield"). */
+  name: string;
+  type: CustomerKind;
+}
+
+export interface AddCustomerDrawerProps {
+  open: boolean;
+  door: AddDoorKey;
+  onClose: () => void;
+  /** Called once the record is saved. "…and continue" doors close here; page doors show the Saved box first. */
+  onCreated: (added: AddedCustomer) => void;
+  /** Boxes to start filled (the quick add links, a name typed into a search). */
+  seed?: Partial<AddCustomerState>;
+  /**
+   * Gate D: opens the page's OLD create form, so old and new can be walked side by side.
+   * Shown while OLD_ADD_FORMS_KEPT; removed with the old forms on Brandon's Pass.
+   */
+  onOpenOld?: () => void;
+}
+
+export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, seed, onOpenOld }: AddCustomerDrawerProps) {
+  const door = ADD_DOORS[doorKey];
+  const product = door.product;
+  const oliver = product === "oliver";
+  const accent = ACCENT[product];
+  const accentBg = ACCENT_BG[product];
+  const continues = /continue/i.test(door.save);
+  const { post, ready } = useSparkApi();
+  const oliverApi = useOliverApi();
+
+  const [s, setS] = useState<AddCustomerState>(() => initialAddState(door, seed));
+  const patch = useCallback((p: Partial<AddCustomerState>) => setS((cur) => ({ ...cur, ...p })), []);
+  const [matches, setMatches] = useState<CustomerMatch[]>([]);
+  const [answers, setAnswers] = useState<Answers>({});
+  const [checking, setChecking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState<PlanLimit | null>(null);
+  const [saved, setSaved] = useState<AddedCustomer | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  /** Why Save is waiting on the duplicate check; shown under that box, where the answer is pressed. */
+  const [hold, setHold] = useState<string | null>(null);
+  /** The matchKey the look-up last answered for. */
+  const checkedKey = useRef<string>("");
+  /** Matches that have been drawn in the drawer (a starting answer is never applied unseen). */
+  const shown = useRef<Set<string>>(new Set());
+  const dupRef = useRef<HTMLDivElement | null>(null);
+
+  // A fresh form every time it opens (and when the door changes under it).
+  useEffect(() => {
+    if (!open) return;
+    setS(initialAddState(ADD_DOORS[doorKey], seed));
+    setMatches([]); setAnswers({}); setError(null); setHold(null); setLimit(null); setSaved(null); setNote(null);
+    checkedKey.current = ""; shown.current = new Set();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, doorKey]);
+
+  useEffect(() => { for (const m of matches) shown.current.add(matchId(m)); }, [matches]);
+
+  /** The read-only look-up. Returns the matches it found (also kept in state). */
+  const runCheck = useCallback(async (state: AddCustomerState): Promise<CustomerMatch[]> => {
+    const key = matchKey(state);
+    if (!worthChecking(state)) { checkedKey.current = key; setMatches([]); return []; }
+    setChecking(true);
+    try {
+      const r = await post<{ data?: { matches?: CustomerMatch[] } }>("/api/v1/customers/match", toSaveBody(state, door));
+      const found = r?.data?.matches || [];
+      checkedKey.current = key;
+      setMatches(found);
+      setAnswers((a) => keepAnswers(found, a));
+      return found;
+    } catch {
+      // The look-up failing must not stop a save: the writer checks again and answers 409.
+      checkedKey.current = key;
+      return [];
+    } finally { setChecking(false); }
+  }, [post, door]);
+
+  // "Runs when the email, phone or business name box is left": any box in the form
+  // losing focus asks again, but only when one of those values actually changed.
+  const onFormBlur = useCallback(() => {
+    if (!ready || saved) return;
+    if (matchKey(s) !== checkedKey.current) void runCheck(s);
+  }, [ready, saved, s, runCheck]);
+
+  const problems = useMemo(() => saveProblems(s), [s]);
+
+  async function save() {
+    setError(null); setHold(null); setLimit(null); setNote(null);
+    if (problems.length) { setError(problems[0]); return; }
+    setSaving(true);
+    try {
+      let found = matches;
+      if (matchKey(s) !== checkedKey.current) found = await runCheck(s);
+      const live = keepAnswers(found, answers);
+      const why = holdReason(found, live, shown.current);
+      if (why) {
+        setHold(why);
+        window.setTimeout(() => dupRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+        return;
+      }
+      const body = toSaveBody(s, door, decisionFrom(found, live));
+      const r = await post<{ data: SavedAnswer; limit_note?: unknown }>("/api/v1/customers", body);
+      const added: AddedCustomer = { ...r.data, name: recordName(s), type: s.type };
+      // OLIVER hears about its new customer: QuickBooks and the first-customer task, as today.
+      if (oliver && added.legacy_oliver_uuid) {
+        try {
+          await oliverApi.post("/contacts/announce", { contact_id: added.legacy_oliver_uuid, promoted: !!added.promoted });
+        } catch (e) {
+          setNote(`Saved. OLIVER could not be told right now (${apiErrorMessage(e)}); QuickBooks will pick this customer up on its next sync.`);
+        }
+      }
+      onCreated(added);
+      if (!continues) setSaved(added);
+    } catch (err) {
+      const lim = planLimitFromError(err);
+      if (lim) { setLimit(lim); return; }
+      const refusal = apiRefusal(err);
+      if (refusal?.status === 409 && refusal.body.code === "duplicate_needs_choice") {
+        const found = (refusal.body.matches as CustomerMatch[]) || [];
+        checkedKey.current = matchKey(s);
+        setMatches(found);
+        setAnswers((a) => keepAnswers(found, a));
+        setHold("This might already be in your records. Choose an answer in the box above, then save.");
+        window.setTimeout(() => dupRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+        return;
+      }
+      setError(apiErrorMessage(err));
+    } finally { setSaving(false); }
+  }
+
+  const biz = s.type === "business";
+  const tour = oliver
+    ? { first: "customer-first-name", last: "customer-last-name", email: "customer-email", save: "save-customer" }
+    : { first: "contact-first-name", last: "contact-last-name", email: "contact-email", save: "save-contact" };
+
+  const footer = saved ? (
+    <>
+      <button type="button" className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800"
+        data-testid="add-another" onClick={() => {
+          setS(initialAddState(door, { type: s.type })); setSaved(null); setMatches([]); setAnswers({}); setNote(null);
+          checkedKey.current = ""; shown.current = new Set();
+        }}>Add another</button>
+      <button type="button" className="rounded-md px-3 py-1.5 text-[13px] font-semibold text-white" style={{ background: accent }}
+        data-testid="add-done" data-tour="add-done" onClick={onClose}>Done</button>
+    </>
+  ) : (
+    <>
+      <span className="mr-auto flex items-center gap-3 text-[12px] text-slate-500">
+        {OLD_ADD_FORMS_KEPT && onOpenOld && (
+          <button type="button" data-testid="add-open-old" className="underline" onClick={onOpenOld}>Compare with the old form</button>
+        )}
+        {checking && <span>Checking your records…</span>}
+      </span>
+      <button type="button" className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800" onClick={onClose}>Cancel</button>
+      <button type="button" data-tour={tour.save} data-testid="add-save" onClick={save} disabled={saving || problems.length > 0}
+        title={problems[0] || undefined}
+        className="rounded-md px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-50" style={{ background: accent }}>
+        {saving ? door.saving : door.save}
+      </button>
+    </>
+  );
+
+  return (
+    <IadmModal open={open} onClose={onClose} product={product} title={door.title} subtitle="The same form in SPARK and OLIVER." footer={footer} size="info">
+      <div className="mx-auto flex max-w-[640px] flex-col gap-3.5 p-4" data-testid="add-customer-drawer" data-door={door.key} onBlur={onFormBlur}>
+        {saved ? (
+          <>
+            <div className="rounded-[10px] bg-emerald-50 p-2.5 text-[13px] text-emerald-800" data-testid="add-saved">
+              <b>Saved.</b> {savedSentence(s, door, saved)}
+              <ul className="ml-[18px] mt-1.5 list-disc text-slate-900">
+                {savedLines(s, saved).map((line) => (
+                  <li key={line}>
+                    {line}
+                    {line === "Main contact not known yet" && <span className="ml-1.5 rounded-full bg-amber-100 px-2 py-px text-[11.5px] font-bold text-amber-800">Placeholder</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {note && <div className="text-[12.5px] text-slate-500" role="status">{note}</div>}
+          </>
+        ) : (
+          <>
+            {error && (
+              <div role="alert" data-testid={oliver ? "new-customer-error" : "new-contact-error"} className="rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">{error}</div>
+            )}
+            {limit && <PlanLimitBox limit={limit} testid="new-contact-limit" />}
+
+            <div className="flex flex-col gap-2">
+              <div className={addGroupHeadCls}><span>Who is this?</span></div>
+              <ChoiceCards<CustomerKind> testid="add-type" value={s.type} accent={accent} accentBg={accentBg}
+                onChange={(type) => patch({ type })}
+                options={[
+                  { value: "individual", title: "Individual", line: "A person. One address.", tour: "add-type-individual" },
+                  { value: "business", title: "Business", line: "A company or property. One or several locations.", tour: "add-type-business" },
+                ]} />
+            </div>
+
+            {!biz ? (
+              <>
+                <PersonFields testid="add-person" heading="The person" value={s.person} onChange={(person) => patch({ person })}
+                  showTitle={false} accent={accent} tour={tour} />
+                <div className="flex flex-col gap-2">
+                  <div className={addGroupHeadCls}><span>{oliver ? "Service address" : "Address"}</span></div>
+                  <AddressRow testid="add-address" value={s.address} onChange={(address) => patch({ address })} />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label className="flex items-center gap-2 text-[12.5px] text-slate-800">
+                    <input type="checkbox" data-testid="add-works-at" checked={s.works} onChange={(e) => patch({ works: e.target.checked })} /> This person works at a business I already have
+                  </label>
+                  {s.works && (
+                    <>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <CompanyTypeahead label="Business" placeholder="Search your businesses" allowCreate={false} help={null} inputTestId="contact-company"
+                          value={{ accountId: s.worksAccountId, name: s.worksAccountName, createNew: false }}
+                          onChange={(c) => patch({ worksAccountId: c.accountId, worksAccountName: c.name })} />
+                        <label className={addLabelCls}>Role there
+                          <select className={addInputCls} data-testid="add-role" value={s.worksRole}
+                            onChange={(e) => {
+                              const next = e.target.value as CompanyRoleChoice;
+                              // Gate D row 7: picking Billing turns Marketing emails off.
+                              patch({ worksRole: next, marketing: marketingAfterRoleChange(next, s.marketing) });
+                            }}>
+                            <option value="">Primary if they have none, else Working</option>
+                            {ROLE_OPTIONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                          </select>
+                          <span className="text-[11px] font-normal text-slate-500">
+                            {s.worksRole ? ROLE_HELP[s.worksRole] : "Roles decide who gets job updates and who gets invoices. Billing is for OLIVER invoices."}
+                          </span>
+                        </label>
+                      </div>
+                      <label className={addLabelCls}>Title
+                        <input className={addInputCls} placeholder="Office manager" value={s.worksTitle} onChange={(e) => patch({ worksTitle: e.target.value })} />
+                      </label>
+                      <div className="text-[12px] text-slate-500">Not in the list? Choose Business at the top and add it with this person as its main contact.</div>
+                    </>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-col gap-2">
+                  <div className={addGroupHeadCls}><span>The business</span></div>
+                  <label className={addLabelCls}>Business name *
+                    <input className={addInputCls} data-tour="add-business-name" data-testid="add-business-name" value={s.businessName}
+                      onChange={(e) => patch({ businessName: e.target.value })} autoFocus />
+                  </label>
+                </div>
+                <PersonFields testid="add-main-contact" heading="Main contact" pill="Primary" value={s.main} onChange={(main) => patch({ main })}
+                  showTitle accent={accent} tour={tour}
+                  unknownNote={s.placeholder ? "Main contact not known yet. You can save now and fill this in later; a proposal can be drafted but not sent until there is a name and an email." : null} />
+                {!s.placeholder && mainContactUnknown(s) && (
+                  <div className="text-[12px] text-slate-500" data-testid="add-main-unknown-hint">Leave these empty and it is saved as "Main contact not known yet".</div>
+                )}
+                <div className="flex flex-col gap-2">
+                  <div className={addGroupHeadCls}><span>Business phone and email</span></div>
+                  <ContactPointRows kind="mixed" noun="row" rows={s.businessPoints} labels={BUSINESS_POINT_LABELS} accent={accent}
+                    testid="add-business-points" onChange={(businessPoints) => patch({ businessPoints })} />
+                  <div className="text-[12px] text-slate-500">A Billing email here is where invoices go.</div>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <div className={addGroupHeadCls}><span>Billing address</span></div>
+                  <AddressRow testid="add-billing-address" value={s.billing} onChange={(billing) => patch({ billing })} />
+                </div>
+                <LocationRows state={s} onChange={patch} oliver={oliver} accent={accent} accentBg={accentBg} />
+                <details className="rounded-[10px] border border-slate-200 px-2.5 py-2" data-testid="add-more-about">
+                  <summary className="cursor-pointer text-[12.5px] font-bold text-slate-900">More about this business (optional)</summary>
+                  <div className="mt-2 flex flex-col gap-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className={addLabelCls}>Website<input className={addInputCls} placeholder="https://acme.com" value={s.website} onChange={(e) => patch({ website: e.target.value })} /></label>
+                      <label className={addLabelCls}>Industry<input className={addInputCls} placeholder="Property management" value={s.industry} onChange={(e) => patch({ industry: e.target.value })} /></label>
+                    </div>
+                    <label className={addLabelCls}>Email domain<input className={addInputCls} placeholder="acme.com" value={s.domain} onChange={(e) => patch({ domain: e.target.value })} /></label>
+                    <div className="text-[12px] text-slate-500">People added later with an email at this domain are filed under this business.</div>
+                  </div>
+                </details>
+              </>
+            )}
+
+            {oliver
+              ? <OliverExtras state={s} onChange={patch} accent={accent} accentBg={accentBg} />
+              : <SparkExtras state={s} onChange={patch} accent={accent} accentBg={accentBg} />}
+
+            <div ref={dupRef}>
+              <DuplicateCheck matches={matches} answers={answers} product={product} typedName={recordName(s)} accent={accent}
+                onAnswer={(key: string, a: AnswerId) => { setAnswers((cur) => ({ ...cur, [key]: a })); setHold(null); }} />
+              {hold && <div role="alert" data-testid="add-dup-hold" className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">{hold}</div>}
+            </div>
+          </>
+        )}
+      </div>
+    </IadmModal>
+  );
+}
+
+export default AddCustomerDrawer;

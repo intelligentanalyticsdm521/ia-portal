@@ -499,9 +499,10 @@ describe("F. Settings > IDA > What IDA may do", () => {
     m = ui.mount("rules");
     await settle();
     assert.deepEqual([...m.host.querySelectorAll("[data-ida-product]")].map((b) => b.getAttribute("data-ida-product")), ["ida", "arion", "spark", "oliver", "stella", "forge", "argus"]);
-    assert.equal(text(m.host.querySelector('[data-ida-product="ida"] [data-ida-product-words]')), "3 things IDA can do, 2 on Always");
+    // Save your plan (asked each time) is the fourth: live, never on Always.
+    assert.equal(text(m.host.querySelector('[data-ida-product="ida"] [data-ida-product-words]')), "4 things IDA can do, 2 on Always");
     assert.deepEqual([...m.host.querySelectorAll('[data-ida-product="ida"] thead th')].map(text), ["Area", "What IDA can do", "Allowed", "Limit", "When a consultant's IDA works in your business"]); // the last column: 17 Nov 2026, test/ida-in-client.test.mjs F
-    assert.deepEqual([...m.host.querySelectorAll("[data-rule]")].map((r) => r.getAttribute("data-rule")), ["read", "draft", "helpers.turn_on"], "only Every product is open");
+    assert.deepEqual([...m.host.querySelectorAll("[data-rule]")].map((r) => r.getAttribute("data-rule")), ["read", "draft", "helpers.turn_on", "manager.plan_save"], "only Every product is open");
     assert.ok(row(m.host, "read").querySelector("[data-rule-fixed]"), "answering is always on: no switch");
     assert.equal(seg(row(m.host, "read"), "never"), null);
     assert.match(text(row(m.host, "read").querySelector("[data-fixed-note]")), /can't change/);
@@ -511,7 +512,7 @@ describe("F. Settings > IDA > What IDA may do", () => {
     assert.equal(row(m.host, "draft").querySelector("[data-rule-seg]").getAttribute("aria-label"), "What IDA may do: Write drafts in any product (nothing is sent)");
     assert.equal(text(m.host.querySelector("[data-owner-always]")), "Always asks the owner, whatever is set: users and sign-in, deleting data, paying out of the bank, plans and billing.");
     // The agents' counts say what is coming.
-    assert.match(text(m.host.querySelector('[data-ida-product="arion"] [data-ida-product-words]')), /^2 things IDA can do, 1 on Always, \d+ coming$/);
+    assert.match(text(m.host.querySelector('[data-ida-product="arion"] [data-ida-product-words]')), /^3 things IDA can do, 1 on Always, \d+ coming$/);
     assert.equal(text(m.host.querySelector('[data-ida-product="forge"] [data-ida-product-words]')), "0 things IDA can do, 0 on Always, 1 coming");
   });
   test("F2 Coming lines have no switch; a guarded line says it always asks; a new server line shows in its area", async () => {
@@ -530,6 +531,23 @@ describe("F. Settings > IDA > What IDA may do", () => {
     assert.equal(text(row(m.host, "stella.bills_pay").querySelector("[data-rule-coming]")), "Always asks you");
     await openBlock(m.host, "spark");
     assert.ok(row(m.host, "spark.new_thing"), "a line the server added shows without a new screen");
+    assert.equal(calls.filter((c) => c.method === "PUT").length, 0);
+  });
+  test("F2b the three lines IDA asks about EVERY time show, live, saying so, with no switch (D-IDA-SETTINGS-REGISTRY-DRIFT)", async () => {
+    // LUMEN sends no rule for them (kinds.js rulesFrom leaves eachTime out): the Portal's copy draws them.
+    server({ "GET /api/v1/argus/do/permissions": IDA_RULES });
+    m = ui.mount("rules");
+    await settle();
+    await openBlock(m.host, "arion");
+    await openBlock(m.host, "stella");
+    for (const [kind, label] of [["manager.plan_save", "Save your plan"], ["social.plan_save", "Save your Social plan"], ["books.close_month", "Close a month's books"]]) {
+      const r = row(m.host, kind);
+      assert.ok(r, kind);
+      assert.equal(r.getAttribute("data-rule-live"), "yes", kind);
+      assert.match(text(r), new RegExp(label.replace(/'/g, ".")), kind);
+      assert.equal(text(r.querySelector("[data-rule-each-time]")), "Asks you each time", kind);
+      assert.equal(r.querySelectorAll("button").length, 0, `${kind}: no switch (no Always, no standing rule)`);
+    }
     assert.equal(calls.filter((c) => c.method === "PUT").length, 0);
   });
   test("F3 campaigns: Always waits for the most people (nothing sent); Save sends PUT { mode, limit } and says Saved.", async () => {

@@ -448,6 +448,20 @@
     { "q": "how do I move up to HESTIA Premium", "intent": "howto", "expect": "hestia-change-plan#steps-move-up-a-plan" },
     { "q": "can IDA pull my QuickBooks data for me", "intent": "howto", "expect": "move-from-quickbooks#steps-move-from-quickbooks-by-connecting-it" },
     { "q": "what does IDA read from QuickBooks when I connect it for my move", "intent": "howto", "expect": "move-from-quickbooks#steps-move-from-quickbooks-by-connecting-it" },
-    { "q": "I'm having problems moving from QuickBooks", "intent": "troubleshoot", "expect": "trouble:qbomove" }
+    { "q": "I'm having problems moving from QuickBooks", "intent": "troubleshoot", "expect": "trouble:qbomove" },
+    { "q": "how do I switch my crew app to the staffing version", "intent": "howto", "expect": "oliver-app-versions#steps-pick-what-your-crew-app-is-for" },
+    { "q": "how do I choose what my customers can do in their app", "intent": "howto", "expect": "oliver-app-versions#steps-pick-what-your-customers-can-do-in-their-app" },
+    { "q": "I'm having problems with my crew app version", "intent": "troubleshoot", "expect": "trouble:appversions" },
+    { "q": "a guard called off, how do I fill the shift", "intent": "howto", "expect": "staffing-coverage#steps-fill-a-call-off" },
+    { "q": "how do I see who is heading into overtime this week", "intent": "howto", "expect": "staffing-coverage#steps-watch-live-hours-and-swap-overtime-away" },
+    { "q": "I'm having problems filling a shift", "intent": "troubleshoot", "expect": "trouble:coverage" },
+    { "q": "where do I pick on-site or staffing for my team's app", "intent": "howto", "expect": "oliver-app-versions#steps-pick-what-your-crew-app-is-for" },
+    { "q": "how do I turn on site status and request more staff for my clients", "intent": "howto", "expect": "oliver-app-versions#steps-pick-what-your-customers-can-do-in-their-app" },
+    { "q": "how do I add a post at a client's site", "intent": "howto", "expect": "staffing-coverage#steps-add-a-post-and-add-shifts" },
+    { "q": "how do I add shifts and set how many people each one needs", "intent": "howto", "expect": "staffing-coverage#steps-add-a-post-and-add-shifts" },
+    { "q": "someone called in sick, who should I offer their shift to", "intent": "howto", "expect": "staffing-coverage#steps-fill-a-call-off" },
+    { "q": "my client asked for more guards, how do I offer the new shifts", "intent": "howto", "expect": "staffing-coverage#steps-offer-a-client-s-request-for-more-people" },
+    { "q": "where do client requests for more people show up", "intent": "howto", "expect": "staffing-coverage#steps-offer-a-client-s-request-for-more-people" },
+    { "q": "how do I swap a shift so I don't pay overtime", "intent": "howto", "expect": "staffing-coverage#steps-watch-live-hours-and-swap-overtime-away" }
   ]
 }

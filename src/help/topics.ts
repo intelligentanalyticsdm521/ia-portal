@@ -60,6 +60,9 @@ import { TOPIC as invoicesGettingPaid } from "./howto/invoices-getting-paid";
 import { TOPIC as bookingCustomerPortal } from "./howto/booking-customer-portal";
 // 16 Nov 2026: Pay estimate, OLIVER > Team (approved mockup MOCKUP_PAY_ESTIMATE_2026-11-16).
 import { TOPIC as payEstimate } from "./howto/pay-estimate";
+// 19 Nov 2026: OLIVER app versions phase 1 (approved mockup MOCKUP_OLIVER_APP_VERSIONS_2026-11-19): Your apps and Coverage.
+import { TOPIC as oliverAppVersions } from "./howto/oliver-app-versions";
+import { TOPIC as staffingCoverage } from "./howto/staffing-coverage";
 // 16 Nov 2026: Payroll runs, STELLA > Payroll (ARGUS payroll connections, approved mockup MOCKUP_ARGUS_PAYROLL_CONNECTIONS_2026-11-16).
 import { TOPIC as payrollRuns } from "./howto/payroll-runs";
 import { TOPIC as stellaBasics } from "./howto/stella-basics";
@@ -141,7 +144,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency, agencyPlatform, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, planLimits, buyAddOns, businessGroup, switchBusinesses, groupBill,
   askIda, askArgusDoIt, idaWebsiteChanges, strategicBusinessPlan, idaInClientBusiness, approveConsultantWork,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
-  oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, payEstimate, manageOffice,
+  oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, oliverAppVersions, staffingCoverage, payEstimate, manageOffice,
   stellaBasics, moveFromQuickBooks, bankInbox, importStatement, payrollRuns, reportsCloseMonth, customReports, profitPlan,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, planYourSocialMedia, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
   headersFooters,

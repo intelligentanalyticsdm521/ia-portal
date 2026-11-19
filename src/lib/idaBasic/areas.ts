@@ -63,6 +63,9 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   hestiaplan: { key: "hestiaplan", label: "your HESTIA plan", section: "hestia-change-plan#troubleshooting-i-m-having-problems-with-my-hestia-plan" },
   // 19 Nov 2026: Move from QuickBooks, the automatic way ("I'm having problems moving from QuickBooks").
   qbomove: { key: "qbomove", label: "moving from QuickBooks", section: "move-from-quickbooks#troubleshooting-i-m-having-problems-connecting-or-reading-quickbooks" },
+  // 19 Nov 2026: OLIVER app versions phase 1, "I'm having problems with my crew app version" and "I'm having problems filling a shift".
+  appversions: { key: "appversions", label: "your crew app version", section: "oliver-app-versions#troubleshooting-i-m-having-problems-with-my-crew-app-version" },
+  coverage: { key: "coverage", label: "filling a shift", section: "staffing-coverage#troubleshooting-i-m-having-problems-filling-a-shift" },
   profitplan: { key: "profitplan", label: `your ${MANAGER_NAMES.stella.plan}`, section: `profit-plan#troubleshooting-i-m-having-problems-with-my-${MANAGER_NAMES.stella.plan.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` },
 });
 

@@ -825,6 +825,8 @@ export const KIND_ORDER: readonly string[] = Object.freeze([
   "website.edit",
   // 17 Nov 2026: a post's categories and tags (ARION > Website), Ask first.
   "website.post_terms",
+  // 19 Nov 2026 (D-IDA-SETTINGS-REGISTRY-DRIFT): IDA runs your social media, live since 16 Nov, Ask first.
+  "arion.social_post",
 ]);
 
 export const DEFAULT_MODES: Readonly<Record<string, PermissionMode>> = Object.freeze({
@@ -842,6 +844,7 @@ export const DEFAULT_MODES: Readonly<Record<string, PermissionMode>> = Object.fr
   "website.publish": "ask",
   "website.edit": "always",
   "website.post_terms": "ask",
+  "arion.social_post": "ask",
 });
 
 /** The table's words for a kind when the server sends no label (mockup tab 6). */
@@ -859,6 +862,7 @@ export const KIND_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "helpers.turn_on": "Turn helpers on or off (follow-ups, reminders)",
   "website.edit": "Edit pages (you approve each change)",
   "website.post_terms": "Change a post's categories and tags",
+  "arion.social_post": "Write and schedule posts",
 });
 
 /** The Limit column's words for a kind with no limit to set (mockup tab 6). */
