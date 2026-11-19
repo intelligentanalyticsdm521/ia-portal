@@ -512,6 +512,12 @@ export const OLIVER_PAGES: PageContentMap = {
       "Your crew, their skills and availability, and their portal invitations. This is where field-service software sticks or dies: if logging a job takes under a minute, you get clean records automatically. If it's slower than a text message, you'll get a text message. Your plan includes a number of users (Free 1, Standard 1, Pro 5, Business 10, and extra users on Standard and up; switched on from 1 January 2027): near the number an orange note above the list says how many are left, and at the number Add worker shows a red box with Add an extra user and See OLIVER plans, keeping what you typed.",
     onPage: [
       {
+        // 16 Nov 2026 (D-MISSING-WORKER-INACTIVE): the worker's card ends with Remove from the crew.
+        title: "Someone leaves the crew",
+        body: "Click their row, then scroll to Remove from the crew at the end of their card. Make inactive keeps their jobs, time and pay, takes them off scheduling and the crew app, and stops them counting as a user on your plan. Delete is there only for someone added by mistake, with no history. Pick Inactive at the top of the list to see them, and Make active again to bring them back.",
+        placement: "bottom",
+      },
+      {
         // Brandon, 16 Nov 2026: "for the pay type it would be set per employee by the client".
         title: "How each person is paid",
         body: "Open a person and pick their Pay type: Hourly (hours on your jobs x the rate), Per job (a flat amount for each finished job, or a percent of the job's invoice total) or Salary (a fixed amount each pay period, no overtime, employees only). Pay estimate pays each person by theirs; a pay period keeps the pay type it started with.",

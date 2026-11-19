@@ -474,6 +474,17 @@
     { "q": "which plans can IDA write my social posts for me on", "intent": "howto", "expect": "ask-argus-do-it#ida-levels-which-plans-ida-does-the-work-on" },
     { "q": "I'm having problems getting IDA to do the work, it keeps saying it is IDA Advanced", "intent": "troubleshoot", "expect": "trouble:idalevel" },
     { "q": "how do I switch on IDA's morning summary", "intent": "howto", "expect": "argus-permissions#steps-switch-on-ida-s-morning-summary" },
-    { "q": "where do I turn on IDA's morning summary with AI", "intent": "howto", "expect": "argus-permissions#steps-switch-on-ida-s-morning-summary" }
+    { "q": "where do I turn on IDA's morning summary with AI", "intent": "howto", "expect": "argus-permissions#steps-switch-on-ida-s-morning-summary" },
+    { "q": "how do I remove someone from my team", "intent": "howto", "expect": "team-roles-agency#steps-change-someone-s-role-or-remove-their-access" },
+    { "q": "remove a user from my account", "intent": "howto", "expect": "team-roles-agency#steps-change-someone-s-role-or-remove-their-access" },
+    { "q": "I'm having problems removing a team member", "intent": "troubleshoot", "expect": "trouble:team" },
+    { "q": "how do I make a worker inactive", "intent": "howto", "expect": "jobs-scheduling#steps-remove-a-worker-from-the-crew" },
+    { "q": "an employee left, how do I take him off the crew", "intent": "howto", "expect": "jobs-scheduling#steps-remove-a-worker-from-the-crew" },
+    { "q": "I'm having problems deleting a worker", "intent": "troubleshoot", "expect": "trouble:jobs" },
+    { "q": "where is the close account button", "intent": "account", "expect": "choose-your-plans#steps-close-your-account" },
+    { "q": "I want to close my business account for good", "intent": "account", "expect": "choose-your-plans#steps-close-your-account" },
+    { "q": "I'm having problems closing my account", "intent": "troubleshoot", "expect": "trouble:account" },
+    { "q": "how do I find social channels to disconnect facebook", "intent": "howto", "expect": "creative-studio-posts#steps-disconnect-a-social-channel" },
+    { "q": "I'm having problems getting to social channels", "intent": "troubleshoot", "expect": "trouble:social" }
   ]
 }

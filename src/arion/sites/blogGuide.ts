@@ -13,15 +13,15 @@ import { regionsFor } from '../../design/siteParts';
 import type { DesignSite } from '../../design/schema';
 import type { BusinessFacts, Kind, Opts, PostsGuideHost } from '../../design/postsGuide';
 import type { QueryData } from '../../design/postsQueryPicker';
+import { servicesOf } from '../../design/postsQuery';
 
-/** Pages that are not something the business offers. */
-const NOT_A_SERVICE = /^(home|about|about us|contact|contact us|blog|news|newsletter|our work|portfolio|privacy|privacy policy|terms|faq|faqs|reviews|testimonials|careers|jobs|book|book now|gallery|thank you|thanks|404|lost\??)$/i;
 
 /** The business's own facts IDA's suggestions read (never AI): its posts, writers, what it offers, its phone and booking page. */
 export function blogFacts(site: DesignSite | null, state: Pick<PostsState, 'posts'> | null, business: string, booking?: string | null): Omit<BusinessFacts, 'kind' | 'categories'> {
   const posts = (state?.posts ?? []).filter((p) => !p.trashed);
   const authors = new Set(posts.map((p) => String(p.authorName ?? '').trim().toLowerCase()).filter(Boolean));
-  const services = site ? site.pages.slice(1).map((d) => String(d.title ?? '').trim()).filter((t) => t && !NOT_A_SERVICE.test(t)).slice(0, 8) : [];
+  // What the business offers, one per service (design/postsQuery.ts servicesOf; series video 13 Nov 2026: page titles gave "Services").
+  const services = servicesOf(site, 8);
   const header = site && site.pages[0] ? regionsFor(site, site.pages[0]).header?.sections ?? [] : [];
   const phone = headerFactsOf(header).phone;
   return { business, postCount: posts.length, authors: authors.size, services, sparkLists: [], ...(phone ? { phone } : {}), booking: booking ?? null };

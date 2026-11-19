@@ -8,7 +8,7 @@ import { useAppState } from "../../app/AppState";
 import { useUserAccess } from "../../hooks/useUserAccess";
 import {
   listTenantUsers, updateTenantUserRole, updateTenantUserProducts,
-  listPendingInvitations, inviteTenantUser,
+  listPendingInvitations, inviteTenantUser, removeTenantUser,
   type PlatformTenantUser, type PlatformRole, type PendingInvitation,
 } from "../../lib/platformApi";
 
@@ -36,6 +36,11 @@ export function PlatformTeamAccess() {
   const [inviteRole, setInviteRole] = useState<PlatformRole>("user");
   const [inviting, setInviting] = useState(false);
   const [inviteMsg, setInviteMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
+  // Remove from the business (D-MISSING-REMOVE-TEAM-MEMBER, 16 Nov 2026): Remove on a person's row
+  // asks first, in the row ("Remove <name>? ... Yes, remove / Keep"); nothing changes until Yes.
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [removeMsg, setRemoveMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const load = useCallback(async () => {
     if (!account || !active?.tenant?.tenantId || !canManageUsers) return;
@@ -98,6 +103,25 @@ export function PlatformTeamAccess() {
     } catch (err) { setError(err); } finally { setSavingUserId(null); }
   }
 
+  async function removeUser(user: PlatformTenantUser) {
+    setSavingUserId(user.userId);
+    setRemoveMsg(null);
+    try {
+      const r = { accessToken: await acquireApiToken(instance, account!) };
+      const res = await removeTenantUser({
+        baseUrl: import.meta.env.VITE_PLATFORM_API_BASE_URL,
+        bearerToken: r.accessToken,
+        tenantId: active!.tenant!.tenantId,
+        userId: user.userId,
+      });
+      setRemoveMsg({ kind: "ok", text: res.message || `${user.displayName || user.email} was removed from your team.` });
+      setConfirmRemoveId(null);
+      await load();
+    } catch (err: any) {
+      setRemoveMsg({ kind: "err", text: err?.message || "That didn't go through, so nobody was removed." });
+    } finally { setSavingUserId(null); }
+  }
+
   async function toggleProduct(user: PlatformTenantUser, key: string) {
     setSavingUserId(user.userId);
     try {
@@ -141,7 +165,7 @@ export function PlatformTeamAccess() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Team access</h1>
-          <p className="mt-1 text-sm text-gray-600">Invite teammates and manage their roles + per-product access.</p>
+          <p className="mt-1 text-sm text-gray-600">Invite teammates, set their roles and per-product access, or remove someone from the business.</p>
         </div>
         <button
           data-tour="team-invite"
@@ -225,6 +249,11 @@ export function PlatformTeamAccess() {
         <div className="iadm-card-body">
           {loading && <div className="text-sm text-gray-500 py-4">Loading users…</div>}
           {error ? <div className="text-sm text-rose-600 py-2">Error loading users.</div> : null}
+          {removeMsg && (
+            <div role={removeMsg.kind === "ok" ? "status" : "alert"} className={`mb-2 text-sm ${removeMsg.kind === "ok" ? "text-emerald-700" : "text-rose-600"}`}>
+              {removeMsg.text}
+            </div>
+          )}
           {!loading && users.length > 0 && (
             <table className="w-full text-sm">
               <thead>
@@ -232,6 +261,7 @@ export function PlatformTeamAccess() {
                   <th className="text-left py-2">User</th>
                   <th className="text-left py-2">Role</th>
                   <th className="text-left py-2" data-tour="team-product-access">Product access</th>
+                  <th className="text-right py-2"><span className="sr-only">Remove</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -270,6 +300,37 @@ export function PlatformTeamAccess() {
                           );
                         })}
                       </div>
+                    </td>
+                    <td className="py-3 pl-2 text-right align-top">
+                      {u.isSelf ? null : confirmRemoveId === u.userId ? (
+                        <div className="ml-auto max-w-[16rem] rounded-md border border-rose-200 bg-rose-50 p-2 text-left text-xs text-rose-900" data-tour="team-remove-confirm">
+                          <p className="font-semibold">Remove {u.displayName || u.email}?</p>
+                          <p className="mt-1">They lose access to this business right away. Their work stays, still under their name. You can invite them again later.</p>
+                          <div className="mt-2 flex gap-2">
+                            <button
+                              type="button"
+                              disabled={savingUserId === u.userId}
+                              onClick={() => removeUser(u)}
+                              className="rounded-md bg-rose-600 px-2 py-1 font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+                            >
+                              {savingUserId === u.userId ? "Removing…" : "Yes, remove"}
+                            </button>
+                            <button type="button" onClick={() => setConfirmRemoveId(null)} className="rounded-md border border-gray-300 bg-white px-2 py-1 text-gray-700 hover:bg-gray-50">
+                              Keep
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          data-tour="team-remove"
+                          disabled={savingUserId === u.userId}
+                          onClick={() => { setConfirmRemoveId(u.userId); setRemoveMsg(null); }}
+                          className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+                        >
+                          Remove
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

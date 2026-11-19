@@ -35,13 +35,23 @@ const xml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 // (this replaces the letters rule of 23de3b88). The product names are written in caps and said as
 // words. Same rule as LUMEN services/ida/voice/speech.js (IDA Presence). Checked on Azure 13 Nov 2026
 // (Ava Multilingual): the "Ida" alias reads the same as the word Ida and the IPA phoneme.
+// ARION is the IPA phoneme (AIR-ee-on, second stress on "on"), the same as LUMEN speech.js SAY_AS and the
+// knowledge base maker voice-lines.mjs. Checked 16 Nov 2026 with Azure speech-to-text: 12 of 12 HD takes (Emma HD,
+// Ava HD) say AIR-ee-on; the old /\u02c8\u025bri\u0251n/ and the plain alias "Arion" were heard as "Ryan".
+// Written as escapes so this file stays ASCII.
+export const ARION_IPA = "\u02c8\u025b\u0279i\u02cc\u0251n";
 export const SAY_AS = Object.freeze({ IDA: "Ida", ARION: "Arion", SPARK: "Spark", OLIVER: "Oliver", STELLA: "Stella", FORGE: "Forge", ARGUS: "Argus" });
-const SAY_AS_RE = /\bI\.D\.A\.(?![A-Za-z])|\b(IDA|ARION|SPARK|OLIVER|STELLA|FORGE|ARGUS)\b/g;
+const SAY_AS_RE = /\bI\.D\.A\.(?![A-Za-z])|\b(IDA|ARION|SPARK|OLIVER|STELLA|FORGE|ARGUS)(&apos;s)?(?![A-Za-z])/g;
 const IDA_SAID = '<sub alias="Ida">IDA</sub>';
 
 /** XML-escaped words with the names wrapped for Azure: <sub alias="Ida">IDA</sub>. PURE. */
 export function pronounceSsml(escaped) {
-  return String(escaped).replace(SAY_AS_RE, (_m, word) => `<sub alias="${SAY_AS[word || "IDA"]}">${word || "IDA"}</sub>`);
+  return String(escaped).replace(SAY_AS_RE, (_m, word, poss) => {
+    const w = word || "IDA";
+    // ARION's possessive is ONE unit (the IPA with the z), never the name then a loose 's.
+    if (w === "ARION") return poss ? `<phoneme alphabet="ipa" ph="${ARION_IPA}z">ARION&apos;s</phoneme>` : `<phoneme alphabet="ipa" ph="${ARION_IPA}">ARION</phoneme>`;
+    return `<sub alias="${SAY_AS[w]}">${w}</sub>${poss || ""}`;
+  });
 }
 
 /** True when SSML would not say IDA as the name Ida: any IDA outside <sub alias="Ida">IDA</sub>, or the letters ("I D A" alias or words). PURE. */

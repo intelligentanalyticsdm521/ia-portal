@@ -153,8 +153,25 @@ export const TOPIC: HelpTopic = {
         "Open Account menu (top right) → Business settings → Team Members.",
         "Find the person in the list. Change the Role box beside their name: Admin (full access, can manage the team), User (day-to-day work, no settings or billing) or Read only (view, no changes). It saves when you pick.",
         "Under Product access, press a product to take it away (press it again to give it back).",
-        "There is no button to delete a person from the team yet. To stop someone using your account, set them to Read only and take away every product, then ask IDA \"remove a team member\" and press Open a support ticket under the answer: our team removes them for you.",
-        "You can't change your own role.",
+        "To take someone off the business completely, press Remove at the end of their row. The row asks Remove (their name)? Press Yes, remove (or Keep to change nothing). They lose access to this business right away; everything they did stays, still under their name. You can invite them again later with Invite teammate.",
+        "You can't change your own role or remove yourself, and the last admin of the business can't be removed: make someone else an admin first. Only an admin sees Team Members and Remove.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: team members and access",
+      // 19 Nov 2026 (merge of fix/missing-controls-1116 into review/1117): the owner's own words for this section.
+      asks: [
+        "I'm having problems removing a team member",
+        "it won't let me remove someone",
+        "it says this is the only admin",
+        "I can't remove myself from the business",
+        "someone I removed can still see the business",
+      ],
+      steps: [
+        "Remove says This is the only admin on your business: change another person's Role to Admin first, then press Remove again.",
+        "Remove says You can't remove yourself: ask another admin on your team to remove you.",
+        "Someone you removed still sees the business: have them sign out and sign in again. Every page they open after the removal is refused, and the business is no longer in their list.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
     // 17 Nov 2026 (the question bank written from the screens): src/pages/settings/PlatformTeamAccess.tsx has

@@ -171,9 +171,11 @@ export const TOPIC: HelpTopic = {
         "get rid of an old crew member",
       ],
       steps: [
-        "Open Invoicing & Administration → Team → Workers. The list has All, Employees, Contractors and Inactive.",
-        "There is no Delete button for a worker yet, because their past jobs and hours stay on your reports. To stop giving them work, take them off your jobs on Invoicing & Administration → Jobs → Job Board, and clear their Weekly availability, then Save.",
-        "To have a worker made inactive, ask IDA \"remove a worker\" and press Open a support ticket under the answer: our team does it for you.",
+        "Open Invoicing & Administration → Team → Workers and click the worker's row. Their card opens on the right.",
+        "Scroll to the last section, Remove from the crew, and press Make inactive. It asks Make (their name) inactive? Press Yes, make inactive (or Keep to change nothing).",
+        "An inactive worker can't sign in to the crew app, isn't offered for new jobs, and no longer counts as a user on your plan. Their jobs, time and pay stay on your reports. If they still had open jobs, the page says how many: assign those to someone else on Invoicing & Administration → Jobs → Job Board.",
+        "Delete shows only for someone added by mistake, with no jobs, time or pay in your records. Press Delete, then Yes, delete: they come off the crew for good, and this can't be undone. Anyone with history can only be made inactive.",
+        "To bring someone back, pick Inactive at the top of the Workers list, click their row and press Make active again. Only a business admin sees these buttons.",
       ],
     },
     {
@@ -194,6 +196,8 @@ export const TOPIC: HelpTopic = {
         "Auto-scheduling puts jobs at odd times: check each worker's Weekly availability on Workers, then Save.",
         "Home address says Not found on the map: check the street number, the city and the ZIP code, then Save again. Until it is found, Coverage shows distance not on file for that worker.",
         "Adding a qualification says only a business admin can change it: ask the owner or an admin of the business to add it.",
+        "A worker you made inactive is missing from the list: pick Inactive at the top of Workers to see them. Make active again is refused when your plan has no user left: make another worker inactive or move to a bigger plan in Plan & Pricing.",
+        "Delete isn't there for a worker: they have jobs, time or pay in your records, so the card says so and offers Make inactive, which keeps that history.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },

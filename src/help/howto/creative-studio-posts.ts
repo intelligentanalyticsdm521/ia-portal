@@ -714,7 +714,7 @@ export const TOPIC: HelpTopic = {
         "take a network off my account",
       ],
       steps: [
-        "Open Social Channels: in Ask IDA, press Open Social Channels under this answer (from any page, ask IDA \"disconnect LinkedIn\", or Facebook, or Instagram, to get it). While a network is not connected yet, the Connect link beside it under Destinations in Digital Presence → Creative Studio → Social Hub → + New post opens the same page.",
+        "Open Social Channels: on Digital Presence → Creative Studio → Social Hub, press Social channels at the top, beside + New post (it is also a tile on Account menu (top right) → All settings). In Ask IDA, Open Social Channels under the answer opens the same page.",
         "On the network's card (it says Connected as the page or account), press Disconnect.",
         "The browser asks Disconnect linkedin (with the account's name)? Press OK. The card goes back to Not connected with a Connect button.",
         "Scheduled posts for that network stop going out. Your other networks are not changed, and posts that already went out stay on the network.",
@@ -733,7 +733,7 @@ export const TOPIC: HelpTopic = {
         "sign in again to instagram",
       ],
       steps: [
-        "A network that stopped posting because its sign-in ran out shows Expired: reconnect on its card in Social Channels, with a Reconnect button. Ask IDA \"reconnect LinkedIn\" and press the button under the answer to open it.",
+        "A network that stopped posting because its sign-in ran out shows Expired: reconnect on its card in Social Channels, with a Reconnect button. Open it from Digital Presence → Creative Studio → Social Hub, Social channels at the top, or ask IDA \"reconnect LinkedIn\" and press the button under the answer.",
         "Press Reconnect. The LinkedIn (or Facebook) window opens straight away with the account signed in to in this browser: sign in if it asks, then press Allow. To use a different account, press Use a different LinkedIn account (or Use a different Facebook account) under the button first.",
         "The card says Connected again. Posts that failed while it was expired show Failed on Social Hub: open one and post it again.",
       ],
@@ -751,7 +751,7 @@ export const TOPIC: HelpTopic = {
         "post a failed post again",
       ],
       steps: [
-        "Check the network's card in Social Channels (ask IDA whether it is connected, naming your network, like \"is Instagram connected\", and press Open Social Channels under the answer). If it says Expired: reconnect, press Reconnect and sign in again. If it says Not connected, press Connect.",
+        "Check the network's card in Social Channels (Digital Presence → Creative Studio → Social Hub, Social channels at the top; or ask IDA whether it is connected, naming your network, like \"is Instagram connected\", and press Open Social Channels under the answer). If it says Expired: reconnect, press Reconnect and sign in again. If it says Not connected, press Connect.",
         "If the card says Connected but posts still don't go out, press Disconnect on that card, press OK, then press Connect and sign in again as the admin of the page. This gives the network a fresh sign-in, and it fixes most posts that fail.",
         "On Digital Presence → Creative Studio → Social Hub, open a post that shows Failed and post it again on the networks it failed on. For LinkedIn, the account that signs in must be an admin of the company page; for Facebook and Instagram, the account must manage the Page.",
         "If Connect shows a red box that says your plan connects 1 or 2 social networks, the sign-in is fine: it is your plan. LinkedIn comes with ARION Pro. Press the button in the red box (Move up to ARION Pro), pick the plan on Plan & Pricing, then press Connect on the LinkedIn card again.",
