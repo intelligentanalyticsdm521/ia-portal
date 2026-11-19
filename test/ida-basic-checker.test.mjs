@@ -669,7 +669,7 @@ describe("10. round 2: the best single ask, and a problem that has its own secti
     }
   });
   test("\"it is not working\" stays troubleshooting, however well the thing's name matches a section (mutation: the wording test off)", () => {
-    for (const q of ["my qr code form is not working", "my newsletter campaign has issues", "I'm having problems getting my linked in posts to work"]) {
+    for (const q of ["my qr code form is not working", "my newsletter campaign has issues", "I'm having problems getting my linked in posts to work", "my facebook posts are not posting"]) {
       assert.ok(GENERIC_MALFUNCTION.test(q) || /problems getting/.test(q), q);
       assert.match(kindOf(q), /^trouble:/, q);
     }

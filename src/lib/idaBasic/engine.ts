@@ -232,8 +232,11 @@ export function isTrouble(text: string): boolean {
  * "X is not working", "X stopped working", "I have a problem with X", "X is broken": the thing as a whole is failing and
  * nothing says how. That is always the area's troubleshooting (what to try, in order, then the ticket), never one how-to
  * section, however well the thing's name matches it ("my QR code form is not working" is not "make a QR code").
+ * "My posts are not posting" is the same failure said with the posts' own verb (19 Nov 2026: with feat/ida-in-client-r1's
+ * documents in the corpus "my facebook posts are not posting" scored 30.02 for Get your Facebook post numbers, over the
+ * 30 bar, and got that how-to instead of the social posts troubleshooting).
  */
-export const GENERIC_MALFUNCTION = /\b(not|n'?t|isnt|arent|doesnt|dont|wont|stopped|quit|never) work(ing|s|ed)?\b|\b(is|are|its|it'?s) (broken|down)\b|\bha(s|ve|ving) (an? |some )?(issue|problem|trouble)s?\b|\b(problem|issue|trouble)s? with\b|\bacting (up|weird)\b|\bsomething is (wrong|broken)\b/i;
+export const GENERIC_MALFUNCTION = /\bposts? (are |is |were |was )?(not|n'?t|isnt|arent|wasnt|werent|wont|stopped|never) (post|publish)(ing|ed)?\b|\b(not|n'?t|isnt|arent|doesnt|dont|wont|stopped|quit|never) work(ing|s|ed)?\b|\b(is|are|its|it'?s) (broken|down)\b|\bha(s|ve|ving) (an? |some )?(issue|problem|trouble)s?\b|\b(problem|issue|trouble)s? with\b|\bacting (up|weird)\b|\bsomething is (wrong|broken)\b/i;
 export const DIDNT_WORK = /^(no+|nope|nah|still|it still|that did( not|n'?t) (work|help|fix)|did( not|n'?t) (work|help|fix)|not (fixed|working|yet)|same( thing| problem| issue| error)?|no luck|nothing (changed|happened)|that did nothing|still (not|broken|the same|failing|nothing)|tried (that|it)|done that|already did|i did that)\b/i;
 export const IT_WORKED = /^(yes|yep|yeah|that (worked|fixed it|did it|helped)|it worked|it'?s working|fixed|works now|all good|perfect|great|thanks?|thank you|got it)\b/i;
 
