@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
       heading: "What it is",
       asks: ["what is ida visual analytics and custom reports", "is custom reporting part of forge now", "did my saved reports move with it", "custom software in the menu what is it", "do I keep my old dashboards and schedules"],
       text: [
-        `${VISUAL_ANALYTICS_NAME} is where you build reports of your own from your books. It used to be STELLA's Custom Reporting; since 16 Nov 2026 it is part of FORGE (Custom Software in the menu), with the same screens and the same saved reports.`,
+        `${VISUAL_ANALYTICS_NAME} is where you build reports of your own from your books. It used to be STELLA's Custom Reporting; since 16 Nov 2026 it is part of FORGE (Custom Software in the menu), with the same screens and the same saved reports. It is its own software: pick it in the software picker at the top of the Custom Software menu, and HESTIA's menu never lists it.`,
         "It is coming soon. A business that had saved a report, a dashboard or a schedule keeps using them; everyone else sees a Coming soon page with a link to the accounting reports, which stay in STELLA under Insights, Reports.",
       ],
     },
