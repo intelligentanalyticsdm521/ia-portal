@@ -270,7 +270,9 @@ export function ArgusWorkflowsPage() {
 
   // The tab count is the sum: the chat's items, every agent's and the flows'.
   const [flowNeeds, setFlowNeeds] = useState(0);
-  const needsCount = needsYou.length + needs.rows.length + flowNeeds;
+  // AI hand-off batches: one card per batch still waiting, counted in the tab like everything else (19 Nov 2026).
+  const [batchNeeds, setBatchNeeds] = useState(0);
+  const needsCount = needsYou.length + needs.rows.length + flowNeeds + batchNeeds;
   const tabs: Array<{ key: Tab; label: string }> = [
     { key: "all", label: "All" },
     { key: "needs-you", label: `Needs you (${needsCount})` },
@@ -471,10 +473,13 @@ export function ArgusWorkflowsPage() {
         <FlowsNeedsYou onCount={setFlowNeeds} />
       </div>
 
+      {/* AI hand-off batches (16 Nov 2026): one card per batch of drafts from your AI apps; mounted on every tab for the count. */}
+      <div hidden={tab !== "needs-you" || !!picked || loading} className="mb-3">
+        <HandoffBatchCards onCount={setBatchNeeds} />
+      </div>
+
       {!loading && tab === "needs-you" && (
-        <div className="mb-3 space-y-3">
-          {/* AI hand-off batches (16 Nov 2026): one card per batch of drafts from your AI apps. */}
-          {!picked && <HandoffBatchCards />}
+        <div className="mb-3">
           <NeedsYouList
             rows={needs.rows}
             failures={needs.failures}

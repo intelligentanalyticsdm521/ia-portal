@@ -47,7 +47,8 @@ test("Needs you: one card per batch still waiting, with where they landed and th
   const it = items[0];
   assert.equal(it.key, `batch:${BATCH.batchId}`);
   assert.equal(it.title, "7 drafts from ChatGPT");
-  assert.match(it.source, /^From ChatGPT · .*connected by dana@example\.com · nothing is posted or sent$/);
+  assert.match(it.source, /^\d+ Nov, .*connected by dana@example\.com · nothing is posted or sent$/, "the chip is drawn on the card, never twice");
+  assert.equal(it.action.chip, "From ChatGPT");
   assert.equal(it.action.kind, "batch");
   assert.deepEqual(it.action.homes.map((h) => h.words), ["5 social posts in Social Hub > Drafts", "1 blog post in Website Studio > Posts", "1 email in SPARK > Campaigns"]);
   assert.deepEqual(it.action.brand.map((c) => c.words), ["4 on brand", "2 some drift", "1 off brand"]);
@@ -75,7 +76,8 @@ test("Needs you cards: Open the drafts and Not now, NEVER an approve-all (questi
   const cards = read("src/components/myBrand/HandoffBatchCards.tsx");
   assert.ok(cards.includes("Open the drafts") && cards.includes("Not now"));
   assert.ok(!/>\s*Approve/.test(cards), "the Workflows card has no approve either");
-  assert.ok(read("src/pages/argus/ArgusWorkflowsPage.tsx").includes("<HandoffBatchCards />"), "Automations > Workflows > Needs you draws the batch cards");
+  assert.ok(read("src/pages/argus/ArgusWorkflowsPage.tsx").includes("<HandoffBatchCards onCount={setBatchNeeds} />"), "Automations > Workflows > Needs you draws the batch cards");
+  assert.ok(read("src/pages/argus/ArgusWorkflowsPage.tsx").includes("needs.rows.length + flowNeeds + batchNeeds"), "and counts them in its tab");
   assert.ok(read("src/hooks/useIdaNeedsYou.ts").includes('"/api/v1/drafts/batches?waiting=1"'), "Ask IDA reads the waiting batches");
 });
 
@@ -209,4 +211,26 @@ test("the composer's brand chip: Why? with every reason, and On brand / Off bran
   assert.ok(c.includes("data-voice-why") && c.includes("data-voice-mark-on") && c.includes("data-voice-mark-off"));
   assert.ok(c.includes("onMark={initialPost?.id && !draft ?"), "marks only on a saved post opened in the composer");
   assert.ok(c.includes('"/api/v1/brand-check/mark", { refTable: "core.tenant_social_post", refId: initialPost.id, mark, surface: "composer" }'));
+});
+
+// Found clicking Rewrite on brand on :5173 (19 Nov 2026): the card said Allow once / No (the approved mockup: Put it on
+// the draft / Change something / Keep the original), IDA's answer showed "**Wording:**" as asterisks, and Ask IDA opened
+// behind the draft.
+test("Rewrite on brand's card: Put it on the draft / Change something / Keep the original, no Always", async () => {
+  const { permissionButtons } = await import("../src/lib/argusDo.ts");
+  assert.deepEqual(permissionButtons({ kind: "draft.rewrite", alwaysLabel: "Always allow: put a rewrite on a draft" }).map((b) => b.label), ["Put it on the draft", "Change something", "Keep the original"]);
+  assert.deepEqual(permissionButtons({ kind: "draft", alwaysLabel: null }).map((b) => b.label), ["Allow once", "Change something", "No"], "other cards unchanged");
+});
+
+test("IDA's words never show bold markers; Ask IDA opens in front of an open draft", async () => {
+  const src = read("src/components/argus/do/ArgusDoParts.tsx");
+  const m = /export function plainText\(text: string\): string \{\n  return (.*);\n\}/.exec(src);
+  assert.ok(m, "plainText is there");
+  const plainText = new Function("text", `return ${m[1]};`);
+  assert.equal(plainText("**Wording:** I added \"crisp\" and __two__ hashtags."), "Wording: I added \"crisp\" and two hashtags.");
+  assert.equal(plainText("2 * 3 = 6"), "2 * 3 = 6");
+  assert.ok(src.includes("const text = plainText(raw);"), "DoText draws plainText");
+  const panel = read("src/components/myBrand/HandoffDraftPanel.tsx");
+  assert.ok(panel.includes('className="fixed inset-0 z-[44] '), "the draft sits under Ask IDA docked (z-[45])");
+  assert.ok(read("src/components/argus/AskArgusPanel.tsx").includes("relative z-[45] flex h-full"), "Ask IDA docked is z-[45]");
 });

@@ -148,8 +148,10 @@ export function HandoffDraftPanel({ itemId, onClose, onChanged }: { itemId: stri
 }
 
 function Shell({ children, onClose, head }: { children: React.ReactNode; onClose: () => void; head?: React.ReactNode }) {
+  // z-[44]: under Ask IDA docked beside it (z-[45]), so Rewrite on brand opens IDA in front and the draft stays open
+  // behind (approved mockup section 4; found clicking it on :5173, 19 Nov 2026: IDA opened behind the draft).
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-label="Draft" data-handoff-panel>
+    <div className="fixed inset-0 z-[44] flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-label="Draft" data-handoff-panel>
       <div className="w-full max-w-4xl rounded-xl bg-white p-4 shadow-xl">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
           {head || <span />}

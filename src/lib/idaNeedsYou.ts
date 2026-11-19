@@ -151,7 +151,8 @@ export function batchItems(batches: readonly Batch[]): NeedsItem[] {
     product: b.homes.length === 1 && b.homes[0].home === "email_campaign" ? "spark" as RoutedProduct : "arion" as RoutedProduct,
     title: b.title,
     sub: null,
-    source: `${b.chip} · ${cardWhen(b)}`,
+    // The chip says where it came from (the card draws it); the line says when and who (19 Nov 2026: it said it twice).
+    source: cardWhen(b),
     at: b.createdAt,
     action: {
       kind: "batch" as const, batchId: b.batchId, chip: b.chip, referenceOnly: b.referenceOnly,
