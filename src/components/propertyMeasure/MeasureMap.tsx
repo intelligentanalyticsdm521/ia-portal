@@ -115,14 +115,17 @@ export function MeasureMap(p: Props) {
     setDraft([]);
   }, [draft, p]);
 
+  // Esc stops the drawing and ONLY the drawing: heard first (capture) and kept
+  // from the box around the map, whose own Esc closed the whole box and threw
+  // the review away (D-PROPERTY-MAPS-ESC-CLOSES-BOX, found clicking 19 Nov 2026).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (p.drawMode === "none") return;
-      if (e.key === "Escape") { setDraft([]); p.onCancelDraw(); }
+      if (e.key === "Escape") { e.stopPropagation(); setDraft([]); p.onCancelDraw(); }
       if (e.key === "Enter") finishDraft();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [p, finishDraft]);
 
   const onPointerDown = (e: RPointerEvent<HTMLDivElement>) => {
