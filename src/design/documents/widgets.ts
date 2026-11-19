@@ -81,6 +81,8 @@ export const TOTALS: WidgetDef = {
     const subtotal = Number(t.subtotal ?? 0);
     const taxAmt = Number(t.tax ?? 0);
     const disc = Number(t.discount ?? 0);
+    // Never one sum across billing bases: a total per basis (D-SNOW-TEMPLATE-NEVER-TOTALS).
+    if (t.groups) return `<div${ctx.root("ds-totals")}>${t.groups.map((g) => row(g.label, g.amount, "ds-grand")).join("")}</div>`;
     return `<div${ctx.root("ds-totals")}>${row("Subtotal", subtotal)}${taxAmt ? row(`Tax${t.settings.taxRatePercent != null ? ` (${t.settings.taxRatePercent}%)` : ""}`, taxAmt) : ""}${disc ? row("Discount", -disc) : ""}${row("Total", Number(t.total ?? 0), "ds-grand")}</div>`;
   },
 };
@@ -133,7 +135,9 @@ export const PROPOSAL_BLOCK: WidgetDef = {
   type: "proposal-block", label: "Proposal part", group: "Document", modes: DOC, elementor: [],
   hint: "A part of an existing proposal, shown as the proposal builder draws it.",
   slots: { kind: { type: "data", label: "Kind" } },
-  css: minCss(DOCUMENT_CSS) + ".ds-legacy.bx-doc{background:transparent;color:inherit;font-size:inherit}",
+  // One class, written after DOCUMENT_CSS's .bx-doc and before the widget's own .d-ID rule: the
+  // Style tab's background, color and size win (18 Nov 2026; two classes here beat them all).
+  css: minCss(DOCUMENT_CSS) + ".ds-legacy{background:transparent;color:inherit;font-size:inherit}",
   render(w, ctx) {
     const source = (w.ext?.source ?? null) as BWidget | null;
     if (!source) return "";

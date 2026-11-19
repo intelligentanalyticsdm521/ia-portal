@@ -36,7 +36,7 @@ import {
   BUSINESS_PLAN_ROUTE, findingCards, fitWords, fromWords, getManagerReport, notReadWords, refusalWords, runBusinessPlan, sameRunLine, splitFindings,
   type FitCheck, type ManagerReport, type PlanApi, type StrategyWhat,
 } from "../../lib/businessPlan";
-import { FindingCard } from "../ida/StrategicBusinessPlanPage";
+import { FindingCard, SmallAccounts } from "../ida/StrategicBusinessPlanPage";
 import { Earn, Locked, OneType } from "../stella/ProfitPlanPage";
 import { PP_WORDS, ULTRA_UPGRADE_ROUTE, profitState, type ProfitPayload } from "../../lib/profitPlan";
 
@@ -342,6 +342,8 @@ export function ReportTab({ m, data, go, year, quarter, typeKey }: { m: ManagerD
           <div className="flex flex-col gap-2" data-findings="focus-here"><h3 className="m-0 text-[13px] font-bold" style={{ color: INK }}>{MANAGER_WORDS.focusHere}</h3>{focus.map((f) => <FindingCard key={f.key} f={f} />)}</div>
         </div>
       )}
+      {/* The small-account rule in one line, and the detailed report: accounts under 5% of spending, numbers only. */}
+      {m.kind === "stella" && <SmallAccounts small={report?.smallAccounts ?? null} />}
       {(report?.notRead || []).length > 0 && <p className="text-[12px]" style={{ color: MUTED }} data-report-not-read>Not read this run: {notReadWords(report!.notRead)}</p>}
       {m.kind === "stella" && <StellaEarnings typeKey={typeKey} go={go} />}
       {results && (m.kind === "spark" ? <GrowthResultsTab data={data} go={go} /> : <PlaybookResultsTab data={data} />)}

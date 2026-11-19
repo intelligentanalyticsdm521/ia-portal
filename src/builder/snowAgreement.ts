@@ -46,7 +46,8 @@ import {
   type BuilderDocument, type Section, type Widget,
 } from "./model";
 import { DEFAULT_CONSENT } from "./render";
-import { customFields } from "./proposal/upgradeRecordBlocks";
+import { brandLogo, customFields } from "./proposal/upgradeRecordBlocks";
+import { customFieldProps } from "./widgets/families/ia/customField";
 
 /* ══════════════════════════════════════════════════════════════════════════
    Small builders
@@ -194,15 +195,21 @@ function cover(): Section {
        STILL NO date line in the band. The service term is one of the four short
        answers under it, and it used to be printed in the band as well — the
        same dates twice on one cover, three inches apart. One fact, one place. */
+    /* THE TOP ROW, THEN THE TITLE (17 Nov 2026, Brandon on PROP-00001: "the
+       logo on the left is super small, the header is crammed"). The title sat
+       in a third of the width beside the logo and wrapped to four lines. Now
+       the row is the logo on the left and the business's name and contact on
+       the right, and the title has the whole width under it -- the same on
+       the canvas, the customer's page and the PDF, all of which split a row
+       into equal cells. */
     makeContainer({ gap: 16, direction: "row", alignItems: "center" }, [
-      makeWidget("image", { src: "", alt: "", caption: "" }),
-      makeContainer(undefined, [
-        makeWidget("heading", { text: "Commercial Snow & Ice Management Agreement", level: 1 }),
-        makeWidget("paragraph", {
-          text: "A clear, dependable plan for winter weather. Prepared for signature and electronic acceptance.",
-        }),
-      ]),
+      brandLogo(),
+      businessContact(),
     ]),
+    makeWidget("heading", { text: "Commercial Snow & Ice Management Agreement", level: 1 }),
+    makeWidget("paragraph", {
+      text: "A clear, dependable plan for winter weather. Prepared for signature and electronic acceptance.",
+    }),
     factRow([
       ["Customer", "{{customer.name}}"],
       ["Property", "{{property.name}}"],
@@ -210,6 +217,24 @@ function cover(): Section {
       ["Service term", "{{contract.start_date}} – {{contract.end_date}}"],
     ]),
   ], { padding: 24, label: "Cover" });
+}
+
+/**
+ * The business's name, phone and email, right-aligned, for the cover's top
+ * row. Custom Fields, so they follow Business Info when it changes; a blank
+ * one prints nothing.
+ */
+function businessContact() {
+  const right = (field: string) => {
+    const w = makeWidget("custom_field", customFieldProps(field, { show_label: false }));
+    w.style = { align: "right" };
+    return w;
+  };
+  return makeContainer({ gap: 2, direction: "column" }, [
+    right("business_info.name"),
+    right("business_info.phone"),
+    right("business_info.email"),
+  ]);
 }
 
 /* ── 01 ─────────────────────────────────────────────────────────────────── */

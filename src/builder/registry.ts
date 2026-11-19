@@ -169,6 +169,8 @@ export interface WidgetControl {
    */
   type: "text" | "textarea" | "richtext" | "number" | "money" | "colour" | "select" | "toggle"
       | "image" | "link" | "list" | "merge" | "code" | "hidden";
+  /** The words shown in an empty box: what the widget prints when nothing is typed (18 Nov 2026). */
+  placeholder?: string;
   /**
    * WHICH TAB of the right-hand panel it is drawn on (D-165, §11.13.1).
    *

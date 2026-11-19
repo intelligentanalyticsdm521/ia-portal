@@ -637,7 +637,7 @@ interface DrawerProps {
   };
 }
 
-function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: DrawerProps) {
+export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: DrawerProps) {
   const { instance } = useMsal();
   // useActiveAccount, NOT useMsal().accounts[0]: under VITE_DEV_AUTH=1 there
   // is no MSAL session, so accounts[0] is undefined and every `if (!account)`

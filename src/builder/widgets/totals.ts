@@ -20,8 +20,9 @@ import { esc } from "../esc";
 import type { RenderContext } from "../render";
 import type { WidgetDef } from "../registry";
 import { bar, pictureFrom } from "../pictures";
-import { money, widgetTotals } from "../totals";
+import { basisGroups as basisGroupsOf, money, seasonEstimate, widgetTotals } from "../totals";
 import { editRun } from "./text";
+import { fill } from "../merge";
 import { BINDING_CONTROLS, bindingDefaults } from "./binding";
 
 /**
@@ -35,6 +36,54 @@ import { BINDING_CONTROLS, bindingDefaults } from "./binding";
  */
 export const NO_BUSINESS_RATE_SENTENCE =
   "No tax rate set for this business - set one under Settings > Billing";
+
+/** Said to the AUTHOR when a flat amount off cannot be split across billing bases. */
+export const FLAT_DISCOUNT_ACROSS_BASES_SENTENCE =
+  "A fixed amount off is not taken here: these lines are charged on different bases. Use a percent discount instead.";
+
+/**
+ * EVERY WORD A TOTALS PRINTS IS THE AUTHOR'S (18 Nov 2026).
+ *
+ * Brandon on the snow agreement: "there is a totals widget which looks like
+ * it's doing the totals right, but the verbiage is confusing. The stakes is
+ * once a season and it's bringing that in, but the wording says per storm
+ * and stakes and I don't know how to change this." The row names ("Per storm",
+ * "Once a season", "Subtotal", "Total" ...) were fixed words. Each is now a
+ * text control (left empty, the word below prints, so a stored document is
+ * unchanged), typed in the panel in Document Studio. Mirrored in oliver-api
+ * lib/documentModel.js `TOTALS_WORDS`.
+ */
+export const TOTALS_WORDS: ReadonlyArray<{ key: string; label: string; word: string }> = [
+  { key: "label_prefix", label: "Words before each total", word: "" },
+  { key: "label_per_storm", label: "Per storm row", word: "Per storm" },
+  { key: "label_per_visit_event", label: "Visits and events row", word: "Per visit or event" },
+  { key: "label_per_season", label: "Once a season row", word: "Once a season" },
+  { key: "label_per_month", label: "Per month row", word: "Per month" },
+  { key: "label_per_year", label: "Per year row", word: "Per year" },
+  { key: "label_per_week", label: "Per week row", word: "Per week" },
+  { key: "label_one_time", label: "One time row", word: "One time" },
+  { key: "label_subtotal", label: "Subtotal row", word: "Subtotal" },
+  { key: "label_tax", label: "Tax row", word: "Tax" },
+  { key: "label_discount", label: "Discount row", word: "Discount" },
+  { key: "label_total", label: "Total row", word: "Total" },
+  { key: "label_note", label: "Note under the totals", word: "Each total includes" },
+];
+
+/** The author's word for `key`, or the word the widget always printed. */
+export function totalsWord(p: Record<string, unknown>, key: string): string {
+  const own = String(p?.[key] ?? "").trim();
+  // The words before each total stand apart from the basis: "Total" reads "Total Per storm".
+  if (key === "label_prefix") return own ? `${own} ` : "";
+  return own || (TOTALS_WORDS.find((w) => w.key === key)?.word ?? "");
+}
+
+/** A basis row's name: the author's word for that basis, else the one basisGroups gave it. */
+export function basisWord(p: Record<string, unknown>, g: { key: string; label: string }): string {
+  const key = g.key === "per_storm" && g.label === "Per visit or event" ? "label_per_visit_event"
+    : g.key.startsWith("other:") ? "" : `label_${g.key}`;
+  const own = key ? String(p?.[key] ?? "").trim() : "";
+  return own || g.label;
+}
 
 /** One line of the block. */
 function row(label: string, amount: string, cls = "", accent = ""): string {
@@ -68,11 +117,21 @@ export function renderTotals(w: Widget, ctx: RenderContext): string {
       },
       discountFromPercent: 0,
       discountFromCoupon: ctx.totals.discount,
+      groups: null,
+      flatDiscountSkipped: false,
     };
   // INSIDE A PROPERTY BOX this is that property's subtotal and nothing else —
   // one line, the same one line the composite it replaced printed. The tax and
   // the discount belong to the DOCUMENT; printing them under each property
   // would charge the tax as many times as there are addresses.
+  if ((t as any).scopedTo && t.groups) {
+    // BY BASIS inside a property: one line per basis, never one sum across them.
+    const head = p.heading || "Subtotal for this property";
+    return t.groups.map((g, i) => `<div class="bx-site-sub" data-basis="${esc(g.key)}">`
+      + `<span${ctx.mode === "edit" && i === 0 ? ` data-edit="heading"` : ""}>${esc(`${head}: ${basisWord(p, g)}`)}</span>`
+      + `<span class="bx-strong">${esc(money(g.amount, ctx.currency))}</span>`
+      + `</div>`).join("");
+  }
   if ((t as any).scopedTo) {
     return `<div class="bx-site-sub">`
       + `<span${ctx.mode === "edit" ? ` data-edit="heading"` : ""}>${esc(p.heading || "Subtotal for this property")}</span>`
@@ -81,9 +140,14 @@ export function renderTotals(w: Widget, ctx: RenderContext): string {
   }
   const s = t.settings;
 
-  const siteRows = t.sites.map((site) => row(site.name, money(site.subtotal, ctx.currency))).join("");
+  /* A site's name is the heading of its box, and a heading can carry a merge
+     tag (a location block's "Location {{location.number}}"). It is filled
+     here like any other words on the page, so a totals row never prints a
+     raw tag. */
+  const siteName = (name: string) => fill(name, ctx.merge || {}, "view");
+  const siteRows = t.sites.map((site) => row(siteName(site.name), money(site.subtotal, ctx.currency))).join("");
   const taxLabel = s.taxRatePercent != null
-    ? `Tax${s.taxRatePercent ? ` ${trimPct(s.taxRatePercent)}%` : ""}${s.taxLabel ? ` · ${s.taxLabel}` : ""}`
+    ? `${totalsWord(p, "label_tax")}${s.taxRatePercent ? ` ${trimPct(s.taxRatePercent)}%` : ""}${s.taxLabel ? ` · ${s.taxLabel}` : ""}`
     : "";
   /* "NO TAX RATE SET FOR THIS BUSINESS" — the audit's point 5, said out loud.
      `tax_mode: "business"` was a stored word that resolved to nothing: a
@@ -97,20 +161,52 @@ export function renderTotals(w: Widget, ctx: RenderContext): string {
     ? `<div class="bx-total-warn" data-tax-unresolved="1">${esc(NO_BUSINESS_RATE_SENTENCE)}</div>`
     : "";
   const pctRow = t.discountFromPercent
-    ? row(`Discount ${trimPct(s.discountPercent)}%`, `−${money(t.discountFromPercent, ctx.currency)}`)
+    ? row(`${totalsWord(p, "label_discount")} ${trimPct(s.discountPercent)}%`, `−${money(t.discountFromPercent, ctx.currency)}`)
     : "";
   const couponRow = t.discountFromCoupon
-    ? row(`Discount: ${s.coupon?.code || "coupon"}`, `−${money(t.discountFromCoupon, ctx.currency)}`)
+    ? row(`${totalsWord(p, "label_discount")}: ${s.coupon?.code || "coupon"}`, `−${money(t.discountFromCoupon, ctx.currency)}`)
     : "";
+
+  /* TOTALS BY BILLING BASIS (D-SNOW-TEMPLATE-NEVER-TOTALS). Lines charged on
+     different bases are never added together; each basis gets its own total,
+     and each property its own row per basis. Tax and per-cent discounts are
+     already in each figure, and the note under the rows says so. */
+  if (t.groups) {
+    const groups = t.groups;
+    const siteGroupRows = t.sites.map((site) => (basisGroupsOf(site.lines) || [{ key: "", label: "", amount: site.subtotal }])
+      .map((g) => row(g.label ? `${siteName(site.name)}: ${basisWord(p, g)}` : siteName(site.name), money(g.amount, ctx.currency))).join("")).join("");
+    const adj = [
+      s.taxRatePercent ? `tax ${trimPct(s.taxRatePercent)}%` : "",
+      s.discountPercent ? `discount ${trimPct(s.discountPercent)}%` : "",
+      s.coupon?.percentOff ? `discount ${s.coupon.code}` : "",
+    ].filter(Boolean);
+    const note = adj.length ? `<div class="bx-card-note">${esc(totalsWord(p, "label_note"))} ${esc(adj.join(" and "))}.</div>` : "";
+    // The season estimate, only when "Storms to plan for" is set (a business
+    // field). A plain row, not a grand total: its own words say it is not a price.
+    const est = seasonEstimate(groups, (ctx.merge || {}).storms_to_plan_for);
+    const estimateRow = est ? `<div class="bx-total-row" data-season-estimate="${esc(String(est.storms))}"><span>${esc(est.label)}</span><span>${esc(money(est.amount, ctx.currency))}</span></div>` : "";
+    const flatWarn = t.flatDiscountSkipped && ctx.mode === "edit"
+      ? `<div class="bx-total-warn" data-flat-discount-skipped="1">${esc(FLAT_DISCOUNT_ACROSS_BASES_SENTENCE)}</div>`
+      : "";
+    return `<div class="bx-totals" data-by-basis="1">
+    ${editRun("heading", p.heading, "bx-h bx-h2", "Your total", ctx)}
+    ${siteGroupRows}
+    ${groups.map((g) => row(`${totalsWord(p, "label_prefix")}${basisWord(p, g)}`, money(g.amount, ctx.currency), "bx-total-grand", ctx.accent)).join("")}
+    ${estimateRow}
+    ${note}
+    ${flatWarn}
+    ${unresolved}
+  </div>`;
+  }
 
   return `<div class="bx-totals">
     ${editRun("heading", p.heading, "bx-h bx-h2", "Your total", ctx)}
     ${siteRows}
-    ${row("Subtotal", money(t.subtotal, ctx.currency))}
+    ${row(totalsWord(p, "label_subtotal"), money(t.subtotal, ctx.currency))}
     ${s.taxRatePercent != null ? row(taxLabel, money(t.tax, ctx.currency)) : ""}
     ${pctRow}
     ${couponRow}
-    ${row("Total", money(t.total, ctx.currency), "bx-total-grand", ctx.accent)}
+    ${row(totalsWord(p, "label_total"), money(t.total, ctx.currency), "bx-total-grand", ctx.accent)}
     ${unresolved}
   </div>`;
 }
@@ -171,6 +267,11 @@ export const TOTALS_DEF: WidgetDef = {
       help: "A percent: 8.25 means 8.25%. Only used while Tax is “This document only”.",
     },
     { key: "tax_label", label: "What the rate is called", type: "text", section: "Tax", help: "Printed beside it: “Ohio state + Franklin”." },
+    /* EVERY WORD IT PRINTS (18 Nov 2026): empty prints the word in grey. */
+    ...TOTALS_WORDS.map((w) => ({
+      key: w.key, label: w.label, type: "text" as const, section: "Words", placeholder: w.word || "Nothing",
+      help: w.key === "label_prefix" ? "Typed before every total by basis: “Total” gives “Total Per storm”." : `Leave it empty to print “${w.word}”.`,
+    })),
     ...BINDING_CONTROLS,
   ],
 };

@@ -739,7 +739,8 @@ describe("canvas basics: resize, lock ratio, turn, snap, align to page, arrange,
   test("controls a canvas ignores are not shown there (spacing, width, border)", () => {
     const src = read("src/design/ui/DesignBuilder.tsx");
     assert.match(src, /\{!isCanvas && \(\s*<Group title="Spacing"/);
-    assert.match(src, /\{!isCanvas && \(\s*<Group title="Border and shadow"/);
+    // 18 Nov 2026: in Documents the group is "Border" (no shadow there) and a column has none (styleOffer).
+    assert.match(src, /\{!isCanvas && \(offer\.hover \|\| hit\.kind !== "column"\) && \(\s*<Group title=\{offer\.shadowPreset \|\| offer\.boxShadow \? "Border and shadow" : "Border"\}/);
     // 16 Nov 2026 (Canvas parity): the canvas draws italic, underline and strike now, so Style and Line are shown there too.
     assert.match(read("src/design/ui/StyleControls.tsx"), /[^!{]<Choice label="Style" value=\{st\.fontStyle\}/);
   });

@@ -14,6 +14,7 @@ import { useClientTenantIdOverride } from "../../lib/clientTenantContext";
 import { stellaUpload } from "../../lib/stellaApi";
 import { IadmModal } from "../../components/IadmModal";
 import { STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
+import { detailCard, MODAL_BODY_PAD } from "../oliver/PayEstimateParts";
 import { IMPORT_WORDS, MAP_FIELDS, mappingComplete, money, dayMonthYear, periodWords } from "../../lib/payrollRuns";
 
 interface PreviewRun {
@@ -104,7 +105,7 @@ export function PayrollImportModal({ onClose, onImported }: { onClose: () => voi
 
   return (
     <IadmModal open onClose={onClose} product="stella" title={IMPORT_WORDS.title} subtitle={IMPORT_WORDS.intro} size="md">
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-tour="payroll-import-modal">
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: MODAL_BODY_PAD }} data-tour="payroll-import-modal">
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: "#5A7A8A", lineHeight: 1.6 }}>
           {IMPORT_WORDS.where.map((w) => <li key={w}>{w}</li>)}
         </ul>
@@ -114,6 +115,8 @@ export function PayrollImportModal({ onClose, onImported }: { onClose: () => voi
             onChange={(e) => { const f = e.target.files?.[0] || null; setFile(f); setPreview(null); setMapping({}); if (f) void runPreview(f); }} />
         </label>
 
+        {preview && (
+        <div style={{ ...detailCard, display: "flex", flexDirection: "column", gap: 12 }} data-testid="payroll-import-details" data-tour="payroll-import-details">
         {preview?.dropped_words && (
           <div style={{ fontSize: 12, color: "#0B1C24", background: "#F1F5F9", borderRadius: 6, padding: "8px 10px" }} data-testid="payroll-dropped">{preview.dropped_words}</div>
         )}
@@ -172,6 +175,8 @@ export function PayrollImportModal({ onClose, onImported }: { onClose: () => voi
             {(preview.warnings || []).map((w) => <div key={w} style={{ fontSize: 12, color: "#92400E" }}>{w}</div>)}
             {(preview.rejected || []).slice(0, 10).map((r) => <div key={r.row} style={{ fontSize: 12, color: "#B91C1C" }}>Row {r.row}: {r.reason}</div>)}
           </>
+        )}
+        </div>
         )}
 
         {error && <div style={{ fontSize: 12, color: "#B91C1C" }}>{error}</div>}

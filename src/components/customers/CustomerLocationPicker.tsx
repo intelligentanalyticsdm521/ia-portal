@@ -41,6 +41,8 @@ import {
   siteContactFor, personName, resolveBillTo,
 } from "../../lib/customerModel";
 import { brandColor } from "../../config/brand";
+import { AddCustomerDrawer } from "./AddCustomerDrawer";
+import type { AddDoorKey } from "../../lib/customers/addCustomerModel";
 
 export interface PickedCustomer {
   kind: "company" | "person";
@@ -74,6 +76,12 @@ export interface CustomerLocationPickerProps {
   showSummary?: boolean;
   /** "+ New customer" in the results list. Omit to hide it. */
   onCreateCustomer?: (typed: string) => void;
+  /**
+   * The customer search's "+ New customer" opens THE shared add drawer here (17 Nov 2026)
+   * and comes back with the new customer picked. Used when the host has no create form
+   * of its own (the invoice form); a host that passes onCreateCustomer keeps its own.
+   */
+  createDoor?: AddDoorKey;
   /** Told whenever the locations load, so a caller can pre-fill its own state. */
   onLocationsLoaded?: (locations: CustomerLocation[]) => void;
 }
@@ -104,8 +112,9 @@ interface LocationHit {
 
 export function CustomerLocationPicker({
   value, onChange, multi = false, lockedCustomer = null,
-  scope = "all", showSummary = true, onCreateCustomer, onLocationsLoaded,
+  scope = "all", showSummary = true, onCreateCustomer, createDoor, onLocationsLoaded,
 }: CustomerLocationPickerProps) {
+  const [adding, setAdding] = useState(false);
   const { get, ready } = useSparkApi();
   const customer = lockedCustomer ?? value.customer;
 
@@ -359,11 +368,12 @@ export function CustomerLocationPicker({
                 </span>
               </button>
             ))}
-            {onCreateCustomer && (
+            {(onCreateCustomer || createDoor) && (
               <button
                 type="button"
+                data-testid="picker-new-customer"
                 style={{ ...optS, borderTop: "1px solid #E2E8F0", color: brandColor("#0C4A60"), fontWeight: 600 }}
-                onClick={() => onCreateCustomer(typed.trim())}
+                onClick={() => { if (onCreateCustomer) onCreateCustomer(typed.trim()); else { setOpen(false); setAdding(true); } }}
               >
                 <span style={{ display: "flex", alignItems: "center", gap: 8 }}><Plus className="h-3.5 w-3.5" /> New customer</span>
               </button>
@@ -371,6 +381,22 @@ export function CustomerLocationPicker({
           </div>
         )}
 
+        {createDoor && (
+          <AddCustomerDrawer
+            open={adding}
+            door={createDoor}
+            onClose={() => setAdding(false)}
+            onCreated={(added) => {
+              // Back with the new customer picked: a business by its company id, a person by theirs.
+              const id = added.kind === "company" ? added.account_id : added.contact_id;
+              setAdding(false);
+              setTyped("");
+              if (id != null) {
+                onChange({ customer: { kind: added.kind, id: String(id), name: added.name, oliverContactId: added.legacy_oliver_uuid ?? null }, locationIds: [] });
+              }
+            }}
+          />
+        )}
         {err && <div style={{ fontSize: 11, color: "#991B1B" }}>{err}</div>}
         {!customer && (
           <p style={{ fontSize: 11, color: "#5A7A8A", lineHeight: 1.4, margin: 0 }}>

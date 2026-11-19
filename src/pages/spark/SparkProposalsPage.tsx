@@ -98,7 +98,7 @@ export function SparkProposalsPage() {
                   <td className="py-2 pr-3 font-medium text-slate-900">{r.customer}</td>
                   <td className="py-2 pr-3 text-slate-700">{r.title}</td>
                   <td className="py-2 pr-3 text-slate-600">{r.dealTitle || W.noDeal}</td>
-                  <td className="py-2 pr-3 text-slate-800">{r.perEvent ? W.perEvent : r.total === null ? "-" : money(r.total)}</td>
+                  <td className="py-2 pr-3 text-slate-800">{r.perEvent ? (r.amountWords || W.perEvent) : r.total === null ? "-" : money(r.total)}</td>
                   <td className="py-2 pr-3"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${CHIP[r.chip.tone]}`} data-proposal-chip={r.chip.key}>{r.chip.label}</span></td>
                   <td className="py-2 pr-3 text-slate-600">{r.sent}</td>
                 </tr>

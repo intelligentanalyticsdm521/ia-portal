@@ -592,10 +592,9 @@ export function AskArgusPage() {
       setTicketOpen(false);
       return;
     }
-    if (view !== "projects" && !session.get().currentId) {
-      const newest = listedChats(session.get().state)[0];
-      if (newest) session.setCurrent(newest.id);
-    }
+    // No chat open in this visit: the page opens on a new chat, like the bubble (19 Nov 2026, Brandon: "just like a
+    // regular AI it opens to a new screen on every login"). It used to open the newest chat here, so a new sign-in or
+    // a new tab landed in yesterday's chat. Earlier chats stay in the list, one click away.
   }, [loaded, view, location.key, session]);
 
   const chat: Chat | null = state.chats.find((c) => c.id === activeId) || null;

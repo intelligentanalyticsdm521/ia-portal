@@ -1,0 +1,9 @@
+{
+  "about": "How To sections that give the same answer to the same question (two 'which is which' sections written from the two sides of one collision). A bank question that expects one is also right on the other. Set 17 Nov 2026 from the documents themselves, before anything was tuned; never add a pair here to turn a miss green.",
+  "groups": [
+    ["find-your-way-around#which-profile-is-which-your-own-your-business-s-your-brand-and-your-google-listi", "business-profile-brand-kit#which-is-which-business-profile-your-business-brand-identity-and-your-google-bus"],
+    ["choose-your-plans#which-plan-is-which-your-subscription-your-ai-usage-plan-your-strategic-business", "profit-plan#steps-financial-strategy-strategic-business-plan-budget-or-subscription-plan-whi"],
+    ["team-roles-agency#which-is-which-a-team-member-a-worker-and-a-contact", "oliver-basics#which-is-which-customers-contacts-vendors-workers-and-team-members"],
+    ["set-up-lead-gen#which-is-which-cold-sending-domain-email-sender-domain-website-domain-and-mailbo", "business-mailboxes#which-mailbox-is-which-business-mailboxes-marketing-senders-and-cold-email-sendi"]
+  ]
+}

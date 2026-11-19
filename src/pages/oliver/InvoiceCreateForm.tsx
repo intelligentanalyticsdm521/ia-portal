@@ -288,6 +288,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
           <div style={{ gridColumn: "1 / -1" }} data-tour="invoice-customer">
             <CustomerLocationPicker
               value={picked}
+              createDoor="oliver-customer-search"
               onChange={(next) => {
                 setPicked(next);
                 // The invoice is still written against the OLIVER contact; the

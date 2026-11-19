@@ -44,9 +44,14 @@ export interface CompanyTypeaheadProps {
   /** Rendered under the field. Defaults to the artboard's sentence. */
   help?: React.ReactNode;
   inputTestId?: string;
+  /** The shared add drawer calls this box "Business" (17 Nov 2026). Default "Company". */
+  label?: string;
+  placeholder?: string;
+  /** false = pick an existing one only (the drawer adds a new business with its Business card). */
+  allowCreate?: boolean;
 }
 
-export function CompanyTypeahead({ value, onChange, help, inputTestId }: CompanyTypeaheadProps) {
+export function CompanyTypeahead({ value, onChange, help, inputTestId, label = "Company", placeholder = "Search your companies, or type a new one", allowCreate = true }: CompanyTypeaheadProps) {
   const { get, ready } = useSparkApi();
   const [typed, setTyped] = useState(value.name);
   const [open, setOpen] = useState(false);
@@ -90,7 +95,7 @@ export function CompanyTypeahead({ value, onChange, help, inputTestId }: Company
 
   return (
     <div className="spark-field" style={{ position: "relative" }}>
-      <label className="spark-field-label">Company</label>
+      <label className="spark-field-label">{label}</label>
       <div className="spark-field-input" style={{ display: "flex", alignItems: "center", gap: 8, padding: 0 }}>
         <Search className="h-3.5 w-3.5 text-slate-400" style={{ marginLeft: 10, flexShrink: 0 }} />
         <input
@@ -110,7 +115,7 @@ export function CompanyTypeahead({ value, onChange, help, inputTestId }: Company
           }}
           onFocus={() => setOpen(true)}
           onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-          placeholder="Search your companies, or type a new one"
+          placeholder={placeholder}
           style={{ border: "none", outline: "none", flex: 1, padding: "8px 10px 8px 0", fontSize: 13, background: "transparent" }}
         />
         {value.accountId !== null && (
@@ -153,7 +158,7 @@ export function CompanyTypeahead({ value, onChange, help, inputTestId }: Company
           {searching && matches.length === 0 && (
             <div className="px-3 py-2 text-xs text-slate-500">Searching…</div>
           )}
-          {!exact && (
+          {allowCreate && !exact && (
             <button
               type="button"
               data-testid="company-add-new"
@@ -165,7 +170,10 @@ export function CompanyTypeahead({ value, onChange, help, inputTestId }: Company
               <span className="whitespace-nowrap text-[11px] font-medium text-slate-500">creates the company and links this person</span>
             </button>
           )}
-          <div className="border-t border-slate-100 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-500">
+          {!allowCreate && !searching && matches.length === 0 && (
+            <div className="px-3 py-2 text-xs text-slate-500">No business with that name yet.</div>
+          )}
+          <div className="border-t border-slate-100 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-500" hidden={!allowCreate}>
             Leave empty for a person with no company. When you leave the field blank, the email domain picks the company if one matches.
           </div>
         </div>

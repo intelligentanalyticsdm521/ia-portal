@@ -2,10 +2,14 @@
  * components/propertyMeasure/measuredNodes.ts — what "Add to the proposal"
  * puts on the page (Measure the property, 22 Oct 2026). PURE.
  *
- *   · the measured map, an ordinary Image widget, when one was made: its
- *     picture is a data: address (the proposal PDF embeds only data: images),
- *     written under both spellings the readers use (`image` for the canvas,
- *     `src` for oliver-api's document model);
+ *   · the measured map, an ordinary Image widget, when one was made, stored
+ *     ONCE under `src` (D-PROPERTY-MAPS-DOC-OVER-1MB, 19 Nov 2026): every
+ *     reader takes `src` (oliver-api's document model, pictureOf on the canvas
+ *     and the customer's page, the Document Studio bridge). The picture is
+ *     its stored ADDRESS when oliver-api kept it (PUT /property-measure/:id/
+ *     exhibit answers `url`; the PDF fetches it), else the data: picture,
+ *     once. It was written twice (`image` + `src`), and four maps took the
+ *     document past 1 MB, which the save then lost;
  *   · one `price_line` per kept shape: its name, the measured quantity in the
  *     line's unit, the rate, "per sq ft (42,300 sq ft measured)" as the line's
  *     unit label, and the pricing type as its cadence. A line priced from the
@@ -47,11 +51,22 @@ export function measuredLineWidget(l: MeasuredLine): Widget {
   });
 }
 
+/**
+ * THE PICTURE A PROPOSAL TAKES (D-PROPERTY-MAPS-DOC-OVER-1MB): the stored
+ * address oliver-api answered for the exhibit (`{ data: { url } }` or the
+ * unwrapped `{ url }`), else the picture itself. PURE.
+ */
+export function proposalPicture(answer: unknown, inline: string | null): string | null {
+  const a = answer && typeof answer === "object" ? answer as Record<string, any> : null;
+  const url = a ? (a.data && typeof a.data === "object" ? a.data.url : a.url) : null;
+  return typeof url === "string" && /^https?:\/\//i.test(url) ? url : inline;
+}
+
 export function measuredNodes(r: MeasuredPick): Widget[] {
   const out: Widget[] = [];
   if (r.exhibit) {
     out.push(makeWidget("image", {
-      image: r.exhibit, src: r.exhibit,
+      src: r.exhibit,
       alt: `Measured map of ${r.address}`,
       caption: `Measured property: ${r.address}`,
     }));

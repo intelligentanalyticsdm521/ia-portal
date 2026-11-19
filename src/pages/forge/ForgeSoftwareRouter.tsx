@@ -118,7 +118,7 @@ export function ForgeSoftwareRouter() {
 
   /* A page the organization's plan does not have (pages/forge/forgePlan.ts,
      the plan table) shows the platform's "Not in your plan" card over the
-     real page, with the plan that has it, its price and View plans. The page
+     real page, with the plan that has it and See HESTIA plans. The page
      waits for the plan before it draws either, so a reload on a locked page
      never shows the page first; if the plan cannot be read the page draws as
      it always has, and forge-api refuses what the plan does not have. */

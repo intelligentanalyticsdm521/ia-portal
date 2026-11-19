@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import {
   CUSTOM_FIELD_CHOICES, customFieldProps, renderCustomFieldWith,
 } from "../src/builder/widgets/families/ia/customField.ts";
-import { makeContext } from "../src/builder/render.ts";
+import { makeContext, renderDocument } from "../src/builder/render.ts";
 import { readFileSync } from "node:fs";
 
 import { deserialise, emptyDocument, makeSection, makeWidget, serialise, walkWidgets } from "../src/builder/model.ts";
@@ -40,6 +40,10 @@ const BUILDER = readFileSync(new URL("../src/builder/proposal/ProposalStudio.tsx
 const STUDIO = readFileSync(new URL("../src/design/ui/DesignBuilder.tsx", import.meta.url), "utf8");
 const LIST = readFileSync(new URL("../src/pages/oliver/OliverQuotesProposalsPage.tsx", import.meta.url), "utf8");
 const RECORD = readFileSync(new URL("../src/pages/oliver/OliverProposalsPage.tsx", import.meta.url), "utf8");
+// The row buttons and the confirm moved, unchanged, into one component the list
+// and the OLIVER customer window share (D-CUSTOMER-WINDOW-ROWS-DONT-OPEN, 18 Nov 2026).
+const ROWS = readFileSync(new URL("../src/components/oliver/ProposalRowActions.tsx", import.meta.url), "utf8");
+const ROW_RULES = readFileSync(new URL("../src/lib/proposalRowActions.ts", import.meta.url), "utf8");
 
 /** The dev catalogue's six Snow Removal tiers, as the API really answers. */
 const SNOW = {
@@ -366,8 +370,9 @@ describe("N-2 \u00b7 Ctrl+S is honoured in the proposal builder", () => {
 
 describe("D-04 · a saved draft opens in the builder from the row", () => {
   test("the row carries an Edit that opens the builder on the document", () => {
-    assert.ok(LIST.includes("data-edit-proposal={r.id}"), "there is still no Edit on the row");
-    assert.ok(LIST.includes("setEditProposalId(r.id)"));
+    assert.ok(ROWS.includes("data-edit-proposal={row.id}"), "there is still no Edit on the row");
+    assert.ok(ROWS.includes("onClick={() => onEdit(row.id)}"));
+    assert.ok(LIST.includes("<ProposalRowActions row={r} onEdit={setEditProposalId}"), "the list's row carries the shared buttons");
     assert.ok(LIST.includes("proposalId={editProposalId}"),
       "Edit opens a NEW proposal rather than the one on the row");
   });
@@ -478,27 +483,38 @@ describe("D-07 · the grand total is above the signature", () => {
     assert.equal(pricedOnOneBasis(perMonth), true, "all-per-month totals to a month");
   });
 
-  test("lines charged on DIFFERENT bases do not, and get no total above the signature", () => {
+  /* D-SNOW-TEMPLATE-NEVER-TOTALS (17 Nov 2026): lines on different bases now
+     DO get a total above the signature, and it totals within each basis and
+     never across them (approved proposal-flow design §6.2). The "never one sum
+     across bases" half of this test is unchanged and pinned in
+     test/builder-totals-by-basis.test.mjs. */
+  test("lines charged on DIFFERENT bases get a total per basis above the signature, never one sum", () => {
     const doc = priced();
     doc.sections[0].columns[0].widgets.push(
-      makeWidget("price_line", { name: "Salting", quantity: 1, unit_price: 200, cadence: "per application" }),
+      makeWidget("price_line", { name: "Salting", quantity: 1, unit_price: 200, cadence: "per month" }),
     );
     doc.sections[0].columns[0].widgets[0].props.cadence = "per push";
-    assert.equal(pricedOnOneBasis(doc), false, "per push and per application are not addable");
+    assert.equal(pricedOnOneBasis(doc), false, "per push and per month are not addable");
     const after = withTotalBeforeSignature(doc);
     const flat = after.sections.flatMap((s) => s.columns.flatMap((c) => c.widgets)).map((w) => w.kind);
-    assert.ok(!flat.includes("totals"),
-      "a per-push and a per-application line were added together above a signature");
+    assert.ok(flat.includes("totals"), "the document has no total at all");
+    const html = renderDocument(after, makeContext(after, { mode: "view" }));
+    assert.ok(html.includes('data-by-basis="1"'), "the total is not by basis");
+    assert.ok(!/>Total<\/span>/.test(html),
+      "a per-push and a per-month line were added together above a signature");
   });
 
-  test("the snow & ice agreement is per event, so it prints no season total", () => {
+  test("the snow & ice agreement totals per storm and per month, never one season sum", () => {
     const doc = withTotalBeforeSignature(templateByKey("service_agreement").build());
     assert.equal(pricedOnOneBasis(doc), false,
       "the agreement's six rates are charged on one basis — check the pricing schedule");
     const kinds = walkWidgets(doc).map((x) => x.widget.kind);
     assert.ok(kinds.includes("signature"), "the agreement cannot be signed");
     assert.ok(kinds.includes("price_line"), "the agreement has no priced lines");
-    assert.ok(!kinds.includes("totals"),
+    // D-SNOW-TEMPLATE-NEVER-TOTALS: it carries its Totals now, by basis.
+    assert.ok(kinds.includes("totals"), "the agreement has no total at all");
+    const html = renderDocument(doc, makeContext(doc, { mode: "view" }));
+    assert.ok(!/>Total<\/span>/.test(html),
       "the agreement prints a total that is neither a storm nor a season");
   });
 });
@@ -649,22 +665,26 @@ describe("D-37 · a template's sections arrive with real content", () => {
 
 describe("D-14 · a proposal can be deleted, and the button says which", () => {
   test("there is a Delete on the row", () => {
-    assert.ok(LIST.includes("data-delete-proposal={r.id}"));
-    assert.ok(LIST.includes("api.del(`/proposals/${row.id}`)"));
+    assert.ok(ROWS.includes("data-delete-proposal={row.id}"));
+    assert.ok(ROWS.includes("await del(`/proposals/${row.id}`)"));
+    assert.ok(LIST.includes("del={api.del}"));
   });
 
   test("a sent or accepted document ARCHIVES, and the word on the button says so", () => {
-    assert.ok(LIST.includes('const CAN_HARD_DELETE = new Set(["draft", "expired"])'));
-    assert.ok(LIST.includes('{CAN_HARD_DELETE.has(r.status) ? "Delete" : "Archive"}'));
+    assert.ok(ROW_RULES.includes('new Set(["draft", "expired"])'));
+    assert.ok(ROW_RULES.includes('return canHardDeleteProposal(status) ? "Delete" : "Archive";'));
+    assert.ok(ROWS.includes("{removeWord(row.status)}"));
   });
 
   test("nothing is destroyed without a confirm that names the document", () => {
-    assert.ok(LIST.includes('data-confirm-delete="1"'));
-    assert.ok(LIST.includes("`${confirmDelete.title} · ${confirmDelete.number}`"));
+    assert.ok(ROWS.includes('data-confirm-delete="1"'));
+    assert.ok(ROWS.includes("`${row.title} · ${row.number}`"));
+    assert.ok(LIST.includes("<ProposalDeleteConfirm"));
   });
 
   test("a delete that fails SAYS so rather than quietly leaving the row", () => {
-    assert.ok(LIST.includes("setFlash(`That failed: ${(e as Error).message}`)"));
+    assert.ok(ROWS.includes("await onDone(`That failed: ${(e as Error).message}`, false)"));
+    assert.ok(LIST.includes("setFlash(msg);"));
   });
 });
 

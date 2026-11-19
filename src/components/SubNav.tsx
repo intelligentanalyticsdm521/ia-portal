@@ -21,7 +21,7 @@ import { useAppState } from "../app/AppState";
 import { useEffectiveTenantId } from "../lib/tenantContext";
 import { useArgusDoEnabled } from "../hooks/useArgusDo";
 import { useConnectAiSwitch } from "../hooks/useConnectYourAi";
-import { FORGE_SOFTWARE, optInShown, screenRoute, softwareRoot, softwareSections, softwareSlugFromPath } from "../pages/forge/forgeSoftware";
+import { FORGE_SOFTWARE, optInShown, plansNavKey, plansNavRoute, screenRoute, softwareRoot, softwareSections, softwareSlugFromPath } from "../pages/forge/forgeSoftware";
 import { featureOn, useForgeFeatures } from "../pages/forge/forgeFeatures";
 import { useForgeLabels } from "../pages/forge/forgeCustomize";
 import { useForgeIntake } from "../pages/forge/forgeIntake";
@@ -30,7 +30,7 @@ import { useForgePlan } from "../pages/forge/ForgePlanLock";
 import { lockNeeds, navRowLock, optInRowShown } from "../pages/forge/forgePlan";
 import { ARGUS_RAIL_LABEL, FORGE_RAIL_LABEL } from "../config/railLabels";
 import { FEATURE_GATING_ENABLED } from "../config/featureFlags";
-import { forgeReportsSection, pageForKey } from "../lib/customReportsHome";
+import { forgeReportsSection, pageForKey, VISUAL_ANALYTICS_NAME } from "../lib/customReportsHome";
 import { productColor } from "../config/productTheme";
 import { useProductAccess } from "../hooks/useProductAccess";
 import { ProductEndedNotice } from "./ProductEndedNotice";
@@ -833,6 +833,39 @@ const FORGE_SECTION_ICONS: Record<string, ComponentType<{ className?: string }>>
   Home: HomeIcon, Programs: Heart, Fundraising: Coins, Grants: Landmark, Contacts: Users, Settings,
 };
 
+/** The software key of "IDA Visual Analytics & Custom Reports": a software of its own, owned by no client's build. */
+export const VISUAL_ANALYTICS_KEY = "visual_analytics";
+/** Its first screen: where its picker entry opens (the other four are rows of its menu group). */
+const VISUAL_ANALYTICS_ROOT = "/app/services/forge/reports/library";
+
+/** One choice in the FORGE software picker: a client's build, or IDA Visual Analytics & Custom Reports. */
+export interface PickerSoftware { slug: string; name: string; tagline: string; root: string; serviceKey: string }
+
+/**
+ * The software the menu shows, from the choices this business has: the one Visual Analytics' own addresses belong
+ * to, else the one in the address, else the first build. A business with nothing to pick has none. PURE.
+ */
+export function pickSoftware(choices: PickerSoftware[], pathSlug: string | null, onOwnAddress: boolean): PickerSoftware | null {
+  if (onOwnAddress) return choices.find((c) => c.slug === VISUAL_ANALYTICS_KEY) ?? null;
+  return choices.find((c) => c.slug === pathSlug) ?? choices.find((c) => c.slug !== VISUAL_ANALYTICS_KEY) ?? choices[0] ?? null;
+}
+
+/**
+ * Is a FORGE menu group listed? A client's build's sections (HESTIA's) show only while that build is the picked
+ * software; IDA Visual Analytics & Custom Reports is a separate software (19 Nov 2026, Brandon: "showing under
+ * settings navigation in HESTIA"), so its group shows only when it is the picked one, or on its own addresses
+ * (a link from STELLA's Reports). Any other group (no softwareKey) always shows. PURE.
+ */
+export function forgeGroupShown(
+  g: { softwareKey?: string; forgeSoftware?: string },
+  o: { owned: ReadonlySet<string>; pickedSlug: string | null; onOwnAddress: boolean },
+): boolean {
+  if (g.softwareKey === VISUAL_ANALYTICS_KEY) return o.onOwnAddress || o.pickedSlug === VISUAL_ANALYTICS_KEY;
+  if (!g.softwareKey) return true;
+  if (o.onOwnAddress) return false;
+  return o.owned.has(g.softwareKey) && (!g.forgeSoftware || g.forgeSoftware === o.pickedSlug);
+}
+
 const FORGE_NAV: SubNavConfig = {
   // 11 Nov 2026 (approved Settings > IDA): FORGE is the custom software built for a business; its
   // integrations and webhooks moved to ARGUS (Connections). The name is config/railLabels.ts.
@@ -862,12 +895,16 @@ const FORGE_NAV: SubNavConfig = {
       softwareKey: sw.serviceKey,
       forgeSoftware: sw.slug,
       landingRoute: screenRoute(sw.slug, sec.screens[0].path),
-      items: sec.screens.map((sc) => ({
-        key: `forge_${sw.slug}_${sc.path || "overview"}`,
-        label: sc.label,
-        route: screenRoute(sw.slug, sc.path),
-        end: !sc.path,
-      })),
+      items: [
+        ...sec.screens.map((sc) => ({
+          key: `forge_${sw.slug}_${sc.path || "overview"}`,
+          label: sc.label,
+          route: screenRoute(sw.slug, sc.path),
+          end: !sc.path,
+        })),
+        // The section's last row: Plan & Pricing, FORGE Plan & Pricing on this software (19 Nov 2026).
+        ...(sw.plansSection === sec.label ? [{ key: plansNavKey(sw.slug), label: "Plan & Pricing", route: plansNavRoute(sw.slug) }] : []),
+      ],
     }))),
     // 11 Nov 2026 (Brandon: integrations, webhooks "and whatnot" move from FORGE to ARGUS): the
     // Integrations section (Integrations, Webhook connections) is ARGUS > Connections now; its
@@ -882,6 +919,9 @@ const FORGE_NAV: SubNavConfig = {
     // the pages while the line is coming soon is oliver-api's answer (GET /reporting/access).
     {
       label: "IDA Visual Analytics & Custom Reports", icon: BarChart2, collapsible: true, sectionId: "forge_reports",
+      // Its own software (19 Nov 2026, Brandon: it "is a seperate Custom software" and must not show under HESTIA's
+      // menu): the key marks it as a line of its own, never one client's build; see VISUAL_ANALYTICS_KEY below.
+      softwareKey: VISUAL_ANALYTICS_KEY,
       landingRoute: "/app/services/forge/reports/library",
       items: [
         { key: "stella_report_library", label: "Report Library", route: "/app/services/forge/reports/library" },
@@ -1276,7 +1316,7 @@ const ARGUS_NAV: SubNavConfig = {
       label: "Connections", icon: Server, collapsible: true, sectionId: "argus_connections",
       items: [
         // Its Payroll page (ARGUS payroll connections, 16 Nov 2026) is a page below Integrations, not a row.
-        { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations", activeRoutes: ["/app/services/argus/payroll"] },
+        { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations", activeRoutes: ["/app/services/argus/payroll", "/app/services/argus/integrations"] },
         // Process-flow phase 3 (2026-10-15): webhook connections in and out, made once and used in
         // any flow. Gated by the platform's Custom flow steps (flow_custom_steps, a Business plan).
         { key: "flow_custom_steps", label: "Webhook connections", route: "/app/services/flow_custom_steps" },
@@ -1683,9 +1723,16 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
   let visibleGroups = gatedGroups;
   /* The FORGE software this business owns, and the one whose sections the
      menu shows: the one in the address, else the first owned. */
-  const ownedSoftware = productKey === "forge" ? FORGE_SOFTWARE.filter((sw) => ownedProducts.has(sw.serviceKey)) : [];
+  const onOwnAddress = forgeReportsSection(location.pathname) !== null;
+  const ownedSoftware: PickerSoftware[] = productKey === "forge"
+    ? [
+        ...FORGE_SOFTWARE.filter((sw) => ownedProducts.has(sw.serviceKey)).map((sw) => ({ slug: sw.slug, name: sw.name, tagline: sw.tagline, root: softwareRoot(sw.slug), serviceKey: sw.serviceKey })),
+        // IDA Visual Analytics & Custom Reports is a choice only for a business that has it (coming soon: none yet).
+        ...(ownedProducts.has(VISUAL_ANALYTICS_KEY) ? [{ slug: VISUAL_ANALYTICS_KEY, name: VISUAL_ANALYTICS_NAME, tagline: "Reports", root: VISUAL_ANALYTICS_ROOT, serviceKey: VISUAL_ANALYTICS_KEY }] : []),
+      ]
+    : [];
   const pathSoftware = softwareSlugFromPath(location.pathname);
-  const pickedSoftware = ownedSoftware.find((sw) => sw.slug === pathSoftware) ?? ownedSoftware[0] ?? null;
+  const pickedSoftware = pickSoftware(ownedSoftware, pathSoftware, onOwnAddress);
   const [pickerOpen, setPickerOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement | null>(null);
   /* A click anywhere else, or Escape, closes the picker. */
@@ -1698,13 +1745,13 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
     return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
   }, [pickerOpen]);
   if (productKey === "forge") {
-    const isSoftware = (g: SubNavGroup) => !!g.softwareKey;
+    // A client's build (HESTIA); IDA Visual Analytics & Custom Reports is not one (forgeGroupShown).
+    const isSoftware = (g: SubNavGroup) => !!g.softwareKey && g.softwareKey !== VISUAL_ANALYTICS_KEY;
     const hadSoftware = gatedGroups.some(isSoftware);
     visibleGroups = gatedGroups.filter(
-      (g) => !isSoftware(g) || (ownedProducts.has(g.softwareKey as string)
-        && (!g.forgeSoftware || g.forgeSoftware === pickedSoftware?.slug))
+      (g) => forgeGroupShown(g, { owned: ownedProducts, pickedSlug: pickedSoftware?.slug ?? null, onOwnAddress })
     );
-    if (hadSoftware && !visibleGroups.some(isSoftware)) {
+    if (hadSoftware && !onOwnAddress && !visibleGroups.some(isSoftware)) {
       visibleGroups = [
         {
           label: "",
@@ -1836,7 +1883,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
                     type="button"
                     role="option"
                     aria-selected={sw.slug === pickedSoftware.slug}
-                    onClick={() => { setPickerOpen(false); if (sw.slug !== pathSoftware) navigate(softwareRoot(sw.slug)); }}
+                    onClick={() => { setPickerOpen(false); if (sw.slug !== pickedSoftware.slug) navigate(sw.root); }}
                     className={`block w-full rounded-md px-2 py-1.5 text-left text-xs hover:bg-[#173A49] ${sw.slug === pickedSoftware.slug ? "text-white" : "text-[#C9D6E3]"}`}
                   >
                     {sw.name}, {sw.tagline}

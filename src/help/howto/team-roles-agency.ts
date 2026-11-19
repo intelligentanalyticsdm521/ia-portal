@@ -38,6 +38,16 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What Team Members is",
+      asks: [
+        "what roles are there",
+        "admin vs user vs read only",
+        "what can the user role do",
+        "what can read only do",
+        "who can manage the team",
+        "the page headed team access",
+        "does everyone need their own sign-in",
+        "can a user see settings or billing",
+      ],
       text: [
         "Everyone who signs in to your business has their own sign-in. Team Members (the page is headed Team access) is where you invite them, give each a role, and choose which products each can open. Only an Admin can change these.",
         "The roles: Admin has full access and can manage the team. User does the day-to-day work, without settings or billing. Read only can look but not change anything.",
@@ -45,6 +55,22 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: invite someone",
+      asks: [
+        "invite my office manager",
+        "add a user to my account",
+        "give someone a login",
+        "how do I add a team member",
+        "add someone to my team",
+        "invite a teammate to the portal",
+        "invite teammate button",
+        "send invite button",
+        "add my business partner",
+        "new staff login",
+        "let my spouse log in",
+        "share my account with someone",
+        "which role do i pick when i invite",
+        "how does the person i invited join",
+      ],
       steps: [
         "Open Account menu (top right) → Business settings → Team Members.",
         "Press Invite teammate.",
@@ -57,6 +83,15 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: give your accountant access",
+      asks: [
+        "accountant role where",
+        "let my cpa look at my numbers",
+        "bookkeeper access",
+        "read only login for my accountant",
+        "what can the accountant role open",
+        "tax preparer needs to see invoices and reports",
+        "invite my accountant",
+      ],
       steps: [
         "Invite your accountant as above, with the Read only role, and give them the products they need under Product access.",
         "For a read-only view of your OLIVER billing, open Settings (the gear) → OLIVER → Team Access. Give them the Accountant role: Billing, Invoices, Payments, Reports and Reminders, without changing anything.",
@@ -64,6 +99,17 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Your agency",
+      asks: [
+        "can my consultant see what i pay my crew",
+        "let my consultant see pay on pay estimate",
+        "does my agency see rates and amounts",
+        "what can my agency see",
+        "where do i give my agency access",
+        "is my agency one of my team members",
+        "my marketing agency needs to get in",
+        "hide pay from my consultant",
+        "your consultant and pay switch",
+      ],
       text: [
         "There is no button for this on your side. When an agency manages your business, its access is set up from the agency's side when it takes you on, and it never appears as one of your team members. Ask your agency if you are not sure what it can see.",
         "Pay is the exception you decide. On Pay estimate your consultant sees hours, never rates or amounts, until you turn on Let my consultant see pay on Pay estimate in Settings (the gear) → OLIVER → Team Access, under Your consultant and pay. Either way they can never change anything, and every change of the switch is recorded.",
@@ -71,6 +117,14 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: [
+        "how many staff logins does hestia give me",
+        "hestia staff users 5 10 or 25",
+        "do volunteers count as users",
+        "send invite says the plan is full",
+        "does a waiting invitation count as a user",
+        "is anyone switched off when the plan is full",
+      ],
       text: [
         "To take someone's access away from a product, press that product again in their Product access.",
         "On HESTIA, each plan includes staff users: Standard 5, Pro 10, Premium 25. Everyone who signs in, or has an invitation waiting, counts; volunteers never sign in, so they never count. When the plan is full, Send invite says so and holds that invitation back. Nobody on your team is switched off, and an invitation already sent can always be accepted."
@@ -79,12 +133,67 @@ export const TOPIC: HelpTopic = {
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Steps: change someone's role or remove their access",
+      asks: [
+        "an employee quit shut off their login",
+        "remove a user's login",
+        "boot a person off my account",
+        "block a former employee",
+        "delete a team member",
+        "turn off one product for a team member",
+        "make someone an admin",
+        "change an admin to a user",
+        "set someone to read only",
+        "product access buttons",
+        "why can't i change my own role",
+        "is there a delete user button",
+        "revoke someone's access",
+        "let go of a staff member what do i do with their login",
+      ],
       steps: [
         "Open Account menu (top right) → Business settings → Team Members.",
         "Find the person in the list. Change the Role box beside their name: Admin (full access, can manage the team), User (day-to-day work, no settings or billing) or Read only (view, no changes). It saves when you pick.",
         "Under Product access, press a product to take it away (press it again to give it back).",
         "There is no button to delete a person from the team yet. To stop someone using your account, set them to Read only and take away every product, then ask IDA \"remove a team member\" and press Open a support ticket under the answer: our team removes them for you.",
         "You can't change your own role.",
+      ],
+    },
+    // 17 Nov 2026 (the question bank written from the screens): src/pages/settings/PlatformTeamAccess.tsx has
+    // Invite teammate, Send invite, Pending invitations, Role and Product access, and no cancel, resend or delete.
+    {
+      heading: "Which is which: a team member, a worker and a contact",
+      asks: [
+        "team member or worker",
+        "do my crew need a login",
+        "is a worker a user",
+        "team member vs worker vs contact",
+        "where do i add a worker",
+        "is a customer a team member",
+        "office staff vs field crew",
+      ],
+      steps: [
+        "A team member is someone who signs in to your business with their own email: an office manager, a partner, your accountant. Invite them in Account menu (top right) → Business settings → Team Members.",
+        "A worker is someone on your crew who is given jobs and shows on the schedule and pay estimate. Add them in Invoicing & Administration → Team → Workers. A worker does not need to be a team member.",
+        "A contact is a customer or a lead you know, never someone who works for you. They are in CRM & Marketing → CRM → Contacts.",
+        "What a team member can open in invoicing (Admin or Accountant) is one more setting: Settings (the gear) → OLIVER → Team Access.",
+      ],
+    },
+    {
+      heading: "Steps: an invitation that is still pending (what exists today)",
+      asks: [
+        "cancel an invite I sent",
+        "resend a team invitation",
+        "my teammate never got the invite",
+        "it still says pending invitation",
+        "waiting for the invitee to sign in for the first time",
+        "i invited the wrong email",
+        "they signed in with a different email",
+        "take a pending invite off the list",
+      ],
+      steps: [
+        "Open Account menu (top right) → Business settings → Team Members. Pending invitations lists each email you invited, with Waiting for the invitee to sign in for the first time.",
+        "There is no button to resend or to cancel an invitation. The person joins the first time they sign in to the Portal with exactly that email address, so send them the Portal's address and tell them which email you invited.",
+        "Wrong email? Invite the right one with Invite teammate. To have the wrong invitation taken off, ask IDA \"remove a team member\" and press Open a support ticket under the answer.",
+        "An invited person who signed in with a different email is not matched. Have them sign in with the invited email, or invite the one they use.",
       ],
     },
   ],

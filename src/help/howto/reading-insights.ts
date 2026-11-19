@@ -39,6 +39,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "Three levels, two clicks from the top to every row",
+      asks: ["what are the three levels of insights", "dashboard area and report", "what is an area in insights", "search visibility lead pipeline revenue and cash", "insights on a phone", "swipe the numbers sideways", "does the dashboard fit on one screen", "how are insights pages laid out"],
       text: [
         "Level 1, the dashboard: Overview, Trends and Intelligence (the tabs at the top, and the menu). It fits on one screen on a computer: the date range and compare, your key numbers, Doing well and Focus, and six charts.",
         "Level 2, an area: Search Visibility, Lead Pipeline or Revenue & Cash, for example. Its numbers, its own Doing well and Focus, six charts and its reports by section, also on one screen.",
@@ -48,6 +49,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Doing well and Focus",
+      asks: ["what is doing well and focus", "what does major mean on a focus item", "green and amber items on insights", "try a small change", "revisit your strategy", "what this means on an item", "why is a steady number not called out", "what needs my attention in insights", "what am i doing well"],
       text: [
         "The most important part of each page: three to five things moving the right way (green), and three to five that need you (amber), the biggest marked Major. Their changes use the comparison you pick at the top, the same as the numbers and the charts, so one number reads the same everywhere on the page. A number holding steady is not called out.",
         "Click an item, or What this means, for a plain explanation: what the number is, why it matters, and what the change means for you.",
@@ -56,6 +58,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: from a number to a report",
+      open: { label: "Open Insights Overview", route: "/app/services/arion_ia_insights_health" },
+      asks: ["how do i read digital presence insights", "how to read my insights page", "open an area", "open the area button", "see the numbers link", "what is this question mark on a chart", "what is this on a chart", "click a number for its 12-month trend", "gray line on the trend", "click a bar in score by area", "show it on the main chart", "full table on a chart", "click a bar or slice to filter", "show only this on the dashboard", "drill down from a chart to the rows", "reports in this area", "what to do on a focus item"],
       steps: [
         "Open Digital Presence → Insights → Overview (or the same in CRM & Marketing or Invoicing & Administration).",
         "Pick the date range (1, 3, 6 or 12 months) and what to compare it with. Every number, chart, Doing well and Focus item on the page follows.",
@@ -69,6 +73,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["why is last year grayed out in compare", "why is the change left blank", "why are the date ranges whole months", "what is the shaded band on a projection", "is an intelligence projection a promise", "latest numbers bar at the top", "where did the old all reports list go", "stella insights vs argus insights", "why doesnt the chart add up to the card", "visits by channel and sessions", "does a filter change the other numbers"],
       text: [
         "The data is monthly, so the date ranges are whole months. A compare your history cannot hold yet (the same period last year needs more than a year of history) is grayed out, and the change is left blank.",
         "A filter narrows the charts by the same breakdown (a source, a channel, a service). The other numbers stay the whole area, and the chip says so.",
@@ -82,11 +87,78 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: clear a filter on an Insights page",
-      asks: ["how do I get rid of the filter on my insights", "why is my insights page only showing some of my data", "how do I see everything again"],
+      asks: ["how do I get rid of the filter on my insights", "why is my insights page only showing some of my data", "how do I see everything again", "x on the chip", "clear the filter on my insights", "chip near the top of insights", "page is filtered to one lead source", "remove a filter i clicked by accident", "why cant i click new contacts by source"],
       steps: [
         "When an Insights page is filtered, for example to one lead source or one stage, a small chip near the top names the filter.",
         "Click the X on the chip (Clear the filter) to see everything again.",
         "Numbers such as New contacts by source, New leads by source and Change in cash are measures on the charts, not buttons: click a bar or a row to filter to it.",
+      ],
+    },
+    // 17 Nov 2026 (the bank written from the code). Words read from components/insights/InsightsBI.tsx: the
+    // score tiles and their tips, Date range and Compare to, Reset, the trend popup, the full table (Search this
+    // table, Filter the rows, Table / Full analysis, Export CSV), All reports (Find a report, the category chips,
+    // More reports) and the row popup (Show only ... on the dashboard, The records are on ...).
+    {
+      heading: "Steps: read a score and see what moved it",
+      open: { label: "Open Insights Overview", route: "/app/services/oliver_ia_insights_health" },
+      asks: ["what does my score out of 100 mean", "why did my score drop this month", "how is my score worked out", "why did my score go down", "what moved my score this month", "my score went up why", "hover the score tile", "no change since last month", "arrow and points on the score tile", "lowest area under score by area", "which area is hurting my score", "is my score compared with other businesses"],
+      steps: [
+        "Open Invoicing & Administration → Insights → Overview (or the same page in another product's menu). The first tile is the product's score out of 100, with an arrow and how many points it moved since last month.",
+        "Hover the score for the detail. No change since last month and First month: nothing to compare mean what they say.",
+        "Read Doing well and Focus beside it: they are the numbers that moved the score up and down. The biggest Focus item is marked Major. Click What this means on one for a plain explanation, and What to do on a Focus item.",
+        "In Score by area, each bar is one area's score. Click a bar to filter the page to that area, or its arrow to open the area. The lowest area is named in the note under the chart.",
+        "Open the Trends tab to see every area's score and how it is moving. Inside an area, each number shows its change against the period you compare with.",
+        "A score is a reading of your own numbers, this month against last month.",
+      ],
+    },
+    {
+      heading: "Steps: change the date range and what you compare with, and reset them",
+      open: { label: "Open Insights Overview", route: "/app/services/spark_ia_insights_health" },
+      asks: ["change the dates on my insights", "compare this month to last year", "reset the insights page", "1 mo 3 mo 6 mo 12 mo buttons", "show 12 months instead of 3", "previous period or last year", "compare to box", "what does reset go back to", "cash basis or accrual basis on insights", "pick the month on my books insights", "look at a longer period"],
+      steps: [
+        "Open CRM & Marketing → Insights → Overview (or the same page in another product's menu).",
+        "Under Date range at the top, click 1 mo, 3 mo, 6 mo or 12 mo. The data is monthly, so ranges are whole months.",
+        "Under Compare to, pick Previous period or Last year (the same period last year). A choice your history cannot fill yet is grayed out.",
+        "Every number, chart and Doing well and Focus item on the page follows, and the choice stays as you open an area or a report.",
+        "Click Reset on the bar to go back to 3 months against the previous period, with any filter cleared.",
+        "On your books (Ledger & Reporting → Insights → Overview) the controls are Month and Cash basis or Accrual basis as well.",
+      ],
+    },
+    {
+      heading: "Steps: search, sort and filter a report's full table",
+      open: { label: "Open Insights Overview", route: "/app/services/spark_ia_insights_health" },
+      asks: ["sort a report by biggest first", "search inside an insights report", "see the detail of one row", "search this table", "all rows box", "filter the rows in a report", "click a column heading to sort", "turn the sort order around", "full analysis vs table", "the records are on link", "how many rows are showing"],
+      steps: [
+        "Open CRM & Marketing → Insights → Overview (or the same page in another product's menu), click All reports and pick a report from the list on the left. It opens as a full table.",
+        "Type in Search this table to find a row. The line above the table says how many of the rows are showing.",
+        "Use the box beside the search (All rows) to show only one kind of row.",
+        "Click a column heading to sort by it; click again to turn the order around.",
+        "Click a row for its detail: its numbers for this period and the one you compare with, the change, and its own trend. Show only (the row's name) on the dashboard filters the area page to it, and The records are on opens the page where those records live.",
+        "Table and Full analysis switch between the rows and the report's longer reading. The question mark opens What is this? for the report.",
+      ],
+    },
+    {
+      heading: "Steps: export an Insights report",
+      open: { label: "Open Insights Overview", route: "/app/services/oliver_ia_insights_health" },
+      asks: ["download an insights report", "export my marketing report to a spreadsheet", "can I print an insights report", "export csv button", "open an insights report in excel", "is there a pdf of an insights report", "print my books statements", "export a website report to csv", "export my books statements as excel or pdf"],
+      steps: [
+        "Open Invoicing & Administration → Insights → Overview (or the same page in another product's menu), click All reports and pick the report. It opens as a full table.",
+        "Search, filter and sort it to what you want first, then click Export CSV at the top of the report. The file opens in Excel or any spreadsheet.",
+        "Insights reports for your website, marketing and jobs export as CSV only; there is no PDF or Print button on them.",
+        "The statements for your books are different: on Ledger & Reporting → Insights → Reports each one has Export as CSV, Excel or PDF, and Print.",
+        "To build a report of your own and have it emailed on a schedule, that is Custom Software → IDA Visual Analytics & Custom Reports → Report Builder.",
+      ],
+    },
+    {
+      heading: "Steps: find a report in All reports",
+      open: { label: "Open Insights Overview", route: "/app/services/arion_ia_insights_health" },
+      asks: ["where is the list of all my reports", "find a report by name", "what are the chips above the report list", "can i search for a report", "find a report box", "all reports button", "more reports at the bottom of the list", "where is my seo report and its schedule", "show reports from every area", "pick more than one category chip", "tax reports chip", "look up a report", "find a report under insights"],
+      steps: [
+        "Open Digital Presence → Insights → Overview (or the same page in another product's menu) and click All reports at the top.",
+        "The list on the left holds every report of that product, grouped by area. Type in Find a report to search it by name.",
+        "Click a category chip above the list (SEO or Website, for example, or Tax reports for your books) to narrow it. You can pick more than one, and All brings everything back.",
+        "Under More reports at the bottom of the list are the product's extra reports, such as your SEO report and its schedule, or the Accountant pack for your books.",
+        "When you opened the list from one area, Show reports from every area widens it.",
       ],
     },
   ],

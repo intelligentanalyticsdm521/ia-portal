@@ -13,6 +13,8 @@ import type { HelpGroup, HelpTopic } from "./types";
 // 18 Nov 2026 (the Strategic Business Plan, approved 17 Nov 2026, question 6 A): the four buttons are Report, Strategy,
 // Adjustments and Needs you, Report first; the Report is the same run as the Strategic Business Plan; an Adjustments card
 // says where the change came from. Words read from the rebuilt ManagerPlanPage.tsx and lib/managers.ts.
+// 19 Nov 2026 (A-GROWTH-PLAN-QUESTIONS, Brandon: "think like a consultant and ask them questions a marketing manager would
+// ask them"): the plan chat asks each manager's discovery questions (LUMEN kinds.js QUESTIONS), not the plan's headings.
 
 export interface ManagerHowTo {
   id: string;
@@ -27,6 +29,8 @@ export interface ManagerHowTo {
   pageKey: string;
   journey: string;
   week: string[];
+  /** What the plan chat asks, in the manager's own discovery questions (LUMEN services/il/managers/kinds.js QUESTIONS, 19 Nov 2026). */
+  questions: string;
   asks: string[];
   extra?: string[];
 }
@@ -46,13 +50,13 @@ export function managerTopic(h: ManagerHowTo): HelpTopic {
     selfGuided: [`${h.journey}.${h.pageKey}`],
     asks: h.asks,
     minutes: 4,
-    updated: "2026-11-18",
+    updated: "2026-11-19",
     sections: [
       {
         heading: "What it is",
         text: [
           `The ${h.name} is IDA managing your ${h.area} for you. It comes with IDA Ultra: a Business plan, or the IDA Ultra upgrade. Without it, IDA does the jobs you switch on, in the amounts you set, and the plan page says it comes with IDA Ultra.`,
-          `You talk it through with IDA once. IDA says what it read first, then asks the plan's headings one at a time. When you are happy, IDA asks "Save this as your ${h.plan}?" every time: nothing is posted and nothing is switched on when you save.`,
+          `You talk it through with IDA once. IDA says what it read first, then asks the questions a manager would ask you in a first meeting, one at a time: ${h.questions}. The answer buttons are examples from your own business; you never pick between IDA's tools, IDA proposes those from your answers and writes the plan's headings from them. Press Skip on a question you do not want to answer: IDA keeps the list of the questions she asked and the ones you skipped, so a skipped question is not asked again in that chat, in the same or other words. When you are happy, IDA asks "Save this as your ${h.plan}?" every time: nothing is posted and nothing is switched on when you save.`,
           ...h.week,
           "Once a month IDA judges the month against the plan's How we judge it and proposes changes as Was and Now cards on Adjustments. A change makes a new version only when you approve it.",
         ],
@@ -63,7 +67,7 @@ export function managerTopic(h: ManagerHowTo): HelpTopic {
           `Open ${h.path.join(" → ")}.`,
           `Press Talk it through with IDA. Ask IDA opens with "${h.starter}". Answer IDA's questions, then press Save it on "Save this as your ${h.plan}?".`,
           `Switch the manager on in Settings (the gear) → IDA → Agents: it is first on ${h.agent}'s card. Choose Ask me first, and pick the day and time IDA plans your week. IDA never picks them for you, and nothing runs until you do.`,
-          "Report (it opens first): read the run's findings. Each has one verdict, Doing well, Watch or Focus here, the same one your Strategic Business Plan shows, and IDA's note under it when looking downstream changed it. The line at the top says Same run as your Strategic Business Plan with the day; Open the plan opens it and Run again runs all five. Below the findings is how the quarter is going against the strategy.",
+          "Report (it opens first): read the run's findings. Each has one verdict, On track, Keep an eye on or Needs attention, the same one your Strategic Business Plan shows, and IDA's note under it when looking downstream changed it. The line at the top says Same run as your Strategic Business Plan with the day; Open the plan opens it and Run again runs all five. Below the findings is how the quarter is going against the strategy.",
           "Strategy: read your strategy for the quarter. Use Year and Quarter to see last quarter, this quarter or next quarter. Change it with IDA opens the plan chat.",
           "Adjustments: read each change IDA proposes, its Was, Now and Why, and where it came from (From: this page, or From: your Strategic Business Plan), then press Approve, Change something or Decline (add a note if you like).",
           "Needs you: read this week's card. Press Approve the week, or Approve, Change something or Skip on each line. Needs you is always this week: the Year and Quarter do not apply there.",

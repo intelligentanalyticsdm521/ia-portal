@@ -197,8 +197,8 @@ describe("4. the moves", () => {
     // The keys and addresses stay; the rail stays on ARGUS on those pages.
     for (const k of ["forge_integrations", "flow_custom_steps", "argus_settings", "argus_agents"]) assert.ok(SERVICE_CATALOG.some((s) => s.key === k), k);
     assert.match(read("src/components/AppShell.tsx"), /const PLATFORM_PAGE_PRODUCT: Record<string, ProductKey> = \{ flow_custom_steps: "argus", forge_integrations: "argus" \};/);
-    // The Integrations page is a real page now, not the placeholder.
-    assert.match(read("src/pages/ServiceRouter.tsx"), /if \(service\.key === 'forge_integrations'\) \{[\s\S]{0,200}<ArgusConnectionsPage \/>/);
+    // The Integrations page is a real page now, not the placeholder: since 19 Nov 2026 the hub (approved redesign).
+    assert.match(read("src/pages/ServiceRouter.tsx"), /if \(service\.key === 'forge_integrations'\) \{[\s\S]{0,200}<IntegrationsHubPage \/>/);
   });
   test("the Agents page lists every platform agent, FORGE and ARGUS included, with what each does", () => {
     assert.deepEqual(IDA_AGENTS, ["arion", "spark", "oliver", "stella", "forge", "argus"]);

@@ -33,6 +33,13 @@ export interface MixedCustomerRow {
   email_unsubscribed: boolean;
   email_invalid: boolean;
   subscription_status: "active" | "past_due" | "cancelled" | "trialing" | "unpaid" | "incomplete" | null;
+  /**
+   * The shared Add contact drawer (scope SCOPE_ADD_CONTACT_SHARED_2026-11-17 section 3.4):
+   * "Tagged Placeholder in both lists". A business ticked as a placeholder or whose main
+   * contact is not known yet; a person row that is a stand-in. Optional: an older LUMEN
+   * does not send it.
+   */
+  is_placeholder?: boolean | number | null;
   updated_at: string | null;
 }
 

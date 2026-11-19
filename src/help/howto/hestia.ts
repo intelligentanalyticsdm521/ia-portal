@@ -12,7 +12,7 @@
 //
 // 17 Nov 2026 (the HESTIA plan ladder): each document says which plan has what ("Your plan"), in the words of
 // pages/forge/hestiaPlanLadder.json; test/forge-hestia-tutorials.test.mjs holds the two together. Prices are
-// on the lock card and in Plan & Pricing, never written here.
+// on FORGE Plan & Pricing only (19 Nov 2026: the lock card says none), never written here.
 //
 // Plain words, American spelling, never the word "tenant". Money is never
 // moved as practice: where a button records a gift, the steps say what it does.
@@ -42,12 +42,14 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
     sections: [
       {
         heading: "What HESTIA is",
+        asks: ["what does hestia keep track of", "software for a non-profit", "charity case management software", "what is hestia for", "clients gifts grants and volunteers in one place"],
         text: [
           "HESTIA keeps your clients, the assistance and services you give them, your gifts and pledges, your grants, and your volunteers in one place, with reports for your staff and your board.",
         ],
       },
       {
         heading: "Steps",
+        asks: ["find my way around hestia", "where is hestia in the menu", "open custom software", "hestia menu sections", "hestia non-profit box at the top of the menu", "switch to another piece of software", "tiles on the hestia overview", "what does open do on a hestia list", "a record opens as a window over the page", "search box in a hestia form", "where is integrations in hestia", "where are intake clients and assistance in the menu", "close a record window"],
         steps: [
           "Open Custom Software from the left rail. The box at the top of the menu reads HESTIA, Non-Profit. If your organization has more than one piece of software, click the box and pick the one you want.",
           "Below the box the menu has six sections: Home (Overview, Reports), Programs (Intake, Clients, Assistance, Services, Board review), Fundraising (Donations, Campaigns, Pledges, Recurring Gifts, Funds, Acknowledgements), Grants (Funders, Funding Applications), Contacts (People, Volunteers, Providers) and Settings (Organization Setup, Customize, Roles). Integrations sits under the line at the bottom.",
@@ -58,15 +60,17 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Your plan",
+        asks: ["hestia menu row has a small lock", "a hestia page says not in your plan", "which hestia plan do i need for a page", "three hestia plans standard pro and premium", "see hestia plans button in hestia", "view plans button in hestia", "who can change our hestia plan"],
         text: [
           "HESTIA has three plans: Standard, Pro and Premium. Every plan has Home (Overview, Reports, the Board summary), Programs (Clients, Assistance, Services), Grants, Volunteers, Providers, Organization Setup and Customize.",
           "HESTIA Pro adds Fundraising (Donations, Campaigns, Pledges, Recurring Gifts, Funds, Acknowledgements, and the fundraising reports), People with merging (under Contacts), Board review, Scheduled report emails and Email acknowledgements to donors.",
           "HESTIA Premium adds Intake (under Programs) and Roles (under Settings).",
-          "On a plan without it, the menu row stays where it is with a small lock, and the page says Not in your plan with the plan that has it, that plan's price and a View plans button. An administrator changes the plan in Account menu (top right) → Business settings → Plan & Pricing, on the FORGE card.",
+          "On a plan without it, the menu row stays where it is with a small lock, and the page says Not in your plan with the plan that has it and a See HESTIA plans button (no price on the page). See HESTIA plans opens FORGE Plan & Pricing with the plan that has it chosen; an administrator moves up there in a couple of clicks (also HESTIA → Settings → Plan & Pricing).",
         ],
       },
       {
         heading: "Good to know",
+        asks: ["intake is not in my hestia menu", "the hestia menu uses different names than the guide", "we renamed a record type", "why are some hestia menu rows missing"],
         text: [
           "Intake and Board review show in the menu only once your organization turns them on (HESTIA → Settings → Organization Setup → Intake requests, and HESTIA → Settings → Customize → Features).",
           "If your organization renamed a record type under HESTIA → Settings → Customize, the menu uses your names.",
@@ -91,6 +95,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
     sections: [
       {
         heading: "Steps",
+        asks: ["hestia reports tabs", "period and compare to in hestia", "filter the hestia dashboard by county program or fund", "reset the hestia dashboard", "click a bar to filter the hestia page", "showing chip and clear", "doing well and focus on in hestia", "find a report in hestia", "sort a hestia report", "search this table in hestia", "export a hestia report to csv excel or pdf", "email on a schedule button", "scheduled emails list", "board summary button", "print a one-page summary for my board", "send a report to people every month", "money and compliance dashboard", "open the report behind a tile"],
         steps: [
           "Open HESTIA → Home → Reports. The tabs across the top are Overview, Programs, Fundraising, Grants, Money & compliance and All reports.",
           "Set the time span with Period and Compare to. County, Program or Fund (on the dashboards that have them) narrow the whole page. Reset puts everything back.",
@@ -105,14 +110,16 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Your plan",
+        asks: ["is hestia reports on every plan", "fundraising tab has a lock in reports", "hestia scheduled emails need pro", "hestia scheduled emails button says they are turned off", "acknowledgements outstanding report is locked", "which plan has the fundraising dashboard"],
         text: [
           "Reports is on every HESTIA plan: the Overview, Programs, Grants and Money & compliance dashboards, their reports, the downloads and the Board summary.",
-          "The Fundraising dashboard and its reports (and Acknowledgements outstanding, under Money & compliance) come with HESTIA Pro. On HESTIA Standard the Fundraising tab and those reports stay listed with a small lock; opening one says Not in your plan, with the plan that has it and a View plans button.",
-          "Scheduled emails come with HESTIA Pro. On HESTIA Standard the Scheduled emails button says so, with a View plans link. On a plan that has them, while the switch is off under HESTIA → Settings → Customize → Features, it says they are turned off and who can turn them on.",
+          "The Fundraising dashboard and its reports (and Acknowledgements outstanding, under Money & compliance) come with HESTIA Pro. On HESTIA Standard the Fundraising tab and those reports stay listed with a small lock; opening one says Not in your plan, with the plan that has it and a See HESTIA plans button.",
+          "Scheduled emails come with HESTIA Pro. On HESTIA Standard the Scheduled emails button says Part of HESTIA Pro, with a See HESTIA plans link. On a plan that has them, while the switch is off under HESTIA → Settings → Customize → Features, it says they are turned off and who can turn them on.",
         ],
       },
       {
         heading: "Good to know",
+        asks: ["no email on a schedule button", "turn on scheduled report emails", "a board member cant see a report", "which reports do board members see"],
         text: [
           "Email on a schedule shows once Scheduled report emails is turned on under HESTIA → Settings → Customize → Features.",
           "Board members see only the dashboards and reports ticked under HESTIA → Settings → Roles → What board members see in Reports.",
@@ -137,6 +144,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
     sections: [
       {
         heading: "Steps: clients and assistance",
+        asks: ["add a client", "new client button", "create client", "record assistance for a client", "new assistance button", "an award set to pending approval", "waiting for the board on an award", "a clients assistance services and outcomes tabs", "log help we committed to someone", "enter a new person we serve", "see a clients notes and history"],
         steps: [
           "Open HESTIA → Programs → Clients and press New Client. Fill in the form and press Create Client.",
           "Open a client to see their Assistance, Services and Outcomes tabs, Notes and History, in a window over the list.",
@@ -145,6 +153,8 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Steps: services and units",
+        open: { label: "Open Services", route: "/app/services/forge_services" },
+        asks: ["record a service with units", "new service button", "total units", "unit of measure", "hours visits or nights", "it says a unit is required", "pick the provider type and status", "log a service a client received", "create service", "how much service was delivered"],
         steps: [
           "Open HESTIA → Programs → Services and press New Service.",
           "In Client, type part of the name and pick the client; the list closes when you click away. Pick the Provider, Type and Status.",
@@ -154,6 +164,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Steps: board review",
+        asks: ["start a board review", "awards waiting for the board", "start a review with these", "untick an award for this meeting", "title and meeting date", "record the boards decision on each award", "waiting for the board tile", "board reviews list", "take awards to the board meeting", "apply the boards decisions in one step"],
         steps: [
           "Open HESTIA → Programs → Board review. Waiting for the board (N) lists every award set to Pending Approval that is not on a review yet; HESTIA → Home → Overview has a Waiting for the board tile with the same count.",
           "Untick any award you are not taking to this meeting.",
@@ -162,13 +173,15 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Your plan",
+        asks: ["are clients and services on every hestia plan", "which plan has board review", "which plan has intake", "assigned to field and my clients box", "board review row has a lock"],
         text: [
           "Clients, Assistance and Services are on every HESTIA plan, with the Assigned to field and the My clients box.",
-          "Board review comes with HESTIA Pro, and Intake with HESTIA Premium. On a plan without it, the menu row stays where it is with a small lock, and the page says Not in your plan with the plan that has it, that plan's price and a View plans button. An administrator changes the plan in Account menu (top right) → Business settings → Plan & Pricing, on the FORGE card.",
+          "Board review comes with HESTIA Pro, and Intake with HESTIA Premium. On a plan without it, the menu row stays where it is with a small lock, and the page says Not in your plan with the plan that has it and a See HESTIA plans button (no price on the page). See HESTIA plans opens FORGE Plan & Pricing with the plan that has it chosen; an administrator moves up there in a couple of clicks (also HESTIA → Settings → Plan & Pricing).",
         ],
       },
       {
         heading: "Good to know",
+        asks: ["total units is not on my service form", "turn on record units of service", "board review is not showing under programs", "intake is not showing under programs", "who turns on board review"],
         text: [
           "Total units and Unit of measure show once HESTIA → Settings → Organization Setup → What your forms ask → Record units of service is on.",
           "Board review shows in the menu once an administrator turns it on in HESTIA → Settings → Customize → Features. Intake shows once HESTIA → Settings → Organization Setup → Intake requests is on.",
@@ -193,6 +206,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
     sections: [
       {
         heading: "Steps: a gift",
+        asks: ["record a donation", "new donation button", "enter a gift", "toward pledge box", "pick the fund for a gift", "split a gift across funds", "funds tab on a gift", "create donation", "log a check from a donor", "why are no pledges offered on a gift", "received and amount", "does a gift count toward its campaign"],
         steps: [
           "Open HESTIA → Fundraising → Donations and press New Donation.",
           "In Donor, type part of the name and pick the person. Fill in Received and Amount.",
@@ -203,6 +217,8 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Steps: a pledge",
+        open: { label: "Open Pledges", route: "/app/services/forge_pledges" },
+        asks: ["see what is still owed on a pledge", "pledged paid so far and still owed", "gifts toward it tab", "add a gift to a pledge", "record a pledge payment", "how much has a donor paid on their pledge", "open a pledge", "a donor promised money over time"],
         steps: [
           "Open HESTIA → Fundraising → Pledges. Each pledge shows Pledged, Paid so far and Still owed.",
           "Open a pledge. Its Overview shows Paid so far and Still owed, worked out from the gifts toward it.",
@@ -211,13 +227,15 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Your plan",
+        asks: ["fundraising rows have a lock", "donations says not in your plan", "which plan takes donations online", "is fundraising on hestia standard", "do i need hestia pro for pledges and funds"],
         text: [
           "Fundraising comes with HESTIA Pro and HESTIA Premium: Donations, Campaigns, Pledges, Recurring Gifts, Funds and Acknowledgements, the fundraising reports, and taking donations online.",
-          "On HESTIA Standard the six Fundraising rows stay in the menu with a small lock. Each page says Not in your plan, with HESTIA Pro, its price and a View plans button. An administrator changes the plan in Account menu (top right) → Business settings → Plan & Pricing, on the FORGE card.",
+          "On HESTIA Standard the six Fundraising rows stay in the menu with a small lock. Each page says Not in your plan: Fundraising comes with HESTIA Pro and Premium, with a See HESTIA plans button. See HESTIA plans opens FORGE Plan & Pricing with the plan that has it chosen; an administrator moves up there in a couple of clicks (also HESTIA → Settings → Plan & Pricing).",
         ],
       },
       {
         heading: "Good to know",
+        asks: ["does the practice record a real gift", "send thank-you letters to donors", "where is the thank-you letter wording", "where do acknowledgements get sent from", "receipt wording for letters"],
         text: [
           "The Self Guided practice for gifts and pledges stops at Cancel, so no gift is recorded while you learn.",
           "Thank-you letters are sent from HESTIA → Fundraising → Acknowledgements, with the wording from HESTIA → Settings → Organization Setup → Receipt wording.",
@@ -242,6 +260,8 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
     sections: [
       {
         heading: "Steps",
+        open: { label: "Open Funders", route: "/app/services/forge_funders" },
+        asks: ["add a funder", "new funder button", "add a foundation or grantor", "new funding application", "record a grant application", "create funding application", "see every application we made to a funder", "track a grant we applied for", "pick the funder amount status and dates", "we applied to a foundation"],
         steps: [
           "Open HESTIA → Grants → Funders and press New Funder to add a foundation or grantor.",
           "Open HESTIA → Grants → Funding Applications and press New Funding Application. Pick the Funder, then fill in the amount, status and dates. Press Create Funding Application.",
@@ -267,6 +287,8 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
     sections: [
       {
         heading: "Steps: who is a donor, a volunteer, a client",
+        open: { label: "Open People", route: "/app/services/forge_people" },
+        asks: ["roles column on people", "donors volunteers and clients chips", "more than one role chip", "show everyone again", "also on record as", "open client and open volunteer", "how does someone become a donor", "do i type in a persons role", "people by role report", "donors who were also helped", "an archived record shows as past", "see a persons gifts", "list of all our donors"],
         steps: [
           "Open HESTIA → Contacts → People. The Roles column tags each person Donor, Volunteer or Client; the counts above say how many of each, and how many are in more than one role.",
           "Press a chip (Donors, Volunteers, Clients, More than one role) to show only those people. Everyone shows them all again.",
@@ -277,6 +299,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Steps: volunteer hours",
+        asks: ["log volunteer hours", "add hours button", "hours tab on a volunteer", "one day or several days", "add hours for several days at once", "tick the weekdays", "create hours entry", "enter a week of volunteer time", "record the time a volunteer gave", "from and to dates for hours"],
         steps: [
           "Open HESTIA → Contacts → Volunteers and click Open on a volunteer.",
           "Click the Hours tab, then Add hours.",
@@ -286,13 +309,15 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Your plan",
+        asks: ["are volunteers and providers on every plan", "people row has a lock", "which plan has people", "merge two records of the same person", "people to review tile"],
         text: [
           "Volunteers and Providers are on every HESTIA plan. People, and merging two records of the same person, come with HESTIA Pro.",
-          "On HESTIA Standard the People row stays in the menu with a small lock, and the page says Not in your plan with a View plans button. The People to review tile on the Overview still counts them.",
+          "On HESTIA Standard the People row stays in the menu with a small lock, and the page says Not in your plan with a See HESTIA plans button. The People to review tile on the Overview still counts them.",
         ],
       },
       {
         heading: "Good to know",
+        asks: ["no hours tab on a volunteer", "turn on volunteer hours", "the hours tab is missing"],
         text: [
           "No Hours tab? An administrator turns on Volunteer hours in HESTIA → Settings → Customize → Features.",
         ],
@@ -316,6 +341,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
     sections: [
       {
         heading: "Steps: Organization Setup",
+        asks: ["hestia organization setup", "legal identity section", "fiscal year and time zone", "what your forms ask", "intake requests section", "yearly assistance limit", "taking donations section", "financial statements section", "save legal identity", "does each setup section save on its own", "our fee per gift", "how to get the charity rate", "mark button for the charity rate", "taking donations says connected", "set up our non-profits details"],
         steps: [
           "Open HESTIA → Settings → Organization Setup. The sections are listed on the left in three groups, each with its status: Your organization (Legal identity, Fiscal year and time zone, Receipt wording), Clients and intake (What your forms ask, Intake requests, Yearly assistance limit) and Money (Taking donations, Financial statements).",
           "Click a section. Only that section shows on the right.",
@@ -325,6 +351,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Steps: what board members see",
+        asks: ["what board members see in reports", "hide a report from the board", "tick the dashboards the board may open", "untick an area for the board", "the board summary has its own tick", "limit what the board can open", "do board changes save on their own", "let the board see a dashboard"],
         steps: [
           "Open HESTIA → Settings → Roles and find What board members see in Reports.",
           "Tick the dashboards and reports board members may open. Unticking an area hides its dashboard and every report in it. The Board summary has its own tick.",
@@ -333,16 +360,86 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Your plan",
+        asks: ["which plan has roles", "is organization setup on every plan", "intake requests needs premium", "receipt wording and taking donations need pro", "a features switch shows locked in customize", "documents outcomes and payments on assistance switches", "which features switches are on every plan"],
         text: [
-          "Organization Setup and Customize are on every HESTIA plan. Roles comes with HESTIA Premium; on a lower plan its row has a small lock and the page says Not in your plan, with a View plans button.",
-          "In Organization Setup, Intake requests comes with HESTIA Premium and Taking donations with HESTIA Pro. On a lower plan the section stays in the list, shows the plan that has it where its status would be, and says Not in your plan when opened.",
-          "Under HESTIA → Settings → Customize → Features, Documents, Volunteer hours, Outcomes and Payments on assistance are on every plan. Board review, Scheduled report emails and Email acknowledgements to donors come with HESTIA Pro; on HESTIA Standard each shows locked, with the plan that has it and a View plans link, and cannot be switched on.",
+          "Organization Setup and Customize are on every HESTIA plan. Roles comes with HESTIA Premium; on a lower plan its row has a small lock and the page says Not in your plan, with a See HESTIA plans button.",
+          "In Organization Setup, Intake requests comes with HESTIA Premium; Receipt wording and Taking donations come with HESTIA Pro. On a lower plan the section stays in the list, shows the plan that has it where its status would be, and says Not in your plan when opened.",
+          "Under HESTIA → Settings → Customize → Features, Documents, Volunteer hours, Outcomes and Payments on assistance are on every plan. Board review, Scheduled report emails and Email acknowledgements to donors come with HESTIA Pro; on HESTIA Standard each shows locked, with Part of HESTIA Pro and a See HESTIA plans link, and cannot be switched on.",
         ],
       },
       {
         heading: "Good to know",
+        asks: ["can the board see demographics", "can the board see people by role", "why cant i show demographics to the board", "reports never shown to board members"],
         text: [
           "Demographics and People by role are never shown to board members, whatever is ticked: one holds sensitive fields, the other names the people you helped.",
+        ],
+      },
+    ],
+  },
+  /* FORGE Plan & Pricing on HESTIA (approved 19 Nov 2026, walks/MOCKUP_FORGE_PLANS_PAGE_2026-11-19.html; Gate B).
+     Words read 19 Nov 2026 from pages/forge/ForgePlansPage.tsx and pages/forge/forgePlansCatalog.ts. */
+  {
+    id: "hestia-change-plan",
+    group: "forge",
+    title: "Change your HESTIA plan",
+    short: "Plan & Pricing",
+    answer:
+      "Your HESTIA plan is changed in {path} (FORGE Plan & Pricing): pick HESTIA at the top, pick Standard, Pro or Premium, and press the button under Your plan. Moving up starts now and you pay only the difference this month; moving down happens on your renewal date, and nothing is deleted.",
+    learn: "To learn how to change your HESTIA plan:",
+    path: ["HESTIA", "Settings", "Plan & Pricing"],
+    open: { label: "Open FORGE Plan & Pricing", route: "/app/services/forge_plans?software=hestia" },
+    tour: [S("plans")],
+    selfGuided: [S("plans")],
+    asks: ["change my hestia plan", "upgrade hestia", "move up to hestia pro", "downgrade hestia", "forge plan and pricing", "see hestia plans", "where do i change my hestia plan", "how do i get fundraising"],
+    minutes: 3,
+    updated: "2026-11-19",
+    sections: [
+      {
+        heading: "What the page is",
+        asks: ["what is forge plan and pricing", "where are the hestia plans", "see our other custom software solutions", "forge database plans"],
+        text: [
+          "FORGE Plan & Pricing is the plan page for your custom software, laid out like OLIVER's, SPARK's and ARION's. It opens from HESTIA → Settings → Plan & Pricing, from Account menu (top right) → Business settings → Plan & Pricing → FORGE → Manage plan, and from See HESTIA plans on any locked HESTIA page.",
+          "The buttons at the top are the custom software your organization has, HESTIA first. See our other custom software solutions shows the rest: IDA Visual Analytics & Custom Reports and FORGE Database (coming soon, with their plans and prices and Tell me when it's ready) and Custom Data Solutions (Book a discovery call).",
+        ],
+      },
+      {
+        heading: "Steps: move up a plan",
+        asks: ["upgrade to hestia pro", "get fundraising in hestia", "move up to hestia premium", "does a hestia upgrade start now", "what do i pay when i upgrade hestia", "has fundraising tag"],
+        steps: [
+          "Open HESTIA → Settings → Plan & Pricing (or press See HESTIA plans on a locked page: the plan that has it is already chosen and marked, for example Has Fundraising).",
+          "Under Choose your plan, click Pro or Premium. HESTIA Pro: included lists what it adds; See full feature comparison lists every feature against the three plans.",
+          "Under Your plan, pick Monthly or Annual (10% less). It shows what you pay now, the new plan and the new total, and your discount if your organization has one.",
+          "Press Upgrade to HESTIA PRO. The change starts now; today you pay only the difference for the rest of this month. The locked pages open right away.",
+        ],
+      },
+      {
+        heading: "Steps: move down a plan",
+        asks: ["downgrade hestia", "move down to standard", "what locks when i move down", "do i lose data when i move down", "too many staff users for the lower plan", "when does a downgrade happen"],
+        steps: [
+          "Open HESTIA → Settings → Plan & Pricing and click the lower plan.",
+          "Your plan says the date it happens (your renewal date) and what locks then. Nothing is deleted; the pages open again if you move back up.",
+          "If more staff users are active than the lower plan has, it says how many to keep or how many extra staff users to add.",
+          "Press Move down to HESTIA STANDARD. Your plan stays as it is until that date.",
+        ],
+      },
+      {
+        heading: "Steps: extra staff users",
+        asks: ["add staff users to hestia", "hestia extra staff user price", "more people need to sign in to hestia", "do hestia volunteers need a staff user"],
+        steps: [
+          "On the same page, find Extra staff users (a monthly price each, on any HESTIA plan; volunteers are always free).",
+          "Press + to set how many, then Add. The window shows the price before anything is charged; confirm there.",
+        ],
+      },
+      {
+        heading: "Troubleshooting: I'm having problems with my HESTIA plan",
+        asks: ["i'm having problems with my hestia plan", "i'm having problems changing my hestia plan", "the hestia plan button says only a business admin can change the plan", "the hestia plan button is grey and says this is your current plan", "a hestia page is still locked after i upgraded", "add for hestia extra staff users does nothing", "tell me when it's ready on forge plan and pricing did nothing"],
+        steps: [
+          "The button says Only a business admin can change the plan: only an admin of your business changes billing. Ask an admin on your team. A consultant viewing a client's business switches to their own business first.",
+          "The button is grey and says This is your current plan: click a different plan under Choose your plan first.",
+          "A page still says Not in your plan after an upgrade: reload the page once, and the plan is read again.",
+          "Add under Extra staff users stays grey until you set a number with +. If it says Not for sale in the app yet, contact us and we add them for you.",
+          "Tell me when it's ready says Saved once your ask is recorded; IDA lets you know the day that software opens.",
+          "Still not fixed? Open Ask IDA, click the I'm stuck button and send the support ticket. It carries what you tried.",
         ],
       },
     ],

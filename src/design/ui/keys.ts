@@ -45,10 +45,29 @@ export function isTyping(target: unknown): boolean {
   return false;
 }
 
+/** The attribute on the settings panel whose boxes undo with the builder (Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y). */
+export const UNDO_SCOPE_ATTR = "data-ds-undo";
+
+/** A box inside the settings panel (not words being typed on the page). */
+export function inUndoScope(target: unknown): boolean {
+  const el = target as { isContentEditable?: boolean; closest?: (s: string) => unknown } | null;
+  if (!el || typeof el !== "object" || el.isContentEditable) return false;
+  return typeof el.closest === "function" && !!el.closest(`[${UNDO_SCOPE_ATTR}]`);
+}
+
 /** The action a key press asks for, or null. */
 export function keyAction(e: KeyLike): KeyAction | null {
   const mod = !!(e.ctrlKey || e.metaKey);
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  /* UNDO FROM THE SETTINGS PANEL (D-DOC-STUDIO-UNDO-DOES-NOTHING, 18 Nov 2026).
+     Brandon: "ctrl + z also does nothing". Every box in the settings panel
+     writes the work on each change, so the box's own undo history is the
+     work's: Ctrl+Z there is the builder's Undo (a select and a number box had
+     none at all, so it did nothing). Words being typed on the page itself
+     (contentEditable) keep the browser's own undo until they are put in. */
+  if (mod && !e.altKey && (k === "z" || (k === "y" && !e.shiftKey)) && inUndoScope(e.target)) {
+    return k === "y" || e.shiftKey ? "redo" : "undo";
+  }
   if (isTyping(e.target)) return null;
   if (k === "Escape") return "escape";
   if (!mod && !e.altKey && (k === "Delete" || k === "Backspace")) return "delete";

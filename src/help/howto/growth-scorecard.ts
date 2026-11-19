@@ -34,6 +34,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it shows",
+      asks: ["what counts as a new customer on the scorecard", "how is a customer's channel decided", "what does not recorded mean on the scorecard", "their revenue on the growth scorecard", "ad spend we can see", "what do green and red mean on the scorecard", "plan and plan cost columns", "the four numbers at the top of the growth scorecard", "which customers count as referral"],
       text: [
         "A new customer is someone whose first OLIVER invoice was paid last month. Their channel is where their first inquiry came from: Referral when a referral link or a referral brought them, Google Ads or Facebook when the inquiry came from an ad there, otherwise the lead source (Website form, Website chat, Text message and so on). Not recorded means nothing said where they came from.",
         "The four numbers at the top: New customers, Their revenue (what those customers paid last month), Ad spend we can see, and Cost per new customer. Cost per new customer is worked out only over the channels whose spend we can see, and says which ones.",
@@ -42,6 +43,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps",
+      asks: ["which channel brings me the most customers", "read the growth scorecard table", "ida recommends under the scorecard", "which channel should i move budget from", "how many new customers did i get last month", "where did last month's new customers come from", "what did my new customers pay", "find the growth scorecard"],
       steps: [
         "Open CRM & Marketing → Insights → Overview.",
         "Under your key numbers, read the Growth scorecard's four numbers: how many new customers last month, what they paid, the ad spend we can see and the cost per new customer.",
@@ -51,6 +53,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["what does not tracked mean on a channel", "cost per customer says not worked out", "no plan yet on a channel", "can i connect my google ads or facebook ad account", "where do the scorecard's plan numbers come from", "is the scorecard in my monthly review email", "does ida move my ad budget for me", "does ida say how much budget to move"],
       text: [
         "Nothing is guessed. A channel with no spend we can see says Not tracked, its cost per customer says Not worked out, and a channel with no plan says No plan yet.",
         "The spend we can see is your Google Ads and Facebook ad spend, once those accounts are connected to your website. Today ad accounts cannot be connected yet, so cost per customer reads Not worked out until they can.",

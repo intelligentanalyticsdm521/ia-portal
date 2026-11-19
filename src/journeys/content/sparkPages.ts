@@ -57,6 +57,14 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="contact-import"]',
         placement: "bottom",
       },
+      // The shared Add drawer (approved 17 Nov 2026): the same form OLIVER > Customers opens.
+      {
+        title: "New contact: a person or a business",
+        body:
+          "New contact opens one drawer, the same one OLIVER uses. Who is this?: Individual (a person, one address) or Business (a company with its main contact, office phone, Billing email and one or several locations, each with its own contact when someone else runs it). Several emails and phones, each labeled; the first is Main. The For SPARK box sets the Lifecycle status, Tags, lists and Marketing emails. Before saving it checks your records and asks; it never joins two people because they share a phone.",
+        targetSelector: 'button[data-tour="new-contact"]',
+        placement: "bottom",
+      },
       {
         title: "A person's window: calls and lifecycle status",
         body:
@@ -99,7 +107,15 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="save-contact"]',
         advance: "click",
         title: "Save the record",
-        body: "Click Save contact. Your contact is stored immediately and appears in the list behind this panel.",
+        body: "Click Save contact. Your contact is stored immediately; the drawer says Saved. and what was made.",
+        placement: "top",
+      },
+      {
+        targetSelector: 'button[data-tour="add-done"]',
+        advance: "click",
+        waitForMs: 2500,
+        title: "Done",
+        body: "Click Done. Your new contact is in the list behind it.",
         placement: "top",
       },
       {
@@ -164,7 +180,16 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "New company",
         body:
-          "Companies are made for you from your contacts' email domains. New company adds one by hand: Name, Domain, Industry and Website, then Create company. Contacts with an email at that domain link to it by themselves.",
+          "Companies are made for you from your contacts' email domains. New company opens the add drawer on Business: the Business name, its Main contact (or leave it as not known yet), office phone and Billing email, billing address, one or several locations with a contact at each, and under More about this business the Website, Industry and Email domain. Contacts with an email at that domain link to it by themselves.",
+        targetSelector: 'button[data-tour="new-company"]',
+        placement: "bottom",
+      },
+      {
+        title: "These look like businesses",
+        body:
+          "These look like businesses lists people records that are really companies: a first name that is the company, \"Stripe Customer\", \"New Inquiry\", a company typed with no company record. Each row says what will happen. Tick the right ones and press Make these businesses; the record keeps its id, so nothing linked to it moves, and Undo puts it back.",
+        targetSelector: 'button[data-tour="companies-looks-like-business"]',
+        placement: "bottom",
       },
       {
         title: "A company's page",
@@ -1308,10 +1333,10 @@ export const SPARK_PAGES: PageContentMap = {
   spark_ia_insights_growth_plan: {
     title: `${MANAGER_NAMES.spark.plan}: is the strategy working, and what comes next?`,
     body:
-      `Your ${MANAGER_NAMES.spark.plan} in one place, by quarter. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. Year and Quarter show last quarter, this quarter or next quarter. Strategy shows the goal math (each number says Your data, You said or Playbook), the channel mix and budget, and the 90-day calendar with each line's job; a draft (titled by its quarter: Next quarter's plan, or This quarter's plan for a first plan) has Approve the plan, Change something and Not now, which leaves the draft waiting, then Call scripts and Closing. Report holds the run's findings, then the Growth scorecard against the plan by now. Talk it through with IDA opens the plan chat. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
+      `Your ${MANAGER_NAMES.spark.plan} in one place, by quarter. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. Year and Quarter show last quarter, this quarter or next quarter. Strategy shows the goal math (each number says Your data, You said or Playbook), the channel mix and budget, and the 90-day calendar with each line's job; a draft (titled by its quarter: Next quarter's plan, or This quarter's plan for a first plan) has Approve the plan, Change something and Not now, which leaves the draft waiting, then Call scripts and Closing. Report holds the run's findings, then the Growth scorecard against the plan by now. Talk it through with IDA opens the plan chat: IDA asks what a marketing manager would ask, one question at a time (your goal, best customers, what sells, seasons, budget and time, what has worked, how much more work you can take on), and writes the strategy from your answers. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
     onPage: [
       { title: "Four buttons", body: "Report opens first: the run's findings and how the quarter is going. Strategy is the strategy for the quarter; Adjustments is each change proposed, here or from your Strategic Business Plan, with Approve, Change something or Decline; Needs you is this week's card.", targetSelector: "[data-tour=\"manager-plan-tabs\"]", placement: "bottom", whenMissing: "This page shows once IDA as your manager is switched on for your business." },
-      { title: "The Report", body: "Each finding has one verdict, Doing well, Watch or Focus here, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. A number going up or down is a fact; the verdict says whether it is good for the business. The line at the top says Same run as your Strategic Business Plan with the day, Open the plan and Run again.", targetSelector: "[data-tour=\"manager-report\"]", placement: "top", whenMissing: "The Report shows once the page is switched on." },
+      { title: "The Report", body: "Each finding has one verdict, On track, Keep an eye on or Needs attention, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. A number going up or down is a fact; the verdict says whether it is good for the business. The line at the top says Same run as your Strategic Business Plan with the day, Open the plan and Run again.", targetSelector: "[data-tour=\"manager-report\"]", placement: "top", whenMissing: "The Report shows once the page is switched on." },
       { title: "Year and Quarter", body: "Pick last quarter, this quarter or next quarter. Quarters after next are not offered yet.", targetSelector: "[data-tour=\"manager-plan-slicers\"]", placement: "bottom", whenMissing: "The Year and Quarter show once the page is switched on." },
       { title: "This week", body: "On Needs you: what happened against the plan, this week's lines with what each needs from you, and Approve the week. Needs you is always this week.", targetSelector: "[data-tour=\"manager-needs-you-week\"]", placement: "top", whenMissing: "Open Needs you to see this week's card." },
     ],

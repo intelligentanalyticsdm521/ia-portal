@@ -332,7 +332,7 @@ interface PaymentDetail extends PaymentRow {
   customer_email?: string;
 }
 
-function PaymentDetailDrawer({
+export function PaymentDetailDrawer({
   paymentId, onClose, api, onMutated,
 }: {
   paymentId: string;

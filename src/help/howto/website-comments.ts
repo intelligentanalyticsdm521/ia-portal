@@ -31,6 +31,16 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What the setting does",
+      asks: [
+        "are comments on by default",
+        "why are comments off on my website",
+        "what the platform did",
+        "why did comments turn back off",
+        "daily check on comments",
+        "a plugin turned comments back on",
+        "do static pages take comments",
+        "what happens when comments are on",
+      ],
       text: [
         "Comments are off on every website we run unless the business turns them on. Most comments on a small business website are spam, and each one is something to read and delete.",
         "Off (the starting point): nobody can leave a comment anywhere on your website, on any post or page. Every day the platform checks your website. If a WordPress setting or another plugin has turned comments back on, it turns them off again and writes down what it changed. Those notes show on the Comments card under What the platform did.",
@@ -40,6 +50,19 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: turn comments on or off",
+      asks: [
+        "stop spam comments on my site",
+        "allow comments switch",
+        "disable comments everywhere",
+        "let visitors comment on my website",
+        "where is the comments card",
+        "who turned comments off",
+        "turned off by",
+        "your website right now",
+        "it says my website could not be reached",
+        "does the comments switch save by itself",
+        "block people from commenting",
+      ],
       steps: [
         "Open Settings (the gear) → ARION → Publishing. Check that the website named at the top is the one you mean.",
         "Find the Comments card, under Tracking & scripts.",
@@ -51,6 +74,15 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: allow comments on one post",
+      asks: [
+        "open comments on a single post",
+        "allow comments on this post",
+        "page settings about this post",
+        "close comments on one post again",
+        "why does my post have no comments switch",
+        "comments on a post built in website studio",
+        "no comment box under my post",
+      ],
       text: [
         "This is for a WordPress website not built in Website Studio. A website built in Website Studio publishes its posts as its own pages, which have no comment box.",
       ],
@@ -63,6 +95,15 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: [
+        "what are pingbacks",
+        "are pingbacks on",
+        "do old posts reopen when i turn comments back on",
+        "who gets emailed about a new comment",
+        "approve or delete a comment",
+        "a comment is waiting email",
+        "does turning comments off close every post",
+      ],
       text: [
         "Pingbacks (the notes other websites leave when they link to you) stay off even while comments are on. They are almost all spam.",
         "Turning comments off closes them on every post at once, including posts you had switched on. Turning them back on does not reopen those posts: switch each one on again.",
