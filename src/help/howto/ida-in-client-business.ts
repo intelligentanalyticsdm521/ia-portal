@@ -65,7 +65,7 @@ export const TOPIC: HelpTopic = {
       asks: ["did the owner approve it", "take it back", "cancel something I sent to the owner"],
       steps: [
         "When the owner approves, the same chat says it: the owner's name approved, the person is active on the crew list, and whether the crew app invite went out. If the owner declines, the chat says so with their reason, and that the person was removed from the crew list and nothing was sent.",
-        "Until the owner answers, the request also sits in your Needs you list as Waiting on the owner. You cannot approve it yourself, even though you can do other work in the client's business.",
+        "Until the owner answers, the request also sits in your Needs you list as Waiting on the owner (pressing Needs you reads the list again, so it is there straight after IDA sends it). You cannot approve it yourself, even though you can do other work in the client's business.",
         "To withdraw it, press Take it back on the Sent for approval card (or in Needs you). IDA takes the person off the crew list. Nothing was sent, and the owner's card goes away.",
         "One reminder email goes to the owner after 2 days if they have not answered. No text is sent.",
       ],
@@ -96,7 +96,8 @@ export const TOPIC: HelpTopic = {
       steps: [
         "IDA says she can't do work for this business yet: your IDA does work only when it is switched on for your own business. Ask about it from your own business first.",
         "IDA says she couldn't tell which business your IDA works from: nothing was changed and nothing was charged. Close the tab, open the client again from Consulting → Clients with View as, and ask again.",
-        "IDA says the client's plan has no crew list: the client needs Invoicing & Administration on their plan before a crew member can be added. Nothing was changed.",
+        "IDA says the client's plan has no crew list: the client's plan has no Team page (Invoicing & Administration → Team needs OLIVER Standard), so no one can be added there. Nothing was changed.",
+        "The card says Crew app invite: None, the plan has no crew app: the client's plan has no crew app (OLIVER Pro), so the person is added for the owner to approve and no invite is ever sent. Asking IDA to invite someone there is refused in words.",
         "IDA says the person is already on the crew list: nobody was added twice. Open Invoicing & Administration → Team → Workers in the client's portal to see them.",
         "IDA says the client has no owner or admin on file who can approve this: the client's business has no admin to send the card to, so nothing was added. Ask the client to sign in once, or add an admin under Account menu (top right) → Business settings → Team Members.",
         "IDA says she can't do that one from your IDA in a client's business yet: today it is answers, adding a crew member or contractor, and inviting crew. The owner can ask their own IDA for the rest.",

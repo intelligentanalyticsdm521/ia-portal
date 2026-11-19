@@ -49,13 +49,14 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: answer the card",
       asks: ["how do I approve it", "where is the card my consultant sent", "approve a crew member"],
       steps: [
-        "Press Ask IDA at the bottom right of any page, then Needs you. The amber number on the bubble is how many things wait for you. From the email, press Review in your portal, sign in, then open Ask IDA and Needs you.",
+        "Press Ask IDA at the bottom right of any page, then Needs you. The amber number on the bubble is how many things wait for you. Press Review under the item to see the whole card; it opens on any plan. From the email, press Review in your portal, sign in, then open Ask IDA and Needs you.",
         "The card starts with From your consultant, who asked and when, then the question, for example: Add this person to your crew as a 1099 contractor?",
         "Read the rows: Works on (a new line on your crew list is marked), Email, Phone, If you approve, and Cost to you. Cost to you says how many of your crew seats are used and that no AI usage of yours was used.",
-        "Press Approve to say yes. The person becomes active on your crew list and gets an invite to your crew app by email, in one press.",
-        "Or press the link under the buttons, Approve, but don't invite yet: the person becomes active and no invite is sent. You can invite them later from Invoicing & Administration → Team → Workers.",
+        "Press Approve to say yes. The person becomes active on your crew list and gets an invite to your crew app by email, in one press. If your plan has no crew app, If you approve says so: the person becomes active and no invite is sent.",
+        "Or press the link under the buttons, Approve, but don't invite yet: the person becomes active and no invite is sent. You can invite them later from Invoicing & Administration → Team → Workers. The link is not there when your plan has no crew app.",
         "Or press Decline. A box opens where you can say why (optional); press Decline it. The person is taken off your crew list, nothing is sent, and your consultant is told your reason.",
         "To ask first, press Ask a question: it opens a new email to your consultant about this card. The card keeps waiting.",
+        "After you answer, the card leaves the list and what IDA did is said at the top of Needs you, for example: Declined. The person was taken off your crew list. Nothing was sent.",
       ],
     },
     {

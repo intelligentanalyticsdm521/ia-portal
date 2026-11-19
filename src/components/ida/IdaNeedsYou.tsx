@@ -16,7 +16,7 @@ import { productColor, TONE, textOnColor } from "../../config/productTheme";
 import { BACK_TO_CHAT, NEEDS_EMPTY, NEEDS_FULL_LIST, NEEDS_HEAD, NEEDS_INTRO, NEEDS_LABEL } from "../../lib/askIda";
 import { PRODUCT_NAMES } from "../../lib/idaRouting";
 import { NEEDS_YOU_ROUTE } from "../../lib/chatWorkflows";
-import { NEEDS_FILTERS, filterLabel, type NeedsFrom, type NeedsItem } from "../../lib/idaNeedsYou";
+import { NEEDS_FILTERS, answeredGone, filterLabel, type NeedsFrom, type NeedsItem } from "../../lib/idaNeedsYou";
 import type { IdaNeeds } from "../../hooks/useIdaNeedsYou";
 import { PermissionCard } from "../argus/do/ArgusDoParts";
 import { IDA_ACCENT, IDA_DARK } from "./IdaParts";
@@ -131,6 +131,7 @@ export function NeedsPanelList({ needs, currentChatId, onFullList, onReview }: {
         {NEEDS_HEAD}
         <button type="button" onClick={onFullList} className="normal-case tracking-normal underline" style={{ color: IDA_ACCENT }} data-ida-needs-full>{NEEDS_FULL_LIST}</button>
       </span>
+      {answeredGone(state).map((a) => <Said key={a.key} words={a} />)}
       {state.loading && !state.loaded && <p className="px-2 text-xs text-slate-500" role="status">Loading...</p>}
       {state.failures.map((f) => <p key={f} className={`rounded px-2 py-1 text-[11px] ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
       {state.loaded && state.items.length === 0 && <p className="px-2 text-xs text-slate-500" data-ida-needs-empty>{NEEDS_EMPTY}</p>}
@@ -142,7 +143,7 @@ export function NeedsPanelList({ needs, currentChatId, onFullList, onReview }: {
             <span className="min-w-0 flex-1">
               <span className="block">{it.title}</span>
               <small className="block text-[11px] text-slate-500">
-                {mine ? "From this chat" : it.source}
+                {mine ? (it.action.kind === "permission" && it.action.waitingOn ? `${it.source} · from this chat` : "From this chat") : it.source}
                 <QuickActions item={it} needs={needs} busy={state.busy === it.key} onReview={onReview} />
               </small>
               <Said words={state.said[it.key]} />
@@ -262,6 +263,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack }: { needs: IdaNeeds; 
             </button>
           ))}
         </div>
+        {answeredGone(state).map((a) => <Said key={a.key} words={a} />)}
         {state.loading && !state.loaded && <p className="text-xs text-slate-500" role="status">Loading...</p>}
         {state.failures.map((f) => <p key={f} className={`rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
         {state.loaded && shown.length === 0 && <p className="text-xs text-slate-500" data-ida-needs-empty>{NEEDS_EMPTY}</p>}

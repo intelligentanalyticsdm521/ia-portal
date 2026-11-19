@@ -895,6 +895,8 @@
     {"q":"where is the card my consultant sent me to approve","intent":"howto","expect":"approve-consultant-work#steps-answer-the-card","page":"Ask IDA > doing work","split":"train"},
     {"q":"see what ida did to a worker my consultant added","intent":"howto","expect":"approve-consultant-work#steps-see-who-added-a-crew-member-and-what-happened","page":"Ask IDA > doing work","split":"test"},
     {"q":"get ida to send the crew app invite to someone on my clients crew","intent":"howto","expect":"ida-in-client-business#steps-invite-someone-already-on-the-client-s-crew","page":"Ask IDA > doing work","split":"train"},
-    {"q":"how do i invite a worker who is already on my clients crew list","intent":"howto","expect":"ida-in-client-business#steps-invite-someone-already-on-the-client-s-crew","page":"Ask IDA > doing work","split":"train"}
+    {"q":"how do i invite a worker who is already on my clients crew list","intent":"howto","expect":"ida-in-client-business#steps-invite-someone-already-on-the-client-s-crew","page":"Ask IDA > doing work","split":"train"},
+    {"q":"my clients new contractor never got a crew app invite","intent":"troubleshoot","expect":"trouble:inclient","page":"Ask IDA > doing work","split":"test"},
+    {"q":"review on my consultants card says not in my plan","intent":"troubleshoot","expect":"trouble:consultantwork","page":"Ask IDA > doing work","split":"train"}
   ]
 }

@@ -327,6 +327,16 @@ export function createNeedsStore(): NeedsStore {
   return store;
 }
 
+/**
+ * The answers given here whose card has since left the list (an Approve, a Decline, a Take it back): their words stay
+ * said at the top of the list, or the person would see the card vanish with nothing said (19 Nov 2026,
+ * D-IDA-NEEDS-YOU-ANSWER-VANISHES). PURE.
+ */
+export function answeredGone(state: { items: ReadonlyArray<{ key: string }>; said: Record<string, { ok: boolean; words: string }> }): Array<{ key: string; ok: boolean; words: string }> {
+  const listed = new Set(state.items.map((i) => i.key));
+  return Object.entries(state.said || {}).filter(([k, v]) => !listed.has(k) && !!v && !!v.words).map(([key, v]) => ({ key, ok: v.ok, words: v.words }));
+}
+
 const STORES = new Map<string, NeedsStore>();
 
 /** The business's list for this page load (the bubble, the panel and the full chat share it). */

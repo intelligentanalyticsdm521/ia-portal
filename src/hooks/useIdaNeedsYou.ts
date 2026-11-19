@@ -47,8 +47,8 @@ function nextWords(parts: readonly Part[]): string | null {
 
 export interface IdaNeeds {
   state: NeedsState;
-  /** Read again when the last read is a minute old (opening the list). */
-  refresh: () => void;
+  /** Read again when the last read is older than maxAgeMs (default a minute: opening the bubble); 0 = read now (pressing Needs you). */
+  refresh: (maxAgeMs?: number) => void;
   /** A chat's card: Allow once, Always, No, or a change (sent as No with the words); pick = the owner's day and time on a switch-on card. */
   answer: (item: NeedsItem, choice: PermissionChoice, change?: string | null, pick?: SchedulePicked) => void;
   /** A week of social drafts: Approve the week (IDA runs your social media, question 8). */
@@ -139,7 +139,7 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
     void store.load(readers, Number.POSITIVE_INFINITY);
   }, [ready, store, readers]);
 
-  const refresh = useCallback(() => { if (ready) void store.load(readers, NEEDS_FRESH_MS); }, [ready, store, readers]);
+  const refresh = useCallback((maxAgeMs: number = NEEDS_FRESH_MS) => { if (ready) void store.load(readers, maxAgeMs); }, [ready, store, readers]);
 
   const answer = useCallback((item: NeedsItem, choice: PermissionChoice, change: string | null = null, pick?: SchedulePicked) => {
     if (item.action.kind !== "permission") return;

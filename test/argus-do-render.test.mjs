@@ -760,7 +760,7 @@ describe("J. Ask IDA v2: Needs you in the panel, Show work, the empty chat, the 
     return {
       seen,
       state: { items, counts, loading: false, loaded: true, failures: ["Your workflows could not be read just now."], said: {}, busy: null, readAt: 1 },
-      refresh() { seen.push(["refresh"]); },
+      refresh(maxAgeMs) { seen.push(maxAgeMs === undefined ? ["refresh"] : ["refresh", maxAgeMs]); },
       answer(item, choice, change) { seen.push(["answer", item.key, choice, change ?? null]); },
       decideApproval(item, d) { seen.push(["approval", item.key, d]); },
       decideRun(item, d) { seen.push(["run", item.key, d]); },
@@ -789,7 +789,9 @@ describe("J. Ask IDA v2: Needs you in the panel, Show work, the empty chat, the 
     await click(list.querySelector('[data-ida-needs-quick="allow_once"]'));
     await click(list.querySelector('[data-ida-needs-quick="send"]'));
     await click(list.querySelector('[data-ida-needs-quick="dont"]'));
-    assert.deepEqual(needs.seen.slice(1), [["answer", "chat:req-n", "allow_once", null], ["approval", "flow:a1", "approve"], ["approval", "flow:a1", "decline"]]);
+    // Pressing Needs you reads the list again whatever its age (19 Nov 2026, D-IDA-NEEDS-YOU-STALE-AFTER-SEND).
+    assert.deepEqual(needs.seen[1], ["refresh", 0], "pressing Needs you reads it again now");
+    assert.deepEqual(needs.seen.slice(2), [["answer", "chat:req-n", "allow_once", null], ["approval", "flow:a1", "approve"], ["approval", "flow:a1", "decline"]]);
     assert.equal(list.querySelector('[data-ida-needs-row="agent"] a').getAttribute("href"), "/app/services/argus_agent_arion?role=arion.social", "an agent's draft is reviewed on its role's Needs you");
     await click(list.querySelector('button[data-ida-needs-quick="review"]'));
     await click(list.querySelector("[data-ida-needs-full]"));

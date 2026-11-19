@@ -160,6 +160,21 @@ export const ARGUS_PAGES_OPEN_WHEN_OFF: readonly string[] = [
 
 /** A product's own plan page stays open when the product is off — it is
  *  where the owner buys it back. */
+/**
+ * A view of a page the plan wall never covers (19 Nov 2026, D-IDA-OWNER-CARD-BEHIND-PLAN-WALL): Ask IDA's Needs you
+ * (/app/services/argus_chat?view=needs). Whatever a business's plan, its owner reads and answers what waits for
+ * their OK there (a consultant's card, approved scope "IDA works in a client business"); the rest of the page keeps
+ * its plan. PURE.
+ */
+export function planWallSkipsView(serviceKey: string | null | undefined, search: string | null | undefined): boolean {
+  if (String(serviceKey || '').toLowerCase() !== 'argus_chat') return false;
+  try {
+    return new URLSearchParams(String(search || '')).get('view') === 'needs';
+  } catch {
+    return false;
+  }
+}
+
 export function gateExemptServiceKey(serviceKey: string | null | undefined): boolean {
   const k = String(serviceKey || '').toLowerCase();
   if (ARGUS_PAGES_OPEN_WHEN_OFF.includes(k)) return true;

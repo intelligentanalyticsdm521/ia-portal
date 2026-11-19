@@ -555,7 +555,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
               <button
                 key={s.key}
                 type="button"
-                onClick={() => { setList(s.key); setListHidden(false); }}
+                onClick={() => { setList(s.key); setListHidden(false); if (s.key === "needs") needs.refresh(0); }}
                 aria-pressed={list === s.key}
                 className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${list === s.key ? "text-white" : "border-slate-300 text-slate-900 hover:bg-slate-50"}`}
                 style={list === s.key ? { background: IDA_DARK, borderColor: IDA_DARK } : undefined}

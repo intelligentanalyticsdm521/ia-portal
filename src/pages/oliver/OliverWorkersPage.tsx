@@ -56,7 +56,7 @@ interface Worker {
   invited_at?: string | null;
   first_signin_at?: string | null;
   last_seen_at?: string | null;
-  // Who added them and whether they wait for the owner's approval (oliver-api GET /workers, migration 355).
+  // Who added them and whether they wait for the owner's approval (oliver-api GET /workers, migration 359).
   created_at?: string | null;
   attribution?: string | null;
   waiting_words?: string | null;
