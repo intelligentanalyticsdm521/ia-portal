@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useSparkApi } from "./useSparkApi";
 import { createArgusDoApi, type ArgusDoApi } from "../lib/argusDo";
+import type { WorkingIn } from "../lib/idaInClient";
 import { doStoreFor, type DoState, type DoStore } from "../lib/argusDoStore";
 
 export function useArgusDoApi(): ArgusDoApi & { ready: boolean } {
@@ -17,11 +18,14 @@ export function useArgusDoApi(): ArgusDoApi & { ready: boolean } {
 
 const ENABLED = new Map<string, boolean>();
 const ASKING = new Map<string, Promise<boolean>>();
+/** Consultant mode (17 Nov 2026): the working-in strip the same read answered, per business (null: your own business). */
+const WORKING = new Map<string, WorkingIn | null>();
 
 /** Tests only: forget what was read. */
 export function forgetArgusDoEnabled(): void {
   ENABLED.clear();
   ASKING.clear();
+  WORKING.clear();
 }
 
 export function useArgusDoEnabled(businessId: string | null): boolean | null {
@@ -35,13 +39,24 @@ export function useArgusDoEnabled(businessId: string | null): boolean | null {
     let gone = false;
     let asking = ASKING.get(key);
     if (!asking) {
-      asking = api.enabled().catch(() => false).then((on) => { ENABLED.set(key, on); ASKING.delete(key); return on; });
+      // One read answers both: is IDA on here, and (consultant mode) the working-in strip.
+      const read = api.session ? api.session().then((s) => { WORKING.set(key, s.workingIn); return s.enabled; }) : api.enabled();
+      asking = read.catch(() => false).then((on) => { ENABLED.set(key, on); ASKING.delete(key); return on; });
       ASKING.set(key, asking);
     }
     void asking.then((on) => { if (!gone) setEnabled(on); });
     return () => { gone = true; };
   }, [businessId, key, api]);
   return enabled;
+}
+
+/**
+ * Consultant mode: the strip for a consultant's own IDA working in the client business that is open
+ * ("Working in Rolling In It. On your plan and your usage. ..."); null in your own business, and while it is read.
+ */
+export function useIdaWorkingIn(businessId: string | null): WorkingIn | null {
+  const on = useArgusDoEnabled(businessId);
+  return on && businessId ? WORKING.get(businessId) || null : null;
 }
 
 /**

@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "how do I subscribe to the job calendar",
   ],
   minutes: 5,
-  updated: "2026-11-16",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "What a job is",
@@ -141,6 +141,18 @@ export const TOPIC: HelpTopic = {
         "Press Add worker. They show in the list as Never invited.",
         "Press Invite beside them to send them the address of the crew app. It says Invited until they sign in, then Signed in.",
         "Open a worker and set their Weekly availability, then Save: auto-scheduling uses those hours.",
+      ],
+    },
+    // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): src/lib/workerHold.ts,
+    // src/components/oliver/WorkerRecordSummary.tsx and the Status and Crew app columns of OliverWorkersPage.tsx.
+    {
+      heading: "A crew member who is Waiting for approval",
+      asks: ["what does waiting for approval mean on a worker", "why can't this worker be invited", "who added this crew member"],
+      steps: [
+        "When your consultant asks their IDA to add someone to your crew, the person shows on Invoicing & Administration → Team → Workers with an amber Waiting pill in the Status column and No invite sent under Crew app. They are in the first list with your active crew, not under Inactive.",
+        "While they wait they cannot sign in to the crew app, cannot be put on a job and cannot be invited. They do not use a crew seat until they are approved.",
+        "To answer, press Ask IDA and open Needs you: Approve makes them active and sends their invite; Approve, but don't invite yet makes them active only; Decline takes them off your crew list. The Workers page cannot make a waiting person active.",
+        "Click the person to see who added them (Added by the consultant's name, their agency in brackets, via IDA, with the date) and the Activity list of what happened, newest first.",
       ],
     },
     {

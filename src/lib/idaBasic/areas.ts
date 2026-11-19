@@ -53,6 +53,9 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   // 16 Nov 2026 (IDA Learning, one switch, on by default; the warning before work goes automatic).
   learning: { key: "learning", label: "IDA Learning", section: "ida-learning#troubleshooting-i-m-having-problems-with-ida-learning" },
   automatic: { key: "automatic", label: "turning on automatic", section: "agents-playbook-needs-you#troubleshooting-i-m-having-problems-turning-on-automatic" },
+  // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): the consultant's side and the client owner's side.
+  inclient: { key: "inclient", label: "your IDA in a client's business", section: "ida-in-client-business#troubleshooting-your-ida-in-a-client-s-business" },
+  consultantwork: { key: "consultantwork", label: "your consultant's request", section: "approve-consultant-work#troubleshooting-approving-your-consultant-s-request" },
   // 17 Nov 2026: IDA Ultra's Profit Analyst, "I'm having problems with my profit plan".
   // 18 Nov 2026: the Strategic Business Plan (Ask IDA > Strategic Business Plan), "I'm having problems with my strategic business plan".
   businessplan: { key: "businessplan", label: `your ${BUSINESS_PLAN_NAMES.plan}`, section: "strategic-business-plan#troubleshooting-i-m-having-problems-with-my-strategic-business-plan" },

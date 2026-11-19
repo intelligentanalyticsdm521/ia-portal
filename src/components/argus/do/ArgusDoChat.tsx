@@ -63,6 +63,9 @@ import { ArgusDoParts } from "./ArgusDoParts";
 import { useIdaWebsitePublisher } from "../../../arion/sites/useIdaWebsitePublisher";
 import { isAiStarter } from "../../../lib/businessPlan";
 import { MANAGERS } from "../../../lib/managers";
+// Consultant mode ("Your IDA, working in a client's business", approved 17 Nov 2026).
+import { useIdaWorkingIn } from "../../../hooks/useArgusDo";
+import { WorkingInStrip } from "../../ida/InClientCards";
 
 export interface FreeHelp {
   localDeps: BubbleDeps;
@@ -114,6 +117,17 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const entry = useMemo(() => pageEntryFor(pathname, HELP_INDEX), [pathname]);
   const pending = store.pendingRequestId();
   const busy = state.busy || freeBusy;
+  // Consultant mode: this is the consultant's own IDA, working in the client business that is open (null otherwise).
+  const working = useIdaWorkingIn(businessId);
+  // Something sent to the client's owner still waits: the chat looks for the owner's answer while it is open.
+  const waitingOnOwner = !!working && state.entries.some((e) => e.from === "argus" && e.parts.some((p) => p.type === "sent_for_approval" && !state.answered[p.actionId]));
+  useEffect(() => {
+    if (!waitingOnOwner) return;
+    const look = () => { void store.refreshOwnerAnswers(api); };
+    const id = window.setInterval(look, 30_000);
+    window.addEventListener("focus", look);
+    return () => { window.clearInterval(id); window.removeEventListener("focus", look); };
+  }, [waitingOnOwner, store, api]);
   // The panel's Show work names the chat's IDA Advanced use so far (the full page has it in its right column).
   const chatShare = variant === "page" ? undefined : chatUsage(state.entries, state.usage).ofMonth;
   // 7.6: an approved website change is published by this chat, with the Portal's own compile.
@@ -150,6 +164,9 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     // The managers' and the Business Manager's starters always go to IDA's AI (walk 18 Nov 2026: "Talk through my
     // Strategic Business Plan" got IDA Basic's trouble answer on an Ultra business).
     if (isAiStarter(text, MANAGERS.map((m) => m.starter))) { ask(text); return; }
+    // Consultant mode: everything goes to the consultant's own IDA. The free answers and the "not in your plan"
+    // line are about the business you own; here IDA says herself which piece the client's plan is missing.
+    if (working) { ask(text); return; }
     const r = doRoute(text, pathname, { ...free.localDeps, turns, business: free.business ?? null });
     if (r.kind === "do") {
       // Only for products the business does not have: said plainly, with that product's plans (no AI usage).
@@ -207,10 +224,11 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const runTopic = (topicId: string, mode: TopicMode) => stepAside(() => launchHelpTopic(topicId, mode));
 
   const wide = variant === "page";
-  const placeholder = pending ? DO_CHANGE_PLACEHOLDER : variant === "panel" && state.entries.length > 0 ? ASK_IDA_REPLY_PLACEHOLDER : ASK_IDA_PLACEHOLDER;
+  const placeholder = pending ? DO_CHANGE_PLACEHOLDER : working ? working.placeholder : variant === "panel" && state.entries.length > 0 ? ASK_IDA_REPLY_PLACEHOLDER : ASK_IDA_PLACEHOLDER;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-argus-do data-tour="argus-do-chat">
+      {working && <WorkingInStrip working={working} />}
       <div
         ref={scroller}
         role="log"

@@ -882,6 +882,21 @@
     {"q":"the app i use is not in the list can you add it","intent":"howto","expect":"integrations-hub#steps-ask-for-an-app-we-don-t-have","page":"Automations > Connections > Integrations","split":"train","added":"19 Nov: the Integrations hub (approved redesign)"},
     {"q":"request jobber as an integration","intent":"howto","expect":"integrations-hub#steps-ask-for-an-app-we-don-t-have","page":"Automations > Connections > Integrations","split":"train","added":"19 Nov: the Integrations hub (approved redesign)"},
     {"q":"i'm having problems with my connected apps","intent":"troubleshoot","expect":"trouble:connections","page":"Automations > Connections > Integrations","split":"test","added":"19 Nov: the Integrations hub (approved redesign)"},
-    {"q":"tell me when it's ready won't save","intent":"troubleshoot","expect":"trouble:connections","page":"Automations > Connections > Integrations","split":"train","added":"19 Nov: the Integrations hub (approved redesign)"}
+    {"q":"tell me when it's ready won't save","intent":"troubleshoot","expect":"trouble:connections","page":"Automations > Connections > Integrations","split":"train","added":"19 Nov: the Integrations hub (approved redesign)"},
+    {"q":"how do i use my ida in a clients business","intent":"howto","expect":"ida-in-client-business#what-it-is","page":"Ask IDA > doing work","split":"test"},
+    {"q":"add a contractor to my clients crew with ida","intent":"howto","expect":"ida-in-client-business#steps-add-a-contractor-to-a-client-s-crew","page":"Ask IDA > doing work","split":"test"},
+    {"q":"take back something i sent the owner for approval","intent":"howto","expect":"ida-in-client-business#steps-see-what-the-owner-answered-or-take-it-back","page":"Ask IDA > doing work","split":"train"},
+    {"q":"im having problems getting ida to work in my clients business","intent":"troubleshoot","expect":"trouble:inclient","page":"Ask IDA > doing work","split":"train"},
+    {"q":"how do i approve what my consultant asked ida to do","intent":"howto","expect":"approve-consultant-work#steps-answer-the-card","page":"Ask IDA > doing work","split":"train"},
+    {"q":"who added this crew member and what happened","intent":"howto","expect":"approve-consultant-work#steps-see-who-added-a-crew-member-and-what-happened","page":"Ask IDA > doing work","split":"train"},
+    {"q":"im having problems approving my consultants request","intent":"troubleshoot","expect":"trouble:consultantwork","page":"Ask IDA > doing work","split":"train"},
+    {"q":"ida add a 1099 contractor for my client","intent":"howto","expect":"ida-in-client-business#steps-add-a-contractor-to-a-client-s-crew","page":"Ask IDA > doing work","split":"train"},
+    {"q":"did the owner approve what i sent them","intent":"howto","expect":"ida-in-client-business#steps-see-what-the-owner-answered-or-take-it-back","page":"Ask IDA > doing work","split":"train"},
+    {"q":"where is the card my consultant sent me to approve","intent":"howto","expect":"approve-consultant-work#steps-answer-the-card","page":"Ask IDA > doing work","split":"train"},
+    {"q":"see what ida did to a worker my consultant added","intent":"howto","expect":"approve-consultant-work#steps-see-who-added-a-crew-member-and-what-happened","page":"Ask IDA > doing work","split":"test"},
+    {"q":"get ida to send the crew app invite to someone on my clients crew","intent":"howto","expect":"ida-in-client-business#steps-invite-someone-already-on-the-client-s-crew","page":"Ask IDA > doing work","split":"train"},
+    {"q":"how do i invite a worker who is already on my clients crew list","intent":"howto","expect":"ida-in-client-business#steps-invite-someone-already-on-the-client-s-crew","page":"Ask IDA > doing work","split":"train"},
+    {"q":"my clients new contractor never got a crew app invite","intent":"troubleshoot","expect":"trouble:inclient","page":"Ask IDA > doing work","split":"test"},
+    {"q":"review on my consultants card says not in my plan","intent":"troubleshoot","expect":"trouble:consultantwork","page":"Ask IDA > doing work","split":"train"}
   ]
 }

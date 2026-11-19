@@ -142,6 +142,10 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "idalearning", kind: "object", area: "learning", label: "IDA Learning", words: ["ida learning", "ida learn", "ida learns", "learning", "learn from my business", "learns from my business", "learn from my data", "train on my content", "training on my content", "ai training", "help improve ida", "opt out of learning"] },
   // 17 Nov 2026: IDA Ultra's Profit Analyst (Ledger & Reporting > Insights > Profit plan): what each kind of job really earns.
   { id: "profitplan", kind: "object", area: "profitplan", label: `your ${MANAGER_NAMES.stella.plan}`, words: ["profit plan", "profit analyst", "financial strategy", "finance manager", "most profitable kind of job", "most profitable kind of work", "most profitable job", "most profitable service", "kind of job", "kinds of job", "kind of work", "job type", "job types", "profit per hour", "profit per job", "lose money after", "losing money after", "lose money on", "after all the work", "really earn", "pay best for the work"] },
+  // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): a consultant's own IDA in a client's business,
+  // and the client owner approving what the consultant's IDA sent them.
+  { id: "inclient", kind: "object", area: "inclient", label: "your IDA in a client's business", words: ["client's business", "clients business", "client business", "my client's crew", "my clients crew", "client's crew", "clients crew", "sent the owner for approval", "sent to the owner for approval"] },
+  { id: "consultantwork", kind: "object", area: "consultantwork", label: "your consultant's request", words: ["my consultant asked", "consultant asked ida", "consultant's request", "consultants request", "my consultant needs my ok", "consultant needs my ok", "from my consultant", "what my consultant asked"] },
   // 18 Nov 2026: the Strategic Business Plan (Ask IDA > Strategic Business Plan), run by the IDA Business Manager.
   // 19 Nov 2026: FORGE Plan & Pricing on HESTIA (HESTIA > Settings > Plan & Pricing).
   { id: "hestiaplan", kind: "object", area: "hestiaplan", label: "your HESTIA plan", words: ["hestia plan", "my hestia plan", "hestia pro", "hestia premium", "hestia standard", "upgrade hestia", "see hestia plans", "forge plan", "forge plans", "forge plan and pricing", "hestia staff users", "hestia extra staff users"] },
@@ -260,7 +264,7 @@ const NETWORK_OBJECTS_LIST = ["linkedin", "facebook", "instagram", "tiktok", "yo
 
 /** When a question names several things, the one its area and answer follow: the most specific first. */
 export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
-  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "bank", "stripe", "quickbooks", "tax1099", "hestiaplan", "businessplan", "profitplan",
+  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "bank", "stripe", "quickbooks", "tax1099", "hestiaplan", "businessplan", "profitplan", "inclient", "consultantwork",
   "coldsender", "leadjourney", "senderdomain", "mailbox", "domain", "myprofile", "bizprofile", "custsub", "idabill",
   "idalog", "unsub", "conversation", "vendor", "deal", "redirect", "backup", "payroll", "timezone", "seo", "analytics", "tour",
   "webhook", "apiaccess", "qrcode", "survey", "referral", "anomaly", "customfield", "signature", "emailtemplate", "territory", "segment", "list", "signupform", "form", "task",

@@ -40,6 +40,9 @@ import { routesOfTurn } from "../../../lib/idaRouting";
 import { lookedAtOfParts } from "../../../lib/idaWork";
 import type { WebsiteChangeView } from "../../../lib/idaWebsiteChanges";
 import { WebsiteChangeCard } from "./WebsiteChangeCard";
+// Consultant mode ("Your IDA, working in a client's business", 17 Nov 2026): what IDA understood, what was sent
+// to the client's owner, and what the owner answered.
+import { OwnerAnswerCard, ReadbackCard, SentForApprovalCard } from "../../ida/InClientCards";
 
 const BTN = "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50";
 const PLAIN = `${BTN} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
@@ -257,7 +260,8 @@ export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, o
   // The text, links, sources and suggestions sit in ARGUS's bubble; the cards stand on their own (as the mockup draws them).
   const groups: Array<{ card: boolean; parts: Array<{ p: Part; i: number }> }> = [];
   parts.forEach((p, i) => {
-    const card = p.type === "permission" || p.type === "done" || p.type === "steps" || p.type === "refused" || p.type === "card" || p.type === "social_plan";
+    const card = p.type === "permission" || p.type === "done" || p.type === "steps" || p.type === "refused" || p.type === "card" || p.type === "social_plan"
+      || p.type === "readback" || p.type === "sent_for_approval" || p.type === "owner_answer";
     const last = groups[groups.length - 1];
     if (!card && last && !last.card) last.parts.push({ p, i });
     else groups.push({ card, parts: [{ p, i }] });
@@ -321,11 +325,14 @@ function BubblePart({ p, busy, onAsk, onOpen, chatShare, onSeeAll, onShowWork }:
         <div className="mt-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2" data-do-part="question" data-tour="ida-plan-question">
           {p.step && p.total ? <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Question {p.step} of {p.total}</span> : null}
           <b className="block text-slate-900">{p.question}</b>
+          {/* A question with no Skip button (IDA asking about a crew line, 17 Nov 2026) says its note first, and
+              its own "Skip the line" answer is one of the chips; the plan chat keeps its Skip button and its order. */}
+          {p.note && !p.skip && <span className="mt-0.5 block text-[11px] text-slate-600">{p.note}</span>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {p.chips.filter((c) => !/^skip\b/i.test(c.trim())).map((c) => <button key={c} type="button" disabled={busy} onClick={() => onAsk(c)} className={PLAIN} data-do-chip={c}>{c}</button>)}
+            {p.chips.filter((c) => !p.skip || !/^skip\b/i.test(c.trim())).map((c) => <button key={c} type="button" disabled={busy} onClick={() => onAsk(c)} className={PLAIN} data-do-chip={c}>{c}</button>)}
             {p.skip && <button type="button" disabled={busy} onClick={() => onAsk(skipAnswer(p.question))} className={`${PLAIN} text-slate-600`} data-do-chip-skip>Skip</button>}
           </div>
-          {p.note && <span className="mt-1 block text-[11px] text-slate-600">{p.note}</span>}
+          {p.note && p.skip && <span className="mt-1 block text-[11px] text-slate-600">{p.note}</span>}
         </div>
       );
     default:
@@ -378,6 +385,13 @@ function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, 
       );
     case "social_plan":
       return <SocialPlanCard part={p} onOpen={onOpen} />;
+    case "readback":
+      return <ReadbackCard part={p} />;
+    case "sent_for_approval":
+      // Take it back answers the waiting action (the consultant's own); what it became is the chat's answered map.
+      return <SentForApprovalCard part={p} answered={answered[p.actionId] || null} busy={busy} onTakeBack={(id) => onChoose(id, "take_back")} onOpen={onOpen} />;
+    case "owner_answer":
+      return <OwnerAnswerCard part={p} onOpen={onOpen} />;
     case "permission":
       // 7.6: a website change is the mockup's change card (the change, Approve, Preview the page, Change it, No).
       if (p.request.website) return <WebsiteChangeCard request={p.request as typeof p.request & { website: NonNullable<typeof p.request.website> }} answered={answered[p.request.id] || null} busy={busy} onChoose={onChoose} loadPreview={loadPreview} />;

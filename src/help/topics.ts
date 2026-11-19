@@ -111,6 +111,10 @@ import { TOPIC as askArgusDoIt } from "./howto/ask-argus-do-it";
 import { TOPIC as idaWebsiteChanges } from "./howto/ida-website-changes";
 // 18 Nov 2026: the Strategic Business Plan, Ask IDA > Strategic Business Plan (MOCKUP_STRATEGIC_BUSINESS_PLAN_2026-11-17, approved).
 import { TOPIC as strategicBusinessPlan } from "./howto/strategic-business-plan";
+// 17 Nov 2026: "Your IDA, working in a client's business", Request 1 (MOCKUP_IDA_IN_CLIENT_BUSINESS_2026-11-17, approved):
+// the agency's side and the client owner's side.
+import { TOPIC as idaInClientBusiness } from "./howto/ida-in-client-business";
+import { TOPIC as approveConsultantWork } from "./howto/approve-consultant-work";
 import { TOPIC as argusPermissions } from "./howto/argus-permissions";
 // 16 Nov 2026: Connect your AI (walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html).
 import { TOPIC as connectYourAi } from "./howto/connect-your-ai";
@@ -138,7 +142,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency, agencyPlatform, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, planLimits, buyAddOns, businessGroup, switchBusinesses, groupBill,
-  askIda, askArgusDoIt, idaWebsiteChanges, strategicBusinessPlan,
+  askIda, askArgusDoIt, idaWebsiteChanges, strategicBusinessPlan, idaInClientBusiness, approveConsultantWork,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, oliverAppVersions, staffingCoverage, payEstimate, manageOffice,
   stellaBasics, moveFromQuickBooks, bankInbox, importStatement, payrollRuns, reportsCloseMonth, customReports, profitPlan,

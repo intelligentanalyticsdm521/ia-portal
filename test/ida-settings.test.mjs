@@ -141,7 +141,9 @@ describe("2. What IDA may do", () => {
   test("the live lines are exactly what IDA can do today; everything else is Coming", () => {
     assert.deepEqual(registryLines().filter((l) => l.live).map((l) => l.kind), [
       "read", "draft", "helpers.turn_on", "manager.plan_save", "website.edit", "website.post_terms", "arion.social_post", "social.plan_save",
-      "send.campaign", "send.inquiry_reply", "send.proposal", "send.invoice", "send.invoice_reminder", "internal.bank_lines", "books.close_month",
+      "send.campaign", "send.inquiry_reply", "send.proposal", "send.invoice", "send.invoice_reminder",
+      // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): LUMEN add_contractor and invite_crew.
+      "crew.add_contractor", "crew.invite", "internal.bank_lines", "books.close_month",
     ]);
     // Asked EVERY time (LUMEN eachTime): no Always, no standing rule; the page says so instead of a switch.
     assert.deepEqual(registryLines().filter((l) => l.eachTime).map((l) => l.kind), ["manager.plan_save", "social.plan_save", "books.close_month"]);
@@ -166,7 +168,8 @@ describe("2. What IDA may do", () => {
     assert.equal(line("read").live, true, "a live line the server did not send still shows, at its default");
     const oliver = blocks.find((b) => b.product === "oliver");
     // send.invoice (set) and payment reminders (the mockup's default Always) are on Always.
-    assert.equal(blockWords(oliver), "3 things IDA can do, 2 on Always, 4 coming");
+    // 17 Nov 2026: OLIVER gained Add crew members and contractors and Invite crew (live) and Create proposal templates (Coming).
+    assert.equal(blockWords(oliver), "5 things IDA can do, 2 on Always, 5 coming");
     assert.equal(blockWords(blocks.find((b) => b.product === "stella")), "2 things IDA can do, 1 on Always, 4 coming", "bank lines: Always by default; Close a month's books asks each time");
     // The three ask-each-time lines: live, never on Always, and the server sends no rule for them.
     for (const k of ["manager.plan_save", "social.plan_save", "books.close_month"]) {

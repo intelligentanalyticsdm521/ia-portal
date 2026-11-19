@@ -6,7 +6,7 @@
   "controls": 67,
   "features": 193,
   "pages_with_tour": 249,
-  "topics": 84
+  "topics": 86
  },
  "excluded": {
   "router_keys": {
@@ -9173,6 +9173,88 @@
    "inMenu": false,
    "parent": "argus_chat",
    "topic": "strategic-business-plan"
+  },
+  {
+   "id": "topic:ida-in-client-business",
+   "kind": "topic",
+   "name": "Your IDA in a client's business",
+   "product": "argus",
+   "area": "Ask IDA",
+   "section": null,
+   "path": [
+    "Ask IDA"
+   ],
+   "route": "/app/services/argus_chat?view=new",
+   "answer": "When you work in a client's business as their consultant, Ask IDA is your own IDA: your plan, your features and your AI usage, never the client's. The work lands in the client's business with your name on it, and anything that is the owner's to decide, like adding a crew member or sending an invite, goes to the owner for approval. Open the client from Consulting, Clients with View as, then use Ask IDA.",
+   "asks": [
+    "use my ida in a client's business",
+    "ask ida to do work for a client",
+    "add a contractor to a client's crew with ida",
+    "ida add a 1099 contractor for my client",
+    "whose ai usage pays when I work in a client",
+    "sent to the owner for approval",
+    "take back something I sent for approval",
+    "why can't I approve it myself",
+    "can my client read my ida chat",
+    "I'm having problems getting ida to work in a client's business"
+   ],
+   "synonyms": [
+    "Use your IDA in a client's business"
+   ],
+   "feature": {
+    "key": "argus_chat",
+    "product": null,
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "a Pro plan"
+   },
+   "related": [],
+   "tourStep": "askida.page",
+   "inMenu": false,
+   "parent": "argus_chat",
+   "topic": "ida-in-client-business"
+  },
+  {
+   "id": "topic:approve-consultant-work",
+   "kind": "topic",
+   "name": "Approve your consultant's work",
+   "product": "argus",
+   "area": "Ask IDA",
+   "section": null,
+   "path": [
+    "Ask IDA"
+   ],
+   "route": "/app/services/argus_chat?view=needs",
+   "answer": "When your consultant asks their IDA to do something in your business that is yours to decide, like adding a crew member or inviting someone to your crew app, it waits for you. You get a card in Needs you and one email. The card says who asked, what will happen if you approve and what it costs you, and nothing happens until you answer. It is in Ask IDA, under Needs you.",
+   "asks": [
+    "approve what my consultant asked ida to do",
+    "my consultant needs my ok",
+    "approve a new crew member my consultant added",
+    "approve but don't invite yet",
+    "decline what my consultant asked for",
+    "who added this worker",
+    "what does waiting for approval mean",
+    "why can't this crew member sign in",
+    "I got an email that my consultant needs my ok",
+    "I'm having problems approving my consultant's request"
+   ],
+   "synonyms": [
+    "Approve work your consultant asked IDA to do"
+   ],
+   "feature": {
+    "key": "argus_chat",
+    "product": null,
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "a Pro plan"
+   },
+   "related": [],
+   "tourStep": "askida.page",
+   "inMenu": false,
+   "parent": "argus_chat",
+   "topic": "approve-consultant-work"
   },
   {
    "id": "topic:spark-basics",

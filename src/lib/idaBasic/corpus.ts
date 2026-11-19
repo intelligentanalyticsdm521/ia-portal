@@ -128,6 +128,9 @@ export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   // 16 Nov 2026: the more specific areas come first, so "bills, receipts" is not the bank area and "booking and the customer portal" is not jobs.
   // 17 Nov 2026: IDA Ultra's Profit Analyst (Ledger & Reporting > Insights > Profit plan), before jobs and plan.
   // 18 Nov 2026: the Strategic Business Plan (Ask IDA), before the Profit Analyst's and plan.
+  // 17 Nov 2026 ("Your IDA, working in a client's business"): the two sides' own troubleshooting sections.
+  [/in a client's business/i, "inclient"],
+  [/your consultant's request/i, "consultantwork"],
   [/strategic business plan/i, "businessplan"],
   // 19 Nov 2026: FORGE Plan & Pricing on HESTIA, before the Profit Analyst's and plan.
   [/hestia plan/i, "hestiaplan"],
