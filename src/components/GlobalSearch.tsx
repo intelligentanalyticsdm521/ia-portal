@@ -23,7 +23,7 @@ import type { FeatureMap } from "../lib/entitlements";
 import { searchHelpTree } from "../help/helpTree";
 import { useHelpTree } from "../help/useHelpTree";
 import { docRoute } from "../help/helpDocs";
-import { launchJourneyStep } from "./walkthroughs/walkthroughLaunchBus";
+import { launchJourneyStep, type RunScope } from "./walkthroughs/walkthroughLaunchBus";
 import { IA_CORE_BLUE, PLATFORM_BLUE, PLATFORM_BLUE_MID, PRODUCT_COLORS } from "../config/productTheme";
 
 interface SearchableRoute {
@@ -152,10 +152,10 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   const helpTree = useHelpTree();
   const help = useMemo(() => searchHelpTree(query, helpTree), [query, helpTree]);
   const helpCount = help.groups.length + help.sections.length;
-  const run = (stepId: string | null, mode: "explain" | "doIt") => {
+  const run = (stepId: string | null, mode: "explain" | "doIt", scope?: RunScope) => {
     if (!stepId) return;
     onClose();
-    launchJourneyStep(stepId, mode);
+    launchJourneyStep(stepId, mode, scope);
   };
   const walkBtn = "text-xs px-2 py-1 rounded border border-slate-300 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -258,8 +258,8 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                     <div className="text-[11px] text-slate-500 truncate">{g.label}</div>
                   </div>
                   <div className="flex items-center gap-1 flex-shrink-0">
-                    <button type="button" className={walkBtn} onClick={() => run(s.tourStepId, "explain")}>Tour</button>
-                    <button type="button" className={walkBtn} disabled={!s.selfStepId} onClick={() => run(s.selfStepId, "doIt")}>Self Guided</button>
+                    <button type="button" className={walkBtn} onClick={() => run(s.tourStepId, "explain", "section")}>Tour</button>
+                    <button type="button" className={walkBtn} disabled={!s.selfStepId} onClick={() => run(s.selfStepId, "doIt", "section")}>Self Guided</button>
                     <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key, s.label)); }}>Read it</button>
                   </div>
                 </div>

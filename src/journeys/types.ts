@@ -167,12 +167,45 @@ export function interactiveMinutes(steps: InteractiveStep[]): number {
   return Math.max(2, Math.round(steps.length * 0.6));
 }
 
+/** How far a walkthrough runs from its start step: the rest of the journey (default), its section, or its page. */
+export type RunScope = "section" | "page";
+
+/**
+ * A walkthrough started from one SECTION (Help > a section's Tour or Self Guided, Search, a guide's links) or
+ * one PAGE (the page's own Explain this page and Self Guided) covers that section or page and stops there
+ * (Brandon, 19 Nov 2026: "the move from quickbooks should stop when that section is done. Not keep going to
+ * the next sections"). The steps are the ones of the section the start step is in, or the start step alone;
+ * the run has its own id (so finishing a section is not recorded as finishing the whole walkthrough) and
+ * no "Jump to a section" (there is nothing else to jump to). The runner's own last stop says Finish.
+ */
+export function scopedSteps(steps: JourneyStep[], fromStepId: string | undefined, scope: RunScope): JourneyStep[] {
+  const from = steps.find((s) => s.id === fromStepId);
+  if (!from) return steps;
+  return scope === "page" ? [from] : steps.filter((s) => s.sectionLabel === from.sectionLabel);
+}
+function scopedRunId(id: string, steps: JourneyStep[], scope: RunScope): string {
+  const part = scope === "page" ? steps[0]?.id : steps[0]?.sectionLabel;
+  return `${id}.${scope}.${String(part || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+}
+
 /**
  * TOUR mode: the whole journey, opened on `fromStepId` (or the beginning), with
  * "Jump to a section" in its header. "Get to a step individually" means jump
- * there and carry on, not show one orphaned step.
+ * there and carry on, not show one orphaned step. With a `scope`, only the
+ * section (or page) `fromStepId` is in, ending at its last stop (the runner's own Finish).
  */
-export function journeyToTour(journey: Journey, fromStepId?: string): TourDef {
+export function journeyToTour(journey: Journey, fromStepId?: string, scope?: RunScope): TourDef {
+  if (scope && journey.steps.some((s) => s.id === fromStepId)) {
+    const steps = scopedSteps(journey.steps, fromStepId, scope);
+    return {
+      id: scopedRunId(journey.tourId, steps, scope),
+      title: journey.tourTitle,
+      accent: journey.accent,
+      steps: stepsToTourSteps(steps),
+      sections: false,
+      startAt: 0,
+    };
+  }
   const from = startIndex(journey.steps, fromStepId);
   // Each journey step contributes its nav-level stop, then any on-page
   // stops — which is what turns a 12-stop skim into a real 5-8 minute
@@ -190,12 +223,28 @@ export function journeyToTour(journey: Journey, fromStepId?: string): TourDef {
 /**
  * INTERACTIVE mode (Self Guided): the doIt sub-steps of every doable journey
  * step, opened on `fromStepId` (or the beginning), with "Jump to a section".
+ * With a `scope`, only the doable steps of the section (or page) `fromStepId` is in.
  */
 export function journeyToInteractive(
   journey: Journey,
   fromStepId?: string,
+  scope?: RunScope,
 ): InteractiveFlow {
   const doable = doableSteps(journey);
+  if (scope && doable.some((s) => s.id === fromStepId)) {
+    const steps = scopedSteps(doable, fromStepId, scope);
+    const only = stepsToInteractiveSteps(steps);
+    return {
+      id: scopedRunId(journey.interactiveId, steps, scope),
+      product: journey.product,
+      title: journey.interactiveTitle,
+      oneLiner: journey.oneLiner,
+      estimatedMinutes: interactiveMinutes(only),
+      steps: only,
+      sections: false,
+      startAt: 0,
+    };
+  }
   const from = startIndex(doable, fromStepId);
   const all = stepsToInteractiveSteps(doable);
   return {

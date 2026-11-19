@@ -282,7 +282,7 @@ describe("5. GUARD 3: the welcome walk-through, Help and \"take a tour\" reach t
     // Ask ARGUS's answers, and /app/help/<id> opens the section's How To (help/helpDocs.ts).
     const host = read("src/components/GuidedTourLauncher.tsx");
     assert.match(host, /const tree = useHelpTree\(\);/);
-    assert.match(host, /launchJourneyStep\(stepId, mode\)/);
+    assert.match(host, /launchJourneyStep\(stepId, mode, walk !== g \? "section" : undefined\)/);
     assert.match(read("src/pages/help/HelpPage.tsx"), /const tree = useHelpTree\(\);/);
     assert.match(read("src/pages/help/HowToPage.tsx"), /docRouteForTopic\(tree, topicId\)/);
     assert.match(read("src/pages/help/DocumentationPage.tsx"), /Take the Tour[\s\S]*Do it Self Guided/);
