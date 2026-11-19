@@ -1312,7 +1312,7 @@ const ARGUS_NAV: SubNavConfig = {
       label: "Connections", icon: Server, collapsible: true, sectionId: "argus_connections",
       items: [
         // Its Payroll page (ARGUS payroll connections, 16 Nov 2026) is a page below Integrations, not a row.
-        { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations", activeRoutes: ["/app/services/argus/payroll"] },
+        { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations", activeRoutes: ["/app/services/argus/payroll", "/app/services/argus/integrations"] },
         // Process-flow phase 3 (2026-10-15): webhook connections in and out, made once and used in
         // any flow. Gated by the platform's Custom flow steps (flow_custom_steps, a Business plan).
         { key: "flow_custom_steps", label: "Webhook connections", route: "/app/services/flow_custom_steps" },
