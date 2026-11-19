@@ -73,6 +73,19 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="contacts-import"]',
         placement: "bottom",
       },
+      // The shared Add drawer (approved 17 Nov 2026): the same form SPARK > Contacts opens.
+      {
+        title: "+ New customer: a person or a business",
+        body:
+          "+ New customer opens one drawer, the same one SPARK uses. Who is this?: Individual (a person, one address) or Business (a company or property, one or several locations). A business gets its main contact, its office phone and Billing email, a billing address, and a card per location, each with its own contact when someone else runs it. Before saving it checks your records and asks; it never joins two records by itself.",
+        targetSelector: 'button[data-tour="new-customer"]',
+        placement: "bottom",
+      },
+      {
+        title: "These look like businesses",
+        body:
+          "Find duplicates has a third tab, These look like businesses: people records that are really companies (a first name that is the company, \"Stripe Customer\", \"New Inquiry\"). Tick the right ones and Make these businesses; every job and invoice stays on the same record, and Undo puts it back.",
+      },
     ],
     doIt: [
       {
@@ -83,23 +96,27 @@ export const OLIVER_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        // The drawer opens on Business; the practice makes a person (fewest boxes).
+        targetSelector: 'button[data-tour="add-type-individual"]',
+        advance: "click",
+        waitForMs: 1500,
+        title: "Who is this? Individual",
+        body: "The drawer asks Who is this?. Click Individual: a person with one address. (Business is for a company or a property with one or several locations.)",
+        placement: "bottom",
+      },
+      {
         targetSelector: 'input[data-tour="customer-first-name"]',
         advance: "input",
-        waitForMs: 1500,
+        waitForMs: 1000,
         title: "First name",
         body: "Type anything. \"Test\" is fine for this one.",
         placement: "right",
       },
       {
-        // REQUIRED FIELD — omitting this dead-ended the exercise. OliverContacts
-        // Page gates Create customer on `!first.trim() || !last.trim()`, so with
-        // only a first name the button stays disabled forever and the
-        // walkthrough sat on "Save it" with nothing the user could do. Verified
-        // in dev: saveDisabled was true with First name + Email filled.
         targetSelector: 'input[data-tour="customer-last-name"]',
         advance: "input",
         title: "Last name",
-        body: "Both names are required here. OLIVER won't save a half-named customer, because these records end up on quotes and invoices where a missing last name looks careless.",
+        body: "Type a last name too. One name or an email is enough to save, but a full name is what prints on quotes and invoices.",
         placement: "right",
       },
       {
@@ -113,7 +130,15 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="save-customer"]',
         advance: "click",
         title: "Create customer",
-        body: "Click Create customer. The record appears in the list; click it to open the customer's window with their jobs, quotes and invoices. Use this Test customer for the quote and job practice that comes next.",
+        body: "Click Create customer. If a box says This might already be in your records, press an answer first; nothing is joined unless you do.",
+        placement: "top",
+      },
+      {
+        targetSelector: 'button[data-tour="add-done"]',
+        advance: "click",
+        waitForMs: 2500,
+        title: "Saved: Done",
+        body: "The drawer says Saved. and lists what was made. Click Done. The record is in the list; click it to open the customer's window with their jobs, quotes and invoices. Use this Test customer for the quote and job practice that comes next.",
         placement: "top",
       },
     ],

@@ -57,6 +57,14 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="contact-import"]',
         placement: "bottom",
       },
+      // The shared Add drawer (approved 17 Nov 2026): the same form OLIVER > Customers opens.
+      {
+        title: "New contact: a person or a business",
+        body:
+          "New contact opens one drawer, the same one OLIVER uses. Who is this?: Individual (a person, one address) or Business (a company with its main contact, office phone, Billing email and one or several locations, each with its own contact when someone else runs it). Several emails and phones, each labeled; the first is Main. The For SPARK box sets the Lifecycle status, Tags, lists and Marketing emails. Before saving it checks your records and asks; it never joins two people because they share a phone.",
+        targetSelector: 'button[data-tour="new-contact"]',
+        placement: "bottom",
+      },
       {
         title: "A person's window: calls and lifecycle status",
         body:
@@ -99,7 +107,15 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="save-contact"]',
         advance: "click",
         title: "Save the record",
-        body: "Click Save contact. Your contact is stored immediately and appears in the list behind this panel.",
+        body: "Click Save contact. Your contact is stored immediately; the drawer says Saved. and what was made.",
+        placement: "top",
+      },
+      {
+        targetSelector: 'button[data-tour="add-done"]',
+        advance: "click",
+        waitForMs: 2500,
+        title: "Done",
+        body: "Click Done. Your new contact is in the list behind it.",
         placement: "top",
       },
       {
@@ -164,7 +180,16 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "New company",
         body:
-          "Companies are made for you from your contacts' email domains. New company adds one by hand: Name, Domain, Industry and Website, then Create company. Contacts with an email at that domain link to it by themselves.",
+          "Companies are made for you from your contacts' email domains. New company opens the add drawer on Business: the Business name, its Main contact (or leave it as not known yet), office phone and Billing email, billing address, one or several locations with a contact at each, and under More about this business the Website, Industry and Email domain. Contacts with an email at that domain link to it by themselves.",
+        targetSelector: 'button[data-tour="new-company"]',
+        placement: "bottom",
+      },
+      {
+        title: "These look like businesses",
+        body:
+          "These look like businesses lists people records that are really companies: a first name that is the company, \"Stripe Customer\", \"New Inquiry\", a company typed with no company record. Each row says what will happen. Tick the right ones and press Make these businesses; the record keeps its id, so nothing linked to it moves, and Undo puts it back.",
+        targetSelector: 'button[data-tour="companies-looks-like-business"]',
+        placement: "bottom",
       },
       {
         title: "A company's page",

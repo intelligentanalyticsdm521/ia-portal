@@ -208,7 +208,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
           checkedKey.current = ""; shown.current = new Set();
         }}>Add another</button>
       <button type="button" className="rounded-md px-3 py-1.5 text-[13px] font-semibold text-white" style={{ background: accent }}
-        data-testid="add-done" onClick={onClose}>Done</button>
+        data-testid="add-done" data-tour="add-done" onClick={onClose}>Done</button>
     </>
   ) : (
     <>

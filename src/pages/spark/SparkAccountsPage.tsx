@@ -666,7 +666,7 @@ export function SparkAccountsPage() {
       leading={<BackBar onBack={goBack} />}
       actions={
         <>
-          <button onClick={() => setLooksOpen(true)} data-testid="companies-looks-like-business" className="spark-btn spark-btn-secondary">
+          <button onClick={() => setLooksOpen(true)} data-testid="companies-looks-like-business" data-tour="companies-looks-like-business" className="spark-btn spark-btn-secondary">
             These look like businesses
           </button>
           <button onClick={() => setDrawerOpen(true)} data-tour="new-company" className="spark-btn spark-btn-accent">
