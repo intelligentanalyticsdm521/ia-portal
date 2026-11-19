@@ -247,3 +247,13 @@ test("J and the Leads line: the unknown-status sentence and what the Leads packa
   const tiers = readFileSync(new URL("../src/lib/sparkLeadsTiers.ts", import.meta.url), "utf8");
   assert.deepEqual([...tiers.matchAll(/leadsIncludesLine\((\d)\)/g)].map((m) => m[1]), ["1", "2", "3"], "Essentials 1, Growth 2, Authority 3");
 });
+
+// 19 Nov 2026 (D-COLD-HEADLINE-NOT-ON-YOU-WITH-NAMES, found clicking the Leads start on the spare stack): with
+// the owner's mailbox names still to confirm (the names form and "One thing for you" above), the headline said
+// "Setting up: step 3 of 5. Waiting on our team, not on you." The "not on you" was not true. RED before.
+test("while the mailbox names wait on the owner, the headline never says 'not on you'", () => {
+  const s = setup({ state: "waiting_team", current: 3, names_pending: true, auto_setup: true, steps: { 3: { state: "waiting", waiting_on: "team", since: iso(2026, 11, 19, 14, 8) } } });
+  assert.equal(headline(s, NOW).text, "Setting up: step 3 of 5. Waiting on our team, and on you for your mailbox names.");
+  const plain = setup({ state: "waiting_team", current: 3, steps: { 3: { state: "waiting", waiting_on: "team", since: iso(2026, 11, 19, 14, 8) } } });
+  assert.equal(headline(plain, NOW).text, "Setting up: step 3 of 5. Waiting on our team, not on you.", "unchanged when nothing waits on the owner");
+});

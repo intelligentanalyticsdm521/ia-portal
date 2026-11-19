@@ -229,7 +229,8 @@ export function headline(setup: SendingSetup | null | undefined, now: Date = new
     case "stopped": return { text: `Stopped at step ${n} of 5${setup.stopped_at ? ` on ${dateLabel(setup.stopped_at, now)}` : ""}`, tone: "bad" };
     case "retrying": return { text: `Step ${n} of 5 didn't work yet. We're retrying.`, tone: "warn" };
     case "stuck": return { text: `Step ${n} of 5: waiting on ${on?.waiting_on === "team" ? "our team" : "us"} for ${sinceWords(on?.since, now)}`, tone: "warn" };
-    case "waiting_team": return { text: `Setting up: step ${n} of 5. Waiting on our team, not on you.`, tone: "plain" };
+    // 19 Nov 2026: "not on you" only when nothing waits on the owner; an automatic setup's names may still be theirs.
+    case "waiting_team": return { text: setup.names_pending ? `Setting up: step ${n} of 5. Waiting on our team, and on you for your mailbox names.` : `Setting up: step ${n} of 5. Waiting on our team, not on you.`, tone: "plain" };
     case "waiting_names": return { text: `Setting up: step ${n} of 5. Waiting on you.`, tone: "plain" };
     default: return { text: `Setting up: step ${n} of 5`, tone: "plain" };
   }
