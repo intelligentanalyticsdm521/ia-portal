@@ -41,5 +41,17 @@ test("Import a report: the details shown after Choose File sit in the box", () =
   assert.ok(i > 0 && /detailCard/.test(imp.slice(i - 120, i)));
   assert.ok(imp.indexOf("payroll-dropped", i) > i && imp.indexOf("payroll-refusal", i) > i);
   assert.ok(imp.indexOf("From <b>{preview.service_label}</b>", i) > i);
-  assert.match(imp, /import \{ detailCard \} from "\.\.\/oliver\/PayEstimateParts"/);
+  assert.match(imp, /import \{ detailCard(, MODAL_BODY_PAD)? \} from "\.\.\/oliver\/PayEstimateParts"/);
+});
+
+// Re-click on review/1117 (19 Nov 2026, integrator): IadmModal's body has no padding of its own, so before a file was
+// chosen Import a report's lines, Choose the file, Cancel and Import sat on the window's edge, and the Adjust and
+// Record boxes touched it. Each window's body now keeps MODAL_BODY_PAD from the edge.
+// MUTATION-TESTED 19 Nov 2026: dropping the pad from each of the three windows turned this case red.
+test("every payroll window keeps its contents off the window's edge (MODAL_BODY_PAD)", () => {
+  const pad = parts.match(/export const MODAL_BODY_PAD = "(\d+)px (\d+)px"/);
+  assert.ok(pad && Number(pad[1]) >= 12 && Number(pad[2]) >= 16, "at least 12px 16px");
+  assert.match(imp, /gap: 12, padding: MODAL_BODY_PAD \}\} data-tour="payroll-import-modal"/);
+  assert.match(page, /gap: 16, padding: MODAL_BODY_PAD \}\}>\s*<div style=\{\{ \.\.\.detailCard[^>]*data-tour="pay-estimate-drawer"/);
+  assert.match(page, /\.\.\.detailCard, margin: MODAL_BODY_PAD \}\} data-tour="pay-estimate-record-details"/);
 });
