@@ -64,6 +64,7 @@ import { LeadRuleChip } from "./LeadRuleChip";
 // email field would otherwise look like a bug.
 import { MailOnlyBadge, isMailOnly } from "./MailOnlyBadge";
 import { runLabel } from "../../lib/leadgenRunLabel";
+import { actorLabel, activityActorLabel } from "../../lib/leadActivityActor";
 // 13 Nov 2026: a person lead by their name, never their email address.
 import { leadTitle, isPersonLead, personName, leadCompany } from "../../lib/leadDisplay";
 // 18 Nov 2026 (scope SCOPE_LEAD_FIT_CHECK): "Is it a fit?", its own panel.
@@ -89,6 +90,8 @@ interface LeadNote { id: number; content: string; author: string | null; created
 interface LeadActivityRow {
   id: number; activity_type: string; summary: string; occurred_at: string;
   actor_user_id?: string | null; actor_organization?: string | null;
+  /** The person's name, read by LUMEN from core.users (null when it could not be read). */
+  actor_name?: string | null;
 }
 interface LeadTask { task_id: number; title: string; status: string; due_at: string | null }
 
@@ -710,7 +713,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                     <li key={n.id} className="rounded bg-slate-50 border border-slate-200 p-2.5">
                       <div className="text-xs text-slate-700 whitespace-pre-wrap">{n.content}</div>
                       <div className="mt-1 text-[10px] text-slate-400">
-                        {actorLabel(n.created_by_organization, n.author)} · {new Date(n.created_at).toLocaleString()}
+                        {[actorLabel(n.created_by_organization, n.author), new Date(n.created_at).toLocaleString()].filter(Boolean).join(" · ")}
                       </div>
                     </li>
                   ))}
@@ -735,7 +738,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-medium text-slate-900">{activityLabel(a.activity_type)}</div>
                         <div className="text-[11px] text-slate-600">{a.summary}</div>
-                        <div className="text-[10px] text-slate-400">{actorLabel(a.actor_organization, a.actor_user_id)}</div>
+                        {activityActorLabel(a) && <div className="text-[10px] text-slate-400" data-activity-actor>{activityActorLabel(a)}</div>}
                       </div>
                       <div className="text-[10px] text-slate-400 tabular-nums whitespace-nowrap">
                         {new Date(a.occurred_at).toLocaleString()}
@@ -908,12 +911,6 @@ function VerifyBadge({ status }: { status: string | null }) {
   );
 }
 
-/** Audit attribution: an IA consultant reads with the agency name; your own
- *  people read as themselves. */
-function actorLabel(organization: string | null | undefined, who: string | null | undefined): string {
-  const person = who || "—";
-  return organization ? `${organization}: ${person}` : person;
-}
 
 const ACTIVITY_LABELS: Record<string, string> = {
   note_added: "Note added",

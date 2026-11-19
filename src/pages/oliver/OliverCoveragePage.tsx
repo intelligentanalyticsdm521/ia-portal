@@ -10,6 +10,7 @@
 // overtime, the swap suggestion). Adding a post and adding shifts is the minimum needed to have a board
 // at all (not drawn in the mockup; plain forms). oliver-api routes/staffing.js, Pro and up.
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useLocation } from "react-router-dom";
 import { useOliverApi, isTierGateError } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
@@ -273,7 +274,12 @@ export function OliverCoveragePage() {
     } catch (e) { setError(isTierGateError(e) ? e : new Error(apiErrorMessage(e))); }
     finally { setLoading(false); }
   }, [get, date]);
-  useEffect(() => { if (ready) load(); }, [ready, load]);
+  // N-COVERAGE-NO-REFRESH-ON-SAME-ROUTE (19 Nov 2026): clicking Coverage in the menu while already on
+  // Coverage kept the old list (a call-off made in the crew app showed only after leaving and coming
+  // back). The menu's click is a new navigation with a new location key, even to the same address:
+  // a new key reads the list again.
+  const { key: navKey } = useLocation();
+  useEffect(() => { if (ready) load(); }, [ready, load, navKey]);
 
   const done = (msg: string) => { setNotice(msg); setFill(null); load(); };
   const swap = async () => {
