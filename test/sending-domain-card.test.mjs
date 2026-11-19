@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { dollars, priceLine, dayLabel, freeEmailLine, headline, mailboxLine, refusalBody, refusalMessage, RAMP_SENTENCE, NAMES_HEADING } from "../src/lib/sendingDomain.ts";
+import { dollars, priceLine, dayLabel, freeEmailLine, headline, mailboxLine, mailboxPausedWords, refusalBody, refusalMessage, RAMP_SENTENCE, NAMES_HEADING } from "../src/lib/sendingDomain.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(path.join(ROOT, p), "utf8");
@@ -29,6 +29,29 @@ test("each mailbox's day: warming up, then the plain count", () => {
   assert.equal(mailboxLine({ address: "a@x.net", cap_today: 25, sent_today: 3, sending_day: 2, ramping: true }), "Day 2 of warming up: 3 of 25 sent today");
   assert.equal(mailboxLine({ address: "a@x.net", cap_today: 50, sent_today: 8, sending_day: 9, ramping: false }), "8 of 50 sent today");
   assert.match(RAMP_SENTENCE, /20 cold emails on its first day, then 5 more each day, up to 50/);
+});
+
+// 19 Nov 2026 (found clicking review/1117, Settings > SPARK > Senders, Summit): team@ was paused for
+// bounces, but the card read the ramp first and listed it as "Day 1 of warming up: 0 of 20 sent today".
+test("a paused mailbox says Paused, why, and what to do; never its ramp day", () => {
+  const team = { address: "team@summitlawn-mail.example", cap_today: 20, sent_today: 0, left_today: 0, sending_day: 1, ramping: true, status: "paused",
+    paused_reason: "bounces", paused_detail: "3.1% of this week's emails bounced (dev fixture)" };
+  assert.equal(mailboxLine(team), "Paused");
+  assert.equal(mailboxPausedWords(team),
+    "Paused. 3.1% of this week's emails bounced (dev fixture). It sends nothing while paused; nothing is lost. Remove the addresses that bounce from your leads; our team turns it back on once the list is clean.");
+  assert.doesNotMatch(mailboxPausedWords(team), /warming up|sent today/);
+  assert.equal(mailboxPausedWords({ ...team, paused_detail: "4% of the last 7 days' emails bounced (4 of 100), and the limit is 2%." }).split("limit is 2%.").length, 2, "one full stop, never two");
+  assert.match(mailboxPausedWords({ ...team, paused_detail: null }), /^Paused\. Too many of its emails bounced\. /);
+  assert.match(mailboxPausedWords({ ...team, paused_reason: "blocklisted", paused_detail: "Spamhaus DBL" }), /^Paused\. Its sending domain is on a blocklist \(Spamhaus DBL\)\. .* Our team checks it and turns it back on\.$/);
+  assert.match(mailboxPausedWords({ ...team, paused_reason: "host_refused", paused_detail: "550 rejected" }), /^Paused\. The mail host refused a send: 550 rejected\. /);
+  assert.match(mailboxPausedWords({ ...team, paused_reason: null, paused_detail: null }), /^Paused\. It sends nothing while paused; nothing is lost\. Our team checks it and turns it back on\.$/, "an older server without the reason");
+  const sending = { address: "avery@summitlawn-mail.example", cap_today: 20, sent_today: 0, sending_day: 1, ramping: true, status: "active" };
+  assert.equal(mailboxLine(sending), "Day 1 of warming up: 0 of 20 sent today");
+  assert.equal(mailboxPausedWords(sending), null);
+  assert.equal(mailboxLine({ ...sending, status: "retired" }), "No longer sending");
+  assert.equal(mailboxPausedWords({ ...sending, status: "retired" }), null);
+  const card = read("src/components/spark/SendingDomainCard.tsx");
+  assert.match(card, /const paused = mailboxPausedWords\(m\);[^]*\{paused && <p[^>]*data-mailbox-paused>\{paused\}<\/p>\}/);
 });
 
 // 17 Nov 2026: the one sentence per status (statusLabel) is replaced by the five steps; every

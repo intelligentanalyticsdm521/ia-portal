@@ -28,6 +28,9 @@ import {
   type TemplateEdit, type RefreshPlan, type RefreshChange,
 } from "../../lib/proposalFlow/reviewModel";
 import { usd } from "../../lib/proposalFlow/whatsWrong";
+import { locationsToReview, mapPill } from "../../lib/proposalFlow/mapsModel";
+import { MapsStep } from "./MapsStep";
+import type { MeasureApi } from "../propertyMeasure/MeasureWorkspace";
 
 export interface ReviewApi {
   get: <T>(p: string) => Promise<T>;
@@ -93,11 +96,15 @@ export function CustomerPicker({ api, current, onPick, onClose }: {
 
 /* ── Change locations ──────────────────────────────────────────────────── */
 
-export function LocationsDialog({ api, customerId, customerName, ticked: start, title, onSave, onClose }: {
+export function LocationsDialog({ api, customerId, customerName, ticked: start, title, needsMaps = false, measureApi, onSave, onClose }: {
   api: ReviewApi; customerId: string; customerName: string; ticked: string[] | null; title: string;
+  /** The proposal counts a measured area: a ticked location's map that was never reviewed is reviewed before the refill. */
+  needsMaps?: boolean; measureApi?: MeasureApi;
   onSave: (ids: string[]) => Promise<void>; onClose: () => void;
 }) {
   const [locations, setLocations] = useState<StartLocation[] | null>(null);
+  /** Saved maps run but never reviewed, reviewed before they refill the proposal (N-MAPS-REVIEW-SKIPPED-AFTER-CLOSE). */
+  const [reviewing, setReviewing] = useState<StartLocation[] | null>(null);
   const [ticked, setTicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -110,12 +117,20 @@ export function LocationsDialog({ api, customerId, customerName, ticked: start, 
       setTicked(fromStart.length ? locs.map((l) => String(l.location_id).toLowerCase()).filter((x) => fromStart.includes(x)) : defaultTicked(locs));
     }).catch((e) => setErr(`${customerName}'s locations did not load: ${apiErrorMessage(e)}`));
   }, [api, customerId, customerName, start]);
-  async function save() {
+  async function save(reviewedFirst = false) {
+    const waiting = !reviewedFirst && needsMaps && measureApi && locations ? locationsToReview(locations, ticked) : [];
+    if (waiting.length) { setErr(""); setReviewing(waiting); return; }
     setBusy(true); setErr("");
     try { await onSave(ticked); } catch (e) { setErr(`The locations were not changed: ${apiErrorMessage(e)}`); setBusy(false); }
   }
   const th: React.CSSProperties = { borderBottom: `1px solid ${C.line2}`, padding: "6px 7px", textAlign: "left", fontSize: 11, textTransform: "uppercase", letterSpacing: ".04em", color: C.muted };
   const td: React.CSSProperties = { borderBottom: `1px solid ${C.line2}`, padding: "6px 7px", fontSize: 13 };
+  if (reviewing && measureApi) {
+    return (
+      <MapsStep api={measureApi} customerId={customerId} customerName={customerName} missing={[]} toReview={reviewing} z={Z + 10}
+        onFill={() => { setReviewing(null); void save(true); }} onBack={() => setReviewing(null)} onClose={() => setReviewing(null)} />
+    );
+  }
   return (
     <IadmModal open onClose={onClose} product="oliver" eyebrow="OLIVER · QUOTES & PROPOSALS" title={title} size="md" z={Z}
       subtitle={`Which of ${customerName}'s locations does this proposal cover? A location you keep keeps its numbers.`}
@@ -142,7 +157,7 @@ export function LocationsDialog({ api, customerId, customerName, ticked: start, 
                     <td style={td}><input type="checkbox" aria-label={`Include ${l.name}`} checked={ticked.includes(id)} onChange={() => setTicked((t) => toggleLocation(locations, t, id))} /></td>
                     <td style={td}>{l.name}</td>
                     <td style={td}>{locationAddress(l)}</td>
-                    <td style={td}><span style={pill(l.map?.has_map ? "ok" : "warn")}>{l.map?.label || "No map yet"}</span></td>
+                    <td style={td}>{(() => { const m = mapPill(l.map); return <span data-locations-map={m.state} style={pill(m.tone)}>{m.label}</span>; })()}</td>
                   </tr>
                 );
               })}

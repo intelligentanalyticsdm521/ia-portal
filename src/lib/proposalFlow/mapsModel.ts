@@ -37,6 +37,40 @@ export function locationsWithoutMap(locations: StartLocation[], ticked: string[]
   return want.map((id) => byId.get(id)).filter((l): l is StartLocation => !!l && !l.map?.has_map);
 }
 
+/**
+ * The ticked locations whose saved map was run but never reviewed, in the order ticked
+ * (N-MAPS-REVIEW-SKIPPED-AFTER-CLOSE, found clicking 19 Nov 2026: Esc closed Review the maps, and the
+ * next Create a proposal filled the unreviewed maps straight away). Closing the box does not make a
+ * map reviewed; only the review step's save does (oliver-api POST /property-measure/:id/reviewed).
+ */
+export function locationsToReview(locations: StartLocation[], ticked: string[]): StartLocation[] {
+  const want = ticked.map((x) => String(x).toLowerCase());
+  const byId = new Map(locations.map((l) => [String(l.location_id).toLowerCase(), l]));
+  return want.map((id) => byId.get(id))
+    .filter((l): l is StartLocation => !!l && !!l.map?.has_map && l.map.reviewed === false && !!l.map.measure_id);
+}
+
+/** A location's Property Maps pill: a saved and reviewed map is ok; no map, or a map not reviewed yet, is a warning. */
+export function mapPill(map: StartLocation["map"]): { state: "saved" | "unreviewed" | "none"; tone: "ok" | "warn"; label: string } {
+  if (!map?.has_map) return { state: "none", tone: "warn", label: map?.label || "No map yet" };
+  if (map.reviewed === false) return { state: "unreviewed", tone: "warn", label: map.label || "Map saved, not reviewed yet" };
+  return { state: "saved", tone: "ok", label: map.label || "Map saved" };
+}
+
+/**
+ * The review's first line. `results` = this run's results (null when nothing was run: only saved maps
+ * that were never reviewed); `waiting` = how many of those come in the review.
+ */
+export function reviewSummary(results: Array<{ ok: boolean; name?: string; reason?: string }> | null, waiting: number): string {
+  const w = Math.max(0, waiting);
+  if (!results) {
+    return `${w === 1 ? "This location's saved map was" : `${w} saved maps were`} run but not reviewed yet. Review each one before it goes into the proposal.`;
+  }
+  const head = runSummary(results);
+  if (!w) return head;
+  return `${head} Then ${w === 1 ? "1 saved map that was" : `${w} saved maps that were`} run before but not reviewed yet.`;
+}
+
 const runs = (n: number) => `${n} ${RUN_WORD}${n === 1 ? "" : "s"}`;
 
 export interface MapsPrompt {
@@ -153,6 +187,6 @@ export function useTheseLabel(reviewed: number, total: number): string {
 }
 
 export default {
-  RUN_WORD, templateNeedsMaps, isAreaShape, locationsWithoutMap, mapsPrompt, USE_AS_OPTIONS, useAsOf, applyUseAs,
+  RUN_WORD, templateNeedsMaps, isAreaShape, locationsWithoutMap, locationsToReview, mapPill, reviewSummary, mapsPrompt, USE_AS_OPTIONS, useAsOf, applyUseAs,
   sourceWords, reviewAreas, HONEST_LIMIT, runSummary, useTheseLabel,
 };

@@ -14,6 +14,10 @@ export interface SendingMailbox {
   ramping?: boolean;
   daily_cap?: number;
   status?: string;
+  /** Why a paused mailbox paused (arion: bounces, blocklisted, host_refused, owner), and the measured words. */
+  paused_reason?: string | null;
+  paused_detail?: string | null;
+  paused_at?: string | null;
 }
 export interface SendingDomainRow {
   domain: string;
@@ -423,13 +427,44 @@ export function leadsIncludesLine(mailboxes: number): string {
   return `Includes your cold email sending domain and ${mailboxes} sending mailbox${mailboxes === 1 ? "" : "es"}. We set them up for you.`;
 }
 
-/** "Day 2 of warming up: 3 of 25 sent today" / "8 of 50 sent today". */
+/**
+ * "Day 2 of warming up: 3 of 25 sent today" / "8 of 50 sent today" / "Paused".
+ * The mailbox's STATUS comes first: a paused mailbox still has a ramp day and a cap for today on the
+ * server, and before 19 Nov 2026 the card read those and listed a mailbox paused for bounces as
+ * "Day 1 of warming up: 0 of 20 sent today" (found clicking Summit's team@ on review/1117).
+ */
 export function mailboxLine(m: SendingMailbox): string {
+  const status = String(m.status || "active");
+  if (status === "retired") return "No longer sending";
+  if (status !== "active") return "Paused";
   const cap = Number(m.cap_today);
   const sent = Number(m.sent_today) || 0;
-  if (!Number.isFinite(cap) || cap <= 0) return m.status && m.status !== "active" ? "Paused" : "";
+  if (!Number.isFinite(cap) || cap <= 0) return "";
   const today = `${sent} of ${cap} sent today`;
   return m.ramping ? `Day ${Number(m.sending_day) || 1} of warming up: ${today}` : today;
+}
+
+const sentence = (s: string) => { const t = s.trim(); return !t ? "" : /[.!?]$/.test(t) ? t : `${t}.`; };
+
+/**
+ * Why a paused mailbox is paused and what the owner can do, in the words the rest of SPARK uses for a
+ * bounce pause (the mailbox health notice: "is paused. <why> ... nothing is lost"; the marketing pause:
+ * clean the list, then it is turned back on). Null for a mailbox that is sending.
+ */
+export function mailboxPausedWords(m: SendingMailbox): string | null {
+  const status = String(m.status || "active");
+  if (status === "active" || status === "retired") return null;
+  const detail = String(m.paused_detail || "").trim();
+  const reason = String(m.paused_reason || "").trim();
+  const why = reason === "bounces" ? sentence(detail || "Too many of its emails bounced")
+    : reason === "blocklisted" ? `Its sending domain is on a blocklist${detail ? ` (${detail})` : ""}.`
+      : reason === "host_refused" ? `The mail host refused a send${detail ? `: ${sentence(detail)}` : "."}`
+        : reason === "owner" ? "You paused it."
+          : sentence(detail);
+  const todo = reason === "bounces" ? "Remove the addresses that bounce from your leads; our team turns it back on once the list is clean."
+    : reason === "owner" ? ""
+      : "Our team checks it and turns it back on.";
+  return ["Paused.", why, "It sends nothing while paused; nothing is lost.", todo].filter(Boolean).join(" ");
 }
 
 export const RAMP_SENTENCE = "A new mailbox sends 20 cold emails on its first day, then 5 more each day, up to 50 a day.";

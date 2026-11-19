@@ -33,7 +33,12 @@ export interface StartLocation {
   state?: string | null;
   postal_code?: string | null;
   is_default?: boolean;
-  map?: { has_map: boolean; label: string };
+  /**
+   * The location's saved map. `reviewed` is false for a map "Run N maps" made that the review step has
+   * not saved yet (oliver-api migration 362; N-MAPS-REVIEW-SKIPPED-AFTER-CLOSE): it comes back for
+   * review before it fills a proposal. Missing (an older server) = reviewed.
+   */
+  map?: { has_map: boolean; label: string; reviewed?: boolean; measure_id?: string | null };
 }
 
 const str = (v: unknown): string => (v == null ? "" : String(v)).trim();

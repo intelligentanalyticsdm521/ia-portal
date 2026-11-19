@@ -42,7 +42,7 @@ import { Globe, Mail, Loader2, Search, Check, AlertTriangle } from "lucide-react
 import { useSparkApi } from "../../hooks/useSparkApi";
 import {
   type SendingDomainState, type SendingQuote, type FreeEmail, type StepMark, type CardButton, type SendingMailbox,
-  dollars, cardView, mailboxLine, refusalBody, refusalMessage,
+  dollars, cardView, mailboxLine, mailboxPausedWords, refusalBody, refusalMessage,
   STATUS_UNKNOWN_WORDS, NAMES_HEADING, NAMES_BUTTON, TICKET_ROUTE, announceSendingDomainChanged,
 } from "../../lib/sendingDomain";
 
@@ -488,12 +488,14 @@ export function SendingDomainCardView({ api, now }: { api: SendingDomainApi; now
   );
 }
 
-/** One sending mailbox and its day ("Day 2 of warming up: 3 of 25 sent today"). */
+/** One sending mailbox and its day ("Day 2 of warming up: 3 of 25 sent today"), or Paused with why and what to do. */
 function MailboxRow({ m }: { m: SendingMailbox }) {
+  const paused = mailboxPausedWords(m);
   return (
-    <div className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 last:border-0" data-mailbox={m.address}>
+    <div className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 last:border-0" data-mailbox={m.address} data-mailbox-status={m.status || "active"}>
       <span className="flex items-center gap-2 text-slate-900"><Mail className="h-3.5 w-3.5 text-slate-400" />{m.address}</span>
-      <span className="text-xs text-slate-600">{mailboxLine(m)}</span>
+      <span className={paused ? "text-xs font-semibold text-amber-800" : "text-xs text-slate-600"}>{mailboxLine(m)}</span>
+      {paused && <p className="basis-full text-xs text-amber-800" data-mailbox-paused>{paused}</p>}
     </div>
   );
 }
