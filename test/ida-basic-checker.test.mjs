@@ -780,3 +780,20 @@ describe("11. a strategy for more engagement on social posts (N-ASK-IDA-ENGAGEME
     } finally { setEngagementRule(true); }
   });
 });
+
+// 12. A-GROWTH-PLAN-QUESTIONS (Brandon's walk, 19 Nov 2026: "think like a consultant and ask them questions a marketing
+// manager would ask them not having them choose between email campaigns or following up on leads"). The plan chat now asks
+// a manager's discovery questions (LUMEN services/il/managers/kinds.js QUESTIONS); the How To says so and IDA Basic finds it.
+describe("12. what the growth plan chat asks (A-GROWTH-PLAN-QUESTIONS, 19 Nov 2026)", () => {
+  const sectionOf = (q) => basicRoute(q, [], DEPS).result?.doc?.id;
+  test("\"what questions does ida ask when i plan my growth\": the Growth Manager's What it is, which lists the discovery questions", () => {
+    const r = basicRoute("what questions does ida ask when i plan my growth", [], DEPS);
+    assert.equal(r.result?.doc?.id, "manage-growth#what-it-is");
+    assert.match(r.message.text, /your goal for the next 12 months, your best customers, what sells best, your busy and slow seasons, your budget and time for marketing, what has worked so far, and how much more work you can take on/);
+    assert.match(r.message.text, /you never pick between IDA's tools/);
+    assert.doesNotMatch(r.message.text, /asks the plan's headings one at a time/);
+  });
+  test("\"why does the growth strategy chat ask about my seasons and budget\": the same section", () => {
+    assert.equal(sectionOf("why does the growth strategy chat ask about my seasons and budget"), "manage-growth#what-it-is");
+  });
+});
