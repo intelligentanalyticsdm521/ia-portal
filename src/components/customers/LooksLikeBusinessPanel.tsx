@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
-import { SIGNAL_WORDS, madeSentence, type LooksLikeRow, type MadeRow } from "../../lib/customers/looksLikeBusiness";
+import { SIGNAL_WORDS, madeSentence, madeLabels, type LooksLikeRow, type MadeRow } from "../../lib/customers/looksLikeBusiness";
 
 export function LooksLikeBusinessPanel({ oliver, accent, onChanged }: {
   /** true = opened from OLIVER (customers only); false = SPARK (every contact). */
@@ -29,7 +29,7 @@ export function LooksLikeBusinessPanel({ oliver, accent, onChanged }: {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [made, setMade] = useState<MadeRow[]>([]);
-  const [names, setNames] = useState<Record<number, string>>({});
+  const [names, setNames] = useState<Record<number, { name: string; filedUnder: string | null }>>({});
 
   const load = useCallback(async () => {
     setErr(null);
@@ -48,8 +48,8 @@ export function LooksLikeBusinessPanel({ oliver, accent, onChanged }: {
     setBusy(true); setErr(null);
     try {
       const ids = [...ticked];
-      const keep: Record<number, string> = { ...names };
-      for (const r of rows || []) if (ticked.has(r.contact_id)) keep[r.contact_id] = r.company || r.name || "This record";
+      const keep: Record<number, { name: string; filedUnder: string | null }> = { ...names };
+      for (const r of rows || []) if (ticked.has(r.contact_id)) keep[r.contact_id] = madeLabels(r);
       const r = await post<{ data: { made: MadeRow[]; skipped?: { contact_id: number; reason: string }[] } }>("/api/v1/customers/make-business", { contact_ids: ids });
       setNames(keep);
       setMade((cur) => [...(r?.data?.made || []), ...cur]);
@@ -82,7 +82,7 @@ export function LooksLikeBusinessPanel({ oliver, accent, onChanged }: {
         <div className="flex flex-col gap-1.5 rounded-[10px] bg-emerald-50 p-2.5 text-[13px] text-emerald-900" data-testid="looks-like-made">
           {made.map((m) => (
             <div key={m.contact_id} className="flex flex-wrap items-center justify-between gap-2">
-              <span>{madeSentence(names[m.contact_id] || "This record", m)}</span>
+              <span>{madeSentence(names[m.contact_id]?.name || "This record", m, names[m.contact_id]?.filedUnder)}</span>
               <button type="button" disabled={busy} className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[12px] font-semibold text-slate-800 disabled:opacity-50"
                 data-testid={`looks-like-undo-${m.contact_id}`} onClick={() => undo(m)}>Undo</button>
             </div>

@@ -14,6 +14,8 @@ export interface LooksLikeRow {
   /** LUMEN's sentence of what will happen to this record. */
   says: string;
   existing_account_id?: number | null;
+  /** The business it will be filed under, when one is already here. */
+  existing_account_name?: string | null;
   is_oliver_customer?: boolean | number;
   /** false = a stand-in name with no business name on the record: nothing to make yet. */
   can_make?: boolean;
@@ -36,8 +38,21 @@ export const SIGNAL_WORDS: Record<LooksLikeSignal, string> = {
   company_text_no_record: "A company is typed on this person and there is no company record for it.",
 };
 
-/** One line per record made, shown with its Undo. */
-export function madeSentence(name: string, m: MadeRow): string {
-  const what = m.created_company ? `${name} is now a business.` : `${name} is now filed under the business you already had.`;
-  return m.placeholder_main ? `${what} Main contact not known yet.` : `${what} The person is its Primary contact.`;
+/** One line per record made, shown with its Undo.
+ *  name: the business made, or (filed under one you had) the person's name; filedUnder: that business.
+ *  The role is the one LUMEN saved: a business that already had a Primary gets a Working contact
+ *  (D-LOOKS-LIKE-FILED-UNDER-WORDS, 19 Nov 2026). */
+export function madeSentence(name: string, m: MadeRow, filedUnder?: string | null): string {
+  const what = m.created_company
+    ? `${name} is now a business.`
+    : `${name} is now filed under ${filedUnder ? `${filedUnder}, ` : ""}the business you already had.`;
+  if (m.placeholder_main) return `${what} Main contact not known yet.`;
+  if (!m.created_company && m.role && m.role !== "primary") return `${what} The person is a Working contact there.`;
+  return `${what} The person is its Primary contact.`;
+}
+
+/** The two names the made line needs, kept when Make is pressed (the row leaves the list after). */
+export function madeLabels(r: LooksLikeRow): { name: string; filedUnder: string | null } {
+  if (r.existing_account_id) return { name: r.name || r.company || "This record", filedUnder: r.existing_account_name || null };
+  return { name: r.company || r.name || "This record", filedUnder: null };
 }
