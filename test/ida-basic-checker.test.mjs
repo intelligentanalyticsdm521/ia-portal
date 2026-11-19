@@ -853,6 +853,19 @@ describe("14. a weak match is a \"Do you mean\", not a confident answer (D-IDA-C
     assert.match(r.text, /^Do you mean one of these: [^;]+; [^;]+; or [^;]+\?$/);
     for (const d of r.options) assert.ok(r.text.toLowerCase().includes(d.label.toLowerCase()), d.label);
   });
+  test("a button picked from the \"Do you mean\" is that How To's steps in the Ask IDA chat, never work for IDA Advanced (D-IDA-BASIC-PICK-GOES-TO-DOER)", () => {
+    const q = "how do I email just five people I pick";
+    const offer = basicRoute(q, [], DEPS);
+    assert.equal(offer.result.kind, "choose");
+    const pick = offer.result.suggestions.find((s) => /people you ticked/i.test(s));
+    assert.ok(pick, JSON.stringify(offer.result.suggestions));
+    const turns = [{ from: "you", text: q }, { from: "ida", text: offer.message.text, basic: offer.message.basic }];
+    const d = doRoute(pick, "/app", { ...bubbleDeps(), turns });
+    assert.equal(d.kind, "free");
+    assert.match(d.route.message.text, /^Send a campaign to a list or to the people you ticked\n1\. /);
+    // The same words typed with no offer before them are still a request for work.
+    assert.equal(doRoute(pick, "/app", bubbleDeps()).kind, "do");
+  });
   test("a clear question still gets its answer, not a choice", () => {
     for (const [q, id] of [["how do I disconnect quickbooks from my books", null], ["where do I set up my cold sending domain for leads", null], ["I need to set up an email campaign", "email-campaign#steps"]]) {
       const r = basicRoute(q, [], DEPS);
