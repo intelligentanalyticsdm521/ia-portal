@@ -109,6 +109,8 @@ export function OliverQuotesProposalsPage() {
   const [editProposalId, setEditProposalId] = useState<string | null>(null);
   /** Proposal flow: a draft opened on its review screen ("Preview as <customer>"). */
   const [reviewProposalId, setReviewProposalId] = useState<string | null>(null);
+  /** Slice 2: a sent proposal's row opens the review screen with Update information showing. */
+  const [reviewStart, setReviewStart] = useState<"refresh" | null>(null);
   // ?edit=<proposal id>: Ask ARGUS's "Open in the proposal builder" (ARGUS runs the business, 9 Nov 2026).
   // Read once and cleared, so Back does not open the builder again.
   const [linkParams, setLinkParams] = useSearchParams();
@@ -315,17 +317,33 @@ export function OliverQuotesProposalsPage() {
         <span style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end" }}
           onClick={(e) => e.stopPropagation()}>
           {/* Proposal flow (17 Nov 2026): a draft opens on the customer's view,
-              with What's wrong and Send. Edit still opens Document Studio. */}
-          {r.kind === "proposal" && r.status === "draft" && (
+              with What's wrong and Send. Edit still opens Document Studio.
+              Slice 2 (Brandon 18 Nov 2026: "open them for edit, send them to the
+              customer (where applicable) or like create a copy/refresh"): every
+              proposal opens on Preview, and one already sent has Update
+              information, which makes a NEW draft with today's numbers. */}
+          {r.kind === "proposal" && (
             <button
               type="button"
               data-tour="oliver-proposal-preview"
               data-preview-proposal={r.id}
               style={rowBtn(false)}
-              title="See it as the customer will, with what is missing before it can be sent"
-              onClick={() => setReviewProposalId(r.id)}
+              title={r.status === "draft" ? "See it as the customer will, with what is missing before it can be sent" : "See it as the customer saw it"}
+              onClick={() => { setReviewStart(null); setReviewProposalId(r.id); }}
             >
               Preview
+            </button>
+          )}
+          {r.kind === "proposal" && r.status !== "draft" && (
+            <button
+              type="button"
+              data-tour="oliver-proposal-update-information"
+              data-refresh-proposal={r.id}
+              style={rowBtn(false)}
+              title="Make a new draft of this proposal with today's prices, dates, maps and the customer's locations"
+              onClick={() => { setReviewStart("refresh"); setReviewProposalId(r.id); }}
+            >
+              Update information
             </button>
           )}
           <ProposalRowActions row={r} onEdit={setEditProposalId} onRemove={() => setConfirmDelete(r)} />
@@ -521,7 +539,7 @@ export function OliverQuotesProposalsPage() {
         <ProposalFlow onClose={(msg) => { setCreateOpen(null); if (msg) setFlash(msg); reload(); }} />
       )}
       {reviewProposalId && (
-        <ProposalFlow reviewProposalId={reviewProposalId} onClose={(msg) => { setReviewProposalId(null); if (msg) setFlash(msg); reload(); }} />
+        <ProposalFlow reviewProposalId={reviewProposalId} startWith={reviewStart} onClose={(msg) => { setReviewProposalId(null); setReviewStart(null); if (msg) setFlash(msg); reload(); }} />
       )}
 
       {/* D-04 — Edit on the row opens the SAME builder the document was

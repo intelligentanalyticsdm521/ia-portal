@@ -20,19 +20,21 @@ export interface ProposalFlowProps {
   customerId?: string | null;
   /** Open straight on the review screen of a draft made by the flow. */
   reviewProposalId?: string | null;
+  /** Open the review screen with Update information showing (the list row's Update information). */
+  startWith?: "refresh" | null;
   /** The flow is over. `message` is what the list should say; absent = nothing was made. */
   onClose: (message?: string) => void;
 }
 
 type Stage =
   | { at: "start" }
-  | { at: "review"; proposalId: string }
-  | { at: "studio"; proposalId?: string | null; customerId?: string | null };
+  | { at: "review"; proposalId: string; startWith?: "refresh" | null }
+  | { at: "studio"; proposalId?: string | null; customerId?: string | null; fromReview?: boolean };
 
-export function ProposalFlow({ customerId = null, reviewProposalId = null, onClose }: ProposalFlowProps) {
+export function ProposalFlow({ customerId = null, reviewProposalId = null, startWith = null, onClose }: ProposalFlowProps) {
   const { get, post, patch, put } = useOliverApi();
   const api = useMemo(() => ({ get, post, patch, put }), [get, post, patch, put]);
-  const [stage, setStage] = useState<Stage>(reviewProposalId ? { at: "review", proposalId: reviewProposalId } : { at: "start" });
+  const [stage, setStage] = useState<Stage>(reviewProposalId ? { at: "review", proposalId: reviewProposalId, startWith } : { at: "start" });
   /** A draft exists once the fill has run: leaving afterwards tells the list. */
   const [made, setMade] = useState<string | null>(null);
 
@@ -42,17 +44,22 @@ export function ProposalFlow({ customerId = null, reviewProposalId = null, onClo
         api={api}
         proposalId={stage.proposalId ?? null}
         startContactId={stage.customerId ?? null}
-        onClose={() => onClose(made || undefined)}
-        onSaved={(msg) => onClose(msg)}
+        // Slice 2: from the review screen, Document Studio comes BACK to it, so
+        // Save draft and Send can ask "Save template updates | Save for this customer only".
+        onClose={() => (stage.fromReview && stage.proposalId ? setStage({ at: "review", proposalId: stage.proposalId }) : onClose(made || undefined))}
+        onSaved={(msg) => (stage.fromReview && stage.proposalId ? setStage({ at: "review", proposalId: stage.proposalId }) : onClose(msg))}
       />
     );
   }
   if (stage.at === "review") {
     return (
       <ProposalReview
+        key={stage.proposalId}
         proposalId={stage.proposalId}
+        startWith={stage.startWith || null}
         onClose={(msg) => onClose(msg || made || undefined)}
-        onOpenStudio={(id) => setStage({ at: "studio", proposalId: id })}
+        onOpenStudio={(id) => setStage({ at: "studio", proposalId: id, fromReview: true })}
+        onOpenProposal={(id, msg) => { setMade(msg); setStage({ at: "review", proposalId: id }); }}
       />
     );
   }
