@@ -594,7 +594,11 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
           No posts match the current filters.
         </div>
       ) : view === "calendar" && hasCalendar ? (
-        <div className="flex flex-col xl:flex-row gap-4">
+        // The Upcoming list sits beside the calendar only when the page column is 720 px wide (container query), not when
+        // the window is: with Ask IDA docked the column is about 380 px and a 288 px list left the month a sliver
+        // (N-HANDOFF-LIST-NARROW-WITH-IDA-OPEN sweep, 20 Nov 2026).
+        <div className="[container-type:inline-size]">
+        <div className="flex flex-col gap-4 [@container(min-width:720px)]:flex-row">
           <div className="flex-1 min-w-0">
             <CalendarView
               cursor={cursor}
@@ -612,6 +616,7 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
             />
           </div>
           <UpcomingRail posts={filtered} onOpen={setOpenPost} />
+        </div>
         </div>
       ) : (
         <ListView
@@ -1000,7 +1005,7 @@ function UpcomingRail({ posts, onOpen }: {
   }, [posts]);
 
   return (
-    <aside className="xl:w-72 flex-shrink-0">
+    <aside className="flex-shrink-0 [@container(min-width:720px)]:w-72">
       <div className="rounded-xl border border-slate-200 bg-white">
         <div className="px-3 py-2.5 border-b border-slate-100 flex items-center gap-2">
           <CalendarIcon className="h-3.5 w-3.5 text-slate-500" />

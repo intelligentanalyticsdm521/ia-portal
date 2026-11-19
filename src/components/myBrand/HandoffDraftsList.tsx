@@ -8,6 +8,10 @@
 //   footer       "IDA learned from N of your marks", "0 selected", Skip selected, Approve selected (nothing selected at first;
 //                Approve asks for a time when the plan gives none)
 // Off brand and drift are listed first. A mark never deletes or skips the draft. Open shows the draft (HandoffDraftPanel).
+// The rows step by the LIST's width, not the window's (container query on data-handoff-rows): with Ask IDA docked beside
+// the page the column is about 380 px on a 1280 window, so a row is one column (text, chips, then the brand chip, the marks,
+// Why? and Open on their own line) until the list itself is 560 px wide (N-HANDOFF-LIST-NARROW-WITH-IDA-OPEN, 20 Nov 2026;
+// memory feedback_ui_inline_or_column_no_overlap: one row if it fits, else one column).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
@@ -43,7 +47,7 @@ function Row({ row, selected, busy, onSelect, onMark, onOpen }: {
   const fx = fixesWords(row.fixCount);
   const id = row.itemId || row.refId || "";
   return (
-    <div className="grid grid-cols-[auto_1fr] gap-2 border-b border-slate-100 px-3 py-2.5 last:border-b-0 sm:grid-cols-[auto_1fr_auto]" data-handoff-row={id} data-band={row.band}>
+    <div className="grid grid-cols-[auto_1fr] gap-2 border-b border-slate-100 px-3 py-2.5 last:border-b-0 [@container(min-width:560px)]:grid-cols-[auto_1fr_auto]" data-handoff-row={id} data-band={row.band}>
       <input type="checkbox" aria-label="Select" checked={selected} disabled={!row.itemId || row.state !== "waiting"} onChange={(e) => onSelect(e.target.checked)} className="mt-1" data-handoff-select />
       <div className="min-w-0">
         <p className="truncate text-sm text-slate-900">{row.home === "blog_post" ? `Blog post: ${row.title || row.preview}` : row.home === "email_campaign" ? `Email: ${row.title || row.preview}` : row.preview}</p>
@@ -70,7 +74,7 @@ function Row({ row, selected, busy, onSelect, onMark, onOpen }: {
           </div>
         )}
       </div>
-      <div className="col-span-2 flex flex-wrap items-center gap-1.5 sm:col-span-1 sm:flex-col sm:items-end">
+      <div className="col-span-2 flex flex-wrap items-center gap-1.5 [@container(min-width:560px)]:col-span-1 [@container(min-width:560px)]:flex-col [@container(min-width:560px)]:items-end">
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${BAND_TONE[row.band]}`} data-brand-chip>{brandChip(row.score, row.band)}</span>
         <RowMarks row={row} busy={busy} onMark={(m) => { onMark(m, picked); if (m === "off") setWhy(true); }} />
         <span className="flex gap-2 text-[11px] font-semibold">
@@ -170,7 +174,7 @@ export function HandoffDraftsList({ batchId, onCount }: { batchId: string | null
           </label>
         )}
       </div>
-      <div className="rounded-xl border border-slate-200 bg-white" data-handoff-rows>
+      <div className="rounded-xl border border-slate-200 bg-white [container-type:inline-size]" data-handoff-rows>
         {list.length === 0 && <p className="px-3 py-3 text-xs text-slate-600">{from === "ida" || from === "you" ? "No drafts from there in this list." : "Nothing matches."}</p>}
         {list.map((r) => (
           <Row key={r.itemId || r.refId || r.preview} row={r} busy={busy} selected={!!r.itemId && sel.has(r.itemId)}

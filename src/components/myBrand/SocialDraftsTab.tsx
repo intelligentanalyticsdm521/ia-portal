@@ -93,7 +93,10 @@ export function DraftCard({ d, busy, onApprove, onSkip }: { d: WeekDraft; busy: 
   const waiting = d.status === "waiting" && !!d.outputId;
   const tiktok = postItYourself(d);
   return (
-    <article className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-[220px_1fr]" data-draft={d.outputId || d.itemId || ""} data-draft-kind={d.kind}>
+    // The picture beside the words only when the card itself is 520 px wide (container query), not the window: with Ask IDA
+    // docked the card is about 380 px, and a 220 px picture left the words a sliver (N-HANDOFF-LIST-NARROW-WITH-IDA-OPEN sweep).
+    <article className="rounded-xl border border-slate-200 bg-white p-3 [container-type:inline-size]" data-draft={d.outputId || d.itemId || ""} data-draft-kind={d.kind}>
+      <div className="grid gap-3 [@container(min-width:520px)]:grid-cols-[220px_1fr]">
       <div>{d.kind === "reel" ? <ReelPreview d={d} /> : d.imageUrl ? <img src={d.imageUrl} alt={d.title || "Post picture"} className="w-full max-w-[220px] rounded-lg" /> : <div className="grid aspect-square w-full max-w-[220px] place-items-center rounded-lg bg-slate-100 p-3 text-center text-xs text-slate-600">{d.title}</div>}</div>
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -123,6 +126,7 @@ export function DraftCard({ d, busy, onApprove, onSkip }: { d: WeekDraft; busy: 
           {waiting && <Link to={CANVAS_ROUTE} className={BTN} data-draft-canvas><Palette className="h-3.5 w-3.5" aria-hidden />Open in Canvas Studio</Link>}
           {waiting && <button type="button" className={BTN} disabled={busy} onClick={() => onSkip(d)} data-draft-skip><SkipForward className="h-3.5 w-3.5" aria-hidden />Skip</button>}
         </div>
+      </div>
       </div>
     </article>
   );
