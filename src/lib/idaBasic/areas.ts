@@ -38,7 +38,8 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   account: { key: "account", label: "your plan and billing", section: "choose-your-plans#troubleshooting-your-plan-and-billing" },
   // 17 Nov 2026 (Your businesses): "I'm having problems seeing my other business".
   businesses: { key: "businesses", label: "the business picker", section: "switch-businesses#troubleshooting-seeing-your-other-business" },
-  connections: { key: "connections", label: "connected accounts", section: "find-your-way-around#get-help-open-a-support-ticket" },
+  // 19 Nov 2026: the Integrations hub How To has the steps to try (approved hub redesign).
+  connections: { key: "connections", label: "connected apps", section: "integrations-hub#troubleshooting-when-a-connection-or-a-request-does-not-work" },
   ida: { key: "ida", label: "Ask IDA", section: "ask-ida#troubleshooting-when-ida-s-answer-did-not-fix-it" },
   // 16 Nov 2026 (D-HELP-COVERAGE-ALL-SCREENS): the areas the first 16 left out.
   forms: { key: "forms", label: "forms, QR codes and surveys", section: "spark-basics#troubleshooting-forms-qr-codes-and-surveys" },

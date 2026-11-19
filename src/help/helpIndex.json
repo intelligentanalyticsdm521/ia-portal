@@ -6,7 +6,7 @@
   "controls": 67,
   "features": 193,
   "pages_with_tour": 245,
-  "topics": 80
+  "topics": 81
  },
  "excluded": {
   "router_keys": {
@@ -5960,15 +5960,18 @@
     "Integrations"
    ],
    "route": "/app/services/forge_integrations",
-   "answer": "ARGUS > Connections > Integrations: what connects to your business today (Connected Accounts and webhook connections); QuickBooks and more are coming.",
+   "answer": "ARGUS > Connections > Integrations: one hub for every app your business uses. Browse lists every app with its logo and state (Connected, Not set up yet, or Coming with Tell me when it's ready), Connected shows each connection's health, and Requests is where you ask for an app.",
    "asks": [
     "integrations",
     "connect quickbooks",
-    "connect another app"
+    "connect another app",
+    "ask for an app",
+    "tell me when it's ready"
    ],
    "synonyms": [
     "connections",
-    "Integrations: your outside apps"
+    "connected apps",
+    "Integrations: every app your business uses"
    ],
    "feature": {
     "key": "forge_integrations",
@@ -11520,6 +11523,45 @@
    "inMenu": false,
    "parent": "argus_settings",
    "topic": "connect-your-ai"
+  },
+  {
+   "id": "topic:integrations-hub",
+   "kind": "topic",
+   "name": "Integrations",
+   "product": "argus",
+   "area": "Automations",
+   "section": "Connections",
+   "path": [
+    "Automations",
+    "Connections",
+    "Integrations"
+   ],
+   "route": "/app/services/forge_integrations",
+   "answer": "Integrations is one place for every app your business uses. It lives in Automations → Connections → Integrations. Browse lists every app by category with its logo and state (Connected, Needs reconnect, Not set up yet, or Coming with its quarter), Connected shows every connection your business has with its health, and Requests is where you ask for an app and see every Tell me when it's ready you pressed.",
+   "asks": [
+    "integrations hub",
+    "which apps can i connect",
+    "is xero coming",
+    "ask for an app",
+    "tell me when it's ready",
+    "app not listed"
+   ],
+   "synonyms": [
+    "Connect your apps: the Integrations hub"
+   ],
+   "feature": {
+    "key": "forge_integrations",
+    "product": "forge",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "argus.forge_integrations",
+   "inMenu": false,
+   "parent": "forge_integrations",
+   "topic": "integrations-hub"
   },
   {
    "id": "topic:ida-learning",

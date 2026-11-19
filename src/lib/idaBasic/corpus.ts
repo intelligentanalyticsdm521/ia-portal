@@ -140,6 +140,8 @@ export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   [/google listing|search results/i, "listings"],
   [/design|picture/i, "studio"],
   [/webhook|integration key/i, "api"],
+  // 19 Nov 2026: the Integrations hub ("Troubleshooting: when a connection or a request does not work").
+  [/a connection or a request|integrations hub/i, "connections"],
   [/categor|\btags?\b/i, "posts"],
   [/other business|your businesses|switch/i, "businesses"],
   [/social|linkedin|facebook|instagram/i, "social"],

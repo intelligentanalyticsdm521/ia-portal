@@ -499,18 +499,80 @@ export const ARGUS_PAGES: PageContentMap = {
     ],
   },
   // ARGUS > Connections (11 Nov 2026: moved from FORGE's Integrations & Software; the keys are unchanged).
+  // 19 Nov 2026: the Integrations hub (approved MOCKUP_ARGUS_INTEGRATIONS_REDESIGN_2026-11-16, screens 1, 2,
+  // 3, 6, 8; pages/argus/IntegrationsHubPage.tsx). Tour: the stops below. Self Guided: opens the Connected
+  // tab, then Ask for an app, and leaves with Cancel (nothing is sent).
   forge_integrations: {
-    title: "Integrations: your outside apps",
+    title: "Integrations: every app your business uses",
     body:
-      "What connects to your business today: Connected Accounts (Google, Bing, Stripe and your lead sources), the webhook connections your workflows use, and Payroll. Connecting QuickBooks, an outside website and more is coming, through ARGUS.",
-    // 16 Nov 2026 (ARGUS payroll connections, approved mockup screens 1 to 3).
+      "One hub for your outside apps, with three tabs. Browse lists every app by category with its logo: Connected or Open for the ones working today, Not set up yet while IDA finishes an app's approval, and Coming with the quarter for the rest, each with Tell me when it's ready. Connected shows every connection your business has and its health. Requests is where you ask for an app we don't have yet.",
     onPage: [
       {
-        title: "Payroll",
-        body: "Open Payroll to bring each payroll run into STELLA: Import a report from any payroll service now (Gusto, ADP RUN, Paychex and others), or Connect Gusto once Gusto approves IDA (STELLA Standard and up). Read only: IDA never pays anyone or changes your payroll. There you also pick the accounts each run posts to and link people to your OLIVER workers.",
-        targetSelector: '[data-tour="argus-payroll-card"]',
+        title: "Browse, Connected, Requests",
+        body: "Browse is the full list. Connected is what your business has connected, with an amber Needs you count when one stopped working. Requests holds the apps you asked for and every Tell me when it's ready you pressed.",
+        targetSelector: '[data-tour="integrations-hub-tabs"]',
         placement: "bottom",
-        whenMissing: "This page has not finished opening. Payroll is the card after Webhooks.",
+        whenMissing: "This page has not finished opening. The tabs sit under the Integrations title.",
+      },
+      {
+        title: "Search and categories",
+        body: "Type an app's name or what you need, like payroll, my bank or taxes. The chips filter by category and show how many apps each has. When nothing matches, the page says so and offers Ask for it.",
+        targetSelector: '[data-tour="integrations-hub-chips"]',
+        placement: "bottom",
+        whenMissing: "Open the Browse tab: search and the category chips are at the top.",
+      },
+      {
+        title: "An app's tile",
+        body: "Each tile has the app's logo, what it does for you, which products use it, and its state. QuickBooks Online says Not set up yet while IDA finishes its approval with Intuit: Why? explains it and Open shows its page.",
+        targetSelector: '[data-tour="integrations-hub-tile"]',
+        placement: "bottom",
+        whenMissing: "Clear the search and pick All: QuickBooks Online is the first tile.",
+      },
+      {
+        title: "Payroll",
+        body: "Gusto and Import a payroll report open your Payroll page: import your payroll service's report now (any STELLA plan), or connect Gusto once Gusto approves IDA. ADP RUN, Paychex Flex, QuickBooks Payroll, Rippling, OnPay and Square Payroll say Import now, with Tell me when it's ready. Read only: IDA never pays anyone or changes your payroll.",
+        targetSelector: '[data-tour="argus-payroll-card"]',
+        placement: "top",
+        whenMissing: "Pick the Payroll chip: the payroll apps are listed together.",
+      },
+      {
+        title: "Can't find your app?",
+        body: "Press Ask for it, type the app's name and what you would use it for. We tell you when it's ready.",
+        targetSelector: '[data-tour="integrations-hub-ask"]',
+        placement: "top",
+        whenMissing: "Scroll to the bottom of Browse: the Ask for it line is under the last tile.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-hub-tab="connected"]',
+        advance: "click",
+        title: "Open Connected",
+        body: "Click Connected to see every connection your business has and its health.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="integrations-hub-strip"]',
+        advance: "next",
+        waitForMs: 1500,
+        title: "Your connections at a glance",
+        body: "How many are connected, how many need you, and how many wait on IDA. A connection that needs you is amber with the reason and Reconnect. Click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-hub-tab="requests"]',
+        advance: "click",
+        title: "Open Requests",
+        body: "Click Requests. This is where the apps you asked for are listed.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="integrations-hub-requests"]',
+        advance: "next",
+        waitForMs: 1500,
+        title: "Ask for an app",
+        body: "Ask for an app opens a short form: which app, and what you would use it for. You can try it now and leave with Cancel; nothing is sent until you press Send. Click Next to finish.",
+        placement: "bottom",
       },
     ],
   },

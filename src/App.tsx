@@ -147,6 +147,7 @@ const ConsultingClientsPageAdmin = lazy(() => import('./pages/consulting/Consult
 const ArgusWebhooksPage = lazy(() => import('./pages/argus/ArgusWebhooksPage'));
 // 16 Nov 2026: ARGUS > Connections > Integrations > Payroll (ARGUS payroll connections, approved mockup).
 const ArgusPayrollPage = lazy(() => import('./pages/argus/ArgusPayrollPage'));
+const IntegrationAppPage = lazy(() => import('./pages/argus/IntegrationAppPage'));
 // 2026-07-24 — Service Requests rewired onto consulting.service_request (the
 // 7-stage pipeline + OLIVER bridge). ConsultingTicketsBoardPage read the
 // abandoned lumen.consulting_ticket fork (0 rows in prod) and is retired.
@@ -661,6 +662,12 @@ export function App() {
             <Route
               path="services/argus/payroll"
               element={<Suspense fallback={<AdminRouteLoading />}><ArgusPayrollPage /></Suspense>}
+            />
+            {/* ARGUS > Connections > Integrations > an app (19 Nov 2026, approved hub redesign screen 4: the
+                QuickBooks Online page, the template every app uses). Every business sees it (question 2). */}
+            <Route
+              path="services/argus/integrations/:app"
+              element={<Suspense fallback={<AdminRouteLoading />}><IntegrationAppPage /></Suspense>}
             />
             {/* The old flat URLs were live only briefly; redirect them rather
                 than 404 a bookmark. Non-FORGE keys fall through untouched. */}

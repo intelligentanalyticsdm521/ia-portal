@@ -280,7 +280,7 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   arion_plugin_provisioning: T("Connects your WordPress website to the platform.", ["connect my wordpress site", "install the plugin"]),
   arion_publishing: T("How your website goes live: static files or WordPress, the tracking codes on every page, and Comments (Allow comments, off unless you turn it on).", ["publish my website", "static or wordpress", "google analytics code", "facebook pixel", "tracking code", "add a script", "turn off comments", "allow comments", "comments on my website", "comment spam"], { synonyms: ["comments", "blog comments", "comment settings"] }),
   flow_custom_steps: T("Web addresses in or out, made once and used in any workflow: another system starts a workflow, or a workflow calls another system.", ["webhook connection", "connect another system to a workflow"]),
-  forge_integrations: T("ARGUS > Connections > Integrations: what connects to your business today (Connected Accounts and webhook connections); QuickBooks and more are coming.", ["integrations", "connect quickbooks", "connect another app"], { synonyms: ["connections"] }),
+  forge_integrations: T("ARGUS > Connections > Integrations: one hub for every app your business uses. Browse lists every app with its logo and state (Connected, Not set up yet, or Coming with Tell me when it's ready), Connected shows each connection's health, and Requests is where you ask for an app.", ["integrations", "connect quickbooks", "connect another app", "ask for an app", "tell me when it's ready"], { synonyms: ["connections", "connected apps"] }),
 };
 
 /** A page with no menu row of its own, and the page it opens from. */

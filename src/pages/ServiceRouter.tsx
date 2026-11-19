@@ -151,7 +151,9 @@ const ArgusAutomationsPage = lazyNamed(() => import('./argus/ArgusAutomationsPag
 const WebhookConnectionsPage = lazyNamed(() => import('./flows/WebhookConnectionsPage'), 'WebhookConnectionsPage');
 // Settings → ARGUS (2026-10-08): the real settings page that replaced the
 // argus_coming "Coming soon" placeholder; the old key redirects to it.
-const ArgusConnectionsPage = lazyNamed(() => import('./argus/ArgusConnectionsPage'), 'ArgusConnectionsPage');
+// 19 Nov 2026: the Integrations hub (approved redesign) replaces the five-card ArgusConnectionsPage at the same
+// address; the old file stays until Brandon walks both (Gate D, test/integrations-hub-parity.test.mjs).
+const IntegrationsHubPage = lazyNamed(() => import('./argus/IntegrationsHubPage'), 'IntegrationsHubPage');
 const ArgusSettingsPage = lazyNamed(() => import('./argus/ArgusSettingsPage'), 'ArgusSettingsPage');
 const ReportsHubPage = lazyNamed(() => import('../components/insights/ReportsHubPage'), 'ReportsHubPage');
 
@@ -849,7 +851,7 @@ function ServiceRouterInner() {
     if (service.key === 'forge_integrations') {
       return (
         <PageErrorBoundary scope="argus/connections">
-          <Suspense fallback={<RouteLoading />}><ArgusConnectionsPage /></Suspense>
+          <Suspense fallback={<RouteLoading />}><IntegrationsHubPage /></Suspense>
         </PageErrorBoundary>
       );
     }
