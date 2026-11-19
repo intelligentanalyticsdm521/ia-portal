@@ -204,6 +204,13 @@ test("the saved box says what was made", () => {
   assert.equal(savedLines(s, { kind: "company", summary: { locations: 4, site_contacts: 0 } })[1], "Main contact not known yet");
 });
 
+test("no location contact made: the saved box names no Site role (found clicking on review/1117, 19 Nov 2026)", () => {
+  const s = northgate();
+  const lines = savedLines(s, { kind: "company", summary: { businesses: 1, people: 1, locations: 1, site_contacts: 0 } });
+  assert.deepEqual(lines, ["1 business", "Jordan Lee, Primary contact", "1 location"]);
+  assert.ok(!lines.some((l) => /location contacts?, role Site/.test(l)), "no \"0 location contacts, role Site\" line");
+});
+
 // ── the duplicate check (scope 3.3) ─────────────────────────────────────────
 const M = {
   dana: { case: "spark_contact", slot: "person", kind: "person", id: 7, name: "Dana Whitfield", email: "dana.whitfield@example.com", detail: "SPARK contact · Lead · not yet a customer", matched_on: "email" },

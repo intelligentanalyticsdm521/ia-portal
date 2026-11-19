@@ -449,7 +449,8 @@ export function savedLines(s: AddCustomerState, answer: SavedAnswer): string[] {
   lines.push(mainContactUnknown(s) ? "Main contact not known yet" : `${mainName || typedRows(s.main.emails)[0]?.value || "Main contact"}, Primary contact`);
   lines.push(count(sum.locations ?? sentLocations(s).length, "location", "locations"));
   const site = sum.site_contacts ?? sentLocations(s).filter((l) => l.own).length;
-  lines.push(`${count(site, "location contact", "location contacts")}, role Site`);
+  // Only when someone was made: "0 location contacts, role Site" named a role nobody got (found clicking, 19 Nov 2026).
+  if (site) lines.push(`${count(site, "location contact", "location contacts")}, role Site`);
   return lines;
 }
 
