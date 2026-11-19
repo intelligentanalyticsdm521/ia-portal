@@ -219,7 +219,7 @@ function BusinessHoursEditor({
         {DAY_ORDER.map(({ key, label }) => {
           const d = hours[key];
           return (
-            <li key={key} className="flex flex-wrap items-center gap-3 px-3 py-2">
+            <li key={key} className="flex flex-wrap items-center gap-3 px-3 py-2" data-tour={key === 'mon' ? 'business-hours-day' : undefined}>
               <span className="w-24 text-sm text-gray-700">{label}</span>
               <input
                 type="time"
@@ -238,7 +238,7 @@ function BusinessHoursEditor({
                 className="rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-50 disabled:text-gray-400"
                 aria-label={`${label} closing time`}
               />
-              <label className="ml-auto inline-flex cursor-pointer items-center gap-1.5 text-xs text-gray-600">
+              <label className="ml-auto inline-flex cursor-pointer items-center gap-1.5 text-xs text-gray-600" data-tour={key === 'sun' ? 'business-hours-closed' : undefined}>
                 <input
                   type="checkbox"
                   checked={d.closed}
@@ -401,7 +401,8 @@ export function OrganizationTab() {
         <p className="mt-1 text-xs text-gray-500">Printed on invoices, quotes and the 1099 payer block.</p>
       </div>
 
-      <div>
+      {/* The Tour and Self Guided of the How To "Set your business hours" (help/howto/business-hours.ts) point here. */}
+      <div data-tour="business-hours">
         <label className="block text-sm font-medium text-gray-700">Business hours</label>
         <p className="mt-0.5 text-xs text-gray-500">
           Shown on booking pages, customer portal, invoices, and email signatures. Toggle a day
@@ -437,7 +438,7 @@ export function OrganizationTab() {
       </div>
 
       <div>
-        <button type="button" onClick={handleSave} disabled={saving || !changed}
+        <button type="button" onClick={handleSave} disabled={saving || !changed} data-tour="business-profile-save"
           className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50">
           {saving ? 'Saving…' : 'Save business profile'}
         </button>

@@ -62,6 +62,8 @@ export interface BasicMeta {
   section?: string | null;
   /** A troubleshooting answer: its area and the step it gave (1-based) of how many. */
   trouble?: { area: string; step: number; of: number } | null;
+  /** A plan limit answer (lib/planStatus.ts): the limit it was about, so "what about posts?" stays on limits. */
+  limit?: string | null;
   /** A "Do you mean": the How To sections it offered (their labels). A pick of one is that section's steps, never a
    *  request for work (N-IDA-BASIC-HOWTO-PICK-GIVES-LEVEL-LINE, 19 Nov 2026). */
   offered?: string[] | null;

@@ -34,6 +34,7 @@ import { anonymize, logBody } from "../src/lib/idaBasic/misses.ts";
 import { todayAnswer, dataIntentOf } from "../src/lib/askArgusData.ts";
 import { routeBubble } from "../src/lib/askArgusBubble.ts";
 import { doRoute } from "../src/lib/argusDo.ts";
+import { HELP_TOPICS } from "../src/help/topics.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
@@ -873,5 +874,84 @@ describe("14. a weak match is a \"Do you mean\", not a confident answer (D-IDA-C
       assert.equal(r.result.kind, "answer", `${q}: ${r.result.kind}`);
       if (id) assert.equal(r.result.doc.id, id);
     }
+  });
+});
+
+describe("15. the business's own plan, usage and limits, in Brandon's words (D-ASKIDA-BASIC-PLAN-USAGE-LIMITS, 16 Nov 2026)", () => {
+  // His test on Cold Start Test Co. EXPECTED: the plan reader (lib/planStatus.ts) answers from the business's own data, free,
+  // in the bubble and in the Ask IDA chat; never the connect steps, never "Buy a product and pick its plan", never IDA Advanced.
+  const FIRST = "how many social media accounts can I connect on my account?";
+  const THESE = "Do I have a limit on how many of these I can have connected at 1 time?";
+  const PLANS = "what are my plans and usage that I'm signed up for";
+  const expectPlan = (r, limit, q) => {
+    assert.equal(r.kind, "data", `${q}: ${JSON.stringify(r).slice(0, 200)}`);
+    assert.equal(r.intent, "plan", q);
+    assert.equal(r.limit ?? null, limit, q);
+  };
+  test("\"how many social media accounts can I connect on my account?\": the social networks limit, not the connect steps", () => {
+    expectPlan(basicRoute(FIRST, [], DEPS), "my_brand_social_networks", FIRST);
+    expectPlan(routeBubble(FIRST, "/app", { ...bubbleDeps(), turns: [] }), "my_brand_social_networks", FIRST);
+    const d = doRoute(FIRST, "/app", { ...bubbleDeps(), turns: [] });
+    assert.equal(d.kind, "free");
+    expectPlan(d.route, "my_brand_social_networks", FIRST);
+  });
+  test("\"Do I have a limit on how many of these ...\" after it: \"these\" is the social accounts", () => {
+    // After the new answer (it carries its limit) and after the old one (only the question names the subject).
+    for (const ida of [{ from: "ida", text: "Your Standard plan connects up to 2 social networks at a time.", basic: { objects: ["social"], action: null, limit: "my_brand_social_networks" } }, { from: "ida", text: "LinkedIn isn't connected for Cold Start Test Co." }]) {
+      const turns = [{ from: "you", text: FIRST }, ida];
+      expectPlan(basicRoute(THESE, turns, DEPS), "my_brand_social_networks", THESE);
+      const d = doRoute(THESE, "/app", { ...bubbleDeps(), turns });
+      assert.equal(d.kind, "free", THESE);
+      expectPlan(d.route, "my_brand_social_networks", THESE);
+    }
+  });
+  test("\"what are my plans and usage that I'm signed up for\": the whole account, not the sign-up steps, and never IDA Advanced", () => {
+    expectPlan(basicRoute(PLANS, [], DEPS), null, PLANS);
+    const d = doRoute(PLANS, "/app", { ...bubbleDeps(), turns: [] });
+    assert.equal(d.kind, "free", "a question about the account is free");
+    expectPlan(d.route, null, PLANS);
+    for (const q of ["what am I signed up for", "what are my limits"]) expectPlan(basicRoute(q, [], DEPS), null, q);
+  });
+  test("\"what about posts?\" after a limit answer: the posts-a-month limit", () => {
+    const turns = [{ from: "you", text: FIRST }, { from: "ida", text: "Your Standard plan connects up to 2 social networks at a time.", basic: { objects: ["social"], action: null, limit: "my_brand_social_networks" } }];
+    expectPlan(basicRoute("what about posts?", turns, DEPS), "my_brand_social_posts_month", "what about posts?");
+  });
+  test("how to change a plan stays the How To", () => {
+    const r = basicRoute("how do I change my plan", [], DEPS);
+    assert.equal(r.kind, "answer");
+    const ids = r.result.kind === "choose" ? r.result.options.map((d) => d.id) : [r.result.doc.id];
+    assert.equal(ids[0], "choose-your-plans#steps-change-your-plan", JSON.stringify(ids));
+  });
+});
+
+describe("16. business hours and the find-your-way labels (19 Nov 2026)", () => {
+  const HOURS = "business-hours#steps-set-your-business-hours";
+  test("\"how do I set my business hours\": the How To Set your business hours, with its Tour and Self Guided (N-IDA-BASIC-NO-BUSINESS-HOURS-HOWTO)", () => {
+    for (const q of ["how do I set my business hours", "how do I set up my hours", "where do I change our opening hours"]) {
+      const r = basicRoute(q, [], DEPS);
+      assert.equal(r.kind, "answer", q);
+      assert.equal(r.result.kind, "answer", `${q}: ${r.result.kind}`);
+      assert.equal(r.result.doc.id, HOURS, q);
+      assert.match(r.message.text, /Account menu \(top right\) → Business settings → Business Profile/);
+      assert.match(r.message.text, /Press Save business profile/);
+      const card = r.message.pages.at(-1);
+      assert.equal(card.topic, "business-hours", q);
+    }
+    // The card's Tour and Self Guided are the topic's: the Business hours stop (journeys/content/accountPages.ts BUSINESS_HOURS_STEP).
+    const topic = HELP_TOPICS.find((t) => t.id === "business-hours");
+    assert.deepEqual(topic.tour, ["settings.business_hours"]);
+    assert.deepEqual(topic.selfGuided, ["settings.business_hours"]);
+    const d = doRoute("how do I set my business hours", "/app", { ...bubbleDeps(), turns: [] });
+    assert.equal(d.kind, "free", "a how-do-I is never IDA Advanced");
+  });
+  test("each \"find your way around\" section's label names its product (N-IDA-BASIC-FIND-YOUR-WAY-LABELS)", () => {
+    const docs = buildCorpus().docs.filter((d) => /find your way around/i.test(d.label));
+    const labels = docs.map((d) => d.label);
+    assert.equal(new Set(labels.map((l) => l.toLowerCase())).size, labels.length, JSON.stringify(labels));
+    const of = (topic) => docs.find((d) => d.topicId === topic && d.kind === "steps" && /^steps:/i.test(d.heading))?.label;
+    assert.equal(of("arion-basics"), "Find your way around ARION");
+    assert.equal(of("argus-basics"), "Find your way around ARGUS");
+    const r = basicRoute("how do I find my way around arion", [], DEPS);
+    assert.equal(r.result.doc.id, "arion-basics#steps-find-your-way-around-arion");
   });
 });

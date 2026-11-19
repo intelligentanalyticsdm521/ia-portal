@@ -13,6 +13,12 @@ import { useCredits } from "./useCredits";
 import { useAppState } from "../app/AppState";
 import { useSocialConnectionsReader } from "./useSocialConnectionsReader";
 import { useGoogleBusinessReader } from "./useGoogleBusinessReader";
+import { useAccessToken } from "../auth/useAccessToken";
+import { fetchSubscriptionsShared } from "../lib/billingApi";
+import { fetchSignupCatalog } from "../lib/signupCheckout";
+import { fetchPlanCatalog } from "../lib/onboardingApi";
+import { getArionStorage, listArionSites } from "../lib/arionApi";
+import { usedFromConnections, usedFromFlows, usedFromOliverUsage, usedFromPosts, usedFromSparkUsage, usedFromStorage, type CatalogPlanLike, type LimitProduct, type PlanRowLike, type UsedValue } from "../lib/planStatus";
 import { featuresOf, type EntitlementPayload } from "../lib/entitlements";
 import { WAITING_PATHS, isWaitingItem } from "../lib/team";
 import { CHAT_WF } from "../lib/chatWorkflows";
@@ -27,6 +33,7 @@ import type { LocalDeps } from "../lib/askArgus";
 
 // In the brand of the page's address: "IA Insights" reads "IDA Insights" on the IDA address (help/brandHelpWords.ts).
 export const HELP_INDEX = brandHelpWords(HELP_INDEX_JSON as unknown as HelpIndex, BRAND.platformShortName);
+const ARION_API_BASE = (import.meta.env.VITE_ARION_API_BASE_URL as string) || "";
 
 export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
   const spark = useSparkApi();
@@ -35,7 +42,8 @@ export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
   const stella = useStellaApi();
   const flowsApi = useFlowsApi();
   const usageApi = useCredits();
-  const { active } = useAppState();
+  const { active, activeTenantId } = useAppState();
+  const { getToken } = useAccessToken();
   // 16 Nov 2026: "how do I connect my LinkedIn page" says whether it is connected (one GET, hooks/useSocialConnectionsReader.ts).
   const socialConnections = useSocialConnectionsReader();
   // 16 Nov 2026: "how do I connect my Google Business Profile" says whether it is, and who connects it (hooks/useGoogleBusinessReader.ts).
@@ -91,7 +99,48 @@ export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
       }
       return out.slice(0, 8);
     },
-  }), [spark, oliver, stella, flowsApi, usageApi, features, payload, socialConnections, googleBusiness, business]);
+    // 16 Nov 2026 (D-ASKIDA-BASIC-PLAN-USAGE-LIMITS): "what am I signed up for", "how many social accounts can I connect":
+    // each product's billing (monthly or yearly, the renewal date, add-ons), the retail catalog for the way up, and each
+    // limit's live count. GETs on our own APIs only.
+    subscriptions: activeTenantId ? async (): Promise<PlanRowLike[]> => {
+      const t = await getToken();
+      const r = await fetchSubscriptionsShared({ token: t.accessToken, tenantId: activeTenantId });
+      return (r?.subscriptions || []) as unknown as PlanRowLike[];
+    } : null,
+    catalog: async (product: LimitProduct): Promise<CatalogPlanLike[]> => {
+      if (product === "arion") return (await fetchPlanCatalog("arion")) as unknown as CatalogPlanLike[];
+      const c = await fetchSignupCatalog(product, "monthly") as unknown as { plans?: CatalogPlanLike[]; volumes?: CatalogPlanLike[] };
+      return product === "spark" ? (c.volumes || []) : (c.plans || []);
+    },
+    used: usedReaders(),
+  }), [spark, oliver, stella, flowsApi, usageApi, features, payload, socialConnections, googleBusiness, business, activeTenantId, getToken]);
+
+  /** Each limit's live count, read when the answer needs it (GETs on our own APIs). */
+  function usedReaders(): Partial<Record<string, () => Promise<UsedValue | null>>> {
+    const arionCall = async () => {
+      const t = await getToken();
+      return { baseUrl: ARION_API_BASE, bearerToken: t.accessToken, tenantId: String(activeTenantId) };
+    };
+    // One read each per answer, however many limits use it.
+    let sparkRead: Promise<unknown> | null = null;
+    let oliverRead: Promise<unknown> | null = null;
+    const sparkUsage = () => (sparkRead ||= spark.get<unknown>("/api/v1/usage"));
+    const oliverUsage = () => (oliverRead ||= oliver.get<unknown>("/tier-limits/usage"));
+    const monthStart = () => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0, 10); };
+    return {
+      my_brand_social_networks: socialConnections ? async () => usedFromConnections(await socialConnections()) : undefined,
+      my_brand_social_posts_month: async () => usedFromPosts(await spark.get<unknown>(`/api/v1/my-brand/social/posts?from=${monthStart()}`)),
+      spark_contacts_included: async () => usedFromSparkUsage(await sparkUsage(), "spark_contacts_included"),
+      spark_emails_month: async () => usedFromSparkUsage(await sparkUsage(), "spark_emails_month"),
+      spark_texts_month: async () => usedFromSparkUsage(await sparkUsage(), "spark_texts_month"),
+      oliver_included_users: oliver.ready ? async () => usedFromOliverUsage(await oliverUsage(), "seats") : undefined,
+      oliver_price_book_items: oliver.ready ? async () => usedFromOliverUsage(await oliverUsage(), "pricebook_items") : undefined,
+      oliver_storage: oliver.ready ? async () => usedFromStorage(await oliver.get<unknown>("/tier-limits/storage")) : undefined,
+      arion_storage: ARION_API_BASE && activeTenantId ? async () => usedFromStorage(await getArionStorage(await arionCall())) : undefined,
+      arion_websites: ARION_API_BASE && activeTenantId ? async () => ({ used: ((await listArionSites(await arionCall()))?.sites || []).length }) : undefined,
+      flows_active_limit: flowsApi.ready ? async () => usedFromFlows(await flowsApi.list()) : undefined,
+    };
+  }
 
   return { features, flowNames, localDeps, sources, business };
 }

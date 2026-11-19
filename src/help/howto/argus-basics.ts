@@ -59,7 +59,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Steps: find your way around",
+      heading: "Steps: find your way around ARGUS",
       asks: ["tour of agents and automations", "where is the agents page", "open the brief", "tell your agents about the business", "where is the business pulse", "where do i find workflows in the menu", "what is in the automations menu", "back to agents button", "open a job from its card", "is a job on off or coming", "where do i approve what an agent wrote", "event subscriptions and deliveries tabs", "spark events box", "where is everything for agents and automations"],
       steps: [
         "Press Ask IDA at the top of the left rail: ask IDA about your own business, or have her send a piece of work to an agent. Its left side holds your chats and your projects.",

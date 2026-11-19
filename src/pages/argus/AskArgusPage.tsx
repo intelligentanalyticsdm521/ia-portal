@@ -703,8 +703,8 @@ export function AskArgusPage() {
       setBusy(true);
       try {
         const sources = free.sources();
-        const a = await answerData(route.intent, text, sources, HELP_INDEX, route.flowName);
-        say(chatId, { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone });
+        const a = await answerData(route.intent, text, sources, HELP_INDEX, route.flowName, route.limit ?? null);
+        say(chatId, { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone, ...(a.basic ? { basic: a.basic } : {}) });
       } finally {
         setBusy(false);
       }

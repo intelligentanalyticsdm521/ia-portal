@@ -390,8 +390,9 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
     }
     setBusy(true);
     try {
-      const a = await answerData(route.intent, route.asked || text, free.sources(), HELP_INDEX, route.flowName);
-      say(chatId, { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone });
+      const a = await answerData(route.intent, route.asked || text, free.sources(), HELP_INDEX, route.flowName, route.limit ?? null);
+      // What the answer was about rides on it, so "is there a limit on these" knows what "these" is.
+      say(chatId, { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone, ...(a.basic ? { basic: a.basic } : {}) });
     } finally {
       setBusy(false);
     }

@@ -339,6 +339,11 @@ export async function listArionSites(params: { baseUrl: string; bearerToken: str
   return requestJson<{ tenant: OverviewResponse['tenant']; sites: ArionSiteSummary[] }>({ ...params, path: '/arion/sites' });
 }
 
+/** The ARION storage meter (arion-api GET /arion/sites/storage): what the websites, kept pictures and Media Library hold. Ask IDA reads it for "how much storage do I have". */
+export async function getArionStorage(params: { baseUrl: string; bearerToken: string; tenantId: string }) {
+  return requestJson<{ data: { usedBytes: number; limitBytes: number | null; limitGb: number | null; full: boolean } }>({ ...params, path: '/arion/sites/storage' });
+}
+
 // ─── ARGUS AI Data Pack ──────────────────────────────────────────────────
 // All ARGUS endpoints live at /argus (no /arion prefix — they cover
 // cross-product credit tracking even for tenants without ARION).

@@ -6,7 +6,7 @@
   "controls": 67,
   "features": 193,
   "pages_with_tour": 251,
-  "topics": 88
+  "topics": 89
  },
  "excluded": {
   "router_keys": {
@@ -8639,7 +8639,6 @@
     "change my logo",
     "set my fonts",
     "where is brand identity",
-    "change my business hours",
     "what is the difference between brand kit and brand identity",
     "I don't have a logo",
     "make a logo when I set up my website",
@@ -8655,6 +8654,38 @@
    "inMenu": false,
    "parent": "settings_business_profile",
    "topic": "business-profile-brand-kit"
+  },
+  {
+   "id": "topic:business-hours",
+   "kind": "topic",
+   "name": "Business hours",
+   "product": null,
+   "area": "Account menu (top right)",
+   "section": "Business settings",
+   "path": [
+    "Account menu (top right)",
+    "Business settings",
+    "Business Profile"
+   ],
+   "route": "/app/settings/business-profile",
+   "answer": "Your business hours are set once, in Account menu (top right) → Business settings → Business Profile, under Business hours: an opening and a closing time for each day, or Closed. Your booking pages, the customer portal, invoices and email signatures show them, and a booking page follows them unless you give it its own. Your website's opening hours for search engines are set in Website Studio's Site settings.",
+   "asks": [
+    "how do I set my business hours",
+    "where do I set my hours",
+    "change my business hours",
+    "set my opening hours",
+    "hours of operation",
+    "when we are open"
+   ],
+   "synonyms": [
+    "Set your business hours"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": "settings.settings_business_profile",
+   "inMenu": false,
+   "parent": "settings_business_profile",
+   "topic": "business-hours"
   },
   {
    "id": "topic:team-roles-agency",

@@ -269,6 +269,17 @@ export const TOPIC: HelpTopic = {
         "Only an admin of the business sees the button.",
       ],
     },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-PLAN-USAGE-LIMITS): Ask IDA answers "what's my plan" from your own account.
+    {
+      heading: "Steps: see your plans, usage and limits",
+      asks: ["can ida tell me what plan i am on", "ask ida about my limits", "see my plans usage and limits in one answer"],
+      steps: [
+        "Press the Ask IDA bubble at the bottom right of any page and ask in your own words, for example: what am I signed up for, what are my limits, or how many social accounts can I connect.",
+        "IDA answers from your account: each product's plan, whether it is billed monthly or yearly and when it renews (or changes or ends), your add-ons, how much of this month's AI and agent usage is used, and each limit with what you use of what your plan allows (social networks connected, posts this month, storage, contacts and emails, users, workflows switched on, websites).",
+        "Ask about one limit (how many users can I have, am I near my contact limit) and IDA gives that number, what you use now, and the way up: the plan or volume with more, and its price.",
+        "The same numbers are on Account menu (top right) → Business settings → Plan & Pricing, where each product's card shows its plan; press Manage plan there to change one (see Steps: change your plan).",
+      ],
+    },
     {
       heading: "Troubleshooting: your plan and billing",
       asks: ["your last payment didn't go through", "update card button on a plan card", "my plan payment failed", "a billing button i need is not there"],
@@ -277,6 +288,7 @@ export const TOPIC: HelpTopic = {
         "To see or download an invoice, or change the card on file, press Payment method & invoices on Plan & Pricing. The payment page opens in a new tab.",
         "A button you need is not there: billing buttons show only for an admin of the business. Ask an admin, or have one change your role in Account menu (top right) → Business settings → Team Members.",
         "Close account stays grey: type the business name exactly as it shows above the box (capitals and spaces do not matter). If the page says We couldn't end every subscription just now, nothing was closed: try again in a minute.",
+        "Ask IDA's plan or limit answer does not match the card on Plan & Pricing, or says it couldn't read your plan: reload the page and ask again (IDA reads your account fresh each time). A plan you just changed shows once the payment has gone through.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },

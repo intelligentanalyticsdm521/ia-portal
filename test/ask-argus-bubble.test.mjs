@@ -209,7 +209,7 @@ describe("4. the sources", () => {
     // 16 Nov 2026: with the conversation so far (IDA Basic follows "disconnect it") and the business's name (the ticket).
     assert.match(p, /const route = routeBubble\(text, pathname, \{ \.\.\.free\.localDeps, turns, business: free\.business, idaBasicOnly \}\);\s*assertFree\(route\);/);
     assert.ok(!/routeLocally\(/.test(p), "the panel never calls the Research page's routing directly");
-    assert.match(p, /await answerData\(route\.intent, route\.asked \|\| text, free\.sources\(\), HELP_INDEX, route\.flowName\)/);
+    assert.match(p, /await answerData\(route\.intent, route\.asked \|\| text, free\.sources\(\), HELP_INDEX, route\.flowName, route\.limit \?\? null\)/);
     const hook = code("src/hooks/useFreeAnswers.ts");
     assert.match(hook, /lumenGet: \(path\) => spark\.get\(path\)/);
     assert.equal((hook.match(/spark\.(post|put|patch|delete)\b/g) || []).length, 0);

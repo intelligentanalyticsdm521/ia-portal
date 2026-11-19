@@ -1012,6 +1012,9 @@
     {"q":"I'm having problems with my front desk tablet","intent":"troubleshoot","expect":"trouble:frontdesk","page":"Crew app > Front desk tablet","split":"train"},
     {"q":"I'm having problems pairing the front desk tablet","intent":"troubleshoot","expect":"trouble:frontdesk","page":"Crew app > Front desk tablet","split":"train"},
     {"q":"my staff pin does not work on the front desk tablet","intent":"troubleshoot","expect":"trouble:frontdesk","page":"Crew app > Front desk tablet","split":"train"},
-    {"q":"the front desk tablet pin pad is locked","intent":"troubleshoot","expect":"trouble:frontdesk","page":"Crew app > Front desk tablet","split":"train"}
+    {"q":"the front desk tablet pin pad is locked","intent":"troubleshoot","expect":"trouble:frontdesk","page":"Crew app > Front desk tablet","split":"train"},
+    {"q":"make one booking page only take mornings","intent":"howto","expect":"booking-customer-portal#steps-set-booking-length-gaps-capacity-and-how-far-ahead-people-can-book","page":"Invoicing & Administration > Customers > Booking > Edit > When you're available","split":"train"},
+    {"q":"give my booking page different hours than the business","intent":"howto","expect":"booking-customer-portal#steps-set-booking-length-gaps-capacity-and-how-far-ahead-people-can-book","page":"Invoicing & Administration > Customers > Booking > Edit > When you're available","split":"train"},
+    {"q":"booking page has its own hours how do i undo that","intent":"howto","expect":"booking-customer-portal#steps-set-booking-length-gaps-capacity-and-how-far-ahead-people-can-book","page":"Invoicing & Administration > Customers > Booking > Edit > When you're available","split":"train"}
   ]
 }

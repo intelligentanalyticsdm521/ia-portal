@@ -60,6 +60,34 @@ export const CLOSE_ACCOUNT_STEP: JourneyStep = {
   ],
 };
 
+// Business hours (N-IDA-BASIC-NO-BUSINESS-HOURS-HOWTO, 19 Nov 2026): the Tour and Self Guided of the How To
+// "Set your business hours" (help/howto/business-hours.ts). Words read from src/pages/settings/TenantSettings.tsx
+// (OrganizationTab: Business hours, BusinessHoursEditor, Save business profile). The practice lets the person
+// change a day and tick Closed, and stops before Save business profile: saving changes the hours every booking
+// page and the customer portal show, so it is the person's own step.
+export const BUSINESS_HOURS_STEP: JourneyStep = {
+  ...step(
+    "business_hours",
+    "Business hours",
+    "/app/settings/business-profile",
+    "Business hours: when you're open, set once",
+    "Account menu, Business settings, Business Profile, Business hours. Each day has an opening and a closing time, or Closed. Your booking pages, the customer portal, invoices and email signatures show these hours, and a booking page follows them unless you give it its own. Press Save business profile to keep them.",
+    "Your account",
+    [
+      { targetSelector: '[data-tour="business-hours"]', advance: "next", waitForMs: 6000, title: "Your business hours", body: "One row per day, Monday to Sunday. With no hours saved yet, the box says so and shows Monday to Friday, 9 to 5, for you to adjust. Press Next.", placement: "top" },
+      { targetSelector: '[data-tour="business-hours-day"]', advance: "next", waitForMs: 4000, title: "Opening and closing time", body: "Click Monday's first time and set when you open, then the second for when you close. Change any day the same way. Then press Next.", placement: "bottom" },
+      { targetSelector: '[data-tour="business-hours-closed"]', advance: "next", waitForMs: 4000, title: "A day you don't work", body: "Tick Closed for that day: its times clear. Untick it to open the day again. Press Next.", placement: "left" },
+      { targetSelector: '[data-tour="business-profile-save"]', advance: "next", waitForMs: 4000, title: "Save business profile is your step", body: "Save business profile keeps your changes, and every booking page that follows your hours changes with them. It stays grey until something changed. This practice doesn't press it: leave the page without saving and nothing changes.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "Your business hours", body: "One row per day: an opening time, a closing time, or Closed. They are kept here once for every product.", targetSelector: '[data-tour="business-hours"]', placement: "top" },
+    { title: "Opening and closing time", body: "Set when you open and when you close for each day.", targetSelector: '[data-tour="business-hours-day"]', placement: "bottom" },
+    { title: "Closed", body: "Tick Closed for a day you don't work.", targetSelector: '[data-tour="business-hours-closed"]', placement: "left" },
+    { title: "Save business profile", body: "Press it to keep your hours. Booking pages, the customer portal, invoices and email signatures then show them.", targetSelector: '[data-tour="business-profile-save"]', placement: "top" },
+  ],
+};
+
 // Runs itself (approved 9 Nov 2026, MOCKUP_RUNS_ITSELF_NOTIFICATIONS_2026-11-09): the
 // Notifications tab of Account Settings, the Tour and Self Guided of the How To
 // "What reaches your phone" (help/howto/what-reaches-your-phone.ts). The address opens the
@@ -423,6 +451,7 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   step("settings_your_business", "Your business", "/app/settings/your-business", "Your business: what every agent reads", "What a new hire would ask: what you do, what you sell, where you work, your hours, how you talk and your time zone. Fill it in once; every agent and every draft reads it."),
   step("settings_responder", "The Responder", "/app/settings/responder", "The Responder: your receptionist", "Who it answers, what it drafts, and what it may send on its own when a message comes in."),
   step("settings_business_profile", "Business Profile", "/app/settings/business-profile", "Business Profile: name, address, phone, logo", "The details that show on your emails, invoices and pages. Change them here once."),
+  BUSINESS_HOURS_STEP,
   step("settings_brand_identity", "Brand Identity", "/app/settings/brand-identity", "Brand Identity: your look everywhere", "Your logo, colors, fonts, voice and tagline. Designs, emails and images use them."),
   PLAN_PRICING_STEP,
   ADDONS_STEP,
