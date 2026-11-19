@@ -80,6 +80,9 @@ export interface DraftRow {
   from: string;
   referenceOnly: boolean;
   mark: Mark;
+  /** The mark as the list was read: the order follows it, so a row stays put under the pointer when it is marked and
+   * takes its place at the next read (absent: the mark). */
+  markAsRead?: Mark;
   createdAt: string | null;
 }
 
@@ -150,7 +153,7 @@ export function readRow(v: unknown): DraftRow | null {
     fixesDone: (Array.isArray(v.fixesDone) ? v.fixesDone : []).filter((x): x is string => typeof x === "string"),
     fixCount: num(v.fixCount) || 0,
     chip: str(v.chip) || "Imported", from: str(v.from) || "import", referenceOnly: v.referenceOnly === true,
-    mark: v.mark === "on" || v.mark === "off" ? v.mark : null, createdAt: str(v.createdAt),
+    mark: v.mark === "on" || v.mark === "off" ? v.mark : null, markAsRead: v.mark === "on" || v.mark === "off" ? v.mark : null, createdAt: str(v.createdAt),
   };
 }
 
@@ -219,6 +222,18 @@ export const FIT_FILTERS: ReadonlyArray<{ key: FitFilter; label: string }> = Obj
 const ORDER: Readonly<Record<Band, number>> = Object.freeze({ off: 0, drift: 1, none: 2, on: 3 });
 
 /**
+ * Where a row is listed: a draft the owner marked Off brand is off brand, whatever IDA's check scores it (scope section
+ * 5: "the drafts the brand check or a person marked off brand"; the mockup's "Off brand or drift" filter takes a marked-off
+ * draft too, and the list says "Off brand and drift are listed first"). Otherwise the check's band. An On brand mark does
+ * not lift a draft the check calls off brand or drift: the filter keeps it, so the order does (N-HANDOFF-MARKED-OFF-NOT-FIRST,
+ * found clicking on :5173, 19 Nov 2026: a marked-off draft the check now scores On brand was listed last). PURE.
+ */
+export function listedBand(r: Pick<DraftRow, "band" | "mark" | "markAsRead">): Band {
+  const m = r.markAsRead === undefined ? r.mark : r.markAsRead;
+  return m === "off" ? "off" : r.band;
+}
+
+/**
  * The list as the filters leave it, off brand and drift first (question 8: they are read before anything is
  * approved), then the newest. rows: the batch's drafts; others: the business's other Social Hub drafts. PURE.
  */
@@ -228,7 +243,7 @@ export function visibleRows(rows: readonly DraftRow[], others: readonly DraftRow
   if (fit === "off") list = list.filter((r) => r.band === "off" || r.band === "drift" || r.mark === "off");
   if (fit === "unmarked") list = list.filter((r) => !r.mark);
   if (series) list = list.filter((r) => r.series === series);
-  return list.sort((a, b) => (ORDER[a.band] - ORDER[b.band]) || ((Date.parse(b.createdAt || "") || 0) - (Date.parse(a.createdAt || "") || 0)));
+  return list.sort((a, b) => (ORDER[listedBand(a)] - ORDER[listedBand(b)]) || ((Date.parse(b.createdAt || "") || 0) - (Date.parse(a.createdAt || "") || 0)));
 }
 
 /** The series in the list, for the Series filter. PURE. */

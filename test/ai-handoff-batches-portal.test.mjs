@@ -97,6 +97,49 @@ test("the drafts list: off brand and drift first, then the newest; nothing selec
   assert.deepEqual(H.selectionWords(new Set(["b"])), { words: "1 selected", can: true });
 });
 
+test("N-HANDOFF-MARKED-OFF-NOT-FIRST: a draft the owner marked Off brand is listed with the off brand drafts, whatever the check scores", () => {
+  // Found clicking on :5173 (Summit, 19 Nov 2026): marked Off brand, the check now scores it On brand 0.9, and it was listed last.
+  const rows = [
+    row({ itemId: "on1", score: 0.91, createdAt: "2026-11-16T20:30:00.000Z" }),
+    row({ itemId: "markedOff", score: 0.9, mark: "off", createdAt: "2026-11-16T20:10:00.000Z" }),
+    row({ itemId: "drift", score: 0.61 }),
+    row({ itemId: "off", score: 0.13, createdAt: "2026-11-16T20:20:00.000Z" }),
+    row({ itemId: "markedOn", score: 0.13, mark: "on", createdAt: "2026-11-16T20:00:00.000Z" }),
+  ];
+  const all = H.visibleRows(rows, [], "all", "all").map((r) => r.itemId);
+  // Off brand (by the check or by the owner's mark) first, newest first among them; then drift; then on brand.
+  assert.deepEqual(all, ["off", "markedOff", "markedOn", "drift", "on1"]);
+  // The same set the "Off brand or drift" filter shows, in the same order (the mockup's filter takes a marked-off draft).
+  assert.deepEqual(H.visibleRows(rows, [], "all", "off").map((r) => r.itemId), ["off", "markedOff", "markedOn", "drift"]);
+  assert.equal(H.listedBand(rows[1]), "off");
+  assert.equal(H.listedBand(rows[4]), "off", "an On brand mark does not lift a draft the check calls off brand");
+});
+
+test("a mark made in the list keeps the row in place until the list is read again", () => {
+  const rows = [row({ itemId: "a", score: 0.2 }), row({ itemId: "b", score: 0.9, createdAt: "2026-11-16T20:30:00.000Z" }), row({ itemId: "c", score: 0.88 })];
+  // the list's own patch on a click (HandoffDraftsList mark): only `mark` changes
+  const patched = rows.map((x) => (x.itemId === "c" ? { ...x, mark: "off" } : x));
+  assert.deepEqual(H.visibleRows(patched, [], "all", "all").map((r) => r.itemId), ["a", "b", "c"], "no jump under the pointer");
+  // read again from the server: the mark is the state, and the row takes its place with the off brand drafts
+  const reread = patched.map((x) => H.readRow({ ...x, mark: x.mark }));
+  assert.deepEqual(H.visibleRows(reread, [], "all", "all").map((r) => r.itemId), ["a", "c", "b"]);
+  assert.ok(read("src/components/myBrand/HandoffDraftsList.tsx").includes("{ ...x, mark: m }"), "the click patches the mark only");
+});
+
+test("MUTATION: the owner's Off brand mark dropped from the order in a copy is caught", async () => {
+  const src = read("src/lib/handoffBatches.ts");
+  const broken = src.replace('return m === "off" ? "off" : r.band;', "return r.band;");
+  assert.notEqual(broken, src, "the mutation applies");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hob-mut-"));
+  const file = path.join(dir, "handoffBatches.ts");
+  fs.writeFileSync(file, broken);
+  try {
+    const M = await import(pathToFileURL(file).href);
+    const rows = [row({ itemId: "on1", score: 0.95 }), row({ itemId: "markedOff", score: 0.9, mark: "off" })].map((r) => M.readRow(r));
+    assert.notEqual(M.visibleRows(rows, [], "all", "all")[0].itemId, "markedOff", "with the mark dropped the marked-off draft is last again");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("MUTATION: the off-brand-first order broken in a copy is caught", async () => {
   const src = read("src/lib/handoffBatches.ts");
   const broken = src.replace("Object.freeze({ off: 0, drift: 1, none: 2, on: 3 })", "Object.freeze({ off: 3, drift: 2, none: 1, on: 0 })");
