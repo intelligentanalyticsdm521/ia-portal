@@ -212,6 +212,8 @@ export function SendingDomainCardView({ api, now }: { api: SendingDomainApi; now
     try {
       const r = await post<{ ok: boolean; message: string | null }>("/api/v1/sending-domain/resend-confirmation", {});
       setSaid(r.message || null);
+      // The step says when they were sent: read the card again so it shows this send, not the first (19 Nov 2026).
+      if (r.ok) await load();
     } catch (e) {
       setSaid(refusalMessage(e, "We couldn't send them just now. Try again in a minute."));
     } finally {

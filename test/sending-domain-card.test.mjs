@@ -352,6 +352,19 @@ test("G on screen: ready to send, the two rows, Send them again, and each mailbo
   assert.deepEqual(posted(api, "/api/v1/sending-domain/resend-confirmation"), [["POST", "/api/v1/sending-domain/resend-confirmation", {}]]);
   assert.match(host.textContent, /Sent 3 confirmation emails to dana@acmeplumbing\.com\./);
   unmount();
+  // 19 Nov 2026 (found clicking): after Send them again the step still said "We sent ... on <the first time>". The card
+  // now reads itself again after a send that went out, so the step says when they were really sent. RED before.
+  const resent = setupOf({ state: "waiting_owner", current: 5, made: ACME, steps: { ...DONE12, 3: { state: "done" }, 4: { state: "done", done_at: iso(2026, 11, 17, 14, 42) }, 5: { state: "waiting", waiting_on: "you", confirmed: 0, total: 3, sent_at: iso(2026, 11, 17, 15, 30) } } });
+  const api2 = fakeApi([withSetup(setup, { domain: { domain: "acmeplumbing.net", status: "active" }, mailboxes: boxes, send_capacity: 60 }), withSetup(resent, { domain: { domain: "acmeplumbing.net", status: "active" }, mailboxes: boxes, send_capacity: 60 })], {
+    "/api/v1/sending-domain/resend-confirmation": async () => ({ ok: true, sent: 3, message: "Sent 3 confirmation emails to dana@acmeplumbing.com." }),
+  });
+  const m2 = ui.mount(api2, CLOCK);
+  await settle();
+  await click(button(m2.host, /^Send them again$/));
+  assert.equal(api2.calls.filter((c) => c[0] === "GET").length, 2, "the card reads itself again after a send");
+  assert.match(tour(m2.host, "sending-domain-steps").textContent, /We sent 3 confirmation emails to dana@acmeplumbing\.com on Nov 17 at 3:30 PM/);
+  assert.match(m2.host.textContent, /Sent 3 confirmation emails to dana@acmeplumbing\.com\./, "the answer stays on screen after the read");
+  m2.unmount();
 });
 
 test("H on screen: Ready to send, one line, each mailbox's day in the same box; no steps and no buttons", async () => {
