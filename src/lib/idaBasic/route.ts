@@ -16,7 +16,7 @@
 //
 // PURE: no React, no fetch.
 
-import { idaBasic, intentOf, resolve, TODAY, type BasicMeta, type BasicResult, type Turn } from "./engine";
+import { idaBasic, intentOf, resolve, TODAY, ENGAGEMENT_SECTION, type BasicMeta, type BasicResult, type Turn } from "./engine";
 import { buildCorpus, type SectionDoc } from "./corpus";
 import { AREAS } from "./areas";
 import { CONCEPT_BY_ID, NETWORK_OBJECTS } from "./vocab";
@@ -29,7 +29,7 @@ import { profitAnswer, type ProfitPayload } from "../profitPlan";
 /** What IDA Basic keeps on an answer: what it was about, and what the ticket needs. */
 export interface BasicMessageMeta extends BasicMeta {
   /** Live state to read before the answer is shown ("profit": the business's own Profit plan, 17 Nov 2026). */
-  state?: "social" | "profit" | null;
+  state?: "social" | "profit" | "engagement" | null;
   /** The question as asked, for a "profit" answer (which kind of job it names). */
   asked?: string | null;
   network?: string | null;
@@ -98,6 +98,8 @@ const SOCIAL_SECTIONS = new Set(["creative-studio-posts#steps-disconnect-a-socia
  */
 export const ADVANCED_CAN_DO: Readonly<Record<string, string>> = Object.freeze({
   "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag": "Ask IDA Advanced to change it",
+  // N-ASK-IDA-ENGAGEMENT (19 Nov 2026): IDA Advanced reads the business's posts and writes the engagement plan with the owner.
+  [ENGAGEMENT_SECTION]: "Ask IDA Advanced for an engagement plan",
 });
 /** Where IDA Advanced works: a new chat on Ask IDA's full page (help/howto/ask-argus-do-it.ts open). */
 export const ADVANCED_ROUTE = "/app/services/argus_chat?view=new";
@@ -284,6 +286,48 @@ export function withProfitState(m: Message, plan: ProfitPayload | null): Message
   if (!a) return m;
   const pages = a.locked ? [...(m.pages || []), PLAN_PRICING_CARD] : m.pages;
   return { ...m, text: `${a.text}\n\n${m.text}`, pages } as Message;
+}
+
+/** The business's social numbers for the last N days (LUMEN GET /my-brand/social/analytics/summary). */
+export interface SocialSummaryLike {
+  window_days?: number;
+  posts?: { published?: number } | null;
+  reach?: number;
+  impressions?: number;
+  engagement?: number;
+}
+
+const count = (n: number) => Number(n || 0).toLocaleString("en-US");
+
+/**
+ * The engagement How To with the business's own social numbers in front (N-ASK-IDA-ENGAGEMENT, Brandon 19 Nov 2026:
+ * "using the business's own social numbers when its networks are connected"). No network connected: said, with where
+ * to connect. Numbers read: posts that went out, people reached, and likes, comments, shares, saves and clicks with
+ * their share of the reach. `summary` null (could not be read, or the plan has no social numbers): the How To alone.
+ * `conns` null: not known, so only the numbers decide. PURE.
+ */
+export function withEngagementState(m: Message, summary: SocialSummaryLike | null, conns: SocialConnectionLike[] | null): Message {
+  const meta = (m as { basic?: BasicMessageMeta }).basic;
+  if (!meta || meta.state !== "engagement") return m;
+  const connected = conns ? (["linkedin", "facebook", "instagram"] as Network[]).filter((n) => stateOf(n, conns)?.kind === "connected") : null;
+  let line: string | null = null;
+  if (connected && connected.length === 0) {
+    line = "None of your social accounts is connected yet, so there are no numbers of yours to read. Connect Facebook, Instagram or LinkedIn in Social Channels first; then your reach and engagement show in Digital Presence → Insights → Trends → Social Presence.";
+  } else if (summary) {
+    const days = Number(summary.window_days) || 30;
+    const posts = Number(summary.posts?.published || 0);
+    const reach = Number(summary.reach || 0);
+    const eng = Number(summary.engagement || 0);
+    const who = connected && connected.length ? ` (${connected.map((n) => NETWORK_NAMES[n]).join(", ")})` : "";
+    if (!posts && !reach && !eng) line = `Your social numbers${who}, last ${days} days: no posts went out and nothing was counted yet, so start with a steady rhythm (step 3) and look again in a month.`;
+    else {
+      const share = reach > 0 ? ` (${((eng / reach) * 100).toFixed(1)}% of the people reached)` : "";
+      line = `Your social numbers${who}, last ${days} days: ${count(posts)} ${posts === 1 ? "post" : "posts"} went out, ${count(reach)} people reached, ${count(eng)} likes, comments, shares, saves and clicks${share}.`;
+    }
+  }
+  if (!line) return m;
+  const pages = connected && connected.length === 0 ? [connectCard(null, null, null), ...(m.pages || [])] : m.pages;
+  return { ...m, text: `${line}\n\n${m.text}`, pages } as Message;
 }
 
 /** The objects a message was about, as names ("LinkedIn"): for logs and tests. */
