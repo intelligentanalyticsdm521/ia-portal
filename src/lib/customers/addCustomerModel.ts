@@ -353,7 +353,10 @@ export function toSaveBody(s: AddCustomerState, door: AddDoor, decision?: Duplic
     body.main_contact = mainContactUnknown(s) ? null : personBody(s.main);
     body.billing_address = addressBody(s.billing);
     body.location_mode = s.mode;
-    body.locations = sentLocations(s).map((l) => ({
+    // "Add these locations to it": a card with no address and no contact of its own would add an
+    // empty "Main" to a business that already has its places (found clicking, 19 Nov 2026).
+    const addingToExisting = decision?.use_existing?.kind === "company";
+    body.locations = sentLocations(s).filter((l) => !addingToExisting || addressTyped(l) || (l.own && locationContactTyped(l.contact))).map((l) => ({
       name: t(l.name), ...addressBody(l),
       gate_code: oliver ? t(l.gateCode) || null : null,
       access_notes: oliver ? t(l.accessNotes) || null : null,
@@ -431,8 +434,18 @@ export function savedLines(s: AddCustomerState, answer: SavedAnswer): string[] {
     return lines;
   }
   const lines: string[] = [];
-  lines.push(answer.used_existing ? "Added to the business you already had" : "1 business");
   const mainName = [t(s.main.first), t(s.main.last)].filter(Boolean).join(" ");
+  if (answer.used_existing) {
+    // "Add these locations to it": the business and its main contact were already there, so
+    // nothing is called new and no stand-in is shown (found clicking, 19 Nov 2026).
+    lines.push("Added to the business you already had");
+    if (!mainContactUnknown(s)) lines.push(`${mainName || typedRows(s.main.emails)[0]?.value || "The person you typed"}, added there`);
+    lines.push(`${count(sum.locations ?? sentLocations(s).length, "location", "locations")} added`);
+    const siteHere = sum.site_contacts ?? sentLocations(s).filter((l) => l.own).length;
+    if (siteHere) lines.push(`${count(siteHere, "location contact", "location contacts")}, role Site`);
+    return lines;
+  }
+  lines.push("1 business");
   lines.push(mainContactUnknown(s) ? "Main contact not known yet" : `${mainName || typedRows(s.main.emails)[0]?.value || "Main contact"}, Primary contact`);
   lines.push(count(sum.locations ?? sentLocations(s).length, "location", "locations"));
   const site = sum.site_contacts ?? sentLocations(s).filter((l) => l.own).length;
@@ -443,6 +456,7 @@ export function savedLines(s: AddCustomerState, answer: SavedAnswer): string[] {
 /** "… is a customer (and a SPARK contact)." / "… is a contact." */
 export function savedSentence(s: AddCustomerState, door: AddDoor, answer: SavedAnswer): string {
   const name = recordName(s) || "This record";
+  if (s.type === "business" && answer.used_existing) return "Added to the business you already had.";
   if (door.product === "oliver") {
     return answer.promoted ? `${name} was already a SPARK contact and is now a customer too.` : `${name} is a customer (and a SPARK contact).`;
   }

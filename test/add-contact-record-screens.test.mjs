@@ -50,6 +50,31 @@ test("OLIVER > Customers refreshes quietly while the drawer or a record is open 
   assert.match(companies, /door="spark-companies"[\s\S]*?onCreated=\{\(\) => \{ void load\(\{ quiet: true \}\); \}\}/);
 });
 
+test("Saved box after Add these locations to it: no stand-in main contact, no typed name as if new (found clicking, 19 Nov 2026)", async () => {
+  const { savedLines, savedSentence, initialAddState, ADD_DOORS } = await import("../src/lib/customers/addCustomerModel.ts");
+  const door = ADD_DOORS["spark-companies"];
+  const s = { ...initialAddState(door), businessName: "Northgate Property Management AC, LLC" };
+  const answer = { kind: "company", account_id: 3039, used_existing: true, summary: { businesses: 0, people: 0, locations: 1, site_contacts: 0 } };
+  const lines = savedLines(s, answer);
+  assert.equal(lines[0], "Added to the business you already had");
+  assert.ok(!lines.includes("Main contact not known yet"), "the business already has its main contact");
+  assert.ok(lines.includes("1 location added"));
+  assert.equal(savedSentence(s, door, answer), "Added to the business you already had.");
+  // A brand-new business keeps the old lines.
+  const fresh = savedLines(s, { kind: "company", summary: { businesses: 1, people: 1, locations: 1, site_contacts: 0 } });
+  assert.deepEqual(fresh.slice(0, 2), ["1 business", "Main contact not known yet"]);
+});
+
+test("Add these locations to it never sends an empty Main location", async () => {
+  const { toSaveBody, initialAddState, ADD_DOORS } = await import("../src/lib/customers/addCustomerModel.ts");
+  const door = ADD_DOORS["spark-companies"];
+  const s = { ...initialAddState(door), businessName: "Northgate Inc." };
+  assert.equal(toSaveBody(s, door).locations.length, 1, "a new business keeps its one Main location");
+  assert.equal(toSaveBody(s, door, { use_existing: { kind: "company", id: 3039 } }).locations.length, 0);
+  const typed = { ...s, sameAsBilling: false, locations: [{ ...s.locations[0], street: "1600 Westown Pkwy", zip: "50266" }] };
+  assert.equal(toSaveBody(typed, door, { use_existing: { kind: "company", id: 3039 } }).locations.length, 1);
+});
+
 test("Locations card > Add location > Contact at this location: Someone else is sent, an email on file is asked", () => {
   const cards = read("src/components/customers/CustomerCards.tsx");
   assert.match(cards, /Same as the main contact/);
