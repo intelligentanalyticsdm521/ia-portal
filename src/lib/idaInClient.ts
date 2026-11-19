@@ -238,3 +238,47 @@ export function consultantChatStore(storage: StorageLike | null | undefined, bus
     },
   };
 }
+
+/**
+ * A consultant's chats in a client business, KEPT ON THE SERVER (Brandon, 19 Nov 2026, the walk's Question 1:
+ * "Isn't that how the chats are kept now so that they can see their projects and chats"). platform-api
+ * GET/PUT /me/argus/chats answers a consultant (not a member, a grant) with THEIR OWN document for the business
+ * (migration 208), never the client's, so this is the ordinary server store. The chats an earlier build kept
+ * only in this browser move up once: while the server has nothing for this person (version 0, no chats, no
+ * projects), the load answers the browser's copy at version 0, so the next save writes it to the server, and
+ * a save the server took clears the browser's copy.
+ */
+export function consultantServerStore(
+  server: ChatStoreApi & { ready?: boolean },
+  storage: StorageLike | null | undefined,
+  businessId: string | null,
+): ChatStoreApi & { ready: boolean } {
+  const browserCopy = (): AskArgusState | null => {
+    if (!storage || !businessId) return null;
+    try {
+      const raw = storage.getItem(consultantDocKey(businessId));
+      const o = raw ? (JSON.parse(raw) as Rec) : null;
+      const st = o && isRec(o.state) ? (o.state as Rec) : null;
+      return st && (arr(st.chats).length || arr(st.projects).length) ? (st as unknown as AskArgusState) : null;
+    } catch { return null; }
+  };
+  return {
+    ready: server.ready !== false,
+    load: async () => {
+      const answer = await server.load();
+      const d = isRec(answer) && isRec(answer.data) ? answer.data : null;
+      const empty = !!d && Number(d.version) === 0 && isRec(d.state) && !arr(d.state.chats).length && !arr(d.state.projects).length;
+      const copy = empty ? browserCopy() : null;
+      return copy ? { data: { state: copy, version: 0 } } : answer;
+    },
+    save: async (state, version) => {
+      const answer = await server.save(state, version);
+      // The server took it: the browser's copy has moved up (a store without removeItem is left as it is).
+      const s = storage as (StorageLike & { removeItem?: (k: string) => void }) | null | undefined;
+      if (s && businessId && typeof s.removeItem === "function") {
+        try { s.removeItem(consultantDocKey(businessId)); } catch { /* nothing to clear */ }
+      }
+      return answer;
+    },
+  };
+}
