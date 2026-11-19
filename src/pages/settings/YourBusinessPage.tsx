@@ -799,8 +799,10 @@ export function YourBusinessPage() {
       {/* N-YOUR-BUSINESS-SAVE-BAR-COVERS-RAIL (19 Nov 2026): the bar was `fixed inset-x-0`, as wide as
           the WINDOW, so it covered the bottom of the left rail (the Settings gear). Nothing overlaps
           (feedback_ui_inline_or_column_no_overlap): it is `sticky` in this page's own column, so it
-          stays at the bottom of the page you scroll and never reaches the rail. */}
-      <div className="sticky bottom-0 z-30 -mx-4 border-t bg-white/95 px-4 pt-3 backdrop-blur sm:-mx-6 sm:px-6" style={{ paddingBottom: 68 }} data-save-bar>
+          stays at the bottom of the page you scroll and never reaches the rail. A sticky box stops at the
+          scroller's bottom padding (AppShell's main), so it reaches past it by that padding
+          (--iadm-main-pad-b) to sit on the real bottom edge, as the fixed bar did. */}
+      <div className="sticky z-30 -mx-4 border-t bg-white/95 px-4 pt-3 backdrop-blur sm:-mx-6 sm:px-6" style={{ bottom: "calc(-1 * var(--iadm-main-pad-b, 0px))", paddingBottom: 68 }} data-save-bar>
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
           {/* A refused save is said HERE, next to the button that was pressed: the
               banner at the top of the form is thousands of pixels away on a long page. */}
