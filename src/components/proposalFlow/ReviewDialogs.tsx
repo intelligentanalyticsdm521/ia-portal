@@ -202,7 +202,7 @@ export function SaveAsTemplateDialog({ api, proposalId, onSaved, onClose }: {
             {f && f.needed > 0 && (
               <div data-template-fields style={{ background: f.blank.length ? C.warnBg : C.okBg, color: f.blank.length ? C.warn : C.ok, borderRadius: 6, padding: "7px 10px", fontSize: 12.5 }}>
                 This template needs {f.needed} business field{f.needed === 1 ? "" : "s"}. {f.set} {f.set === 1 ? "is" : "are"} set.
-                {f.blank.length ? ` ${f.blank.length} ${f.blank.length === 1 ? "is" : "are"} blank: ${f.blank.join(", ")}. Set ${f.blank.length === 1 ? "it" : "them"} in Settings > Your business > Proposal fields.` : ""}
+                {f.blank.length ? ` ${f.blank.length} ${f.blank.length === 1 ? "is" : "are"} blank: ${f.blank.join(", ")}. Set ${f.blank.length === 1 ? "it" : "them"} under Account menu (top right) > Business settings > Your business > Proposal fields.` : ""}
               </div>
             )}
           </>
