@@ -38,6 +38,7 @@ import { createTileCounter, tileProviderOf, TILE_REPORT_PATH } from "../../lib/p
 import { PROPERTY_MAPS_WORDS as PW, type PricingMode } from "../../lib/propertyMeasure/propertyMaps";
 import { MeasureMap, colourOf, type DrawMode } from "./MeasureMap";
 import { composeExhibit } from "./exhibit";
+import { proposalPicture } from "./measuredNodes";
 import { unitsLine } from "./unitsLine";
 import type { CatalogOffering } from "../oliver/ProposalCatalogPicker";
 
@@ -297,7 +298,9 @@ export function useMeasureWork(o: MeasureWorkOpts) {
       let pic: string | null = null;
       if (withExhibit) {
         pic = await composeExhibit({ tiles, shapes: shapes.filter((s) => s.kept !== false), address: place!.label, onTile: countTile });
-        if (id) await api.put(`/property-measure/${id}/exhibit`, { image: pic }).catch(() => undefined);
+        // The proposal takes the picture by its stored address (D-PROPERTY-MAPS-DOC-OVER-1MB);
+        // when it could not be stored, the picture itself, once.
+        if (id) pic = proposalPicture(await api.put(`/property-measure/${id}/exhibit`, { image: pic, for_proposal: true }).catch(() => undefined), pic);
       }
       return { measureId: id, address: place!.label, lines, exhibit: pic };
     } catch (e) { setError(apiErrorMessage(e)); return null; } finally { setBusy(null); }
