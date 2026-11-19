@@ -280,7 +280,9 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: open a proposal, quote or payment from the customer's window",
-      asks: ["how do I open a proposal from a customer", "how do I edit a proposal from the contact window"],
+      // The customer's window is also called their page or record (19 Nov 2026: with Proposal flow Slice 2's sections in
+      // the corpus, a question naming the customer's page got "Do you mean" two proposal-making sections instead).
+      asks: ["how do I open a proposal from a customer", "how do I edit a proposal from the contact window", "open a quote or proposal from the customer's page", "see a customer's proposals and invoices on their record"],
       steps: [
         "Open Invoicing & Administration → Customers → Contacts and click the customer. Their window has the tabs Overview, Jobs, Quotes, Proposals, Invoices, Payments and Subscriptions; their Notes and Files are on Overview.",
         "Click any row to open it, the same way its own page opens it: a quote, an invoice or a payment opens with the same buttons it has there.",
