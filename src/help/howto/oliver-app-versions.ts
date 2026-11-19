@@ -13,7 +13,7 @@ export const TOPIC: HelpTopic = {
   title: "Pick what your crew app and your customers' app are for",
   short: "Your apps",
   answer:
-    "Your apps sets what your team's crew app is for (On-site or Staffing today; Front Desk is coming next) and where your customers' app starts (General, On-site customers, Staffing clients or Front Desk guests). It lives in {path}. A pick changes the words both apps use (job or shift, customer or client) and which screens they show. Your customers always see your business's own name, logo, colors and address.",
+    "Your apps sets what your team's crew app is for (On-site, Staffing or Front Desk) and where your customers' app starts (General, On-site customers, Staffing clients or Front Desk guests). It lives in {path}. A pick changes the words both apps use (job or shift, customer or client) and which screens they show. Your customers always see your business's own name, logo, colors and address.",
   learn: "To learn how to pick a version and see what is on each app:",
   path: ["Settings (the gear)", "OLIVER", "Your apps"],
   open: { label: "Open Your apps", route: "/app/services/oliver_app_versions" },
@@ -60,7 +60,7 @@ export const TOPIC: HelpTopic = {
         "change crew app to staffing",
         "change crew app back to on-site",
         "which crew app versions are there",
-        "when is front desk coming",
+        "change crew app to front desk",
         "routes and deliveries version",
         "classes and memberships version",
         "rentals and equipment version",
@@ -68,9 +68,10 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Settings (the gear) → OLIVER → Your apps.",
-        "Under What is your crew app for?, click a card. On-site is work at the customer's place (my jobs, on my way, products, a live estimate, pay on the device, photos). Staffing is people at sites and shifts (who is on, call-offs filled in one tap, live hours and overtime before you assign).",
+        "Under What is your crew app for?, click a card. On-site is work at the customer's place (my jobs, on my way, products, a live estimate, pay on the device, photos). Staffing is people at sites and shifts (who is on, call-offs filled in one tap, live hours and overtime before you assign). Front Desk is a shared tablet at your counter (check in, book a person with a room and equipment, forms, checkout with a staff PIN).",
         "The card you picked shows Picked and the page says Saved. Your crew app is now <the version>. You can change it later; nothing you entered is lost.",
-        "Front Desk shows Coming next. Routes & Deliveries, Classes & Memberships and Rentals & Equipment show Coming Q1 2027. Build your own with IDA Apps shows Coming. These cannot be picked yet.",
+        "Routes & Deliveries, Classes & Memberships and Rentals & Equipment show Coming Q1 2027. Build your own with IDA Apps shows Coming. These cannot be picked yet.",
+        "When you pick Front Desk, Front Desk setup shows under the cards: your rooms and equipment, staff PINs, the lobby form and your counter tablets (see the Front Desk How To).",
       ],
     },
     {
@@ -82,8 +83,8 @@ export const TOPIC: HelpTopic = {
         "where does the word site come from",
       ],
       text: [
-        "Under the cards, The words your apps and screens will use shows four words for the version you picked: a piece of work, the people you serve, your team, and where. On-site uses Job, Customer, Crew and Job address. Staffing uses Shift, Client, Team and Site.",
-        "The crew app's tabs follow the words: On-site shows Home, Jobs, Today, Hours, Profile; Staffing shows Home, Shifts, Open, Hours, Profile.",
+        "Under the cards, The words your apps and screens will use shows four words for the version you picked: a piece of work, the people you serve, your team, and where. On-site uses Job, Customer, Crew and Job address. Staffing uses Shift, Client, Team and Site. Front Desk uses Appointment, Guest, Team and Room.",
+        "The crew app's tabs follow the words: On-site shows Home, Jobs, Today, Hours, Profile; Staffing shows Home, Shifts, Open, Hours, Profile; Front Desk shows Home, Front desk, Today, Hours, Profile (the counter tablet itself needs no sign-in).",
       ],
     },
     {
@@ -137,13 +138,14 @@ export const TOPIC: HelpTopic = {
       asks: [
         "i cannot pick staffing",
         "the crew app cards are greyed out",
-        "front desk will not click",
+        "front desk setup does not show",
         "my crew app did not change",
         "the crew app comes with oliver pro and business",
       ],
       steps: [
         "The page says The crew app comes with OLIVER Pro and Business. Upgrade to pick what it is for: your plan is Standard. The crew app, and its version, come with Pro and Business; the customers' app still works on Standard.",
-        "A card that says Coming next, Coming Q1 2027 or Coming does nothing when you click it: that version is not built yet.",
+        "A card that says Coming Q1 2027 or Coming does nothing when you click it: that version is not built yet.",
+        "Front Desk setup does not show: it shows only while Front Desk is the picked card, and only on Pro and Business.",
         "Your team still sees the old tabs: they close and reopen the crew app (or pull down to refresh) to load the new version.",
         "The page says Your crew app version was not saved. Please try again: press the card again.",
         "Still stuck? Open a support ticket from Ask IDA: say which version you picked and what the page said.",
