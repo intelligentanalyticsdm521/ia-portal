@@ -304,7 +304,9 @@ export function waitingAnswer(batches: readonly Batch[], app: string | null): Ha
   if (!batches.length) return { text: `Nothing is waiting${app ? ` from ${app}` : " from your AI apps"}. When ${app || "your AI app"} saves drafts to IDA, they land in their places and one card waits in Needs you.`, links: [{ label: "Open Social Hub > Drafts", href: HANDOFF_ROUTE }] };
   const lines: string[] = [];
   for (const b of batches.slice(0, 3)) {
-    lines.push(`${b.title} wait${b.waiting === 1 ? "s" : ""} for you, from ${whenWords(b.createdAt)}:`);
+    // How many still wait, not the batch title's count (found clicking on :5173, 19 Nov 2026: "6 drafts from ChatGPT wait
+    // for you" when 4 did, 2 being decided).
+    lines.push(`${b.title}, from ${whenWords(b.createdAt)}: ${plural(b.waiting, "draft still waits", "drafts still wait")} for you.`);
     for (const h of b.homes) lines.push(`- ${h.words}`);
     if (b.brandLine) lines.push(`IDA's brand check: ${b.brandLine}.`);
   }
