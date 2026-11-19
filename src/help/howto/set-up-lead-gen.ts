@@ -185,7 +185,7 @@ export const TOPIC: HelpTopic = {
         "Read Why now and the latest note, then click the phone number to call. Click the row to open the person and add a note while you talk.",
         "After the call, press how it went: Called (the call is done), Left a message (it stays on your list), Call later (try again in two days), Not interested (the call is done) or Booked (their lifecycle status moves forward and the call is done). Booked and Not interested also take them out of the journey.",
         "To narrow the list, pick a Workflow, Source or saved search, Score, Lifecycle status, Due, Priority or Tag; Sort by changes the order.",
-        "On SPARK Pro, a lead checked for fit shows Strong fit, Maybe, Not a fit or Not checked beside its score, and Open the call with under the phone number gives you a line to start the call. The Fit filter shows only the leads with that fit.",
+        "On SPARK Pro, a lead checked for fit shows Strong fit, Maybe, Not a fit or Not checked beside its score, and Open the call with under the phone number gives you a line to start the call. The Fit filter shows only the leads with that fit. The score already counts the fit, so a Strong fit is never cold and a Not a fit is never hot.",
       ],
     },
     {
@@ -204,7 +204,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open step 4, Your first leads run. A run takes your new leads that were never emailed, as many as your cold mailboxes can send today, and starts each one on the journey: Email 1 goes to them in this run.",
         "Press Run it now, or Not now to wait for the next send day. Run it now opens once your Lead Journey is published.",
-        "Open CRM & Marketing → Leads → Lead Inbox. Each lead is scored hot, warm or cold; point at the score for the reason.",
+        "Open CRM & Marketing → Leads → Lead Inbox. Each lead is scored hot, warm or cold; point at the score for the reason. On SPARK Pro the score counts the fit: a Strong fit adds 10 points and is never scored below Warm, and Not a fit is held at cold.",
         "A row's menu (the dots) has Move to contacts, Make a deal, Add to call list and Modify lifecycle. Tick several rows for the same buttons in a bar.",
         "Flagged for review shows only the leads your journey flagged on day 28. You decide what to do with each one.",
         "New B2B Lead Run starts a new search; the Saved Searches tab keeps the ones you saved, ready to run again.",

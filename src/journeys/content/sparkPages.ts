@@ -647,7 +647,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_lead_inbox: {
     title: "Lead Inbox: every new lead, before it becomes a contact",
     body:
-      "New leads in one queue: website forms, chats, texts, calls, and the businesses a lead search found. Each one is scored hot, warm or cold with a sentence saying why, and on SPARK Pro each business lead also says whether it is a fit: Strong fit, Maybe, Not a fit or Not checked. Work it daily: how fast you answer is the strongest sign of whether you win the job.",
+      "New leads in one queue: website forms, chats, texts, calls, and the businesses a lead search found. Each one is scored hot, warm or cold with a sentence saying why, and on SPARK Pro each business lead also says whether it is a fit: Strong fit, Maybe, Not a fit or Not checked. The score counts the fit, so a low score is never a Strong fit. Work it daily: how fast you answer is the strongest sign of whether you win the job.",
     onPage: [
       {
         title: "Act on a row, or on many",
@@ -672,9 +672,18 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Is it a fit? The Fit column and chips",
         body:
-          "On SPARK Pro the Fit column sits right after Score: Strong fit (green), Maybe (amber), Not a fit (gray) or Not checked. Point at a pill for the reasons. The Fit chips (All, Strong fit, Maybe, Not a fit, Not checked) show only those leads, with how many of each, and clicking the Fit heading puts Strong fit first. A free check runs on every new business lead with a website; homeowner leads get no verdict.",
+          "On SPARK Pro the Fit column sits right after Score: Strong fit (green), Maybe (amber), Not a fit (gray) or Not checked. Point at a pill for the reasons. The Fit chips (All, Strong fit, Maybe, Not a fit, Not checked) show only those leads, with how many of each, and clicking the Fit heading puts Strong fit first. A free check runs on every new business lead with a website; homeowner leads get no verdict. The score counts the fit: a Strong fit adds 10 points and is never scored below Warm, Maybe and Not checked change nothing, and Not a fit is held at cold. Point at a score to see what the fit did to it.",
         targetSelector: "[data-lead-fit-chips], [data-tour='lead-tab-inbox']",
         placement: "bottom",
+      },
+      // 19 Nov 2026 (SPEC_LEAD_SCORE_INCLUDES_FIT_2026-11-17, Gate B): the score's four parts and what the fit did.
+      {
+        title: "The score and its four parts",
+        body:
+          "Point at a score. It reads the cap first when there is one, then the score, what the fit did to it (Fit: Strong fit. That adds 10 points.), then its four parts: Match (does the business match your search; a Strong fit's 10 points land here), Reachability (can you reach the right person), Place (is it in your area) and Freshness (how recent the facts are). Hot is 80 and up, Warm 55 to 79, Cold under 55.",
+        targetSelector: "[data-tour='lead-score']",
+        placement: "right",
+        whenMissing: "No scores yet: your Lead Inbox has no business leads. Once a lead run delivers some, point at a lead's score.",
       },
       {
         title: "Check fit reads a little more of their website",
@@ -696,8 +705,15 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: '[data-lead-fit-chips], [data-tour="lead-tab-inbox"]',
         advance: "next",
         title: "Is it a fit?",
-        body: "On SPARK Pro, the Fit column after Score says Strong fit, Maybe, Not a fit or Not checked; point at a pill for the reasons. Click a Fit chip (Strong fit, say) to see only those leads, then All to see everyone. To read more of a business's website, open a row's menu and press Check fit, or tick rows and press Check fit in the bar (it says the cost first, at no charge to you). For practice, just look.",
+        body: "On SPARK Pro, the Fit column after Score says Strong fit, Maybe, Not a fit or Not checked; point at a pill for the reasons. Click a Fit chip (Strong fit, say) to see only those leads, then All to see everyone. To read more of a business's website, open a row's menu and press Check fit, or tick rows and press Check fit in the bar (it says the cost first, at no charge to you). The score counts the fit: a Strong fit adds 10 points and is never scored below Warm, and Not a fit is held at cold; point at a score to read it. For practice, just look.",
         placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="lead-score"], [data-tour="lead-tab-inbox"]',
+        advance: "next",
+        title: "Read a score",
+        body: "Point at a lead's score. The hover says what the fit did to it, then its four parts: Match (does it match your search), Reachability, Place and Freshness. Open the lead for the same four as tiles under Score. For practice, just look.",
+        placement: "right",
       },
       {
         targetSelector: '[data-tour="lead-tab-saved"]',
@@ -759,7 +775,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Fit and the line to open the call with",
         body:
-          "A lead checked for fit shows Strong fit, Maybe, Not a fit or Not checked beside its score; point at it for the reasons. Under the phone number, Open the call with gives you one line built from what their own website says. The Fit filter shows only the leads with that fit.",
+          "A lead checked for fit shows Strong fit, Maybe, Not a fit or Not checked beside its score; point at it for the reasons. Under the phone number, Open the call with gives you one line built from what their own website says. The Fit filter shows only the leads with that fit. The score already counts the fit, so a Strong fit is never cold and a Not a fit is never hot.",
         targetSelector: "[data-call-opener], [data-call-fit], [data-call-list]",
         placement: "left",
       },

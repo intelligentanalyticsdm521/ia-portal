@@ -35,7 +35,7 @@ export const TOPIC: HelpTopic = {
     "how do I mark new leads as seen",
   ],
   minutes: 6,
-  updated: "2026-11-17",
+  updated: "2026-11-19",
   sections: [
     {
       heading: "What it is",
@@ -135,14 +135,37 @@ export const TOPIC: HelpTopic = {
         "where do the fit reasons come from",
       ],
       text: [
-        "On SPARK Pro each business lead with a website says whether it is a fit for what you sell: Strong fit, Maybe, Not a fit or Not checked. Every reason is a sentence or a link on the business's own website, never a guess. A free check runs on every new lead; homeowner leads get no verdict. The fit sits beside the score and does not change it.",
+        "On SPARK Pro each business lead with a website says whether it is a fit for what you sell: Strong fit, Maybe, Not a fit or Not checked. Every reason is a sentence or a link on the business's own website, never a guess. A free check runs on every new lead; homeowner leads get no verdict. The score counts the fit: a Strong fit adds 10 points and is never scored below Warm, Maybe and Not checked change nothing, and Not a fit is held at cold. So a lead with a low score is never a Strong fit, and a Not a fit is never hot.",
       ],
       steps: [
-        "Open CRM & Marketing → Leads → Lead Inbox. The Fit column sits right after Score; point at a pill for the reasons.",
+        "Open CRM & Marketing → Leads → Lead Inbox. The Fit column sits right after Score; point at a pill for the reasons, and at the score for what the fit did to it (Fit: Strong fit. That adds 10 points.).",
         "Click a Fit chip (All, Strong fit, Maybe, Not a fit, Not checked) to see only those leads; each chip says how many. Click the Fit heading to put Strong fit first.",
         "To read more of a business's website, open its row menu (the dots) and click Check fit. It reads up to 3 more pages (About, Team, Careers) and answers your strong fit questions.",
         "To check several, tick their rows. The bar says how many you picked and about what Check fit costs in all (about half a cent a lead, at no charge to you); click Check fit. If today's limit is reached, the page says so.",
-        "Click a row to open the lead. On Overview, Is it a fit? shows the verdict, Why (each reason with the page it came from), What their website shows, and Open the call with: one line to start the call, with Copy. Check again reads the website again.",
+        "Click a row to open the lead. On Overview, Is it a fit? shows the verdict, Why (each reason with the page it came from), What their website shows, and Open the call with: one line to start the call, with Copy. Check again reads the website again. After a check the Score under it is worked out again with the new fit: its first words say what the fit did, and its four parts are Match, Reachability, Place and Freshness. If you press Not a lead on a lead (under Did we read this right?), its Fit reads Not a fit, whatever its website says, until you press This is real; then Check fit reads the website again.",
+      ],
+    },
+    // 19 Nov 2026 (SPEC_LEAD_SCORE_INCLUDES_FIT_2026-11-17, Gate B): the score's four parts, read from
+    // lib/leadScoreParts.ts (SCORE_PARTS, scoreTip) and the Score block in components/spark/SparkLeadModal.tsx.
+    {
+      heading: "Steps: read a lead's score and its four parts",
+      asks: [
+        "what does match mean on a lead score",
+        "what are match reachability place and freshness",
+        "how is a lead's score worked out",
+        "what do the four numbers under a lead's score mean",
+        "why did the score change after check fit",
+        "why is a strong fit lead only warm",
+        "where do i see what the fit did to the score",
+      ],
+      text: [
+        "Every business lead has a score from 0 to 100: Hot is 80 and up, Warm 55 to 79, Cold under 55. It is the sum of four parts. Match: does the business match your search (its website does the work you are looking for, answers your ideal-customer questions, and is in the right category); a Strong fit adds its 10 points here. Reachability: can you reach the right person (a named contact in the role you sell to, a verified email, a phone). Place: is it in your area. Freshness: how recent the facts are.",
+        "On SPARK Pro the score counts the Fit. A Strong fit adds 10 points (never above 100) and is never scored below Warm; Maybe and Not checked change nothing; Not a fit is held at cold. A lead the score already rules out (website not read, not local, a competitor, a chain with no local address) stays cold whatever its fit, and its Fit says so.",
+      ],
+      steps: [
+        "Open CRM & Marketing → Leads → Lead Inbox and point at a lead's score. The hover reads the cap first when there is one, then the score, what the fit did (for example Fit: Strong fit. That adds 10 points.), then Match, Reachability, Place and Freshness.",
+        "Click the row to open the lead. Under Is it a fit?, the Score block shows the number and its band, one line saying why (the fit's sentence comes first), and four tiles: Match, Reachability, Place and Freshness. Point at a tile for what it measures.",
+        "After Check fit or Check again, the Score is worked out again with the new fit, and the lead's Activity says how it moved (The score went from 78 to 88).",
       ],
     },
     {
@@ -189,12 +212,15 @@ export const TOPIC: HelpTopic = {
         "the cold email card has nothing to set up",
         "lead run not working",
         "how long does a lead run take",
+        "my lead score looks wrong",
+        "a strong fit lead is still cold",
       ],
       steps: [
         "A run shows no leads yet: lead runs take a few minutes. Open CRM & Marketing → Leads → Find leads to see it running; the leads then land in CRM & Marketing → Leads → Lead Inbox.",
         "Fewer leads than you hoped: widen the area or the kinds of business, or check how many leads are left this month (ask IDA \"how many leads do I have left\").",
         "A row reads Locked: payment pending: the run has an unpaid invoice on the Billing tab. Paying it moves real money, so do that yourself.",
         "Cold emails are not going out to your new leads: open Settings (the gear) → SPARK → Senders. On the card Sending domain for Cold Emails the status must read Ready to send (a new domain takes time to set up) and Sends left today across your mailboxes must be above 0. Under it, in Set up your Lead Journey, each email must be Published and Your Lead Journey must be on.",
+        "A lead's score looks wrong: point at the score. A cap comes first (Capped at cold, with the reason): a lead the score rules out stays cold whatever its fit. A Strong fit that still reads cold is from before its last check; press Check again on the lead's Overview and the score is worked out again. A Strong fit held at Warm 55 is the floor at work: it fits, but Reachability, Place or Freshness are low.",
         "The Sending domain for Cold Emails card has nothing to set up: it appears once your business has a Leads package. If it reads Something went wrong; we've been told, our team already has it and nothing was lost.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],

@@ -96,8 +96,10 @@ test("the form and the run carry the options (the payload the Save and Start Sea
 
 /* ── the score labels ────────────────────────────────────────────────────── */
 
-test("the four parts are Fit, Reachability, Place and Freshness, each with hover help, on the stored columns", () => {
-  assert.deepEqual(parts.SCORE_PARTS.map((p) => p.label), ["Fit", "Reachability", "Place", "Freshness"]);
+// 17 Nov 2026: the part once called Fit is Match, so "Fit" is one thing on the
+// screen, the lead fit check's verdict (test/lead-score-includes-fit.test.mjs).
+test("the four parts are Match, Reachability, Place and Freshness, each with hover help, on the stored columns", () => {
+  assert.deepEqual(parts.SCORE_PARTS.map((p) => p.label), ["Match", "Reachability", "Place", "Freshness"]);
   assert.deepEqual(parts.SCORE_PARTS.map((p) => p.key).sort(), ["score_business_health", "score_contact_accessibility", "score_enrichment_depth", "score_findability"]);
   for (const p of parts.SCORE_PARTS) assert.ok(p.help.startsWith(`${p.label}:`) && p.help.length > 40, p.label);
 });
@@ -108,8 +110,8 @@ test("a capped lead's hover says the cap first; an uncapped one starts with the 
     score_reasons_json: JSON.stringify(["Capped at cold. Not checked: its website could not be read.", "a named contact"]),
   };
   assert.equal(parts.capReasonOf(row.score_reasons_json), "Capped at cold. Not checked: its website could not be read.");
-  assert.equal(parts.scoreTip(row), "Capped at cold. Not checked: its website could not be read. · Score 23 · Fit 4 · Reachability 9 · Place 6 · Freshness 4");
-  assert.equal(parts.scoreTip({ ...row, score_reasons_json: "[\"does the work\"]" }), "Score 23 · Fit 4 · Reachability 9 · Place 6 · Freshness 4");
+  assert.equal(parts.scoreTip(row), "Capped at cold. Not checked: its website could not be read. · Score 23 · Match 4 · Reachability 9 · Place 6 · Freshness 4");
+  assert.equal(parts.scoreTip({ ...row, score_reasons_json: "[\"does the work\"]" }), "Score 23 · Match 4 · Reachability 9 · Place 6 · Freshness 4");
   assert.equal(parts.capReasonOf("not json"), null);
 });
 

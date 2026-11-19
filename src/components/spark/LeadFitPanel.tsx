@@ -19,8 +19,9 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import {
   FIT_NOT_FOR_THIS_LEAD, FIT_TONE_DOT, canCheckFit, fitFooter, fitPill, fitSummary,
-  parseFitJson, parseFitShows, verdictOf,
+  parseFitJson, parseFitShows, scoreFieldsOf, verdictOf,
 } from "../../lib/leadFit";
+import type { LeadScoreFields } from "../../lib/leadFit";
 
 export interface LeadFitFields {
   id: number;
@@ -32,7 +33,8 @@ export interface LeadFitFields {
   fit_checked_at?: string | null;
 }
 
-export interface LeadFitResult {
+/** The fit after a check, and the lead's new score when the check re-scored it (17 Nov 2026: the score counts the fit). */
+export interface LeadFitResult extends LeadScoreFields {
   fit_verdict: string | null;
   fit_json: string | null;
   fit_shows_json: string | null;
@@ -70,6 +72,7 @@ export function LeadFitPanel({ lead, showIntel, onChecked }: Props) {
         fit_json: d.fit_json ?? null,
         fit_shows_json: d.fit_shows_json ?? null,
         fit_checked_at: d.fit_checked_at ?? null,
+        ...scoreFieldsOf(d),
       });
     } catch (err) {
       // 429 (the daily cap) and 422 (no website) arrive as a plain sentence: shown as given.

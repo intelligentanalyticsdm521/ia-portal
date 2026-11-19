@@ -17417,7 +17417,7 @@
     "a row > Fit beside the score, Open the call with under the phone number"
    ],
    "route": "/app/services/spark_call_list",
-   "answer": "On SPARK Pro a lead checked for fit shows Strong fit, Maybe, Not a fit or Not checked beside its score, and Open the call with gives one line to start the call, built from what their own website says. The Fit filter shows only the leads with that fit.",
+   "answer": "On SPARK Pro a lead checked for fit shows Strong fit, Maybe, Not a fit or Not checked beside its score, and Open the call with gives one line to start the call, built from what their own website says. The Fit filter shows only the leads with that fit. The score already counts the fit, so a Strong fit is never cold and a Not a fit is never hot.",
    "asks": [
     "what should I say when I call",
     "call opener",
@@ -18088,12 +18088,14 @@
     "the Fit column after Score, and the Fit chips"
    ],
    "route": "/app/services/spark_lead_inbox",
-   "answer": "On SPARK Pro each business lead with a website says whether it is a fit: Strong fit, Maybe, Not a fit or Not checked, with the reasons from its own website when you point at it. The Fit chips show only those leads, with how many of each; the Fit heading puts Strong fit first. Homeowner leads get no verdict.",
+   "answer": "On SPARK Pro each business lead with a website says whether it is a fit: Strong fit, Maybe, Not a fit or Not checked, with the reasons from its own website when you point at it. The Fit chips show only those leads, with how many of each; the Fit heading puts Strong fit first. Homeowner leads get no verdict. The score counts the fit: a Strong fit adds 10 points and is never scored below Warm, Maybe and Not checked change nothing, and Not a fit is held at cold.",
    "asks": [
     "is this lead a good fit",
     "show only strong fit leads",
     "what does not a fit mean",
-    "sort leads by fit"
+    "sort leads by fit",
+    "does the fit change the score",
+    "why is a strong fit lead warm"
    ],
    "synonyms": [
     "strong fit",
