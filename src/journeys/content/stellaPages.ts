@@ -664,9 +664,18 @@ export const STELLA_PAGES: PageContentMap = {
         whenMissing: "Once a move has come over, the tab shows its totals instead of the start date. Press Next.",
       },
       {
+        // The automatic way (approved 19 Nov 2026): shown once Connect QuickBooks is switched on.
+        title: "Two ways in: connect, or upload files",
+        body:
+          "Connect QuickBooks (recommended): you sign in on Intuit's page and pick your company, and IDA reads it for you, no exports. It reads only, changes nothing in QuickBooks, and nothing comes over until you press Bring it all in. Then What we read lists each part with its count, and Check them opens the same check as the files. Upload files is today's way: nine reports, dropped here.",
+        targetSelector: '[data-tour="move-qbo-ways"]',
+        placement: "bottom",
+        whenMissing: "Connect QuickBooks shows here once it is switched on for your business. Until then, upload the files below. Press Next.",
+      },
+      {
         title: "Get these files from QuickBooks Online",
         body:
-          "Nine reports, each with the clicks in QuickBooks to export it to Excel: Account List, Customer Contact List, Vendor Contact List, Product/Service List, Open Invoices, Unpaid Bills, Trial Balance, the 1099 Transactions detail report (only if you pay contractors) and the Invoice List (optional). Copy steps puts the list on your clipboard.",
+          "Upload files: nine reports, each with the clicks in QuickBooks to export it to Excel: Account List, Customer Contact List, Vendor Contact List, Product/Service List, Open Invoices, Unpaid Bills, Trial Balance, the 1099 Transactions detail report (only if you pay contractors) and the Invoice List (optional). Copy steps puts the list on your clipboard.",
         targetSelector: '[data-tour="move-qbo-files"]',
         placement: "top",
         whenMissing: "The list of QuickBooks files shows before anything has come over. Press Next.",
@@ -686,6 +695,14 @@ export const STELLA_PAGES: PageContentMap = {
         targetSelector: '[data-tour="move-qbo-totals"]',
         placement: "top",
         whenMissing: "The totals show once your files have come over. Press Next.",
+      },
+      {
+        title: "QuickBooks is still connected (read only)",
+        body:
+          "When the move was read from QuickBooks, this line says so under the checks. Disconnect QuickBooks ends the connection at Intuit; if you leave it, IDA disconnects by itself once Undo the move is no longer available (the start date's month is closed).",
+        targetSelector: '[data-tour="move-qbo-connection"]',
+        placement: "top",
+        whenMissing: "A move read from QuickBooks shows its read-only connection here, with Disconnect QuickBooks. Press Next.",
       },
       {
         title: "Bank Reconciliation",
@@ -730,6 +747,15 @@ export const STELLA_PAGES: PageContentMap = {
         body: "Change Books start on if you like: the list below changes its as-of dates to the day before. Nothing is saved by changing it. Click Next.",
         placement: "bottom",
         whenMissing: "This business has already moved from QuickBooks, so the tab shows the totals. Click Next.",
+      },
+      {
+        targetSelector: '[data-tour="move-qbo-ways"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "How do you want to bring it over?",
+        body: "Connect QuickBooks reads your QuickBooks Online company for you; Upload files takes the nine reports. For practice, do not connect now: click Upload files to see the list, then Next.",
+        placement: "bottom",
+        whenMissing: "Connect QuickBooks is not switched on for this business yet, so the page takes files. Click Next.",
       },
       {
         targetSelector: '[data-tour="move-qbo-copy"]',

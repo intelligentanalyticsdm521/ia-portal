@@ -445,6 +445,9 @@
     { "q": "where do I buy more staff users for our HESTIA plan", "intent": "howto", "expect": "hestia-change-plan#steps-extra-staff-users" },
     { "q": "how do I move HESTIA down to Standard", "intent": "howto", "expect": "hestia-change-plan#steps-move-down-a-plan" },
     { "q": "what locks when we downgrade HESTIA", "intent": "howto", "expect": "hestia-change-plan#steps-move-down-a-plan" },
-    { "q": "how do I move up to HESTIA Premium", "intent": "howto", "expect": "hestia-change-plan#steps-move-up-a-plan" }
+    { "q": "how do I move up to HESTIA Premium", "intent": "howto", "expect": "hestia-change-plan#steps-move-up-a-plan" },
+    { "q": "can IDA pull my QuickBooks data for me", "intent": "howto", "expect": "move-from-quickbooks#steps-move-from-quickbooks-by-connecting-it" },
+    { "q": "what does IDA read from QuickBooks when I connect it for my move", "intent": "howto", "expect": "move-from-quickbooks#steps-move-from-quickbooks-by-connecting-it" },
+    { "q": "I'm having problems moving from QuickBooks", "intent": "troubleshoot", "expect": "trouble:qbomove" }
   ]
 }

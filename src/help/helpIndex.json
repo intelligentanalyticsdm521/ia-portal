@@ -10163,7 +10163,7 @@
     "Accounting"
    ],
    "route": "/app/services/stella_ledger_accounting?tab=move",
-   "answer": "Move from QuickBooks brings your accounts, customers, vendors, products, open invoices, unpaid bills and balances over from QuickBooks Online in one pass, then checks that your books in IDA match QuickBooks. It lives in Ledger & Reporting → Ledger → Accounting, the first tab. You pick the day your books start in IDA, drop the reports QuickBooks gives you, check what will happen, press Bring it all in, and see whether the totals match. Every plan, Free included. A business with Invoicing & Administration and no Ledger & Reporting moves its customers, products and open invoices from Contacts, Import.",
+   "answer": "Move from QuickBooks brings your accounts, customers, vendors, products, open invoices, unpaid bills and balances over from QuickBooks Online in one pass, then checks that your books in IDA match QuickBooks. It lives in Ledger & Reporting → Ledger → Accounting, the first tab. You pick the day your books start in IDA, then either connect QuickBooks so IDA reads it for you (once Connect QuickBooks is switched on for your business) or drop the reports QuickBooks gives you; check what will happen, press Bring it all in, and see whether the totals match. Every plan, Free included. A business with Invoicing & Administration and no Ledger & Reporting moves its customers, products and open invoices from Contacts, Import.",
    "asks": [
     "move from quickbooks",
     "switch from quickbooks",
