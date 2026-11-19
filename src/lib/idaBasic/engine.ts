@@ -167,7 +167,10 @@ export function resolve(text: string, turns: readonly Turn[], corpus: Corpus = b
   // "how do I disconnect it", "disconnect?", "can I remove that": the object is the subject.
   // A generic object ("social", "account") in a follow-up yields to a specific one from before ("LinkedIn").
   const generic = objects.length === 1 && (objects[0] === "social" || objects[0] === "account" || objects[0] === "data") && PRONOUN.test(n);
-  if ((!objects.length || generic) && (PRONOUN.test(n) || (short && actions.length))) {
+  // A question that names a product ("how do I find my way around ARION") has its own subject: it is not a follow-up
+  // unless it points back with a pronoun (N-IDA-BASIC-FIND-YOUR-WAY-LABELS click, 19 Nov 2026: it borrowed the last answer's
+  // objects and got the platform's section again).
+  if ((!objects.length || generic) && (PRONOUN.test(n) || (short && actions.length && !p.products.length))) {
     const s = subjectOf(turns, corpus);
     if (s.objects.length && (!generic || s.objects.some((o) => o !== objects[0]))) {
       objects = [...new Set([...s.objects, ...objects.filter((o) => o !== "social" || !s.objects.some((x) => NETWORK_OBJECTS.has(x)))])];

@@ -953,5 +953,10 @@ describe("16. business hours and the find-your-way labels (19 Nov 2026)", () => 
     assert.equal(of("argus-basics"), "Find your way around ARGUS");
     const r = basicRoute("how do I find my way around arion", [], DEPS);
     assert.equal(r.result.doc.id, "arion-basics#steps-find-your-way-around-arion");
+    // Asked right after the platform's answer, in the same chat (found clicking :5173): naming ARION is a new subject, not a follow-up.
+    const first = basicRoute("how do I find my way around", [], DEPS);
+    const turns = [{ from: "you", text: "how do I find my way around" }, { from: "ida", text: first.message.text, basic: first.message.basic }];
+    const again = basicRoute("how do I find my way around arion", turns, DEPS);
+    assert.equal(again.result.doc.id, "arion-basics#steps-find-your-way-around-arion");
   });
 });

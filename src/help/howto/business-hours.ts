@@ -68,7 +68,7 @@ export const TOPIC: HelpTopic = {
         "Click a day's first time and set when you open, then the second time for when you close.",
         "For a day you don't work, tick Closed: its times clear. Untick Closed to open the day again; it starts at 9 to 5.",
         "Press Save business profile (it stays grey until something changed). It says Business profile saved: shared across all products.",
-        "Every place that shows your hours now shows these (Which is which, below, lists them). Account menu (top right) → Business settings → Your business shows them under When are you open?, with Edit on Business Profile to come back here.",
+        "Every place that shows your hours now shows these (Good to know: where your hours show, below, lists them). Account menu (top right) → Business settings → Your business shows them under When are you open?, with Edit on Business Profile to come back here.",
       ],
     },
 
