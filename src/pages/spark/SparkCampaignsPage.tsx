@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { HandoffHomeBar } from "../../components/myBrand/HandoffHomeBar";
 import { Link, useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
@@ -178,6 +179,8 @@ export function SparkCampaignsPage() {
         { id: 'spark_bounce_domains', label: 'Bounces by domain' },
       ]} />
       <div className="p-6 space-y-4">
+        {/* AI hand-off batches (16 Nov 2026): ?batch=<id> from the Needs you card shows that batch's email drafts here. */}
+        <HandoffHomeBar home="email_campaign" onOpen={(id) => { const n = Number(id); if (Number.isFinite(n)) { setEditCampaignId(n); setComposerOpen(true); } }} />
         {/* v7.2 — Embedded Campaign Performance from the IA Insights Trends
             engine. Date toggles + "View full report" link to the full
             Campaign Performance trend on the SPARK Trends page. */}

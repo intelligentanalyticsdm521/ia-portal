@@ -27,6 +27,7 @@ import { SitePublishBar } from './SitePublishBar';
 import { useSiteEnv } from './siteEnv';
 import { factsFromPost, scoreSeo, GRADE_COLOR, type SeoScore } from './seoCheck';
 import { useSearchParams } from 'react-router-dom';
+import { HandoffHomeBar } from '../../components/myBrand/HandoffHomeBar';
 import { DesignBuilderDoor } from '../../design/ui/DesignBuilderDoor';
 import { StudioTemplatePicker } from '../../design/ui/StudioTemplatePicker';
 import { webStudioTemplates } from '../../design/studioTemplates';
@@ -237,6 +238,8 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       <SitePublishBar siteId={siteId} env={siteEnv} />
       {error && <Note tone="bad" onClose={() => setError(null)}>{error}</Note>}
       {note && <Note tone="good" onClose={() => setNote(null)}>{note}</Note>}
+      {/* AI hand-off batches (16 Nov 2026): ?batch=<id> from the Needs you card shows that batch's blog drafts here. */}
+      <HandoffHomeBar home="blog_post" onOpen={(id) => { const p = (data?.posts ?? []).find((x) => String(x.postId).toLowerCase() === id.toLowerCase()); if (p) setEditing(p); else editBody(id); }} />
 
       <div className="wpp-head">
         <h1 className="wpp-title">Posts</h1>

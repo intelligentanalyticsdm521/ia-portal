@@ -6,7 +6,7 @@
   "controls": 67,
   "features": 193,
   "pages_with_tour": 250,
-  "topics": 87
+  "topics": 88
  },
  "excluded": {
   "router_keys": {
@@ -11282,6 +11282,49 @@
    "inMenu": false,
    "parent": "my_brand_calendar",
    "topic": "plan-your-social-media"
+  },
+  {
+   "id": "topic:drafts-from-your-ai-apps",
+   "kind": "topic",
+   "name": "Drafts from your AI apps",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Creative Studio",
+   "path": [
+    "Digital Presence",
+    "Creative Studio",
+    "Social Hub"
+   ],
+   "route": "/app/services/my_brand_calendar?tab=drafts",
+   "answer": "When the AI app you connected saves finished work to IDA, each piece lands as a draft in its own place (social posts in Digital Presence → Creative Studio → Social Hub > Drafts, blog posts in Website Studio > Posts, emails in SPARK > Campaigns) as one batch, with one card in Needs you. IDA's own brand check scores every draft and learns from your On brand and Off brand marks. Nothing is posted or sent until you approve it.",
+   "asks": [
+    "my ai app saved drafts to ida",
+    "where do drafts from my ai app go",
+    "save posts from my ai app",
+    "batch of drafts",
+    "is this draft on brand",
+    "brand check score",
+    "mark a draft off brand",
+    "quick fixes for a post",
+    "rewrite a post on brand",
+    "hashtags per post"
+   ],
+   "synonyms": [
+    "Drafts from your AI apps and IDA's brand check"
+   ],
+   "feature": {
+    "key": "my_brand_calendar",
+    "product": "my_brand",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "arion.my_brand_calendar",
+   "inMenu": false,
+   "parent": "my_brand_calendar",
+   "topic": "drafts-from-your-ai-apps"
   },
   {
    "id": "topic:media-studio-logo",

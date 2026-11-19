@@ -48,6 +48,7 @@ import { useTeamApi } from "../../hooks/useTeam";
 import { useNeedsYou } from "../../hooks/useNeedsYou";
 import { JobControls } from "../../components/argus/team/JobRow";
 import { NeedsYouList } from "../../components/argus/team/NeedsYouList";
+import { HandoffBatchCards } from "../../components/myBrand/HandoffBatchCards";
 import {
   agentKeyOf, agentOfJobView, agentRoute, jobNameMap, madeByWords, roleName, teamLoadWords,
   type AgentKey, type JobView,
@@ -471,7 +472,9 @@ export function ArgusWorkflowsPage() {
       </div>
 
       {!loading && tab === "needs-you" && (
-        <div className="mb-3">
+        <div className="mb-3 space-y-3">
+          {/* AI hand-off batches (16 Nov 2026): one card per batch of drafts from your AI apps. */}
+          {!picked && <HandoffBatchCards />}
           <NeedsYouList
             rows={needs.rows}
             failures={needs.failures}

@@ -123,6 +123,7 @@ import { TOPIC as connectYourAi } from "./howto/connect-your-ai";
 import { TOPIC as integrationsHub } from "./howto/integrations-hub";
 // 16 Nov 2026: IDA runs your social media (walks/MOCKUP_IDA_RUNS_YOUR_SOCIALS_2026-11-16.html).
 import { TOPIC as planYourSocialMedia } from "./howto/plan-your-social-media";
+import { TOPIC as draftsFromYourAiApps } from "./howto/drafts-from-your-ai-apps";
 // 16 Nov 2026 (Brandon, changed decision): IDA Learning, ONE switch, on by default with an opt-out. It took in
 // How IDA learns (13 Nov opt-out) and Help improve IDA (16 Nov opt-in); their old ids open it (MERGED_TOPICS).
 import { TOPIC as idaLearning } from "./howto/ida-learning";
@@ -148,7 +149,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, oliverAppVersions, staffingCoverage, frontDesk, payEstimate, manageOffice,
   stellaBasics, moveFromQuickBooks, bankInbox, importStatement, payrollRuns, reportsCloseMonth, customReports, profitPlan,
-  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, planYourSocialMedia, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
+  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, planYourSocialMedia, draftsFromYourAiApps, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
   headersFooters,
   ...HESTIA_HOWTO,
   argusBasics, argusPermissions, connectYourAi, integrationsHub, idaLearning, agentsPlaybookNeedsYou,
