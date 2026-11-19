@@ -196,7 +196,7 @@ function ProductBlock({ block, open, onToggle, onSave, readOnly }: { block: IdaP
 }
 
 /** What IDA may do on its own (the page hands it the server; a test hands it a fake). */
-export function IdaPermissionsView({ api, enabled }: { api: Pick<ArgusDoApi, "rules" | "setRule"> & { ready?: boolean }; enabled: boolean | null }) {
+export function IdaPermissionsView({ api, enabled, offWords = null }: { api: Pick<ArgusDoApi, "rules" | "setRule"> & { ready?: boolean }; enabled: boolean | null; offWords?: string | null }) {
   const [rules, setRules] = useState<PermissionRule[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({ ida: true });
@@ -227,7 +227,7 @@ export function IdaPermissionsView({ api, enabled }: { api: Pick<ArgusDoApi, "ru
   return (
     <div className="flex flex-col gap-3" data-permissions-table data-tour="ida-permissions">
       <p className="text-sm text-slate-600">{PERMISSIONS_PAGE_INTRO}</p>
-      {enabled === false && <p className={`rounded px-3 py-2 text-sm ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status" data-permissions-off>{DO_OFF_WORDS}</p>}
+      {enabled === false && <p className={`rounded px-3 py-2 text-sm ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status" data-permissions-off>{offWords || DO_OFF_WORDS}</p>}
       {loadError && <p className={`rounded px-3 py-2 text-sm ring-1 ${TONE.bad.box} ${TONE.bad.ring}`} role="alert" data-permissions-error>{loadError}</p>}
       {blocks.map((b) => (
         <ProductBlock key={b.product} block={b} open={!!open[b.product]} onToggle={() => setOpen((o) => ({ ...o, [b.product]: !o[b.product] }))} onSave={save} readOnly={readOnly} />

@@ -34,7 +34,7 @@ import { briefEssentials } from "../../lib/businessProfileForm";
 import { TONE, productColor } from "../../config/productTheme";
 import { IDA_ACCENT } from "../../components/ida/IdaParts";
 import { useNeedsYou } from "../../hooks/useNeedsYou";
-import { useArgusDoApi, useArgusDoEnabled } from "../../hooks/useArgusDo";
+import { useArgusDoApi, useArgusDoEnabled, useIdaBasicOnly } from "../../hooks/useArgusDo";
 import { useTeamApi } from "../../hooks/useTeam";
 import { useCredits } from "../../hooks/useCredits";
 import { useProductAccess } from "../../hooks/useProductAccess";
@@ -323,7 +323,7 @@ function IdaUsagePage() {
   );
 }
 
-function IdaHistoryPage({ api, enabled }: { api: Pick<ArgusDoApi, "history"> & { ready?: boolean }; enabled: boolean | null }) {
+function IdaHistoryPage({ api, enabled, offWords = null }: { api: Pick<ArgusDoApi, "history"> & { ready?: boolean }; enabled: boolean | null; offWords?: string | null }) {
   const [rows, setRows] = useState<IdaHistoryRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -332,7 +332,7 @@ function IdaHistoryPage({ api, enabled }: { api: Pick<ArgusDoApi, "history"> & {
     api.history().then((b) => { if (!gone) setRows(readHistory(b)); }, (err) => { if (!gone) setError(doFailure(err).words); });
     return () => { gone = true; };
   }, [api, enabled]);
-  if (enabled === false) return <p className={`rounded px-3 py-2 text-sm ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{DO_OFF_WORDS}</p>;
+  if (enabled === false) return <p className={`rounded px-3 py-2 text-sm ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{offWords || DO_OFF_WORDS}</p>;
   if (error) return <p className={`rounded px-3 py-2 text-sm ring-1 ${TONE.bad.box} ${TONE.bad.ring}`} role="alert">{error}</p>;
   if (!rows) return <p className="text-sm text-slate-500" role="status">Loading...</p>;
   if (rows.length === 0) return <p className="text-sm text-slate-600" data-ida-history-empty>{HISTORY_EMPTY_WORDS}</p>;
@@ -376,6 +376,8 @@ export function IdaSettingsPage() {
   const api = useArgusDoApi();
   const businessId = useEffectiveTenantId();
   const enabled = useArgusDoEnabled(businessId);
+  // IDA Basic (19 Nov 2026, IDA does work by level): the upgrade sentence in place of "IDA can't do work ... yet".
+  const basicOnly = useIdaBasicOnly(businessId);
   // No tab strip (12 Nov 2026): the Settings menu's row is the page, and the page says its name.
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-3 p-6" data-ida-settings data-ida-page={tab}>
@@ -389,12 +391,12 @@ export function IdaSettingsPage() {
         <p className="text-xs text-slate-500" data-ida-crumb>{IDA_SETTINGS_CRUMB}</p>
         <h1 className="text-xl font-bold text-slate-900">{idaPageLabel(tab)}</h1>
       </div>
-      {tab === "do" && <IdaPermissionsView api={api} enabled={enabled} />}
+      {tab === "do" && <IdaPermissionsView api={api} enabled={enabled} offWords={basicOnly} />}
       {tab === "connect" && <ConnectYourAiPage businessId={businessId} />}
       {tab === "agents" && <IdaAgentsPage />}
       {tab === "about" && <IdaAboutPage />}
       {tab === "usage" && <IdaUsagePage />}
-      {tab === "log" && <IdaHistoryPage api={api} enabled={enabled} />}
+      {tab === "log" && <IdaHistoryPage api={api} enabled={enabled} offWords={basicOnly} />}
     </div>
   );
 }

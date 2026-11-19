@@ -148,6 +148,8 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "consultantwork", kind: "object", area: "consultantwork", label: "your consultant's request", words: ["my consultant asked", "consultant asked ida", "consultant's request", "consultants request", "my consultant needs my ok", "consultant needs my ok", "from my consultant", "what my consultant asked"] },
   // 18 Nov 2026: the Strategic Business Plan (Ask IDA > Strategic Business Plan), run by the IDA Business Manager.
   // 19 Nov 2026: FORGE Plan & Pricing on HESTIA (HESTIA > Settings > Plan & Pricing).
+  // 19 Nov 2026 (IDA does the work by level): "IDA keeps saying doing the work is IDA Advanced".
+  { id: "idalevel", kind: "object", area: "idalevel", label: "getting IDA to do the work", words: ["doing the work is ida advanced", "the work is ida advanced", "ida to do the work", "ida do the work", "ida level", "ida levels", "ida only answers"] },
   { id: "hestiaplan", kind: "object", area: "hestiaplan", label: "your HESTIA plan", words: ["hestia plan", "my hestia plan", "hestia pro", "hestia premium", "hestia standard", "upgrade hestia", "see hestia plans", "forge plan", "forge plans", "forge plan and pricing", "hestia staff users", "hestia extra staff users"] },
   { id: "businessplan", kind: "object", area: "businessplan", label: "your Strategic Business Plan", words: ["strategic business plan", "business plan", "my plan for next year", "plan for next year", "plan for 2027", "my plan for 2027", "ida business manager", "business manager", "actionable plan", "what do we do next year"] },
   { id: "automaticmode", kind: "object", area: "automatic", label: "turning on automatic", words: ["turn on automatic", "turning on automatic", "turn on anyway", "keep reviewing", "go automatic", "automatic mode", "ida ai can make mistakes"] },
@@ -264,7 +266,7 @@ const NETWORK_OBJECTS_LIST = ["linkedin", "facebook", "instagram", "tiktok", "yo
 
 /** When a question names several things, the one its area and answer follow: the most specific first. */
 export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
-  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "bank", "stripe", "quickbooks", "tax1099", "hestiaplan", "businessplan", "profitplan", "inclient", "consultantwork",
+  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "bank", "stripe", "quickbooks", "tax1099", "hestiaplan", "businessplan", "profitplan", "inclient", "consultantwork", "idalevel",
   "coldsender", "leadjourney", "senderdomain", "mailbox", "domain", "myprofile", "bizprofile", "custsub", "idabill",
   "idalog", "unsub", "conversation", "vendor", "deal", "redirect", "backup", "payroll", "timezone", "seo", "analytics", "tour",
   "webhook", "apiaccess", "qrcode", "survey", "referral", "anomaly", "customfield", "signature", "emailtemplate", "territory", "segment", "list", "signupform", "form", "task",

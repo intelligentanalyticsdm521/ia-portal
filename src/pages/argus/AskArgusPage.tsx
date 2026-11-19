@@ -121,12 +121,13 @@ import { ProjectDocuments } from "../../components/argus/ProjectDocuments";
 // the same free answerer as Ask ARGUS (the chat bubble).
 import { answerData } from "../../lib/askArgusData";
 import { HELP_INDEX, useFreeAnswers } from "../../hooks/useFreeAnswers";
+import { AI_WORK, aiWorkMessage } from "../../lib/askArgusBubble";
 import { HelpAnswerParts } from "../../components/argus/HelpAnswerParts";
 // 31 Oct 2026: a chat's tour is a Help topic's Tour, run by the header's runner (walkthroughLaunchBus).
 import { launchHelpTopic } from "../../components/walkthroughs/walkthroughLaunchBus";
 import { topicForTourId } from "../../help/topics";
 import { TONE, textOnColor } from "../../config/productTheme";
-import { useArgusDoApi, useArgusDoConversation, useArgusDoEnabled } from "../../hooks/useArgusDo";
+import { useArgusDoApi, useArgusDoConversation, useArgusDoEnabled, useIdaBasicOnly } from "../../hooks/useArgusDo";
 import { ArgusDoChat } from "../../components/argus/do/ArgusDoChat";
 import {
   ASK_IDA_FOOT, ASK_IDA_PLACEHOLDER, ASK_IDA_TITLE, EDIT_PROJECT_LABEL, HIDE_WORK_LABEL, IDA_ADVANCED, NEEDS_LABEL, NEW_CHAT_LABEL, NEW_PROJECT_LABEL,
@@ -553,6 +554,8 @@ export function AskArgusPage() {
   // ARGUS does it: only a yes from the server shows the shared conversation; null (asking) and no keep today's chat.
   const doApi = useArgusDoApi();
   const doOn = useArgusDoEnabled(businessId) === true;
+  // IDA Basic (19 Nov 2026, IDA does work by level): a request for work is answered here with the upgrade sentence.
+  const idaBasicOnly = useIdaBasicOnly(businessId);
   // A request whose words are only for products the business does not have: a plain answer and that product's plans.
   const locked = useCallback((p: RoutedProduct) => isLockedOnRail(p), [isLockedOnRail]);
 
@@ -707,6 +710,8 @@ export function AskArgusPage() {
       }
       return;
     }
+    // IDA Basic: writing and doing the work is IDA Advanced, so a request for work never goes to the AI here.
+    if (idaBasicOnly && AI_WORK.test(text)) { say(chatId, aiWorkMessage(text, HELP_INDEX, localDeps.help?.features ?? null, idaBasicOnly)); return; }
     setBusy(true);
     try {
       const answer = normalizeAnswer(await spark.post<unknown>(RESEARCH_PATH, researchBody(text, current, proj)));

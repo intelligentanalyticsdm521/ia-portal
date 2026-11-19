@@ -95,7 +95,8 @@ describe("A. the reads", () => {
     // The client asks the one address once for both answers.
     const asked = [];
     const api = createArgusDoApi({ get: async (p) => { asked.push(p); return { data: { enabled: true, workingIn: null, consultant: false } }; }, post: async () => ({}), put: async () => ({}) });
-    assert.deepEqual(await api.session(), { enabled: true, workingIn: null, consultant: false });
+    // 19 Nov 2026 (IDA does work by level): the same read also carries the level; an older server sends none.
+    assert.deepEqual(await api.session(), { enabled: true, workingIn: null, consultant: false, level: null, basicOnly: null });
     assert.equal(await api.enabled(), true);
     assert.deepEqual(asked, ["/api/v1/argus/do/enabled", "/api/v1/argus/do/enabled"]);
   });

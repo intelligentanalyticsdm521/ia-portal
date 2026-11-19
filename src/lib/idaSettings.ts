@@ -149,6 +149,9 @@ export const IDA_REGISTRY: Readonly<Record<IdaProduct, RegistryArea[]>> = Object
     { area: "Answers and drafts", lines: [
       on("read", "Look at your business's data and answer", "always", { fixed: true, note: "Free" }),
       on("draft", "Write drafts in any product (nothing is sent)", "always", { note: "Drafts wait for you" }),
+      // 19 Nov 2026 (Brandon: "IDA only does the work when the business asks it to"): the morning summary's AI lines
+      // are written only when the owner sets this to Always (LUMEN lib/argusDoSummaryRunner.js). Never by default.
+      on("ida.morning_summary", "Write a morning summary of yesterday with AI", "never", { note: "Always writes it each morning; otherwise none is written" }),
     ] },
     { area: "Agents", lines: [
       on("helpers.turn_on", "Switch on an agent's job", "ask", { note: "Starts as Ask me first" }),

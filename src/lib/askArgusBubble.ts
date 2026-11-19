@@ -68,12 +68,28 @@ export const AI_BUILDERS: ReadonlyArray<{ words: RegExp; entry: string; what: st
   { words: /\b(email|e-mail|campaign|newsletter|subject line|text message|sms)(e?s)?\b/i, entry: "spark_ai_writer", what: "Write with AI in the campaign composer writes it with you" },
 ]);
 
-export function aiWorkMessage(text: string, index: HelpIndex, features?: Record<string, FeatureAnswerLike> | null): Omit<ChatMessage, "id" | "at" | "from"> {
+/** Plan & Pricing, where IDA Basic's upgrade sentence sends the owner. */
+export const IDA_UPGRADE_ROUTE = "/app/settings/plan-pricing";
+export const IDA_UPGRADE_LABEL = "Open Plan & Pricing";
+
+/**
+ * basicOnly (19 Nov 2026, IDA does work by level): the business's IDA level is Basic, and this is LUMEN's upgrade
+ * sentence. The answer is IDA Basic's (where the builder is) with that sentence and Plan & Pricing, never "Ask IDA
+ * does the work" (it can't for this business).
+ */
+export function aiWorkMessage(text: string, index: HelpIndex, features?: Record<string, FeatureAnswerLike> | null, basicOnly?: string | null): Omit<ChatMessage, "id" | "at" | "from"> {
   const p = prepareIndex(index);
   const b = AI_BUILDERS.find((x) => x.words.test(text));
   const e = b ? p.byId.get(b.entry) : null;
   const card = e ? toCard(e, features ?? null, p.byId) : null;
   const where = card && b ? ` ${b.what}: ${card.path}.` : "";
+  if (basicOnly) {
+    return {
+      text: `That's AI work. ${basicOnly}${where}`,
+      ...(card ? { pages: [card] } : {}),
+      cta: { label: IDA_UPGRADE_LABEL, to: IDA_UPGRADE_ROUTE },
+    };
+  }
   return {
     text: `That's AI work. IDA Basic, the free help here, doesn't use AI, so it stays free.${where} Or ask on ${ARGUS_AI_TITLE}, where IDA Advanced does the work. Both use your AI usage.`,
     ...(card ? { pages: [card] } : {}),
@@ -141,6 +157,8 @@ export interface BubbleDeps extends LocalDeps {
   turns?: readonly Turn[];
   /** The business's name, for the support ticket's prefill. */
   business?: string | null;
+  /** IDA Basic's upgrade sentence when the business's IDA level is Basic (hooks/useArgusDo.ts useIdaBasicOnly). */
+  idaBasicOnly?: string | null;
 }
 
 /** A chat's messages as IDA Basic's conversation (the last 12). */
@@ -187,7 +205,7 @@ export function routeBubble(text: string, pathname: string, deps: BubbleDeps): B
   const t = text.trim();
   if (!t) return { kind: "answer", message: { text: BUBBLE_INTRO } };
   if (asksAboutThisPage(t)) return { kind: "answer", message: thisPageMessage(pageEntryFor(pathname, deps.help.index), deps.help.index, deps.help.features) };
-  if (AI_WORK.test(t)) return { kind: "answer", message: aiWorkMessage(t, deps.help.index, deps.help.features) };
+  if (AI_WORK.test(t)) return { kind: "answer", message: aiWorkMessage(t, deps.help.index, deps.help.features, deps.idaBasicOnly ?? null) };
   if (ABOUT.test(t)) return { kind: "answer", message: { text: ABOUT_WORDS, cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE } } };
   const turns = deps.turns || [];
   // Hello, thanks, and "take a tour" are the old step's (it starts the tour).

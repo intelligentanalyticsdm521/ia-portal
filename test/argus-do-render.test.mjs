@@ -500,9 +500,9 @@ describe("F. Settings > IDA > What IDA may do", () => {
     await settle();
     assert.deepEqual([...m.host.querySelectorAll("[data-ida-product]")].map((b) => b.getAttribute("data-ida-product")), ["ida", "arion", "spark", "oliver", "stella", "forge", "argus"]);
     // Save your plan (asked each time) is the fourth: live, never on Always.
-    assert.equal(text(m.host.querySelector('[data-ida-product="ida"] [data-ida-product-words]')), "4 things IDA can do, 2 on Always");
+    assert.equal(text(m.host.querySelector('[data-ida-product="ida"] [data-ida-product-words]')), "5 things IDA can do, 2 on Always"); // 19 Nov 2026: + Write a morning summary of yesterday with AI (Never)
     assert.deepEqual([...m.host.querySelectorAll('[data-ida-product="ida"] thead th')].map(text), ["Area", "What IDA can do", "Allowed", "Limit", "When a consultant's IDA works in your business"]); // the last column: 17 Nov 2026, test/ida-in-client.test.mjs F
-    assert.deepEqual([...m.host.querySelectorAll("[data-rule]")].map((r) => r.getAttribute("data-rule")), ["read", "draft", "helpers.turn_on", "manager.plan_save"], "only Every product is open");
+    assert.deepEqual([...m.host.querySelectorAll("[data-rule]")].map((r) => r.getAttribute("data-rule")), ["read", "draft", "ida.morning_summary", "helpers.turn_on", "manager.plan_save"], "only Every product is open");
     assert.ok(row(m.host, "read").querySelector("[data-rule-fixed]"), "answering is always on: no switch");
     assert.equal(seg(row(m.host, "read"), "never"), null);
     assert.match(text(row(m.host, "read").querySelector("[data-fixed-note]")), /can't change/);
@@ -668,7 +668,7 @@ describe("H. where the screens are wired", () => {
     const page = read("src/pages/argus/ArgusSettingsPage.tsx");
     assert.match(page, /if \(params\.get\("view"\) === IDA_SETTINGS_VIEW\) \{ return <IdaSettingsPage \/>; \}/);
     assert.match(page, /if \(params\.get\("view"\) === PERMISSIONS_VIEW\) \{ return <Navigate to=\{IDA_PERMISSIONS_ROUTE\} replace \/>; \}/);
-    assert.match(read("src/pages/ida/IdaSettingsPage.tsx"), /\{tab === "do" && <IdaPermissionsView api=\{api\} enabled=\{enabled\} \/>\}/);
+    assert.match(read("src/pages/ida/IdaSettingsPage.tsx"), /\{tab === "do" && <IdaPermissionsView api=\{api\} enabled=\{enabled\} offWords=\{basicOnly\} \/>\}/);
   });
   test("H3 no em dash and never 'tenant' in the words on these screens", () => {
     for (const f of ["src/lib/argusDo.ts", "src/components/argus/do/ArgusDoParts.tsx", "src/components/argus/do/ArgusDoChat.tsx", "src/components/argus/AskArgusPanel.tsx", "src/components/argus/do/ArgusDailySummary.tsx", "src/pages/ida/IdaPermissionsView.tsx", "src/pages/ida/IdaSettingsPage.tsx", "src/lib/idaSettings.ts", "src/lib/askIda.ts", "src/lib/idaRouting.ts", "src/components/ida/IdaParts.tsx", "src/pages/argus/AskArgusPage.tsx", "src/components/argus/ArgusChatbot.tsx"]) {

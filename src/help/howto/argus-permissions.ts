@@ -12,6 +12,9 @@ import type { HelpTopic } from "./types";
 // 19 Nov 2026 (D-IDA-SETTINGS-REGISTRY-DRIFT): the page lists LUMEN's three ask-each-time lines (Save your plan,
 // Save your Social plan, Close a month's books: "Asks you each time", no switch) and Write and schedule posts is live
 // (Ask first, "Approve the week, or each post"); the Coming example is replying to reviews now.
+// 19 Nov 2026 (Brandon: "IDA only does the work when the business asks it to"): the new line Write a morning summary
+// of yesterday with AI (Every product, Answers and drafts; Never by default; LUMEN ida.morning_summary), and on IDA
+// Basic the page says the IDA Advanced upgrade sentence instead of the list (IdaSettingsPage offWords).
 export const TOPIC: HelpTopic = {
   id: "argus-permissions",
   group: "argus",
@@ -81,6 +84,20 @@ export const TOPIC: HelpTopic = {
         "The last column, When a consultant's IDA works in your business, says what happens when your consultant uses their own IDA in your business. The owner approves means it waits for your Approve in Ask IDA, Needs you, whatever the line is set to: adding crew, inviting crew and every send. Done, with the consultant's name on it means it is done and the record says who did it. A line you set to Never stays Never for them. The How To is Approve work your consultant asked IDA to do.",
         "Create proposal templates, Add customers and contacts, and Measure a property on the map are Coming.",
         "Write and schedule posts (ARION, Social) is Ask first by default: IDA writes the week's posts and waits for you to approve the week, or each post. You can change it to Always or Never here.",
+      ],
+    },
+    // 19 Nov 2026 (Brandon: "IDA only does the work when the business asks it to"): LUMEN registry.js ida.morning_summary,
+    // read by lib/argusDoSummaryRunner.js; Portal lib/idaSettings.ts.
+    {
+      heading: "Steps: switch on IDA's morning summary",
+      asks: ["switch on idas morning summary", "turn on the morning summary with ai", "write a morning summary of yesterday with ai line", "why is idas morning summary never", "does ida run anything on her own at night", "stop ida writing the morning summary", "ida worth a look lines on home", "what does ida do without me asking"],
+      steps: [
+        "IDA only does work you ask for. Writing the morning summary's lines with AI is work too, so it is off until you switch it on.",
+        "Open Settings (the gear) → IDA → What IDA may do. Every product is open first.",
+        "Under Answers and drafts, find Write a morning summary of yesterday with AI. It says Never (Default).",
+        "In Allowed, press Always. It says Saved. From the next morning, IDA writes up to two lines about yesterday's work on Home's IDA, this morning card, under Worth a look.",
+        "Ask first and Never both mean no summary is written: nobody is there to ask at night. Home still shows what IDA did and what waits for you, with no AI.",
+        "It works on IDA Advanced and IDA Ultra (Pro and Business plans). On IDA Basic the page says writing and doing the work is IDA Advanced.",
       ],
     },
     // 19 Nov 2026 (D-IDA-SETTINGS-REGISTRY-DRIFT): LUMEN's eachTime lines (registry.js), drawn by IdaPermissionsView

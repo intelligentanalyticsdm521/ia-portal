@@ -130,6 +130,8 @@ export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   // 18 Nov 2026: the Strategic Business Plan (Ask IDA), before the Profit Analyst's and plan.
   // 17 Nov 2026 ("Your IDA, working in a client's business"): the two sides' own troubleshooting sections.
   [/in a client's business/i, "inclient"],
+  // 19 Nov 2026: IDA does the work by the business's IDA level.
+  [/the work is ida advanced/i, "idalevel"],
   [/your consultant's request/i, "consultantwork"],
   [/strategic business plan/i, "businessplan"],
   // 19 Nov 2026: FORGE Plan & Pricing on HESTIA, before the Profit Analyst's and plan.

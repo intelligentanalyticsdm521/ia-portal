@@ -462,6 +462,10 @@
     { "q": "someone called in sick, who should I offer their shift to", "intent": "howto", "expect": "staffing-coverage#steps-fill-a-call-off" },
     { "q": "my client asked for more guards, how do I offer the new shifts", "intent": "howto", "expect": "staffing-coverage#steps-offer-a-client-s-request-for-more-people" },
     { "q": "where do client requests for more people show up", "intent": "howto", "expect": "staffing-coverage#steps-offer-a-client-s-request-for-more-people" },
-    { "q": "how do I swap a shift so I don't pay overtime", "intent": "howto", "expect": "staffing-coverage#steps-watch-live-hours-and-swap-overtime-away" }
+    { "q": "how do I swap a shift so I don't pay overtime", "intent": "howto", "expect": "staffing-coverage#steps-watch-live-hours-and-swap-overtime-away" },
+    { "q": "which plans can IDA write my social posts for me on", "intent": "howto", "expect": "ask-argus-do-it#ida-levels-which-plans-ida-does-the-work-on" },
+    { "q": "I'm having problems getting IDA to do the work, it keeps saying it is IDA Advanced", "intent": "troubleshoot", "expect": "trouble:idalevel" },
+    { "q": "how do I switch on IDA's morning summary", "intent": "howto", "expect": "argus-permissions#steps-switch-on-ida-s-morning-summary" },
+    { "q": "where do I turn on IDA's morning summary with AI", "intent": "howto", "expect": "argus-permissions#steps-switch-on-ida-s-morning-summary" }
   ]
 }
