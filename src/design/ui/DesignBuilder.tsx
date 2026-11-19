@@ -37,7 +37,7 @@ import {
   copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
 } from "../editOps";
 import { AMBIENT_EFFECTS, AMBIENT_STRENGTHS, AURORA_DIM, ambientColorLabel, ambientFields, ambientHelp, ambientPick, auroraColorPick } from "../ambientEffects";
-import { keyAction } from "./keys";
+import { keyAction, UNDO_SCOPE_ATTR } from "./keys";
 import { missingAlt, renamePage } from "../pagesOps";
 import { setAddress } from "../newPage";
 import { PostsGuide } from "./PostsGuide";
@@ -66,7 +66,7 @@ import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
 import { StructurePanel } from "./StructurePanel";
 import { installChrome, type ChromeApi, type DragPayload, type Structure } from "./CanvasChrome";
 import { GlobalSwatches } from "./StyleControls";
-import { Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, HoverSpinFields, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TextGradientFields, TransformFields, Typography, h4 } from "./StyleControls";
+import { styleOffer, SizeWithPresets, Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, HoverSpinFields, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TextGradientFields, TransformFields, Typography, h4 } from "./StyleControls";
 import { toolOn } from "../tools";
 import { optionShown, slotShown } from "../widgets/types";
 import { REMOVE_BACKGROUND } from "../imageTools";
@@ -120,6 +120,9 @@ import { fillPreview, type MergeSample } from "../email/mergeTags";
 import { UNSUBSCRIBE_TOKEN } from "../email/widgets";
 import { applyPicture, applyWords, askGate, currentWords, lumenAskSource, runAsk, textSlotOf, type AskAction, type AskSource } from "../askArgus";
 import { aiWriterMessage } from "../../lib/aiWriter";
+import { DESIGN_BUILDER_Z } from "./layers";
+import { CANVAS_READY_ATTR, holdScroll, rewriteCanvas } from "./canvasWrite";
+import { documentDef } from "../documents/bridge";
 
 export interface DesignMediaApi {
   list: (params: { page: number; perPage: number; search: string }) => Promise<any>;
@@ -863,6 +866,15 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     }
     return compiled ? previewHtml(compiled) : "";
   }, [compiled, email, inbox, darkPreview, plainView, props.previewSample, sampleNames]);
+  /* The canvas frame's own page (D-DOC-STUDIO-SCROLL-JUMPS): `frameSrc` is what
+     the iframe was LOADED with and changes only when there is no page to write
+     into; `shownRef` is what is on it now; `liveSrc` is the latest work. */
+  const [frameSrc, setFrameSrc] = useState(srcDoc);
+  const propSrc = useRef(frameSrc);
+  const shownRef = useRef<string | null>(null);
+  const liveSrc = useRef(srcDoc);
+  const writing = useRef(false);
+  const onFrameLoadRef = useRef<() => void>(() => {});
   const inboxNotes = email && !plainView ? inboxPreview(email.html, inbox, { dark: darkPreview, sample: props.previewSample }).notes : [];
 
   /*
@@ -997,7 +1009,24 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     const win = frame.current?.contentWindow;
     const d = frame.current?.contentDocument;
     if (!d || !win) return;
+    /* ONCE PER PAGE (D-DOC-STUDIO-SCROLL-JUMPS): a page written in place is
+       wired by the writer's own call; the frame's `load` after it is not a
+       second wiring. The marker lives on the page, so the next write clears it. */
+    if (d.documentElement?.hasAttribute(CANVAS_READY_ATTR)) return;
+    d.documentElement?.setAttribute(CANVAS_READY_ATTR, "");
+    // Loaded by `srcdoc` (not written): the frame shows what its prop said, and
+    // the work may have moved on while it loaded (or it was put back on screen).
+    if (!writing.current) {
+      shownRef.current = propSrc.current;
+      if (liveSrc.current !== shownRef.current && rewriteCanvas(frame.current, liveSrc.current, scrollY.current)) {
+        shownRef.current = liveSrc.current;
+        writing.current = true;
+        try { onFrameLoadRef.current(); } finally { writing.current = false; }
+        return;
+      }
+    }
     win.scrollTo(0, scrollY.current);
+    holdScroll(d, win, scrollY.current);
     win.addEventListener("scroll", () => { scrollY.current = win.scrollY; });
     d.addEventListener("submit", (e) => e.preventDefault(), true);
     // The canvas runs no scripts (sandbox); show the menu and tabs the way
@@ -1019,6 +1048,24 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     // The plain-text view has nothing to select.
     chromeRef.current = d.querySelector("[data-ds-id]") || d.querySelector("main") || d.querySelector("table.ec") ? installChrome(win, d, chromeApi) : null;
   }, [chromeApi]);
+  onFrameLoadRef.current = onFrameLoad;
+  /* EVERY EDIT AFTER THE FIRST PAGE IS WRITTEN IN PLACE (D-DOC-STUDIO-SCROLL-JUMPS).
+     A new `srcdoc` is a navigation: the page painted at the top and was scrolled
+     back only once it had loaded. Now the canvas keeps its page and its place;
+     `srcdoc` is used only when there is no finished page to write into. */
+  liveSrc.current = srcDoc;
+  useEffect(() => {
+    if (srcDoc === shownRef.current) return;
+    const wired = !!frame.current?.contentDocument?.documentElement?.hasAttribute(CANVAS_READY_ATTR);
+    if (wired && rewriteCanvas(frame.current, srcDoc, scrollY.current)) {
+      shownRef.current = srcDoc;
+      writing.current = true;
+      try { onFrameLoad(); } finally { writing.current = false; }
+      return;
+    }
+    propSrc.current = srcDoc;
+    setFrameSrc(srcDoc);
+  }, [srcDoc, onFrameLoad]);
   useEffect(() => {
     // Something picked inside a tab that is not shown (from Structure, say): show that tab (G10).
     const d = frame.current?.contentDocument;
@@ -1698,7 +1745,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                   ref={frame}
                   title="Page preview"
                   sandbox="allow-same-origin"
-                  srcDoc={srcDoc}
+                  srcDoc={frameSrc}
                   onLoad={onFrameLoad}
                   data-scale={scale.toFixed(3)}
                   style={{ border: 0, background: "#fff", width: dw, height: h, transform: `scale(${scale})`, transformOrigin: "0 0", boxShadow: "0 4px 24px rgba(0,0,0,.15)" }}
@@ -1716,6 +1763,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             : { ...pane, borderLeftWidth: 1, padding: "8px 14px 30px", color: "#0F1F2A" }}
           aria-label="Settings"
           data-tour="ds-settings"
+          {...{ [UNDO_SCOPE_ATTR]: "" }}
           data-ds-drawer={narrow ? "settings" : undefined}
         >
           {narrow && <DrawerHead title="Settings" onClose={() => setDrawer(null)} />}
@@ -1982,7 +2030,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             const nodeId = hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id;
             const nodeStyle: StyleSet | undefined = hit.kind === "widget" ? hit.widget!.style : hit.kind === "column" ? hit.column!.style : hit.section.style;
             // Normal | Hover (item 9): the Hover tab edits style.hover, all screens.
-            const hovering = tab === "style" && styleState === "hover" && !isEmail && !isCanvas;
+            // What this studio can store and print (Documents: only what reaches the customer's page and the PDF).
+            const offer = styleOffer(mode);
+            const hovering = tab === "style" && styleState === "hover" && !isEmail && !isCanvas && offer.hover;
             const slotKey = hovering ? "hover" : styleDevice;
             const st = (nodeStyle?.[slotKey] ?? {}) as StyleProps;
             const set = (patch: Partial<StyleProps>) => commit(setStyle(site, page, nodeId, slotKey, patch));
@@ -2000,7 +2050,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               </div>
             );
             const w = hit.kind === "widget" ? hit.widget! : null;
-            const def = w ? WIDGETS[w.type] : null;
+            // Documents: only what the saved proposal keeps (documents/bridge.ts DOCUMENT_UNSTORED).
+            const def = w ? (mode === "document" && WIDGETS[w.type] ? documentDef(WIDGETS[w.type]) : WIDGETS[w.type]) : null;
             return (
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 6 }}>
@@ -2077,7 +2128,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                                 : "Each tab's panel is words. Widgets puts each tab's words in a Text widget inside its own Container, so you can add any widget to a tab."}</span>
                             </div>
                           )}
-                          {Object.entries(def.slots).filter(([, sp]) => slotShown(w, def, sp)).map(([k, raw]) => {
+                          {/* A Proposal part's `kind` is what it IS (Totals, Signature), never a box to type in (18 Nov 2026: it showed "Kind: totals"). */}
+                          {Object.entries(def.slots).filter(([k, sp]) => !(w.type === "proposal-block" && k === "kind") && slotShown(w, def, sp)).map(([k, raw]) => {
                             // The Posts block's Fill from is the Query picker (approved mockup 17 Nov 2026): in Query once it has a look, here before.
                             if (w.type === "posts" && mode === "website" && k === "source") return w.options?.post_skin ? null : (
                               <PostsQueryPicker key={`${w.id}-query`} source={String(w.content.source ?? "")} options={{ ...(w.options ?? {}) }} data={props.postsGuide?.query ?? null}
@@ -2143,6 +2195,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                                 onChange={(src, o) => commit(Object.entries(o).reduce((s2, [ok, ov]) => setOption(s2, page, w.id, ok, ov), setSlot(site, page, w.id, "source", src)))} />
                             )}
                             {entries.filter(([k, o]) => (o.section ?? "") === sec && !(w.type === "posts" && mode === "website" && /^query_/.test(k))).map(([k, o]) => field1(k, o))}
+                            {/* Documents: a Heading's size is a number (px) with Small to Extra large beside it, the same value as Style > Typography > Size (18 Nov 2026). */}
+                            {!sec && mode === "document" && w.type === "heading" && (
+                              <SizeWithPresets value={w.style?.base?.fontSize} onChange={(v) => commit(setStyle(site, page, w.id, "base", { fontSize: v, fontSizeUnit: undefined }))} />
+                            )}
                             {!sec && w.type === "group" && <span style={{ fontSize: 11, color: "#64748B" }}>A Container is a box that holds other widgets. Drag widgets into it on the page, or select it and click a widget on the left; then set them side by side, stacked or in a grid here.</span>}
                           </Group>
                         ));
@@ -2310,7 +2366,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 )}
 
                 {/* ── Style ── */}
-                {tab === "style" && web && <StateTabs value={styleState} onChange={setStyleState} />}
+                {tab === "style" && web && offer.hover && <StateTabs value={styleState} onChange={setStyleState} />}
                 {tab === "style" && hovering && (
                   <>
                     <Group title="Colors (hover)" testId="ds-hover-colors">
@@ -2341,18 +2397,21 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     {deviceSwitch}
                     {w && def && <TabOptions w={w} def={def} mode={mode} studio={studioId} tab="style" onPut={(k, v) => commit(setOption(site, page, w.id, k, v))} />}
                     {w?.type === "logo-template" && <LogoTemplateStyles site={site} page={page} commit={commit} toast={(t) => setToast(t)} />}
-                    {(hit.kind !== "widget" || (w && !NO_TYPE.has(w.type))) && (
+                    {/* Documents: a section or a column has no Typography (Elementor's container has none, and the stored section cannot carry it). */}
+                    {(hit.kind !== "widget" ? offer.hover : (w && !NO_TYPE.has(w.type))) && (
                       <Group title="Typography" testId="ds-style-typography">
-                        <Typography st={st} set={set} fonts={fonts} canvas={isCanvas} logoFonts={mode === "logo"} />
+                        <Typography st={st} set={set} fonts={fonts} canvas={isCanvas} logoFonts={mode === "logo"} offer={offer} />
                       </Group>
                     )}
+                    {/* Documents: a column's look reaches neither the customer's page nor the PDF, so it is not offered there. */}
+                    {(offer.hover || hit.kind !== "column") && (
                     <Group title="Colors">
-                      <ColorPick label="Text color" value={st.color} onChange={(v) => set({ color: v })} />
+                      {(offer.hover || hit.kind === "widget") && <ColorPick label="Text color" value={st.color} onChange={(v) => set({ color: v })} />}
                       {/* Text gradient (11 Nov 2026 port): where the studio has gradients, on words (an email client drops it). */}
-                      {w && !isEmail && TEXT_GRADIENT_TYPES.has(w.type) && toolOn(studioId, "gradient") && <TextGradientFields st={st} set={set} />}
-                      {/* On a canvas only a button has a background of its own (the page's is under This design). */}
-                      {web ? <BackgroundFields st={st} set={set} /> : (!isCanvas || w?.type === "button") && <ColorPick label="Background" value={st.background} onChange={(v) => set({ background: v })} />}
-                      {hit.kind === "section" && web && styleDevice === "base" && (
+                      {w && !isEmail && offer.textGradient && TEXT_GRADIENT_TYPES.has(w.type) && toolOn(studioId, "gradient") && <TextGradientFields st={st} set={set} />}
+                      {/* On a canvas only a button has a background of its own (the page's is under This design). Documents: a section's background is one color. */}
+                      {web && (offer.hover || hit.kind === "widget") ? <BackgroundFields st={st} set={set} glows={offer.glows} radialOk={offer.radial} viaOk={offer.gradientVia} /> : (!isCanvas || w?.type === "button") && <ColorPick label="Background" value={st.background} onChange={(v) => set({ background: v })} />}
+                      {hit.kind === "section" && web && offer.hover && styleDevice === "base" && (
                         <>
                           <ImageSlotLike label="Background picture" value={st.backgroundImage} pick={pickImage} onChange={(img) => set({ backgroundImage: img ?? undefined })} />
                           {st.backgroundImage && <ColorPick label="Overlay color" value={st.overlay?.color} onChange={(v) => set({ overlay: v ? { color: v, opacity: st.overlay?.opacity ?? 0.5 } : undefined })} />}
@@ -2360,9 +2419,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                         </>
                       )}
                     </Group>
+                    )}
                     <Group title="Alignment">
                       {/* A button, picture or icon moves as a box; words line up inside theirs (parity spec C3). */}
-                      {w && BOX_ALIGN.has(w.type) && web
+                      {w && BOX_ALIGN.has(w.type) && web && offer.boxAlign
                         ? <BoxAlignment value={st.alignSelf} onChange={(v) => set({ alignSelf: v })} />
                         : <Alignment value={st.align} onChange={(v) => set({ align: v })} />}
                       {hit.kind === "column" && <Choice label="Widgets sit (top to bottom)" value={st.alignItems} onChange={(v) => set({ alignItems: v })} choices={[["", "Top"], ["center", "Middle"], ["end", "Bottom"]]} />}
@@ -2382,13 +2442,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                         </Group>
                       </>
                     )}
-                    {!isCanvas && (
-                      <Group title="Border and shadow" open={false}>
-                        <BorderFields st={st} set={set} shadow={!isEmail} />
-                        {web && <ShadowFields st={st} set={set} />}
+                    {!isCanvas && (offer.hover || hit.kind !== "column") && (
+                      <Group title={offer.shadowPreset || offer.boxShadow ? "Border and shadow" : "Border"} open={false}>
+                        <BorderFields st={st} set={set} shadow={!isEmail && offer.shadowPreset} />
+                        {web && offer.boxShadow && <ShadowFields st={st} set={set} />}
                       </Group>
                     )}
-                    {web && (
+                    {web && offer.effects && (
                       <Group title={w && FILTER_TYPES.has(w.type) ? "Opacity and filters" : "Opacity"} open={false} testId="ds-style-effects">
                         <EffectsFields st={st} set={set} filters={!!w && FILTER_TYPES.has(w.type)} />
                       </Group>
@@ -2481,23 +2541,24 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     {!isCanvas && (
                     <Group title="Layout" testId="ds-adv-layout">
                       {/* Older designs may hold a bare px width: it shows as Custom. */}
-                      {web ? <LayoutFields st={w && typeof st.width === "number" && !st.widthMode ? { ...st, widthMode: "custom", widthUnit: "px" } : st} set={set} widget={!!w} />
-                        : (<>{w && <NumberIn label="Width (px)" value={st.width} min={8} max={4000} onChange={(v) => set({ width: v })} />}<NumberIn label="Max width (px)" value={st.maxWidth} min={40} max={4000} onChange={(v) => set({ maxWidth: v })} /></>)}
+                      {/* Documents: width and max width reach neither the customer's page nor the PDF; Min height does. */}
+                      {web && offer.width ? <LayoutFields st={w && typeof st.width === "number" && !st.widthMode ? { ...st, widthMode: "custom", widthUnit: "px" } : st} set={set} widget={!!w} />
+                        : !offer.width ? null : (<>{w && <NumberIn label="Width (px)" value={st.width} min={8} max={4000} onChange={(v) => set({ width: v })} />}<NumberIn label="Max width (px)" value={st.maxWidth} min={40} max={4000} onChange={(v) => set({ maxWidth: v })} /></>)}
                       {!isEmail && <NumberIn label="Min height (px)" value={st.minHeight} min={0} max={4000} onChange={(v) => set({ minHeight: v })} />}
                     </Group>
                     )}
-                    {web && (
+                    {web && offer.transform && (
                       <Group title="Transform" open={false} testId="ds-adv-transform">
                         <TransformFields st={st} set={set} />
                       </Group>
                     )}
-                    {web && hit.kind === "section" && hit.region !== "footer" && (
+                    {web && offer.sticky && hit.kind === "section" && hit.region !== "footer" && (
                       <Group title="Sticky" open={false} testId="ds-adv-sticky">
                         <Check label="Stay at the top of the screen while the page scrolls" checked={st.position === "sticky"} testId="ds-sticky" onChange={(v) => set({ position: v ? "sticky" : undefined, offset: v ? st.offset : undefined })} />
                         {st.position === "sticky" && <NumberIn label="Distance from the top (px)" value={typeof st.offset?.top === "number" ? st.offset.top : undefined} min={0} max={400} placeholder="0" onChange={(v) => set({ offset: v === undefined ? undefined : { top: v } })} />}
                       </Group>
                     )}
-                    {web && w && (
+                    {web && offer.position && w && (
                       <Group title="Position" open={false}>
                         <Choice<"relative" | "absolute"> label="Position" value={st.position === "sticky" ? undefined : st.position} onChange={(v) => set({ position: v })} choices={isPage ? [["", "Default"], ["relative", "Relative (lets the stacking order work)"]] : [["", "Default"], ["relative", "Relative (lets the stacking order work)"], ["absolute", "Absolute (out of the flow)"]]} />
                         {st.position === "absolute" && <SidesIn label="Offset" value={st.offset} onChange={(v) => set({ offset: v })} />}
@@ -2506,11 +2567,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     )}
                     {!isCanvas && (
                       <Group title="Responsive" testId="ds-adv-responsive">
-                        <HideOnFields value={nodeStyle?.hideOn} email={isEmail} onChange={(h) => commit(setStyleMeta(site, page, nodeId, { hideOn: h }))} />
+                        {offer.hideOn && <HideOnFields value={nodeStyle?.hideOn} email={isEmail} onChange={(h) => commit(setStyleMeta(site, page, nodeId, { hideOn: h }))} />}
                         <Check label={`Hide on ${styleDevice === "base" ? "all screens" : styleDevice === "tablet" ? "tablets and phones" : "phones"} (hidden from this screen size down)`} checked={!!st.hidden} onChange={(v) => set({ hidden: v || undefined })} />
                       </Group>
                     )}
-                    {web && (
+                    {web && offer.motion && (
                       <Group title="Motion effects" open={false}>
                         <label style={label}>Entrance effect
                           <select style={field} data-testid="ds-entrance" value={anim?.name ?? ""} onChange={(e) => commit(setAnimation(site, page, selected!, e.target.value ? { name: e.target.value as NonNullable<typeof anim>["name"], trigger: e.target.value === "words" ? "load" : anim?.trigger ?? "scroll", duration: anim?.duration ?? 600 } : undefined))}>
@@ -2995,7 +3056,7 @@ function Shell({ title, toolbar, onClose, backLabel, product, children }: { titl
   // A portal to <body>: a door inside a page header (Social Studio, Design Studio)
   // sits in a stacking context the side menu would otherwise cover.
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={title} data-testid="design-builder" data-tour="ds-shell" style={{ position: "fixed", inset: 0, zIndex: 1200, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif" }}>
+    <div role="dialog" aria-modal="true" aria-label={title} data-testid="design-builder" data-tour="ds-shell" style={{ position: "fixed", inset: 0, zIndex: DESIGN_BUILDER_Z, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif" }}>
       {/* The bar wears its product's color as the rule under it, as every builder's does (walk 11 Nov 2026 step 1.6). */}
       <div style={{ ...bar, borderBottom: `3px solid ${productColor(product)}` }} data-builder-product={product}>
         <button type="button" style={ghost} onClick={onClose} aria-label={backLabel ?? "Back"} data-tour="ds-back">← {backLabel ?? "Back"}</button>

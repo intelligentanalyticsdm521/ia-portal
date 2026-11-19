@@ -59,6 +59,7 @@ import {
   type BusinessProfileFields,
 } from '../../lib/platformApi';
 import { RulesAppliedCard } from '../../components/spark/RulesAppliedCard';
+import { ProposalFieldsCard } from './ProposalFieldsCard';
 import {
   BUSINESS_KINDS,
   NEVER_ALONE_DEFAULTS,
@@ -711,6 +712,9 @@ export function YourBusinessPage() {
       </Question>
 
       {/* What your agents may use. One Save, as above. */}
+      {/* Proposal fields (proposal flow, approved 17 Nov 2026): set once, every proposal fills from here. */}
+      <ProposalFieldsCard />
+
       <section className="rounded-lg border bg-white p-4 sm:p-5" id="team-knows">
         <h2 className="text-base font-semibold text-gray-900">What your agents may use</h2>
         <p className="mt-0.5 text-xs text-gray-500">
@@ -788,7 +792,11 @@ export function YourBusinessPage() {
       </section>
 
       {/* Sticky save bar — mobile-first, so the button is never off-screen */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-white/95 px-4 py-3 backdrop-blur">
+      {/* D-YOUR-BUSINESS-SAVE-UNDER-BUBBLE (18 Nov 2026): Ask IDA's bubble (fixed
+          bottom right, above this bar) covered Save on a narrow window. Cleared
+          DOWNWARDS, the builders' rule (BuilderFrame ARGUS_BUBBLE_CLEARANCE = 68):
+          the bar's buttons sit above the bubble at every width. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-white/95 px-4 pt-3 backdrop-blur" style={{ paddingBottom: 68 }} data-save-bar>
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
           {/* A refused save is said HERE, next to the button that was pressed: the
               banner at the top of the form is thousands of pixels away on a long page. */}

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useArgusChatsApi } from "./useTeam";
 import { chatCache, type StorageLike } from "../lib/askArgus";
 import { chatSessionFor, createChatSession, type ChatSession, type ChatSessionState } from "../lib/askArgusSession";
+import { browserStores, forgetOpenChats } from "../lib/askArgusOpenChat";
 import { consultantChatStore, consultantChatsKey, isConsultantWorkspace } from "../lib/idaInClient";
 
 function tabStorage(): StorageLike | null {
@@ -35,7 +36,13 @@ export function useAskArgusChats(businessId: string | null): { session: ChatSess
   const chatStore = localStore || serverStore;
   const session = useMemo(() => {
     const storage = browserStorage();
-    return chatSessionFor(key, () => createChatSession({ businessId: key, cache: chatCache(storage, key), storage }));
+    // 19 Nov 2026 (Brandon: "just like a regular AI it opens to a new screen on every login"):
+    // the chats stay in this browser's cache (localStorage) and on the server, but WHICH chat is
+    // open is noted for this visit only (sessionStorage), so a new sign-in opens on a new chat.
+    // An older note in localStorage is forgotten once.
+    const { local, session: visit } = browserStores();
+    forgetOpenChats(local);
+    return chatSessionFor(key, () => createChatSession({ businessId: key, cache: chatCache(storage, key), storage: visit }));
   }, [key]);
   const snap = useSyncExternalStore(session.subscribe, session.get, session.get);
   useEffect(() => { session.start(chatStore); }, [session, chatStore]);

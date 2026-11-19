@@ -86,7 +86,9 @@ interface TenantWorkspaceResp {
 
 // ── Per-product setup landing routes (the "Open as this tenant" target) ──
 const PRODUCT_SETUP_ROUTE: Record<ProductCard["key"], string> = {
-  arion:      "/app/services/arion_onboarding",
+  // 17 Nov 2026: was arion_onboarding, which only redirects to Home. The
+  // Dashboard lists what is still to set up, like the other products' landings.
+  arion:      "/app/services/arion_dashboard",
   spark:      "/app/services/spark_overview",
   oliver:     "/app/services/oliver_dashboard",
   argus:      "/app/services/argus_health",

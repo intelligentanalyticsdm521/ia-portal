@@ -37,6 +37,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: ["what is consultant mode in ask ida", "whose plan pays when ida works for a client", "what can my ida do in a client's portal"],
       text: [
         "A consultant works in a client's business from Consulting, Clients: View as opens the client's portal in a new tab, with the Consultant Mode bar across the top. In that tab Ask IDA is your own IDA.",
         "At the top of the chat it says Your IDA and your name, then: Working in the client's name. On your plan and your usage. What needs the owner goes to the owner's name.",
@@ -71,6 +72,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: invite someone already on the client's crew",
+      asks: ["invite a client's crew member to the crew app", "send a crew app invite for my client", "ida invite their worker to the crew app"],
       steps: [
         "In the client's portal, ask IDA to invite the person to the crew app, by name or email.",
         "An invite gives a new person a sign-in, so it is always the owner's to approve: IDA says Sent to the owner for approval and no invite is sent until they approve.",
@@ -79,6 +81,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["are my client chats kept on another computer", "does the client see my ida chats", "does the client's never rule apply to my ida"],
       text: [
         "Your chat is yours. The client cannot read it; they see the results, the cards sent to them and the line on each record. You do not see the client's own chats either.",
         "In a client's business your chats are kept in this browser, filed under that client. On another computer the list starts empty; the client's records and the owner's answers are the same everywhere.",

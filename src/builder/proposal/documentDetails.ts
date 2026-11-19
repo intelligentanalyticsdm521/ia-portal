@@ -84,6 +84,16 @@ const PACK_LABELS: Record<string, { label: string; help: string }> = {
     label: "Minimum charge",
     help: "The smallest amount any one visit is billed at: e.g. $175",
   },
+  /* Proposal flow (17 Nov 2026). The last business field, and the four facts a
+     location block's words can carry: they are written in for each location
+     when a proposal is filled from the template (oliver-api
+     lib/proposalFill.js), so in a template they show as these names. */
+  storms_to_plan_for: { label: "Storms to plan for", help: "Used only for the season estimate: e.g. 13" },
+  "location.number": { label: "Location number", help: "1, 2, 3: filled for each location" },
+  "location.name": { label: "Location name", help: "Filled for each location" },
+  "location.paved_lot": { label: "Paved lot (measured)", help: "From the location's saved map" },
+  "location.walks": { label: "Walks (measured)", help: "From the location's saved map" },
+  "location.map_source": { label: "Where the sizes came from", help: "From the location's saved map" },
 };
 
 /** The plain-word label and the help line for a token the packs declare. */

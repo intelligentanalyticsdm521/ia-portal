@@ -36,6 +36,15 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: [
+        "which plan has property maps",
+        "why is the measure button locked",
+        "the property maps widget is greyed with a padlock",
+        "measure: comes with spark pro",
+        "do i get property maps without spark",
+        "three ways to use property maps",
+        "where are all my saved maps listed",
+      ],
       text: [
         "One tool, used three ways: on its own in CRM & Marketing → Sales → Property Maps, from a deal card's Measure button, and as the Property Maps widget in Document Studio's widgets (a proposal). Every map you save is listed on the Property Maps page, so next season's quote starts from it.",
         "It comes with SPARK Pro (and SPARK Business and Enterprise). OLIVER Pro or ARION Pro alone does not include it. Without SPARK Pro, the Property Maps widget in Document Studio is greyed with a padlock and SPARK Pro, and says which plan it comes with when you click it. Property Maps comes with SPARK Pro and above, and the Measure button says Measure: comes with SPARK Pro. To move SPARK to Pro: Account menu (top right) → Business settings → Plan & Pricing.",
@@ -43,6 +52,25 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Map a property",
+      asks: [
+        "map a property button",
+        "find the property",
+        "type an address to measure it",
+        "see a lot from above",
+        "draw an area",
+        "draw a line",
+        "measure a fence line",
+        "measure a driveway or sidewalk",
+        "trace a lawn",
+        "attach a map to a deal or a customer",
+        "fit the kept shapes",
+        "keep, delete or draw the shapes",
+        "name the shapes",
+        "the map says start here",
+        "takeoff from an aerial picture",
+        "which shapes does it already know",
+        "save a map",
+      ],
       steps: [
         "Open CRM & Marketing → Sales → Property Maps. The page is called Property Maps.",
         "Click Map a property. Until a property is found the map says Start here, and Draw an area and Draw a line wait.",
@@ -55,6 +83,23 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Price each shape, or get the specs",
+      asks: [
+        "price each area i measured",
+        "price per sq ft",
+        "per 1,000 sq ft, acre or linear ft",
+        "per push or per season",
+        "pick a product for a shape",
+        "type a rate on a shape",
+        "what do i get without oliver",
+        "just the measurements with no price",
+        "the county's facts",
+        "parcel and lot size",
+        "assessed value of a property",
+        "year built and building sq ft",
+        "when was it last sold",
+        "property class",
+        "charge by the acre for mowing",
+      ],
       steps: [
         "With OLIVER: in each shape, pick a product from your Products & Services and the price fills in, or type a rate. Choose what it is per (sq ft, 1,000 sq ft, acre or linear ft) and the pricing type (for example per push or per season).",
         "Without OLIVER: Property Maps returns the specs, every shape with its size and the labeled picture, ready for you to price or hand to whoever quotes. A rate is optional.",
@@ -63,6 +108,18 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Put it in a proposal",
+      asks: [
+        "add to a proposal button on a map",
+        "start a proposal with these lines",
+        "start a quote from a saved map",
+        "add this picture to the proposal",
+        "show the picture",
+        "one line per shape in my quote",
+        "labeled picture of the property in a quote",
+        "turn my measurements into a quote",
+        "does the customer see the map before i send it",
+        "save draft after adding the map",
+      ],
       steps: [
         "Under The picture that goes with the quote, keep Add this picture to the proposal, with each shape's size labeled ticked to put the picture in. Show the picture shows it first.",
         "Click Add to a proposal…, pick the proposal and click Add. The proposal opens with one line per shape and the picture placed; click Save Draft in it to keep them.",
@@ -73,6 +130,18 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "From a deal card or a proposal",
+      open: { label: "Open Deals", route: "/app/services/spark_deals" },
+      asks: [
+        "property maps widget in document studio",
+        "drag property maps onto the proposal",
+        "measure from inside a proposal",
+        "use these to bring back a saved map",
+        "add lines to the proposal from the measuring box",
+        "search widgets for property",
+        "where do the map and lines land in the proposal",
+        "i closed the box and nothing was added",
+        "reuse the map saved on a deal",
+      ],
       steps: [
         "CRM & Marketing → Sales → Deals: on a card, click Measure. Map a property opens already set to that deal and its person.",
         "In Document Studio (a proposal), find Property Maps in the widgets on the left, in the Document group (or type Property in Search widgets). Click it: the measuring box opens; save your shapes and click Add (the number of) lines to the proposal. The map picture and one priced line per shape land after the part you selected, or after your last priced line when nothing is selected.",
@@ -84,6 +153,16 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "What it costs",
+      asks: [
+        "paid property lookups this month",
+        "monthly allowance of property lookups",
+        "how many lookups do i get",
+        "is finding the address free",
+        "do the shapes i draw count",
+        "what counts against my lookups",
+        "how many maps did i run this month",
+        "are county records free",
+      ],
       text: [
         "Finding the address, the outlines (OpenStreetMap and Microsoft's building footprints), the county's own records and the shapes you draw are free and never count.",
         "Paid property lookups count against your monthly allowance (50 to start), shown at the top of the Property Maps page as Paid property lookups this month. The line under the counts shows this month's maps: how many you ran and the satellite and street map pictures they loaded.",
@@ -91,6 +170,14 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: [
+        "find a map i saved",
+        "not in a quote yet filter",
+        "open a saved map to change it",
+        "search maps by address or customer",
+        "how accurate are the measurements",
+        "are the figures exact",
+      ],
       text: [
         "Find on the Property Maps page looks through the address, the customer, the deal and the proposal; Not in a quote yet shows only the maps not in a proposal. Open brings a map back to change it.",
         "Figures are measured from above and are estimates for quoting.",

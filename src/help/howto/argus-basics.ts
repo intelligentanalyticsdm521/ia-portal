@@ -51,6 +51,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What ARGUS is",
+      asks: ["what are agents", "what is argus", "what is an agent", "which agents do i have", "what jobs does arion have", "what does spark bulk marketing do", "oliver virtual assistant job", "argus research job", "what does forge do as an agent", "social marketing and se marketing coming", "does a job start on its own", "new job starts on ask me first", "list of agent jobs"],
       text: [
         "IDA is the AI you talk to. Each product is an agent she calls: ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS. ARGUS is also what runs behind the scenes: its menu, Automations in the left rail, has Workflows, Connections and Insights. The chats and projects are Ask IDA, at the top of the left rail.",
         "Each agent has jobs, on its card in Settings (the gear) → IDA → Agents. ARION's are Social Media, Blog Posts, Reviews and SEO, with Social Marketing (boosted posts) and SE Marketing (Google search ads) coming. SPARK's are SPARK - Bulk Marketing (email and text campaigns), with Promotions coming. OLIVER's are Customer Outreach, Scheduling and Virtual Assistant. ARGUS - Research works inside Ask IDA. FORGE works in the custom software built for your business.",
@@ -59,6 +60,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: find your way around",
+      asks: ["tour of agents and automations", "where is the agents page", "open the brief", "tell your agents about the business", "where is the business pulse", "where do i find workflows in the menu", "what is in the automations menu", "back to agents button", "open a job from its card", "is a job on off or coming", "where do i approve what an agent wrote", "event subscriptions and deliveries tabs", "spark events box", "where is everything for agents and automations"],
       steps: [
         "Press Ask IDA at the top of the left rail: ask IDA about your own business, or have her send a piece of work to an agent. Its left side holds your chats and your projects.",
         "Open Settings (the gear) → IDA → Agents: a card for every agent with its jobs, and whether each is On, Off or Coming.",
@@ -73,6 +75,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "ARGUS plans",
+      asks: ["how many workflows does my plan allow", "how many workflows can i switch on", "argus free standard pro and business", "what does argus free include", "which plan lets me build my own workflow", "which plan has webhook connections", "switch on says i am at my plans number", "workflow limit reached", "is argus included with my pro plan", "workflow builder plan", "outside apps coming soon"],
       text: [
         "ARGUS Free comes with every account: workflow templates, Automations, Needs you, a health watch over your whole business and the accounts your products connect.",
         "Standard switches on 3 workflows and lets you build your own in the Workflow Builder. Pro switches on 10. Business switches on 50 and adds webhook connections. Pro and Business are also included with any Pro or Business plan on any product. Outside apps are coming soon.",
@@ -81,6 +84,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["should i pick ask me first until i trust it", "do agents use my ai usage", "where is the usage meter for agents", "is the chat bubble free", "who switches an agent job on"],
       text: [
         "Switching a job on is always your own step. Choose Ask me first until you trust what it writes.",
         "What IDA may do, in Settings (the gear) → IDA → What IDA may do, says what IDA may do on her own in each product.",
@@ -91,6 +95,7 @@ export const TOPIC: HelpTopic = {
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Troubleshooting: workflows and automations",
+      asks: ["my workflow isnt running", "workflow not sending", "nobody is moving through my workflow", "workflow stuck waiting for me", "how does my workflow work", "switch on wont let me turn on another workflow", "workflow stopped working", "i'm stuck button for a workflow"],
       steps: [
         "A workflow isn't running: open Automations → Workflows → Workflows and check it is switched on. A paused workflow moves nobody. At your plan's number of workflows, Switch on holds the next one back until you switch another off or move up a plan.",
         "A workflow is waiting for you: if it asks you first, its send days wait in Needs you until you approve them.",
@@ -100,7 +105,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: tell another system when something happens (webhook)",
-      asks: ["how do I send data to another program", "how do I stop a webhook", "how do I check a webhook went through"],
+      open: { label: "Open Webhooks", route: "/app/services/argus/webhooks" },
+      asks: ["how do I send data to another program", "how do I stop a webhook", "how do I check a webhook went through", "new webhook", "event subscriptions tab", "where should we send it", "what should we tell it about", "copy the signing secret for a webhook i send", "x-iadm-signature header", "send test button on a webhook", "webhook deliveries page", "delete a webhook for good", "bin button switch it off for good", "turn off a webhook but keep it", "notify my other software when something happens in my crm", "webhook address must start with https", "use in a flow on an event subscription"],
       steps: [
         "Open Automations → Connections → Webhooks. The Event subscriptions tab is for sending.",
         "Click to add one, give it a Name (for example Accounts package) so you can tell it apart later, type the full web address (it must start with https) under Where should we send it?, and tick What should we tell it about?. Save.",
@@ -112,7 +118,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: set up an inbound webhook receiver so another system can send to you",
-      asks: ["how do I get data from zapier", "how do I make a url another program can call", "how do I catch form data from another tool"],
+      open: { label: "Open Webhooks", route: "/app/services/argus/webhooks" },
+      asks: ["how do I get data from zapier", "how do I make a url another program can call", "how do I catch form data from another tool", "get leads from zapier into my crm", "new inbound webhook", "inbound webhooks tab", "create receiver button", "field mapping for what i receive", "create merge contact action", "fire automation event", "log only action", "apply tags to contacts that come in", "event trigger name", "webhook ready box url and signing secret", "receiver says live or off", "send typeform or stripe leads into my contacts", "start a workflow when a form is submitted somewhere else"],
       steps: [
         "Open Automations → Connections → Webhooks and open the Inbound webhooks tab, then click to add one. The box is called New inbound webhook.",
         "Give it a Name (for example Stripe checkout completed) and what it receives. Pick the Action: Create / merge contact, Fire automation event, or Log only (to inspect what arrives).",
@@ -124,7 +131,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: make an API key",
-      asks: ["how do I connect zapier to my account", "how do I get a key for my developer", "how do I cancel a key I leaked"],
+      asks: ["how do I connect zapier to my account", "how do I get a key for my developer", "how do I cancel a key I leaked", "revoke an api key", "create api key button", "api key scopes", "set an api key to expire", "can i see an api key again later", "i lost my api key", "api key prefix", "which api keys are in use", "last used on an api key", "where are api keys", "your new api key is ready", "is it safe to email an api key"],
       steps: [
         "Open Settings (the gear) → SPARK → API Keys and click Create API key.",
         "Type a Name for what will use it (for example Zapier integration), pick its Scopes (what it may do), and optionally the days until it Expires. Leave the days blank for no expiry.",
@@ -135,7 +142,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: start a stopped agent again",
-      asks: ["my agent says it stopped itself", "how do I turn an agent job back on", "what does start it again mean"],
+      asks: ["my agent says it stopped itself", "how do I turn an agent job back on", "what does start it again mean", "start it again button on an agent", "resume a paused agent job", "nothing ran it has stopped itself", "amber line on an agent job", "my agent quit working", "agent keeps stopping", "restart an agent"],
       steps: [
         "Open Settings (the gear) → IDA → Agents and open the agent whose job stopped.",
         "A job that stopped itself shows an amber line saying why, with a Start it again button. Click it once the reason is fixed.",
@@ -145,6 +152,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: webhooks and integration keys",
+      asks: ["webhook did not arrive", "my webhook isnt working", "the other system says the signature is wrong", "i lost my webhook signing secret", "no events received yet on my receiver", "api key stopped working", "my api key expired", "turn a revoked key back on", "zapier stopped getting my data"],
       steps: [
         "A webhook did not arrive: open Automations → Connections → Webhooks and open the deliveries. Look at the row. The Answer and Problem columns say what the other system replied. Fix the address or the other system and click Send test again.",
         "The other system says the signature is wrong: it must use the signing secret shown when you created the webhook, and check the X-IADM-Signature header over the raw body. If you lost the secret, make a new webhook.",
@@ -155,7 +163,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: add a rule or a case to a workflow condition",
-      asks: ["how do I add an if to a workflow", "how do I take a rule out of a workflow", "how do I branch a workflow on a value"],
+      open: { label: "Open Workflows", route: "/app/services/argus_workflows" },
+      asks: ["how do I add an if to a workflow", "how do I take a rule out of a workflow", "how do I branch a workflow on a value", "condition step", "if and or rules in a workflow", "switch step cases", "add a case", "remove this rule", "remove this case", "add at least one case", "send different emails depending on an answer", "split a workflow into two paths", "test a workflow with one contact", "switch paths on or off in spark lead sources link", "change in argus workflows link"],
       steps: [
         "Open Automations → Workflows → Workflows, open a workflow and click a Condition step.",
         "A condition has rules. The first reads If, the next read And or Or, depending on whether all or any must match. Pick the value to look at, how to compare it and what to compare it with. Click Remove this rule (the X beside a rule) to drop one.",
@@ -166,9 +175,10 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Where to find: your connected apps and the cross-product reports in Automations",
-      asks: ["where are my integrations", "where are my connected apps", "where do I see my connected apps", "where is the report across all my products"],
+      open: { label: "Open Integrations", route: "/app/services/forge_integrations" },
+      asks: ["where are my integrations", "where are my connected apps", "where do I see my connected apps", "where is the report across all my products", "cross-platform intelligence tab", "acquisition performance report", "marketing effectiveness report", "reputation impact report", "channel performance report", "customer lifetime value report", "business health trajectory", "integrations page in automations"],
       steps: [
-        "The apps and accounts you have connected: open Automations → Connections → Integrations. It is where you start or check a connection to another system.",
+        "The apps and accounts you have connected: open Automations → Connections → Integrations and click Connected. Browse lists every app IDA connects to, with what is coming; Requests is where you ask for one.",
         "Reports that look across all your products: open Automations → Insights → Insights. From there the Cross-Platform Intelligence tab has six reports: Acquisition Performance, Marketing Effectiveness, Reputation Impact, Channel Performance, Customer Lifetime Value and Business Health Trajectory.",
       ],
     },
@@ -178,7 +188,7 @@ export const TOPIC: HelpTopic = {
     // src/pages/settings/TenantSettings.tsx (Connected Accounts) and src/pages/oliver/QuickBooksCard.tsx.
     {
       heading: "Which is which: a workflow, an automation, a journey and an agent",
-      asks: ["workflow or automation", "is a journey the same as a workflow", "what is the difference between an agent and a workflow"],
+      asks: ["workflow or automation", "is a journey the same as a workflow", "what is the difference between an agent and a workflow", "where are journeys", "what is an automation", "what is a workflow", "what is a journey", "is an agent job built from steps", "do journeys show on the workflows page", "automation vs agent"],
       steps: [
         "A workflow is a set of steps that runs one after another for each person who enters it (send an email, wait, check a condition). Open Automations → Workflows → Workflows.",
         "An automation is one setting on one feature that makes something happen by itself, like payment reminders, booking rules or quiet hours. Open Automations → Workflows → Automations for the list of all of them, each with Open to the page where it is set.",
@@ -188,7 +198,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: make a workflow, switch it on, pause it or change it",
-      asks: ["how do I create a workflow", "how do I turn a workflow off", "how do I delete a workflow"],
+      open: { label: "Open Workflows", route: "/app/services/argus_workflows" },
+      asks: ["how do I create a workflow", "how do I turn a workflow off", "how do I delete a workflow", "pause a workflow", "start from a template button", "use this on a template", "template says needs a higher plan", "new workflow button", "name this workflow", "workflow canvas", "pick a trigger", "add a step to a workflow", "check button on a workflow", "what does active mean on a workflow", "why does my new workflow start paused", "apply changes after editing a workflow", "enroll people in a workflow", "who went through my workflow", "build an automated follow-up"],
       steps: [
         "Open Automations → Workflows → Workflows. The tabs are All, Needs you and History.",
         "Press Start from a template and press Use this on the one you want. It is made paused, with its steps laid out. A template your plan does not include says Needs and the plan.",
@@ -201,7 +212,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: see everything that runs by itself (Automations)",
-      asks: ["what is running automatically", "where do I turn off an automatic email", "list of my automations"],
+      open: { label: "Open Automations", route: "/app/services/argus_automations" },
+      asks: ["what is running automatically", "where do I turn off an automatic email", "list of my automations", "open button on an automation row", "see every automatic thing in one list", "what is on the automations list", "lock on an automation row", "lead rules survey schedules alerts and quiet hours rows", "can i change a setting on the automations page", "automations grouped by product", "where are payment reminders and booking rules switched"],
       steps: [
         "Open Automations → Workflows → Automations.",
         "The list is grouped by product. Each row is one setting that makes something happen on its own: Lead rules, Customer lifecycle, Survey schedules, Alerts, Quiet hours, Booking rules, Payment reminders, Backups, Website updates, Scheduled reports, Compliance reminders, and each agent's roles.",
@@ -212,7 +224,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: make a webhook connection for a workflow (incoming or outgoing)",
-      asks: ["start a workflow from another system", "have a workflow call another system", "make a new secret for a webhook connection"],
+      open: { label: "Open Webhook connections", route: "/app/services/flow_custom_steps" },
+      asks: ["start a workflow from another system", "have a workflow call another system", "make a new secret for a webhook connection", "new incoming connection", "new outgoing connection", "make the address button", "their web address", "call a webhook step", "a web address receives a call", "delete a webhook connection", "switch off a webhook connection", "do webhook connections need argus business", "where is webhook connections", "use in a flow on a webhook connection", "i saved it button"],
       steps: [
         "Open Automations → Connections → Webhook connections. It has two lists: Incoming and Outgoing.",
         "Incoming (another system calls you): press New incoming connection, type a Name like the system that will call it, and press Make the address. Copy the address and the secret, give them to the other system, then press I saved it. A workflow that starts with A web address receives a call runs for each call.",
@@ -223,7 +236,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Which is which: Connected Accounts, Integrations, Connect your AI, webhooks and API keys",
-      asks: ["connected accounts or integrations", "where do I connect an outside app", "is connect your ai the same as integrations"],
+      asks: ["connected accounts or integrations", "where do I connect an outside app", "is connect your ai the same as integrations", "what is on the integrations page", "quickbooks an outside website and more says coming", "what is an api key for", "what are webhooks for", "integrations cards", "is payroll under integrations"],
       steps: [
         "Connected Accounts is where your business signs in to Google (Analytics, Search Console, Business Profile), Bing and the payment provider: Account menu (top right) → Business settings → Connected Accounts.",
         "Integrations is the one page that points to every kind of connection: Automations → Connections → Integrations. Its cards are Connected Accounts, Webhook connections, Webhooks, Payroll, and QuickBooks, an outside website and more (coming).",
@@ -234,15 +247,16 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Where every connection lives: connect, disconnect and reconnect",
-      asks: ["how do I disconnect an account", "where do I reconnect something that dropped", "list of everything I can connect"],
+      asks: ["how do I disconnect an account", "where do I reconnect something that dropped", "list of everything I can connect", "quickbooks says not set up yet", "connect quickbooks button is gray", "where do i connect gusto payroll", "where do i connect my calendar", "where do i connect a wordpress site", "is there a disconnect for stripe", "rotate key on a lead source", "does quickbooks sync both ways", "where does each connection live", "which connections have a disconnect button"],
       steps: [
+        "Every connection in one list: Automations → Connections → Integrations, the Connected tab, with each one's health and Reconnect. Browse lists every app, and Open on a tile goes to where it is managed (below).",
         "Google Analytics, Google Search Console, Bing Webmaster Tools and Google Business Profile: Account menu (top right) → Business settings → Connected Accounts. Each has Connect, then Reconnect. Bing and Google Business Profile also have Disconnect.",
         "Social channels (Facebook, Instagram, LinkedIn and the rest): Digital Presence → Creative Studio → Social Hub, then + New post and Connect beside a channel. Social Channels has Connect, Reconnect and Disconnect for each.",
         "Taking payments: Settings (the gear) → OLIVER → Business Setup, under Payments: Stripe Connect. There is no Disconnect button for it.",
         "QuickBooks Online: Settings (the gear) → OLIVER → Business Setup, on the Accounting: QuickBooks Online card. Connect QuickBooks, then Sync now, Reconnect QuickBooks when it asks, and Disconnect. It sends customers, invoices, payments and refunds one way, to QuickBooks. Until the connection is offered for your account the card says QuickBooks is not set up yet and the button is gray.",
         "Moving your books over from QuickBooks is a different thing, with no connection: Ledger & Reporting → Ledger → Accounting, Move from QuickBooks.",
         "Your bank and cards: Settings (the gear) → STELLA → Bank and card accounts. Connect a bank or card, Sync now and Disconnect.",
-        "Payroll (Gusto): Automations → Connections → Integrations, the Payroll card. Connect Gusto, Reconnect Gusto and Disconnect are on that page.",
+        "Payroll (Gusto): Automations → Connections → Integrations, the Gusto tile in Payroll, opens the Payroll page. Connect Gusto, Reconnect Gusto and Disconnect are on that page.",
         "Your calendar (Microsoft 365 or Google Calendar): Invoicing & Administration → Customers → Booking, under Calendar sync.",
         "Email: your sending domain is Account menu (top right) → Business settings → Email Sender Domain, your sender addresses are Settings (the gear) → SPARK → Senders, and business mailboxes are Digital Presence → Hosting → Mailboxes.",
         "A WordPress website: Settings (the gear) → ARION → Plugin Provisioning.",
@@ -253,7 +267,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: open ARGUS settings",
-      asks: ["where are the automation settings", "argus settings page", "what is on argus settings"],
+      open: { label: "Open ARGUS settings", route: "/app/services/argus_settings" },
+      asks: ["where are the automation settings", "argus settings page", "what is on argus settings", "argus settings cards", "settings gear argus", "is there anything to save on argus settings", "open settings ida link at the bottom", "what ida may do is not on argus settings"],
       steps: [
         "Open Settings (the gear) → ARGUS → ARGUS settings.",
         "It is a page of links, one card each: Workflows (with All, Needs you and History), Automations, Connections (with Integrations, Webhook connections and Webhooks) and Insights.",

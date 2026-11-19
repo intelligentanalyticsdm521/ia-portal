@@ -155,6 +155,8 @@ export interface DataSources {
   recentSocialErrors?: (() => Promise<string[]>) | null;
   /** IDA Ultra's Profit plan (oliver-api GET /profit-plan), for "what's my profit per hour on <kind of job>"; null when it can't be read here. */
   profitPlan?: (() => Promise<import("./profitPlan").ProfitPayload>) | null;
+  /** The last 30 days of social numbers (LUMEN /my-brand/social/analytics/summary), for "how can I increase engagement" (19 Nov 2026). */
+  socialSummary?: (() => Promise<import("./idaBasic/route").SocialSummaryLike>) | null;
   /** Google Business Profile: connected, and whether an agency connects it for this business (hooks/useGoogleBusinessReader.ts); null when it can't be read here. */
   googleBusiness?: (() => Promise<GoogleBusinessState>) | null;
   now?: number;

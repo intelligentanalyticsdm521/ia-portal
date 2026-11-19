@@ -39,6 +39,20 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What the limits are",
+      asks: [
+        "do invoices count against my email limit",
+        "do receipts and booking emails count",
+        "how many marketing emails a day on my plan",
+        "how many emails an hour",
+        "daily email cap",
+        "email limit on the free plan",
+        "when does my daily email count reset",
+        "how many bounces before email pauses",
+        "3% bounced or 0.08% complaints",
+        "what is a spam complaint",
+        "can another business's bad list stop my email",
+        "is there a cap on how much email i can send",
+      ],
       text: [
         "Every business sends from IDA's shared email service, so each one has its own limits and its own report card: one business's bad list can never stop everyone else's mail.",
         "Marketing emails a day: your SPARK plan's emails a month, up to 20,000 a day (Free: 500 a day). It resets at midnight UTC. Marketing emails an hour: up to 10,000 (Free: 250).",
@@ -48,6 +62,18 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "See your limits",
+      asks: [
+        "where do i see my sending limits",
+        "sending limits card",
+        "how many emails have i sent today",
+        "how many emails do i have left today",
+        "marketing emails today",
+        "this hour on the sending limits card",
+        "check my bounce rate",
+        "bounced last 7 days",
+        "spam complaints last 7 days",
+        "am i close to being paused",
+      ],
       steps: [
         "Open Deliverability (the Open Deliverability button here, or What to clean on the paused line). The Sending limits card is at the top.",
         "Marketing emails today shows what you sent of your daily limit; This hour shows what you sent of your hourly limit, with your plan under it.",
@@ -57,6 +83,21 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "When your marketing email is paused",
+      asks: [
+        "it says your marketing email is paused",
+        "what to clean",
+        "red line under the header on every marketing page",
+        "sending is paused for this business",
+        "why is send now off",
+        "how do i get my email unpaused",
+        "who turns my sending back on",
+        "how long is my email paused for",
+        "do invoices still go out while marketing is paused",
+        "are my journeys on hold",
+        "clean out addresses that bounced",
+        "why did my campaigns stop going out",
+        "i got an email saying my marketing is paused",
+      ],
       steps: [
         "Every CRM & Marketing page shows a red line under its header: Your marketing email is paused, with the numbers that paused it. You are also emailed.",
         "Campaigns and journeys are on hold, and a campaign's Send now is off: Sending is paused for this business. Invoices, receipts, booking emails and sign-in emails still go out.",
@@ -66,6 +107,17 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "A send bigger than what is left",
+      asks: [
+        "schedule for tomorrow",
+        "pick a smaller list",
+        "this send is too big",
+        "my campaign is bigger than what is left today",
+        "nothing was sent and the campaign says why",
+        "can still go out today message",
+        "send to more people than i have left today",
+        "my campaign went over the hourly limit",
+      ],
+      open: { label: "Open Campaigns", route: "/app/services/spark_campaigns" },
       steps: [
         "If you click Send now on a campaign bigger than what can still go out today (or this hour), nothing is sent. The campaign says: This send is (so many) emails and (so many) can still go out today.",
         "Click Schedule for tomorrow: Schedule opens with tomorrow at this time filled in. Click Confirm schedule.",

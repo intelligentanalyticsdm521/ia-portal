@@ -109,6 +109,27 @@ export function lineTotals(doc: BuilderDocument, before?: string): LineTotal[] {
   return out;
 }
 
+/**
+ * A LINE'S MINIMUM (proposal flow, 17 Nov 2026; "Minimum for this line").
+ *
+ * A measured line has a floor: 850 sq ft of walks at $60 per 1,000 sq ft is
+ * $51.00, and the business charges $85.00 for any walk visit. When the floor
+ * applies the line is ONE charge of the minimum, named "(minimum)", so every
+ * reader downstream (the totals, the quote an accepted proposal becomes, the
+ * invoice) sees quantity x price = amount and none of them has to know the
+ * rule. A line counted at nothing (not measured yet) is nothing, never the
+ * minimum. Mirrored in oliver-api lib/documentModel.js `lineMinimum`.
+ */
+export function lineMinimum(props: Record<string, unknown> | undefined | null): { applies: boolean; minimum: number; amount: number } {
+  const p: any = props || {};
+  const quantity = num(p.quantity, 1);
+  const unit = num(p.unit_price ?? p.unitPrice, 0);
+  const minimum = num(p.minimum, 0);
+  const raw = round2(quantity * unit);
+  const applies = minimum > 0 && quantity > 0 && raw < minimum;
+  return { applies, minimum, amount: applies ? round2(minimum) : raw };
+}
+
 function widgetLines(widget: Widget): LineTotal[] {
   if (widget.kind === "price_line" || widget.kind === "priced_line") {
     const p: any = widget.props;
@@ -117,9 +138,13 @@ function widgetLines(widget: Widget): LineTotal[] {
     const unit = num(p.unit_price, 0);
     const base = String(p.name || p.description || "").trim();
     if (!base) return [];
+    const floor = lineMinimum(p);
+    const named = floor.applies ? `${base} (minimum)` : base;
     return [{
-      description: p.cadence && !base.includes(p.cadence) ? `${base} (${p.cadence})` : base,
-      quantity, unit_price: unit, line_total: round2(quantity * unit),
+      description: p.cadence && !named.includes(p.cadence) ? `${named} (${p.cadence})` : named,
+      quantity: floor.applies ? 1 : quantity,
+      unit_price: floor.applies ? floor.amount : unit,
+      line_total: floor.amount,
       recommended: !!p.recommended,
       /* WHICH CATALOGUE ROW — through the ONE reader (`widgets/binding.ts`).
          These two used to be read straight off `p.offering_id` / `p.price_id`,
@@ -275,6 +300,106 @@ export function documentTotals(
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
+   TOTALS BY BILLING BASIS (D-SNOW-TEMPLATE-NEVER-TOTALS, 17 Nov 2026)
+   ══════════════════════════════════════════════════════════════════════════
+
+   Approved proposal-flow design §6.2: "never add across bases, always total
+   within each basis". A per-push price and a monthly price are never summed
+   (D-164 stays true), but the document no longer prints "no single total":
+   it prints one row per basis group, in this order.
+
+   Lines that all carry ONE cadence are not grouped at all and print exactly
+   what they printed before (Subtotal / Tax / Total). Mirrored in oliver-api
+   lib/documentModel.js `basisGroups`; the shared cases are in
+   test/builder-totals-by-basis.test.mjs on both sides. */
+
+export interface BasisGroup {
+  key: string;
+  label: string;
+  amount: number;
+}
+
+/** The storm-shaped bases: one of each per storm (push, walk visit, application, event). */
+const STORM_WORDS = ["per push", "per storm", "per visit", "per application", "per event", "per occurrence"];
+
+function groupOfCadence(cadence: unknown): { key: string; label: string; order: number } {
+  const c = String(cadence ?? "").trim().toLowerCase();
+  if (!c || c === "one time" || c === "one-time" || c === "once") return { key: "one_time", label: "One time", order: 90 };
+  if (STORM_WORDS.includes(c)) return { key: "per_storm", label: "Per storm", order: 10 };
+  if (c === "per season" || c === "once a season" || c === "seasonal" || c === "per season (once)") {
+    return { key: "per_season", label: "Once a season", order: 20 };
+  }
+  if (c === "per month" || c === "monthly") return { key: "per_month", label: "Per month", order: 30 };
+  if (c === "per year" || c === "annually" || c === "yearly") return { key: "per_year", label: "Per year", order: 40 };
+  if (c === "per week" || c === "weekly") return { key: "per_week", label: "Per week", order: 50 };
+  // Anything else ("per inch", "per hour", "every 2 months") is its own basis,
+  // named in the author's own words.
+  return { key: `other:${c}`, label: c.charAt(0).toUpperCase() + c.slice(1), order: 60 };
+}
+
+/**
+ * The lines' money, one row per basis group — or `null` when every line carries
+ * the same cadence, which is the old single-total case and is left unchanged.
+ *
+ * The "Per storm" row is named for snow only when a line in it is a push or a
+ * storm; a group of visits and events alone says "Per visit or event", so a
+ * lawn proposal never reads "Per storm".
+ */
+/**
+ * THE SEASON ESTIMATE (proposal flow, approved answer 6, 17 Nov 2026).
+ *
+ * Per storm x the number of storms + Once a season. Printed ONLY when the
+ * business field "Storms to plan for" is set (it arrives in the merge values
+ * as `storms_to_plan_for`) and the totals have a Per storm row. It is a
+ * planning figure, and the words beside it say so: it is never a total and is
+ * never stored as one. Null = no estimate row.
+ * Mirrored in oliver-api lib/documentModel.js `seasonEstimate`.
+ */
+export const SEASON_ESTIMATE_NOTE = "A planning figure, not a price.";
+export function seasonEstimate(
+  groups: readonly BasisGroup[] | null | undefined,
+  stormsValue: unknown,
+): { storms: number; amount: number; label: string } | null {
+  const storms = Number.parseFloat(String(stormsValue ?? "").replace(/,/g, ""));
+  if (!Array.isArray(groups) || !Number.isFinite(storms) || storms <= 0) return null;
+  const storm = groups.find((g) => g.key === "per_storm");
+  if (!storm) return null;
+  const season = groups.find((g) => g.key === "per_season");
+  const amount = round2(storm.amount * storms + (season ? season.amount : 0));
+  const count = Number.isInteger(storms) ? String(storms) : String(Math.round(storms * 100) / 100);
+  return {
+    storms, amount,
+    label: `Season estimate: ${count} storm${storms === 1 ? "" : "s"}${season ? " + once a season" : ""}. ${SEASON_ESTIMATE_NOTE}`,
+  };
+}
+
+export function basisGroups(lines: readonly LineTotal[]): BasisGroup[] | null {
+  const raw = new Set(lines.map((l) => String(l.cadence ?? "").trim()));
+  if (raw.size <= 1) return null;
+  const byKey = new Map<string, BasisGroup & { order: number; snow: boolean }>();
+  for (const l of lines) {
+    const g = groupOfCadence(l.cadence);
+    const c = String(l.cadence ?? "").trim().toLowerCase();
+    const hit = byKey.get(g.key) || { key: g.key, label: g.label, amount: 0, order: g.order, snow: false };
+    hit.amount = round2(hit.amount + l.line_total);
+    if (c === "per push" || c === "per storm") hit.snow = true;
+    byKey.set(g.key, hit);
+  }
+  return [...byKey.values()]
+    .sort((a, b) => a.order - b.order)
+    .map((g) => ({
+      key: g.key,
+      label: g.key === "per_storm" && !g.snow ? "Per visit or event" : g.label,
+      amount: g.amount,
+    }));
+}
+
+/** The whole document's basis groups (customer-facing lines), or null when it totals once. */
+export function documentBasisGroups(doc: BuilderDocument): BasisGroup[] | null {
+  return basisGroups(lineTotals(doc));
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
    THE TOTALS WIDGET'S OWN SETTINGS (D-157)
    ══════════════════════════════════════════════════════════════════════════
 
@@ -363,6 +488,15 @@ export interface WidgetTotals extends DocumentTotals {
    * every document written before boxes existed.
    */
   scopedTo: { locationId: string; name: string } | null;
+  /**
+   * ONE ROW PER BILLING BASIS when the lines above carry more than one
+   * cadence (D-SNOW-TEMPLATE-NEVER-TOTALS); null when they total once. Each
+   * amount carries this widget's tax and per-cent discounts, which apply to
+   * each charge; a flat amount off cannot be split across bases and is not
+   * taken (`flatDiscountSkipped` says so to the author).
+   */
+  groups: BasisGroup[] | null;
+  flatDiscountSkipped: boolean;
 }
 
 /** The settings on a `totals` widget, read tolerantly. */
@@ -458,6 +592,8 @@ export function widgetTotals(
       },
       discountFromPercent: 0, discountFromCoupon: 0,
       scopedTo: { locationId: box.locationId, name: box.name },
+      groups: basisGroups(box.lines || []),
+      flatDiscountSkipped: false,
     };
   }
   const lines = lineTotals(doc, widgetId);
@@ -470,11 +606,20 @@ export function widgetTotals(
     c ? (c.percentOff ? subtotal * (num(c.percentOff, 0) / 100) : num(c.amountOff, 0)) : 0,
   );
   const discount = round2(discountFromPercent + discountFromCoupon + legacyDiscount);
+  // BY BASIS: tax and per-cent discounts apply to each charge; a flat amount
+  // off has no one charge to come off and is not taken.
+  const raw = basisGroups(lines);
+  const pct = (settings.taxRatePercent ?? 0) - num(settings.discountPercent, 0) - (c && c.percentOff ? num(c.percentOff, 0) : 0);
+  const groups = raw
+    ? raw.map((g) => ({ ...g, amount: Math.max(0, round2(g.amount + g.amount * (pct / 100))) }))
+    : null;
+  const flatDiscountSkipped = !!raw && (legacyDiscount > 0 || !!(c && !c.percentOff && num(c.amountOff, 0)));
   return {
     lines, sites, subtotal, tax, discount,
     total: Math.max(0, round2(subtotal + tax - discount)),
     settings, discountFromPercent, discountFromCoupon: round2(discountFromCoupon + legacyDiscount),
     scopedTo: null,
+    groups, flatDiscountSkipped,
   };
 }
 

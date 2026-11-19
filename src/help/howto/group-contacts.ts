@@ -40,6 +40,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What is shared and what is not",
+      asks: ["what is shared between my two businesses in the crm", "do my businesses share one contact list", "does each business keep its own lists and tags", "do unsubscribes carry over to my other business", "can a team member see the other business's customers", "who can see that a person is a customer of both", "does my other company see my campaigns or pipeline"],
       text: [
         "Each business in your group keeps its own SPARK: its lists, tags, consent and unsubscribes, campaigns, sending domain and pipeline. Two things cross between businesses you own or run: the fact that a person is a customer of both, and a list you make on purpose.",
         "Someone who is only a team member (not an owner or admin) of a business sees none of this, and neither does anyone from outside the business.",
@@ -47,6 +48,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "See that a person is also a customer of your other business",
+      open: { label: "Open Contacts", route: "/app/services/spark_contacts" },
+      asks: ["is this person also a customer of my other company", "what does also a customer mean under a name", "seen from my other business on overview", "same email or phone in both businesses", "what can i see about them from the other business", "the year they became a customer there", "can i read the other business's notes on a person"],
       steps: [
         "Open CRM & Marketing > CRM > Contacts and click a person.",
         "Under their name, Also a <business> customer means the same person (same email, or same phone however it is written) is a contact of that business too.",
@@ -55,6 +58,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Make a list from your other business",
+      asks: ["from another business button on lists", "bring my other company's customers into this one", "pick a tag from the other business", "any tag for everyone", "copy n contacts button", "are people already here left out", "do i need patient permission to copy people", "cancel before anything is copied", "new list from the other business"],
       steps: [
         "Open CRM & Marketing > CRM > Lists in the business the people should come into.",
         "Press From another business.",
@@ -66,6 +70,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "What a copy does",
+      asks: ["do tags come across when i copy contacts to my other business", "do notes or money copy over", "does consent copy between my businesses", "are copied people opted in to marketing emails", "are people who unsubscribed copied", "which list do copied people land in", "is a copy between businesses logged", "copies between your businesses", "does copying people send them anything", "what comes across when i copy a person"],
       steps: [
         "Each person becomes a new contact here with their name, email and phone numbers. Nothing else comes across: no notes, money, tags or lists.",
         "Consent never copies: everyone starts with marketing emails off here until they say yes here, and texts not asked, whatever they said to the other business.",
@@ -77,6 +82,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "IDA's suggestion on All businesses",
+      open: { label: "Open All businesses", route: "/app/businesses" },
+      asks: ["ida's card on all businesses", "show me button on ida's card", "not now on ida's suggestion", "new contacts were already customers of my other business", "ida offers a list of my other business's customers", "hide ida's suggestion for this month"],
       steps: [
         "Open the business picker at the top and press All businesses.",
         "When this month's new contacts of one business were already customers of another, IDA's card says how many, and offers a list of the other business's customers who are not contacts yet (by the tag most of them share).",

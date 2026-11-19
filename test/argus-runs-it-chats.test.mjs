@@ -300,6 +300,7 @@ beforeEach(() => {
   ui.forgetChatSessions();
   ui.forgetImports();
   window.localStorage.clear();
+  window.sessionStorage.clear();
   setWidth(1280);
   m?.unmount();
   m = null;
@@ -498,7 +499,8 @@ describe("G. the full page opened straight from the rail", () => {
   test("G1 the open chat's conversation shows, and Where this went lists it, even though IDA's does-it answer comes after the page draws", async () => {
     // Render check 11 Nov 2026: the column read the chat's conversation before the server said IDA can
     // do work, keyed the chat's store with no conversation, and the chat then showed empty.
-    window.localStorage.setItem("ask-argus:current:v1:biz-1", "c1");
+    // The open chat is noted for this visit (sessionStorage, 19 Nov 2026); with no note the page opens on a new chat.
+    window.sessionStorage.setItem("ask-argus:current:v1:biz-1", "c1");
     lumen({ ...ON, "GET /api/v1/argus/do/conversations/conv-1": { data: { conversationId: "conv-1", turns: [
       { id: "t1", from: "you", text: "Who owes me money?", parts: null, at: "2026-11-11T10:00:00Z" },
       { id: "t2", from: "argus", text: null, parts: [{ type: "text", text: "3 invoices are past due." }, { type: "link", label: "Open Invoices", href: "/app/services/oliver_invoices" }], at: "2026-11-11T10:00:05Z" },
@@ -510,6 +512,22 @@ describe("G. the full page opened straight from the rail", () => {
     const page = side(m.host, "page");
     assert.match(text(page.querySelector('[aria-label="Chat"]')), /3 invoices are past due\./);
     assert.match(text(page.querySelector('[aria-label="Where this went"]')), /OLIVER Open Invoices · done/);
+  });
+  // 19 Nov 2026 (integrator re-click of A-ASK-IDA-DAILY-HISTORY on :5173): a new tab, with no chat noted for the visit,
+  // opened the full page on the newest chat. Brandon: "just like a regular AI it opens to a new screen on every login".
+  // MUTATION-TESTED 19 Nov 2026: with the newest-chat fallback back in AskArgusPage, this case is red.
+  test("G2 no chat noted for this visit: the page opens on a new chat, and the earlier chat stays in the list", async () => {
+    lumen(OFF);
+    chatsDoc({ chats: [{ id: "old", title: "Why did bookings drop?", project_id: null, context: null, messages: [{ id: "m1", from: "you", text: "Why did bookings drop?", at: "2026-11-04T10:00:00Z" }], created_at: "2026-11-04T10:00:00Z", updated_at: "2026-11-04T10:00:00Z" }], projects: [] });
+    m = ui.mount({ bubble: false });
+    await settle();
+    await settle();
+    const words = rowWords(m.host);
+    assert.equal(words.length, 1, "the earlier chat is listed");
+    assert.match(words[0], /^Why did bookings drop\? /);
+    assert.equal(rows(m.host)[0].getAttribute("aria-current"), null, "the earlier chat is not the open one");
+    assert.doesNotMatch(text(side(m.host, "page").querySelector('[aria-label="Chat"]') || side(m.host, "page")), /Why did bookings drop\?[\s\S]*Why did bookings drop\?/, "its conversation is not shown");
+    assert.equal(window.sessionStorage.getItem("ask-argus:current:v1:biz-1"), null, "nothing is noted as open");
   });
 });
 

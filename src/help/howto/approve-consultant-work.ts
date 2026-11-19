@@ -37,6 +37,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: ["what is a card from my consultant", "my consultant's ida wants my ok", "why is my consultant asking me to approve"],
       text: [
         "Your consultant can ask their own IDA to do work in your business. It runs on their plan and their AI usage: none of your AI usage is used.",
         "Anything that reaches a person, adds a sign-in or can cost you money is yours to approve: a new crew member (it takes one of your crew seats), an invite to your crew app, a send. Your consultant cannot approve these for you.",
@@ -69,6 +70,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["does approving cost me anything", "can my consultant approve it without me", "what happens if i never answer the card"],
       text: [
         "Only an owner or admin of your business can answer the card. Your consultant cannot, and a team member who is not an admin does not see it.",
         "The card does not expire. It waits until you answer, or until your consultant takes it back.",

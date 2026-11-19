@@ -295,7 +295,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Create a proposal",
         body:
-          "A pitch document, for when you're selling the work, not just pricing it. It opens Document Studio (the same Design Studio as every studio) on its start screen: your proposal templates and the ready-made ones, or an empty page. Pick the customer under This proposal on the right, add parts from the widgets on the left, then Send to customer, or Save draft. Save as template keeps one for next time. What you change on a part's Style tab is on the customer's copy and the PDF exactly as you see it.",
+          "A pitch document, for when you're selling the work, not just pricing it. It starts with the customer: pick who it is for (or + New customer), pick a template (Your templates or IDA templates, each drawn in your brand kit), and for a customer with several locations tick the ones it covers, then Fill the proposal. It opens as the customer will see it, titled Preview as and their name, with What's wrong on the right, the Numbers, Save draft and Send to customer. Document Studio is for making or changing a template, or a one-off design: No customer yet: make or edit a template, or Start blank.",
         targetSelector: '[data-tour="oliver-proposal-create"]',
         placement: "bottom",
       },
@@ -332,7 +332,30 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="oliver-quote-actions"]',
         advance: "next",
         title: "Stop here: Cancel",
-        body: "Save as draft keeps the quote without sending it. Create & send emails it to the customer now. For practice, press Cancel and nothing is saved. Click Finish when you have.",
+        body: "Save as draft keeps the quote without sending it. Create & send emails it to the customer now. For practice, press Cancel and nothing is saved. Click Next when you have.",
+        placement: "top",
+      },
+      // Proposal flow (approved 17 Nov 2026): a proposal starts with the customer. The practice stops before anything is made.
+      {
+        targetSelector: '[data-tour="oliver-proposal-create"]',
+        advance: "click",
+        title: "Start a proposal",
+        body: "Click Create a proposal. The start box opens on step 1, Customer. Nothing is made until you press Fill the proposal, and we stop before that.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="proposal-start-search"]',
+        advance: "next",
+        waitForMs: 2500,
+        title: "Who is it for?",
+        body: "Type a name, email, phone or company to find a customer, or pick one under Recent. Each card says Individual or Business, how many locations they have, and a yellow tag when their real name or contact is not known yet. Click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="proposal-start-no-customer"]',
+        advance: "next",
+        title: "The door into Document Studio",
+        body: "No customer yet: make or edit a template opens Document Studio. That is where a template is made or changed; an everyday proposal never needs it. For practice, close the box with the X at the top right: nothing was made. Click Finish when you have.",
         placement: "top",
       },
     ],
@@ -646,7 +669,7 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_ia_insights_office_plan: {
     title: `${MANAGER_NAMES.oliver.plan}: is the strategy working, and what comes next?`,
     body:
-      `Your ${MANAGER_NAMES.oliver.plan} in one place, by quarter. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. Year and Quarter show last quarter, this quarter or next quarter. Strategy is your ${MANAGER_NAMES.oliver.plan}: getting paid, quotes, reviews, crews, what IDA never does and how it is judged. Talk it through with IDA opens the plan chat. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
+      `Your ${MANAGER_NAMES.oliver.plan} in one place, by quarter. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. Year and Quarter show last quarter, this quarter or next quarter. Strategy is your ${MANAGER_NAMES.oliver.plan}: getting paid, quotes, reviews, crews, what IDA never does and how it is judged. Talk it through with IDA opens the plan chat: IDA asks what an operations manager would ask, one question at a time (what would help most, getting paid, quotes, crews and capacity, seasons, reviews, what IDA never does alone), and writes the strategy from your answers. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
     onPage: [
       { title: "Four buttons", body: "Report opens first: the run's findings and how the quarter is going. Strategy is the strategy for the quarter; Adjustments is each change proposed, here or from your Strategic Business Plan, with Approve, Change something or Decline; Needs you is this week's card.", targetSelector: "[data-tour=\"manager-plan-tabs\"]", placement: "bottom", whenMissing: "This page shows once IDA as your manager is switched on for your business." },
       { title: "The Report", body: "Each finding has one verdict, On track, Keep an eye on or Needs attention, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. A number going up or down is a fact; the verdict says whether it is good for the business. The line at the top says Same run as your Strategic Business Plan with the day, Open the plan and Run again.", targetSelector: "[data-tour=\"manager-report\"]", placement: "top", whenMissing: "The Report shows once the page is switched on." },

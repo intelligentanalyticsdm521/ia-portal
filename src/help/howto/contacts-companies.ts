@@ -37,6 +37,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What they are",
+      asks: ["what is the difference between a contact and a company", "do i need companies if i sell to households", "what does people not at a company mean", "why are companies listed first on contacts", "where is someone who works at a company in the list", "four people at one firm"],
       text: [
         "A contact is one person you can email, text or call. A company is the business they work for, so four people at one firm sit together under one company. If you sell to households, you can mostly ignore companies.",
         "The Contacts list shows companies first, then a line that reads People not at a company, then those people (form fills, bookings, personal addresses). Someone who works at a company is reached through that company's row.",
@@ -44,7 +45,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Add one person",
-      asks: ["how do I add a contact", "add a contact to my crm", "new contact"],
+      asks: ["how do I add a contact", "add a contact to my crm", "new contact", "add a customer to the crm by hand", "new contact button", "does saving a contact send them an email", "type in one person myself", "save contact button", "pick a person's role at this company", "put a new person under a company as i add them", "enter a single customer"],
       steps: [
         "Open CRM & Marketing → CRM → Contacts.",
         "Click New contact (top right).",
@@ -56,7 +57,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Import a spreadsheet",
-      asks: ["upload my customer list", "import contacts from a spreadsheet"],
+      asks: ["upload my customer list", "import contacts from a spreadsheet", "how many contacts can i import at once", "can i import an excel file or only csv", "xlsx or csv import", "add imported people straight to a list", "tag everyone from an import", "map my columns to contact fields", "what does merged mean after an import", "skipped or errored rows in an import", "import another file", "does the first row have to be the header", "will importing make duplicate contacts", "pick a csv file", "view contacts after an import", "what is the green line on import", "upload my email list of customers to the crm"],
       steps: [
         "On CRM & Marketing → CRM → Contacts, click Import.",
         "Under Upload a file, choose an Excel (.xlsx) or .csv file. Your column names are matched for you; First Name, Given Name and E-mail all work.",
@@ -71,6 +72,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "A person's ... menu",
+      asks: ["three dots at the end of a contact's row", "can I get a deleted contact back", "restore a contact from the trash", "how long is a deleted contact kept", "confirm delete on a person", "what is linked to a person before i delete them", "what is in a person's dots menu", "undo deleting a contact", "open a person's window from their row"],
       steps: [
         "On the person's row, click ... at the right end.",
         "Open shows their window: Overview, Activity, Notes, Lists, Tags and Delete.",
@@ -80,6 +82,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Add a company",
+      asks: ["new company button", "add a business to my crm", "what is the domain on a company for", "do contacts link to a company by their email", "create company button", "add a person to a company from the company page", "add person under a company's roles", "set a company's industry and website when adding it", "add an organization"],
       steps: [
         "Click Companies at the top of the Contacts page, or open CRM & Marketing → CRM → Companies.",
         "Click New company.",
@@ -90,6 +93,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "A company's ... menu",
+      asks: ["three dots at the end of a company's row", "what is in the company menu on the contacts list", "people here on a company", "open company from the contacts list", "delete company and its people in red", "company only button", "remove a company but keep its people", "get a deleted company back from the trash"],
       steps: [
         "On CRM & Marketing → CRM → Contacts, find the company's row (companies are at the top) and click ... at the right end.",
         "Open company goes to the company's page.",
@@ -100,6 +104,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["what does kanban do on the contacts page", "drag a contact card to another lifecycle status", "why is the all count different from people", "mark several people inactive at once", "tick several contacts and delete them all", "list kanban and companies buttons", "is the all count what my plan counts", "contacts number in the strip at the top", "board view of my contacts"],
       text: [
         "List, Kanban and Companies sit together at the top of the Contacts page. Kanban shows your people by lifecycle status; drag a card to move someone.",
         "Tick several people to Tag, Mark inactive or Delete them all at once.",
@@ -109,7 +114,7 @@ export const TOPIC: HelpTopic = {
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Steps: delete a contact",
-      asks: ["remove a customer from my crm", "delete a person from my contacts"],
+      asks: ["remove a customer from my crm", "delete a person from my contacts", "tick a person and press delete", "mark inactive instead of deleting", "stop someone showing as active but keep their history", "should i delete someone who asked to stop hearing from me", "get rid of a contact i do not need"],
       steps: [
         "Open CRM & Marketing → CRM → Contacts.",
         "Tick the person (or several people), then press Delete. To keep their history but stop them showing as active, press Mark inactive instead.",
@@ -118,6 +123,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: contacts and imports",
+      asks: ["my import brought in fewer people than the file has", "columns came in wrong on my import", "my contact count looks wrong", "i added someone at a company and cannot see their row", "rows were left out of my import", "the contacts number at the top looks old", "import skipped people with no email"],
       steps: [
         "An import brought in fewer people than the file has: people already in your contacts are merged, not doubled, and rows with no name, email or phone are left out.",
         "Columns came in wrong: check the first row the green line read before pressing Import. Name your columns plainly (First Name, Last Name, Email, Phone) and import again; people already in are merged.",
@@ -127,7 +133,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: add your first contacts when the list is empty",
-      asks: ["my contacts page says no contacts yet", "where do I start with my contacts", "how do I put my first customers in"],
+      asks: ["my contacts page says no contacts yet", "where do I start with my contacts", "how do I put my first customers in", "no contacts yet what do the two buttons do", "add contact or import csv on an empty page", "my contacts page is empty", "do filled-in website forms land in contacts", "will importing the same file twice double people"],
       steps: [
         "Open CRM & Marketing → CRM → Contacts. A new business sees No contacts yet with two buttons.",
         "Click Add contact to type one person in, or click Import CSV to bring in a spreadsheet.",
@@ -137,7 +143,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: add many contacts at once (Bulk add)",
-      asks: ["how do I enter lots of people quickly", "I have twenty business cards to type in", "how do I add several contacts in one go"],
+      asks: ["how do I enter lots of people quickly", "I have twenty business cards to type in", "how do I add several contacts in one go", "bulk add button", "type contacts into a grid", "save all on bulk add", "remove this row", "tab off the last box for a new row", "enter people like a spreadsheet", "business cards from a trade show to enter"],
       steps: [
         "Open CRM & Marketing → CRM → Contacts and click Bulk add above the list.",
         "A grid opens called Bulk add contacts. Type First name, Last name, Email and Phone across each row, like a spreadsheet. Press Tab off the last box and a new row appears.",
@@ -147,7 +153,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: make a list of contacts, or delete one",
-      asks: ["how do I group people for one campaign", "how do I remove a list I don't need", "how do I add people to a list"],
+      asks: ["how do I group people for one campaign", "how do I remove a list I don't need", "how do I add people to a list", "new list button", "create a mailing list", "rename a list", "delete list button", "does deleting a list delete the people", "give a list a description", "hand-picked group of contacts", "put people into groups"],
+      open: { label: "Open Lists", route: "/app/services/spark_lists" },
       steps: [
         "Open CRM & Marketing → CRM → Lists and click New list.",
         "Type the List name (for example Holiday VIPs) and, if you like, a Description. Click Create.",
@@ -159,7 +166,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: make a segment that fills itself, or delete one",
-      asks: ["how do I make a group that updates itself", "how do I build a smart list from a rule", "how do I get rid of a segment"],
+      asks: ["how do I make a group that updates itself", "how do I build a smart list from a rule", "how do I get rid of a segment", "new segment button", "start with a template on segments", "hot leads segment", "gone quiet 60 days segment", "engaged in the last 30 days", "add rule to a segment", "my segment wont save says it matches everyone", "edit the rules of a segment", "delete segment button", "difference between a list and a segment", "has a phone no email segment", "how many people match my segment", "group that people join and leave on their own"],
+      open: { label: "Open Segments", route: "/app/services/spark_segments" },
       steps: [
         "Open CRM & Marketing → CRM → Segments and click New segment. With no segments yet, Start with a template offers ready-made ones: Hot leads, Engaged in the last 30 days, Gone quiet (60+ days), Has a phone, no email, and Customers.",
         "Type a name. Under the rule, pick a field and what it should match, then click Add rule for each extra rule.",
@@ -170,7 +178,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: add a custom field to contacts, jobs or deals",
-      asks: ["how do I add my own box to a contact", "how do I store an extra detail about a customer", "what does ticking merge field do"],
+      asks: ["how do I add my own box to a contact", "how do I store an extra detail about a customer", "what does ticking merge field do", "where are custom fields", "field label type and help text", "options for a pick-list field", "show on checkboxes for a field", "my field is stored but shows nowhere", "can i change a field's key later", "custom field for a property a job or a deal", "keep a field internal only", "use my own field as a merge tag in an email", "extra column for my customers"],
+      open: { label: "Open Custom Fields", route: "/app/services/spark_custom_fields" },
       steps: [
         "Open Settings (the gear) → SPARK → Custom Fields. Pick the kind of record at the top (a customer, a property, a job or a deal).",
         "Click to add a field. Type its Label (for example Trigger depth), pick the Type, add Help text and, for a pick-list, the Options one per line or separated by commas.",
@@ -181,7 +190,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: take a role away from a person, or delete a contact from their window",
-      asks: ["how do I take a role off a person", "how do I remove someone's role at a company", "where is the delete button on a contact"],
+      asks: ["how do I take a role off a person", "how do I remove someone's role at a company", "where is the delete button on a contact", "remove this role x", "delete contact button in their window", "person has the wrong role at a company", "does removing a role delete the person", "the small role tag on a person's card"],
       steps: [
         "Open CRM & Marketing → CRM → Contacts, click a person and look at the card that shows their role at each company.",
         "Each role is a small tag. Click the X on it (hover text: Remove this role) to take that role away. The person stays in your contacts.",
@@ -192,7 +201,7 @@ export const TOPIC: HelpTopic = {
     // SparkListsPage.tsx, SparkListDetailModal.tsx, SparkAccountsPage.tsx, SparkContact360Page.tsx, SparkHealthScorePage.tsx.
     {
       heading: "Steps: change a person's details, company, list or tags",
-      asks: ["how do I edit a contact", "how do I change someone's email or phone", "how do I add a tag to one person"],
+      asks: ["how do I edit a contact", "how do I change someone's email or phone", "how do I add a tag to one person", "add a note to a contact", "add an internal note", "move a person to another company", "edit under profile", "mobile can receive texts box", "update someone's address or title", "see a person's email history and sms history", "take a tag off one person", "create new tag from a person's window", "mark one person inactive", "fix a typo in a customer's name", "what are the tabs in a person's window"],
       steps: [
         "Open CRM & Marketing → CRM → Contacts and click the person (someone at a company is inside that company's row). Their window opens on Overview.",
         "Click Edit under Profile to change the First name, Last name, Title, Email, Phone, Mobile (can receive texts), address, Company and Role at the company, then save. Company details are edited on the company: click its name to open it.",
@@ -204,7 +213,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: stop marketing email to one person (unsubscribe), or let them get it again",
-      asks: ["how do I unsubscribe someone", "how do I take someone off my mailing list", "a customer asked me to stop emailing them"],
+      asks: ["how do I unsubscribe someone", "how do I take someone off my mailing list", "a customer asked me to stop emailing them", "marketing emails switch on a person", "turn marketing emails back on for someone", "contact says unsubscribed can i turn that off", "bounced needs a new address", "email unsubscribed campaigns will be suppressed", "do unsubscribed people still get invoices and receipts", "opt one person out of newsletters", "fix a bounced email address", "why not just delete someone who unsubscribed", "resubscribe a contact"],
       steps: [
         "Open CRM & Marketing → CRM → Contacts and click the person.",
         "Click Edit and switch Marketing emails off. Off: no campaigns or newsletters go to this person; invoices and receipts still go. On puts them back.",
@@ -216,7 +225,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: make, rename, merge or delete a tag",
-      asks: ["how do I delete a tag", "how do I rename a tag", "I have two tags that mean the same thing"],
+      asks: ["how do I delete a tag", "how do I rename a tag", "I have two tags that mean the same thing", "tags button above the contacts list", "make a new tag and pick its color", "merge two tags", "what does possible duplicate mean on a tag", "fold this tag into another", "what does managed mean on a tag", "tag a bunch of contacts at once", "apply tag to the people i ticked", "find a tag", "should i use a tag or a custom field", "label my vip customers"],
       steps: [
         "Open CRM & Marketing → CRM → Contacts and click Tags above the list. The Tags window lists every tag; Find a tag searches them.",
         "To make one, type its name under New tag, pick a color and click Create. A tag is a fact about a person, like Newsletter subscriber or VIP, that only some contacts have. If every contact would need a value, use a custom field instead.",
@@ -229,7 +238,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: download your contacts as a spreadsheet (Export)",
-      asks: ["how do I export my contacts", "can I get my customer list out as a csv", "how do I back up my contact list"],
+      asks: ["how do I export my contacts", "can I get my customer list out as a csv", "how do I back up my contact list", "export button above the contacts list", "export only the unsubscribed contacts", "download just the bounced contacts", "what columns are in the contacts export", "export people only without companies", "contacts with no email filter", "save my contacts to open in excel"],
       steps: [
         "Open CRM & Marketing → CRM → Contacts.",
         "Narrow the list first if you want only some: type in the search box, or click All, People only, Active, Bounced, Unsubscribed or No email.",
@@ -239,7 +248,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: send a campaign to a list or to the people you ticked",
-      asks: ["how do I email one list", "how do I email just a few contacts", "how do I send to a segment"],
+      asks: ["how do I email one list", "how do I email just a few contacts", "how do I send to a segment", "send button on a list's row", "the send button on my list is greyed out", "list says add contacts first", "send campaign button on contacts", "ticked contacts were not carried into the campaign", "can i pick a segment as the recipients", "recipients list box in the composer", "email a handful of people i pick"],
+      open: { label: "Open Lists", route: "/app/services/spark_lists" },
       steps: [
         "To a list: open CRM & Marketing → CRM → Lists and click Send on the list's row (Send a campaign to this list). An empty list says Add contacts first.",
         "The campaign composer opens with that list as the recipients: write it, then Save draft, Schedule or Send now.",
@@ -250,7 +260,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: add people to a list or take them off",
-      asks: ["how do I remove someone from a list", "how do I put a contact on a list", "how do I see who is on a list"],
+      asks: ["how do I remove someone from a list", "how do I put a contact on a list", "how do I see who is on a list", "who is on my list", "members of a list", "done adding button", "remove on a member's row", "add contacts button inside a list", "total lists populated and total members", "search lists by name", "does taking someone off a list delete them", "details and members in a list's window", "add more contacts to a list i already have"],
+      open: { label: "Open Lists", route: "/app/services/spark_lists" },
       steps: [
         "Open CRM & Marketing → CRM → Lists and click the list. Its window shows Details and Members.",
         "Click Add contacts, type in Search contacts by name, email, phone or company, and add the people you want; click Done adding when you finish.",
@@ -261,7 +272,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: edit or delete a company",
-      asks: ["how do I change a company's name or website", "how do I delete a company", "how do I see everyone at a company"],
+      asks: ["how do I change a company's name or website", "how do I delete a company", "how do I see everyone at a company", "edit company window", "company employee count and annual revenue", "which companies are at risk", "tracked revenue on companies", "with contacts empty and at risk filters", "search companies", "everyone at this company", "change a company's domain or phone", "which companies have no people", "delete button on a company's page"],
+      open: { label: "Open Companies", route: "/app/services/spark_accounts" },
       steps: [
         "Open CRM & Marketing → CRM → Companies. The cards at the top count Total, At-risk and Tracked revenue; All, With contacts, Empty and At risk filter the list, and Search companies finds one.",
         "Click a company to open its page. Everyone at this company lists its people with their roles.",
@@ -271,7 +283,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: see everything about one person (Contact 360°)",
-      asks: ["where is contact 360", "how do I see a customer's whole history", "what has this person bought and opened"],
+      asks: ["where is contact 360", "how do I see a customer's whole history", "what has this person bought and opened", "see everything about this person", "one page with a customer's whole timeline", "is contact 360 read only", "it says open this from a person", "a person's deals jobs and emails in one place", "email events and sms sends for one person", "a person's lead score and location"],
       steps: [
         "Contact 360° opens from a person, not from the menu. Open CRM & Marketing → CRM → Contacts, click the dots at the right end of the person's row and click See everything about this person. A lead's window has the same link.",
         "The page gathers what the platform knows about that one person across CRM & Marketing, Invoicing & Administration and Digital Presence: Profile (Email, Phone, Lead score, Location), Tags, Lists, Recent Activity, Email Events, SMS Sends, SPARK Deals, OLIVER Jobs and Notes.",
@@ -281,7 +293,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: read the Customer Health Score",
-      asks: ["where is the health score", "which customers are at risk", "what does champion mean on a contact"],
+      asks: ["where is the health score", "which customers are at risk", "what does champion mean on a contact", "where do I see how healthy a customer is", "how is the customer health score worked out", "engagement recency and tenure points", "champion engaged warm cold or at risk", "look up one contact's health by contact id", "what are negative signals", "which customers are about to leave", "health column on companies"],
+      open: { label: "Open Insights Overview", route: "/app/services/spark_ia_insights_health" },
       steps: [
         "The Customer Health Score has no row of its own in the menu. Open CRM & Marketing → Insights → Overview, click an area and then one of its reports to open the full table. In the list of reports on the left, under More reports, click Contact scoring: tiers and a contact lookup.",
         "Each person gets a score from 0 to 100 that adds up Engagement (up to 40), Recency (up to 20), Tenure (up to 15) and Behavioral score (up to 15), less any Negative signals.",

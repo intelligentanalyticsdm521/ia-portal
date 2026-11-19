@@ -62,6 +62,9 @@ import {
 
 export const CUSTOM_FIELD_KIND = "custom_field";
 
+/** The logo's box: up to 180 wide and 72 tall, shrunk to fit, never enlarged. */
+export const LOGO_IMG_STYLE = "display:block;max-width:min(180px,100%);max-height:72px;width:auto;height:auto";
+
 /* ══════════════════════════════════════════════════════════════════════════
    The list the author picks from
    ══════════════════════════════════════════════════════════════════════════ */
@@ -247,7 +250,11 @@ export function renderCustomFieldWith(w: Widget, ctx: RenderContext, book: Recor
   if (choice.picture) {
     if (r.value.trim()) {
       return `<div class="bx-customfield bx-record-logo" data-field="${esc(choice.key)}">`
-        + `<img src="${esc(r.value)}" alt="${esc(choice.label)}" style="max-height:52px"/></div>`;
+        /* A READABLE LOGO (17 Nov 2026: "the logo on the left is super
+           small"). Inside 180 x 72, never past its own pixels (max-* only
+           ever shrinks), never wider than its cell. The PDF draws the same
+           box (oliver-api documentModel.js `flatCustomField`). */
+        + `<img src="${esc(r.value)}" alt="${esc(choice.label)}" style="${LOGO_IMG_STYLE}"/></div>`;
     }
     return editing
       ? `<div class="bx-customfield bx-record-logo bx-slot" data-field="${esc(choice.key)}" data-placeholder="${esc(choice.placeholder)}"></div>`

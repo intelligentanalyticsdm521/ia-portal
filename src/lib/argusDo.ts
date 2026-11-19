@@ -23,7 +23,7 @@ import { readWebsiteCard, readWebsitePublish, readWebsiteChangeView, websiteChan
 import { asksAboutThisPage, routeBubble, CLOSEST_WORDS, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
 import { businessYesterdayIso } from "./businessDates";
 import { connectIntentOf } from "./socialConnect";
-import { intentOf, resolve, TODAY } from "./idaBasic/engine";
+import { asksSocialEngagement, intentOf, resolve, subjectOf, TODAY } from "./idaBasic/engine";
 // Consultant mode ("Your IDA, working in a client's business", 17 Nov 2026).
 import {
   readDoSession, readOwnerAnswer, readOwnerCard, readReadback, readSentForApproval,
@@ -997,6 +997,10 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   // LinkedIn posts to work" is troubleshooting, never the connect answer. Where IDA does work, "who owes
   // me money" and "what should I work on today" stay IDA's: its look-ups read the same records, and more.
   const turns = deps.turns || [];
+  // A strategy for more engagement on social posts is advice, IDA's to answer from the business's own posts and numbers,
+  // even right after an IDA Basic answer (N-ASK-IDA-ENGAGEMENT, Brandon's walk 19 Nov 2026: the follow-up "no I mean I
+  // need a strategy to increase engagement for them" got the connect-your-networks troubleshooting).
+  if (asksSocialEngagement(t, subjectOf(turns).objects)) return { kind: "do" };
   const it = intentOf(t, turns);
   const basicTurn = (it.intent === "troubleshoot" || it.intent === "feedback_bad" || it.intent === "feedback_good"
     || (turns.some((x) => x.from === "ida" && x.basic) && resolve(t, turns).followUp));

@@ -48,8 +48,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  PLAN_LADDER, PLAN_KEYS, PLAN_PRICING_ROUTE, featureLock, featureSwitchLock, isPlanRefusal, lockNeeds, lockPriceLine,
-  lockShortLine, navRowLock, normalizePlan, optInRowShown, planAtLeast, planLabel, planPrice, reportAreaLock, reportLock,
+  PLAN_LADDER, PLAN_KEYS, PLAN_PRICING_ROUTE, featureLock, featureSwitchLock, isPlanRefusal, lockNeeds, lockFriendlyLine,
+  lockPlansHref, LOCK_PLANS_LABEL, lockShortLine, navRowLock, normalizePlan, optInRowShown, planAtLeast, planLabel, planPrice, reportAreaLock, reportLock,
   screenLock, switchLock,
 } from "../src/pages/forge/forgePlan.ts";
 import { FORGE_SOFTWARE, OPT_IN_NAV, optInShown, softwareSections } from "../src/pages/forge/forgeSoftware.ts";
@@ -200,18 +200,24 @@ test("an opt-in row above the plan is shown locked, not hidden; at its plan it f
 
 /* ------------------------------------------------------------ the page */
 
-test("a page above the plan shows the platform's Not in your plan card, with the plan, its price and the way to Plan & Pricing", () => {
+/* 19 Nov 2026 (Brandon: "we don't need to put the prices here just go to the new FORGE plan and pricing with friendly
+   message here"; approved mockup walks/MOCKUP_FORGE_PLANS_PAGE_2026-11-19.html screen 2): no price on the lock, the friendly
+   line, and See HESTIA plans to FORGE Plan & Pricing with the plan picked. */
+test("a page above the plan shows the platform's Not in your plan card, with the plan, the friendly line and See HESTIA plans (no price)", () => {
   const lock = screenLock("donations", "standard");
   assert.deepEqual(lock, {
     feature: "fundraising", label: "Fundraising",
     what: "Donations, campaigns, pledges, recurring gifts, funds and acknowledgement letters, with the fundraising reports.",
     plan: "pro", planLabel: "HESTIA Pro", priceMonthly: 275,
   });
-  assert.equal(lockPriceLine(lock),
-    "HESTIA Pro is $275 a month, or 10% less billed yearly. Change your plan in Account menu (top right) → Business settings → Plan & Pricing, on the FORGE card.");
-  assert.equal(lockPriceLine(screenLock("roles", "pro")),
-    "HESTIA Premium is $395 a month, or 10% less billed yearly. Change your plan in Account menu (top right) → Business settings → Plan & Pricing, on the FORGE card.");
-  assert.equal(lockShortLine(lock), "Part of HESTIA Pro, $275 a month.");
+  assert.equal(lockFriendlyLine(lock),
+    "Fundraising comes with HESTIA Pro and Premium. Have a look at what each plan adds; when you're ready, you can move up in a couple of clicks and everything you have entered stays just as it is.");
+  assert.equal(lockFriendlyLine(screenLock("roles", "pro")),
+    "Roles comes with HESTIA Premium. Have a look at what each plan adds; when you're ready, you can move up in a couple of clicks and everything you have entered stays just as it is.");
+  assert.equal(lockShortLine(lock), "Part of HESTIA Pro.");
+  assert.doesNotMatch(lockFriendlyLine(lock) + lockShortLine(lock), /\$\d/, "no price on a lock");
+  assert.equal(lockPlansHref(lock), "/app/services/forge_plans?software=hestia&feature=fundraising");
+  assert.equal(LOCK_PLANS_LABEL, "See HESTIA plans");
   assert.equal(PLAN_PRICING_ROUTE, "/app/settings/plan-pricing");
   for (const p of ["", "clients", "assistance", "services", "volunteers", "providers", "funders", "applications", "reports", "board-summary", "setup", "customize"]) {
     for (const plan of PLAN_KEYS) assert.equal(screenLock(p, plan), null, `${p || "overview"} is on every plan`);
@@ -222,10 +228,13 @@ test("a page above the plan shows the platform's Not in your plan card, with the
   /* No new design: the lock IS components/FeatureLocked.tsx, given the plan and one more line. */
   const card = read("src/pages/forge/ForgePlanLock.tsx");
   assert.match(card, /import FeatureLocked from '\.\.\/\.\.\/components\/FeatureLocked';/);
-  assert.match(card, /<FeatureLocked\s+name=\{lock\.label\}[\s\S]*?requiredPlan=\{lock\.planLabel\}[\s\S]*?extra=\{<p[^>]*>\{lockPriceLine\(lock\)\}<\/p>\}/);
+  assert.match(card, /<FeatureLocked\s+name=\{lock\.label\}[\s\S]*?requiredPlan=\{lock\.planLabel\}[\s\S]*?sentence=\{lockFriendlyLine\(lock\)\}\s*plansHref=\{lockPlansHref\(lock\)\}\s*plansLabel=\{LOCK_PLANS_LABEL\}/);
+  assert.doesNotMatch(card, /extra=|lockPriceLine/, "no price line under the card");
   const locked = read("src/components/FeatureLocked.tsx");
   assert.match(locked, /Not in your plan/);
-  assert.match(locked, /href="\/app\/settings\/plan-pricing"[\s\S]*?View plans/, "its button goes to Plan & Pricing");
+  /* Every other product keeps View plans to Plan & Pricing (the defaults). */
+  assert.match(locked, /plansHref = "\/app\/settings\/plan-pricing",\s*plansLabel = "View plans",/, "other products' button still goes to Plan & Pricing");
+  assert.match(locked, /href=\{plansHref\}[\s\S]*?\{plansLabel\}/);
 
   const router = read("src/pages/forge/ForgeSoftwareRouter.tsx");
   assert.match(router, /const lock = screenLock\(screen\.path, plan\);\s*\n\s*if \(lock\) \{[\s\S]*?<ForgePlanLocked lock=\{lock\}>\s*\{body\}\s*<\/ForgePlanLocked>/,
@@ -258,9 +267,9 @@ test("Customize cannot turn on a switch above the plan: it is drawn locked, neve
   assert.match(lockedRow, /if \(lock\) \{/);
   assert.match(lockedRow, /<input type="checkbox"[^>]*checked=\{false\}[^>]*disabled[^>]*\/>/, "the locked switch is unticked and disabled");
   assert.doesNotMatch(lockedRow, /onChange|turn\(/, "and nothing in the locked row can change it");
-  assert.match(lockedRow, /<PlanLockNote lock=\{lock\}/, "it says the plan, its price and the way to the plans");
+  assert.match(lockedRow, /<PlanLockNote lock=\{lock\}/, "it says the plan and the way to the plans");
   const note = read("src/pages/forge/ForgePlanLock.tsx");
-  assert.match(note, /<a href=\{PLAN_PRICING_ROUTE\}[^>]*>View plans<\/a>/);
+  assert.match(note, /<a href=\{lockPlansHref\(lock\)\}[^>]*>\{LOCK_PLANS_LABEL\}<\/a>/);
 });
 
 /* ------------------------------------------------------------ Reports and Setup */
@@ -385,7 +394,7 @@ test("the Tour and the How To say which plan has what, in the plan table's words
     for (const p of f.screens ?? []) {
       const body = HESTIA_PAGES[hestiaKey(p)].body;
       assert.ok(body.includes(`It comes with ${planLabel(f.plan)}.`), `${p}: the Tour says ${planLabel(f.plan)}`);
-      assert.match(body, /small lock and the page says Not in your plan, with a View plans button\.$/, p);
+      assert.match(body, /small lock and the page says Not in your plan, with a See HESTIA plans button\.$/, p);
     }
   }
   for (const p of ["", "clients", "assistance", "services", "volunteers", "providers", "funders", "applications"]) {
@@ -413,7 +422,7 @@ test("the Tour and the How To say which plan has what, in the plan table's words
   assert.match(plans, /HESTIA Pro adds Fundraising/);
   assert.match(plans, /HESTIA Premium adds Intake and Roles/);
   assert.ok(TOPIC.sections.some((s) => s.heading === "What you see for a feature above your plan"));
-  /* Prices live on the lock card and in Plan & Pricing, never in the help words. */
+  /* Prices live on FORGE Plan & Pricing only (19 Nov 2026), never in the help words. */
   const words = JSON.stringify([HESTIA_HOWTO, TOPIC, HESTIA_PAGES]);
   for (const p of PLAN_LADDER.plans) assert.ok(!words.includes("$" + p.monthly), "the help words carry no price: " + p.monthly);
 });

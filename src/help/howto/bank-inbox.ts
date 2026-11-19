@@ -30,6 +30,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: ["what does connecting my bank do", "what is the inbox", "what does a category do to my profit and loss", "what does marking a line personal mean", "why will the tour not press connect"],
       text: [
         "Connecting an account lets STELLA pull its balances and transactions by itself. Every new line lands in the Inbox, where you give it a category (where it shows on your profit and loss) or mark it Personal (out of your business books). An empty Inbox says Inbox zero.",
         "Connecting happens on your bank's own sign-in page, which only you can do. This How To explains the button; the Tour and Self Guided never press it.",
@@ -37,7 +38,24 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Connect a bank or card",
-      asks: ["connect my bank", "link my credit card account", "where do I find my bank accounts"],
+      asks: [
+        "connect my bank",
+        "link my credit card account",
+        "where do I find my bank accounts",
+        "add a credit card to my bookkeeping",
+        "connect a bank or card button",
+        "hook up my checking account",
+        "set up an automatic bank feed",
+        "is it safe to sign in to my bank here",
+        "does stella see my bank password",
+        "connect a bank or card is grayed out",
+        "there is no connect button on the free plan",
+        "add automatic bank sync",
+        "which banks and cards are linked to my books",
+        "bank and card accounts page",
+        "connect your bank and card setup step",
+      ],
+      open: { label: "Open Bank and card accounts", route: "/app/services/stella_settings_bank" },
       steps: [
         "Open Settings (the gear) → STELLA → Bank and card accounts.",
         "Click Connect a bank or card. Your bank's own secure sign-in opens; sign in there. Your sign-in details go to your bank, never to STELLA.",
@@ -50,6 +68,21 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Clear the Inbox",
+      asks: [
+        "categorize a transaction from my bank",
+        "pick a category for a bank line",
+        "quick categorize",
+        "what we think column",
+        "categorize button",
+        "can I change the category it guessed before I accept it",
+        "review my first statement setup step",
+        "get to inbox zero",
+        "say what each bank charge was for",
+        "code my bank transactions",
+        "work through new bank lines one by one",
+        "open an inbox line to fix the date or add a memo",
+        "a line is waiting for a category",
+      ],
       steps: [
         "Open Ledger & Reporting → Ledger → Inbox.",
         "On a line, type in the category box under Quick categorize and pick the category that fits. What we think shows STELLA's guess.",
@@ -66,6 +99,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["is the inbox different on stella free", "do imported statement lines land in the inbox", "does a cleared inbox keep my reports current"],
       text: [
         "Edit categories, at the top of the Inbox, opens your Chart of Accounts to rename or add a category.",
         "A category picked by mistake can be changed: open the line on Ledger & Reporting → Ledger → Transactions.",
@@ -76,7 +110,18 @@ export const TOPIC: HelpTopic = {
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Steps: disconnect a bank or card",
-      asks: ["remove a bank account", "unlink my bank"],
+      asks: [
+        "remove a bank account",
+        "unlink my bank",
+        "disconnect button on a bank",
+        "stop pulling transactions from my old credit card",
+        "I closed that account take it off",
+        "stop the bank feed for good",
+        "does disconnecting delete what is already in my books",
+        "cut off a card I no longer use",
+        "disconnect one account but keep the bank",
+      ],
+      open: { label: "Open Bank and card accounts", route: "/app/services/stella_settings_bank" },
       steps: [
         "Open Settings (the gear) → STELLA → Bank and card accounts.",
         "Under Connected accounts, find the bank and press Disconnect. New lines stop coming in from it.",
@@ -86,6 +131,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: bank lines not coming in",
+      open: { label: "Open Bank and card accounts", route: "/app/services/stella_settings_bank" },
       steps: [
         "Open Settings (the gear) → STELLA → Bank and card accounts and press Sync now on the bank. New lines land in Ledger & Reporting → Ledger → Inbox.",
         "If the bank asks you to sign in again, or no lines come for days, press Disconnect on that bank, then Connect a bank or card and sign in at your bank again. Banks end the link every so often, and a fresh sign-in fixes it.",
@@ -99,7 +145,19 @@ export const TOPIC: HelpTopic = {
     // InboxBulkBar.tsx, MatchPanel.tsx, matchWords.ts and TransactionDetailModal.tsx.
     {
       heading: "Steps: reconnect a bank or card that stopped syncing",
-      asks: ["how do I reconnect my bank", "my bank connection expired", "relink my bank account"],
+      asks: [
+        "how do I reconnect my bank",
+        "my bank connection expired",
+        "relink my bank account",
+        "my bank link expired how do I sign in to the bank again",
+        "is there a reconnect button for a bank",
+        "keep it connected button",
+        "the bank sent you back but the connection had expired",
+        "my bank wants me to log in again",
+        "fix a broken bank link",
+        "do I lose my lines if I disconnect and connect again",
+      ],
+      open: { label: "Open Bank and card accounts", route: "/app/services/stella_settings_bank" },
       steps: [
         "Open Settings (the gear) → STELLA → Bank and card accounts.",
         "Under Connected accounts, press Sync now on the bank first. If new lines come in, the link is fine.",
@@ -110,7 +168,19 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: pull the latest bank lines now (Sync now)",
-      asks: ["how do I refresh my bank transactions", "re-sync my bank", "force a bank sync"],
+      asks: [
+        "how do I refresh my bank transactions",
+        "re-sync my bank",
+        "force a bank sync",
+        "sync now button",
+        "when did my bank last sync",
+        "last synced line under the bank",
+        "not synced yet balances land after first sync",
+        "get today's charges right away",
+        "does my bank update by itself",
+        "refresh my bank feed",
+      ],
+      open: { label: "Open Bank and card accounts", route: "/app/services/stella_settings_bank" },
       steps: [
         "Open Settings (the gear) → STELLA → Bank and card accounts.",
         "Under Connected accounts, find the bank and press Sync now. The line under the bank's name says Last synced and when, or Not synced yet: balances land after first sync.",
@@ -120,7 +190,19 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: choose which accounts come into your books (In your books)",
-      asks: ["how do I leave one bank account out of my books", "stop a personal account coming in", "pick which accounts to bring in"],
+      asks: [
+        "how do I leave one bank account out of my books",
+        "stop a personal account coming in",
+        "pick which accounts to bring in",
+        "in your books switch",
+        "I only want my checking brought in not my savings",
+        "exclude my savings account",
+        "an account reads out of your books",
+        "turn one account off but keep the bank",
+        "what happens to its lines when I switch an account off",
+        "bring an account back into my books",
+      ],
+      open: { label: "Open Bank and card accounts", route: "/app/services/stella_settings_bank" },
       steps: [
         "Open Settings (the gear) → STELLA → Bank and card accounts.",
         "Under Connected accounts, each bank lists the accounts behind that login. Each account has its own In your books switch.",
@@ -131,7 +213,18 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: mark a personal card you also use for business",
-      asks: ["I use my own credit card for business", "turn on personal card business use", "how do I get paid back for charges on my personal card"],
+      asks: [
+        "I use my own credit card for business",
+        "turn on personal card business use",
+        "how do I get paid back for charges on my personal card",
+        "flag a card as my personal card",
+        "personal card business use switch",
+        "mark your personal card setup step",
+        "my own visa has some business charges on it",
+        "mixed use card",
+        "does the personal card switch change lines already imported",
+      ],
+      open: { label: "Open Bank and card accounts", route: "/app/services/stella_settings_bank" },
       steps: [
         "Open Settings (the gear) → STELLA → Bank and card accounts.",
         "Under Connected accounts, find the card and switch on Personal card: business use. The switch saves at once.",
@@ -142,7 +235,22 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: mark a bank line personal, or put it back in your books",
-      asks: ["how do I mark a transaction as personal", "take a personal charge out of my books", "I marked something personal by mistake"],
+      asks: [
+        "how do I mark a transaction as personal",
+        "take a personal charge out of my books",
+        "I marked something personal by mistake",
+        "personal button on a line",
+        "mark a charge as personal",
+        "mark a bank charge as not business",
+        "I hit personal by accident on a line",
+        "undo personal",
+        "this is a personal expense button",
+        "add back to business books",
+        "personal chip on transactions",
+        "mark personal for many lines",
+        "that charge was not a business cost",
+        "groceries went on the business card",
+      ],
       steps: [
         "Open Ledger & Reporting → Ledger → Inbox.",
         "Press Personal on the line. It comes out of your business books and every report, and the note at the top has Undo to put it straight back in the Inbox.",
@@ -153,7 +261,20 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: categorize many bank lines at once (Bulk assign and Approve all suggestions)",
-      asks: ["how do I categorize a lot of transactions at once", "bulk categorize my bank lines", "approve all the suggested categories"],
+      asks: [
+        "how do I categorize a lot of transactions at once",
+        "bulk categorize my bank lines",
+        "approve all the suggested categories",
+        "bulk assign button",
+        "approve all suggestions button",
+        "shift click to pick lines in the inbox",
+        "select several lines and give them one category",
+        "assign to this category",
+        "clear and done on the bulk bar",
+        "some lines did not go through try again",
+        "accept every guess in one press",
+        "the bar says how many are selected",
+      ],
       steps: [
         "Open Ledger & Reporting → Ledger → Inbox.",
         "To accept every guess in the What we think column in one press, click Approve all suggestions.",
@@ -164,7 +285,20 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: match a bank deposit to an invoice payment already in your books",
-      asks: ["how do I match a deposit to an invoice", "my deposit is counted twice as income", "match a bank line to a customer payment"],
+      asks: [
+        "how do I match a deposit to an invoice",
+        "my deposit is counted twice as income",
+        "match a bank line to a customer payment",
+        "already in your books find the payments",
+        "find the payments button",
+        "undo match on a deposit",
+        "one deposit is several customer payments",
+        "the deposit is a little less than the payments",
+        "shortfall booked as card processing fees",
+        "find the payments lists nothing",
+        "how far back does it look for payments 45 days",
+        "tie a bank deposit to what customers paid",
+      ],
       steps: [
         "Open Ledger & Reporting → Ledger → Inbox and click the deposit to open it.",
         "Under Already in your books? press Find the payments. It lists the customer payments booked in the 45 days before the deposit that are not matched yet. Payments taken through Invoicing & Administration land in your books by themselves, so the deposit is only the bank's side of them.",
@@ -176,7 +310,16 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: match a bank line to a bill you paid (what exists today)",
-      asks: ["how do I match a bank line to a bill", "link a payment to a vendor bill", "my bill payment shows twice"],
+      asks: [
+        "how do I match a bank line to a bill",
+        "link a payment to a vendor bill",
+        "my bill payment shows twice",
+        "is there a match to a bill button in the inbox",
+        "the check I wrote for a bill showed up from my bank",
+        "what three things can the inbox match",
+        "clear a bill from a bank line",
+      ],
+      open: { label: "Open Bills", route: "/app/services/stella_bills" },
       steps: [
         "Open Ledger & Reporting → Bills, Assets & Budgets → Bills, open the bill and use Pay this bill: the Amount, Paid on, the account under From and a Check / reference. That is how a bill is cleared. The Inbox has no Match to a bill button today.",
         "The Inbox only matches three things: a deposit to customer payments (Already in your books?), a transfer that paid you back (A reimbursement to you?) and a payroll service's debit (Match to payroll).",
@@ -185,7 +328,21 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: rules and suggestions for bank lines (what exists today)",
-      asks: ["how do I make a rule for bank transactions", "auto categorize a vendor every time", "where are my bank rules"],
+      asks: [
+        "how do I make a rule for bank transactions",
+        "auto categorize a vendor every time",
+        "where are my bank rules",
+        "create a rule so home depot always goes to materials",
+        "where do I set up categorization rules",
+        "tell it every charge from shell is fuel",
+        "change the suggestion it keeps making for a vendor",
+        "it keeps guessing the wrong category",
+        "teach it a different category",
+        "does stella learn from how I categorize",
+        "why did it guess that category",
+        "the reason under what we think",
+        "always put this store in the same category",
+      ],
       steps: [
         "Open Ledger & Reporting → Ledger → Inbox. There is no page of bank rules to write or edit today. STELLA learns from what you do instead.",
         "Each time you categorize a line or mark it Personal, STELLA remembers it. The next line like it arrives with a guess in the What we think column, and the reason under it.",
@@ -195,7 +352,18 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: search and filter the Inbox",
-      asks: ["how do I find a line in the inbox", "show only uncategorized lines", "what does flagged mean in the inbox"],
+      asks: [
+        "how do I find a line in the inbox",
+        "show only uncategorized lines",
+        "what does flagged mean in the inbox",
+        "search by counterparty or description",
+        "find a bank line by the name on it",
+        "look up one charge in the inbox",
+        "all uncategorized and flagged tabs",
+        "no inbox rows match your search",
+        "what does inbox zero mean",
+        "my inbox looks empty after a search",
+      ],
       steps: [
         "Open Ledger & Reporting → Ledger → Inbox.",
         "Type in Search by counterparty or description to find a line by who it was or what the bank called it.",
@@ -205,7 +373,21 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: bring Stripe fees and payouts into your books",
-      asks: ["where are my stripe fees in my books", "match a stripe payout to my bank", "pull fees and payouts from stripe"],
+      asks: [
+        "where are my stripe fees in my books",
+        "match a stripe payout to my bank",
+        "pull fees and payouts from stripe",
+        "where do stripe processing fees go in my books",
+        "are card fees counted as an expense automatically",
+        "bank & merchant fees account",
+        "stripe fees and payouts card",
+        "payouts waiting for their bank line",
+        "the card says syncs by itself",
+        "my stripe deposit is less than what the customer paid",
+        "is the stripe card a bank connection",
+        "do I press pull from stripe every month",
+      ],
+      open: { label: "Open Bank and card accounts", route: "/app/services/stella_settings_bank" },
       steps: [
         "Open Settings (the gear) → STELLA → Bank and card accounts and scroll to the Stripe: fees and payouts card. It is for the card payments your customers make through Invoicing & Administration; it is not a bank connection and it is not where you connect Stripe.",
         "Press Pull fees and payouts from Stripe once. It brings in the year so far; after that new payments and payouts arrive on their own (the card says Syncs by itself).",
