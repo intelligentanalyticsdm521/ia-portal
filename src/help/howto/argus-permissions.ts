@@ -9,6 +9,9 @@ import type { HelpTopic } from "./types";
 // ida_settings); the Self Guided never presses Always, Ask first, Never or Save.
 // The id stays argus-permissions so every old Help link still opens it.
 // 12 Nov 2026 (approved simple Settings > IDA menu): What IDA may do is its own menu row (no tabs).
+// 19 Nov 2026 (D-IDA-SETTINGS-REGISTRY-DRIFT): the page lists LUMEN's three ask-each-time lines (Save your plan,
+// Save your Social plan, Close a month's books: "Asks you each time", no switch) and Write and schedule posts is live
+// (Ask first, "Approve the week, or each post"); the Coming example is replying to reviews now.
 export const TOPIC: HelpTopic = {
   id: "argus-permissions",
   group: "argus",
@@ -35,9 +38,10 @@ export const TOPIC: HelpTopic = {
     "can ida give refunds",
     "ida limit",
     "what did ida do",
+    "asks you each time",
   ],
   minutes: 4,
-  updated: "2026-11-17",
+  updated: "2026-11-19",
   sections: [
     {
       heading: "What it is",
@@ -65,13 +69,25 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       asks: ["why does a line say coming", "can ida issue a refund", "can ida delete my data", "can ida change my plan or billing", "why cant i pick always on a line", "publish website changes line", "change a posts categories and tags", "can ida switch on an agent job by herself", "can i stop ida looking at my data", "what does ida always ask first about", "can ida pay out of my bank", "can ida add users or change sign-in"],
       text: [
-        "A line marked Coming is listed so you can see what is next, like writing and scheduling social posts or replying to reviews. It has no switch until IDA can do it.",
+        "A line marked Coming is listed so you can see what is next, like replying to reviews or to comments on your posts. It has no switch until IDA can do it.",
         "Whatever is set, IDA always asks you first before anything to do with users and sign-in, deleting data, paying out of the bank, or plans and billing. Always can't be chosen for those.",
         "Looking at your data to answer is always on and can't change: that is how IDA answers your questions.",
         "Refunds are Coming: IDA doesn't refund anything. You can refund a payment yourself in OLIVER under Invoices.",
         "Publish website changes (ARION, Website) is how IDA puts a change on a website built in Website Studio: each change waits for your Approve in Ask IDA, after you see it and can preview the page. It can be Ask first (the default) or Never, never Always. It says Coming until it is switched on for your business. The How To Change your website by asking IDA has every step.",
         "Change a post's categories and tags (ARION, Website) is Ask first: IDA shows the post with its categories and tags before and after, and changes nothing until you press Allow once. Undo puts the old ones back. Your website shows the change the next time you publish.",
         "Switch on an agent's job is Ask first, so IDA never switches one on until you allow it. The jobs themselves are on Settings (the gear) → IDA → Agents.",
+        "Write and schedule posts (ARION, Social) is Ask first by default: IDA writes the week's posts and waits for you to approve the week, or each post. You can change it to Always or Never here.",
+      ],
+    },
+    // 19 Nov 2026 (D-IDA-SETTINGS-REGISTRY-DRIFT): LUMEN's eachTime lines (registry.js), drawn by IdaPermissionsView
+    // with EACH_TIME_WORDS and no switch.
+    {
+      heading: "Lines that say Asks you each time",
+      asks: ["why does a line say asks you each time", "why can't i set save your plan to always", "can ida save my social plan without asking", "can ida close a month without asking me", "close a month's books asks you each time", "save your social plan line", "save your plan line", "why is there no switch on close a months books", "let ida close my books on her own", "where do i allow ida to save my plan"],
+      text: [
+        "Three lines say Asks you each time and have no switch: Save your plan (Every product, Agents), Save your Social plan (ARION, Social) and Close a month's books (STELLA, Books).",
+        "Each one changes something that steers everything after it: your plan, the plan every social post follows, or a month's books, which closing locks. So IDA shows you a card every time and waits for your own press, and Always can't be set for them.",
+        "In Ask IDA the card says what will change and waits: Save it, Change something or Not now for your Social plan; Allow once, Change something or No for your plan and for closing a month. There is no Always allow on these cards. Every save of the Social plan is a version you can go back to in its History, and Undo on a closed month reopens it.",
       ],
     },
     // 17 Nov 2026 (the question bank written from the screens): src/pages/ida/IdaSettingsPage.tsx IdaHistoryPage

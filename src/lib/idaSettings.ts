@@ -106,6 +106,11 @@ export const OWNER_ALWAYS: Readonly<Record<string, string>> = Object.freeze({
 export const OWNER_ALWAYS_NOTE = "Always asks the owner, whatever is set: users and sign-in, deleting data, paying out of the bank, plans and billing.";
 export const PERMISSIONS_PAGE_INTRO = "What each agent can do for IDA, grouped by area. Defaults are set for you; change any line. Anything that cannot be undone needs a limit before it can be Always. A line marked Coming is listed so you can see what is next; it has no switch until IDA can do it.";
 export const COMING_WORDS = "Coming";
+/**
+ * A line IDA asks about EVERY time (LUMEN registry eachTime: Save your plan, Save your Social plan, Close a
+ * month's books): no Always, no standing rule, so no switch; the line says so instead.
+ */
+export const EACH_TIME_WORDS = "Asks you each time";
 
 export interface RegistryLine {
   kind: string;
@@ -123,6 +128,8 @@ export interface RegistryLine {
   serverSwitch?: boolean;
   /** Ask first or Never only (each one waits for the owner's own press): no Always button. */
   noAlways?: boolean;
+  /** Asked every time (LUMEN eachTime): no switch, no standing rule; the server sends no rule for it. */
+  eachTime?: boolean;
 }
 export interface RegistryArea { area: string; lines: RegistryLine[] }
 
@@ -135,7 +142,11 @@ export const IDA_REGISTRY: Readonly<Record<IdaProduct, RegistryArea[]>> = Object
       on("read", "Look at your business's data and answer", "always", { fixed: true, note: "Free" }),
       on("draft", "Write drafts in any product (nothing is sent)", "always", { note: "Drafts wait for you" }),
     ] },
-    { area: "Agents", lines: [on("helpers.turn_on", "Switch on an agent's job", "ask", { note: "Starts as Ask me first" })] },
+    { area: "Agents", lines: [
+      on("helpers.turn_on", "Switch on an agent's job", "ask", { note: "Starts as Ask me first" }),
+      // IDA as your manager (16 Nov 2026): "Save your plan" is asked EVERY time.
+      on("manager.plan_save", "Save your plan", "ask", { eachTime: true }),
+    ] },
   ],
   arion: [
     { area: "Website", lines: [
@@ -147,7 +158,13 @@ export const IDA_REGISTRY: Readonly<Record<IdaProduct, RegistryArea[]>> = Object
       soon("website.publish", "Publish website changes", "ask", { serverSwitch: true, noAlways: true }),
       soon("arion.shop_add", "Add products to the IDA Shop"),
     ] },
-    { area: "Social", lines: [soon("arion.social_post", "Write and schedule posts", "always"), soon("arion.social_reply", "Reply to comments")] },
+    { area: "Social", lines: [
+      // IDA runs your social media (Brandon 16 Nov 2026, question 7): live, every business starts at Ask me first.
+      on("arion.social_post", "Write and schedule posts", "ask", { note: "Approve the week, or each post" }),
+      // Question 3: the Social plan steers every post, so IDA asks EVERY time; Undo puts the one before back.
+      on("social.plan_save", "Save your Social plan", "ask", { eachTime: true }),
+      soon("arion.social_reply", "Reply to comments"),
+    ] },
     { area: "Reviews and Google profile", lines: [soon("arion.review_reply", "Reply to reviews"), soon("arion.google_update", "Update hours, photos and posts on Google")] },
     { area: "SEO and ads", lines: [soon("arion.seo_fix", "Fix SEO issues on the site"), soon("arion.ad_spend", "Start or change ad spend", "never")] },
   ],
@@ -178,6 +195,8 @@ export const IDA_REGISTRY: Readonly<Record<IdaProduct, RegistryArea[]>> = Object
       on("internal.bank_lines", "Sort bank lines into categories", "always", { note: "Internal only" }),
       soon("stella.match_payments", "Match payments to invoices", "always"),
       soon("stella.monthly_reports", "Run and send monthly reports"),
+      // STELLA's month close: closing locks a month, so it is the owner's OK EACH TIME. Undo reopens the month.
+      on("books.close_month", "Close a month's books", "ask", { eachTime: true }),
     ] },
     { area: "Bills", lines: [soon("stella.bills_enter", "Enter bills from email"), soon("stella.bills_pay", "Pay bills", "ask", { guard: "bank" })] },
   ],
@@ -196,7 +215,7 @@ export function registryLines(): Array<RegistryLine & { product: IdaProduct; are
 }
 
 /** One line on the page: the registry's words with the server's rule (mode, limit, who set it) when it sent one. */
-export interface IdaLine { kind: string; label: string; area: string; live: boolean; fixed: boolean; guard: string | null; note: string | null; limitLabel: string | null; rule: PermissionRule | null; noAlways?: boolean }
+export interface IdaLine { kind: string; label: string; area: string; live: boolean; fixed: boolean; guard: string | null; note: string | null; limitLabel: string | null; rule: PermissionRule | null; noAlways?: boolean; eachTime?: boolean }
 export interface IdaProductBlock { product: IdaProduct; name: string; areas: Array<{ area: string; lines: IdaLine[] }>; live: number; always: number; coming: number }
 
 const asProduct = (v: unknown): IdaProduct | null => (IDA_PRODUCTS as readonly string[]).includes(String(v)) ? (v as IdaProduct) : null;
@@ -218,7 +237,7 @@ export function idaBlocks(rules: readonly PermissionRule[]): IdaProductBlock[] {
         // A line behind the server's own switch is live only when the server says it is (7.6).
         const live = l.serverSwitch ? r?.live === true : l.live && (r ? r.live !== false : true);
         const noAlways = !!(l.noAlways || r?.noAlways);
-        return { kind: l.kind, label: r?.label || l.label, area: a.area, live, fixed: !!l.fixed, guard: r?.guard ?? l.guard ?? null, note: r?.note ?? l.note ?? null, limitLabel: r?.limitLabel ?? l.limitLabel ?? null, rule: r, ...(noAlways ? { noAlways } : {}) };
+        return { kind: l.kind, label: r?.label || l.label, area: a.area, live, fixed: !!l.fixed, guard: r?.guard ?? l.guard ?? null, note: r?.note ?? l.note ?? null, limitLabel: r?.limitLabel ?? l.limitLabel ?? null, rule: r, ...(noAlways ? { noAlways } : {}), ...(l.eachTime ? { eachTime: true } : {}) };
       }),
     })),
   }));
@@ -236,7 +255,7 @@ export function idaBlocks(rules: readonly PermissionRule[]): IdaProductBlock[] {
     const lines = b.areas.flatMap((a) => a.lines);
     b.live = lines.filter((l) => l.live).length;
     b.coming = lines.length - b.live;
-    b.always = lines.filter((l) => l.live && (l.rule ? l.rule.mode : registryDefault(l.kind)) === "always").length;
+    b.always = lines.filter((l) => l.live && !l.eachTime && (l.rule ? l.rule.mode : registryDefault(l.kind)) === "always").length;
   }
   return blocks;
 }

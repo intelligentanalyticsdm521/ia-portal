@@ -82,10 +82,12 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Troubleshooting: I'm having problems turning on automatic",
-      asks: ["I'm having problems turning on automatic", "turn on anyway did nothing", "we couldn't record this just now", "automatic is greyed out", "nothing changed when i picked automatic", "automatic names a plan", "cant switch to automatic"],
+      asks: ["I'm having problems turning on automatic", "turn on anyway did nothing", "we couldn't record this just now", "automatic is greyed out", "nothing changed when i picked automatic", "automatic names a plan", "cant switch to automatic", "i'm having problems making close a month's books automatic"],
       steps: [
         "It says We couldn't record this just now, so nothing changed: the record of your choice could not be written, so IDA did not switch anything. Press Turn on anyway again in a moment.",
-        "Automatic is greyed out or names a plan: your plan does not include Automatic for that work yet; the line under it says which plan does.",
+        // 19 Nov 2026 (D-IDA-SETTINGS-REGISTRY-DRIFT): LUMEN's eachTime lines can never be Always (said in the step a
+        // second try shows; a third step would never show before the ticket).
+        "Automatic is greyed out or names a plan: your plan does not include Automatic for that work yet; the line under it says which plan does. Saving your plan, saving your Social plan and closing a month's books are never automatic: on Settings (the gear) → IDA → What IDA may do they say Asks you each time, so IDA waits for your own press every time. That is on purpose.",
         "Still not fixed? Open Ask IDA, click the I'm stuck button and send the support ticket. It carries what you tried.",
       ],
     },

@@ -19,7 +19,7 @@ import {
   type ArgusDoApi, type PermissionMode, type PermissionRule,
 } from "../../lib/argusDo";
 import {
-  COMING_WORDS, OWNER_ALWAYS_NOTE, PERMISSIONS_PAGE_INTRO, blockWords, guardWords, idaBlocks,
+  COMING_WORDS, EACH_TIME_WORDS, OWNER_ALWAYS_NOTE, PERMISSIONS_PAGE_INTRO, blockWords, guardWords, idaBlocks,
   type IdaLine, type IdaProductBlock,
 } from "../../lib/idaSettings";
 import { useConfirmAutomatic } from "../../components/ida/AutomaticWarning";
@@ -76,6 +76,9 @@ function LineRow({ line, first, onSave, readOnly }: { line: IdaLine; first: bool
   let allowed: React.ReactNode;
   if (!line.live) {
     allowed = <span className="inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ring-slate-300 text-slate-600" data-rule-coming>{guard || COMING_WORDS}</span>;
+  } else if (line.eachTime) {
+    // Asked every time (Save your plan, Save your Social plan, Close a month's books): no switch, no standing rule.
+    allowed = <span className="inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ring-slate-300 text-slate-700" data-rule-each-time>{EACH_TIME_WORDS}</span>;
   } else if (line.fixed) {
     allowed = <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${TONE.ok.pill}`} data-rule-fixed>{MODE_LABELS.always}</span>;
   } else {
