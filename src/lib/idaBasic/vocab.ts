@@ -75,6 +75,7 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   // 18 Nov 2026 (Move from QuickBooks, approved): moving the books over is a job of its own, not the
   // QuickBooks connection; and a carried-over invoice's reminders are not a tax-filing reminder.
   { id: "appversions", kind: "object", area: "appversions", label: "your crew app version", words: ["crew app version", "app version", "staffing version", "on-site version", "front desk version", "customer app template", "your apps"] },
+  { id: "frontdesk", kind: "object", area: "frontdesk", label: "the front desk tablet", words: ["front desk", "front desk tablet", "counter tablet", "staff pin", "pin pad", "check-in board", "lobby form", "lobby tablet"] },
   { id: "coverage", kind: "object", area: "coverage", label: "filling a shift", words: ["filling a shift", "fill a shift", "fill the shift", "called off", "call-off", "call off", "open shift", "shift offer", "coverage board"] },
   // 19 Nov 2026 (home address and qualifications on the team member): the fill list words.
   { id: "qualification", kind: "object", area: "coverage", label: "qualifications on the fill list", words: ["qualification", "qualifications", "not qualified", "expired license", "expired qualification", "license expired", "certification expired", "distance not on file", "starting address"] },

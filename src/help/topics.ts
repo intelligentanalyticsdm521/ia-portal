@@ -63,6 +63,8 @@ import { TOPIC as payEstimate } from "./howto/pay-estimate";
 // 19 Nov 2026: OLIVER app versions phase 1 (approved mockup MOCKUP_OLIVER_APP_VERSIONS_2026-11-19): Your apps and Coverage.
 import { TOPIC as oliverAppVersions } from "./howto/oliver-app-versions";
 import { TOPIC as staffingCoverage } from "./howto/staffing-coverage";
+// 19 Nov 2026: OLIVER app versions phase 2, the Front Desk version (the counter tablet and its setup).
+import { TOPIC as frontDesk } from "./howto/front-desk";
 // 16 Nov 2026: Payroll runs, STELLA > Payroll (ARGUS payroll connections, approved mockup MOCKUP_ARGUS_PAYROLL_CONNECTIONS_2026-11-16).
 import { TOPIC as payrollRuns } from "./howto/payroll-runs";
 import { TOPIC as stellaBasics } from "./howto/stella-basics";
@@ -144,7 +146,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency, agencyPlatform, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, planLimits, buyAddOns, businessGroup, switchBusinesses, groupBill,
   askIda, askArgusDoIt, idaWebsiteChanges, strategicBusinessPlan, idaInClientBusiness, approveConsultantWork,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
-  oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, oliverAppVersions, staffingCoverage, payEstimate, manageOffice,
+  oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, oliverAppVersions, staffingCoverage, frontDesk, payEstimate, manageOffice,
   stellaBasics, moveFromQuickBooks, bankInbox, importStatement, payrollRuns, reportsCloseMonth, customReports, profitPlan,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, planYourSocialMedia, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
   headersFooters,

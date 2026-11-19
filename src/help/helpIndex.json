@@ -6,7 +6,7 @@
   "controls": 67,
   "features": 193,
   "pages_with_tour": 249,
-  "topics": 86
+  "topics": 87
  },
  "excluded": {
   "router_keys": {
@@ -6783,12 +6783,14 @@
     "Your apps"
    ],
    "route": "/app/services/oliver_app_versions",
-   "answer": "Pick what your crew app is for (On-site or Staffing; Front Desk next) and where your customers' app starts, and see what is on each app.",
+   "answer": "Pick what your crew app is for (On-site, Staffing or Front Desk) and where your customers' app starts, set up the Front Desk tablet, and see what is on each app.",
    "asks": [
     "crew app version",
     "staffing version",
     "customer app template",
-    "change what my crew app shows"
+    "change what my crew app shows",
+    "front desk tablet",
+    "staff pin"
    ],
    "synonyms": [
     "app version",
@@ -10199,7 +10201,7 @@
     "Your apps"
    ],
    "route": "/app/services/oliver_app_versions",
-   "answer": "Your apps sets what your team's crew app is for (On-site or Staffing today; Front Desk is coming next) and where your customers' app starts (General, On-site customers, Staffing clients or Front Desk guests). It lives in Settings (the gear) → OLIVER → Your apps. A pick changes the words both apps use (job or shift, customer or client) and which screens they show. Your customers always see your business's own name, logo, colors and address.",
+   "answer": "Your apps sets what your team's crew app is for (On-site, Staffing or Front Desk) and where your customers' app starts (General, On-site customers, Staffing clients or Front Desk guests). It lives in Settings (the gear) → OLIVER → Your apps. A pick changes the words both apps use (job or shift, customer or client) and which screens they show. Your customers always see your business's own name, logo, colors and address.",
    "asks": [
     "your apps",
     "what is my crew app for",
@@ -10261,6 +10263,49 @@
    "inMenu": false,
    "parent": "oliver_coverage",
    "topic": "staffing-coverage"
+  },
+  {
+   "id": "topic:front-desk",
+   "kind": "topic",
+   "name": "Front Desk",
+   "product": "oliver",
+   "area": "Settings (the gear)",
+   "section": "OLIVER",
+   "path": [
+    "Settings (the gear)",
+    "OLIVER",
+    "Your apps"
+   ],
+   "route": "/app/services/oliver_app_versions",
+   "answer": "Front Desk is the crew app version for a business where guests come to you: one tablet at your counter, nobody signed in. Anyone can check guests in, book a person together with a room and equipment, and hand the tablet to a guest for the intake form; money (checkout) needs a staff PIN. You set it up in Settings (the gear) → OLIVER → Your apps: pick Front Desk, then Front Desk setup has your rooms and equipment, staff PINs, the lobby form and your tablets.",
+   "asks": [
+    "front desk",
+    "front desk tablet",
+    "counter tablet",
+    "kiosk mode",
+    "check in guests",
+    "check-in board",
+    "walk-in",
+    "book a room",
+    "book equipment",
+    "intake form",
+    "lobby form",
+    "staff pin",
+    "front desk checkout",
+    "salon front desk",
+    "spa check in",
+    "gym front desk",
+    "groomer check in"
+   ],
+   "synonyms": [
+    "Run your front desk on a shared tablet (the Front Desk version)"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": "settings.oliver_app_versions",
+   "inMenu": false,
+   "parent": "oliver_app_versions",
+   "topic": "front-desk"
   },
   {
    "id": "topic:pay-estimate",

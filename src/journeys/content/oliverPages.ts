@@ -767,11 +767,11 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_app_versions: {
     title: "Your apps",
     body:
-      "What your crew app is for (On-site or Staffing; Front Desk is coming next) and where your customers' app starts. A pick changes the words both apps use and which screens they show. Your customers always see your business's own name, logo, colors and address.",
+      "What your crew app is for (On-site, Staffing or Front Desk) and where your customers' app starts. With Front Desk picked, Front Desk setup holds your rooms and equipment, staff PINs, the lobby form and your counter tablets. A pick changes the words both apps use and which screens they show. Your customers always see your business's own name, logo, colors and address.",
     onPage: [
       {
         title: "What is your crew app for?",
-        body: "Pick one card. On-site is work at the customer's place; Staffing is people at sites and shifts. The crew app comes with OLIVER Pro and Business. You can change it later; nothing you entered is lost.",
+        body: "Pick one card. On-site is work at the customer's place; Staffing is people at sites and shifts; Front Desk is a shared tablet at your counter. The crew app comes with OLIVER Pro and Business. You can change it later; nothing you entered is lost.",
         targetSelector: '[data-tour="app-versions-crew"]',
         placement: "bottom",
       },
@@ -782,8 +782,42 @@ export const OLIVER_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        title: "Front Desk",
+        body: "A shared tablet at your counter that nobody signs in to: check guests in, book a person with a room and equipment, the lobby intake form, and checkout with a staff PIN.",
+        targetSelector: '[data-tour="app-versions-front-desk"]',
+        placement: "bottom",
+      },
+      {
+        title: "Front Desk setup: rooms and equipment",
+        body: "What can be booked with a person. A room's clean-up minutes keep it busy after each booking, so the tablet never offers a time it is still being cleaned.",
+        targetSelector: '[data-tour="front-desk-rooms"]',
+        placement: "top",
+        whenMissing: "Front Desk setup shows here when Front Desk is the picked card.",
+      },
+      {
+        title: "Staff PINs",
+        body: "Anyone can check guests in; money needs a staff PIN, and the checkout is saved under that person. Set PIN beside each person who may take money. 4 to 6 digits, each person's their own.",
+        targetSelector: '[data-tour="front-desk-pins"]',
+        placement: "top",
+        whenMissing: "Front Desk setup shows here when Front Desk is the picked card.",
+      },
+      {
+        title: "Lobby intake form",
+        body: "Tick it on, give it a heading and add questions (a written answer or a choice). Guests sign it on the tablet; the board warns about anyone who has not.",
+        targetSelector: '[data-tour="front-desk-form"]',
+        placement: "top",
+        whenMissing: "Front Desk setup shows here when Front Desk is the picked card.",
+      },
+      {
+        title: "Front desk tablets",
+        body: "Add a tablet shows a 6-digit code for 15 minutes. On the tablet, open your crew app address with /desk and type it once; after that the tablet needs no sign-in. Remove stops a tablet at once.",
+        targetSelector: '[data-tour="front-desk-tablets"]',
+        placement: "top",
+        whenMissing: "Front Desk setup shows here when Front Desk is the picked card.",
+      },
+      {
         title: "The words your apps use",
-        body: "A piece of work, the people you serve, your team and where: Job, Customer, Crew and Job address for On-site; Shift, Client, Team and Site for Staffing.",
+        body: "A piece of work, the people you serve, your team and where: Job, Customer, Crew and Job address for On-site; Shift, Client, Team and Site for Staffing; Appointment, Guest, Team and Room for Front Desk.",
         targetSelector: '[data-tour="app-versions-words"]',
         placement: "top",
       },
@@ -817,8 +851,16 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="app-versions-crew"]',
         advance: "next",
         title: "Look at the versions",
-        body: "Read the cards. The one marked Picked is what your crew app is for now. Coming next and Coming cards cannot be picked yet. Don't pick anything for this practice. Click Next.",
+        body: "Read the cards. The one marked Picked is what your crew app is for now. Cards marked Coming cannot be picked yet. Don't pick anything for this practice. Click Next.",
         placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="front-desk-pins"]',
+        advance: "next",
+        title: "Front Desk setup",
+        body: "If Front Desk is picked, this is where the counter tablet is set up: rooms and equipment, staff PINs, the lobby form and the tablets. Read it; don't change anything for this practice. Click Next.",
+        placement: "top",
+        whenMissing: "Front Desk setup shows only while Front Desk is the picked card. Click Next.",
       },
       {
         targetSelector: '[data-tour="app-versions-words"]',

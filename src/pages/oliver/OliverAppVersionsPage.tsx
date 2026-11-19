@@ -7,7 +7,10 @@
 // app: "templates, pick one and then that's the start template and you can change it with IDA Apps in
 // the App builder to add things based on what your tier allows".
 //
-// Built: the crew app picker (On-site, Staffing ready; Front Desk "Coming next"; the second wave
+// Phase 2 (19 Nov 2026): Front Desk is ready to pick, and when it is picked the Front Desk setup panel
+// (components/oliver/FrontDeskSetup: rooms and equipment, staff PINs, the lobby form, tablets) shows
+// under the crew app question.
+// Phase 1 built: the crew app picker (On-site, Staffing ready; Front Desk "Coming next"; the second wave
 // "Coming Q1 2027"; Build your own with IDA Apps "Coming"), the words a pick changes, the customer
 // app's starting template and its switches, "Add another crew app version" with its RECOMMENDED price
 // (pending; no Stripe price), the crew-member price line, and a read-only "What's on your app" (the
@@ -15,6 +18,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useOliverApi, isTierGateError } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
+import { FrontDeskSetup } from "../../components/oliver/FrontDeskSetup";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import {
   APP_WORDS, statusPill, canPick, wordBoxes, priceWords, modulesOnLine,
@@ -117,7 +121,7 @@ export function OliverAppVersionsPage() {
             <div style={grid}>
               {crew.templates.map((t) => (
                 <TemplateCard key={t.key} t={t} picked={t.key === crewPicked} disabled={busy || !crew.allowed}
-                  tour={t.key === "staffing" ? "app-versions-staffing" : undefined}
+                  tour={t.key === "staffing" ? "app-versions-staffing" : t.key === "front_desk" ? "app-versions-front-desk" : undefined}
                   onPick={() => save("/app-versions/crew", { template: t.key }, APP_WORDS.saved(t.name))} />
               ))}
               <div style={{ border: `2px dashed ${C.line}`, borderRadius: 10, padding: 12, display: "flex", flexDirection: "column", gap: 6 }}>
@@ -143,6 +147,8 @@ export function OliverAppVersionsPage() {
               <p style={{ ...help, margin: "8px 0 0" }}>{modulesOnLine(cust.definition)} {APP_WORDS.wordsFoot}</p>
             </div>
           </section>
+
+          {crewPicked === "front_desk" && crew.allowed && <FrontDeskSetup />}
 
           <section style={card} data-tour="app-versions-customer">
             <h2 style={h2}>{APP_WORDS.custQ}</h2>
