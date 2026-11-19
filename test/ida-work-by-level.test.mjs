@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { readDoLevel, createArgusDoApi } from "../src/lib/argusDo.ts";
-import { routeBubble, IDA_UPGRADE_ROUTE, IDA_UPGRADE_LABEL } from "../src/lib/askArgusBubble.ts";
+import { routeBubble, turnsOf, pickedOffered, IDA_UPGRADE_ROUTE, IDA_UPGRADE_LABEL } from "../src/lib/askArgusBubble.ts";
 import { ARGUS_AI_ROUTE } from "../src/lib/askArgus.ts";
 import { IDA_REGISTRY } from "../src/lib/idaSettings.ts";
 
@@ -94,4 +94,23 @@ test("Settings > IDA lists \"Write a morning summary of yesterday with AI\", IDA
   const line = IDA_REGISTRY.ida.flatMap((a) => a.lines).find((l) => l.kind === "ida.morning_summary");
   assert.ok(line);
   assert.deepEqual([line.label, line.default, line.live], ["Write a morning summary of yesterday with AI", "never", true]);
+});
+
+test("GUARD N-IDA-BASIC-HOWTO-PICK-GIVES-LEVEL-LINE: an IDA Basic business picking \"Write and schedule a social post\" from a Do you mean gets that How To's steps, never the level line", () => {
+  const q = "how do I schedule a post to facebook";
+  const first = routeBubble(q, "/app/home", deps({ idaBasicOnly: UPGRADE }));
+  assert.equal(first.kind, "answer");
+  assert.ok(first.message.suggestions.includes("Write and schedule a social post"), JSON.stringify(first.message.suggestions));
+  const turns = turnsOf([{ from: "you", text: q }, { from: "ida", ...first.message }]);
+  const pick = routeBubble("Write and schedule a social post", "/app/home", deps({ idaBasicOnly: UPGRADE, turns }));
+  assert.equal(pick.kind, "answer");
+  assert.match(pick.message.text, /^Write and schedule a social post\n1\. /, pick.message.text);
+  assert.ok(!pick.message.text.startsWith("That's AI work."), "a picked How To is never the level line");
+  assert.notDeepEqual(pick.message.cta, { label: IDA_UPGRADE_LABEL, to: IDA_UPGRADE_ROUTE });
+  // A request for work typed in that same chat is still the level line.
+  const work = routeBubble("write a social post about our fall teeth whitening special", "/app/home", deps({ idaBasicOnly: UPGRADE, turns }));
+  assert.ok(work.message.text.startsWith(`That's AI work. ${UPGRADE}`), work.message.text);
+  // pickedOffered reads only IDA's last Do you mean.
+  assert.equal(pickedOffered("write and schedule a social post", turns), true);
+  assert.equal(pickedOffered("write and schedule a social post", []), false);
 });

@@ -19,7 +19,7 @@ import {
   type ArgusDoApi, type PermissionMode, type PermissionRule,
 } from "../../lib/argusDo";
 import {
-  COMING_WORDS, EACH_TIME_WORDS, IN_CLIENT_HEAD, OWNER_ALWAYS_NOTE, PERMISSIONS_PAGE_INTRO, blockWords, guardWords, idaBlocks,
+  COMING_WORDS, EACH_TIME_WORDS, IN_CLIENT_HEAD, OWNER_ALWAYS_NOTE, PERMISSIONS_PAGE_INTRO, blockWords, guardWords, idaBlocks, registryDefault,
   type IdaLine, type IdaProductBlock,
 } from "../../lib/idaSettings";
 import { useConfirmAutomatic } from "../../components/ida/AutomaticWarning";
@@ -36,7 +36,9 @@ const draftOf = (kind: string, r: PermissionRule | null, dflt: PermissionMode): 
 type SaveRule = (kind: string, mode: PermissionMode, limit: Record<string, unknown> | null) => Promise<string | null>;
 
 function LineRow({ line, first, onSave, readOnly }: { line: IdaLine; first: boolean; onSave: SaveRule; readOnly: boolean }) {
-  const dflt: PermissionMode = line.rule?.mode || (line.fixed ? "always" : "ask");
+  // D-IDA-SETTINGS-READONLY-DEFAULTS (19 Nov 2026): with no rule from the server (IDA Basic: the list is read only)
+  // a line shows its own registry default (the morning summary Never, drafts Always), never Ask first for every line.
+  const dflt: PermissionMode = line.rule?.mode || (line.fixed ? "always" : registryDefault(line.kind) || "ask");
   const [draft, setDraft] = useState<Draft>(() => draftOf(line.kind, line.rule, dflt));
   const [saving, setSaving] = useState(false);
   const [said, setSaid] = useState<{ words: string; ok: boolean } | null>(null);

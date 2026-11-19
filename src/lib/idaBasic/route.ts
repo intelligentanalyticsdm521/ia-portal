@@ -140,7 +140,7 @@ export function messageOf(r: BasicResult, question: string, deps: RouteDeps): Me
       return { text: r.text, pages, ...(can ? { cta: { label: can, to: ADVANCED_ROUTE } } : {}), basic: { ...r.meta, state: r.state, network: r.network, ...(r.state === "profit" ? { asked: question } : {}) } } as Message;
     }
     case "choose":
-      return { text: r.text, suggestions: r.suggestions, basic: { ...r.meta } } as Message;
+      return { text: r.text, suggestions: r.suggestions, basic: { ...r.meta, offered: r.suggestions } } as Message;
     case "clarify":
       return { text: r.text, walkthroughs: true, ticket: true, basic: { ...r.meta, ticket: ticketPrefill(question, "general", [], deps) } } as Message;
     case "thanks":

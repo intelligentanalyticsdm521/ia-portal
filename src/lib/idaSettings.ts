@@ -289,7 +289,8 @@ export function idaBlocks(rules: readonly PermissionRule[]): IdaProductBlock[] {
   return blocks;
 }
 
-function registryDefault(kind: string): PermissionMode | null {
+/** A line's own default from the registry (null: not a registry line). PURE. */
+export function registryDefault(kind: string): PermissionMode | null {
   return registryLines().find((l) => l.kind === kind)?.default ?? null;
 }
 
