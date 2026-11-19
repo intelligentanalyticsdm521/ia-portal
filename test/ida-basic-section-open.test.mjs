@@ -34,8 +34,16 @@ test("\"how do I update my profile\": the steps start at Account Settings, and s
 });
 
 test("a section without its own page keeps its topic's Open page", () => {
-  const r = ask("how do I find my way around");
+  // Since 19 Nov 2026 (D-IDA-CHECKER-CEILING-AT-EDGE round 3) this question is a weak match with a close runner-up (ARION's
+  // own "find your way around"), so IDA asks "Do you mean", the platform's section first; the owner picks it.
+  const q = "how do I find my way around";
+  const offer = ask(q);
+  assert.equal(offer.result.kind, "choose");
+  assert.equal(offer.result.options[0].id, "find-your-way-around#what-you-see");
+  const turns = [{ from: "you", text: q }, { from: "ida", text: offer.message.text, basic: offer.message.basic }];
+  const r = basicRoute(offer.result.suggestions[0], turns, deps);
   assert.equal(r.kind, "answer");
+  assert.equal(r.result.doc.id, "find-your-way-around#what-you-see");
   const card = r.message.pages.at(-1);
   assert.equal(card.route, "/app/overview");
   assert.equal(card.open, undefined);

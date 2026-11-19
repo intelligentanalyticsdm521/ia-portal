@@ -821,3 +821,44 @@ describe("13. the lines IDA asks about each time (D-IDA-SETTINGS-REGISTRY-DRIFT,
     assert.match(r2.message.text, /closing a month's books are never automatic: on Settings \(the gear\) → IDA → What IDA may do they say Asks you each time/);
   });
 });
+
+describe("14. a weak match is a \"Do you mean\", not a confident answer (D-IDA-CHECKER-CEILING-AT-EDGE round 3, 19 Nov 2026)", () => {
+  // When the top section scores under DECIDE_DEFAULT.weakScore and the runner-up is at weakClose of it or more, IDA asks
+  // which, with the top two (and a third just as close), instead of answering with the top one. Read off the tuned split
+  // and the first bank only; the questions below are from the tuned split.
+  test("the numbers: under 18, runner-up at 90% or more; a strong match keeps the 94% line", () => {
+    assert.equal(DECIDE_DEFAULT.weakScore, 18);
+    assert.equal(DECIDE_DEFAULT.weakClose, 0.9);
+    assert.equal(DECIDE_DEFAULT.close, 0.94);
+  });
+  test("\"email just five people i pick\": offers sending a campaign to the people you ticked (mutation: rule off answers with payroll)", () => {
+    const q = "email just five people i pick";
+    const r = idaBasic(q);
+    assert.equal(r.kind, "choose");
+    assert.ok(r.options.some((d) => d.id === "contacts-companies#steps-send-a-campaign-to-a-list-or-to-the-people-you-ticked"), JSON.stringify(r.options.map((d) => d.id)));
+    assert.ok(r.options.length >= 2 && r.options.length <= 3);
+    assert.match(r.text, /^Do you mean /);
+    try {
+      setDecide({ weakScore: 0 });
+      const off = idaBasic(q);
+      assert.equal(off.kind, "answer");
+      assert.notEqual(off.doc.id, "contacts-companies#steps-send-a-campaign-to-a-list-or-to-the-people-you-ticked");
+    } finally { setDecide(null); }
+  });
+  test("\"which agent is using all my ai\": three choices when a third is just as close, the usage section among them", () => {
+    const r = idaBasic("which agent is using all my ai");
+    assert.equal(r.kind, "choose");
+    assert.equal(r.options.length, 3);
+    assert.ok(r.options.some((d) => d.id === "plan-limits#steps-see-your-ai-and-agent-usage-and-get-more-a-boost-or-a-bigger-usage-plan"));
+    assert.match(r.text, /^Do you mean one of these: [^;]+; [^;]+; or [^;]+\?$/);
+    for (const d of r.options) assert.ok(r.text.toLowerCase().includes(d.label.toLowerCase()), d.label);
+  });
+  test("a clear question still gets its answer, not a choice", () => {
+    for (const [q, id] of [["how do I disconnect quickbooks from my books", null], ["where do I set up my cold sending domain for leads", null], ["I need to set up an email campaign", "email-campaign#steps"]]) {
+      const r = basicRoute(q, [], DEPS);
+      assert.equal(r.kind, "answer", q);
+      assert.equal(r.result.kind, "answer", `${q}: ${r.result.kind}`);
+      if (id) assert.equal(r.result.doc.id, id);
+    }
+  });
+});
