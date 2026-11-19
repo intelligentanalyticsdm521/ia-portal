@@ -21,6 +21,9 @@ import {
   formatLocationAddress, personName, siteContactFor,
 } from "../../lib/customerModel";
 import { brandColor } from "../../config/brand";
+import { PhoneInput } from "../PhoneInput";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import { apiRefusal } from "../../lib/customers/addCustomerModel";
 
 const cardCls = "rounded-lg border border-slate-200 bg-white p-4";
 const headCls = "flex items-start justify-between gap-3";
@@ -233,8 +236,17 @@ export function LocationsCard({
   const single = collapsedWhenSingle && locations.length <= 1;
   const [open, setOpen] = useState(!single);
 
-  async function add() {
+  // "Contact at this location: Same as the main contact | Someone else" (the shared Add
+  // drawer's mockup, section 5: the Locations card "gains Contact at this location").
+  const [own, setOwn] = useState(false);
+  const [lc, setLc] = useState({ first: "", last: "", email: "", phone: "", title: "" });
+  /** The person on file with the typed email: asked, never joined unseen. */
+  const [onFile, setOnFile] = useState<{ id: number; name: string; email: string | null } | null>(null);
+  const lcTyped = !!(lc.first.trim() || lc.last.trim() || lc.email.trim() || lc.phone.trim() || lc.title.trim());
+
+  async function add(choice?: { personId?: number; createAnyway?: boolean }) {
     if (!ready || !form.name.trim()) return;
+    if (own && !lcTyped) { setErr('Type who the contact is, or choose "Same as the main contact".'); return; }
     setSaving(true); setErr(null);
     try {
       await post(`/api/v1/customers/${customerKind}/${customerId}/locations`, {
@@ -246,11 +258,22 @@ export function LocationsCard({
         // The first location a customer gets is their default, so a job for a
         // one-location customer never has to ask.
         is_default: locations.length === 0,
+        ...(own ? {
+          contact: { first_name: lc.first.trim(), last_name: lc.last.trim(), email: lc.email.trim() || null, phone: lc.phone.trim() || null, title: lc.title.trim() || null },
+          ...(choice?.personId ? { contact_person_id: choice.personId } : {}),
+          ...(choice?.createAnyway ? { contact_create_anyway: true } : {}),
+        } : {}),
       });
       setForm({ name: "", address_line1: "", city: "", state: "", postal_code: "" });
+      setOwn(false); setLc({ first: "", last: "", email: "", phone: "", title: "" }); setOnFile(null);
       setAdding(false);
       onChanged?.();
-    } catch (e) { setErr((e as Error).message); }
+    } catch (e) {
+      const refusal = apiRefusal(e);
+      const m = refusal?.status === 409 ? (refusal.body.matches as { id: number; name?: string; email?: string | null }[] | undefined)?.[0] : undefined;
+      if (m) setOnFile({ id: m.id, name: m.name || m.email || "This person", email: m.email ?? null });
+      else setErr(apiErrorMessage(e));
+    }
     finally { setSaving(false); }
   }
 
@@ -293,8 +316,48 @@ export function LocationsCard({
                 <input className={inputCls} value={form.postal_code} onChange={(e) => setForm({ ...form, postal_code: e.target.value })} /></label>
             </div>
           </div>
+          <div className="mt-2 flex flex-col gap-1.5 rounded border border-dashed border-slate-300 bg-white p-2" data-testid="new-location-contact">
+            <div className={labelCls}>Contact at this location</div>
+            <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-slate-800">
+              <label className="flex cursor-pointer items-center gap-1.5">
+                <input type="radio" name="new-location-contact" checked={!own} onChange={() => { setOwn(false); setOnFile(null); }} /> Same as the main contact
+              </label>
+              <label className="flex cursor-pointer items-center gap-1.5">
+                <input type="radio" name="new-location-contact" data-testid="new-location-someone-else" checked={own} onChange={() => setOwn(true)} /> Someone else
+              </label>
+            </div>
+            {own && (
+              <>
+                <div className="grid gap-2 md:grid-cols-2">
+                  <label className="text-xs"><div className={labelCls}>First name</div>
+                    <input className={inputCls} data-testid="new-location-contact-first" value={lc.first} onChange={(e) => setLc({ ...lc, first: e.target.value })} /></label>
+                  <label className="text-xs"><div className={labelCls}>Last name</div>
+                    <input className={inputCls} value={lc.last} onChange={(e) => setLc({ ...lc, last: e.target.value })} /></label>
+                  <label className="text-xs"><div className={labelCls}>Email</div>
+                    <input type="email" className={inputCls} data-testid="new-location-contact-email" value={lc.email} onChange={(e) => { setLc({ ...lc, email: e.target.value }); setOnFile(null); }} /></label>
+                  <label className="text-xs"><div className={labelCls}>Phone</div>
+                    <PhoneInput className={inputCls} value={lc.phone} onChange={(v) => setLc({ ...lc, phone: v })} /></label>
+                  <label className="text-xs md:col-span-2"><div className={labelCls}>Title</div>
+                    <input className={inputCls} placeholder="Site manager" value={lc.title} onChange={(e) => setLc({ ...lc, title: e.target.value })} /></label>
+                </div>
+                <div className="text-[11px] text-slate-500">Saved as a person with the role Site at this location. Hears about work here. Never sees the balance.</div>
+              </>
+            )}
+            {onFile && (
+              <div className="flex flex-col gap-1.5 rounded border border-amber-700 bg-amber-50 p-2 text-[12px] text-slate-900" data-testid="new-location-contact-on-file">
+                <b className="text-amber-800">This person is already in your records</b>
+                <div>{onFile.name}{onFile.email ? ` · ${onFile.email}` : ""}. Same email. Is this the same person?</div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="rounded px-2.5 py-1 text-xs font-semibold text-white" style={{ background: accent }} disabled={saving}
+                    data-testid="new-location-contact-use" onClick={() => add({ personId: onFile.id })}>Yes: make them the contact here</button>
+                  <button type="button" className={btnCls} disabled={saving}
+                    data-testid="new-location-contact-new" onClick={() => add({ createAnyway: true })}>No, a different person</button>
+                </div>
+              </div>
+            )}
+          </div>
           <div className="mt-2 flex justify-end">
-            <button type="button" onClick={add} disabled={saving || !form.name.trim()} style={{ background: accent }}
+            <button type="button" onClick={() => add()} disabled={saving || !form.name.trim() || !!onFile} style={{ background: accent }}
               data-testid="new-location-save"
               className="inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-40">
               <Plus className="h-3.5 w-3.5" /> {saving ? "Adding…" : "Add location"}
