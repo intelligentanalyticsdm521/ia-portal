@@ -19,7 +19,7 @@ import {
   emptyLocation,
 } from "../src/lib/customers/addCustomerModel.ts";
 import {
-  cardFor, defaultAnswer, holdReason, decisionFrom, matchId, JOINING, keepAnswers,
+  cardFor, defaultAnswer, holdReason, decisionFrom, matchId, JOINING, keepAnswers, liveMatches,
 } from "../src/lib/customers/duplicateModel.ts";
 
 const spark = ADD_DOORS["spark-contacts"];
@@ -302,4 +302,24 @@ test("the body carries the decision; filing under a domain's business is sent as
 test("answers are kept only for matches that are still there", () => {
   const kept = keepAnswers([M.biz], { [matchId(M.biz)]: "different", [matchId(M.jordan)]: "yes_same" });
   assert.deepEqual(kept, { [matchId(M.biz)]: "different" });
+});
+
+// N-SPARK-DOMAIN-BOX-WITH-LINKED-BUSINESS (found re-clicking WALK_ADD_CONTACT_SHARED on :5173, 19 Nov 2026):
+// SPARK New contact with Brightpath Church LINKED still offered "Yes, file under Example" (pre-ticked) for an
+// @example.com email; the save kept Brightpath. A linked business is the answer: no file-under suggestion.
+test("a linked business: the same-email-domain 'file under' box is not offered, nor sent", () => {
+  const all = [M.dom, M.priya];
+  assert.deepEqual(liveMatches(all, null).map((m) => m.case), ["domain_company", "same_phone"], "nothing linked: the suggestion shows");
+  assert.deepEqual(liveMatches(all, 41).map((m) => m.case), ["same_phone"], "linked: only the suggestion goes");
+  assert.deepEqual(decisionFrom(liveMatches([M.dom], 41), {}), {}, "no file_under_account_id beside a linked business");
+  assert.deepEqual(liveMatches(undefined, 41), []);
+});
+
+test("the drawer shows and saves only the live matches, and asks again when the link changes", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../src/components/customers/AddCustomerDrawer.tsx", import.meta.url), "utf8");
+  assert.match(src, /const linkedAccountId = s\.type === "individual" && s\.works \? s\.worksAccountId : null;/);
+  assert.match(src, /<DuplicateCheck matches=\{shownMatches\}/, "the box draws the live matches");
+  assert.match(src, /found = liveMatches\(found, linkedAccountId\);/, "the save decides on the live matches");
+  assert.match(src, /\}, \[s\.works, s\.worksAccountId\]\);/, "a link change asks the look-up again");
 });

@@ -120,6 +120,19 @@ export function cardFor(m: CustomerMatch, ctx: { product: AddProduct; typedName?
   }
 }
 
+/**
+ * The matches the drawer shows and acts on. N-SPARK-DOMAIN-BOX-WITH-LINKED-BUSINESS (19 Nov
+ * 2026): with "works at a business I already have" ticked and a business LINKED, the drawer
+ * still offered "Yes, file under Example" (pre-ticked) from a look-up made before the link;
+ * the save kept the linked business. A linked business is the answer to "where does this
+ * person go", so the same-email-domain suggestion is never offered beside it.
+ */
+export function liveMatches(matches: CustomerMatch[], linkedAccountId: number | null | undefined): CustomerMatch[] {
+  if (!Array.isArray(matches)) return [];
+  if (!linkedAccountId) return matches;
+  return matches.filter((m) => m.case !== "domain_company");
+}
+
 export type Answers = Record<string, AnswerId>;
 
 /** What was pressed, else the match's starting answer. */
