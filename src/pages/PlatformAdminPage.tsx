@@ -176,7 +176,7 @@ export function PlatformAdminPage() {
             Mailboxes waiting
           </div>
           <div className="mt-1 text-xs text-gray-500">
-            Business mailboxes waiting for a Hostinger step in hPanel: buy the email, finish its setup or add a seat, then Try again.
+            Business mailboxes and cold sending domains waiting for a Hostinger step in hPanel: buy or turn on the email, finish its setup or add a seat, then Try again (a mailbox) or Done, check now (a cold sending domain).
           </div>
         </Link>
         <Link

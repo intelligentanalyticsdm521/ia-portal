@@ -120,7 +120,7 @@ const TIER_FEATURES: { section: string; rows: TierFeature[] }[] = [
 // ─ Page ──────────────────────────────────────────────────────────────────────
 
 export function SparkUsagePage() {
-  const { get, ready } = useSparkApi();
+  const { get, post, ready } = useSparkApi();
   const { getToken } = useAccessToken();
   const [acting, setActing] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -336,6 +336,14 @@ export function SparkUsagePage() {
                   })();
                 const r = await changePlan({ token: tk.accessToken, tenantId: activeTenantId, body });
                 if (r.mode === "checkout" && r.url) { window.location.href = r.url; return; }
+                // Buying Leads starts the cold email sender's setup (Brandon 17 Nov 2026, approved
+                // Q4 of SCOPE_COLD_SENDER_DO_IT_IN_THE_PORTAL): the plan change went through with a
+                // Leads package on it, so the server is asked to start. It reads the plan itself and
+                // does nothing when a sending domain exists or the owner picks their own. A failure
+                // here never hides the plan change: the Senders card still offers "OK, set up".
+                if (!choice.free && lgTierObj?.key) {
+                  try { await post("/api/v1/sending-domain/start", {}); } catch { /* the card still offers the setup */ }
+                }
                 setMsg(r.message || "Done.");
               } catch (e) {
                 setMsg(e instanceof Error ? e.message : "Could not process the change.");
