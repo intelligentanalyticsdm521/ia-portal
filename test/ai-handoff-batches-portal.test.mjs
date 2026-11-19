@@ -186,7 +186,9 @@ test("IDA Basic: the answers read the business's own batches (LUMEN /api/v1/draf
     flows: null, usage: null, features: null, business: "Northside Plumbing",
   };
   const w = await answerData("handoff", "What's waiting from ChatGPT?", src, INDEX);
-  assert.match(w.text, /7 drafts from ChatGPT waits? for you/);
+  assert.match(w.text, /^7 drafts from ChatGPT, from .*: 7 drafts still wait for you./);
+  // Found clicking on :5173 (19 Nov 2026): the answer said the batch title's count waits when some were decided.
+  assert.match(H.waitingAnswer([H.readBatch({ ...BATCH, waiting: 4 })], "ChatGPT").text, /: 4 drafts still wait for you./);
   assert.match(w.text, /5 social posts in Social Hub > Drafts/);
   assert.equal(w.pages[0].route, BATCH.href);
   assert.equal(w.pages[0].open, "Open the 7 drafts");
@@ -233,4 +235,18 @@ test("IDA's words never show bold markers; Ask IDA opens in front of an open dra
   const panel = read("src/components/myBrand/HandoffDraftPanel.tsx");
   assert.ok(panel.includes('className="fixed inset-0 z-[44] '), "the draft sits under Ask IDA docked (z-[45])");
   assert.ok(read("src/components/argus/AskArgusPanel.tsx").includes("relative z-[45] flex h-full"), "Ask IDA docked is z-[45]");
+});
+
+// Found clicking on :5173 (Summit, IDA Advanced, 19 Nov 2026): "What's waiting from ChatGPT?" went to IDA Advanced and used
+// AI. The four questions are IDA Basic's from the records wherever they are asked; the rewrite stays IDA's where it can do it.
+test("where IDA does work, the four hand-off questions are still answered from the records (no AI); the rewrite is IDA's", async () => {
+  const { doRoute } = await import("../src/lib/argusDo.ts");
+  const deps = { index: INDEX, features: null, flowNames: [], searchSteps: () => [], turns: [] };
+  for (const q of ["What's waiting from ChatGPT?", "Which drafts are off brand?", "What came in this week?", "What did IDA learn from my marks?"]) {
+    const r = doRoute(q, "/app/overview", deps);
+    assert.equal(r.kind, "free", q);
+    assert.equal(r.route.kind, "data", q);
+    assert.equal(r.route.intent, "handoff", q);
+  }
+  assert.equal(doRoute("ChatGPT wrote this post, make it on brand", "/app/overview", deps).kind, "do");
 });
