@@ -14,7 +14,7 @@ import { useClientTenantIdOverride } from "../../lib/clientTenantContext";
 import { stellaUpload } from "../../lib/stellaApi";
 import { IadmModal } from "../../components/IadmModal";
 import { STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
-import { detailCard } from "../oliver/PayEstimateParts";
+import { detailCard, MODAL_BODY_PAD } from "../oliver/PayEstimateParts";
 import { IMPORT_WORDS, MAP_FIELDS, mappingComplete, money, dayMonthYear, periodWords } from "../../lib/payrollRuns";
 
 interface PreviewRun {
@@ -105,7 +105,7 @@ export function PayrollImportModal({ onClose, onImported }: { onClose: () => voi
 
   return (
     <IadmModal open onClose={onClose} product="stella" title={IMPORT_WORDS.title} subtitle={IMPORT_WORDS.intro} size="md">
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-tour="payroll-import-modal">
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: MODAL_BODY_PAD }} data-tour="payroll-import-modal">
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: "#5A7A8A", lineHeight: 1.6 }}>
           {IMPORT_WORDS.where.map((w) => <li key={w}>{w}</li>)}
         </ul>

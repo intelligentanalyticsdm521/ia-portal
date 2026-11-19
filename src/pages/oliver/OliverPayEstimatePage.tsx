@@ -17,7 +17,7 @@ import {
   type PayEstimate, type PayPerson, type PayLine, type BankCheck, type Cadence,
 } from "../../lib/payEstimate";
 import {
-  PE, btn, detailCard, Banner, EstimateBanner, PayrollBanner, PeriodBar, SummaryTiles, PeopleTable, BankCheckCards, TypePill,
+  PE, btn, detailCard, MODAL_BODY_PAD, Banner, EstimateBanner, PayrollBanner, PeriodBar, SummaryTiles, PeopleTable, BankCheckCards, TypePill,
 } from "./PayEstimateParts";
 
 const h5: CSSProperties = { margin: 0, fontSize: 12, fontWeight: 700, color: PE.ink, textTransform: "uppercase", letterSpacing: ".04em" };
@@ -216,7 +216,7 @@ function AdjustDrawer({ est, person, onClose, busy, api, act }: {
           <button type="button" style={btn({ big: true })} onClick={onClose}>Cancel</button>
         </div>
       )}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,330px),1fr))", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,330px),1fr))", gap: 16, padding: MODAL_BODY_PAD }}>
         <div style={{ ...detailCard, display: "flex", flexDirection: "column", gap: 12 }} data-tour="pay-estimate-drawer">
           {locked && person.payment && (
             <Banner tone="plain">Paid {money(person.payment.amount)} on {person.payment.paid_on} by {person.payment.method_words.toLowerCase()}{person.payment.recorded_by_name ? `, recorded by ${person.payment.recorded_by_name}` : ""}. These numbers are locked.</Banner>
@@ -331,7 +331,7 @@ function RecordPaidModal({ est, onClose, onSave, busy }: {
           <button type="button" style={btn({ big: true })} onClick={onClose}>Cancel</button>
         </div>
       )}>
-      <div style={detailCard} data-tour="pay-estimate-record-details">
+      <div style={{ ...detailCard, margin: MODAL_BODY_PAD }} data-tour="pay-estimate-record-details">
       <div style={{ overflowX: "auto" }} data-tour="pay-estimate-record-table">
         <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
           <thead><tr><th style={th}>Person</th><th style={{ ...th, textAlign: "right" }}>Estimate</th><th style={{ ...th, textAlign: "right" }}>You paid</th><th style={th}>Paid on</th><th style={th}>How</th></tr></thead>
