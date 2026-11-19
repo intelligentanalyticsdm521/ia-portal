@@ -139,6 +139,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "Look at the card on Settings (the gear) → SPARK → Senders. The line beside your domain's name says which of the five steps it is on and who it waits on.",
         "Waiting on our team, not on you: our team turns email on for your domain by hand. It usually takes 1 business day. Past that, a support ticket opens by itself and the card shows its number.",
+        "Waiting on our team, and on you for your mailbox names: your Leads plan started the setup and the names of your sending mailboxes are still yours to confirm. Check them above the steps and press OK, use these names.",
         "Waiting on you: either your sending mailbox names are not confirmed yet (press OK, use these names), or the confirmation emails in your inbox are not clicked yet (press Send them again if you can't find them).",
         "Step didn't work yet. We're retrying: the system tries again every 10 minutes and tells you how many times it has tried. Try again now tries at once. If it is still not done 2 hours after it started, a support ticket opens for you.",
         "Setup stopped: we could not finish the domain and our team will contact you. The card shows the ticket. Nothing more was charged, and the card will not offer a second domain.",
