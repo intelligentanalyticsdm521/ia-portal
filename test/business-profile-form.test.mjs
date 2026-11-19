@@ -552,7 +552,12 @@ test("Your business's save bar sits in the page column, never over the left rail
   const src = readFileSync(path.join(process.cwd(), "src/pages/settings/YourBusinessPage.tsx"), "utf8");
   const bar = src.split("\n").find((l) => l.includes("data-save-bar>") && !l.trim().startsWith("{/*"));
   assert.ok(bar, "the save bar is there");
-  assert.match(bar, /\bsticky bottom-0\b/, "sticky inside the page's scrolling column");
+  assert.match(bar, /className="sticky\b/, "sticky inside the page's scrolling column");
+  // A sticky box stops at the scroller's bottom padding (found clicking :5173: the bar floated 72 px up with the
+  // form showing under it), so it reaches past AppShell main's padding to the real bottom edge.
+  assert.match(bar, /bottom: "calc\(-1 \* var\(--iadm-main-pad-b, 0px\)\)"/);
+  const shell = readFileSync(path.join(process.cwd(), "src/components/AppShell.tsx"), "utf8");
+  assert.match(shell, /\["--iadm-main-pad-b" as string\]: isPhoneNav \? "calc\(var\(--iadm-tabbar-h\) \+ 16px \+ 64px\)" : "72px",/, "main names its bottom padding");
   assert.doesNotMatch(bar, /\bfixed\b/, "a fixed bar is placed against the WINDOW, so it reaches over the rail");
   assert.doesNotMatch(bar, /\binset-x-0\b|\bleft-0\b/, "never as wide as the window");
   // No other Portal screen has a window-wide bar at the bottom except the phone's own tab bar.
