@@ -573,3 +573,13 @@ describe("F. the new rows in Settings > IDA > What IDA may do (mockup section 8)
     } finally { v.unmount(); }
   });
 });
+
+// 19 Nov 2026 (D-OWNER-CARD-SEAT-WORDS): the owner's card no longer says "Approving adds one more seat to your bill"
+// (approving does not buy a seat; the users cap refuses the add earlier where it is enforced). The How To says the same.
+test("Gate B: the How To's Cost to you line makes no billing claim and says approving never buys a seat", async () => {
+  const { HELP_TOPICS } = await import("../src/help/topics.ts");
+  const t = HELP_TOPICS.find((x) => x.id === "approve-consultant-work");
+  const all = JSON.stringify(t.sections);
+  assert.match(all, /Your plan includes 1 crew seat and 2 are in use\. Approving never buys a seat/);
+  assert.doesNotMatch(all, /seat to your bill|adds one more seat/);
+});
