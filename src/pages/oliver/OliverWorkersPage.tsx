@@ -18,6 +18,12 @@ import {
   PageHeader, FilterBar, DataTable, DetailDrawer, EmptyState, Button,
   StatusBadge, type Column,
 } from "../../components/oliver/ui";
+// Home address and Qualifications (Brandon, 19 Nov 2026: "Yes to home address and yes to qualifications").
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import {
+  TEAM_WORDS, homeForm, homeBody, homeStatusWords, qualificationStatus, namesToOffer, localToday,
+  type HomeAddress, type WorkerQualification, type BusinessQualification,
+} from "../../lib/teamMemberHomeQuals";
 
 interface Worker {
   id: string;
@@ -50,6 +56,10 @@ interface Worker {
   invited_at?: string | null;
   first_signin_at?: string | null;
   last_seen_at?: string | null;
+  /** Where this person starts from (oliver-api migration 360), with whether the map found it. */
+  home_address?: HomeAddress | null;
+  /** PATCH /workers/:id answers with this when the home address was saved. */
+  home_saved?: { located: boolean; cleared: boolean; words: string };
 }
 
 // F-74 — formal categories (drawn from oliver.service_category) the worker
@@ -82,7 +92,7 @@ const FILTER_PILLS = [
 
 export function OliverWorkersPage() {
   const insightsPayload = useProductInsightsPayload('oliver').payload;
-  const { get, post, patch, put, ready } = useOliverApi();
+  const { get, post, patch, put, del, ready } = useOliverApi();
   // OLIVER pack 2 — the crew invite. One person at a time, from the row: a
   // business has a handful of crew, and "invite everybody" is not an act
   // anybody needs.
@@ -304,12 +314,14 @@ export function OliverWorkersPage() {
             onSearchChange={setSearch}
             searchPlaceholder="Search by name or email…"
           />
+          <div data-tour="oliver-workers-list">
           <DataTable
             rows={filtered}
             columns={columns}
             rowKey={(w) => w.id}
             onRowClick={(w) => setEditingId(w.id)}
           />
+          </div>
         </>
       )}
 
@@ -317,8 +329,8 @@ export function OliverWorkersPage() {
         <WorkerDrawer
           workerId={editingId}
           onClose={() => setEditingId(null)}
-          onSaved={() => { setEditingId(null); reload(); }}
-          api={{ get, post, patch, put }}
+          onSaved={(note) => { setEditingId(null); if (note) setInviteNote(note); reload(); }}
+          api={{ get, post, patch, put, del }}
           locations={loc.multi ? loc.activeLocations : []}
           defaultLocationId={loc.selectedLocationId !== "all" ? loc.selectedLocationId : (loc.defaultLocation?.location_id ?? null)}
         />
@@ -332,6 +344,7 @@ interface WorkerDrawerApi {
   post: <T>(p: string, b?: unknown) => Promise<T>;
   patch: <T>(p: string, b: unknown) => Promise<T>;
   put: <T>(p: string, b: unknown) => Promise<T>;
+  del: <T>(p: string) => Promise<T>;
 }
 
 function parseStringArray(v: Worker["regions"] | Worker["skills"]): string[] {
@@ -350,7 +363,7 @@ function parseStringArray(v: Worker["regions"] | Worker["skills"]): string[] {
 }
 
 function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocationId }: {
-  workerId: string | "new"; onClose: () => void; onSaved: () => void; api: WorkerDrawerApi;
+  workerId: string | "new"; onClose: () => void; onSaved: (note?: { ok: boolean; text: string }) => void; api: WorkerDrawerApi;
   /** Active locations to offer — EMPTY for a single-location business, which hides the control and sends no location_ids. */
   locations: OliverLocation[];
   defaultLocationId: string | null;
@@ -372,6 +385,9 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
   // Multi-location — a new worker starts on the picker's location (or the default).
   const multi = locations.length > 1;
   const [locationIds, setLocationIds] = useState<string[]>(() => (isNew && multi && defaultLocationId ? [defaultLocationId] : []));
+  // Home address: the form, and what the record had when the drawer opened (Save sends only a change).
+  const [home, setHome] = useState<HomeAddress>(() => homeForm(null));
+  const [loadedHome, setLoadedHome] = useState<HomeAddress | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -390,6 +406,8 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
           setRegions(parseStringArray(w.regions));
           setSkills(parseStringArray(w.skills));
           setLocationIds(parseIdList(w.location_ids));
+          setHome(homeForm(w.home_address));
+          setLoadedHome(homeForm(w.home_address));
         }
         const slotData = await api.get<AvailabilitySlot[]>(`/availability/workers/${workerId}`);
         setSlots(slotData || []);
@@ -424,6 +442,8 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
 
   async function save() {
     setBusy(true); setErr(null); setLimit(null);
+    // The home address's save says whether the map found it; the Team page shows that sentence.
+    let homeNote: { ok: boolean; text: string } | undefined;
     try {
       let workerIdForSync = worker!.id;
       if (isNew) {
@@ -437,19 +457,21 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
           ...payChanges(worker!, null),
         });
         workerIdForSync = created.id;
-        // Sync specialties + availability on the freshly created row.
-        await api.patch(`/workers/${workerIdForSync}`, {
+        // Sync specialties, the home address and availability on the freshly created row.
+        const synced = await api.patch<Worker>(`/workers/${workerIdForSync}`, {
           regions,
           skills,
           ...(multi ? { location_ids: locationIds } : {}),
+          ...homeBody(home, null),
         }).catch(() => null);
+        homeNote = synced?.home_saved ? { ok: synced.home_saved.located || synced.home_saved.cleared, text: synced.home_saved.words } : undefined;
         if (slots.length) {
-          await api.post(`/availability/workers/${workerIdForSync}`, { slots: slots.map((s) => ({ dayOfWeek: s.day_of_week, startTime: s.start_time, endTime: s.end_time })) });
+          await api.put(`/availability/workers/${workerIdForSync}`, { slots: slots.map((s) => ({ dayOfWeek: s.day_of_week, startTime: s.start_time, endTime: s.end_time })) });
         }
       } else {
         // F-44 fix — actually PATCH the worker (was previously a no-op fetch
         // with no body, which silently swallowed every Save click).
-        await api.patch(`/workers/${workerIdForSync}`, {
+        const saved = await api.patch<Worker>(`/workers/${workerIdForSync}`, {
           first_name: worker!.first_name,
           last_name: worker!.last_name,
           email: worker!.email,
@@ -461,12 +483,14 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
           regions,
           skills,
           ...(multi ? { location_ids: locationIds } : {}),
+          ...homeBody(home, loadedHome),
         });
-        await api.post(`/availability/workers/${workerIdForSync}`, { slots: slots.map((s) => ({ dayOfWeek: s.day_of_week, startTime: s.start_time, endTime: s.end_time })) });
+        homeNote = saved?.home_saved ? { ok: saved.home_saved.located || saved.home_saved.cleared, text: saved.home_saved.words } : undefined;
+        await api.put(`/availability/workers/${workerIdForSync}`, { slots: slots.map((s) => ({ dayOfWeek: s.day_of_week, startTime: s.start_time, endTime: s.end_time })) });
       }
       // F-74 — replace category assignments (idempotent PUT)
       await api.put(`/service-categories/by-worker/${workerIdForSync}`, { category_ids: selectedCategoryIds }).catch(() => null);
-      onSaved();
+      onSaved(homeNote);
     } catch (e) {
       // A user past the plan's number (3.9): the sentence and the way up; the drawer and what was typed stay.
       const lim = planLimitFromError(e);
@@ -580,6 +604,44 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
             </Field>
           )}
         </div>
+      </section>
+
+      {/* Home address (migration 360): optional; where this person starts from, for Coverage's distance. */}
+      <section className="mt-6 space-y-3 pt-4 border-t border-gray-200" data-tour="oliver-worker-home">
+        <div>
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-oliver-teal">{TEAM_WORDS.homeTitle}</h3>
+          <p className="text-xs text-slate-500 mt-1">{TEAM_WORDS.homeHelp(worker.first_name)}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="col-span-2">
+            <Field label={TEAM_WORDS.street}>
+              <input value={home.line1} onChange={(e) => setHome({ ...home, line1: e.target.value })} autoComplete="off"
+                aria-label="Home street" placeholder="e.g. 1200 Grand Ave" className="block w-full rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm" />
+            </Field>
+          </div>
+          <Field label={TEAM_WORDS.city}>
+            <input value={home.city} onChange={(e) => setHome({ ...home, city: e.target.value })} aria-label="Home city" className="block w-full rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm" />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={TEAM_WORDS.state}>
+              <input value={home.state} onChange={(e) => setHome({ ...home, state: e.target.value })} maxLength={50} aria-label="Home state" className="block w-full rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm" />
+            </Field>
+            <Field label={TEAM_WORDS.zip}>
+              <input value={home.postal_code} onChange={(e) => setHome({ ...home, postal_code: e.target.value })} inputMode="numeric" maxLength={10} aria-label="Home ZIP code" className="block w-full rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm" />
+            </Field>
+          </div>
+        </div>
+        {!isNew && <p className={`text-xs ${loadedHome?.line1 && !loadedHome.located ? "text-amber-700" : "text-slate-500"}`} data-testid="home-status">{homeStatusWords(loadedHome, worker.first_name)}</p>}
+      </section>
+
+      {/* Qualifications (migration 360): from the business's list, each with an optional expiry date. */}
+      <section className="mt-6 space-y-3 pt-4 border-t border-gray-200">
+        {isNew ? (
+          <div>
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-oliver-teal">{TEAM_WORDS.qualsTitle}</h3>
+            <p className="text-xs text-slate-500 mt-1">{TEAM_WORDS.saveFirst}</p>
+          </div>
+        ) : <QualificationsPanel workerId={worker.id} api={api} />}
       </section>
 
       {/* F-46 + F-74 — Specialties: regions/skills + service-category tags */}
@@ -714,6 +776,101 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
         <p className="text-xs text-slate-500">Save to apply changes. Auto-scheduling uses these windows + existing job assignments to place new requests.</p>
       </section>
     </DetailDrawer>
+  );
+}
+
+// Qualifications on the record (oliver-api migration 360). Like the on-site switches below, each change
+// saves at once (POST / PATCH / DELETE /workers/:id/qualifications) and the list shown is the one the
+// server answered with, never a guess. Names come from the business's own list
+// (GET /workers/qualifications); a new name typed here joins that list.
+function QualificationsPanel({ workerId, api }: { workerId: string; api: WorkerDrawerApi }) {
+  const [held, setHeld] = useState<WorkerQualification[] | null>(null);
+  const [list, setList] = useState<BusinessQualification[]>([]);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [name, setName] = useState("");
+  const [expires, setExpires] = useState("");
+  const today = localToday();
+
+  useEffect(() => {
+    let live = true;
+    Promise.all([
+      api.get<WorkerQualification[]>(`/workers/${workerId}/qualifications`),
+      api.get<BusinessQualification[]>("/workers/qualifications").catch(() => [] as BusinessQualification[]),
+    ]).then(([h, l]) => { if (live) { setHeld(h || []); setList(l || []); } })
+      .catch((e) => { if (live) setLoadErr(apiErrorMessage(e) || "Qualifications could not be loaded."); });
+    return () => { live = false; };
+  }, [api, workerId]);
+
+  async function run(work: () => Promise<WorkerQualification[]>, said: string): Promise<boolean> {
+    setBusy(true); setNote(null);
+    try {
+      const next = await work();
+      setHeld(next || []);
+      setNote({ ok: true, text: said });
+      api.get<BusinessQualification[]>("/workers/qualifications").then((l) => setList(l || [])).catch(() => undefined);
+      return true;
+    } catch (e) {
+      setNote({ ok: false, text: apiErrorMessage(e) || "That was not saved. Please try again." });
+      return false;
+    } finally { setBusy(false); }
+  }
+
+  const add = () => {
+    const n = name.trim();
+    if (!n) { setNote({ ok: false, text: "Name the qualification first." }); return; }
+    void run(() => api.post<WorkerQualification[]>(`/workers/${workerId}/qualifications`, { name: n, expires_on: expires || null }), `${n} added.`)
+      .then((ok) => { if (ok) { setName(""); setExpires(""); } });
+  };
+  const offer = held ? namesToOffer(list, held) : [];
+
+  return (
+    <div data-testid="worker-qualifications" data-tour="oliver-worker-qualifications">
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-oliver-teal">{TEAM_WORDS.qualsTitle}</h3>
+      <p className="text-xs text-slate-500 mt-1">{TEAM_WORDS.qualsHelp}</p>
+      {loadErr && <div className="mt-2 rounded-lg bg-red-50 ring-1 ring-red-200 px-3 py-2 text-xs text-red-800" role="alert">{loadErr}</div>}
+      {!held && !loadErr && <div className="mt-2 text-xs text-slate-500">Loading…</div>}
+      {held && (
+        <div className="mt-3 space-y-2">
+          {!held.length && <div className="text-xs text-slate-400 italic">{TEAM_WORDS.qualsNone}</div>}
+          {held.map((q) => {
+            const st = qualificationStatus(q, today);
+            return (
+              <div key={q.qualification_id} className="flex items-center gap-3 rounded-lg ring-1 ring-gray-200 px-3 py-2" data-qualification={q.name}>
+                <span className="flex-1">
+                  <span className="block text-sm font-medium text-slate-800">
+                    {q.name}
+                    {st.tag && <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 ring-1 ring-red-200">{st.tag}</span>}
+                  </span>
+                  <span className={`block text-xs ${st.tone === "expired" ? "text-red-700" : "text-slate-500"}`}>{st.line}</span>
+                </span>
+                <input type="date" value={q.expires_on || ""} disabled={busy} aria-label={`${q.name} expires`}
+                  onChange={(e) => void run(() => api.patch<WorkerQualification[]>(`/workers/${workerId}/qualifications/${q.qualification_id}`, { expires_on: e.target.value || null }),
+                    e.target.value ? `${q.name}: expiry date saved.` : `${q.name}: no expiry date.`)}
+                  className="rounded ring-1 ring-gray-300 px-2 py-1 text-sm" />
+                <button type="button" disabled={busy} onClick={() => void run(() => api.del<WorkerQualification[]>(`/workers/${workerId}/qualifications/${q.qualification_id}`), `${q.name} removed.`)}
+                  className="text-xs text-red-500 hover:text-red-700">{TEAM_WORDS.remove}</button>
+              </div>
+            );
+          })}
+          <div className="flex flex-wrap items-end gap-2 pt-1">
+            <label className="flex-1 min-w-[180px] text-xs text-slate-600">{TEAM_WORDS.name}
+              <input value={name} onChange={(e) => setName(e.target.value)} list={`quals-${workerId}`} placeholder={TEAM_WORDS.namePlaceholder}
+                maxLength={60} aria-label="Qualification to add" className="mt-1 block w-full rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm" />
+              <datalist id={`quals-${workerId}`}>{offer.map((n) => <option key={n} value={n} />)}</datalist>
+            </label>
+            <label className="text-xs text-slate-600">{TEAM_WORDS.expires}
+              <input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} aria-label="New qualification expires"
+                className="mt-1 block rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm" />
+            </label>
+            <Button variant="secondary" onClick={add} disabled={busy}>{TEAM_WORDS.add}</Button>
+          </div>
+          {offer.length > 0 && <p className="text-[10px] text-slate-400">On your list: {offer.join(", ")}</p>}
+        </div>
+      )}
+      {note && <div className={`mt-2 text-xs ${note.ok ? "text-emerald-700" : "text-red-700"}`} role={note.ok ? "status" : "alert"}>{note.text}</div>}
+    </div>
   );
 }
 

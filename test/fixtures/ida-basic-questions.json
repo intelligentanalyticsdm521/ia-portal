@@ -462,6 +462,14 @@
     { "q": "someone called in sick, who should I offer their shift to", "intent": "howto", "expect": "staffing-coverage#steps-fill-a-call-off" },
     { "q": "my client asked for more guards, how do I offer the new shifts", "intent": "howto", "expect": "staffing-coverage#steps-offer-a-client-s-request-for-more-people" },
     { "q": "where do client requests for more people show up", "intent": "howto", "expect": "staffing-coverage#steps-offer-a-client-s-request-for-more-people" },
-    { "q": "how do I swap a shift so I don't pay overtime", "intent": "howto", "expect": "staffing-coverage#steps-watch-live-hours-and-swap-overtime-away" }
+    { "q": "how do I swap a shift so I don't pay overtime", "intent": "howto", "expect": "staffing-coverage#steps-watch-live-hours-and-swap-overtime-away" },
+    { "q": "how do I add a home address for one of my guards", "intent": "howto", "expect": "jobs-scheduling#steps-give-a-worker-a-home-address-and-qualifications" },
+    { "q": "where do I put a worker's starting address so distance shows", "intent": "howto", "expect": "jobs-scheduling#steps-give-a-worker-a-home-address-and-qualifications" },
+    { "q": "how do I add an armed license to a team member", "intent": "howto", "expect": "jobs-scheduling#steps-give-a-worker-a-home-address-and-qualifications" },
+    { "q": "how do I set when a worker's CPR certification expires", "intent": "howto", "expect": "jobs-scheduling#steps-give-a-worker-a-home-address-and-qualifications" },
+    { "q": "how do I take a qualification off a worker", "intent": "howto", "expect": "jobs-scheduling#steps-give-a-worker-a-home-address-and-qualifications" },
+    { "q": "the fill list says expired next to my guard", "intent": "troubleshoot", "expect": "trouble:coverage" },
+    { "q": "every guard says not qualified on the fill list", "intent": "troubleshoot", "expect": "trouble:coverage" },
+    { "q": "I'm having problems with distance not on file when filling a shift", "intent": "troubleshoot", "expect": "trouble:coverage" }
   ]
 }
