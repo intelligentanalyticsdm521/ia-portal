@@ -22,6 +22,8 @@ const INVITE_PRACTICE: JourneyStep["doIt"] = [
   { targetSelector: '[data-tour="team-invite-email"]', advance: "input", waitForMs: 4000, title: "Their email", body: "Type the email address they sign in with. Then press Next.", placement: "bottom" },
   { targetSelector: '[data-tour="team-invite-role"]', advance: "next", waitForMs: 4000, title: "Their role", body: "Admin: full access, can manage the team. User: day-to-day work, no settings or billing. Read only: can look, can't change anything. For an accountant, pick Read only.", placement: "bottom" },
   { targetSelector: '[data-tour="team-invite"]', advance: "next", waitForMs: 4000, title: "Send invite is your step", body: "Send invite emails them an invitation, so press it only for a real person. To stop here, press Close: nothing is sent.", placement: "left" },
+  // 16 Nov 2026 (D-MISSING-REMOVE-TEAM-MEMBER): Remove is pointed at, never pressed.
+  { targetSelector: '[data-tour="team-remove"]', advance: "next", waitForMs: 4000, title: "Remove someone", body: "Remove at the end of a person's row takes them off the business. It asks first (Yes, remove or Keep); they lose access right away and their work stays under their name. You can't remove yourself or the last admin. This practice changes nothing: press Next.", whenMissing: "Remove shows on every row but your own, once someone else is on the team.", placement: "left" },
 ];
 
 // IDA Learning (Brandon, 16 Nov 2026, changed decision: one switch, on by default, opt out;
@@ -32,6 +34,31 @@ const IDA_LEARNING_PRACTICE: JourneyStep["doIt"] = [
   { targetSelector: '[data-ida-learning-details]', advance: "next", waitForMs: 4000, title: "See full details", body: "IDA uses a combination of AI models and is learning all the time. Opting out means IDA never uses your business to learn, and only the established AI providers write your content. Press Next.", placement: "bottom" },
   { targetSelector: '[data-ida-learning-terms]', advance: "next", waitForMs: 4000, title: "The Terms", body: "Read the full terms opens the IDA Learning part of the Terms in a new tab. The line under the switch says who changed it last and when. Press Next to finish.", placement: "top" },
 ];
+
+// Close account (D-MISSING-CLOSE-ACCOUNT, 16 Nov 2026): the Tour and Self Guided of the How To
+// "Steps: close your account" (help/howto/choose-your-plans.ts). The practice points at each part and
+// never types the name or presses Close account.
+export const CLOSE_ACCOUNT_STEP: JourneyStep = {
+  ...step(
+    "settings_close_account",
+    "Close account",
+    "/app/settings/close-account",
+    "Close account: close this business's account",
+    "Account menu, Business settings, Close account. Ask for a copy of your data first, read what happens (every paid product stays on to the end of the period you paid for and is not billed again; your data is kept 90 days after that, then deleted for good, except records the law makes us keep), then type the business name and press Close account. Only an admin of the business can. Changed your mind? Before the data is deleted, email the address the page names.",
+    "Your account",
+    [
+      { targetSelector: '[data-tour="close-account-export"]', advance: "next", waitForMs: 6000, title: "A copy of your data first", body: "Request data export files a request; a person prepares the export and emails you. This practice doesn't press it: press Next.", placement: "bottom" },
+      { targetSelector: '[data-tour="close-account-what-happens"]', advance: "next", waitForMs: 4000, title: "What happens", body: "Paid products stay on to the end of the period you paid for, then end. Your data is kept 90 days after that, then deleted. Read it, then press Next.", placement: "top" },
+      { targetSelector: '[data-tour="close-account-name"]', advance: "next", waitForMs: 4000, title: "Type the business name", body: "Close account works only once the name typed here matches your business name. This practice types nothing: press Next.", whenMissing: "Only an admin of the business sees the name box.", placement: "top" },
+      { targetSelector: '[data-tour="close-account-button"]', advance: "next", waitForMs: 4000, title: "Close account is your step", body: "Close account ends every paid product at the end of its period and emails you a confirmation. Press it only when you mean it. This practice stops here.", whenMissing: "Only an admin of the business sees Close account.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "A copy of your data first", body: "Request data export: a person prepares it and emails you.", targetSelector: '[data-tour="close-account-export"]', placement: "bottom" },
+    { title: "What happens", body: "Paid products stay on to the end of the period you paid for. Your data is kept 90 days after that, then deleted for good, except records the law makes us keep.", targetSelector: '[data-tour="close-account-what-happens"]', placement: "top" },
+    { title: "Close the account", body: "Type the business name, then press Close account. You get a confirmation email.", targetSelector: '[data-tour="close-account-confirm"]', placement: "top" },
+  ],
+};
 
 // Runs itself (approved 9 Nov 2026, MOCKUP_RUNS_ITSELF_NOTIFICATIONS_2026-11-09): the
 // Notifications tab of Account Settings, the Tour and Self Guided of the How To
@@ -391,7 +418,7 @@ export const PICK_PLANS_STEPS: JourneyStep[] = [
 
 export const ACCOUNT_STEPS: JourneyStep[] = [
   step("portal_overview", "Home", "/app/overview", "Home: where every day starts", "Every product you have, and what needs you today. Until your business is set up, Finish setup sits near the top: it walks you through your profile and each product, saves as you go, and goes away when you finish. The left rail opens each product; the account menu at the top right holds your settings. The name and logo follow the web address you opened the Portal from; your account and data are the same on either."),
-  step("settings_hub", "All settings", "/app/settings", "All settings: one page for your business's setup", "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, sender domain, phone and texting. Open any tile to change it."),
+  step("settings_hub", "All settings", "/app/settings", "All settings: one page for your business's setup", "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, Social Channels, sender domain, phone and texting, Data & Privacy and Close account. Open any tile to change it."),
   step("settings_your_business", "Your business", "/app/settings/your-business", "Your business: what every agent reads", "What a new hire would ask: what you do, what you sell, where you work, your hours, how you talk and your time zone. Fill it in once; every agent and every draft reads it."),
   step("settings_responder", "The Responder", "/app/settings/responder", "The Responder: your receptionist", "Who it answers, what it drafts, and what it may send on its own when a message comes in."),
   step("settings_business_profile", "Business Profile", "/app/settings/business-profile", "Business Profile: name, address, phone, logo", "The details that show on your emails, invoices and pages. Change them here once."),
@@ -401,12 +428,13 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   SPARK_PLAN_STEP,
   ...PICK_PLANS_STEPS,
   step("settings_usage_plan", "AI and agent usage", "/app/settings/usage-plan", "AI and agent usage: this month's meter", "How much of this month's AI and agent usage you have used, what each agent used, boosts and bigger plans, and switching agents on. At 100% work waits; nothing is charged automatically."),
-  step("settings_team_members", "Team Members", "/app/settings/team-members", "Team Members: invite your team", "Invite people to your business; each gets their own sign-in and a role (Admin, User or Read only). Your accountant can also get the Accountant role in Settings (the gear), OLIVER, Team Access.", "Your account", INVITE_PRACTICE),
+  step("settings_team_members", "Team Members", "/app/settings/team-members", "Team Members: invite your team", "Invite people to your business; each gets their own sign-in and a role (Admin, User or Read only). Remove at the end of a person's row takes them off the business: they lose access right away and their work stays. Your accountant can also get the Accountant role in Settings (the gear), OLIVER, Team Access.", "Your account", INVITE_PRACTICE),
   step("settings_integrations", "Connected Accounts", "/app/settings/integrations", "Connected Accounts: Google, Bing, Stripe", "Connect the accounts the platform reads from: Google, Bing, your payments, and your lead sources."),
   step("settings_sender_domain", "Email Sender Domain", "/app/settings/sender-domain", "Email Sender Domain: send as your business", "The records that prove your email domain is yours, and the check that they are right. Until it is verified, email can't go out from your own address."),
   step("settings_phone_texting", "Phone & texting", "/app/settings/phone-texting", "Phone & texting: your numbers", "Your business numbers, texts used this month, the texting registration, and who asked you to stop texting them."),
   step("settings_ida_learning", "IDA Learning", "/app/settings/ida-learning", "IDA Learning: on unless you turn it off", "IDA uses a specialized AI model which learns your business and industry standards. Opting out of IDA Learning means IDA cannot use your business to learn and grow. It learns from activity by ID (never names, emails or phone numbers) and from writing your team wrote or approved; never AI drafts nobody changed or pasted text. Only an owner or admin can change it; a consultant or agency can't.", "Your account", IDA_LEARNING_PRACTICE),
   step("settings_data_privacy", "Data & Privacy", "/app/settings/data-privacy", "Data & Privacy", "Ask for a copy of your data, and how long we keep it."),
+  CLOSE_ACCOUNT_STEP,
   step("help", "Help", "/app/help", "Help: the How To guides", "Every walkthrough written out as numbered steps, the same steps the Tour shows, listed by the left rail's groups and their sections. To take a Tour or do it Self Guided, press Help (the ? at the top of every page)."),
   step("settings_tutorials", "Tutorials", "/app/settings/tutorials", "Tutorials: your switches for the built-in help", "Turn the welcome walk-through and builder tips on or off, show or hide Get started and the next step strip on Home for this business, run onboarding again, and see when you last took each walkthrough. These are yours: nobody else in your business is affected."),
   step("settings_account", "Account Settings", "/app/account", "Account Settings", "Your name, the address you sign in with, what reaches your phone (the Notifications tab), and how to change your password."),

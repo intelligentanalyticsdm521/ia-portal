@@ -155,6 +155,7 @@ export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   [/lead/i, "leads"],
   [/contact|crm|import/i, "crm"],
   [/sign|log in|password/i, "signin"],
+  [/team member|team and access/i, "team"],
   [/plan|billing|account/i, "account"],
   [/ask ida|ida/i, "ida"],
 ];

@@ -110,7 +110,9 @@ export function byPriority(objects: readonly string[]): string[] {
 
 /** The actions as the How To names them, for these objects ("delete my account" is closing it). "find" goes last: it is how, not what. */
 function canonicalActions(actions: readonly string[], objects: readonly string[]): string[] {
-  const out = actions.map((a) => canonicalAction(a, objects) || a);
+  let out = actions.map((a) => canonicalAction(a, objects) || a);
+  // "make a worker inactive" (16 Nov 2026): "make" is how, the removal is what.
+  if (out.includes("delete") && out.includes("add")) out = out.filter((a) => a !== "add");
   return [...new Set([...out.filter((a) => a !== "find"), ...out.filter((a) => a === "find")])];
 }
 
