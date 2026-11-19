@@ -147,6 +147,7 @@ const ConsultingClientsPageAdmin = lazy(() => import('./pages/consulting/Consult
 const ArgusWebhooksPage = lazy(() => import('./pages/argus/ArgusWebhooksPage'));
 // 16 Nov 2026: ARGUS > Connections > Integrations > Payroll (ARGUS payroll connections, approved mockup).
 const ArgusPayrollPage = lazy(() => import('./pages/argus/ArgusPayrollPage'));
+const ForgePlansPage = lazy(() => import('./pages/forge/ForgePlansPage'));
 // 2026-07-24 — Service Requests rewired onto consulting.service_request (the
 // 7-stage pipeline + OLIVER bridge). ConsultingTicketsBoardPage read the
 // abandoned lumen.consulting_ticket fork (0 rows in prod) and is retired.
@@ -638,6 +639,11 @@ export function App() {
                 product gate and their stella_report_* plan walls (pages/forge/ForgeCustomReportsRoute).
                 Declared before the software route so "reports" is never read as a FORGE build. */}
             <Route path="services/forge/reports/:page" element={<ForgeCustomReportsRoute />} />
+            {/* FORGE Plan & Pricing (approved 19 Nov 2026, walks/MOCKUP_FORGE_PLANS_PAGE_2026-11-19.html): every
+                FORGE software's plans, picked at the top (?software=hestia|analytics|database). Its own route, not a
+                service key: it is not a feature of any plan (the catalog has no row for it), it is where FORGE is
+                bought, so no product gate or plan wall stands in front of it. Before the catch-all service route. */}
+            <Route path="services/forge_plans" element={<Suspense fallback={<AdminRouteLoading />}><ForgePlansPage /></Suspense>} />
             <Route path="services/forge/:software/*" element={<ForgeSoftwareRouter />} />
             {/* ARGUS > Connections > Webhooks (12 Nov 2026, Brandon: SPARK's Webhooks page moves into
                 ARGUS > Connections). It is still SPARK's feature, so it keeps SPARK's gate: the

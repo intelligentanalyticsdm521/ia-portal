@@ -433,6 +433,13 @@
     { "q": "how do I approve an update to a platform", "intent": "howto", "expect": "strategic-business-plan#approve-or-decline-an-update-to-a-platform" },
     { "q": "I'm having problems with my strategic business plan", "intent": "troubleshoot", "expect": "trouble:businessplan" },
     { "q": "how do I open a customer's proposal from their page", "intent": "howto", "expect": "oliver-basics#steps-open-a-proposal-quote-or-payment-from-the-customer-s-window" },
-    { "q": "how do I edit a proposal from the customer window", "intent": "howto", "expect": "oliver-basics#steps-open-a-proposal-quote-or-payment-from-the-customer-s-window" }
+    { "q": "how do I edit a proposal from the customer window", "intent": "howto", "expect": "oliver-basics#steps-open-a-proposal-quote-or-payment-from-the-customer-s-window" },
+    { "q": "I'm having problems with my HESTIA plan", "intent": "troubleshoot", "expect": "trouble:hestiaplan" },
+    { "q": "how do I upgrade HESTIA to Pro so we get fundraising", "intent": "howto", "expect": "hestia-change-plan#steps-move-up-a-plan" },
+    { "q": "how do I add extra staff users to HESTIA", "intent": "howto", "expect": "hestia-change-plan#steps-extra-staff-users" },
+    { "q": "where do I buy more staff users for our HESTIA plan", "intent": "howto", "expect": "hestia-change-plan#steps-extra-staff-users" },
+    { "q": "how do I move HESTIA down to Standard", "intent": "howto", "expect": "hestia-change-plan#steps-move-down-a-plan" },
+    { "q": "what locks when we downgrade HESTIA", "intent": "howto", "expect": "hestia-change-plan#steps-move-down-a-plan" },
+    { "q": "how do I move up to HESTIA Premium", "intent": "howto", "expect": "hestia-change-plan#steps-move-up-a-plan" }
   ]
 }

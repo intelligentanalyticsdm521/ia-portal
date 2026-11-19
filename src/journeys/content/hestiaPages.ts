@@ -95,7 +95,7 @@ export const HESTIA_PICKER_STEP: JourneyStep = {
 export const planWords = (path: string): string => {
   const row = PLAN_LADDER.features.find((f) => f.plan !== LOWEST_PLAN && (f.screens ?? []).includes(path));
   return row
-    ? ` It comes with ${planLabel(row.plan)}. On a plan without it, this menu row has a small lock and the page says Not in your plan, with a View plans button.`
+    ? ` It comes with ${planLabel(row.plan)}. On a plan without it, this menu row has a small lock and the page says Not in your plan, with a See HESTIA plans button.`
     : "";
 };
 const withPlanWords = (pages: PageContentMap): PageContentMap => Object.fromEntries(
@@ -654,7 +654,30 @@ export const HESTIA_PAGES: PageContentMap = withPlanWords({
   [hestiaKey("customize")]: {
     title: "Customize: your lists, fields and names",
     body:
-      "Settings > Customize sets your own dropdown lists, your own fields, what you call each record, and which features are on (Board review, Volunteer hours, Documents and more). A feature that belongs to a higher plan shows locked, with the plan that has it and a View plans link.",
+      "Settings > Customize sets your own dropdown lists, your own fields, what you call each record, and which features are on (Board review, Volunteer hours, Documents and more). A feature that belongs to a higher plan shows locked, with the plan that has it and a See HESTIA plans link.",
+  },
+  /* FORGE Plan & Pricing (approved 19 Nov 2026, walks/MOCKUP_FORGE_PLANS_PAGE_2026-11-19.html): Settings' last row.
+     The practice only points: Upgrade, Move down, Add and Tell me when it's ready change a real plan or save a
+     real ask, so every Self Guided step is Next and none presses them. */
+  [hestiaKey("plans")]: {
+    title: "Plan & Pricing: your HESTIA plan",
+    body:
+      "Settings > Plan & Pricing opens FORGE Plan & Pricing on HESTIA: your plan, your staff users, the three plans with their prices and what each adds, and the button that moves you up or down. The buttons at the top pick the custom software; See our other custom software solutions shows the rest.",
+    onPage: [
+      { title: "Your custom software", body: "One button for each FORGE software your organization has, HESTIA first. Pressing another one switches the page to its plans. See our other custom software solutions shows IDA Visual Analytics & Custom Reports, FORGE Database and Custom Data Solutions.", targetSelector: T("forge-plans-picker"), placement: "bottom" },
+      { title: "Live usage", body: "Staff users signed in or invited, against what your plan includes (Standard 5, Pro 10, Premium 25, plus any extra staff users). Volunteers are free and never count.", targetSelector: T("forge-plans-usage"), placement: "bottom", whenMissing: "Live usage shows once your organization has HESTIA." },
+      { title: "Choose your plan", body: "Standard, Pro and Premium with the price a month. Your plan is marked Current plan. Opened from a locked page, the plan that has it is chosen and marked, for example Has Fundraising.", targetSelector: T("forge-plans-tiers"), placement: "bottom" },
+      { title: "What the plan includes", body: "What the chosen plan adds over the one below it. See full feature comparison lists every feature against the three plans.", targetSelector: T("forge-plans-included"), placement: "top" },
+      { title: "Your plan", body: "Monthly or Annual (10% less), what you pay now, the new plan and the new total, with your discount if your organization has one. Moving up starts now and you pay only the difference this month; moving down happens on your renewal date and lists what locks then. Nothing is ever deleted.", targetSelector: T("forge-plans-your-plan"), placement: "left" },
+      { title: "Extra staff users", body: "A monthly price each, on any HESTIA plan; the page shows it. Set how many and press Add: you see the price before anything is charged.", targetSelector: T("forge-plans-extra-staff"), placement: "top", whenMissing: "Extra staff users show once your organization has HESTIA." },
+    ],
+    doIt: [
+      { targetSelector: T("forge-plans-picker"), title: "Pick the software", body: "These buttons pick the custom software whose plans you see. HESTIA is picked. Click Next.", placement: "bottom", advance: "next" },
+      { targetSelector: T("forge-plans-tiers"), title: "Pick a plan", body: "Click Pro or Premium to see what it adds and its price. Then click Next.", placement: "bottom", advance: "next" },
+      { targetSelector: T("forge-plans-compare"), title: "Compare every feature", body: "See full feature comparison lists every feature against Standard, Pro and Premium. Click Next.", placement: "left", advance: "next" },
+      { targetSelector: T("forge-plans-your-plan"), title: "The button is your step", body: "Upgrade starts now and you pay the difference; Move down waits for your renewal date. This practice never presses it. Click Next.", placement: "left", advance: "next" },
+      { targetSelector: T("forge-plans-other"), title: "Your other options", body: "See our other custom software solutions shows the software you do not have yet, with Tell me when it's ready and Book a discovery call. Click Next to finish.", placement: "bottom", advance: "next" },
+    ],
   },
   [hestiaKey("roles")]: {
     title: "Roles: who can do what",
@@ -695,6 +718,7 @@ export const HESTIA_KEYWORDS: Record<string, string[]> = {
   [hestiaKey("setup")]: ["organization setup", "legal name", "ein", "taking donations", "charity rate", "our fee"],
   [hestiaKey("customize")]: ["customize hestia", "dropdown list", "turn on board review", "turn on volunteer hours"],
   [hestiaKey("roles")]: ["hestia roles", "what board members see", "board members reports"],
+  [hestiaKey("plans")]: ["hestia plan", "change my hestia plan", "upgrade hestia", "move down hestia", "forge plan and pricing", "hestia extra staff users", "see hestia plans"],
 };
 
 /** The FORGE journey's steps with HESTIA's ways of asking added (forgeJourney.ts). */

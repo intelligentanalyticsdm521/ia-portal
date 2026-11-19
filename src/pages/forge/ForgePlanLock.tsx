@@ -3,11 +3,15 @@
  * plan does not have (D-HESTIA-NO-PLAN-LADDER, 17 Nov 2026).
  *
  * No new design: the page-sized lock IS the platform's "Not in your plan"
- * card (components/FeatureLocked.tsx), given the feature's name, the plan
- * that has it, and one more line with that plan's price and where the plan is
- * changed. Its "View plans" button goes to Plan & Pricing, as it does for
- * every other product. One row in a list (a switch on Customize, a report)
- * says the same thing in one line with the same small lock the menu uses.
+ * card (components/FeatureLocked.tsx), given the feature's name and the plan
+ * that has it. Since 19 Nov 2026 (Brandon: "we don't need to put the prices
+ * here just go to the new FORGE plan and pricing with friendly message
+ * here"; approved mockup walks/MOCKUP_FORGE_PLANS_PAGE_2026-11-19.html,
+ * screen 2) it says no price: one friendly line in place of the upgrade
+ * sentence, and See HESTIA plans opens FORGE Plan & Pricing with the plan
+ * that has the feature picked. Other products keep View plans to the hub.
+ * One row in a list (a switch on Customize, a report) says "Part of HESTIA
+ * Pro." with the same small lock the menu uses, and the same link.
  *
  * Which plan has what is forgePlan.ts (the table); the API refuses either way.
  */
@@ -17,7 +21,7 @@ import FeatureLocked from '../../components/FeatureLocked';
 import { productColor } from '../../config/productTheme';
 import { useForgeAccessState } from './useForge';
 import {
-  PLAN_PRICING_ROUTE, lockPriceLine, lockShortLine, normalizePlan, type HestiaPlan, type PlanLock,
+  LOCK_PLANS_LABEL, lockFriendlyLine, lockPlansHref, lockShortLine, normalizePlan, type HestiaPlan, type PlanLock,
 } from './forgePlan';
 
 /**
@@ -52,7 +56,9 @@ export function ForgePlanLocked({ lock, description, compact, children }: {
         requiredPlan={lock.planLabel}
         accent={productColor('forge')}
         compact={compact}
-        extra={<p className="text-sm text-slate-600" data-forge-plan-price>{lockPriceLine(lock)}</p>}
+        sentence={lockFriendlyLine(lock)}
+        plansHref={lockPlansHref(lock)}
+        plansLabel={LOCK_PLANS_LABEL}
       >
         {children}
       </FeatureLocked>
@@ -60,13 +66,13 @@ export function ForgePlanLocked({ lock, description, compact, children }: {
   );
 }
 
-/** One line beside one row: the lock, the plan and its price, and the way to Plan & Pricing. */
+/** One line beside one row: the lock, the plan (no price), and See HESTIA plans to FORGE Plan & Pricing. */
 export function PlanLockNote({ lock, className = '' }: { lock: PlanLock; className?: string }) {
   return (
     <span className={`inline-flex flex-wrap items-center gap-1.5 text-sm text-slate-600 ${className}`} data-forge-plan-lock={lock.feature}>
       <Lock size={13} aria-hidden="true" style={{ color: productColor('forge') }} />
       <span>{lockShortLine(lock)}</span>
-      <a href={PLAN_PRICING_ROUTE} className="font-medium text-slate-900 underline underline-offset-2">View plans</a>
+      <a href={lockPlansHref(lock)} className="font-semibold text-[#0F3D2E] underline underline-offset-2" data-forge-plan-link>{LOCK_PLANS_LABEL}</a>
     </span>
   );
 }
