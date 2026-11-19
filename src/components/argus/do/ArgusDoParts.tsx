@@ -65,8 +65,17 @@ export function skipAnswer(question: string): string {
   return `Skip this question: "${String(question || "").slice(0, 200)}"`;
 }
 
+/**
+ * Bold markers a model wrote anyway are taken out (LUMEN asks for plain text, but a rewrite's answer came back with
+ * "**Wording:**" drawn as asterisks, found clicking Rewrite on brand on :5173, 19 Nov 2026: N-ASK-IDA-RAW-BOLD). PURE.
+ */
+export function plainText(text: string): string {
+  return String(text || "").replace(/\*\*([^*\n]+?)\*\*/g, "$1").replace(/__([^_\n]+?)__/g, "$1");
+}
+
 /** Plain words (LUMEN sends plain text, never markdown), with numbered or bulleted lines laid out. */
-export function DoText({ text }: { text: string }) {
+export function DoText({ text: raw }: { text: string }) {
+  const text = plainText(raw);
   const lines = text.split("\n");
   const LIST = /^\s*(\d{1,3}[.)]|[-*•])\s+(.*)$/;
   if (!lines.some((l) => LIST.test(l))) return <span className="whitespace-pre-line break-words">{text}</span>;
