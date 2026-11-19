@@ -187,6 +187,8 @@ export const CAMPAIGN_STATE = /\b(scheduled|queued|upcoming|planned|lined up|nex
  * the list ("my call list"); the plan and the campaigns readers also need the words that ask for their state.
  */
 export function readerFits(intent: DataIntent, text: string, f: { job: number; data: boolean; aboutRecords: boolean }): boolean {
+  // Drafts from the person's own AI apps (16 Nov 2026): handoffAskOf matched whole questions, so it always fits.
+  if (intent === "handoff") return true;
   // "What am I signed up for", "what are my plans and usage": the account as it stands, too (lib/planStatus.ts
   // accountQuestion; D-ASKIDA-BASIC-PLAN-USAGE-LIMITS, 19 Nov 2026).
   if (intent === "plan") return PLAN_STATE.test(text) || !!accountQuestion(text);

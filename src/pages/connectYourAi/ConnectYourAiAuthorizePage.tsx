@@ -8,8 +8,10 @@
 // platform-api answers with the app's own return address (never one the app did not register), which
 // this page follows. The app's name comes from GET /oauth/mcp/client (an unknown app or return
 // address is refused before anything is offered). A read-only person sees Look only and Cancel;
-// with CONNECT_AI_WHO=admins a non-admin sees only Cancel; a business where Connect your AI is off
-// says so. The server checks every one of these again: hiding a button is not what protects it.
+// where the business lets only admins connect (the default; Brandon, 16 Nov 2026, answer 4) a non-admin
+// sees only Cancel; a business where Connect your AI is off, or without an IDA usage plan (answers 1 and 2),
+// says so. The page says where the person goes back to (the app's return host) and "Usage rates may apply."
+// The server checks every one of these again: hiding a button is not what protects it.
 // No rail: the page stands on its own, as the mockup draws it. All words: lib/connectYourAi.ts.
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -23,6 +25,7 @@ import { CONNECT_AI_SWITCH_PATH } from "../../hooks/useConnectYourAi";
 import {
   ADMINS_ONLY_NOTE, ALLOW_WORDS, BAD_REQUEST_WORDS, BUSINESS_LABEL, CANCEL_WORDS, CAN_ASK_LINE, CAN_LOOK_LINE, CONSENT_FAILED_WORDS,
   LOOK_ONLY_WORDS, NEVER_OTHER_LINE, NO_REQUEST_WORDS, OFF_WORDS, PENDING_KEY, READ_ONLY_NOTE, SENDING_WORDS,
+  BASIC_WORDS, NO_PLAN_NOTE, PLAN_UNREAD_WORDS, USAGE_RATES_WORDS, returnsToWords, type SwitchReason,
   consentBody, consentTitle, readAuthorizeRequest, readSwitch, safeRedirect, willBeAbleWords, type ConsentDecision,
 } from "../../lib/connectYourAi";
 
@@ -35,7 +38,8 @@ export const consentNav = { go: (url: string) => window.location.assign(url) };
 /** Which answers the person may give for the picked business. PURE (exported for the test). */
 export function offeredAnswers(opts: { role: string | null; whoMayConnect: string | null; on: boolean | null }): ConsentDecision[] {
   if (opts.on === false) return ["cancel"];
-  if (opts.whoMayConnect === "admins" && opts.role !== "admin") return ["cancel"];
+  // The business's own setting; not read yet (or unreadable) is admins only, as on the server (fail closed).
+  if ((opts.whoMayConnect === "members" ? "members" : "admins") === "admins" && opts.role !== "admin") return ["cancel"];
   if (opts.role === "admin" || opts.role === "user") return ["allow", "look", "cancel"];
   return ["look", "cancel"];
 }
@@ -51,6 +55,9 @@ export function ConnectYourAiAuthorizePage() {
   const [business, setBusiness] = useState<string>("");
   const [app, setApp] = useState<string | null>(null);
   const [whoMayConnect, setWho] = useState<string | null>(null);
+  const [returnsTo, setReturnsTo] = useState<string | null>(null);
+  const [offReason, setOffReason] = useState<SwitchReason>(null);
+  const [offWords, setOffWords] = useState<string | null>(null);
   const [bad, setBad] = useState(false);
   const [role, setRole] = useState<string | null>(null);
   const [on, setOn] = useState<boolean | null>(null);
@@ -74,7 +81,7 @@ export function ConnectYourAiAuthorizePage() {
     (async () => {
       try {
         const c = await getMcpClient({ ...(await params(business)), clientId: req.client_id, redirectUri: req.redirect_uri });
-        if (!gone) { setApp(c?.name || null); setWho(c?.whoMayConnect || null); setBad(false); }
+        if (!gone) { setApp(c?.name || null); setWho(c?.whoMayConnect || null); setReturnsTo(c?.returnsTo || null); setBad(false); }
       } catch (err) {
         if (!gone && err instanceof PlatformApiError && err.status === 400) setBad(true);
       }
@@ -95,8 +102,8 @@ export function ConnectYourAiAuthorizePage() {
       try { const a = await getMeAccess(await params(business)); if (!gone) setRole(a.role); } catch { if (!gone) setRole(null); }
     })();
     sparkGet<unknown>(instance, account, CONNECT_AI_SWITCH_PATH, business).then(
-      (b) => { if (!gone) setOn(readSwitch(b).enabled); },
-      () => { if (!gone) setOn(false); },
+      (b) => { if (!gone) { const s = readSwitch(b); setOn(s.enabled); setOffReason(s.reason); setOffWords(s.words); } },
+      () => { if (!gone) { setOn(false); setOffReason("off"); } },
     );
     return () => { gone = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,8 +126,8 @@ export function ConnectYourAiAuthorizePage() {
   };
 
   const offered = offeredAnswers({ role, whoMayConnect, on });
-  const note = on === false ? OFF_WORDS
-    : whoMayConnect === "admins" && role && role !== "admin" ? ADMINS_ONLY_NOTE
+  const note = on === false ? (offReason === "basic" ? (offWords || BASIC_WORDS) : offReason === "plan" ? NO_PLAN_NOTE : offReason === "plan_unread" ? PLAN_UNREAD_WORDS : OFF_WORDS)
+    : whoMayConnect !== "members" && role && role !== "admin" ? ADMINS_ONLY_NOTE
     : role === "read_only" ? READ_ONLY_NOTE : null;
 
   return (
@@ -151,6 +158,8 @@ export function ConnectYourAiAuthorizePage() {
               <li>{CAN_ASK_LINE}</li>
             </ul>
             <p className="text-xs text-slate-600">{NEVER_OTHER_LINE}</p>
+            <p className="text-xs text-slate-600" data-connect-ai-usage>{USAGE_RATES_WORDS}</p>
+            {returnsToWords(returnsTo) && <p className="text-xs text-slate-600" data-connect-ai-returns>{returnsToWords(returnsTo)}</p>}
             {note && <p className="text-xs font-semibold text-amber-800" role="status" data-connect-ai-note>{note}</p>}
             {failed && <p className="text-xs text-rose-700" role="alert">{failed}</p>}
             <div className="mt-1 flex flex-wrap gap-2" aria-busy={sending || undefined}>

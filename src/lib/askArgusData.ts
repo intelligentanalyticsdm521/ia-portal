@@ -37,11 +37,19 @@ import { toCard, type HelpCard, type HelpEntry, type HelpIndex, type FeatureAnsw
 import { connectAnswer, connectCard, connectIntentOf, type SocialConnectionLike } from "./socialConnect";
 import type { GoogleBusinessState } from "./googleBusinessConnect";
 import { accountAnswer, accountQuestion, limitAnswer, LIMIT_BY_KEY, type AccountSources, type FeatureLimitLike } from "./planStatus";
+import {
+  HANDOFF_ROUTE, appOfAsk, handoffAskOf, learnedAnswer, offBrandAnswer, readBatch, readRow, rewriteOffer, waitingAnswer, weekAnswer,
+  type AnswerLink, type Batch, type DraftRow, type HandoffAnswer, type Learned,
+} from "./handoffBatches";
 
 // 16 Nov 2026 (D-ASKIDA-CANNED-HELP-MISSES-QUESTION): "channel", connecting a social
 // network, answered with its live state and the steps (lib/socialConnect.ts).
 // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): "today", what to work on, from the business's own records.
-export type DataIntent = "flow" | "call_list" | "leads" | "campaigns" | "approvals" | "plan" | "channel" | "today";
+// 16 Nov 2026 (AI hand-off batches, approved question 11): "handoff", drafts from the person's own AI apps, answered
+// from the batches (lib/handoffBatches.ts handoffAskOf): what's waiting from ChatGPT, which drafts are off brand, what
+// came in this week, what IDA learned from my marks; "ChatGPT wrote this post, make it on brand" finds the draft and
+// offers the quick fixes and Rewrite on brand (IDA Advanced, only when pressed).
+export type DataIntent = "flow" | "call_list" | "leads" | "campaigns" | "approvals" | "plan" | "channel" | "today" | "handoff";
 
 // -- which question is about the business's own data ------------------------------------
 
@@ -72,6 +80,7 @@ export function dataIntentOf(text: string, flowNames: string[] = []): { intent: 
   // "How do I connect my LinkedIn page": the steps AND whether it is connected (a how-do-I that reads the business's state).
   if (connectIntentOf(t)) return { intent: "channel" };
   if (/^\s*(how (do|can|should) i|how to|where (do|can) i|can i|show me how|teach me)\b/i.test(t)) return null;
+  if (handoffAskOf(t)) return { intent: "handoff" };
   const named = flowNameIn(t, flowNames);
   if (named && /\b(what|how|explain|describe|tell me|walk me)\b/i.test(t)) return { intent: "flow", flowName: named };
   for (const [intent, re] of INTENTS) if (re.test(t)) return { intent };
@@ -187,6 +196,7 @@ export const DATA_GATE: Readonly<Record<DataIntent, string | null>> = Object.fre
   // Each network's own plan line is read in the answer (my_brand_social_connect_<network>).
   channel: null,
   today: null,
+  handoff: null,
 });
 
 /** The help page each data answer links to. */
@@ -199,6 +209,7 @@ export const DATA_PAGE: Readonly<Record<DataIntent, string>> = Object.freeze({
   plan: "settings_plan_pricing",
   channel: "my_brand_calendar",
   today: "spark_approvals",
+  handoff: "my_brand_calendar",
 });
 
 const card = (index: HelpIndex, id: string, features: DataSources["features"]): HelpCard | null => {
@@ -570,6 +581,50 @@ export async function todayAnswer(src: DataSources, index: HelpIndex): Promise<L
   return { text: `Here's what needs you today, most pressing first:\n${lines.map((l, i) => `${i + 1}. ${l.text}`).join("\n")}`, pages };
 }
 
+// -- drafts from your AI apps (AI hand-off batches, 16 Nov 2026) ---------------------------------
+
+/** An answer's link as a page card: the page's own card from the help index, opened at the link's address. */
+function linkCards(links: readonly AnswerLink[], index: HelpIndex, features: DataSources["features"]): HelpCard[] {
+  const out: HelpCard[] = [];
+  for (const l of links) {
+    const id = l.href.startsWith("/app/services/my_brand_voice") ? "my_brand_voice"
+      : l.href.startsWith("/app/services/arion_website_posts") ? "arion_website_posts"
+        : l.href.startsWith("/app/services/spark_campaigns") ? "spark_campaigns" : "my_brand_calendar";
+    const c = card(index, id, features);
+    if (c) out.push({ ...c, route: l.href, open: l.label });
+  }
+  return out;
+}
+
+/** The four questions (and the rewrite offer), from the business's own batches. No model, no usage. */
+export async function handoffAnswer(question: string, src: DataSources, index: HelpIndex): Promise<LocalAnswer> {
+  const ask = handoffAskOf(question) || "waiting";
+  const app = appOfAsk(question);
+  const q = encodeURIComponent(question.slice(0, 300));
+  let a: HandoffAnswer;
+  if (ask === "waiting" || ask === "week") {
+    const r = await src.lumenGet<{ data?: { batches?: unknown[] } }>(`/api/v1/drafts/answers?ask=${ask}&q=${q}`);
+    const batches = (r?.data?.batches || []).map(readBatch).filter((x): x is Batch => !!x);
+    a = ask === "week" ? weekAnswer(batches) : waitingAnswer(batches, app);
+  } else if (ask === "off_brand") {
+    const r = await src.lumenGet<{ data?: { drafts?: unknown[] } }>("/api/v1/drafts/answers?ask=off_brand");
+    a = offBrandAnswer((r?.data?.drafts || []).map(readRow).filter((x): x is DraftRow => !!x));
+  } else if (ask === "learned") {
+    const r = await src.lumenGet<{ data?: { learned?: Learned } }>("/api/v1/drafts/answers?ask=learned");
+    a = learnedAnswer(r?.data?.learned || null, src.business ?? null);
+  } else {
+    // The rewrite: the newest waiting social draft from that app (off brand first), with its quick fixes and the button.
+    const r = await src.lumenGet<{ data?: { rows?: unknown[] } }>("/api/v1/drafts/items?others=0");
+    const rows = (r?.data?.rows || []).map(readRow).filter((x): x is DraftRow => !!x)
+      .filter((d) => d.home === "social_post" && d.state === "waiting" && (!app || d.chip.toLowerCase().includes(app.toLowerCase())))
+      .sort((x, y) => (Date.parse(y.createdAt || "") || 0) - (Date.parse(x.createdAt || "") || 0));
+    const pick = rows.find((d) => d.band === "off") || rows.find((d) => d.band === "drift") || rows[0] || null;
+    a = rewriteOffer(pick, app);
+  }
+  const pages = linkCards(a.links.length ? a.links : [{ label: "Open Social Hub > Drafts", href: HANDOFF_ROUTE }], index, src.features);
+  return { text: a.text, pages, ...(a.suggestions?.length ? { suggestions: a.suggestions } : {}) };
+}
+
 // -- the one door ------------------------------------------------------------------------------
 
 /**
@@ -594,6 +649,7 @@ export async function answerData(intent: DataIntent, question: string, src: Data
       case "plan": return await planAnswer(src, index, limit);
       case "channel": return await channelAnswer(question, src);
       case "today": return await todayAnswer(src, index);
+      case "handoff": return await handoffAnswer(question, src, index);
     }
   } catch {
     const c = card(index, DATA_PAGE[intent], src.features);

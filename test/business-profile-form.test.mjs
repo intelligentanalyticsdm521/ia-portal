@@ -20,7 +20,7 @@
 //     the words and is kept in capacity.kind too, and the deny-list is never sent.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -540,8 +540,30 @@ test("a typed line matching a catalog item switched to Don't mention is not save
 // D-YOUR-BUSINESS-SAVE-UNDER-BUBBLE (18 Nov 2026): the Ask IDA bubble covered Save.
 test("Your business's save bar clears the Ask IDA bubble (the builders' 68 px downward clearance)", () => {
   const src = readFileSync(path.join(process.cwd(), "src/pages/settings/YourBusinessPage.tsx"), "utf8");
-  const bar = src.split("\n").find((l) => l.includes("fixed inset-x-0 bottom-0") && !l.trim().startsWith("{/*"));
+  const bar = src.split("\n").find((l) => l.includes("data-save-bar>") && !l.trim().startsWith("{/*"));
   assert.ok(bar, "the save bar is there");
   assert.match(bar, /paddingBottom:\s*68/);
   assert.doesNotMatch(bar, /\bpy-3\b/, "py-3 would put the bottom back at 12 px");
+});
+
+// N-YOUR-BUSINESS-SAVE-BAR-COVERS-RAIL (19 Nov 2026): a window-wide fixed bar covered the bottom of
+// the left rail (the Settings gear). Nothing overlaps: the bar sits in the page's own column.
+test("Your business's save bar sits in the page column, never over the left rail", () => {
+  const src = readFileSync(path.join(process.cwd(), "src/pages/settings/YourBusinessPage.tsx"), "utf8");
+  const bar = src.split("\n").find((l) => l.includes("data-save-bar>") && !l.trim().startsWith("{/*"));
+  assert.ok(bar, "the save bar is there");
+  assert.match(bar, /className="sticky\b/, "sticky inside the page's scrolling column");
+  // A sticky box stops at the scroller's bottom padding (found clicking :5173: the bar floated 72 px up with the
+  // form showing under it), so it reaches past AppShell main's padding to the real bottom edge.
+  assert.match(bar, /bottom: "calc\(-1 \* var\(--iadm-main-pad-b, 0px\)\)"/);
+  const shell = readFileSync(path.join(process.cwd(), "src/components/AppShell.tsx"), "utf8");
+  assert.match(shell, /\["--iadm-main-pad-b" as string\]: isPhoneNav \? "calc\(var\(--iadm-tabbar-h\) \+ 16px \+ 64px\)" : "72px",/, "main names its bottom padding");
+  assert.doesNotMatch(bar, /\bfixed\b/, "a fixed bar is placed against the WINDOW, so it reaches over the rail");
+  assert.doesNotMatch(bar, /\binset-x-0\b|\bleft-0\b/, "never as wide as the window");
+  // No other Portal screen has a window-wide bar at the bottom except the phone's own tab bar.
+  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+  const wide = walk(path.join(process.cwd(), "src")).filter((f) => /\.tsx$/.test(f))
+    .filter((f) => readFileSync(f, "utf8").split("\n").some((l) => /className="[^"]*\bfixed\b[^"]*\binset-x-0\b[^"]*\bbottom-0\b/.test(l)))
+    .map((f) => path.relative(process.cwd(), f).replace(/\\/g, "/"));
+  assert.deepEqual(wide, ["src/components/mobile/MobileTabBar.tsx"], "only the phone tab bar spans the window at the bottom");
 });

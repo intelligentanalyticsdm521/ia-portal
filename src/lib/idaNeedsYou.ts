@@ -25,6 +25,7 @@ import type { NeedsYouItem as ChatWorkflowItem } from "./chatWorkflows";
 import { NEEDS_YOU_ROUTE, heldSentence } from "./chatWorkflows";
 import type { PermissionRequest, WaitingCard } from "./argusDo";
 import { ROUTED_PRODUCTS, productOfTool, type RoutedProduct } from "./idaRouting";
+import { brandCounts, cardWhen, type Band, type Batch } from "./handoffBatches";
 
 export type NeedsFrom = "chat" | "agent" | "workflow";
 
@@ -40,7 +41,13 @@ export type NeedsAction =
   | { kind: "held"; runId: string }
   | { kind: "open"; href: string }
   /** IDA runs your social media (question 8): a week of social drafts, approved as one (Approve the week). */
-  | { kind: "week"; start: string; outputIds: string[]; href: string };
+  | { kind: "week"; start: string; outputIds: string[]; href: string }
+  /**
+   * AI hand-off batches (approved 16 Nov 2026, walks/MOCKUP_AI_HANDOFF_BATCHES_2026-11-16.html section 2): ONE card per
+   * batch of drafts from the person's own AI app, an import or our seeding. Open the drafts (Social Hub > Drafts, the
+   * batch's list) and Not now. No approve-all here.
+   */
+  | { kind: "batch"; batchId: string; chip: string; referenceOnly: boolean; homes: Array<{ words: string; href: string }>; brand: Array<{ band: Band; words: string }>; planLine: string | null; notLoaded: string[]; href: string };
 
 export interface NeedsItem {
   /** Unique in the list. */
@@ -130,6 +137,28 @@ export function agentItems(rows: readonly NeedsYouRow[], now: Date = new Date())
       action: { kind: "review" as const, href: agent ? agentRoute(agent, "needs-you", r.job_key || null) : NEEDS_YOU_ROUTE, openHref: first?.href || null, openLabel: first?.label || null },
     };
   });
+}
+
+/**
+ * From your agents: one card per hand-off batch still waiting (mockup section 2). The batch is business data, never a
+ * chat: its card leaves when every draft in it is approved, skipped or deleted (LUMEN answers only those still waiting).
+ * Listed with the agents' drafts (the mockup's list has them side by side). PURE.
+ */
+export function batchItems(batches: readonly Batch[]): NeedsItem[] {
+  return batches.filter((b) => b.waiting > 0).map((b) => ({
+    key: `batch:${b.batchId}`,
+    from: "agent" as const,
+    product: b.homes.length === 1 && b.homes[0].home === "email_campaign" ? "spark" as RoutedProduct : "arion" as RoutedProduct,
+    title: b.title,
+    sub: null,
+    // The chip says where it came from (the card draws it); the line says when and who (19 Nov 2026: it said it twice).
+    source: cardWhen(b),
+    at: b.createdAt,
+    action: {
+      kind: "batch" as const, batchId: b.batchId, chip: b.chip, referenceOnly: b.referenceOnly,
+      homes: b.homes.map((h) => ({ words: h.words, href: h.href })), brand: brandCounts(b.brand), planLine: b.planLine, notLoaded: b.notLoaded, href: b.href,
+    },
+  }));
 }
 
 /** A flow's product: its first tag that names one, else ARGUS (automations). PURE. */
@@ -240,6 +269,8 @@ export interface NeedsReaders {
   chatWorkflows: () => Promise<ChatWorkflowItem[]>;
   /** Next week's social drafts (IDA runs your social media); null: not offered (no ARION). */
   socialWeek?: (() => Promise<WeekNeeds | null>) | null;
+  /** The hand-off batches still waiting (LUMEN GET /api/v1/drafts/batches?waiting=1); null: not offered. */
+  handoff?: (() => Promise<Batch[]>) | null;
   chats: () => readonly ChatLike[];
   now?: () => Date;
 }
@@ -265,6 +296,7 @@ export const NEEDS_FAILED = {
   chats: "What your chats are waiting on could not be read just now.",
   flows: "Your workflows could not be read just now.",
   chatWorkflows: "The website chat's held steps could not be read just now.",
+  handoff: "The drafts from your AI apps could not be read just now.",
 } as const;
 
 export interface NeedsStore {
@@ -290,12 +322,13 @@ export function createNeedsStore(): NeedsStore {
       set({ loading: true });
       const now = (r.now || (() => new Date()))();
       reading = (async () => {
-        const [w, a, f, c, sw] = await Promise.allSettled([
+        const [w, a, f, c, sw, hb] = await Promise.allSettled([
           r.waiting ? r.waiting() : Promise.resolve([] as WaitingCard[]),
           r.agents(),
           r.flows ? r.flows() : Promise.resolve({ items: [] as FlowNeedsYouItem[], failed: 0 }),
           r.chatWorkflows(),
           r.socialWeek ? r.socialWeek() : Promise.resolve(null),
+          r.handoff ? r.handoff() : Promise.resolve([] as Batch[]),
         ]);
         const week = sw.status === "fulfilled" ? sw.value : null;
         const wItem = weekItem(week);
@@ -305,8 +338,10 @@ export function createNeedsStore(): NeedsStore {
         if (f.status === "rejected") failures.push(NEEDS_FAILED.flows);
         else if (f.value.failed > 0) failures.push(`${f.value.failed} ${f.value.failed === 1 ? "workflow" : "workflows"} could not be read, so ${f.value.failed === 1 ? "it is" : "they are"} not in this list.`);
         if (c.status === "rejected") failures.push(NEEDS_FAILED.chatWorkflows);
+        if (hb.status === "rejected") failures.push(NEEDS_FAILED.handoff);
         const items = [
           ...chatItems(w.status === "fulfilled" ? w.value : [], r.chats(), now),
+          ...batchItems(hb.status === "fulfilled" ? hb.value : []),
           ...(wItem ? [wItem] : []),
           ...agentItems(a.status === "fulfilled" ? withoutWeek(a.value.rows, week) : [], now),
           ...workflowItems(f.status === "fulfilled" ? f.value.items : [], c.status === "fulfilled" ? c.value : [], now),

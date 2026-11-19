@@ -772,11 +772,14 @@ export function permissionButtons(req: Pick<PermissionRequest, "kind" | "alwaysL
   const turnOn = req.kind === "helpers.turn_on";
   // Saving the Social plan (IDA runs your social media, question 3): Save it / Change something / Not now, no Always.
   const save = req.kind === "social.plan_save";
+  // Rewrite on brand (AI hand-off batches, approved mockup section 4): Put it on the draft / Change something /
+  // Keep the original (found clicking it on :5173, 19 Nov 2026: the card said Allow once / No).
+  const rewrite = req.kind === "draft.rewrite";
   return [
-    { key: "allow_once", label: turnOn ? "Turn it on" : save ? "Save it" : "Allow once" },
-    ...(req.alwaysLabel && !save ? [{ key: "always" as const, label: req.alwaysLabel }] : []),
+    { key: "allow_once", label: turnOn ? "Turn it on" : save ? "Save it" : rewrite ? "Put it on the draft" : "Allow once" },
+    ...(req.alwaysLabel && !save && !rewrite ? [{ key: "always" as const, label: req.alwaysLabel }] : []),
     { key: "change", label: "Change something" },
-    { key: "no", label: turnOn || save ? "Not now" : "No" },
+    { key: "no", label: turnOn || save ? "Not now" : rewrite ? "Keep the original" : "No" },
   ];
 }
 

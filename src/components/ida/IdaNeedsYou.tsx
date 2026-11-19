@@ -7,7 +7,9 @@
 //           From your agents, From workflows) and a card per item with every answer the item has: a chat's
 //           card has the permission card's own buttons (Allow once, Always allow ..., Change something,
 //           No) and Open the chat; an agent's draft Review and approve (its role's Needs you) and its page;
-//           a workflow's Send them / Don't send (or Approve / Skip) and Open the workflow
+//           a workflow's Send them / Don't send (or Approve / Skip) and Open the workflow; a hand-off batch (drafts
+//           from the person's own AI app, 16 Nov 2026) its origin chip, where they landed, the brand counts, Open
+//           the drafts and Not now (no approve-all)
 // Nothing here sends anything itself: each button calls the hook's answer, which goes through the route
 // the item's own page uses.
 import { useState } from "react";
@@ -27,6 +29,8 @@ const LINK_BTN = "font-semibold underline focus:outline-none focus-visible:ring-
 const BTN = "inline-flex items-center rounded-md border px-2.5 py-1 text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50";
 const PLAIN = `${BTN} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
 const GO = { background: IDA_ACCENT, borderColor: IDA_ACCENT, color: textOnColor(IDA_ACCENT) };
+/** A hand-off batch's brand counts (the drafts list's bands). */
+const BATCH_TONE: Record<string, string> = { on: "bg-emerald-50 text-emerald-800 ring-emerald-200", drift: "bg-amber-50 text-amber-900 ring-amber-200", off: "bg-rose-50 text-rose-800 ring-rose-200", none: "bg-slate-50 text-slate-600 ring-slate-200" };
 /** The amber of a count waiting for the owner's OK (Amber 700: white on it reads at 5:1). */
 export const NEEDS_AMBER = "#B45309";
 
@@ -83,6 +87,13 @@ function QuickActions({ item, needs, busy, onReview }: { item: NeedsItem; needs:
         <>
           {sep}<button type="button" disabled={busy} onClick={() => needs.answer(item, "allow_once")} className={LINK_BTN} style={{ color: IDA_ACCENT }} data-ida-needs-quick="allow_once">{a.request.kind === "helpers.turn_on" ? "Turn it on" : a.request.kind === "social.plan_save" ? "Save it" : "Allow once"}</button>
           {sep}<button type="button" onClick={() => onReview(item)} className={LINK_BTN} data-ida-needs-quick="review">Review</button>
+        </>
+      );
+    case "batch":
+      return (
+        <>
+          {sep}<Link to={a.href} className={LINK_BTN} style={{ color: IDA_ACCENT }} data-ida-needs-quick="open_drafts">Open the drafts</Link>
+          {sep}<button type="button" disabled={busy} onClick={() => needs.batchNotNow(item)} className={LINK_BTN} data-ida-needs-quick="not_now">Not now</button>
         </>
       );
     case "review":
@@ -200,6 +211,25 @@ function NeedsCard({ item, needs, onOpenChat }: { item: NeedsItem; needs: IdaNee
           <button type="button" disabled={busy} onClick={() => needs.approveWeek(item)} className={BTN} style={GO} data-ida-needs-approve-week>Approve the week</button>
           <Link to={a.href} className={PLAIN} data-ida-needs-open-social>Open in Social Hub</Link>
         </div>
+      )}
+      {a.kind === "batch" && (
+        <>
+          <span data-tour="handoff-needs-card" className={`w-fit rounded-full px-2 py-0.5 text-[11px] font-semibold ${a.referenceOnly ? "bg-slate-100 text-slate-700" : "bg-violet-50 text-violet-800"}`} data-origin-chip>{a.chip}</span>
+          <ul className="space-y-0.5 text-[12px]" data-ida-needs-batch-homes>
+            {a.homes.map((h) => <li key={h.href}><Link to={h.href} className="underline">{h.words}</Link></li>)}
+          </ul>
+          {a.planLine && <span className="text-[12px] text-slate-700" data-ida-needs-batch-plan>{a.planLine}</span>}
+          {a.notLoaded.length > 0 && <span className="text-[11px] text-slate-500">Not loaded: {a.notLoaded.join(", ")}</span>}
+          {a.brand.length > 0 && (
+            <div className="flex flex-wrap gap-1" data-ida-needs-batch-brand>
+              {a.brand.map((c) => <span key={c.band} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${BATCH_TONE[c.band]}`}>{c.words}</span>)}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-1.5">
+            <Link to={a.href} className={BTN} style={GO} data-ida-needs-open-drafts>Open the drafts</Link>
+            <button type="button" disabled={busy} onClick={() => needs.batchNotNow(item)} className={PLAIN} data-ida-needs-not-now>Not now</button>
+          </div>
+        </>
       )}
       {(a.kind === "review" || a.kind === "open") && (
         <div className="flex flex-wrap gap-1.5">

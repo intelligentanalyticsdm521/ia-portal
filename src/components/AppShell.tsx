@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
@@ -553,7 +553,12 @@ export function AppShell() {
           className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#F2F6F9]"
           // Ask IDA's bubble sits bottom right over the page (approved mockup: "in a corner the page keeps
           // clear, so it never covers a list or a button"): the page's end scrolls clear of it.
-          style={{ paddingBottom: isPhoneNav ? "calc(var(--iadm-tabbar-h) + 16px + 64px)" : "72px" }}
+          // --iadm-main-pad-b: the same bottom padding, for a page's sticky bottom bar to reach past it to the
+          // real bottom edge (a sticky element stops at the scroller's padding; Your business save bar).
+          style={{
+            paddingBottom: isPhoneNav ? "calc(var(--iadm-tabbar-h) + 16px + 64px)" : "72px",
+            ["--iadm-main-pad-b" as string]: isPhoneNav ? "calc(var(--iadm-tabbar-h) + 16px + 64px)" : "72px",
+          } as CSSProperties}
         >
           {/* 2026-09-01 — help offered FROM the page you are stuck on, not only
               from the header's Learn menu (which you have to already suspect

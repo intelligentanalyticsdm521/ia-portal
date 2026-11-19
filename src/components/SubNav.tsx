@@ -1322,8 +1322,9 @@ const ARGUS_NAV: SubNavConfig = {
       // and addresses are FORGE's as before (catalog rows forge_integrations, flow_custom_steps).
       label: "Connections", icon: Server, collapsible: true, sectionId: "argus_connections",
       items: [
-        // Its Payroll page (ARGUS payroll connections, 16 Nov 2026) is a page below Integrations, not a row.
-        { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations", activeRoutes: ["/app/services/argus/payroll", "/app/services/argus/integrations"] },
+        // Its Payroll page (ARGUS payroll connections, 16 Nov 2026), the app pages and the Connect your AI page (16 Nov 2026)
+        // are pages below Integrations, not rows.
+        { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations", activeRoutes: ["/app/services/argus/payroll", "/app/services/argus/integrations", "/app/services/argus/connect-your-ai"] },
         // Process-flow phase 3 (2026-10-15): webhook connections in and out, made once and used in
         // any flow. Gated by the platform's Custom flow steps (flow_custom_steps, a Business plan).
         { key: "flow_custom_steps", label: "Webhook connections", route: "/app/services/flow_custom_steps" },
@@ -1608,8 +1609,9 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
   // ARGUS does it: its rows show only when the server says yes (asked once per page load, in Settings only).
   const businessId = useEffectiveTenantId();
   const argusDoOn = useArgusDoEnabled(config === SETTINGS_NAV ? businessId : null) === true;
-  // Connect your AI: its row shows only when the server says the switch is on (off by default).
-  const connectAiOn = useConnectAiSwitch(config === SETTINGS_NAV ? businessId : null).enabled === true;
+  // Connect your AI: its row shows only where the rollout switch is on (off by default); without the IDA
+  // usage plan the page itself says what is needed (16 Nov 2026, Brandon: an IDA usage plan, not a tier).
+  const connectAiOn = useConnectAiSwitch(config === SETTINGS_NAV ? businessId : null).rollout === true;
   /* HESTIA Phase 3 (D4): an organisation that renamed a record type sees its
      own word in the nav ("Participants", not "Clients"). Read only on the
      FORGE nav and only for an organisation that owns a build, so no other

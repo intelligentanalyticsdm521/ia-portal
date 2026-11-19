@@ -54,7 +54,7 @@ import {
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
-  decisionFrom, holdReason, keepAnswers, matchId,
+  decisionFrom, holdReason, keepAnswers, liveMatches, matchId,
   type Answers, type AnswerId, type CustomerMatch,
 } from "../../lib/customers/duplicateModel";
 
@@ -121,7 +121,12 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, doorKey]);
 
-  useEffect(() => { for (const m of matches) shown.current.add(matchId(m)); }, [matches]);
+  // N-SPARK-DOMAIN-BOX-WITH-LINKED-BUSINESS (19 Nov 2026): a LINKED business is where this
+  // person goes, so "file under <same email domain>" is never offered beside it (shown or saved).
+  const linkedAccountId = s.type === "individual" && s.works ? s.worksAccountId : null;
+  const shownMatches = useMemo(() => liveMatches(matches, linkedAccountId), [matches, linkedAccountId]);
+
+  useEffect(() => { for (const m of shownMatches) shown.current.add(matchId(m)); }, [shownMatches]);
 
   /** The read-only look-up. Returns the matches it found (also kept in state). */
   const runCheck = useCallback(async (state: AddCustomerState): Promise<CustomerMatch[]> => {
@@ -149,6 +154,14 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
     if (matchKey(s) !== checkedKey.current) void runCheck(s);
   }, [ready, saved, s, runCheck]);
 
+  // Linking (or unlinking) the business is picked from a list, not typed, so no box is left
+  // with the new answer in it: ask again when the link changes after a look-up has run.
+  useEffect(() => {
+    if (!open || !ready || saved || !checkedKey.current) return;
+    if (matchKey(s) !== checkedKey.current) void runCheck(s);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.works, s.worksAccountId]);
+
   const problems = useMemo(() => saveProblems(s), [s]);
 
   async function save() {
@@ -158,6 +171,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
     try {
       let found = matches;
       if (matchKey(s) !== checkedKey.current) found = await runCheck(s);
+      found = liveMatches(found, linkedAccountId);
       const live = keepAnswers(found, answers);
       const why = holdReason(found, live, shown.current);
       if (why) {
@@ -348,7 +362,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
               : <SparkExtras state={s} onChange={patch} accent={accent} accentBg={accentBg} />}
 
             <div ref={dupRef}>
-              <DuplicateCheck matches={matches} answers={answers} product={product} typedName={recordName(s)} accent={accent}
+              <DuplicateCheck matches={shownMatches} answers={answers} product={product} typedName={recordName(s)} accent={accent}
                 onAnswer={(key: string, a: AnswerId) => { setAnswers((cur) => ({ ...cur, [key]: a })); setHold(null); }} />
               {hold && <div role="alert" data-testid="add-dup-hold" className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">{hold}</div>}
             </div>

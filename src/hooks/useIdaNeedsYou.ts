@@ -30,6 +30,7 @@ import { useAgentKnowledge } from "./useAgentKnowledge";
 import { useProductAccess } from "./useProductAccess";
 import { approvable } from "../lib/socialHub";
 import type { SchedulePicked } from "../lib/argusDo";
+import { readBatch, type Batch } from "../lib/handoffBatches";
 
 /** How old a read may be before opening the list reads it again. */
 export const NEEDS_FRESH_MS = 60_000;
@@ -59,6 +60,8 @@ export interface IdaNeeds {
   decideRun: (item: NeedsItem, d: "approve" | "skip") => void;
   /** A website chat step held for the owner: Send it now / Don't send. */
   decideHeld: (item: NeedsItem, d: "approve" | "skip") => void;
+  /** A hand-off batch: Not now (it comes back tomorrow; the drafts stay in their places). */
+  batchNotNow: (item: NeedsItem) => void;
 }
 
 /**
@@ -131,6 +134,17 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
       const waiting = approvable(w);
       return { start: w.start, label: w.label, countsWords: w.countsWords, usageWords: w.usageWords, ids: waiting.map((d) => d.outputId!).filter(Boolean), titles: waiting.map((d) => d.title || "") };
     } : null,
+    // AI hand-off batches (16 Nov 2026): one card per batch from the person's own AI app, an import or our seeding.
+    // A LUMEN without the batches (404) or a sign-in that can't read them (403): none.
+    handoff: async (): Promise<Batch[]> => {
+      try {
+        const out = await spark.get<{ data?: { batches?: unknown[] } }>("/api/v1/drafts/batches?waiting=1");
+        return (out?.data?.batches || []).map(readBatch).filter((x): x is Batch => !!x);
+      } catch (err) {
+        if ([403, 404].includes(statusOfError(err) ?? 0)) return [];
+        throw err;
+      }
+    },
     chats,
   }), [doOn, doApi, arion, spark, oliver, flows, chats, arionOpen, knowledgeApi]);
 
@@ -223,5 +237,16 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
     });
   }, [store, readers, knowledgeApi]);
 
-  return useMemo(() => ({ state, refresh, answer, approveWeek, decideApproval, decideRun, decideHeld }), [state, refresh, answer, approveWeek, decideApproval, decideRun, decideHeld]);
+  const batchNotNow = useCallback((item: NeedsItem) => {
+    if (item.action.kind !== "batch") return;
+    const { batchId } = item.action;
+    void store.act(readers, item.key, async () => {
+      try {
+        const out = await spark.post<{ data?: { words?: string } }>(`/api/v1/drafts/batches/${encodeURIComponent(batchId)}/not-now`, {});
+        return { ok: true, words: out?.data?.words || "OK. It comes back to Needs you tomorrow; the drafts stay in their places." };
+      } catch (err) { return { ok: false, words: `That did not work. ${apiErrorMessage(err)}` }; }
+    });
+  }, [store, readers, spark]);
+
+  return useMemo(() => ({ state, refresh, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow }), [state, refresh, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow]);
 }
