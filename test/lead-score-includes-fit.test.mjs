@@ -89,3 +89,24 @@ test("the screens and the help say the rule: explainer, Tour, Self Guided, How T
   assert.doesNotMatch(index, /does not change it/);
   for (const src of [inbox, pages, howto, terms]) assert.doesNotMatch(src, /Fit, Reachability, Place and Freshness/, "no screen or help names the old part");
 });
+
+// 19 Nov 2026 (Gate B for the Match part): the four parts are taught by name, with the words the screen uses.
+test("the How To and the Tour teach the score's four parts by the names the screen shows (Match first)", async () => {
+  const { TOPIC } = await import("../src/help/howto/first-lead-run.ts");
+  const sec = TOPIC.sections.find((s) => s.heading === "Steps: read a lead's score and its four parts");
+  assert.ok(sec, "How To 'Start a lead run' has a section for reading the score");
+  const all = [...(sec.text || []), ...(sec.steps || [])].join(" ");
+  for (const p of parts.SCORE_PARTS) assert.ok(all.includes(p.label), `the section names ${p.label}`);
+  assert.ok(all.includes(`a Strong fit adds its ${parts.FIT_IN_SCORE.strongPoints} points here`), "the fit's points land in Match");
+  assert.ok(all.includes("Hot is 80 and up, Warm 55 to 79, Cold under 55"), "the bands");
+  assert.ok(sec.asks.some((a) => /match/.test(a)) && sec.asks.some((a) => /check fit/.test(a)), "asked the ways an owner asks");
+  const trouble = TOPIC.sections.find((s) => s.heading === "Troubleshooting: lead runs");
+  assert.ok(trouble.steps.some((s) => s.startsWith("A lead's score looks wrong: point at the score.")), "a troubleshooting step for a score that looks wrong");
+  const { SPARK_PAGES } = await import("../src/journeys/content/sparkPages.ts");
+  const inboxTour = SPARK_PAGES.spark_lead_inbox;
+  const stop = inboxTour.onPage.find((s) => s.targetSelector === "[data-tour='lead-score']");
+  assert.ok(stop && /Match .*Reachability .*Place .*Freshness/.test(stop.body), "the Tour points at a score and names its four parts");
+  assert.ok(inboxTour.doIt.some((s) => /lead-score/.test(s.targetSelector) && /Match/.test(s.body)), "Self Guided has the same step");
+  const inbox = read("src/pages/spark/SparkLeadInboxPage.tsx");
+  assert.ok(inbox.includes('data-tour="lead-score"'), "the Tour's target is on the screen");
+});
