@@ -25,6 +25,7 @@ import { readWebsiteCard, readWebsitePublish, readWebsiteChangeView, websiteChan
 import { asksAboutThisPage, pickedOffered, routeBubble, CLOSEST_WORDS, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
 import { businessYesterdayIso } from "./businessDates";
 import { connectIntentOf } from "./socialConnect";
+import { handoffAskOf } from "./handoffBatches";
 import { asksSocialEngagement, intentOf, resolve, subjectOf, TODAY } from "./idaBasic/engine";
 // Consultant mode ("Your IDA, working in a client's business", 17 Nov 2026).
 import {
@@ -1041,6 +1042,11 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   if (!basicTurn && (TODAY.test(t) || it.intent === "insight")) return { kind: "do" };
   // "How do I connect my LinkedIn page", "is Facebook connected": the steps with this business's live state (lib/socialConnect.ts).
   if (!basicTurn && connectIntentOf(t)) return { kind: "free", route: { kind: "data", intent: "channel" } };
+  // Drafts from your AI apps (approved 16 Nov 2026, question 11: IDA Basic answers them from the records, no AI): where IDA
+  // does work too (found clicking on :5173, Summit, 19 Nov 2026: "What's waiting from ChatGPT?" went to IDA Advanced and used
+  // AI). "<app> wrote this post, make it on brand" stays IDA's where IDA can do the rewrite.
+  const handoff = handoffAskOf(t);
+  if (!basicTurn && handoff && handoff !== "rewrite") return { kind: "free", route: { kind: "data", intent: "handoff", asked: t } };
   // Advice about the business ("how can I increase sales?") is IDA's to answer, not the help index's (13 Nov 2026).
   if (!basicTurn && ADVICE.test(t)) return { kind: "do" };
   if (!basicTurn && !asksAboutThisPage(t) && !FREE_HELP.test(t)) return { kind: "do" };
