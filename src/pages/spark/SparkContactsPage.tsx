@@ -172,9 +172,12 @@ export function SparkContactsPage() {
   const [importFileError, setImportFileError] = useState<string | null>(null);
 
   // ─ Load ─────────────────────────────────────────────────────────────────
-  const load = useCallback(async () => {
+  // quiet: refresh the rows without the page's loading state, which swaps the page (and the
+  // open Add drawer with its "Saved." box) for a spinner (D-OLIVER-RECORD-CLOSES-ON-ADD, SPARK half).
+  const load = useCallback(async (opts?: { quiet?: boolean }) => {
     if (!ready) return;
-    setLoading(true); setError(null);
+    if (!opts?.quiet) setLoading(true);
+    setError(null);
     try {
       const params = new URLSearchParams({ view: "mixed", page: String(page), limit: String(PAGE_SIZE) });
       if (search) params.set("search", search);
@@ -192,8 +195,8 @@ export function SparkContactsPage() {
   // After a save, an import, a bulk add or a delete: the list, and the usage strip and the contacts
   // banner at the top (D-USAGE-STRIP-STALE-AFTER-SAVE, 17 Nov 2026: "CONTACTS n / 500" kept the old
   // number until a reload).
-  const reload = useCallback(async () => {
-    await load();
+  const reload = useCallback(async (opts?: { quiet?: boolean }) => {
+    await load(opts);
     refreshSparkUsage();
   }, [load]);
 
@@ -912,7 +915,7 @@ export function SparkContactsPage() {
           // Keep the new person's id so its row carries the walkthrough hook (justCreatedId),
           // and refresh the list and the usage strip, as the old form did.
           if (added.contact_id) setJustCreatedId(added.contact_id);
-          void reload();
+          void reload({ quiet: true });
         }}
       />
 

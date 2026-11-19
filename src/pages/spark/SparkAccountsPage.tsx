@@ -205,9 +205,12 @@ export function SparkAccountsPage() {
   const [detailErr, setDetailErr] = useState<string | null>(null);
 
   // ─ Load list ─────────────────────────────────────────────────────────────
-  const load = useCallback(async () => {
+  // quiet: refresh without the page's loading state, which swaps the page (and an open Add
+  // drawer or "These look like businesses" list) for a spinner (D-OLIVER-RECORD-CLOSES-ON-ADD, SPARK half).
+  const load = useCallback(async (opts?: { quiet?: boolean }) => {
     if (!ready) return;
-    setLoading(true); setError(null);
+    if (!opts?.quiet) setLoading(true);
+    setError(null);
     try {
       const params = new URLSearchParams();
       if (search) params.set("search", search);
@@ -527,7 +530,7 @@ export function SparkAccountsPage() {
             onChanged={() => { loadCustomerModel(); }}
           />
           {/* The labeled emails and phones the shared Add drawer saves (mockup section 3). */}
-          <ContactPointsCard customerKind="company" customerId={String(selected.id)} onChanged={() => { load(); }} />
+          <ContactPointsCard customerKind="company" customerId={String(selected.id)} onChanged={() => { void load({ quiet: true }); }} />
           <RolesCard
             customerKind="company"
             customerId={String(selected.id)}
@@ -720,7 +723,7 @@ export function SparkAccountsPage() {
         door="spark-companies"
         onClose={() => setDrawerOpen(false)}
         onOpenOld={() => { setDrawerOpen(false); setOldDrawerOpen(true); }}
-        onCreated={() => { void load(); }}
+        onCreated={() => { void load({ quiet: true }); }}
       />
 
       <SparkDrawer
@@ -730,7 +733,7 @@ export function SparkAccountsPage() {
         subtitle="People records that are really businesses. Nothing changes until you tick and confirm."
         footer={<button onClick={() => setLooksOpen(false)} className="spark-btn spark-btn-secondary">Close</button>}
       >
-        {looksOpen && <LooksLikeBusinessPanel oliver={false} accent="#E64A28" onChanged={() => { void load(); }} />}
+        {looksOpen && <LooksLikeBusinessPanel oliver={false} accent="#E64A28" onChanged={() => { void load({ quiet: true }); }} />}
       </SparkDrawer>
 
       <SparkDrawer

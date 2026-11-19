@@ -41,6 +41,13 @@ test("OLIVER > Customers refreshes quietly while the drawer or a record is open 
   assert.match(oliver, /const reload = useCallback\(async \(opts\?: \{ quiet\?: boolean \}\) => \{\s*(\/\/[^\n]*\n\s*)*if \(!opts\?\.quiet\) setLoading\(true\);/);
   assert.match(oliver, /door="oliver-customers"[\s\S]*?onCreated=\{\(\) => \{ void reload\(\{ quiet: true \}\); \}\}/);
   assert.doesNotMatch(oliver, /onChanged=\{reload\}/, "every record on this page refreshes quietly");
+  // The same on SPARK > Contacts and SPARK > Companies.
+  const spark = read("src/pages/spark/SparkContactsPage.tsx");
+  assert.match(spark, /const load = useCallback\(async \(opts\?: \{ quiet\?: boolean \}\) => \{\s*if \(!ready\) return;\s*if \(!opts\?\.quiet\) setLoading\(true\);/);
+  assert.match(spark, /door="spark-contacts"[\s\S]*?void reload\(\{ quiet: true \}\);/);
+  const companies = read("src/pages/spark/SparkAccountsPage.tsx");
+  assert.match(companies, /if \(!opts\?\.quiet\) setLoading\(true\);/);
+  assert.match(companies, /door="spark-companies"[\s\S]*?onCreated=\{\(\) => \{ void load\(\{ quiet: true \}\); \}\}/);
 });
 
 test("Locations card > Add location > Contact at this location: Someone else is sent, an email on file is asked", () => {
