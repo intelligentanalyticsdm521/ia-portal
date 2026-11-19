@@ -110,6 +110,13 @@ export interface DoStore {
   refreshOwnerAnswers: (api: ArgusDoApi) => Promise<void>;
 }
 
+/**
+ * Said on the window when an owner's answer reaches a consultant's chat (D-IDA-NEEDS-YOU-STALE-AFTER-OWNER-ANSWER,
+ * found clicking feat/ida-in-client-r1 on review/1117, 19 Nov 2026): the chat said "Dana approved" while Needs you
+ * above it still said "Waiting on Dana ... Take it back" with its count of 1. Needs you reads its list again on it.
+ */
+export const OWNER_ANSWER_EVENT = "ida:owner-answer";
+
 export function createDoStore(conversationId: string | null, opts: { onConversation?: (id: string) => void } = {}): DoStore {
   let state: DoState = { ...EMPTY_DO_STATE, conversationId: conversationId || null };
   let onConversation = opts.onConversation || null;
@@ -275,6 +282,7 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
         }
         set({ answered });
         for (const t of fresh) if (t.from === "argus") push({ from: "argus", parts: t.parts });
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(OWNER_ANSWER_EVENT, { detail: { conversationId: id } }));
       } catch { /* the next look tries again; the chat is unchanged */ }
     },
     addLocal: (entries) => push(...entries),

@@ -24,7 +24,7 @@ import { CHAT_WF, type NeedsYouItem as ChatWorkflowItem } from "../lib/chatWorkf
 import { WAITING_PATHS, mergeNeedsYou, sourceResult, statusOfError, type NeedsSource } from "../lib/team";
 import type { AgentActivityPayload, AgentActivityRow } from "../components/agents/types";
 import { answeredWords, type Part, type PermissionChoice, type WaitingCard } from "../lib/argusDo";
-import { storeForConversation } from "../lib/argusDoStore";
+import { OWNER_ANSWER_EVENT, storeForConversation } from "../lib/argusDoStore";
 import { needsStoreFor, type ChatLike, type NeedsItem, type NeedsReaders, type NeedsState, type WeekNeeds } from "../lib/idaNeedsYou";
 import { useAgentKnowledge } from "./useAgentKnowledge";
 import { useProductAccess } from "./useProductAccess";
@@ -140,6 +140,14 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
   }, [ready, store, readers]);
 
   const refresh = useCallback((maxAgeMs: number = NEEDS_FRESH_MS) => { if (ready) void store.load(readers, maxAgeMs); }, [ready, store, readers]);
+
+  // An owner's answer reached a consultant's chat on this page: the list reads again, so the answered item leaves it.
+  useEffect(() => {
+    if (!ready || typeof window === "undefined") return;
+    const onAnswer = () => { void store.load(readers, 0); };
+    window.addEventListener(OWNER_ANSWER_EVENT, onAnswer);
+    return () => window.removeEventListener(OWNER_ANSWER_EVENT, onAnswer);
+  }, [ready, store, readers]);
 
   const answer = useCallback((item: NeedsItem, choice: PermissionChoice, change: string | null = null, pick?: SchedulePicked) => {
     if (item.action.kind !== "permission") return;
