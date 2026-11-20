@@ -719,7 +719,8 @@ export function typedCardAnswer(text: string): "allow_once" | "no" | null {
   if (CARD_NO.has(t)) return "no";
   return null;
 }
-export const DO_INTRO = "Ask about your business, or ask me to do something. IDA Basic answers and guides for free. IDA Advanced does the work and uses your AI usage: I say roughly how much and wait for your OK before I do anything.";
+// No model or plan names here (Brandon 20 Nov 2026: "It just uses IDA and they get the model they pay for.").
+export const DO_INTRO = "Ask about your business, or ask me to do something. I wait for your OK before I send, post or charge anything.";
 export const DO_BUSY_WORDS = "IDA is working on it...";
 /** The examples from the approved scope (the forecast, increasing sales, the late invoices). */
 export const DO_STARTS: ReadonlyArray<string> = Object.freeze([

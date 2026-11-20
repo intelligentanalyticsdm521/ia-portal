@@ -90,7 +90,7 @@ test("E: ContentActionCard does each action once, with the owner's own routes, t
   assert.match(c, /api\.skipDraft\(i\.output_id\)/);
   assert.match(c, /api\.write\(writeOrder\(/);
   assert.match(c, /api\.answer\(i\.item_id,/);
-  assert.match(c, /<PlanDraftPreview/);
+  assert.match(c, /<DraftDocs/);
   assert.match(read("src/components/argus/do/ArgusDoParts.tsx"), /case "content_action":[\s\S]{0,200}<ContentActionCard \{\.\.\.p\} \/>/);
 });
 

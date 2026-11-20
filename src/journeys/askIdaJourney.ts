@@ -140,7 +140,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
     keywords: ["ask ida full page", "full chat page", "open full chat", "all my chats", "search chats", "find a chat", "which product did the work", "ai assistant", "ai projects and chat", "argus ai", "project strip"],
     explain: {
       title: "Ask IDA's full page",
-      body: "Ask IDA at the top of the left rail, or Open full chat in the panel, opens the full chat page, the same chat as the bubble and the panel. On the left, + New chat, Search chats, Needs you, your projects and your chats; in the middle, the conversation; on the right, How IDA did this. On a smaller screen the three parts stack.",
+      body: "Ask IDA at the top of the left rail, or Open full chat in the panel, opens the full chat page, the same chat as the bubble and the panel. On the left, + New chat, Search chats, Needs you, your projects and your chats; in the middle, the conversation, where each thing IDA makes is a small document card; on the right, one pane: Documents (what this chat made, each opening right there), How IDA did this, and Hide. On a smaller screen one thing shows at a time.",
       targetSelector: '[data-tour="rail-ask-ida"]',
       placement: "right",
     },
@@ -159,7 +159,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
       },
       {
         title: "Ask here",
-        body: "Type what you want to know or have done, then press the arrow. The quick asks above the box, like Who owes me money?, send their words. IDA asks before it sends, posts or charges anything. The line under the box says how much of this month's IDA Advanced usage is used.",
+        body: "Type what you want to know or have done, then press the arrow. The quick asks above the box, like Who owes me money?, send their words. IDA asks before it sends, posts or charges anything.",
         targetSelector: '[data-tour="argus-do-message"], [data-tour="argus-message"]',
         placement: "top",
       },
@@ -286,11 +286,17 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
     keywords: ["how ida did this", "show work", "looked at", "what did ida read", "what did it cost", "what did this chat use", "rules ida followed", "where this went", "why did it ask me"],
     explain: {
       title: "How IDA did this: IDA shows its work",
-      body: "On the right of the full chat, How IDA did this answers what IDA did, what it read, what it used and why it asked you. Where this went: each product IDA sent work to, with where it stands. What IDA looked at: each page, report or list IDA read, with Open. What this chat used: IDA Basic answers (free) and IDA Advanced jobs with their share of this month's AI usage. Rules IDA followed: the What IDA may do lines this chat touched, with a link to Settings > IDA. Each answer that read something also says Looked at, with Show work to open the list under it.",
-      targetSelector: '[data-tour="ida-routing"]',
+      body: "In the pane on the right of the full chat, press How IDA did this (the second button, beside Documents). It answers what IDA did, what it read and why it asked you. Where this went: each product IDA sent work to, with where it stands. What IDA looked at: each page, report or list IDA read, with Open. Rules IDA followed: the What IDA may do lines this chat touched, with a link to Settings > IDA. Each answer that read something also says Looked at, with Show work to open the list under it.",
+      targetSelector: '[data-tour="ida-routing"], [data-pane-tab="how"], [data-tour="ida-pane"], [data-tour="ida-pane-show"]',
       placement: "left",
     },
     onPage: [
+      {
+        title: "Documents: what this chat made",
+        body: "Documents is the pane's first button. It lists everything this chat made: drafts, a newsletter, your brief, your plan. Press one and it opens right there, with All documents, Back and Next. Hide closes the pane; Documents at the top of the chat brings it back.",
+        targetSelector: '[data-pane-tab="docs"], [data-tour="ida-pane"], [data-tour="ida-pane-show"]',
+        placement: "left",
+      },
       {
         title: "Show work on an answer",
         body: "Under an answer, Looked at says what IDA read. Show work opens the list, each with Open; Hide work closes it. On a phone, Show work opens its own screen with Back.",
@@ -300,11 +306,19 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
     ],
     doIt: [
       {
-        targetSelector: '[data-tour="ida-routing"]',
+        targetSelector: '[data-pane-tab="docs"], [data-tour="ida-pane"], [data-tour="ida-pane-show"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Open a document",
+        body: "Open a chat where IDA made something. Under Documents on the right, press a document: it opens right there. Back and Next step through them; All documents returns to the list. Press Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-pane-tab="how"], [data-tour="ida-pane"], [data-tour="ida-pane-show"]',
         advance: "next",
         waitForMs: 6000,
         title: "Read How IDA did this",
-        body: "Open a chat where IDA did something, then read the four parts on the right: Where this went, What IDA looked at, What this chat used and Rules IDA followed. Press Next.",
+        body: "Press How IDA did this, the second button of the pane, then read its three parts: Where this went, What IDA looked at and Rules IDA followed. Press Next.",
         placement: "left",
       },
       {

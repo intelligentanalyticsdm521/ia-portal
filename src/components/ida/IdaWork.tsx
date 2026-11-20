@@ -5,18 +5,20 @@
 //                   the answer, each with its product's dot and Open (its page), and, in the panel, the
 //                   chat's IDA Advanced use so far and "See it all in the full chat"
 //   HowIdaColumn    the full chat's right column, "How IDA did this", always open on a wide screen: Where
-//                   this went (unchanged, lib/idaRouting.ts), What IDA looked at, What this chat used, Rules
-//                   IDA followed. On a phone the same parts are the Show work screen.
+//                   this went (unchanged, lib/idaRouting.ts), What IDA looked at, Rules IDA followed.
+//                   No model or usage lines (Brandon 20 Nov 2026: "we don't have to show the model and the what
+//                   this chat used. It just uses IDA and they get the model they pay for."); the header's AI
+//                   usage meter and Settings > AI and agent usage are where usage shows. On a phone the same parts are the Show work screen.
 // Everything here reads what the chat already has (lib/idaWork.ts): no server call, no AI usage.
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { productColor } from "../../config/productTheme";
 import {
   HIDE_WORK_LABEL, IDA_NAME, LOOKED_EMPTY, LOOKED_HEAD, NO_WEB_WORDS, ROUTING_EMPTY, ROUTING_FOOT, ROUTING_LIVE, RULES_EMPTY, RULES_HEAD,
-  RULES_LINK_LABEL, SEE_IT_ALL_LABEL, SHOW_WORK_LABEL, USED_HEAD, WORK_LIVE, WORK_TITLE,
+  RULES_LINK_LABEL, SEE_IT_ALL_LABEL, SHOW_WORK_LABEL, WORK_LIVE, WORK_TITLE,
 } from "../../lib/askIda";
 import { PRODUCT_NAMES, STATUS_SHORT, type ChatRouting } from "../../lib/idaRouting";
-import { lookedLine, shareWordsOf, usageLines, type ChatUsage, type LookedItem, type RuleLine } from "../../lib/idaWork";
+import { lookedLine, type LookedItem, type RuleLine } from "../../lib/idaWork";
 import { IDA_ACCENT, IDA_DARK, IDA_GLOW, IdaOrb } from "./IdaParts";
 import { IDA_PERMISSIONS_ROUTE } from "../../lib/idaSettings";
 import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE } from "../../lib/usagePlan";
@@ -35,10 +37,8 @@ function itemWords(it: LookedItem): string {
  * The line on an answer and what Show work opens. `extra` (the panel): the chat's use so far and the link
  * to the full chat. `rating`: the full page's thumbs, which sit on this line (mockup section 3).
  */
-export function ShowWork({ items, chatShare, onSeeAll, rating, onShow }: {
+export function ShowWork({ items, onSeeAll, rating, onShow }: {
   items: readonly LookedItem[];
-  /** The panel's "IDA Advanced: about 0.3% of this month's AI usage so far in this chat". */
-  chatShare?: number | null;
   onSeeAll?: (() => void) | null;
   rating?: ReactNode;
   /** The phone: Show work opens its own screen (with Back) instead of the list under the answer. */
@@ -74,12 +74,6 @@ export function ShowWork({ items, chatShare, onSeeAll, rating, onShow }: {
               {it.href && <Link to={it.href} className="flex-none font-semibold text-sky-700 underline" data-ida-looked-open>Open</Link>}
             </li>
           ))}
-          {chatShare !== undefined && (
-            <li className="flex items-center gap-2" data-ida-chat-share>
-              <IdaOrb size={14} />
-              <span>IDA Advanced: {shareWordsOf(chatShare ?? null) === "none" ? "none" : shareWordsOf(chatShare ?? null)} of this month&rsquo;s AI usage so far in this chat</span>
-            </li>
-          )}
           {onSeeAll && (
             <li><button type="button" onClick={onSeeAll} className="font-semibold underline" style={{ color: IDA_ACCENT }} data-ida-see-all>{SEE_IT_ALL_LABEL}</button></li>
           )}
@@ -95,19 +89,15 @@ const BLOCK_HEAD = "text-[11px] font-semibold uppercase tracking-wider";
  * The full chat's right column, in the dark: How IDA did this. `month` is this month's use so far in
  * words ("18%"), when known. Each line opens that item in its own product.
  */
-export function HowIdaColumn({ routing, looked, web, usage, rules, month, screen = false }: {
+export function HowIdaColumn({ routing, looked, web, rules, screen = false }: {
   routing: ChatRouting | null;
   looked: readonly LookedItem[];
   /** Web pages a kept answer used (none in an IDA-does-it chat). */
   web?: number;
-  usage: ChatUsage;
   rules: readonly RuleLine[];
-  month: string | null;
   /** The phone's Show work screen (no own frame). */
   screen?: boolean;
 }) {
-  const lines = usageLines(usage);
-  const pct = month ? Number.parseFloat(month) : NaN;
   return (
     <aside
       className={`flex min-w-0 flex-col gap-3 px-3.5 py-4 text-[#C9D2EE] ${screen ? "min-h-full" : "min-[1000px]:overflow-y-auto"}`}
@@ -162,21 +152,6 @@ export function HowIdaColumn({ routing, looked, web, usage, rules, month, screen
         ))}
         {!web && <small className="text-[#94A0BD]" data-ida-no-web>{NO_WEB_WORDS}</small>}
         {!!web && <small className="text-[#94A0BD]">{web === 1 ? "1 web page was used in this chat." : `${web} web pages were used in this chat.`}</small>}
-      </section>
-
-      <section className="flex flex-col gap-1.5 border-t border-white/10 pt-2.5" aria-label={USED_HEAD} data-ida-work-block="used">
-        <span className={`${BLOCK_HEAD} text-[#94A0BD]`}>{USED_HEAD}</span>
-        <span className="text-[12px] text-white" data-ida-used="basic">{lines.basic}</span>
-        <span className="text-[12px] text-white" data-ida-used="advanced">{lines.advanced}</span>
-        {Number.isFinite(pct) && (
-          <span className="block h-1.5 w-full overflow-hidden rounded-full bg-white/10" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${month} of this month's AI usage used`}>
-            <i className="block h-full" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: IDA_GLOW }} />
-          </span>
-        )}
-        <small className="text-[#94A0BD]">
-          {month ? <>This month so far: {month} &middot; </> : null}
-          <Link to={USAGE_PLAN_ROUTE} className="font-semibold" style={{ color: IDA_GLOW }}>{USAGE_PLAN_TITLE}</Link>
-        </small>
       </section>
 
       <section className="flex flex-col gap-1.5 border-t border-white/10 pt-2.5" aria-label={RULES_HEAD} data-ida-work-block="rules">
