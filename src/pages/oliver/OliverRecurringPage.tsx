@@ -12,6 +12,7 @@ import { CustomerModal } from "../../components/oliver/customer/CustomerModal";
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
 import { brandColor } from "../../config/brand";
+import { everyContact } from "../../lib/oliver/everyContact";
 
 interface Subscription {
   id: string;
@@ -644,7 +645,7 @@ function SubscriptionDrawer({ mode, subId, api, onClose, onSaved }: {
       try {
         if (mode === "new") {
           const [cs, os, cp] = await Promise.all([
-            api.get<ContactLite[]>("/contacts").catch(() => []),
+            everyContact<ContactLite>(api.get<ContactLite[]>).catch(() => [] as ContactLite[]),
             api.get<CatalogOffering[]>("/catalog/offerings?include_prices=1").catch(() => []),
             api.get<CouponLite[]>("/coupons").catch(() => []),
           ]);
