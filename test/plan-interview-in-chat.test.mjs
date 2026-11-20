@@ -14,7 +14,7 @@ import {
   SKIP_CHIP, answeredWithAQuestion, cardButtons, cardReplyWords, chipsOf, docFileName, docHtml, docsToCome, flowChatDoc, goalOffer, hintOf, progressNote, replyKind, rightNow,
   sectionLabel, smallLine, stageOf, targetFromReply,
 } from "../src/lib/planInterview.ts";
-import { FLOW_STARTER, findStrategyChat, strategyChatTitle, strategyStarterOf } from "../src/lib/strategyFlow.ts";
+import { CHAT_PIECES, FLOW_PIECES, FLOW_STARTER, FLOW_STARTER_FOR, findStrategyChat, strategyChatTitle, strategyStarterOf } from "../src/lib/strategyFlow.ts";
 import { markStrategyChat, newChat } from "../src/lib/askArgus.ts";
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -187,4 +187,28 @@ test("E: easy to use: no system talk in the owner's view", () => {
   // The plan page's start box says it plainly too.
   const sbp = read("src/pages/ida/StrategicBusinessPlanPage.tsx");
   assert.doesNotMatch(sbp.slice(sbp.indexOf("function StartBox(")), /AI usage:<\/b> This page calls no AI/);
+});
+
+// Growth on the same chat design (the brief: "After Digital Brand ships on the new design, turn Growth on using the same
+// chat design"). Its questions and goal are LUMEN's (approved 20 Nov 2026, scope 4.2 / 4.5 / 4.6: goals worded as goals).
+test("G: Growth's interview opens in its own chat, with a revenue goal", () => {
+  assert.deepEqual([...CHAT_PIECES], ["arion", "spark"]);
+  assert.deepEqual([...FLOW_PIECES], ["arion"], "the Growth Strategy PAGE keeps its own tabs (Gate D: nothing dropped)");
+  assert.equal(FLOW_STARTER_FOR(2027, { piece: "spark", name: "Growth Strategy" }), "Let's do my Growth Strategy for 2027");
+  assert.deepEqual(strategyStarterOf("Let's do my Growth Strategy for 2027"), { piece: "spark", year: 2027 });
+  assert.deepEqual(strategyStarterOf("Let's do my Operations Strategy for 2027"), { piece: "arion", year: 2027 }, "not open yet: Digital Brand first");
+  assert.equal(strategyChatTitle(2027, "Growth Strategy"), "2027 plan: Growth");
+  const chats = [{ id: "a", title: "2027 plan: Digital Brand", strategy: { piece: "arion", year: 2027 } }, { id: "g", title: "Let's do my Growth Strategy for 2027" }];
+  assert.equal(findStrategyChat(chats, { piece: "spark", year: 2027 }, "Growth Strategy").id, "g");
+  // The goal is revenue, worded as a goal; IDA's suggestion comes from the business's own invoices.
+  const g = flow({ piece: "spark", name: "Growth Strategy", discover: DONE, brief: { text: "b", source: "ida", written: true },
+    goal: { status: "open", headline: "Your revenue goal for 2027: set your goal", needsTarget: true, target: null, ask: "What's your revenue goal for 2027, in dollars?", entry: { value: 120000, prefix: "$", min: 1 }, suggested: { value: 120000, words: "$120,000", why: "About a fifth above the $100,000 your paid invoices show for the last 12 months." }, inputs: [], paths: [] }, assess: { oneLine: "x", tiles: [] } });
+  assert.deepEqual(goalOffer(g), { value: 120000, label: "Use $120,000", words: "$120,000", why: "About a fifth above the $100,000 your paid invoices show for the last 12 months.", set: false });
+  const said = { ...g, goal: { ...g.goal, needsTarget: false, target: { goalCents: 25000000, source: "you_said" }, headline: "Your revenue goal for 2027: $250,000", entry: { value: 250000, prefix: "$", min: 1 }, suggested: null } };
+  assert.deepEqual(goalOffer(said), { value: 250000, label: "Use $250,000", words: "Your revenue goal for 2027: $250,000", why: null, set: true });
+  assert.equal(targetFromReply("$300k"), 300000);
+  assert.equal(progressNote(flow({ piece: "spark", name: "Growth Strategy" }), "question"), "question 2 of 12");
+  assert.deepEqual(docsToCome(flow({ piece: "spark", name: "Growth Strategy" })), ["Your brief shows here after question 12.", "Your 2027 Growth plan shows here once the plan cards are decided."]);
+  const ui = read("src/components/ida/PlanInterview.tsx");
+  assert.match(ui, /v\.path && FLOW_PIECES\.includes\(piece\) &&/, "Open the full view only where the page has the five steps");
 });
