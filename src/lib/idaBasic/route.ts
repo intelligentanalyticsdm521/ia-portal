@@ -75,6 +75,8 @@ export interface RouteDeps {
   features?: Record<string, FeatureAnswerLike> | null;
   flowNames?: string[];
   business?: string | null;
+  /** The meaning model's near sections for this question (LUMEN; semanticClient.ts semanticMap), or null. */
+  meaning?: ReadonlyMap<string, number> | null;
 }
 
 /** The Help topic's card for a section: Tour | Self Guided | Read it | Open <page>. */
@@ -238,7 +240,7 @@ export function basicRoute(text: string, turns: readonly Turn[], deps: RouteDeps
       return { kind: "data", intent: "channel", asked: `connect ${NETWORK_NAMES[net as Network]}` };
     }
   }
-  const r = idaBasic(t, turns);
+  const r = idaBasic(t, turns, { meaning: deps.meaning ?? null });
   if (r.kind === "pass") return { kind: "pass" };
   if (r.kind === "data") return { kind: "data", intent: "today", asked: t };
   const asked = r.kind === "trouble" && r.step > 1 ? firstTroubleQuestion(turns, t) : t;

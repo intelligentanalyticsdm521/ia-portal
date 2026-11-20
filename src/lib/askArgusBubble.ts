@@ -159,6 +159,8 @@ export interface BubbleDeps extends LocalDeps {
   business?: string | null;
   /** IDA Basic's upgrade sentence when the business's IDA level is Basic (hooks/useArgusDo.ts useIdaBasicOnly). */
   idaBasicOnly?: string | null;
+  /** IDA Basic's meaning model's near sections for this question (LUMEN, hooks/useIdaBasicSemantic.ts), or null. */
+  meaning?: ReadonlyMap<string, number> | null;
 }
 
 /** A chat's messages as IDA Basic's conversation (the last 12). */
@@ -228,7 +230,7 @@ export function routeBubble(text: string, pathname: string, deps: BubbleDeps): B
     const old = freeOnly(routeLocally(t, false, deps), t, deps);
     if (old.kind !== "answer" || realAnswer(old)) return old;
   }
-  const b = basicRoute(t, turns, { index: deps.help.index, features: deps.help.features ?? null, flowNames: deps.help.flowNames || [], business: deps.business ?? null });
+  const b = basicRoute(t, turns, { index: deps.help.index, features: deps.help.features ?? null, flowNames: deps.help.flowNames || [], business: deps.business ?? null, meaning: deps.meaning ?? null });
   if (b.kind === "ticket") return { kind: "ticket" };
   if (b.kind === "data") return { kind: "data", intent: b.intent, asked: b.asked, ...(b.flowName ? { flowName: b.flowName } : {}), ...(b.limit ? { limit: b.limit } : {}) };
   if (b.kind === "answer") {

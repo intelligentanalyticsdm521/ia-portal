@@ -64,6 +64,8 @@ import {
 } from "../../lib/askArgus";
 import { importSharedConversation } from "../../lib/argusDoChats";
 import { BUBBLE_INTRO, BUBBLE_TITLE, assertFree, bubbleStarts, pageEntryFor, routeBubble, turnsOf } from "../../lib/askArgusBubble";
+import { useIdaBasicSemantic } from "../../hooks/useIdaBasicSemantic";
+import { semanticMap } from "../../lib/idaBasic/serverCorpus";
 import { withLive } from "../../lib/idaBasic/live";
 import { useIdaBasicLog } from "../../hooks/useIdaBasicLog";
 import { warmIdaBasic } from "../../lib/idaBasic/engine";
@@ -256,6 +258,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
   const { isPhone } = useBreakpoint();
   const free = useFreeAnswers(payload);
   const logBasic = useIdaBasicLog();
+  const meaningOf = useIdaBasicSemantic();
   const businessId = useEffectiveTenantId();
   const storage = useMemo(browserStorage, []);
   // The business's chats, shared with the full page: the chat open there is the chat open here.
@@ -378,7 +381,12 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
     // THE NO-MODEL GUARD: the bubble's routing has no Research route, and anything else is refused here.
     // IDA Basic reads the conversation so far, so "how do I disconnect it" knows what "it" is.
     const turns = turnsOf(chat?.messages || []);
-    const route = routeBubble(text, pathname, { ...free.localDeps, turns, business: free.business, idaBasicOnly });
+    // IDA Basic's meaning model on LUMEN (free, our own server): the sections nearest the question in meaning, or null
+    // (off, slow past SEMANTIC_WAIT_MS, or an error) and IDA Basic answers from the words alone.
+    setBusy(true);
+    let near = null;
+    try { near = await meaningOf(text, turns); } finally { setBusy(false); }
+    const route = routeBubble(text, pathname, { ...free.localDeps, turns, business: free.business, idaBasicOnly, meaning: semanticMap(near) });
     assertFree(route);
     // How a troubleshooting step went goes on IDA Basic's learning log (anonymized, no business, no person).
     const lastTrouble = [...turns].reverse().find((x) => x.from === "ida")?.basic?.trouble;
