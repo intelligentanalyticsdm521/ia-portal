@@ -59,22 +59,28 @@ export function mondaysOf(month: string): string[] {
   return out;
 }
 
-/** The Mondays of the weeks that hold this month's written social drafts (only those weeks are read). PURE. */
-export function weeksToRead(month: string, drafts: PlanItem[]): string[] {
-  const social = drafts.filter((d) => shapeOf(d) !== "blog" && d.output_id && d.planned_at);
-  if (!social.length) return [];
-  const all = mondaysOf(month);
+/** The Monday (YYYY-MM-DD, UTC) of the week holding this instant. PURE. */
+export function mondayOf(ms: number): string {
+  const d = new Date(ms);
+  const day = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  return new Date(day.getTime() - ((day.getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * The Mondays of the weeks that hold the month's written social drafts, from each draft's OWN date (a row can sit in
+ * another week than its plan month: Cold Start's December rows were moved to 25 Nov, 20 Nov 2026 click). Half a day
+ * either side covers the business's time zone. PURE.
+ */
+export function weeksToRead(_month: string, drafts: PlanItem[]): string[] {
   const need = new Set<string>();
-  for (const d of social) {
-    const at = Date.parse(d.planned_at!);
-    // The week whose Monday is the last one on or before the post's day (a day either side covers the business's time zone).
-    for (const mon of all) {
-      const start = Date.parse(`${mon}T00:00:00Z`) - 86_400_000;
-      const end = start + 9 * 86_400_000;
-      if (at >= start && at < end) need.add(mon);
-    }
+  for (const d of drafts) {
+    if (shapeOf(d) === "blog" || !d.output_id || !d.planned_at) continue;
+    const at = Date.parse(d.planned_at);
+    if (!Number.isFinite(at)) continue;
+    need.add(mondayOf(at - 14 * 3_600_000));
+    need.add(mondayOf(at + 14 * 3_600_000));
   }
-  return all.filter((m) => need.has(m));
+  return [...need].sort();
 }
 
 /** Any row the waiting list sends: its id and detail. */
