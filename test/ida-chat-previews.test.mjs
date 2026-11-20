@@ -72,6 +72,10 @@ test("D: only the weeks that hold social drafts are read", () => {
   assert.deepEqual(mondaysOf("2027-02"), ["2027-02-01", "2027-02-08", "2027-02-15", "2027-02-22"]);
   assert.deepEqual(mondaysOf("2026-12"), ["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"]);
   assert.deepEqual(weeksToRead("2027-02", [row("1", { planned_at: "2027-02-10T15:00:00Z" })]), ["2027-02-08"]);
+  // A December row moved to 25 Nov: its own week is read (20 Nov click: the reel showed no video).
+  assert.deepEqual(weeksToRead("2026-12", [row("1", { planned_at: "2026-11-25T16:00:00Z" })]), ["2026-11-23"]);
+  // Late Sunday evening in Chicago is Monday in UTC: both weeks are read.
+  assert.deepEqual(weeksToRead("2027-02", [row("1", { planned_at: "2027-02-15T03:00:00Z" })]), ["2027-02-08", "2027-02-15"]);
   assert.deepEqual(weeksToRead("2027-02", [row("1", { role_key: "arion.blog", content_type: "blog_post" })]), []);
 });
 
