@@ -505,7 +505,7 @@ describe("E. the full page: three columns on a wide screen, stacked in one colum
       assert.equal(shown("Chat"), true, `${w}: picking a chat goes back to the conversation`);
       assert.match(text(page.querySelector('[aria-label="Chat"]')), /Overdue invoices this week/);
       await click(page.querySelector("[data-pane-show]"));
-      assert.match(page.querySelector("[data-chat-pane]").className, /fixed inset-0/, `${w}: the pane is the whole screen`);
+      assert.match(page.querySelector("[data-chat-pane]").className, /absolute inset-0/, `${w}: the pane covers the conversation`);
       await click(page.querySelector("[data-pane-phone-back]"));
       assert.equal(page.querySelector("[data-chat-pane]"), null, `${w}`);
       m.unmount();

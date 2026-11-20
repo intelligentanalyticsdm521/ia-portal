@@ -9,7 +9,7 @@
 //   ChatPaneProvider   one per Ask IDA page: which documents the open chat made, which one is open, which tab.
 //   ChatPaneColumn     the pane: Documents (default) | How IDA did this | Hide. Documents lists every document; a
 //                      click opens it in the pane with All documents, Back and Next. On a phone (under 1000px) the
-//                      pane is the whole screen while it is open, and shut otherwise.
+//                      pane covers the conversation while it is open (the page's whole frame), and is shut otherwise.
 //   PaneShowButton     "Documents (3)" in the chat's head: brings the pane back after Hide, and opens it on a phone.
 //   DocCard            the card in the conversation: number, title, type, date, status, Preview and Approve.
 //   useChatDocs        a chat card tells the pane what it made, and draws the opened document's preview INTO the pane
@@ -240,7 +240,8 @@ export function ChatPaneColumn({ how, empty = PANE_WORDS.empty }: {
   return (
     <aside
       className={pane.phone
-        ? "fixed inset-0 z-50 flex min-h-0 flex-col bg-white"
+        // Over the conversation only (the page's own frame): the header, a banner above and the phone's tab bar stay.
+        ? "absolute inset-0 z-20 flex min-h-0 flex-col bg-white"
         : "flex min-h-0 min-w-0 flex-col border-l border-slate-200 bg-white"}
       aria-label="Documents and how IDA did this"
       data-chat-pane={tab}

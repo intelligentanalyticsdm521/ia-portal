@@ -155,6 +155,7 @@ import { PLAN_SOCIAL_START } from "../../lib/argusDo";
 import type { NeedsItem } from "../../lib/idaNeedsYou";
 import { useAskArgusChats } from "../../hooks/useAskArgusChats";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { TABBAR_HEIGHT } from "../../components/mobile/MobileTabBar";
 import { importSharedConversation, linkedConversationId, openLinkedConversation } from "../../lib/argusDoChats";
 import {
   EMPTY_STATE, INSTRUCTIONS_MAX, instructionsCount, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, normalizeDocuments, PRUNED_WORDS, RESEARCH_PATH, STARTED_IN_ASK_ARGUS,
@@ -504,12 +505,32 @@ function ProjectsView({ state, onNew, onOpen, onEdit, onArchive, onDelete, onOpe
  */
 function PaneGrid({ planView, wide, listOpen, onList, children }: { planView: boolean; wide: boolean; listOpen: boolean; onList: () => void; children: React.ReactNode }) {
   const pane = usePaneColumns();
+  // Under 1000px the page is ONE screen tall whatever sits above it (a notice, the consultant's banner): the space
+  // from the page's top edge down to the phone's tab bar is measured, so the chat's box never falls under the fold.
+  const box = useRef<HTMLDivElement>(null);
+  const { isPhone } = useBreakpoint();
+  const [fit, setFit] = useState<number | null>(null);
+  useEffect(() => {
+    if (wide) { setFit(null); return; }
+    const measure = () => {
+      const el = box.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      setFit(Math.max(360, Math.round(window.innerHeight - top - (isPhone ? TABBAR_HEIGHT : 0) - 12)));
+    };
+    measure();
+    const t = window.setTimeout(measure, 600); // a notice above may land after the first paint
+    window.addEventListener("resize", measure);
+    return () => { window.clearTimeout(t); window.removeEventListener("resize", measure); };
+  }, [wide, isPhone]);
   const cols = planView || pane === "hidden" ? "min-[1000px]:grid-cols-[250px_minmax(0,1fr)]"
     : pane === "reading" ? "min-[1000px]:grid-cols-[230px_minmax(0,1fr)_minmax(380px,42%)]"
       : "min-[1000px]:grid-cols-[250px_minmax(0,1fr)_340px]";
   return (
     <div
-      className={`grid h-[calc(100dvh-210px)] min-h-[440px] grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 min-[1000px]:h-[calc(100dvh-150px)] min-[1000px]:min-h-[560px] min-[1000px]:grid-rows-1 ${cols}`}
+      ref={box}
+      style={!wide && fit ? { height: fit } : undefined}
+      className={`relative grid h-[calc(100dvh-210px)] min-h-[360px] grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 min-[1000px]:h-[calc(100dvh-150px)] min-[1000px]:min-h-[560px] min-[1000px]:grid-rows-1 ${cols}`}
       data-chats-layout={wide ? "three-columns" : "stacked"}
       data-pane-state={pane}
       data-ask-ida-page
