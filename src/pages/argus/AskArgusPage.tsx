@@ -128,7 +128,7 @@ import {
   PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
   actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveChat, archivedChats, archiveProject, archivedProjects, listedChats, ARCHIVED_CHATS_HEAD, ARCHIVED_CHATS_LINE, archivedChatsLink, argusIsOff, offersProject, quickStartsFor, addMessage, chatListLine, chatsIn, chatTitle, contextFromState, contextLine, contextQuestion, createProject,
   deleteChat, deleteProject, isDoChat, moveChat, newChat, newId, normalizeAnswer, pinThing, ratingPath, renameChat, researchBody,
-  researchFailure, routeLocally, setDoConversation, startedInAskArgus, touchChat, unpinThing, updateMessage, updateProject,
+  keepDoMessages, researchFailure, routeLocally, setDoConversation, startedInAskArgus, touchChat, unpinThing, updateMessage, updateProject,
   type AskArgusState, type Chat, type ChatMessage, type Draft, type PinnedThing, type Project, type StorageLike,
 } from "../../lib/askArgus";
 import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE, daysThisMonth, shareWords, usageByAgent, usageFullWords, usedWords, type CreditBalance, type UsageByAction } from "../../lib/usagePlan";
@@ -515,6 +515,13 @@ export function AskArgusPage() {
   // ARGUS does it: the open chat (or the empty new one, by the draft id) and its own conversation.
   const doChatId = chat?.id || snap.draftId;
   const onConversation = useCallback((cid: string) => session.update((s) => setDoConversation(s, doChatId, cid)), [session, doChatId]);
+  // IDA Basic's free answers in this chat are kept with it (N-IDA-BASIC-BUBBLE-CHAT-EMPTY-AFTER-RELOAD, 19 Nov 2026:
+  // they are never sent to the server, so without this a reload showed the chat empty).
+  const onKept = useCallback((msgs: ChatMessage[]) => session.update((s) => keepDoMessages(s, doChatId, msgs)), [session, doChatId]);
+  const doChatRef = useMemo(
+    () => ({ id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation, kept: chat?.messages ?? null, onKept }),
+    [doChatId, chat?.do_conversation_id, onConversation, chat?.messages, onKept],
+  );
   const onDoAsked = (text: string) => {
     if (chat) { session.update((s) => touchChat(s, chat.id, nowIso(), text)); return; }
     session.claimDraft((s, nid) => newChat(s, { id: nid, now: nowIso(), doer: true, title: text }));
@@ -679,7 +686,7 @@ export function AskArgusPage() {
   // IDA does it: the open chat (or the empty new one) is a doer chat; its turns feed the routing column too.
   const doChat = doOn && (!chat || isDoChat(chat));
   // The same store ArgusDoChat draws (keyed by the chat and its conversation), so the column follows it.
-  const { state: doState } = useArgusDoConversation(businessId, { id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation }, doApi);
+  const { state: doState } = useArgusDoConversation(businessId, doChatRef, doApi);
   const routing = doChat
     ? chatRouting(doState.entries as RoutedEntry[], doState.answered, doState.cards)
     : keptChatRouting(chat?.messages || []);
@@ -838,7 +845,7 @@ export function AskArgusPage() {
               <ArgusDoChat
                 variant="page"
                 businessId={businessId}
-                chat={{ id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation }}
+                chat={doChatRef}
                 onAsked={onDoAsked}
                 api={doApi}
                 free={free}
