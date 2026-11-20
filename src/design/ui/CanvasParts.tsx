@@ -19,7 +19,7 @@ import { inlineImages, printHtml, rasterize, saveBlob, svgBase64 } from "./expor
 // Animate (16 Nov 2026): Present plays each page's moves and its Page move.
 import { anythingMoves, timeline as motionTimeline } from "../animate";
 import { frameSvg } from "../animateFrames";
-import { cropMarksSvg, downloadSettingsOf, marginOf, pagesPicked, readyGuideLines, type PageGuides, type TidyHow } from "../canvasPage";
+import { cropMarksSvg, downloadSettingsOf, marginOf, pagesPicked, readyGuideLines, STORY_SAFE, type PageGuides, type TidyHow } from "../canvasPage";
 import { imagePdfFromPngDataUrl } from "../../builder/adapters/mybrand/pdf";
 
 function blobDataUrl(b: Blob): Promise<string> {
@@ -408,6 +408,12 @@ function GuidesOverlay({ doc, guides, scale, off, offY, box }: { doc: DesignDoc;
   return (
     <div aria-hidden="true" data-testid="ds-canvas-guides" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 3 }}>
       {guides.margins && <div data-testid="ds-guide-margins" style={{ position: "absolute", left: L(m), top: T(m), width: (box.width - 2 * m) * scale, height: (box.height - 2 * m) * scale, border: "1px dashed #0EA5E9" }} />}
+      {guides.safeZone && (
+        <>
+          <div data-testid="ds-guide-safe-top" style={{ position: "absolute", left: L(0), top: T(0), width: box.width * scale, height: box.height * STORY_SAFE.top * scale, background: "rgba(239,68,68,.16)", borderBottom: "1px dashed #EF4444" }} />
+          <div data-testid="ds-guide-safe-bottom" style={{ position: "absolute", left: L(0), top: T(box.height * (1 - STORY_SAFE.bottom)), width: box.width * scale, height: box.height * STORY_SAFE.bottom * scale, background: "rgba(239,68,68,.16)", borderTop: "1px dashed #EF4444" }} />
+        </>
+      )}
       {guides.bleed && box.bleed > 0 && <div data-testid="ds-guide-bleed" style={{ position: "absolute", left: L(0), top: T(0), width: box.width * scale, height: box.height * scale, border: "1px solid #EF4444" }} />}
       {lines.x.map((x) => <div key={`x${x}`} data-testid="ds-guide-line" style={{ position: "absolute", left: L(x), top: T(0), width: 1, height: box.height * scale, background: "#EC4899", opacity: 0.8 }} />)}
       {lines.y.map((y) => <div key={`y${y}`} data-testid="ds-guide-line" style={{ position: "absolute", top: T(y), left: L(0), height: 1, width: box.width * scale, background: "#EC4899", opacity: 0.8 }} />)}

@@ -243,7 +243,14 @@ export interface PageGuides {
   margins?: boolean;
   bleed?: boolean;
   ready?: ReadyGuide;
+  /** A story or reel page (1080 x 1920): shade the top 14% and the bottom 20%, where the app draws its own buttons. */
+  safeZone?: boolean;
 }
+
+/** The share of a story the app covers at the top and the bottom (nothing important goes there). */
+export const STORY_SAFE = { top: 0.14, bottom: 0.2 } as const;
+/** Is this page tall enough to be a story or reel (taller than 9:14)? The safe-zone guide is offered for these. */
+export const isStoryShape = (w: number, h: number): boolean => w > 0 && w / h < 0.65;
 
 /** The guide lines (canvas px, trim box) a ready guide draws: x lines and y lines. */
 export function readyGuideLines(ready: ReadyGuide | undefined, w: number, h: number): { x: number[]; y: number[] } {

@@ -176,7 +176,22 @@ function Media({ view }: { view: DraftView }) {
   return null;
 }
 
-export function SocialMockup({ channel, text, view, brand }: { channel: string; text: string; view: DraftView; brand: MockupBrand }) {
+/** The other files an infographic render made (reel, story, PDF) as plain links under the post. */
+function ExtraFiles({ view }: { view: DraftView }) {
+  if (!view.extras?.length) return null;
+  return (
+    <p className="mx-auto mt-2 max-w-[520px] text-center text-xs text-slate-600" data-draft-extras>
+      Also made for this post:{" "}
+      {view.extras.map((x, i) => <span key={x.name}>{i > 0 ? ", " : ""}<a href={x.url} target="_blank" rel="noreferrer" className="font-semibold text-blue-700 underline">{x.label}</a></span>)}
+    </p>
+  );
+}
+
+export function SocialMockup(props: { channel: string; text: string; view: DraftView; brand: MockupBrand }) {
+  return <><SocialMockupBody {...props} /><ExtraFiles view={props.view} /></>;
+}
+
+function SocialMockupBody({ channel, text, view, brand }: { channel: string; text: string; view: DraftView; brand: MockupBrand }) {
   const img = view.imageUrl;
   const rich = view.videoUrl || view.reelScreens.length || view.slideUrls.length ? <Media view={view} /> : null;
   if (channel === "instagram") {
