@@ -22,6 +22,11 @@ import {
   progressHead, progressLines, roleName, roleTab, takePickWords, takeRows, writeOrder, type PlanRunStatus, type TakeTopics,
 } from "../../../lib/contentPlanChat";
 import { PlanRow } from "./ContentPlanPanel";
+import { PlanDraftPreview } from "./PlanDraftPreview";
+import { useArionTeam } from "../../../hooks/useTeam";
+import { useMockupBrand } from "../../../hooks/useMockupBrand";
+import { approvableOf, draftNumbers, weeksToRead, type WaitingLike } from "../../../lib/chatPreview";
+import type { WeekDraft } from "../../../lib/socialHub";
 
 const BTN = "rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40";
 const PLAIN = "inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px] text-slate-700 disabled:opacity-40";
@@ -59,29 +64,6 @@ function QuestionsBox({ item, step, total, tz, busy, onSend }: { item: PlanItem;
   );
 }
 
-/** A written draft, shown for the owner's yes. */
-function DraftBox({ item, tz, busy, onApprove }: { item: PlanItem; tz: string | null; busy: boolean; onApprove: () => void }) {
-  const [all, setAll] = useState(false);
-  const ex = draftExcerpt(item.draft_body);
-  const approved = item.draft_status === "approved" || item.draft_status === "edited";
-  return (
-    <div className="space-y-1.5 rounded-lg bg-white p-3 ring-1 ring-emerald-200" data-plan-draft={item.item_id}>
-      <p className="text-[11px] font-semibold text-emerald-800">{item.owner_input ? "Rewritten with your answers" : "Draft written"} · goes out {formatInZone(item.planned_at, tz)}</p>
-      <p className="text-xs font-semibold text-slate-900">{item.draft_title || item.topic}</p>
-      {item.draft_body && <p className="max-h-80 overflow-auto whitespace-pre-line text-[11px] text-slate-800">{all ? item.draft_body : ex.text}</p>}
-      {ex.cut && <button type="button" className="text-[11px] font-semibold text-sky-700 underline" onClick={() => setAll((v) => !v)}>{all ? "Show less" : "Show all"}</button>}
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        {approved ? (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800" data-plan-approved><Check className="h-3 w-3" />Approved: it goes out on its date.</span>
-        ) : item.draft_status === "pending" && item.output_id ? (
-          <button type="button" className={BTN} disabled={busy} onClick={onApprove} data-plan-approve={item.item_id}>Approve</button>
-        ) : null}
-        <Link to={roleTab(item.role_key || "arion.blog", "needs")} className={PLAIN}><ExternalLink className="h-3 w-3" />Change it in Needs you</Link>
-      </div>
-    </div>
-  );
-}
-
 export function ContentPlanChatCard({ month, roles }: { month: string; roles: string[] }) {
   const api = useAgentKnowledge();
   const [items, setItems] = useState<Record<string, PlanItem[] | null>>({});
@@ -100,6 +82,11 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
   const [gaveUp, setGaveUp] = useState(false);
   const alive = useRef(true);
   const offered = useRef(false);
+  // The previews' extra reads (D-IDA-NOT-A-REAL-CHAT): Needs you's rows and Social Hub's weeks, by draft id.
+  const team = useArionTeam();
+  const brand = useMockupBrand();
+  const [waitingRows, setWaitingRows] = useState<Record<string, WaitingLike>>({});
+  const [weekDrafts, setWeekDrafts] = useState<Record<string, WeekDraft>>({});
   useEffect(() => () => { alive.current = false; }, []);
 
   const all = useMemo(() => roles.flatMap((r) => items[r] || []), [roles, items]);
@@ -218,6 +205,42 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
   const current = asking.length ? writeOrder(asking.map((i) => i.item_id), all).map((id) => all.find((i) => i.item_id === id)!)[0] : null;
   const drafts = draftedRows(all);
   const pickWords = takePickWords(picks.length);
+  const numbered = draftNumbers(drafts);
+  const waitingYes = approvableOf(drafts);
+  // Read the previews' rows again when a draft is written, changed or decided (not on every poll).
+  const draftsKey = drafts.map((d) => `${d.output_id}:${d.draft_status}`).join(",");
+  useEffect(() => {
+    if (!drafts.length) return;
+    let live = true;
+    if (team.ready) {
+      void team.waiting().then((rows) => {
+        if (!live) return;
+        const next: Record<string, WaitingLike> = {};
+        for (const r of rows as WaitingLike[]) if (r && r.id != null) next[String(r.id).toLowerCase()] = r;
+        setWaitingRows(next);
+      }).catch(() => undefined);
+    }
+    if (api.ready) {
+      const weeks = weeksToRead(month, drafts);
+      void Promise.all(weeks.map((w) => api.socialWeek(w).catch(() => null))).then((ws) => {
+        if (!live) return;
+        const next: Record<string, WeekDraft> = {};
+        for (const w of ws) for (const d of w?.drafts || []) if (d.outputId) next[d.outputId.toLowerCase()] = d;
+        setWeekDrafts(next);
+      });
+    }
+    return () => { live = false; };
+  }, [draftsKey, team.ready, api.ready, month]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const approveAll = async () => {
+    setBusy("approve-all"); setError(null); setNote(null);
+    let ok = 0; const failed: string[] = [];
+    for (const d of waitingYes) {
+      try { await api.approveDraft(d.output_id!); ok += 1; } catch (err) { failed.push(`${d.draft_title || d.topic}: ${apiErrorMessage(err)}`); }
+    }
+    setNote(`Approved ${ok} of ${waitingYes.length}. Each goes out on its planned date.${failed.length ? ` Not approved: ${failed.join("; ")}` : ""}`);
+    try { await read(); } catch { /* the next poll reads it */ } finally { setBusy(null); }
+  };
 
   return (
     <div className="space-y-3 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[13px] text-slate-800" data-do-part="content_plan" data-tour="ida-content-plan-card">
@@ -327,8 +350,24 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
       {/* Every finished draft, for his yes. */}
       {drafts.length > 0 && (
         <div className="space-y-2" data-plan-drafts>
-          <p className="text-xs font-bold text-slate-900">Written: {drafts.length} {drafts.length === 1 ? "draft" : "drafts"} for your yes</p>
-          {drafts.map((d) => <DraftBox key={d.item_id} item={d} tz={tz} busy={busy !== null} onApprove={() => void approve(d)} />)}
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs font-bold text-slate-900">Written: {drafts.length} {drafts.length === 1 ? "draft" : "drafts"}{waitingYes.length ? `, ${waitingYes.length} waiting for your yes` : ""}</p>
+            {waitingYes.length > 1 && (
+              <button type="button" className="rounded bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-40" disabled={busy !== null} onClick={() => void approveAll()} data-plan-approve-all>
+                {busy === "approve-all" ? "Approving..." : `Approve all ${waitingYes.length}`}
+              </button>
+            )}
+          </div>
+          {numbered.map(({ n, item: d }) => (
+            <PlanDraftPreview
+              key={d.item_id} n={n} item={d} tz={tz}
+              waiting={d.output_id ? waitingRows[d.output_id.toLowerCase()] || null : null}
+              week={d.output_id ? weekDrafts[d.output_id.toLowerCase()] || null : null}
+              brand={brand} busy={busy !== null} onApprove={() => void approve(d)}
+              loadPreview={team.ready ? (path) => team.post(path, {}) : undefined}
+              changeHref={roleTab(d.role_key || "arion.blog", "needs")}
+            />
+          ))}
         </div>
       )}
       {all.filter((i) => i.status === "failed").map((i) => (

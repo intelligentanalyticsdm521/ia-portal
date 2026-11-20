@@ -21,7 +21,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ExternalLink, Globe2, Heart, MessageCircle, Moon, Repeat2, Send, Share2, Sun, ThumbsUp, Bookmark } from "lucide-react";
 import {
   CHANNEL_NAME, PREVIEW_DEVICES, articleDocument, blogBodyHtml, captionFor, cutCaption, deviceScale, emailDocument,
-  hashtagCount, mockupChannels, pictureRatio, plainCaption, previewAnswer, type DraftKind, type DraftView, type PreviewAnswer, type PreviewDevice,
+  hashtagCount, mockupChannels, pictureRatio, plainCaption, previewAnswer, type CarouselSlide, type DraftKind, type DraftView, type PreviewAnswer, type PreviewDevice,
 } from "../../../lib/draftPreview";
 import { inboxPreview } from "../../../design/email/inboxPreview";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
@@ -168,13 +168,65 @@ function Picture({ url, channel, view }: { url: string; channel: string; view: D
   );
 }
 
+/** A reel, playable (Ask IDA's chat previews, 20 Nov 2026: the Social Hub's own MP4, 9:16). */
+function Reel({ url }: { url: string }) {
+  return (
+    <div className="flex w-full justify-center bg-black" data-mockup-reel>
+      <video src={url} controls playsInline muted loop preload="metadata" className="aspect-[9/16] w-full max-w-[280px] bg-black object-contain" aria-label="The reel, 10 seconds, no sound. Press play." />
+    </div>
+  );
+}
+
+/** A carousel, swipeable: each slide as the post shows it, one at a time, with its number (4:5, Instagram's shape). */
+export function Slides({ slides, brand }: { slides: CarouselSlide[]; brand: MockupBrand }) {
+  const row = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  const go = (i: number) => {
+    const el = row.current;
+    if (!el) return;
+    const n = Math.max(0, Math.min(slides.length - 1, i));
+    el.scrollTo({ left: n * el.clientWidth, behavior: "smooth" });
+    setAt(n);
+  };
+  return (
+    <div className="relative w-full bg-slate-900" data-mockup-slides={slides.length}>
+      <div ref={row} onScroll={(e) => { const el = e.currentTarget; setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); }} className="flex w-full snap-x snap-mandatory overflow-x-auto" style={{ scrollbarWidth: "none" }}>
+        {slides.map((sl, i) => (
+          <div key={i} className="flex aspect-[4/5] w-full flex-none snap-center flex-col justify-center gap-3 bg-gradient-to-br from-slate-800 to-slate-950 p-6 text-white" data-slide={i + 1}>
+            {sl.heading && <p className="text-xl font-extrabold leading-tight">{sl.heading}</p>}
+            {sl.body && <p className="text-sm leading-snug text-slate-200">{sl.body}</p>}
+            <p className="mt-auto text-[10px] uppercase tracking-wide text-slate-400">{brand.name} · {i + 1} / {slides.length}</p>
+          </div>
+        ))}
+      </div>
+      {slides.length > 1 && (
+        <>
+          <button type="button" onClick={() => go(at - 1)} disabled={at === 0} aria-label="Previous slide" className="absolute left-1.5 top-1/2 -translate-y-1/2 rounded-full bg-white/85 px-2 py-0.5 text-sm font-bold text-slate-900 disabled:opacity-0">‹</button>
+          <button type="button" onClick={() => go(at + 1)} disabled={at >= slides.length - 1} aria-label="Next slide" className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-white/85 px-2 py-0.5 text-sm font-bold text-slate-900 disabled:opacity-0" data-slide-next>›</button>
+          <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1" aria-hidden>
+            {slides.map((_, i) => <span key={i} className={`h-1.5 w-1.5 rounded-full ${i === at ? "bg-white" : "bg-white/40"}`} />)}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** What the post shows under its words: the reel, the slides, or the picture (null: none of them). */
+function Media({ channel, view, brand }: { channel: string; view: DraftView; brand: MockupBrand }) {
+  if (view.videoUrl) return <Reel url={view.videoUrl} />;
+  if (view.slides && view.slides.length) return <Slides slides={view.slides} brand={brand} />;
+  if (view.imageUrl) return <Picture url={view.imageUrl} channel={channel} view={view} />;
+  return null;
+}
+
 export function SocialMockup({ channel, text, view, brand }: { channel: string; text: string; view: DraftView; brand: MockupBrand }) {
-  const img = view.imageUrl;
+  const img = view.imageUrl || view.videoUrl || (view.slides && view.slides.length ? "slides" : null);
   if (channel === "instagram") {
     return (
       <div className="mx-auto max-w-[420px] overflow-hidden rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900" data-mockup="instagram">
         <div className="flex items-center gap-2 px-3 py-2"><Avatar brand={brand} size={30} /><span className="font-semibold">{handle(brand.name)}</span></div>
-        {img ? <Picture url={img} channel="instagram" view={view} /> : <div className="flex aspect-square items-center justify-center bg-slate-100 text-xs text-slate-400">No picture yet: Instagram needs one.</div>}
+        {img ? <Media channel="instagram" view={view} brand={brand} /> : <div className="flex aspect-square items-center justify-center bg-slate-100 text-xs text-slate-400">No picture yet: Instagram needs one.</div>}
         <div className="flex items-center gap-3 px-3 pt-2 text-slate-800"><Heart className="h-5 w-5" /><MessageCircle className="h-5 w-5" /><Send className="h-5 w-5" /><Bookmark className="ml-auto h-5 w-5" /></div>
         <div className="px-3 pb-3 pt-1.5 leading-snug">
           <span className="mr-1 font-semibold">{handle(brand.name)}</span>
@@ -190,7 +242,7 @@ export function SocialMockup({ channel, text, view, brand }: { channel: string; 
           <div><div className="font-semibold leading-tight">{brand.name}</div><div className="flex items-center gap-1 text-[11px] text-slate-500">Just now · <Globe2 className="h-3 w-3" /></div></div>
         </div>
         <div className="px-3 py-2 leading-snug"><Caption text={text} channel="facebook" /></div>
-        {img && <Picture url={img} channel="facebook" view={view} />}
+        {img && <Media channel="facebook" view={view} brand={brand} />}
         <div className="flex justify-around border-t border-slate-200 py-1.5 text-[12px] font-semibold text-slate-600"><span className="inline-flex items-center gap-1"><ThumbsUp className="h-4 w-4" />Like</span><span className="inline-flex items-center gap-1"><MessageCircle className="h-4 w-4" />Comment</span><span className="inline-flex items-center gap-1"><Share2 className="h-4 w-4" />Share</span></div>
       </div>
     );
@@ -202,7 +254,7 @@ export function SocialMockup({ channel, text, view, brand }: { channel: string; 
           <div><div className="font-semibold leading-tight">{brand.name}</div><div className="text-[11px] text-slate-500">Now · <Globe2 className="inline h-3 w-3" /></div></div>
         </div>
         <div className="px-3 py-2 leading-snug"><Caption text={text} channel="linkedin" /></div>
-        {img && <Picture url={img} channel="linkedin" view={view} />}
+        {img && <Media channel="linkedin" view={view} brand={brand} />}
         <div className="flex justify-around border-t border-slate-200 py-1.5 text-[12px] font-semibold text-slate-600"><span className="inline-flex items-center gap-1"><ThumbsUp className="h-4 w-4" />Like</span><span className="inline-flex items-center gap-1"><MessageCircle className="h-4 w-4" />Comment</span><span className="inline-flex items-center gap-1"><Repeat2 className="h-4 w-4" />Repost</span><span className="inline-flex items-center gap-1"><Send className="h-4 w-4" />Send</span></div>
       </div>
     );
@@ -211,7 +263,7 @@ export function SocialMockup({ channel, text, view, brand }: { channel: string; 
     <div className="mx-auto max-w-[500px] rounded-lg border border-slate-200 bg-white p-3 text-[13px] text-slate-900" data-mockup="simple">
       <div className="mb-2 flex items-center gap-2"><Avatar brand={brand} size={30} /><span className="font-semibold">{brand.name}</span><span className="ml-auto text-[11px] text-slate-500">{CHANNEL_NAME[channel] || channel}</span></div>
       <p className="whitespace-pre-wrap break-words leading-snug">{text}</p>
-      {img && <div className="mt-2 overflow-hidden rounded"><Picture url={img} channel={channel} view={view} /></div>}
+      {img && <div className="mt-2 overflow-hidden rounded"><Media channel={channel} view={view} brand={brand} /></div>}
     </div>
   );
 }

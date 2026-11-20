@@ -94,7 +94,7 @@ test("E: Write these drafts sends his pieces first; questions one at a time in t
   assert.match(card, /Your words, piece \{step\} of \{total\}/, "each piece clearly labeled");
   assert.match(card, /data-plan-send-answers>Send my answers</);
   assert.match(card, /api\.answer\(item\.item_id, answers\)/);
-  assert.match(card, /data-plan-approve=\{item\.item_id\}>Approve</, "his yes in the chat");
+  assert.match(read("src/components/argus/knowledge/PlanDraftPreview.tsx"), /data-plan-approve=\{item\.item_id\}>Approve</, "his yes in the chat (on the draft's preview, D-IDA-NOT-A-REAL-CHAT)");
   assert.match(card, /api\.approveDraft\(item\.output_id\)/);
   assert.match(card, /api\.offerTakeTopics\(month\)/);
   assert.match(card, /api\.pickTakeTopics\(month, picks\)/);

@@ -257,6 +257,31 @@ export interface DraftView {
   fromName: string | null;
   documentJson: unknown;
   editPath: string | null;
+  /** A reel's MP4 (Ask IDA's chat previews, 20 Nov 2026: Social Hub's signed address); drawn in place of the picture. */
+  videoUrl?: string | null;
+  /** A carousel's slides (Ask IDA's chat previews): drawn as a swipeable row in place of the picture. */
+  slides?: CarouselSlide[] | null;
+}
+
+/** One carousel slide: its heading and its words (arion-api carouselRenderer.planSlides). */
+export interface CarouselSlide { heading: string; body: string }
+
+/**
+ * A carousel's slides from its words, as ARION lays them out for the picture (arion-api
+ * lib/contentAgent/carouselRenderer.js planSlides): from the first "## " heading on, each H2 section is a
+ * slide; with none, the title and the words. At most 10. PURE.
+ */
+export function carouselSlides(body: string | null | undefined, title?: string | null): CarouselSlide[] {
+  const md = String(body || "").split(String.fromCharCode(13)).join("");
+  const first = md.search(/^##\s+/m);
+  const plain = (t: string) => t.replace(/\*\*|__|`/g, "").replace(/^\s*[-*]\s+/gm, "").replace(/\s+/g, " ").trim();
+  if (first !== -1) {
+    return md.slice(first).split(/^##\s+/m).filter((x) => x.trim()).slice(0, 10).map((sec) => {
+      const [h, ...rest] = sec.split("\n");
+      return { heading: plain(h).slice(0, 120), body: plain(rest.join(" ")).slice(0, 300) };
+    });
+  }
+  return [{ heading: plain(String(title || "")).slice(0, 120), body: "" }, { heading: "", body: plain(md).slice(0, 300) }].filter((x) => x.heading || x.body);
 }
 
 function strList(v: unknown): string[] {
