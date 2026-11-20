@@ -815,6 +815,9 @@ export const KIND_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "helpers.turn_on": "Turn helpers on or off (follow-ups, reminders)",
   "website.edit": "Edit pages (you approve each change)",
   "website.post_terms": "Change a post's categories and tags",
+  // Asked every time (LUMEN registry eachTime): named in "Rules IDA followed", never a row on What IDA may do.
+  "social.plan_save": "Save your Social plan",
+  "content.plan_month": "Plan a month of posts",
 });
 
 /** The Limit column's words for a kind with no limit to set (mockup tab 6). */

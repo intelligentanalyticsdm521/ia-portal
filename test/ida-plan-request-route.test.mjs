@@ -10,6 +10,8 @@ import { routeLocally, normalizeAnswer, actionCall, isPlaybookAction, RESEARCH_P
 import { matchIntent } from "../src/components/argus/argusIntents.ts";
 import { searchJourneySteps } from "../src/journeys/index.ts";
 import { HELP_INDEX } from "../src/hooks/useFreeAnswers.ts";
+import { productOfTool } from "../src/lib/idaRouting.ts";
+import { rulesFollowed } from "../src/lib/idaWork.ts";
 
 const deps = { matchIntent, searchSteps: searchJourneySteps, help: { index: HELP_INDEX, features: null, flowNames: [] } };
 // His message, word for word.
@@ -47,4 +49,10 @@ test("his older chat sends it to Research, and the yes on Plan December 2026? go
     path: RESEARCH_PATH, body: { confirm_action_id: "plan.abc.def", question: HIS, project_id: "proj-content" },
   });
   assert.equal(actionCall(a.action, false), null, "no call without the yes");
+});
+
+test("the plan card is ARION's, and Rules IDA followed names it in words (live click 20 Nov: ARGUS and content.plan_month)", () => {
+  assert.equal(productOfTool("plan_content_month", "content.plan_month"), "arion");
+  assert.equal(productOfTool("someday_tool", "content.plan_month"), "arion");
+  assert.deepEqual(rulesFollowed(["content.plan_month"], null).map((r) => r.words), ["Plan a month of posts: Ask first"]);
 });
