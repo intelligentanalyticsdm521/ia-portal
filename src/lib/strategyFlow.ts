@@ -61,7 +61,9 @@ export interface FlowView {
   step?: FlowStepKey | "write" | "done";
   steps?: Array<{ key: FlowStepKey; label: string; n: number; state: "done" | "current" | "todo" }>;
   discover?: { total: number; answered: number; withData: number; done: boolean; currentKey: string | null; cards: DiscoverCard[]; retired?: RetiredAnswer[] };
-  brief?: { text: string; source: string } | null;
+  /** ONLY IDA'S OWN WORDS ARE A BRIEF (D-SBP-BRIEF-SILENT-FALLBACK, 20 Nov 2026). written false = the writing pass did
+   *  not write one: `words` says so and canWrite offers Write my brief. An older server answer has only text + source. */
+  brief?: { text: string | null; source: string; written?: boolean; canWrite?: boolean; words?: string | null } | null;
   assess?: Assess | null; goal?: Goal | null; plan?: FlowPlan | null; track?: FlowTrack | null;
   written?: { planId: string; version: number; year: number; at: string | null; label: string; keptEarlier?: boolean; path: string } | null;
   usage?: Record<string, string>; readAt?: string; notRead?: string[]; privacy?: string; path?: string; aiCalls?: number;
@@ -97,6 +99,10 @@ export function decidePlanCard(api: Pick<PlanApi, "post">, piece: Piece, year: n
 export function setCheckIn(api: Pick<PlanApi, "post">, piece: Piece, year: number, day: number): Promise<FlowView> {
   return api.post<FlowView>(base(piece, year, "/track"), { day });
 }
+/** Write my brief: IDA writes the brief again from the saved answers (the owner's own press). */
+export function writeBriefAgain(api: Pick<PlanApi, "post">, piece: Piece, year: number): Promise<FlowView> {
+  return api.post<FlowView>(base(piece, year, "/brief"), {});
+}
 export function writePlanFromFlow(api: Pick<PlanApi, "post">, piece: Piece, year: number): Promise<FlowView> {
   return api.post<FlowView>(base(piece, year, "/write"), {});
 }
@@ -117,6 +123,8 @@ export const FLOW_WORDS = Object.freeze({
   forExample: "For example", exampleHint: "Tap one to start, then make it yours.",
   skipNote: "Skip means it is never asked again this year.",
   allQuestions: (n: number) => `All ${n} questions`,
+  writeBrief: "Write my brief", writingBrief: "Writing your brief...",
+  briefFailed: "IDA couldn't write your brief just now. Your answers are saved.",
   discoverDone: (n: number) => `All ${n} questions are answered or skipped. You can change any answer; the plan follows.`,
   working: "What's working", gaps: "Gaps", compared: "Compared with others", publicOnly: "public sources only",
   cantControl: "What we can't control", fullReport: (n: number) => `Open the full report: all ${n} checks, every source, and what IDA could not measure`,
@@ -133,6 +141,11 @@ export const FLOW_WORDS = Object.freeze({
   openPlan: "Open your Strategic Business Plan", openFull: "Open the full view",
   loadFailed: "Your strategy could not be read just now. Nothing was changed.",
 });
+
+/** Is this IDA's own brief? Only then is it shown as one (an older server answer: by its source). PURE. */
+export const briefWritten = (b: NonNullable<FlowView["brief"]>): boolean => (b.written ?? b.source === "ida") && !!b.text;
+/** May the owner ask IDA to write it (again)? PURE. */
+export const briefCanWrite = (b: NonNullable<FlowView["brief"]>): boolean => !briefWritten(b) && (b.canWrite ?? b.source !== "ida");
 
 export const SOURCE_TAG: Readonly<Record<string, string>> = Object.freeze({ your_data: "Your data", you_said: "You said", playbook: "Playbook" });
 export const COLUMN_LABEL = (c: PlanColumn, own = false): string => (c === "you" ? FLOW_WORDS.you : c === "ida" ? FLOW_WORDS.ida : own ? FLOW_WORDS.consultantOwn : FLOW_WORDS.consultant);

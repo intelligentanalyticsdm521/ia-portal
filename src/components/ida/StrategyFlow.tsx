@@ -17,7 +17,7 @@ import { Check, Loader2 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { BUSINESS_PLAN_ROUTE, refusalWords, setPieceFocus, type Piece, type PlanApi } from "../../lib/businessPlan";
 import {
-  COLUMN_LABEL, FLOW_WORDS as W, SOURCE_TAG, cardStatusWords, decideCard, decideGoal, decidePlanCard, getFlow, setCheckIn, writePlanFromFlow,
+  COLUMN_LABEL, FLOW_WORDS as W, SOURCE_TAG, cardStatusWords, briefCanWrite, briefWritten, decideCard, decideGoal, decidePlanCard, getFlow, setCheckIn, writeBriefAgain, writePlanFromFlow,
   type Assess, type AssessRow, type DiscoverCard, type RetiredAnswer, type FlowSource, type FlowStepKey, type FlowView, type Goal, type PlanCard, type PlanColumn,
 } from "../../lib/strategyFlow";
 
@@ -79,6 +79,23 @@ function StepRow({ view }: { view: FlowView }) {
           {s.state === "done" ? <Check className="h-3 w-3" aria-hidden /> : s.n} {s.label}
         </span>
       ))}
+    </div>
+  );
+}
+
+/**
+ * THE BRIEF. Only IDA's own words are shown as "Your brief". When the writing pass did not write one, the card SAYS so
+ * and offers Write my brief; the list of the owner's answers is never shown as a brief (D-SBP-BRIEF-SILENT-FALLBACK:
+ * Brandon's own interview, 20 Nov 2026, got his 12 answers pasted in order under "Your brief").
+ */
+export function BriefBlock({ view, busy, onWrite }: { view: Pick<FlowView, "brief">; busy: boolean; onWrite: () => void }) {
+  const b = view.brief;
+  if (!b) return null;
+  if (briefWritten(b)) return <div className="rounded-lg border bg-white px-2.5 py-2 text-[12.5px]" style={{ borderColor: LINE }} data-flow-brief><b>Your brief:</b> <span className="whitespace-pre-wrap">{b.text}</span></div>;
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-white px-2.5 py-2 text-[12.5px]" style={{ borderColor: LINE }} data-flow-brief-missing>
+      <span className="min-w-0 flex-1">{b.words || W.briefFailed}</span>
+      {briefCanWrite(b) && <button type="button" className={BTN} disabled={busy} onClick={onWrite} data-action="write-brief">{busy ? W.writingBrief : W.writeBrief}</button>}
     </div>
   );
 }
@@ -182,7 +199,7 @@ function DiscoverStep({ view, busy, act, api, all }: { view: FlowView; busy: boo
       <div className="text-[12.5px]" style={{ color: MUTED }}>{d.answered} of {d.total} answered · IDA already has data for {d.withData} of them</div>
       {current && <OpenCard card={current} total={d.total} busy={busy} onDecide={decide(current.key)} />}
       {!current && <div className="rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] ring-1 ring-slate-200" data-flow-discover-done>{W.discoverDone(d.total)}</div>}
-      {view.brief && <div className="rounded-lg border bg-white px-2.5 py-2 text-[12.5px]" style={{ borderColor: LINE }} data-flow-brief><b>Your brief:</b> <span className="whitespace-pre-wrap">{view.brief.text}</span></div>}
+      <BriefBlock view={view} busy={busy} onWrite={() => void act(() => writeBriefAgain(api, view.piece, view.year))} />
       <AnsweredList cards={d.cards} retired={d.retired} busy={busy} onReopen={reopen} open={all} />
       <Usage words={view.usage?.discover} />
     </div>
