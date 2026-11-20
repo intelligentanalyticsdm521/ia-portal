@@ -519,12 +519,28 @@ function PaneGrid({ planView, wide, listOpen, onList, children }: { planView: bo
       // From the page's top edge (as if the app's frame is not scrolled) down to the window's edge or the phone's tab bar.
       const host = el.closest("main");
       const top = el.getBoundingClientRect().top + (host ? host.scrollTop : window.scrollY);
-      setFit(Math.max(wide ? 480 : 360, Math.round(window.innerHeight - (isPhone ? TABBAR_HEIGHT : 0) - top - 18)));
+      const h = Math.max(wide ? 480 : 360, Math.round(window.innerHeight - (isPhone ? TABBAR_HEIGHT : 0) - top - 18));
+      setFit((was) => (was === h ? was : h));
     };
     measure();
-    const t = window.setTimeout(measure, 600); // a notice above may land after the first paint
+    // A notice or banner above can land (or be closed) any time after the first paint (production click, IDA business,
+    // 20 Nov: "We've updated how IDA learns" came in late and pushed the box under the fold): whatever sits above the
+    // page is watched, and the page is measured again when it changes size.
     window.addEventListener("resize", measure);
-    return () => { window.clearTimeout(t); window.removeEventListener("resize", measure); };
+    const el = box.current;
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    const watch = () => {
+      if (!ro || !el) return;
+      ro.disconnect();
+      for (let n: HTMLElement | null = el; n && n.tagName !== "MAIN"; n = n.parentElement) {
+        for (const sib of Array.from(n.parentElement?.children || [])) if (sib !== n) ro.observe(sib);
+      }
+    };
+    watch();
+    const host = el?.closest("main") || null;
+    const mo = host && typeof MutationObserver !== "undefined" ? new MutationObserver(() => { watch(); measure(); }) : null;
+    if (mo && host) { mo.observe(host, { childList: true }); if (el?.parentElement && el.parentElement !== host) mo.observe(el.parentElement, { childList: true }); }
+    return () => { window.removeEventListener("resize", measure); ro?.disconnect(); mo?.disconnect(); };
   }, [wide, isPhone]);
   const cols = planView || pane === "hidden" ? "min-[1000px]:grid-cols-[250px_minmax(0,1fr)]"
     : pane === "reading" ? "min-[1000px]:grid-cols-[230px_minmax(0,1fr)_minmax(380px,42%)]"
