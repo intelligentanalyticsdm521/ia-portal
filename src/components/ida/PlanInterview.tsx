@@ -29,7 +29,7 @@ import {
   type DiscoverCard, type FlowDoc, type FlowView, type PlanCard, type StrategyFlowRef,
 } from "../../lib/strategyFlow";
 import {
-  CARD_CHANGE_STARTER, SKIP_CHIP, answeredWithAQuestion, cardButtons, cardReplyWords, chipsOf, docFileName, docHtml, docsToCome, flowChatDoc, goalOffer, hintOf, isLive,
+  CARD_CHANGE_STARTER, SKIP_CHIP, answeredWithAQuestion, cardButtons, cardReplyWords, chipsOf, docFileName, docHtml, docsToCome, flowChatDoc, goalLine, goalOffer, hintOf, isLive,
   progressNote, replyKind, sectionLabel, shortName, smallLine, stageOf, targetFromReply, type Stage,
 } from "../../lib/planInterview";
 import { PANE_WORDS } from "../../lib/chatDocuments";
@@ -260,7 +260,7 @@ export function InterviewHistory() {
         <>
           <Ida data={{ "data-interview-where": "" }}>
             <WhereBlock s={s} />
-            <p className="m-0">Your {year} goal: <b>{v.goal!.headline}</b></p>
+            <p className="m-0">{goalLine(year, v.goal!.headline).lead}<b>{v.goal!.headline}</b></p>
           </Ida>
           <You>{offer ? offer.label : "Use it"}</You>
         </>
@@ -369,7 +369,7 @@ export function InterviewCurrent() {
           {offer ? (
             <p className="m-0" data-interview-goal>
               {first?.answer ? <>You said: "{first.answer.length > 90 ? `${first.answer.slice(0, 90)}…` : first.answer}". </> : null}
-              {offer.set ? (/^your /i.test(offer.words) ? <><b>{offer.words}</b>.</> : <>Your {year} goal: <b>{offer.words}</b>.</>) : <>A realistic {year} goal is <b>{offer.words}</b>.</>}
+              {offer.set ? <>{goalLine(year, offer.words).lead}<b>{offer.words}</b>.</> : <>A realistic {year} goal is <b>{offer.words}</b>.</>}
               {offer.why ? ` ${offer.why}` : ""} Want to use that?
             </p>
           ) : <p className="m-0" data-interview-goal>{(g as { ask?: string }).ask || W.targetAsk} Type the number.</p>}

@@ -206,3 +206,11 @@ export function docHtml(d: FlowDoc, business: string | null = null): string {
 }
 /** The file's name: "digital-brand-brief-2027.html". PURE. */
 export const docFileName = (d: Pick<FlowDoc, "title">): string => `${d.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "document"}.html`;
+
+/**
+ * The words in front of a goal that is set. Growth's goal names itself ("Your revenue goal for 2026: $150,000"), so
+ * nothing is put in front of it (production click, 20 Nov 2026: "Your 2026 goal: Your revenue goal for 2026: ..."). PURE.
+ */
+export function goalLine(year: number, words: string): { lead: string } {
+  return { lead: /^your /i.test(String(words || "").trim()) ? "" : `Your ${year} goal: ` };
+}
