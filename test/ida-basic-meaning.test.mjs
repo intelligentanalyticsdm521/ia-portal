@@ -101,6 +101,14 @@ describe("the words alone (LUMEN off, slow or wrong) answer exactly as before", 
     assert.deepEqual(b.result?.meta, a.result?.meta);
     assert.deepEqual(c.result?.meta, a.result?.meta);
   });
+  test('"cut ties with LinkedIn" is disconnecting it (found clicking, 20 Nov 2026: the model put connect first and IDA gave the connect steps)', async () => {
+    const { basicRoute } = await import("../src/lib/idaBasic/route.ts");
+    const near = { version: "x", model: "all-MiniLM-L6-v2", mean: 0.19, max: 0.68, scores: [{ id: "creative-studio-posts#steps-connect-your-linkedin-company-page", cos: 0.68 }, { id: "creative-studio-posts#steps-disconnect-a-social-channel", cos: 0.63 }] };
+    for (const meaning of [null, semanticMap(near, corpus)]) {
+      const r = basicRoute("how do I cut ties with LinkedIn", [], { ...DEPS, meaning });
+      assert.equal(r.result?.meta?.section, "creative-studio-posts#steps-disconnect-a-social-channel", meaning ? "with the model" : "words alone");
+    }
+  });
   test("the model's decision numbers never touch the words alone (a slice of the tuned split, graded twice)", () => {
     const slice = loadBank().filter((b) => b.split !== "test").filter((_, i) => i % 6 === 0);
     const before = slice.map((b) => grade(b, DEPS).got);
