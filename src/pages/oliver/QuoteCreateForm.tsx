@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { Button } from "../../components/oliver/ui";
+import { everyContact } from "../../lib/oliver/everyContact";
 
 interface JobListItem {
   id: string;
@@ -124,7 +125,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
     (async () => {
       try {
         const [c, o, j1, j2, j3, cp, tpl] = await Promise.all([
-          get<ContactListItem[]>("/contacts"),
+          everyContact<ContactListItem>(get<ContactListItem[]>),
           get<Offering[]>("/catalog/offerings?include_prices=1").catch(() => [] as Offering[]),
           get<JobListItem[]>("/jobs?status=inquiry&per_page=50").catch(() => [] as JobListItem[]),
           get<JobListItem[]>("/jobs?status=quoted&per_page=50").catch(() => [] as JobListItem[]),

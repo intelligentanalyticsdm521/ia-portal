@@ -3,6 +3,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { Button } from "../../components/oliver/ui";
 import { PhoneInput } from "../../components/PhoneInput";
 import { useOliverLocations } from "../../hooks/useOliverLocations";
+import { everyContact } from "../../lib/oliver/everyContact";
 
 interface ContactListItem {
   contact_id: string;
@@ -96,7 +97,7 @@ export function JobCreateForm({ onCreated, onCancel }: JobCreateProps) {
     (async () => {
       try {
         const [list, settings] = await Promise.all([
-          get<ContactListItem[]>("/contacts"),
+          everyContact<ContactListItem>(get<ContactListItem[]>),
           get<{ requiresServiceAddress?: boolean }>("/settings").catch(() => ({} as { requiresServiceAddress?: boolean })),
         ]);
         setContacts(list || []);
