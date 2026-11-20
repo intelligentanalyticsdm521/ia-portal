@@ -46,7 +46,8 @@ import {
   type ReportRow, type VisualSpec,
 } from "../../analytics/insightsBI";
 import { BI_COMPARE_GRAY, BI_DATA_COLORS, DELTA_COLORS, INSIGHT_COLORS } from "../../config/chartPalette";
-import { BRAND, brandColor } from "../../config/brand";
+import { brandColor } from "../../config/brand";
+import { IDA_NAME } from "../../lib/askIda";
 import { bandDotColor } from "./insightsParts";
 import { DeepReportView } from "./DeepReportView";
 import { useIntelligenceLock } from "./InsightsPage";
@@ -61,7 +62,10 @@ const LINE = "#E2E6EF";
 const MUTED = "#7A8397";
 const SLATE = "#5A6478";
 const INK = "#0B1020";
-const WHO = BRAND.platformShortName;
+// The callout panel is the AI talking: "IDA says" on every address (approved
+// mockup MOCKUP_INSIGHTS_BI_v2_2026-11-11). It read "IA says" on the IA
+// address because it took the platform's short name (D-ARION-INSIGHTS-IA-SAYS, 20 Nov 2026).
+const WHO = IDA_NAME;
 
 type Mode = "phone" | "tablet" | "desk";
 type Tone = "good" | "bad" | "flat" | "none";
@@ -1047,7 +1051,8 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
   // What the numbers on this page are read against: the comparison picked at the top, never a second baseline.
   const sub = g === "intelligence" || area?.group === "intelligence"
     ? "What the models read from your last 12 months"
-    : !scored ? `From your books, ${RANGE_LABEL[a.range].toLowerCase()} ${AGAINST[a.compare]}`
+    // "From your books" is STELLA's (its numbers are the books); ARION's website numbers never said so (D-ARION-INSIGHTS-FROM-BOOKS, 20 Nov 2026).
+    : !scored && m.product === "stella" ? `From your books, ${RANGE_LABEL[a.range].toLowerCase()} ${AGAINST[a.compare]}`
     : `${RANGE_LABEL[a.range]} ${AGAINST[a.compare]}`;
   const visuals = specs.map((s) => ({ s, v: buildVisual(s, ctx, answers, gi) })).filter((x): x is { s: VisualSpec; v: VizModel } => !!x.v);
 

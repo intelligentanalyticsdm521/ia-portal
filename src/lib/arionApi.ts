@@ -1888,7 +1888,10 @@ export async function getSiteDetail(params: { baseUrl: string; bearerToken: stri
 export async function getInsightsMetrics(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; months?: number }) {
   const qp = new URLSearchParams({ siteId: params.siteId });
   if (params.months != null) qp.set('months', String(params.months));
-  return requestJson<{ source: string; months: string[]; metrics: Record<string, Array<number | null>> }>({ ...params, path: `/arion/insights/metrics?${qp.toString()}` });
+  // Every ARION report for the site in one answer: 17-20 s on production for a site with two years of
+  // numbers (20 Nov 2026), and the default 20 s gave up on it (D-ARION-INSIGHTS-TIMEOUT). The server keeps
+  // the answer a few minutes; the first build gets a minute.
+  return requestJson<{ source: string; months: string[]; metrics: Record<string, Array<number | null>> }>({ ...params, path: `/arion/insights/metrics?${qp.toString()}`, timeoutMs: 60_000 });
 }
 
 export async function getSearchPerformance(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; provider: string; period?: number; groupBy?: string; days?: number }) {

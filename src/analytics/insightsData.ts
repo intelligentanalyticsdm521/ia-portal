@@ -183,6 +183,17 @@ function mirror(payload: MetricsPayload, cfg: MirrorConfig, detail?: DetailPaylo
 
 // ── ARION ───────────────────────────────────────────────────────────────────
 
+/**
+ * True when GET /arion/insights/metrics answered with at least one stored number or report for the
+ * site. An answer with none (nothing connected, or a new site before its first monthly count) draws
+ * the empty answer, not a dashboard of blanks (D-ARION-INSIGHTS-EMPTY-DASHBOARD, 20 Nov 2026).
+ */
+export function arionHasNumbers(p: MetricsPayload | null | undefined): boolean {
+  if (!p) return false;
+  if (Object.values(p.metrics || {}).some((s) => Array.isArray(s) && s.some((v) => v != null))) return true;
+  return !!(p.detail && Object.keys(p.detail).length);
+}
+
 /** ARION: the site's server payload (GET /arion/insights/metrics), or nothing. */
 export function arionData(
   payload: MetricsPayload | null,

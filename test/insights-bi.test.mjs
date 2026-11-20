@@ -199,7 +199,9 @@ describe("1. the colors (decided with Brandon, 11 Nov 2026)", () => {
     assert.match(src, /import \{ BI_COMPARE_GRAY, BI_DATA_COLORS, DELTA_COLORS, INSIGHT_COLORS \} from "\.\.\/\.\.\/config\/chartPalette"/);
     assert.match(src, /const ACCENT = brandColor\("#EF6C33"\);/);
     assert.match(src, /const CHROME = brandColor\("#0C4A60"\);/);
-    assert.match(src, /const WHO = BRAND\.platformShortName;/, "IDA says on the IDA address, IA says on the IA address");
+    // 20 Nov 2026 (Brandon, production: "why IA says"): the panel is the AI talking, IDA says on every
+    // address, as the approved mockup draws it; the chrome colors stay the address's (D-ARION-INSIGHTS-IA-SAYS).
+    assert.match(src, /const WHO = IDA_NAME;/, "IDA says on every address");
     for (const amber of ["#F2A93B", "#C47A00", "#9A5B00", "#7A4500"]) assert.doesNotMatch(src + read("src/components/insights/biCharts.tsx"), new RegExp(amber, "i"));
   });
 });
