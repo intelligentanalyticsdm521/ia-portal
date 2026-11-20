@@ -46,7 +46,7 @@ import { OwnerAnswerCard, ReadbackCard, SentForApprovalCard } from "../../ida/In
 import { ContentPlanChatCard } from "../knowledge/ContentPlanChatCard";
 import { ContentActionCard } from "../knowledge/ContentActionCard";
 import { NewsletterChatCard } from "../knowledge/NewsletterChatCard";
-import { StrategyFlowChatCard } from "../../ida/StrategyFlow";
+import { PlanInterviewInline } from "../../ida/PlanInterview";
 
 const BTN = "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50";
 const PLAIN = `${BTN} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
@@ -404,8 +404,8 @@ function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, 
     case "owner_answer":
       return <OwnerAnswerCard part={p} onOpen={onOpen} />;
     case "strategy_flow":
-      // The strategy interview in the chat (A-SBP-CONSULTANT-FLOW): the cards, where you are, the goal, who does what.
-      return <StrategyFlowChatCard piece={p.piece} year={p.year} />;
+      // The strategy interview (A-SBP-CONSULTANT-FLOW), as a conversation. ArgusDoChat draws it itself; this is any other host.
+      return <PlanInterviewInline piece={p.piece} year={p.year} />;
     case "content_plan":
       // The month plan in the chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT): progress, the topics, the questions and the drafts.
       return <ContentPlanChatCard month={p.month} roles={p.roles} />;

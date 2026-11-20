@@ -231,6 +231,8 @@ export interface Chat {
    * Absent on a chat whose messages are kept in this document.
    */
   do_conversation_id?: string | null;
+  /** This chat is a strategy's interview (one per strategy and plan year; lib/strategyFlow.ts findStrategyChat). */
+  strategy?: { piece: "arion" | "spark" | "oliver" | "stella"; year: number } | null;
   /**
    * The questions asked in a doer chat, newest last (at most ASKS_KEPT, each clipped to ASK_KEPT_CHARS): its
    * words live on the server, so Search chats (Ask IDA v2 question 5) finds the chat by them on this
@@ -368,15 +370,23 @@ export const TITLE_MAX = 48;
  * the server answers the first question); `title` names it from its first
  * question at once (a doer chat keeps no messages here, so nothing else would).
  */
-export function newChat(state: AskArgusState, opts: { id: string; now: string; context?: ChatContext | null; projectId?: string | null; via?: "bubble"; doer?: boolean; title?: string | null }): AskArgusState {
+export function newChat(state: AskArgusState, opts: { id: string; now: string; context?: ChatContext | null; projectId?: string | null; via?: "bubble"; doer?: boolean; title?: string | null; strategy?: Chat["strategy"] }): AskArgusState {
   const chat: Chat = {
     id: opts.id, title: opts.title ? chatTitleFrom(null, opts.title) : chatTitleFrom(opts.context || null), project_id: opts.projectId ?? null,
     context: opts.context || null, messages: [], created_at: opts.now, updated_at: opts.now,
     ...(opts.via ? { via: opts.via } : {}),
     ...(opts.doer ? { do_conversation_id: null } : {}),
     ...(opts.doer && opts.title ? { asks: keepAsk(undefined, opts.title) } : {}),
+    ...(opts.strategy ? { strategy: opts.strategy } : {}),
   };
   return { ...state, chats: [chat, ...state.chats] };
+}
+
+/** Mark a chat as a strategy's interview and name it for it ("2027 plan: Digital Brand"). PURE. */
+export function markStrategyChat(state: AskArgusState, chatId: string, strategy: NonNullable<Chat["strategy"]>, title: string, now: string): AskArgusState {
+  const c = state.chats.find((x) => x.id === chatId);
+  if (!c || (c.strategy && c.strategy.piece === strategy.piece && c.strategy.year === strategy.year && c.title === title)) return state;
+  return { ...state, chats: state.chats.map((x) => (x.id === chatId ? { ...x, strategy, title, updated_at: now } : x)) };
 }
 
 /** An ARGUS does it chat (its turns are the doer conversation's), not one whose messages are kept here. */

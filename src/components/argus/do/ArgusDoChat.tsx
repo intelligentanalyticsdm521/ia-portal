@@ -70,6 +70,8 @@ import { WorkingInStrip } from "../../ida/InClientCards";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { contentStateOf, earlierOf, monthsToSend, shownMonth } from "../../../lib/contentState";
 import { useComposerFill } from "../../ida/ChatPane";
+import { InterviewCurrent, InterviewHistory, PlanInterviewContext, usePlanInterview } from "../../ida/PlanInterview";
+import { strategyStarterOf, type StrategyFlowRef } from "../../../lib/strategyFlow";
 
 const CONTENT_ROLES = ["arion.blog", "arion.social"] as const;
 
@@ -104,9 +106,13 @@ export interface ArgusDoChatProps {
   onShowWork?: (() => void) | null;
   /** A first message to send once, as the owner's own (n goes up each time a screen asks; 16 Nov 2026). */
   autoAsk?: { n: number; text: string } | null;
+  /** This chat is a strategy's interview ("2027 plan: Digital Brand"): the interview is drawn in it, with no message sent. */
+  strategy?: StrategyFlowRef | null;
+  /** A typed starter ("Let's do my 2027 business plan") opens that strategy's own chat instead of being sent. */
+  onStrategy?: ((ref: StrategyFlowRef) => void) | null;
 }
 
-export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onStepAside, locked, foot, onSeeAll, onShowWork, autoAsk = null }: ArgusDoChatProps) {
+export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onStepAside, locked, foot, onSeeAll, onShowWork, autoAsk = null, strategy = null, onStrategy = null }: ArgusDoChatProps) {
   const { pathname } = useLocation();
   const { store, state } = useArgusDoConversation(businessId, chat, api);
   const [input, setInput] = useState("");
@@ -120,10 +126,24 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const scroller = useRef<HTMLDivElement>(null);
   // A document's Change it and a question's suggestion chips put their words in the box; the owner finishes and sends.
   const box = useRef<HTMLTextAreaElement>(null);
-  useComposerFill((text) => {
+  const fillBox = (text: string) => {
     setInput(text);
     window.setTimeout(() => { const el = box.current; if (el) { el.focus(); el.setSelectionRange(text.length, text.length); } }, 0);
-  });
+  };
+  useComposerFill(fillBox);
+  // THE PLAN INTERVIEW IS THIS CONVERSATION (approved mockup MOCKUP_PLAN_INTERVIEW_IN_CHAT_2026-11-20): a chat marked for
+  // a strategy, or one whose turns carry the strategy_flow part, draws the interview as chat bubbles; a typed reply
+  // that is the owner's answer is saved to the question on screen (components/ida/PlanInterview.tsx).
+  const strategyRef = useMemo<StrategyFlowRef | null>(() => {
+    if (strategy) return strategy;
+    for (let i = state.entries.length - 1; i >= 0; i -= 1) {
+      const e = state.entries[i];
+      const part = e.from === "argus" ? e.parts.find((x) => x.type === "strategy_flow") : null;
+      if (part && part.type === "strategy_flow") return { piece: part.piece, year: part.year };
+    }
+    return null;
+  }, [strategy?.piece, strategy?.year, state.entries]); // eslint-disable-line react-hooks/exhaustive-deps
+  const interview = usePlanInterview(strategyRef, { fill: fillBox, onStrategy });
   const entry = useMemo(() => pageEntryFor(pathname, HELP_INDEX), [pathname]);
   const pending = store.pendingRequestId();
   const busy = state.busy || freeBusy;
@@ -149,7 +169,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
 
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
-  }, [state.entries.length, busy, ticketOpen]);
+  }, [state.entries.length, busy, ticketOpen, interview.view, interview.busy, interview.math]);
 
   // The help that fits the question goes with it, so IDA's AI answers a how-to from the real screens (16 Nov 2026).
   // The month plan's state goes with each message (lib/contentState.ts): IDA's model reads it on IDA Advanced/Ultra
@@ -181,6 +201,12 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const send = async (raw?: string) => {
     const text = (raw ?? input).trim();
     if (!text || busy) return;
+    // A typed starter opens that strategy's own chat (one per strategy and year); nothing is sent, so it can never be
+    // sent twice (D-SBP-START-INTERVIEW-SENT-TWICE).
+    const starter = onStrategy ? strategyStarterOf(text) : null;
+    if (starter) { setInput(""); onStrategy!(starter); return; }
+    // The owner's answer to the question, goal or plan card on screen is saved there; a question for IDA goes on below.
+    if (strategyRef && interview.reply(text)) { setInput(""); return; }
     setInput("");
     onAsked?.(text);
     // A permission card is waiting: only a plain yes or no answers it; anything else is asked as new.
@@ -260,20 +286,24 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const runTopic = (topicId: string, mode: TopicMode) => stepAside(() => launchHelpTopic(topicId, mode));
 
   const wide = variant === "page";
-  const placeholder = pending ? DO_CHANGE_PLACEHOLDER : working ? working.placeholder : variant === "panel" && state.entries.length > 0 ? ASK_IDA_REPLY_PLACEHOLDER : ASK_IDA_PLACEHOLDER;
+  const placeholder = pending ? DO_CHANGE_PLACEHOLDER : strategyRef ? interview.hint : working ? working.placeholder : variant === "panel" && state.entries.length > 0 ? ASK_IDA_REPLY_PLACEHOLDER : ASK_IDA_PLACEHOLDER;
+  // Where the interview's history sits: at the turn that began it, or first in a chat opened for the strategy.
+  const flowEntryId = strategyRef ? state.entries.find((e) => e.from === "argus" && e.parts.some((x) => x.type === "strategy_flow"))?.id ?? null : null;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col" data-argus-do data-tour="argus-do-chat">
+    <PlanInterviewContext value={interview}>
+    <div className="flex min-h-0 flex-1 flex-col" data-argus-do data-tour="argus-do-chat" {...(strategyRef ? { "data-plan-interview": strategyRef.piece } : {})}>
       {working && <WorkingInStrip working={working} />}
       <div
         ref={scroller}
         role="log"
         aria-live="polite"
         aria-label={`Conversation with ${IDA_NAME}`}
-        className={`min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-slate-50 ${wide ? "px-4 py-3" : "px-3 py-3"}`}
+        className={`relative min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-slate-50 ${wide ? "px-4 py-3" : "px-3 py-3"}`}
       >
         {state.loading && <p className="text-xs text-slate-500" role="status">Loading your conversation...</p>}
-        {!state.loading && state.entries.length === 0 && (
+        {strategyRef && !flowEntryId && !state.loading && <InterviewHistory />}
+        {!state.loading && state.entries.length === 0 && !strategyRef && (
           <div className="py-3 text-center" data-do-empty>
             <IdaHdLogo size={variant === "small" ? 72 : 96} />
             <p className="mt-2 text-sm font-semibold text-slate-800">What can I do for you?</p>
@@ -302,10 +332,13 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
             );
           }
           if (e.from === "argus") {
+            // The interview's turn: its words stay, and the interview is drawn as conversation right under them.
+            const rest = e.id === flowEntryId ? e.parts.filter((x) => x.type !== "strategy_flow") : e.parts;
+            if (e.id === flowEntryId && rest.length === 0) return <InterviewHistory key={e.id} />;
             return (
+              <div key={e.id} className="space-y-2.5">
               <ArgusDoParts
-                key={e.id}
-                parts={e.parts}
+                parts={rest}
                 answered={state.answered}
                 undone={state.undone}
                 busy={busy}
@@ -320,6 +353,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
                 onShowWork={onShowWork}
                 loadPreview={api.websiteChange}
               />
+              {e.id === flowEntryId && <InterviewHistory />}
+              </div>
             );
           }
           if (e.from === "note") {
@@ -346,6 +381,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
             </div>
           );
         })}
+        {strategyRef && !state.loading && <InterviewCurrent />}
         {busy && (
           <p className="inline-flex items-center gap-1.5 text-xs text-slate-600" role="status" data-do-busy>
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{DO_BUSY_WORDS}
@@ -366,7 +402,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
       </div>
 
       <div className={`flex flex-col gap-2 border-t border-slate-200 bg-white ${wide ? "px-4 py-3" : "px-3 py-2.5"}`} data-ida-foot>
-        {wide && (
+        {wide && !strategyRef && (
           <div className={`flex-wrap gap-1.5 ${state.entries.length ? "hidden min-[1000px]:flex" : "flex"}`} data-ida-suggest>
             {DO_PAGE_STARTS.map((q) => (
               <button key={q} type="button" onClick={() => void send(q)} disabled={busy} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 hover:bg-slate-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{q}</button>
@@ -404,6 +440,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
         {foot}
       </div>
     </div>
+    </PlanInterviewContext>
   );
 }
 
