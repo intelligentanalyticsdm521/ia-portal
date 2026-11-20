@@ -463,7 +463,7 @@ describe("E. the full page: three columns on a wide screen, stacked in one colum
   const two = { chats: [
     { id: "a", title: "Overdue invoices this week", project_id: null, context: null, messages: [{ id: "ma", from: "you", text: "Overdue invoices this week", at: "2026-11-08T10:00:00Z" }], created_at: "2026-11-08T10:00:00Z", updated_at: "2026-11-08T10:00:00Z", via: "bubble" },
   ], projects: [] };
-  const order = (page) => [...page.querySelector("[data-ask-ida-page]").children].map((c) => c.getAttribute("aria-label"));
+  const order = (page) => [...page.querySelector("[data-ask-ida-page]").children].map((c) => c.getAttribute("aria-label")).filter(Boolean);
   test("E1 at 1280 wide: projects and chats, the conversation, Where this went, side by side", async () => {
     lumen(OFF);
     chatsDoc(two);
@@ -472,11 +472,19 @@ describe("E. the full page: three columns on a wide screen, stacked in one colum
     const page = side(m.host, "page");
     assert.equal(page.querySelector("[data-chats-layout]").getAttribute("data-chats-layout"), "three-columns");
     // v2 (16 Nov 2026, question 4): the right column is "How IDA did this"; Where this went is its first part.
-    assert.deepEqual(order(page), ["Your chats", "Chat", "How IDA did this"]);
-    assert.match(read("src/pages/argus/AskArgusPage.tsx"), /min-\[1000px\]:grid-cols-\[250px_minmax\(0,1fr\)_270px\]/, "the mockup's columns from 1000 wide");
+    // 20 Nov 2026 (approved MOCKUP_PLAN_INTERVIEW_IN_CHAT decision 6): the right pane is multi-purpose, Documents first;
+    // How IDA did this is its second button.
+    assert.deepEqual(order(page), ["Your chats", "Chat", "Documents and how IDA did this"]);
+    assert.match(read("src/pages/argus/AskArgusPage.tsx"), /min-\[1000px\]:grid-cols-\[250px_minmax\(0,1fr\)_340px\]/, "your chats, the conversation, the pane, from 1000 wide");
+    assert.deepEqual([...page.querySelectorAll("[data-pane-tab]")].map((b) => [text(b), b.getAttribute("aria-selected")]), [["Documents", "true"], ["How IDA did this", "false"]]);
+    assert.equal(text(page.querySelector("[data-pane-hide]")), "Hide");
+    await click(page.querySelector('[data-pane-tab="how"]'));
     assert.match(text(page.querySelector('[aria-label="How IDA did this"]')), /^Shows its work How IDA did this Where this went /);
   });
-  test("E2 at 800 (a tablet) and 390 (a phone): the same three parts, stacked in one column, chats first", async () => {
+  // 20 Nov 2026 (approved MOCKUP_PLAN_INTERVIEW_IN_CHAT, phone view; Brandon: "stop building everything with massive scrolling
+  // and do more clickable buttons that switch the panes"): under 1000 wide ONE thing shows at a time. The conversation first;
+  // Your chats switches to the list; Documents opens the pane over the chat.
+  test("E2 at 800 (a tablet) and 390 (a phone): one thing at a time, the conversation first; Your chats and Documents switch", async () => {
     for (const w of [800, 390]) {
       setWidth(w);
       lumen(OFF);
@@ -485,9 +493,21 @@ describe("E. the full page: three columns on a wide screen, stacked in one colum
       await settle();
       const page = side(m.host, "page");
       assert.equal(page.querySelector("[data-chats-layout]").getAttribute("data-chats-layout"), "stacked", `${w}`);
-      assert.deepEqual(order(page), ["Your chats", "Chat", "How IDA did this"], `${w}`);
+      assert.deepEqual(order(page), ["Your chats", "Chat"], `${w}`);
+      const shown = (label) => !/(^| )hidden( |$)/.test(page.querySelector(`[aria-label="${label}"]`).className.replace(/min-\[1000px\]:\S+/g, ""));
+      assert.equal(shown("Chat"), true, `${w}: the conversation shows`);
+      assert.equal(shown("Your chats"), false, `${w}: the list waits behind Your chats`);
+      assert.equal(page.querySelector("[data-chat-pane]"), null, `${w}: the pane is shut`);
+      await click(page.querySelector("[data-ida-phone-chats]"));
+      assert.equal(shown("Your chats"), true, `${w}`);
+      assert.equal(shown("Chat"), false, `${w}`);
       await click(page.querySelector('[data-chat-row="a"]'));
+      assert.equal(shown("Chat"), true, `${w}: picking a chat goes back to the conversation`);
       assert.match(text(page.querySelector('[aria-label="Chat"]')), /Overdue invoices this week/);
+      await click(page.querySelector("[data-pane-show]"));
+      assert.match(page.querySelector("[data-chat-pane]").className, /fixed inset-0/, `${w}: the pane is the whole screen`);
+      await click(page.querySelector("[data-pane-phone-back]"));
+      assert.equal(page.querySelector("[data-chat-pane]"), null, `${w}`);
       m.unmount();
       m = null;
       ui.forgetChatSessions();
@@ -511,6 +531,7 @@ describe("G. the full page opened straight from the rail", () => {
     await settle();
     const page = side(m.host, "page");
     assert.match(text(page.querySelector('[aria-label="Chat"]')), /3 invoices are past due\./);
+    await click(page.querySelector('[data-pane-tab="how"]'));
     assert.match(text(page.querySelector('[aria-label="Where this went"]')), /OLIVER Open Invoices · done/);
   });
   // 19 Nov 2026 (integrator re-click of A-ASK-IDA-DAILY-HISTORY on :5173): a new tab, with no chat noted for the visit,
@@ -635,20 +656,23 @@ describe("K. Ask IDA v2, the full chat: Search chats, Needs you, the project str
     await click(page.querySelector('[data-chat-row="b"]'));
     assert.equal(page.querySelector("[data-ida-project-strip]"), null);
   });
-  test("K4 How IDA did this: Where this went, What IDA looked at (with Open), What this chat used, Rules IDA followed; the answer's Looked at line with its Show work", async () => {
+  test("K4 How IDA did this (the pane's second button): Where this went, What IDA looked at (with Open), Rules IDA followed, and no model or usage lines; the answer's Looked at line with its Show work", async () => {
     lumen(OFF);
     chatsDoc(DOC);
     m = ui.mount({ bubble: false });
     await settle();
     const page = side(m.host, "page");
     await click(page.querySelector('[data-chat-row="a"]'));
+    await click(page.querySelector('[data-pane-tab="how"]'));
     const col = page.querySelector('[aria-label="How IDA did this"]');
-    assert.deepEqual([...col.querySelectorAll("[data-ida-work-block]")].map((b) => b.getAttribute("data-ida-work-block")), ["where", "looked", "used", "rules"]);
+    assert.deepEqual([...col.querySelectorAll("[data-ida-work-block]")].map((b) => b.getAttribute("data-ida-work-block")), ["where", "looked", "rules"]);
     assert.equal(text(col.querySelector('[data-ida-work-looked="stella"]')), "STELLA: Income by service Open");
     assert.equal(text(col.querySelector('[data-ida-work-looked="oliver"]')), "OLIVER: Invoices", "no page, no Open");
     assert.equal(text(col.querySelector("[data-ida-no-web]")), "No web pages were used in this chat.");
-    assert.equal(text(col.querySelector('[data-ida-used="basic"]')), "IDA Basic · 0 answers, free");
-    assert.equal(text(col.querySelector('[data-ida-used="advanced"]')), "IDA Advanced · 1 job, some of this month's AI usage");
+    // Brandon 20 Nov 2026: "we don't have to show the model and the what this chat used. It just uses IDA and they get the model they pay for."
+    assert.equal(col.querySelector("[data-ida-used]"), null);
+    assert.doesNotMatch(text(col), /IDA Advanced|IDA Basic|What this chat used/);
+    assert.equal(page.querySelector("[data-chat-meter]"), null, "no usage line under the chat's box");
     assert.equal(col.querySelector("[data-ida-rules-link]").getAttribute("href"), "/app/services/argus_settings?view=ida&tab=do");
     const answer = page.querySelector("[data-chat-sources]");
     assert.equal(text(answer.querySelector("[data-ida-looked-line]")), "Looked at: STELLA > Income by service, OLIVER > Invoices");

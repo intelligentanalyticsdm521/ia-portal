@@ -40,7 +40,7 @@ export function ArionWebsiteAnalyticsPage({ service, status }: Props) {
 
   const stats = useMemo(() => [
     { label: 'Users', value: formatNumber(data?.summary.users) },
-    { label: 'Sessions', value: formatNumber(data?.summary.sessions) },
+    { label: 'Visits', value: formatNumber(data?.summary.sessions) },
     { label: 'Views', value: formatNumber(data?.summary.views) },
     { label: 'Engagement', value: formatPercent(data?.summary.engagementRate) },
     { label: 'Conversions', value: formatNumber(data?.summary.conversions) },

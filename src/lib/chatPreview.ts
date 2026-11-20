@@ -7,7 +7,7 @@
 // my software because I can't view the fucking things in the god damn chat".
 //
 // The month plan's card (components/argus/knowledge/ContentPlanChatCard.tsx) shows each written draft as a preview
-// (components/argus/knowledge/PlanDraftPreview.tsx) built from what the screens already read, nothing new on the
+// (components/argus/knowledge/DraftDocs.tsx: a document card in the chat, DraftReader in the right pane) built from what the screens already read, nothing new on the
 // server:
 //   the plan row        ARION GET /arion/content-plan?with_drafts (title, words, channels, kind, status)
 //   Needs you's row     ARION's waiting list (a blog post's article HTML, cover picture, website preview; a social

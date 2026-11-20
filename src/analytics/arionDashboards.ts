@@ -106,7 +106,7 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
     question: "Do the right people arrive, and do they act?",
     sections: [
       { key: "traffic_volume", label: "Traffic Volume", weight: 0.20, metrics: [
-        m("ga_sessions", "Sessions", "number", "line", true, 0.5, "Total visits to your site, as Google Analytics counts them. Direct means people who typed your address or used a bookmark, and it includes you and your team until you use Exclude this browser from my stats (Settings > ARION > Publishing)."),
+        m("ga_sessions", "Visits (people who stayed or clicked)", "number", "line", true, 0.5, "Bot and drive-by visits aren't counted. Direct means people who typed your address or used a bookmark, and it includes you and your team until you use Exclude this browser from my stats (Settings > ARION > Publishing)."),
         m("ga_users", "Users", "number", "line", true, 0.3, "Distinct people who visited."),
         m("ga_new_users", "New Users", "number", "line", true, 0.2, "First-time visitors: new demand."),
       ]},

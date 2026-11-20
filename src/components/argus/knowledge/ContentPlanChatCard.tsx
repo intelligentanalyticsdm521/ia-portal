@@ -9,8 +9,11 @@
 //      read-only), Edit and Remove (the Plan tab's PlanRow), and how it follows his direction.
 //   3. His Take series: ARION offers 3 to 5 topics (once), he picks 2 or 3 (his rule).
 //   4. Write these drafts: the pieces that need his words go first; for each, one at a time, its questions are
-//      asked right here; his answers are sent and ARION rewrites it; every finished draft shows here for his yes
-//      (Approve) or opens in Needs you.
+//      asked right here; his answers are sent and ARION rewrites it.
+//   5. Every finished draft is a DOCUMENT (approved mockup MOCKUP_PLAN_INTERVIEW_IN_CHAT_2026-11-20 decisions 3 and 6;
+//      Brandon 20 Nov 2026: "I just need the article to be like this is done preview it and it pulls up a preview
+//      this is unreadable"): one line on top ("12 written, 3 approved, 9 waiting"), then a small card per draft with
+//      Preview (opens in the right pane; the whole screen on a phone) and Approve. No draft is drawn in the chat.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, ExternalLink, Loader2, X } from "lucide-react";
@@ -22,7 +25,8 @@ import {
   progressHead, progressLines, roleName, roleTab, takePickWords, takeRows, writeOrder, type PlanRunStatus, type TakeTopics,
 } from "../../../lib/contentPlanChat";
 import { PlanRow } from "./ContentPlanPanel";
-import { PlanDraftPreview } from "./PlanDraftPreview";
+import { DraftDocs } from "./DraftDocs";
+import { monthSummary } from "../../../lib/chatDocuments";
 import { useArionTeam } from "../../../hooks/useTeam";
 import { useMockupBrand } from "../../../hooks/useMockupBrand";
 import { approvableOf, draftNumbers, weeksToRead, type WaitingLike } from "../../../lib/chatPreview";
@@ -87,7 +91,7 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
   const brand = useMockupBrand();
   const [waitingRows, setWaitingRows] = useState<Record<string, WaitingLike>>({});
   const [weekDrafts, setWeekDrafts] = useState<Record<string, WeekDraft>>({});
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   const all = useMemo(() => roles.flatMap((r) => items[r] || []), [roles, items]);
   const blogItems = items["arion.blog"] || [];
@@ -293,12 +297,14 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
           <p className="text-xs font-bold text-slate-900" data-plan-heading>{planHeading(month, all)}</p>
           {earlyNote && <p className="rounded bg-sky-50 px-2 py-1.5 text-[12px] font-semibold text-sky-900 ring-1 ring-sky-200" data-plan-early-note>{earlyNote}</p>}
           {roles.map((r) => {
-            const list = keptItems(items[r] || []);
-            if (!list.length) return null;
+            // A written piece is a document card below, not a topic row here too (one thing, once).
+            const list = keptItems(items[r] || []).filter((i) => i.status !== "drafted");
+            const writtenHere = keptItems(items[r] || []).length - list.length;
+            if (!list.length && !writtenHere) return null;
             return (
               <div key={r}>
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{roleName(r)} · {list.length} {list.length === 1 ? "topic" : "topics"} · <Link to={roleTab(r, "plan")} className="normal-case text-sky-700 underline">Open the full plan</Link></p>
-                <ul className="divide-y divide-slate-100 rounded-lg bg-white px-2 ring-1 ring-slate-200">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{roleName(r)} · {list.length ? `${list.length} ${list.length === 1 ? "topic" : "topics"} still to write` : `all ${writtenHere} written`} · <Link to={roleTab(r, "plan")} className="normal-case text-sky-700 underline">Open the full plan</Link></p>
+                <ul className={list.length ? "divide-y divide-slate-100 rounded-lg bg-white px-2 ring-1 ring-slate-200" : "hidden"}>
                   {list.map((i) => {
                     const waitsForTopic = i.status === "proposed" && !takesPicked && takeRows([i]).length > 0;
                     return (
@@ -349,25 +355,23 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
 
       {/* Every finished draft, for his yes. */}
       {drafts.length > 0 && (
-        <div className="space-y-2" data-plan-drafts>
+        <div className="space-y-2" data-plan-written>
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs font-bold text-slate-900">Written: {drafts.length} {drafts.length === 1 ? "draft" : "drafts"}{waitingYes.length ? `, ${waitingYes.length} waiting for your yes` : ""}</p>
+            <p className="text-xs font-bold text-slate-900" data-plan-month-summary>{monthSummary(drafts)}</p>
             {waitingYes.length > 1 && (
               <button type="button" className="rounded bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-40" disabled={busy !== null} onClick={() => void approveAll()} data-plan-approve-all>
                 {busy === "approve-all" ? "Approving..." : `Approve all ${waitingYes.length}`}
               </button>
             )}
           </div>
-          {numbered.map(({ n, item: d }) => (
-            <PlanDraftPreview
-              key={d.item_id} n={n} item={d} tz={tz}
-              waiting={d.output_id ? waitingRows[d.output_id.toLowerCase()] || null : null}
-              week={d.output_id ? weekDrafts[d.output_id.toLowerCase()] || null : null}
-              brand={brand} busy={busy !== null} onApprove={() => void approve(d)}
-              loadPreview={team.ready ? (path) => team.post(path, {}) : undefined}
-              changeHref={roleTab(d.role_key || "arion.blog", "needs")}
-            />
-          ))}
+          <DraftDocs
+            drafts={numbered} tz={tz}
+            waitingOf={(d) => (d.output_id ? waitingRows[d.output_id.toLowerCase()] || null : null)}
+            weekOf={(d) => (d.output_id ? weekDrafts[d.output_id.toLowerCase()] || null : null)}
+            brand={brand} busy={busy !== null} onApprove={(d) => void approve(d)}
+            loadPreview={team.ready ? (path) => team.post(path, {}) : undefined}
+            changeHref={(d) => roleTab(d.role_key || "arion.blog", "needs")}
+          />
         </div>
       )}
       {all.filter((i) => i.status === "failed").map((i) => (

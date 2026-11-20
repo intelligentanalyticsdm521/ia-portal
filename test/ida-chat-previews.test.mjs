@@ -8,7 +8,7 @@
 //   C  the preview's view: Needs you's article and cover for a blog post; Social Hub's MP4 for a reel, picture and
 //      captions for a post; a carousel's slides from its words
 //   D  only the weeks that hold the month's social drafts are read from Social Hub
-//   E  the card draws PlanDraftPreview (rendered blog, social mockup per network with reel / slides), Approve all, and
+//   E  the card lists DraftDocs, whose reader in the right pane draws the draft (rendered blog, social mockup per network with reel / slides), Approve all, and
 //      a link to where it lives; the mockup plays the reel and swipes the slides
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -81,15 +81,15 @@ test("D: only the weeks that hold social drafts are read", () => {
 
 test("E: the card draws the previews; the mockup plays the reel and swipes the slides", () => {
   const card = read("src/components/argus/knowledge/ContentPlanChatCard.tsx");
-  assert.match(card, /<PlanDraftPreview/);
+  assert.match(card, /<DraftDocs/);
   assert.match(card, /data-plan-approve-all/);
   assert.match(card, /team\.waiting\(\)/);
   assert.match(card, /api\.socialWeek\(w\)/);
   assert.doesNotMatch(card, /function DraftBox/);
-  const pv = read("src/components/argus/knowledge/PlanDraftPreview.tsx");
+  const pv = read("src/components/argus/knowledge/DraftReader.tsx");
   assert.match(pv, /<DraftPreview kind=\{previewKindOf\(item\)\}/);
   assert.match(pv, /data-chat-preview-home/);
-  assert.match(pv, /data-draft-number=\{n\}/);
+  assert.match(read("src/components/ida/ChatPane.tsx"), /"data-draft-number": doc\.n/, "the number the owner says is on the document card");
   const dp = read("src/components/argus/team/DraftPreview.tsx");
   assert.match(dp, /<video src=\{url\} controls playsInline/);
   assert.match(dp, /snap-x snap-mandatory/);

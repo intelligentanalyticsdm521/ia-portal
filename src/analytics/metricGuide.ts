@@ -164,7 +164,7 @@ export const METRIC_GUIDE: Readonly<Record<string, MetricGuide>> = Object.freeze
   ),
   // ══ ARION: Audience & Conversion ══
   ga_sessions: G(
-    "The number of visits to your website. One person can make several visits. It is the top of your website funnel: more of the right visits gives more chances for an inquiry.",
+    "The number of visits to your website where the person stayed or clicked (GA4 engaged sessions). Bot and drive-by visits aren't counted. One person can make several visits. It is the top of your website funnel: more of the right visits gives more chances for an inquiry.",
     "Share one useful page from your site in your next newsletter or social post to bring people back.",
     "If visits keep falling, check which channel dropped in Traffic by channel and decide whether to win it back (search, listings, email) or invest in a channel that is growing.",
   ),
@@ -731,7 +731,7 @@ export const METRIC_GUIDE: Readonly<Record<string, MetricGuide>> = Object.freeze
     "If impressions keep falling, look at which channel dropped in Impressions by channel, then plan the pages and listing updates that win back the searches you lost.",
   ),
   journey_visits: G(
-    "Visits to your website, the same number as Sessions on ARION Insights. It shows how many of the people who found you came to look closer.",
+    "Visits to your website, the same number as Visits on ARION Insights. It shows how many of the people who found you came to look closer.",
     "Check that your Google listing and your social profiles link straight to your website.",
     "If visits keep falling while impressions hold, people see you but do not click. Review your search titles and listing so they promise what customers want.",
   ),

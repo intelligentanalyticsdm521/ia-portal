@@ -11,6 +11,7 @@
 //                         issue, the website version kept as its web post's draft, and the issue Published, so it
 //                         takes the next slot. Done once; a reload shows the result.
 // Changes are asked in words: IDA rewrites the same issue and the card shows the new version.
+// In the chat it is a small document card; Preview opens both versions in the right pane (components/ida/ChatPane.tsx).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, ExternalLink, Loader2 } from "lucide-react";
@@ -20,7 +21,8 @@ import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { articleDocument } from "../../../lib/draftPreview";
 import { buildPostEmail } from "../../../arion/sites/newsletterPost";
 import type { BusinessDetails } from "../../../design/email/newsletterStart";
-import { ScaledFrame } from "../team/DraftPreview";
+import { DocCard, useChatDoc } from "../../ida/ChatPane";
+import { PANE_WORDS, changeStarter, type ChatDoc } from "../../../lib/chatDocuments";
 import { actionErrorWords } from "../../../lib/contentState";
 
 interface Issue {
@@ -96,33 +98,56 @@ export function NewsletterChatCard({ issueId, action }: { issueId: number; actio
   const web = useMemo(() => (issue ? articleDocument({ title: issue.title, html: `${issue.summary ? `<p><em>${issue.summary.replace(/</g, "&lt;")}</em></p>` : ""}${issue.web_html || issue.content_html || ""}` }) : ""), [issue]);
   const tab = (on: boolean) => `rounded-md px-2.5 py-1 text-[11px] font-medium ${on ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`;
 
+  // A document (approved mockup MOCKUP_PLAN_INTERVIEW_IN_CHAT_2026-11-20 decisions 3 and 6): a small card here, the
+  // newsletter itself in the right pane (the whole screen on a phone).
+  const doc: ChatDoc | null = issue ? {
+    key: `newsletter:${issue.id}`, title: issue.title, type: "Newsletter", sub: `Issue ${issue.issue_number}`,
+    status: issue.status === "draft" ? "Written, waiting for your yes" : issue.status === "sent" ? "Sent" : "Approved",
+    tone: issue.status === "draft" ? "wait" : "ok",
+  } : null;
+  const pane = useChatDoc(doc);
+
   return (
     <div className="space-y-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[13px] text-slate-800" data-do-part="newsletter" data-newsletter-issue={issueId}>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Newsletter · issue {issue?.issue_number ?? ""}</p>
       {!issue && !error && <p className="flex items-center gap-1.5 text-[12px] text-slate-600"><Loader2 className="h-3.5 w-3.5 animate-spin" />Reading the newsletter...</p>}
       {error && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{error}</p>}
-      {issue && (
+      {issue && doc && (
         <>
-          <p className="text-sm font-bold text-slate-900" data-newsletter-title>{issue.title}</p>
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="tablist" aria-label="Version">
-            <button type="button" role="tab" aria-selected={view === "web"} className={tab(view === "web")} onClick={() => setView("web")}>On your website</button>
-            <button type="button" role="tab" aria-selected={view === "email"} className={tab(view === "email")} onClick={() => setView("email")}>The email</button>
-          </div>
-          {view === "web" ? <ScaledFrame key="web" width={1280} srcDoc={web} title="The newsletter on your website" />
-            : email ? <ScaledFrame key="email" width={640} srcDoc={email} title="The newsletter email" />
-              : <p className="text-[11px] text-slate-500">Making the email version...</p>}
+          <DocCard doc={doc} lit={pane.litKey === doc.key} busy={busy} onPreview={() => pane.open(doc.key)} onApprove={issue.status === "draft" ? () => void approve() : null} />
           <p className={`text-[12px] ${issue.status === "draft" ? "text-slate-700" : "font-semibold text-emerald-800"}`} data-newsletter-when>
             {issue.status !== "draft" && <Check className="mr-1 inline h-3.5 w-3.5" />}{said && issue.status !== "draft" ? said : goesOutWords(issue)}
           </p>
-          <div className="flex flex-wrap items-center gap-2">
-            {issue.status === "draft" && (
-              <button type="button" className="rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40" disabled={busy} onClick={() => void approve()} data-newsletter-approve>
-                {busy ? "Approving..." : "Approve"}
-              </button>
-            )}
-            <Link to="/app/services/spark_newsletter" className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px] text-slate-700"><ExternalLink className="h-3 w-3" />Open in Newsletter Studio</Link>
-            <span className="text-[11px] text-slate-500">Want changes? Just say them here.</span>
-          </div>
+          {pane.preview(
+            <article className="flex min-h-0 flex-1 flex-col" data-newsletter-reader={issue.id}>
+              <header className="flex flex-none flex-wrap items-start gap-2 px-4 pb-2 pt-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12px] text-slate-600">Newsletter · issue {issue.issue_number}</p>
+                  <h3 className="text-[15px] font-bold leading-snug text-slate-900" data-newsletter-title>{issue.title}</h3>
+                </div>
+                <div className="inline-flex flex-none rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="tablist" aria-label="Version">
+                  <button type="button" role="tab" aria-selected={view === "web"} className={tab(view === "web")} onClick={() => setView("web")}>On your website</button>
+                  <button type="button" role="tab" aria-selected={view === "email"} className={tab(view === "email")} onClick={() => setView("email")}>The email</button>
+                </div>
+              </header>
+              <div className="flex min-h-0 flex-1 flex-col px-4 pb-3">
+                {view === "web" ? <iframe key="web" title="The newsletter on your website" sandbox="" srcDoc={web} className="min-h-[420px] w-full flex-1 rounded-lg border border-slate-200 bg-white" data-reader="article" />
+                  : email ? <iframe key="email" title="The newsletter email" sandbox="" srcDoc={email} className="min-h-[420px] w-full flex-1 rounded-lg border border-slate-200 bg-white" data-reader="email" />
+                    : <p className="text-[11px] text-slate-500">Making the email version...</p>}
+              </div>
+              <footer className="flex flex-none flex-wrap items-center gap-2 border-t border-slate-200 bg-white px-4 py-2.5" data-reader-foot>
+                {issue.status === "draft" ? (
+                  <button type="button" className="rounded-lg bg-slate-900 px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-40" disabled={busy} onClick={() => void approve()} data-newsletter-approve>
+                    {busy ? "Approving..." : PANE_WORDS.approve}
+                  </button>
+                ) : <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-emerald-800"><Check className="h-3.5 w-3.5" aria-hidden />{doc.status}</span>}
+                {issue.status === "draft" && pane.fill && (
+                  <button type="button" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-slate-900 hover:bg-slate-50" onClick={() => pane.fill!(changeStarter(doc))} data-reader-change>{PANE_WORDS.change}</button>
+                )}
+                <span className="flex-1" />
+                <Link to="/app/services/spark_newsletter" className="inline-flex items-center gap-1 text-[11.5px] text-slate-600 underline"><ExternalLink className="h-3 w-3" aria-hidden />Open in Newsletter Studio</Link>
+              </footer>
+            </article>,
+          )}
         </>
       )}
     </div>

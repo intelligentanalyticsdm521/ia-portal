@@ -182,7 +182,7 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
   const [heldWords, setHeldWords] = useState<string | null>(null);
   const [earlyNote, setEarlyNote] = useState<string | null>(null);
   const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   const read = useCallback(async () => {
     const r = await api.plan(role, month);

@@ -395,7 +395,11 @@ test("the page routes cheapest first, and a yes is the only way an action is sen
   assert.match(chatPage, /const path = ratingPath\(m\.callId\);\s*if \(!path\) return;/, "the thumbs go only to a logged call");
   assert.match(chatPage, /else if \(answer\.held\) say\(chatId, \{ text: answer\.held, tone: "warn" \}\);/);
   assert.match(chatPage, /<Link to=\{USAGE_PLAN_ROUTE\}/, "the meter links to the usage plan");
-  assert.match(chatPage, /const summary = useMemo\(\(\) => usageByAgent\(usage\), \[usage\]\);/, "credits by agent and role");
+  // 20 Nov 2026 (Brandon: "we don't have to show the model and the what this chat used. It just uses IDA and they get the
+  // model they pay for."): the chat no longer lists usage by agent and role; Settings > AI and agent usage does. Only the
+  // used-up notice stays under the box, with its link to the usage plan (the line above).
+  assert.doesNotMatch(chatPage, /usageByAgent\(usage\)/, "no usage by agent and role in the chat");
+  assert.match(chatPage, /const out = usageFullWords\(balance\);/, "the used-up notice stays");
   assert.match(chatPage, /target="_blank" rel="noopener noreferrer"/, "a web source opens in a new tab");
 });
 

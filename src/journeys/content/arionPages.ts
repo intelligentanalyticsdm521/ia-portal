@@ -953,7 +953,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_ia_insights_health: {
     title: "Insights Overview: what matters right now",
     body:
-      "Insights is the last group of the ARION menu: Overview, Trends and Intelligence, also the tabs at the top of the page. The Overview fits on one screen: the date range and what to compare it with, a row of your key numbers (each with a small 12-month line and its change), the Doing well and Focus section (three to five of each, the most important part of the page), and six charts: People finding you, Score by area, Biggest changes, Visits by channel, Visit to lead and Google listing actions. Every item in Doing well and Focus opens What this means: what the number is, what the change means and, for a Focus item, what to do (Try a small change, Revisit your strategy). Every chart has What is this? and a one-line note on whether you are doing well or badly; the note under Visits by channel states your Sessions, the same number as the Sessions card, and the bars split it by channel. Click a bar in Score by area to filter the page; the arrow opens that area.",
+      "Insights is the last group of the ARION menu: Overview, Trends and Intelligence, also the tabs at the top of the page. The Overview fits on one screen: the date range and what to compare it with, a row of your key numbers (each with a small 12-month line and its change), the Doing well and Focus section (three to five of each, the most important part of the page), and six charts: People finding you, Score by area, Biggest changes, Visits by channel, Visit to lead and Google listing actions. Every item in Doing well and Focus opens What this means: what the number is, what the change means and, for a Focus item, what to do (Try a small change, Revisit your strategy). Every chart has What is this? and a one-line note on whether you are doing well or badly; the note under Visits by channel states your Visits (people who stayed or clicked), the same number as the Visits card, and the bars split it by channel. Click a bar in Score by area to filter the page; the arrow opens that area.",
     onPage: [
       { title: "The tabs", body: "Overview, Trends and Intelligence: the same three as the menu. All reports opens every report as a full table.", targetSelector: "[data-tour=\"insights-tabs\"]", placement: "bottom" },
       { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months, and compare with the previous period or the same period last year. Every number, chart and Doing well or Focus item on the page uses this one comparison. A compare your history cannot hold yet is grayed out.", targetSelector: "[data-tour=\"insights-slicers\"]", placement: "bottom" },
@@ -1087,6 +1087,13 @@ export const ARION_PAGES: PageContentMap = {
         targetSelector: '[data-tour="publishing-comments"]',
         placement: "top",
       },
+      // 20 Nov 2026 (D-INSIGHTS-INTERNAL-TRAFFIC): help/howto/website-exclude-my-visits.ts.
+      {
+        title: "Your own visits",
+        body: "Your own visits count as visits, so the numbers look better than they are. Exclude this browser from my stats opens your website once and leaves that browser out from then on; do it in each browser you use. It does not change visits already counted. Visits from your preview, staging and automated checks are never counted.",
+        targetSelector: '[data-tour="publishing-own-visits"]',
+        placement: "top",
+      },
     ],
     // Self Guided for "Comments" (help/howto/website-comments.ts): looks only; changes nothing.
     doIt: [
@@ -1096,6 +1103,14 @@ export const ARION_PAGES: PageContentMap = {
         waitForMs: 8000,
         title: "Where comments are switched",
         body: "This is the Comments card. Allow comments turns comments on or off for your whole website; Your website right now says what your website holds, and What the platform did lists what the daily check changed. This practice doesn't click the switch. Press Next.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="publishing-own-visits"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Where you leave your own visits out",
+        body: "This is the Your own visits card. Exclude this browser from my stats opens your website once and that browser is left out from then on; Count this browser again turns it back on. This practice doesn't press either button.",
         placement: "top",
       },
     ],
