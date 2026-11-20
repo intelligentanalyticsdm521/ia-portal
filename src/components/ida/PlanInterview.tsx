@@ -29,7 +29,7 @@ import {
   type DiscoverCard, type FlowDoc, type FlowView, type PlanCard, type StrategyFlowRef,
 } from "../../lib/strategyFlow";
 import {
-  CARD_CHANGE_STARTER, SKIP_CHIP, cardButtons, cardReplyWords, chipsOf, docFileName, docHtml, docsToCome, flowChatDoc, goalOffer, hintOf, isLive,
+  CARD_CHANGE_STARTER, SKIP_CHIP, answeredWithAQuestion, cardButtons, cardReplyWords, chipsOf, docFileName, docHtml, docsToCome, flowChatDoc, goalOffer, hintOf, isLive,
   progressNote, replyKind, sectionLabel, shortName, smallLine, stageOf, targetFromReply, type Stage,
 } from "../../lib/planInterview";
 import { PANE_WORDS } from "../../lib/chatDocuments";
@@ -120,7 +120,7 @@ export function usePlanInterview(ref: StrategyFlowRef | null, opts: { fill?: ((t
     const t = text.trim();
     if (stage === "question") {
       const c = live.discover!.cards.find((x) => x.key === live.discover!.currentKey);
-      if (!c || replyKind(t) === "ask") return false;
+      if (!c || replyKind(t, answeredWithAQuestion(c)) === "ask") return false;
       void act((a) => decideCard(a, piece, year, c.key, t.toLowerCase() === SKIP_CHIP.toLowerCase() ? { action: "skip" } : { action: "change", answer: t }));
       return true;
     }

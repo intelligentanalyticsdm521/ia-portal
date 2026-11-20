@@ -91,15 +91,24 @@ export const chipsOf = (card: Pick<DiscoverCard, "examples">): string[] => [...(
 
 /**
  * A typed message while a question, the goal or a plan card is on screen: is it the owner's ANSWER, or a question for
- * IDA ("why do you ask?", "what does that mean")? A question goes to IDA like any chat message; nothing is saved. PURE.
+ * IDA ("why do you ask?", "what does that mean")? A question for IDA goes to IDA like any chat message; nothing is saved.
+ *
+ * `answersAreQuestions`: the question on screen is answered WITH a question (production click, 20 Nov 2026, question 8
+ * "What would a customer ask ChatGPT right before hiring someone like you?": the answer "What is the best software to
+ * run a small business" was sent to IDA as a question and never saved). There, only words plainly said TO IDA count
+ * as asking her. PURE.
  */
-export function replyKind(text: string): "answer" | "ask" {
+const TO_IDA = /^(why\b|what do you mean|what does (that|this|it) mean|what is this\b|what should i (put|say|answer)|how (do|should) i answer|can you\b|could you\b|explain\b|i don'?t understand|i'?m not sure what|help\b|tell me (why|what|how)\b|show me\b)/i;
+export function replyKind(text: string, answersAreQuestions = false): "answer" | "ask" {
   const t = String(text || "").trim();
   if (!t) return "ask";
-  if (/\?\s*$/.test(t)) return "ask";
-  if (/^(why|what does|what do you|what is|what's a|how do|how does|how would|can you|could you|explain|tell me|show me|help)\b/i.test(t)) return "ask";
+  if (TO_IDA.test(t)) return "ask";
+  if (answersAreQuestions) return "answer";
+  if (/\?\s*$/.test(t) && /^(who|what|when|where|which|how|is|are|do|does|did|can|could|should|would|will)\b/i.test(t)) return "ask";
   return "answer";
 }
+/** Is this question answered WITH a question? Its own examples say so (they end with a question mark). PURE. */
+export const answeredWithAQuestion = (card: Pick<DiscoverCard, "examples">): boolean => (card.examples || []).some((e) => /\?\s*$/.test(e));
 
 /** The goal number in a typed reply ("5 a quarter", "$250k", "250,000"), or null. PURE. */
 export function targetFromReply(text: string): number | null {
