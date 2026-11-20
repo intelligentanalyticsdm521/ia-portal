@@ -395,6 +395,8 @@ export interface CanvasMotion {
   speed?: "slow" | "normal" | "fast";
   /** Start after this many seconds of its page (0-30). Absent = at once. */
   after?: number;
+  /** Wipe only: which way it reveals. Absent = from the left; "down" = from the top (a line that draws down). */
+  dir?: "down";
 }
 
 /** How deep boxes may nest (Briarwood's deepest page is 7 with its section and column). */
