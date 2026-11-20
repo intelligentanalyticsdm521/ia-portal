@@ -20,7 +20,7 @@ import { usePreviewSources } from "../../../hooks/usePreviewSources";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { arionRewritePath, tellBody } from "../../../lib/draftPreview";
 import { draftNumbers } from "../../../lib/chatPreview";
-import { actionDoneWords, movedIso } from "../../../lib/contentState";
+import { actionDoneWords, actionErrorWords, movedIso } from "../../../lib/contentState";
 import { writeOrder } from "../../../lib/contentPlanChat";
 import type { PlanItem } from "../../../lib/agentKnowledge";
 import type { ContentActionKind } from "../../../lib/argusDo";
@@ -95,10 +95,10 @@ export function ContentActionCard(p: ContentActionProps) {
                 wait[i.item_id] = "answers";
               }
               ok += 1;
-            } catch (err) { failed.push(`${name(i)}: ${apiErrorMessage(err)}`); }
+            } catch (err) { failed.push(`${name(i)}: ${actionErrorWords(apiErrorMessage(err))}`); }
           }
         }
-      } catch (err) { failed.push(apiErrorMessage(err)); }
+      } catch (err) { failed.push(actionErrorWords(apiErrorMessage(err))); }
       const words = actionDoneWords(p.action, ok, failed, mine.length || p.items.length);
       saveDone(p.id, words);
       if (alive.current) { setResult(words); setWaitingFor(wait); setWorking(false); }
