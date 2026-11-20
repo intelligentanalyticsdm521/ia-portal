@@ -47,6 +47,8 @@ import { answerData, type DataSources } from "../../../lib/askArgusData";
 import { pageEntryFor, type BubbleDeps } from "../../../lib/askArgusBubble";
 import { withLive } from "../../../lib/idaBasic/live";
 import { useIdaBasicLog } from "../../../hooks/useIdaBasicLog";
+import { useIdaBasicSemantic } from "../../../hooks/useIdaBasicSemantic";
+import { semanticMap } from "../../../lib/idaBasic/serverCorpus";
 import { DIDNT_WORK_LABEL, FIXED_LABEL, type TicketPrefill } from "../../../lib/idaBasic/route";
 import { warmIdaBasic, type Turn } from "../../../lib/idaBasic/engine";
 import type { ChatMessage } from "../../../lib/askArgus";
@@ -107,6 +109,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const [freeBusy, setFreeBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
   const logBasic = useIdaBasicLog();
+  const meaningOf = useIdaBasicSemantic();
   // IDA Basic's ticket, filled in (16 Nov 2026).
   const [ticketPrefill, setTicketPrefill] = useState<TicketPrefill | null>(null);
   const openTicket = (m?: ChatMessage) => { setTicketPrefill(m?.basic?.ticket ?? null); setTicketOpen(true); };
@@ -164,7 +167,12 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     // Consultant mode: everything goes to the consultant's own IDA. The free answers and the "not in your plan"
     // line are about the business you own; here IDA says herself which piece the client's plan is missing.
     if (working) { ask(text); return; }
-    const r = doRoute(text, pathname, { ...free.localDeps, turns, business: free.business ?? null });
+    // IDA Basic's meaning model on LUMEN (free, our own server): the sections nearest the question in meaning, or null
+    // (off, slow past SEMANTIC_WAIT_MS, or an error) and IDA Basic answers from the words alone.
+    setFreeBusy(true);
+    let near = null;
+    try { near = await meaningOf(text, turns); } finally { setFreeBusy(false); }
+    const r = doRoute(text, pathname, { ...free.localDeps, turns, business: free.business ?? null, meaning: semanticMap(near) });
     if (r.kind === "do") {
       // Only for products the business does not have: said plainly, with that product's plans (no AI usage).
       const missing = locked ? missingProductFor(text, locked) : null;
