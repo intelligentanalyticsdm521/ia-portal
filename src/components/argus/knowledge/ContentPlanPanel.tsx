@@ -180,6 +180,7 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
   // What ARION is planning for this month now (a run from Ask IDA): shown and waited for, never planned twice.
   const [run, setRun] = useState<PlanRunStatus | null>(null);
   const [heldWords, setHeldWords] = useState<string | null>(null);
+  const [earlyNote, setEarlyNote] = useState<string | null>(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
 
@@ -188,6 +189,7 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
     if (!alive.current) return null;
     setItems(r.items);
     setRun(r.planning);
+    setEarlyNote(r.earlyNote || null);
     if (r.timeZone) setTz((t) => t || r.timeZone);
     return r.items;
   }, [api, role, month]);
@@ -294,6 +296,7 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
           {tz ? ` (${tz})` : ""}. Nothing is written or posted until you press Write these drafts (or its Schedule writes the month on its day), and each draft waits for you in Needs you.
         </p>
 
+        {earlyNote && <p className="rounded bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-900 ring-1 ring-sky-200" data-plan-early-note>{earlyNote}</p>}
         {loadError && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{loadError}</p>}
         {error && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{error}</p>}
         {items === null && !loadError && <p className="text-xs text-slate-500">Loading…</p>}

@@ -16,7 +16,7 @@ import {
   getArionSocialWeek, postArionSocialWeekApprove, postArionSocialWeekSkip,
   postArionContentPlanAnswers, getArionTakeTopics, postArionTakeTopicsOffer, postArionTakeTopicsPick, postArionDraftApprove,
 } from '../lib/arionApi';
-import { readPlanStatus, readTakeTopics, writeAnswerWords } from '../lib/contentPlanChat';
+import { readEarlyNote, readPlanStatus, readTakeTopics, writeAnswerWords } from '../lib/contentPlanChat';
 import { readWeek } from '../lib/socialHub';
 import {
   normalizeConfirmAnswer, normalizeKnowledge, normalizePlanItems, normalizeProposal, normalizeQuestions, planTimeZone,
@@ -73,7 +73,7 @@ export function useAgentKnowledge() {
   // planning: what ARION is planning for the month now (a run from Ask IDA joins, never plans twice).
   const plan = useCallback(async (roleKey: string, month: string, opts?: { withDrafts?: boolean }) => {
     const body = await getArionContentPlan({ ...(await arion()), month, roleKey, withDrafts: opts?.withDrafts === true });
-    return { items: normalizePlanItems(body, roleKey), timeZone: planTimeZone(body), planning: readPlanStatus(body) };
+    return { items: normalizePlanItems(body, roleKey), timeZone: planTimeZone(body), planning: readPlanStatus(body), earlyNote: readEarlyNote(body) };
   }, [arion]);
   // Ask IDA's chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026): the answers, the Take topics and the yes on a draft.
   const answer = useCallback(async (itemId: string, answers: Array<string | null>) => postArionContentPlanAnswers({ ...(await arion()), itemId, answers }), [arion]);
