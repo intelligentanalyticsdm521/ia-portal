@@ -101,7 +101,8 @@ export function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove, kept
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-start justify-between gap-2">
+        // One column, so a narrow chat never squeezes the words (20 Nov 2026 re-click: 38 px wide in the chat).
+        <div className="flex items-start gap-2">
           {onKeep && (
             <input type="checkbox" checked={!!kept} onChange={(e) => onKeep(e.target.checked)} disabled={busy} aria-label={`Keep: ${item.topic}`} className="mt-0.5 h-3.5 w-3.5" data-plan-keep={item.item_id} />
           )}
@@ -128,7 +129,7 @@ export function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove, kept
             {fit && <p className="mt-0.5 text-[11px] text-emerald-800" data-plan-fit>Your direction: {fit}</p>}
             {note && <p className="mt-0.5 text-[11px] text-amber-800" data-plan-note>{note}</p>}
             {viewing && (
-              <dl className="mt-2 grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-1 rounded-lg bg-slate-50 p-2.5 text-[11px] ring-1 ring-slate-200" data-plan-details={item.item_id}>
+              <dl className="mt-2 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 rounded-lg bg-slate-50 p-2.5 text-[11px] ring-1 ring-slate-200" data-plan-details={item.item_id}>
                 <dt className="font-semibold text-slate-600">When</dt><dd className="text-slate-800">{formatInZone(item.planned_at, tz)}</dd>
                 <dt className="font-semibold text-slate-600">Type</dt><dd className="text-slate-800">{[item.label, item.content_type ? TYPE_WORDS[item.content_type] || item.content_type : null].filter(Boolean).join(" · ") || "Not set"}</dd>
                 <dt className="font-semibold text-slate-600">Title</dt><dd className="text-slate-800">{item.topic}</dd>
@@ -141,8 +142,7 @@ export function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove, kept
               </dl>
             )}
             {item.status === "failed" && item.error && <p className="mt-0.5 text-[11px] text-rose-700" role="alert">{item.error}</p>}
-          </div>
-          <div className="flex gap-1.5">
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
             <button type="button" onClick={() => setViewing((v) => !v)} className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px]" data-plan-view-button={item.item_id}><Eye className="h-3 w-3" />{viewing ? "Hide" : "View"}</button>
             {editable && (
               <>
@@ -150,6 +150,7 @@ export function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove, kept
                 <button type="button" onClick={onRemove} disabled={busy} className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px] text-slate-700 disabled:opacity-40" data-plan-remove><Trash2 className="h-3 w-3" />Remove</button>
               </>
             )}
+          </div>
           </div>
         </div>
       )}
