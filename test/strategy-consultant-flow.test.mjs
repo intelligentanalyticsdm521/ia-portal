@@ -121,7 +121,9 @@ test("D: the goal (Accept / Adjust), Who does what (three columns, Ask IA about 
   // A consultant card is asked or skipped, never approved into work.
   assert.match(FLOW, /c\.column === "consultant"\s*\?\s*\(plan\.ownConsultant/);
   assert.equal(FLOW_WORDS.write(2027), "Write my 2027 plan from my answers");
-  assert.match(FLOW_WORDS.writeNote, /Your earlier plan is kept as its own version/);
+  assert.match(FLOW_WORDS.writeNote, /kept as its own version/);
+  // The written card says "your earlier plan is still there" only when there is one (production click 20 Nov 2026).
+  assert.ok(FLOW.includes('{view.written.keptEarlier ? `${W.keptEarlier} ` : ""}{W.waitsApproval}'));
   // Every AI line is said on the card.
   assert.match(FLOW, /<b>AI usage:<\/b>/);
 });

@@ -406,7 +406,7 @@ function WriteStep({ view, busy, act, api }: { view: FlowView; busy: boolean; ac
     return (
       <div className="flex flex-col gap-1.5 rounded-xl border bg-white p-3" style={{ borderColor: LINE }} data-flow-section="written">
         <div className="text-[13px] font-semibold text-emerald-700" data-flow-written>{W.written(view.written.version)}</div>
-        <div className="text-[12.5px]">Your earlier plan is still there as its own version. The plan waits for your approval.</div>
+        <div className="text-[12.5px]">{view.written.keptEarlier ? `${W.keptEarlier} ` : ""}{W.waitsApproval}</div>
         <div className="flex flex-wrap gap-2">
           <Link to={BUSINESS_PLAN_ROUTE} className={BTN} data-action="open-plan">{W.openPlan}</Link>
           <button type="button" className={PLAIN} disabled={busy} onClick={() => void act(() => writePlanFromFlow(api, view.piece, view.year))} data-action="write-again">Write it again from my answers</button>
