@@ -98,6 +98,7 @@ export function motionOf(f: Frame | undefined | null): CanvasMotion | null {
   if (m.speed === "slow" || m.speed === "fast") out.speed = m.speed;
   const after = num(m.after);
   if (after && after > 0) out.after = Math.min(30, Math.round(after * 100) / 100);
+  if (m.dir === "down" && out.in === "wipe") out.dir = "down";
   return out;
 }
 
@@ -212,6 +213,8 @@ export interface MotionState {
   rotate: number;
   /** Wipe: the share of its width shown, from the left (1 = all). */
   wipe: number;
+  /** Wipe: "down" reveals from the top, else from the left. */
+  wipeDir?: "down";
   /** Count up and Grow: how far (0 to 1). */
   progress: number;
 }
@@ -244,7 +247,7 @@ export function motionState(m: CanvasMotion | null | undefined, local: number, l
         case "rise": s.opacity = e; s.dy = (1 - e) * box.height * 0.06; break;
         case "pan": s.opacity = e; s.dx = -(1 - e) * box.width * 0.12; break;
         case "pop": s.opacity = clamp(p / 0.4, 0, 1); s.scale = 0.5 + 0.5 * easeOutBack(p); break;
-        case "wipe": s.wipe = e; break;
+        case "wipe": s.wipe = e; if (mo.dir === "down") s.wipeDir = "down"; break;
         case "breathe": s.opacity = e; s.scale = 1.25 - 0.25 * e; break;
         case "tumble": s.opacity = e; s.rotate = -120 * (1 - e); s.scale = 0.4 + 0.6 * e; break;
         case "count": case "grow": s.progress = e; break;

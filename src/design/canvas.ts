@@ -723,7 +723,13 @@ export function compileCanvas(doc: DesignDoc, o: CanvasOptions = {}): CompiledCa
     // Flip left to right, top to bottom (Canvas parity 16 Nov 2026): the drawing mirrored inside its frame.
     let inner = f.flipH || f.flipV ? `<g transform="translate(${f.flipH ? r(f.w) : 0} ${f.flipV ? r(f.h) : 0}) scale(${f.flipH ? -1 : 1} ${f.flipV ? -1 : 1})">${drawn}</g>` : drawn;
     // Wipe: shown from the left, as far as it has come.
-    if (ms && ms.wipe < 1) inner = `<clipPath id="mw-${esc(w.id)}"><rect x="${r(-f.w)}" y="${r(-f.h)}" width="${r(f.w + f.w * ms.wipe)}" height="${r(f.h * 3)}"/></clipPath><g clip-path="url(#mw-${esc(w.id)})">${inner}</g>`;
+    if (ms && ms.wipe < 1) {
+      // "down" (a line that draws down, 20 Nov 2026 TLDR templates): from the top; else from the left.
+      const clip = ms.wipeDir === "down"
+        ? `<rect x="${r(-f.w)}" y="${r(-f.h)}" width="${r(f.w * 3)}" height="${r(f.h + f.h * ms.wipe)}"/>`
+        : `<rect x="${r(-f.w)}" y="${r(-f.h)}" width="${r(f.w + f.w * ms.wipe)}" height="${r(f.h * 3)}"/>`;
+      inner = `<clipPath id="mw-${esc(w.id)}">${clip}</clipPath><g clip-path="url(#mw-${esc(w.id)})">${inner}</g>`;
+    }
     const turn = (f.rotate ?? 0) + (ms?.rotate ?? 0);
     const rot = turn ? ` rotate(${r(turn)} ${r(f.w / 2)} ${r(f.h / 2)})` : "";
     const grow = ms && ms.scale !== 1 ? ` translate(${r(f.w / 2)} ${r(f.h / 2)}) scale(${r(Math.max(0.001, ms.scale))}) translate(${r(-f.w / 2)} ${r(-f.h / 2)})` : "";
