@@ -19,6 +19,8 @@ import { draftedRows } from "./contentPlanChat";
 export interface StateRow {
   id: string; n?: number; t?: number; role: string; kind: string; label: string | null; topic: string; title: string | null;
   when: string; date: string | null; status: string; draft: string | null; yours: boolean; questions: string[];
+  /** The website address once it went out (the newsletter recaps the month from these). */
+  url?: string | null; published?: boolean;
 }
 export interface ContentState { shown: string | null; months: Array<{ month: string; roles: string[]; items: StateRow[] }> }
 
@@ -35,6 +37,7 @@ export function monthState(items: PlanItem[], tz: string | null): StateRow[] {
     title: (i.draft_title || "").slice(0, 160) || null, when: formatInZone(i.planned_at, tz), date: i.planned_at ? i.planned_at.slice(0, 10) : null,
     status: i.status, draft: i.draft_status || null, yours: !!i.owner_input,
     questions: i.status === "questions" ? (i.questions || []).map((q) => q.q).slice(0, 10) : [],
+    ...(i.published_url ? { url: i.published_url } : {}), ...(i.published_at ? { published: true } : {}),
   });
   return [...draftNumbers(drafted).map((x) => row(x.item)), ...draftNumbers(others).map((x) => row(x.item))];
 }
