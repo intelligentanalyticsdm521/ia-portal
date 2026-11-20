@@ -179,3 +179,30 @@ describe("Canvas Studio and the render job", () => {
     for (const w of ["Intelligent Analytics", "Brandon", "#0C4A60", "#EF6C33", "Tuesday", "Thursday"]) assert.ok(!s.includes(w), w);
   });
 });
+
+describe("the story safe zones and the draft's extra files", () => {
+  test("a story page gets the safe-zone guide (top 14%, bottom 20%); a square does not", async () => {
+    const { isStoryShape, STORY_SAFE } = await import("../src/design/canvasPage.ts");
+    assert.equal(isStoryShape(1080, 1920), true);
+    assert.equal(isStoryShape(1080, 1080), false);
+    assert.equal(isStoryShape(1080, 1350), false);
+    assert.deepEqual({ ...STORY_SAFE }, { top: 0.14, bottom: 0.2 });
+    assert.match(read("src/design/ui/CanvasPagePanel.tsx"), /ds-guides-safe/);
+    assert.match(read("src/design/ui/CanvasParts.tsx"), /ds-guide-safe-top[\s\S]*ds-guide-safe-bottom/);
+  });
+  test("every story template keeps its content inside the safe zones", () => {
+    for (const id of TLDR_IDS) {
+      const d = tldrDeck(id, PLACEHOLDERS[id], { format: "story", business: "Acme", end: { site: "acme.com", cta: "Book" } });
+      for (const p of d.pages.slice(0, -1)) for (const w of widgets(p)) {
+        if (!w.frame || /-(?:pg|ft|ct)$|^.*pg-/.test(w.id)) continue;   // the reel's progress segments are decoration
+        assert.ok(w.frame.y >= 1920 * 0.14 - 1 || /-num$/.test(w.id), `${id} ${w.id} starts at ${w.frame.y}`);
+      }
+    }
+  });
+  test("a draft's extra files (reel, story, PDF) are read from the card's detail", async () => {
+    const { draftView } = await import("../src/lib/draftPreview.ts");
+    const v = draftView({ id: "1", detail: { extras: [{ name: "pdf", label: "PDF for LinkedIn", url: "https://x.example/a.pdf" }, { name: "bad", label: "x", url: "javascript:alert(1)" }] } });
+    assert.deepEqual(v.extras, [{ name: "pdf", label: "PDF for LinkedIn", url: "https://x.example/a.pdf" }]);
+    assert.match(read("src/components/argus/team/DraftPreview.tsx"), /data-draft-extras/);
+  });
+});

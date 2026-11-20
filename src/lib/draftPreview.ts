@@ -251,6 +251,8 @@ export interface DraftView {
   imageHeight: number | null;
   /** A reel's playable MP4, a carousel's slides in order, and the words of a reel's screens (20 Nov 2026). */
   slideUrls?: string[];
+  /** The other files one infographic render made (its reel, its story, a carousel's PDF), each a link. */
+  extras?: { name: string; label: string; url: string }[];
   reelScreens?: string[];
   businessName: string | null;
   logoUrl: string | null;
@@ -337,6 +339,7 @@ export function draftView(row: { id?: string | number; detail?: unknown; plan?: 
     imageHeight: num(imageObj.height) ?? num(d.featured_image_height),
     videoUrl: mediaUrl(d.video_url),
     slideUrls: Array.isArray(d.slide_urls) ? d.slide_urls.map(mediaUrl).filter((u): u is string => !!u) : [],
+    extras: Array.isArray(d.extras) ? d.extras.map((x) => { const o = obj(x); const url = mediaUrl(o.url); return url && str(o.label) ? { name: str(o.name), label: str(o.label), url } : null; }).filter((x): x is { name: string; label: string; url: string } => !!x) : [],
     reelScreens: Array.isArray(d.reel_screens) ? d.reel_screens.filter((x): x is string => typeof x === "string" && !!x.trim()) : [],
     businessName: str(d.business_name),
     logoUrl: str(d.logo_url) || str(d.business_logo_url),

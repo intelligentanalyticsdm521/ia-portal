@@ -79,3 +79,14 @@ export function actionDoneWords(action: string, ok: number, failed: string[], to
   const head = action === "show" ? "" : `${verb[action] || "Done"}: ${ok} of ${total}.`;
   return [head, ...failed.map((f) => `Not done: ${f}`)].filter(Boolean).join(" ");
 }
+
+/**
+ * A refusal in plain words, never a code (20 Nov click on Cold Start as its consultant: "Not done: Three Lawn Care Tips
+ * Before Winter: tenant_admin_required"). PURE.
+ */
+export function actionErrorWords(raw: string): string {
+  const t = String(raw || "").trim();
+  if (/tenant_admin_required|admin_required|forbidden|not_admin/i.test(t)) return "only the business's owner or an admin can do that, so it wasn't done (a consultant or a team member can look but not change it).";
+  if (/^[a-z0-9_.-]+$/i.test(t) && t.includes("_")) return "ARION couldn't do that just now, so nothing was changed. Try again in a minute.";
+  return t || "ARION couldn't do that just now, so nothing was changed.";
+}

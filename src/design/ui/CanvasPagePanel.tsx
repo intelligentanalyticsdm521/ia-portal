@@ -9,11 +9,12 @@
 import { useState } from "react";
 import type { BrandKit } from "../../lib/brandKit";
 import type { DesignSite, ImageValue, StyleProps } from "../schema";
+import { canvasBox } from "../canvas";
 import { setStyle } from "../editOps";
 import { setFrames } from "../multiSelect";
 import { arrangeWidget } from "../editOps";
 import { CANVAS_SIZES, matchSize } from "../canvasSizes";
-import { DESIGN_STYLES, PAGE_LAYOUTS, applyDesignStyle, copyToSize, downloadSettingsOf, guidesOf, layoutPage, notesOf, withPageExt, type DownloadSettings, type PageGuides } from "../canvasPage";
+import { DESIGN_STYLES, PAGE_LAYOUTS, applyDesignStyle, copyToSize, downloadSettingsOf, guidesOf, isStoryShape, layoutPage, notesOf, withPageExt, type DownloadSettings, type PageGuides } from "../canvasPage";
 import { field, label, smallBtn, type PickImage } from "./SlotEditors";
 import { PAGE_MOVES, PAGE_SECONDS, MAX_PAGE_SECONDS, MIN_PAGE_SECONDS, VIDEO_SIZES, defaultVideoSize, pageMotionOf, setPageMotion, timeline, type PageMove } from "../animate";
 import { ColorPick, h4 } from "./StyleControls";
@@ -141,6 +142,7 @@ export function CanvasPagePanel({ site, page, kit, commit, pickImage, canCopy, s
       <div data-testid="ds-page-guides" style={{ display: "grid", gap: 4 }}>
         <label style={check}><input type="checkbox" data-testid="ds-guides-rulers" checked={!!g.rulers} onChange={(e) => setGuides({ rulers: e.target.checked || undefined })} />Rulers</label>
         <label style={check}><input type="checkbox" data-testid="ds-guides-margins" checked={!!g.margins} onChange={(e) => setGuides({ margins: e.target.checked || undefined })} />Margins</label>
+        {isStoryShape(canvasBox(doc).width, canvasBox(doc).height) && <label style={check}><input type="checkbox" data-testid="ds-guides-safe" checked={!!g.safeZone} onChange={(e) => setGuides({ safeZone: e.target.checked || undefined })} />Story safe zones (top 14%, bottom 20%)</label>}
         <label style={check}><input type="checkbox" data-testid="ds-guides-bleed" checked={!!g.bleed} onChange={(e) => setGuides({ bleed: e.target.checked || undefined })} />Bleed and cut line (print)</label>
         <label style={label}>Ready guides
           <select style={field} data-testid="ds-guides-ready" value={g.ready ?? ""} onChange={(e) => setGuides({ ready: (e.target.value || undefined) as PageGuides["ready"] })}>
