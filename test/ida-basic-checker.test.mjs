@@ -1004,6 +1004,21 @@ describe("17. the business's own products come first (D-IDA-BASIC-MERGE-CONTACTS
     assert.equal(r.result.doc.id, "invoices-getting-paid#create-and-send-an-invoice");
     assert.equal(r.message.pages.at(-1).topic, "invoices-getting-paid");
   });
+  test("with the meaning model on (found clicking :5173): OLIVER's own ask word for word still yields to HESTIA on Redbird", () => {
+    // LUMEN's nearness for "how do I merge two duplicate contacts" (20 Nov 2026): OLIVER's merge 0.9996, HESTIA's 0.8191.
+    const meaning = new Map([[OLIVER_MERGE, 1], [HESTIA_MERGE, 0.61]]);
+    const r = basicRoute("how do I merge two duplicate contacts", [], { ...DEPS, owns: REDBIRD, meaning }).result;
+    assert.equal(idOf(r), HESTIA_MERGE);
+    assert.equal(idOf(basicRoute("how do I merge two duplicate contacts", [], { ...DEPS, owns: BLUEBIRD, meaning }).result), OLIVER_MERGE);
+  });
+  test("it yields only to the same job: without OLIVER, OLIVER's steps (and its plan) stay when nothing of the business's own does that job", () => {
+    // Merge customers: SPARK's merge a tag is another job; HESTIA's merge scores too little beside OLIVER's own ask.
+    assert.equal(idOf(on("how do I merge two customers", REDBIRD)), OLIVER_MERGE);
+    // Send a proposal: SPARK's follow each proposal names a proposal but not sending one (mutation: action test off -> a "Do you mean" of three others).
+    assert.equal(idOf(on("how do I send a proposal", REDBIRD)), "quotes-proposals#make-and-send-a-proposal");
+    assert.equal(idOf(on("how do I make a proposal", REDBIRD)), "quotes-proposals#make-and-send-a-proposal");
+    assert.equal(idOf(on("how do I schedule a job", REDBIRD)), "jobs-scheduling#schedule-it");
+  });
   test("lines not known (no answer yet): every question ranks as it did", () => {
     for (const q of ["how do I merge two duplicate people", "how do I add a contact", "what is HESTIA", "how do I send an invoice"]) {
       assert.equal(idOf(on(q, null)), idOf(on(q, {})), q);
@@ -1036,6 +1051,6 @@ describe("17. the business's own products come first (D-IDA-BASIC-MERGE-CONTACTS
     setTune({ notOwned: 0 });
     try { assert.equal(idOf(on("how do I merge two duplicate people", BLUEBIRD)), HESTIA_MERGE); }
     finally { setTune(null); }
-    assert.equal(TUNE_DEFAULT.notOwned, 0.75);
+    assert.equal(TUNE_DEFAULT.notOwned, 0.7);
   });
 });

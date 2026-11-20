@@ -368,10 +368,10 @@ export const TUNE_DEFAULT = Object.freeze({
   ask: 5,
   // The meaning model on LUMEN (MEANING below): its nearness, 0..1 on the question's own scale, times SEMANTIC_SCALE.
   meaning: 1,
-  // A section of a product line the business does not have yields to one of a line it has scoring at least this share of
-  // it (yieldToOwned, D-IDA-BASIC-MERGE-CONTACTS-HESTIA, 20 Nov 2026). 0 = the rule is off. Only when the business's lines
+  // A section of a product line the business does not have yields to one of a line it has that does the same job and
+  // scores at least this share of it (yieldToOwned, D-IDA-BASIC-MERGE-CONTACTS-HESTIA, 20 Nov 2026). 0 = the rule is off. Only when the business's lines
   // are known (DecideOptions.owns); the question banks know none, so they grade as before.
-  notOwned: 0.75,
+  notOwned: 0.7,
 });
 export type Tune = { -readonly [K in keyof typeof TUNE_DEFAULT]: number };
 let T: Tune = { ...TUNE_DEFAULT };
@@ -426,23 +426,39 @@ export function namesLine(q: Pick<Resolved, "products" | "raw">, line: OwnedLine
 }
 
 /**
- * A section of a product line the business does not have yields to a section of a line it HAS that fits nearly as well
+ * A section of a product line the business does not have yields to a section of a line it HAS that does the same job
  * (D-IDA-BASIC-MERGE-CONTACTS-HESTIA, 20 Nov 2026: Bluebird Dental, no HESTIA, asked "how do I merge two duplicate
- * contacts" and got HESTIA's People merge over OLIVER's). "Nearly as well" is TUNE_DEFAULT.notOwned (0.75) of its score;
- * it then drops to half the owned section's score, below it and out of its "Do you mean". It never yields to a section
- * every business has, and never when the question names its line ("what is HESTIA", "SPARK contacts"), so "how do I
- * send an invoice" on a business without OLIVER is still OLIVER's steps with the plan that has them, and "how do I add a
- * donor" without HESTIA is still HESTIA's. Only when the business's lines are known (DecideOptions.owns): the question
- * banks know none and grade as before. Changes `hits` in place.
+ * contacts" and got HESTIA's People merge over OLIVER's). Both must hold:
+ *   - the same job: the question names a thing and the owned section's heading names it too, with the job asked (send,
+ *     schedule ...) when the question says one, else no other job ("Set how long things take you" is no answer to
+ *     "schedule a job", "make, rename, merge or delete a tag" none to "merge customers", "follow each proposal" none to
+ *     "send a proposal");
+ *   - it scores at least TUNE_DEFAULT.notOwned (0.7) of the other's score.
+ * The other then drops to half the owned section's score, below it and out of its "Do you mean". It never yields to a
+ * section every business has, and never when the question names its line ("what is HESTIA"), so "how do I send an
+ * invoice" without OLIVER is still OLIVER's steps with the plan that has them, and "how do I add a donor" without HESTIA
+ * is still HESTIA's. 0.7: at 0.75, with the meaning model on, Redbird (HESTIA, no OLIVER) asking "how do I merge two
+ * duplicate contacts" (one of OLIVER's asks word for word) kept OLIVER, HESTIA's merge scoring 0.73 of it (found
+ * clicking :5173). Measured on the tuned split and the first bank as the dev businesses (labels assume every product):
+ * of about 3,650 questions, answers that moved off the bank's label: Bluebird 6 (1 onto it), Redbird 21 (4 onto it),
+ * most onto the owned product's own page for the same thing (SPARK's import for OLIVER's, STELLA's Stripe fees and sales
+ * tax for OLIVER's); Summit, which has every line, none. A third test (yield only when the owned section is then the
+ * answer or close to it) was tried and dropped: it cost Redbird 2 right answers and saved none. Only when the business's
+ * lines are known (DecideOptions.owns): the banks know none and grade as before. Changes `hits` in place.
  */
 function yieldToOwned(hits: Hit[], q: Resolved, owns: Owns): void {
+  // A question that names no thing ("how do I offer it to a worker") has no job to match: nothing yields.
+  if (!q.objects.length || !(T.notOwned > 0)) return;
+  const asked = q.actions.some((a) => a !== "find");
+  const sameJob = (h: Hit) => h.doc.headObjects.includes(q.objects[0]) && (asked ? h.why.some((w) => w.startsWith("action:") || w.startsWith("family:")) : !h.why.includes("other-action"));
+  const notOwned = (h: Hit) => !!h.doc.line && owns[h.doc.line] === false && !namesLine(q, h.doc.line);
   let bestOwned = 0;
-  for (const h of hits) if (h.doc.line && owns[h.doc.line] === true && h.score > bestOwned) bestOwned = h.score;
-  if (!(bestOwned > 0) || !(T.notOwned > 0)) return;
+  for (const h of hits) if (h.doc.line && owns[h.doc.line] === true && sameJob(h) && h.score > bestOwned) bestOwned = h.score;
+  if (!(bestOwned > 0)) return;
   for (const h of hits) {
-    const line = h.doc.line;
-    if (!line || owns[line] !== false || namesLine(q, line)) continue;
-    if (bestOwned >= h.score * T.notOwned) { h.score = Math.min(h.score, bestOwned) * 0.5; h.why.push(`not-owned:${line}`); }
+    if (!notOwned(h) || bestOwned < h.score * T.notOwned) continue;
+    h.score = Math.min(h.score, bestOwned) * 0.5;
+    h.why.push(`not-owned:${h.doc.line}`);
   }
 }
 
