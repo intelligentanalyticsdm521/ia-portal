@@ -44,7 +44,7 @@ import { changeSiteDesign } from './siteDesignStore';
 import { ensureBlogPage } from '../../design/blogPage';
 import { useTextEntry } from '../../lib/textEntry';
 import { NewsletterPostBox } from './NewsletterPostBox';
-import { newsletterLandingOf, startingTerms, type ForPost } from './newsletterPost';
+import { newsletterLandingOf, postSeoBody, startingTerms, type ForPost } from './newsletterPost';
 import { useNewsletterPost } from './useNewsletterPost';
 
 const KIND_WORDS: Record<LandingKind, string> = { blog: 'Blog', newsletter: 'Newsletter', portfolio: 'Portfolio' };
@@ -316,7 +316,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
                     <td>{landingById.get(String(p.landingId).toLowerCase())?.name ?? '--'}</td>
                     <td>{cats.map((c) => c.name).join(', ') || '--'}</td>
                     <td><span style={{ color: s.tone, fontWeight: 600 }}>{s.word}</span></td>
-                    <td><SeoBadge seo={scoreSeo(factsFromPost(p))} /></td>
+                    <td><SeoBadge seo={scoreSeo(factsFromPost({ ...p, bodyHtml: postSeoBody(p) }))} /></td>
                     <td>{longDay(p.publishedAt) || '--'}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>
                       {p.trashed
@@ -591,7 +591,8 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
   const landing = state.landings.find((l) => l.landingId === f.landingId);
   const known = (kind: 'category' | 'tag') => state.terms.filter((t) => t.kind === kind).map((t) => t.name);
   const shownImage = f.image?.src?.startsWith('/media/') ? `${mediaBase}${f.image.src}` : f.image?.src;
-  const seo = scoreSeo(factsFromPost({ ...f, slug: address }));
+  // A post built in Website Studio is checked on its sections (postSeoBody), as the list does.
+  const seo = scoreSeo(factsFromPost({ ...f, bodyHtml: postSeoBody({ title: f.title, bodyHtml: f.bodyHtml, design: full?.design ?? null }), slug: address }));
   // A post on the Newsletters page is an issue (Newsletter from a post, 17 Nov 2026): its box, and
   // Save draft / Publish with the newsletter.
   const nl = newsletterLandingOf(state.landings, f.landingId);

@@ -73,6 +73,15 @@ const sec = (id: string, columns: WidgetNode[][], extra: Partial<Section> = {}):
 const bookingButton = (n: (t: string) => string, c: StartContext, fallback = "Get a quote") =>
   w(n("button"), "button", { label: c.booking?.label || fallback, link: { href: c.booking?.href || "/contact/" } });
 
+/**
+ * A review section's starting words (20 Nov 2026, D-ARION-STUDIO-TEMPLATE-FAKE-REVIEW): never a
+ * made-up review. Brandon, 6 Nov 2026: "we are not going to make up fake reviews." The card asks
+ * for a real review in the customer's own words and shows no stars, so a page published before
+ * it is filled in shows an instruction, never a quote or a rating nobody gave.
+ */
+const realReview = (n: (t: string) => string) =>
+  w(n("q"), "testimonial", { quote: "Paste a real review here, in your customer's own words.", name: "Your customer's name", role: "Where they left it (Google, Facebook)", stars: 0 });
+
 /* ── pages ─────────────────────────────────────────────────────────────── */
 
 export const PAGE_STARTS: SiteStart[] = [
@@ -85,7 +94,7 @@ export const PAGE_STARTS: SiteStart[] = [
       return [
         sec(n("s"), [[w(n("h"), "heading", { text: `${c.name}: say what you do, for whom` }, { level: "h1" }), w(n("t"), "text", { body: "<p>One or two sentences on why customers choose you.</p>" }), bookingButton(n, c)]], { label: "Opening" }),
         sec(n("s"), [[w(n("ib"), "icon-box", { icon: "check", title: "First service", body: "<p>What it is and who it is for.</p>" })], [w(n("ib"), "icon-box", { icon: "check", title: "Second service", body: "<p>What it is and who it is for.</p>" })], [w(n("ib"), "icon-box", { icon: "check", title: "Third service", body: "<p>What it is and who it is for.</p>" })]], { label: "Services" }),
-        sec(n("s"), [[w(n("q"), "testimonial", { quote: "They did exactly what they said, on time.", name: "A happy customer", role: "Your town" })]], { label: "What customers say" }),
+        sec(n("s"), [[realReview(n)]], { label: "What customers say" }),
         sec(n("s"), [[w(n("h"), "heading", { text: "Get in touch" }), w(n("f"), "form", {})]], { label: "Contact", anchor: "contact" }),
       ];
     },
@@ -111,8 +120,8 @@ export const PAGE_STARTS: SiteStart[] = [
       const n = ids("services");
       return [
         sec(n("s"), [[w(n("h"), "heading", { text: "Our services" }, { level: "h1" }), w(n("t"), "text", { body: `<p>What ${c.name} does, and how to get started.</p>` })]], { label: "Opening" }),
-        sec(n("s"), [1, 2, 3].map((i) => [w(n("ib"), "icon-box", { icon: "check", title: `Service ${i}`, text: "<p>What is included and what it costs.</p>" })]), { label: "Services" }),
-        sec(n("s"), [[w(n("q"), "testimonial", { quote: "Quick, careful and fairly priced.", name: "A happy customer", role: "Your town" })]], { label: "Reviews" }),
+        sec(n("s"), [1, 2, 3].map((i) => [w(n("ib"), "icon-box", { icon: "check", title: `Service ${i}`, body: "<p>What is included and what it costs.</p>" })]), { label: "Services" }),
+        sec(n("s"), [[realReview(n)]], { label: "Reviews" }),
         sec(n("s"), [[w(n("h"), "heading", { text: "Ready when you are" }), bookingButton(n, c, "Book now")]], { label: "Book" }),
       ];
     },

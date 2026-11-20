@@ -19,6 +19,7 @@ import { builderSiteKey, useSiteEnv } from '../../sites/siteEnv';
 import { PlatformPages } from '../../sites/PlatformPages';
 import { SiteMigration } from '../../sites/SiteMigration';
 import { useOnPlatform } from '../../sites/useOnPlatform';
+import { isWordPressSite } from '../../arionNavMap';
 import { SITE_PAGE_TEMPLATES, siteLibrary } from '../../../builder/adapters/website/siteTemplates';
 import { TemplateLibrary } from '../../../builder/TemplateLibrary';
 import { brandColor } from "../../../config/brand";
@@ -666,6 +667,11 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
   const [newPage, setNewPage] = useState(false);
   const [listAt, setListAt] = useState(0);
   const booking = api?.bookingHref ? { label: 'Book now', href: api.bookingHref } : null;
+  // The website's own picture library is WordPress's (GET /media proxies the IA plugin). A website that is not on
+  // WordPress has none, so Website Studio's picture chooser is not handed it: it said "Website media: We could not
+  // reach your website just now." on every static site (20 Nov 2026, D-STUDIO-MEDIA-WP-ON-STATIC). Its pictures are
+  // the Creative Studio library, as before.
+  const studioMedia = isWordPressSite(selectedSite as any) ? api?.field.media ?? null : null;
 
   const open = (id: number) => {
     const next = new URLSearchParams(params);
@@ -733,12 +739,12 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
         />
       )}
       {kind === 'page' && newPage && sid && (
-        <NewPageFlow siteId={sid} env={siteEnv} domain={(selectedSite as any)?.primaryDomain ?? null} media={api?.field.media ?? null} booking={booking}
+        <NewPageFlow siteId={sid} env={siteEnv} domain={(selectedSite as any)?.primaryDomain ?? null} media={studioMedia} booking={booking}
           onCancel={() => setNewPage(false)}
           onMade={(id) => { setNewPage(false); setListAt((n) => n + 1); editPage(id); }} />
       )}
       {kind === 'page' && (
-        <DesignBuilderDoor target={target} media={api?.field.media ?? null} siteKey={selectedSite && sid ? builderSiteKey(sid, siteEnv) : null} siteId={selectedSite && sid ? sid : null} env={siteEnv} booking={booking}
+        <DesignBuilderDoor target={target} media={studioMedia} siteKey={selectedSite && sid ? builderSiteKey(sid, siteEnv) : null} siteId={selectedSite && sid ? sid : null} env={siteEnv} booking={booking}
           onClose={() => { setListAt((n) => n + 1); setParams(closeStudio(params), { replace: false }); }}
           onEditPart={(k, id) => setParams(openStudio(params, { kind: k, id }, target), { replace: false })} />
       )}
