@@ -27,6 +27,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Trash2, Upload, CalendarClock, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useStellaApi } from "../../../hooks/useStellaApi";
+import { businessDayIso } from "../../../lib/businessDates";
 import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "../StellaShell";
 import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField, DbTable,
@@ -83,7 +84,7 @@ const emptyRow = (): Row => ({ coa_account_id: "", side: "debit", amount: "" });
 /** 1 January of the current year — where a conversion almost always lands, and
  *  the only default that does not split a tax year in half. */
 function defaultConversionDate() {
-  return `${new Date().getUTCFullYear()}-01-01`;
+  return `${businessDayIso().slice(0, 4)}-01-01`; // the business's year (D-DATE-UTC-STELLA); it was the UTC year
 }
 
 export function OpeningBalances() {
