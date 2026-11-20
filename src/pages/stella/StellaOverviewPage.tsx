@@ -40,9 +40,11 @@ import { StellaOverviewView, toNum, type LedgerOverview, type PlaidItemSummary }
 import { safeRead } from "./stellaSetupLoad";
 import { useSettledInput } from "../../hooks/useSettledInput";
 import { isCompleteMonth } from "../../lib/settledInput";
+import { businessDayIso } from "../../lib/businessDates";
 
+/** This month on the business's calendar (D-DATE-UTC-STELLA (20 Nov 2026): the UTC month turned at 6 PM Central on the last day). */
 function currentMonth() {
-  return new Date().toISOString().slice(0, 7);
+  return businessDayIso().slice(0, 7);
 }
 
 export function StellaOverviewPage() {
