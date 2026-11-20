@@ -44,6 +44,7 @@ import { WebsiteChangeCard } from "./WebsiteChangeCard";
 // to the client's owner, and what the owner answered.
 import { OwnerAnswerCard, ReadbackCard, SentForApprovalCard } from "../../ida/InClientCards";
 import { ContentPlanChatCard } from "../knowledge/ContentPlanChatCard";
+import { StrategyFlowChatCard } from "../../ida/StrategyFlow";
 
 const BTN = "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50";
 const PLAIN = `${BTN} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
@@ -271,7 +272,7 @@ export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, o
   const groups: Array<{ card: boolean; parts: Array<{ p: Part; i: number }> }> = [];
   parts.forEach((p, i) => {
     const card = p.type === "permission" || p.type === "done" || p.type === "steps" || p.type === "refused" || p.type === "card" || p.type === "social_plan"
-      || p.type === "readback" || p.type === "sent_for_approval" || p.type === "owner_answer" || p.type === "content_plan";
+      || p.type === "readback" || p.type === "sent_for_approval" || p.type === "owner_answer" || p.type === "strategy_flow" || p.type === "content_plan";
     const last = groups[groups.length - 1];
     if (!card && last && !last.card) last.parts.push({ p, i });
     else groups.push({ card, parts: [{ p, i }] });
@@ -402,6 +403,9 @@ function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, 
       return <SentForApprovalCard part={p} answered={answered[p.actionId] || null} busy={busy} onTakeBack={(id) => onChoose(id, "take_back")} onOpen={onOpen} />;
     case "owner_answer":
       return <OwnerAnswerCard part={p} onOpen={onOpen} />;
+    case "strategy_flow":
+      // The strategy interview in the chat (A-SBP-CONSULTANT-FLOW): the cards, where you are, the goal, who does what.
+      return <StrategyFlowChatCard piece={p.piece} year={p.year} />;
     case "content_plan":
       // The month plan in the chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT): progress, the topics, the questions and the drafts.
       return <ContentPlanChatCard month={p.month} roles={p.roles} />;

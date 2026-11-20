@@ -9,20 +9,26 @@ import { BUSINESS_PLAN_NAMES, MANAGER_NAMES } from "../../lib/managerNames";
 // Decline; Focus, Watch, Off; Run again). Its Tour and Self Guided are Ask IDA's walkthrough stop askida.plan
 // (journeys/askIdaJourney.ts). It takes in the Profit plan's Your plan and How it's counted (moved here, question 5 A).
 // Behind VITE_IDA_MANAGERS and LUMEN's switch, like the managers: until they are on, the page is not in the list.
+// 20 Nov 2026 (A-SBP-CONSULTANT-FLOW, approved by Brandon 20 Nov 2026: walks/MOCKUP_STRATEGY_CONSULTANT_FLOW_2026-11-20):
+// the plan starts from the four strategies (lib/businessPlan.ts START_WORDS: Start the interview, Comes next, Write it
+// from my data only, Versions of this plan) and the Digital Brand Strategy is built in the Ask IDA chat, one card at a
+// time (components/ida/StrategyFlow.tsx; words in lib/strategyFlow.ts FLOW_WORDS; the 12 questions and the AI usage
+// lines are LUMEN's services/il/strategyFlow). Its chat Tour is askida.strategy (journeys/askIdaJourney.ts).
 const P = BUSINESS_PLAN_NAMES.plan;
 const BM = BUSINESS_PLAN_NAMES.name;
+const DB = MANAGER_NAMES.arion.plan;
 export const TOPIC: HelpTopic = {
   id: "strategic-business-plan",
   group: "ida",
   title: `Read and approve your ${P}`,
   short: `${P} (IDA Ultra)`,
   answer:
-    `Your ${P} is your ${BM}'s report on the whole business for the year. It lives in {path}, pinned first on the left list, with her chat beside it. She reads all four strategies (${MANAGER_NAMES.arion.plan}, ${MANAGER_NAMES.spark.plan}, ${MANAGER_NAMES.oliver.plan} and ${MANAGER_NAMES.stella.plan}), gives each finding one verdict for the whole business, and turns it into one plan with ranked steps and updates to the platforms, each waiting for your yes. It comes with IDA Ultra: a Business plan, or the IDA Ultra upgrade.`,
+    `Your ${P} is your ${BM}'s report on the whole business for the year. It lives in {path}, pinned first on the left list, with her chat beside it. She reads all four strategies (${MANAGER_NAMES.arion.plan}, ${MANAGER_NAMES.spark.plan}, ${MANAGER_NAMES.oliver.plan} and ${MANAGER_NAMES.stella.plan}), gives each finding one verdict for the whole business, and turns it into one plan with ranked steps and updates to the platforms, each waiting for your yes. It is built from four strategies, and each one starts with a short interview in the chat: type Let's do my 2027 business plan in Ask IDA, or press Start the interview on the plan page. It comes with IDA Ultra: a Business plan, or the IDA Ultra upgrade.`,
   learn: `To learn how the ${P} works:`,
   path: ["Ask IDA"],
   open: { label: `Open the ${P}`, route: "/app/services/argus_chat?view=plan" },
-  tour: ["askida.plan"],
-  selfGuided: ["askida.plan"],
+  tour: ["askida.plan", "askida.strategy"],
+  selfGuided: ["askida.plan", "askida.strategy"],
   asks: [
     "strategic business plan",
     "what is my plan for next year",
@@ -34,9 +40,12 @@ export const TOPIC: HelpTopic = {
     "updates to the platforms",
     "what should I focus on",
     "why are my reports the same",
+    "let's do my 2027 business plan",
+    "start my business plan",
+    "business plan interview",
   ],
-  minutes: 6,
-  updated: "2026-11-18",
+  minutes: 9,
+  updated: "2026-11-20",
   sections: [
     {
       heading: "What it is",
@@ -45,6 +54,61 @@ export const TOPIC: HelpTopic = {
         `The ${P} is the fifth piece of IDA's series. Each product writes its own strategy and report: the ${MANAGER_NAMES.arion.plan} (run by the ${MANAGER_NAMES.arion.name}), the ${MANAGER_NAMES.spark.plan} (the ${MANAGER_NAMES.spark.name}), the ${MANAGER_NAMES.oliver.plan} (the ${MANAGER_NAMES.oliver.name}) and the ${MANAGER_NAMES.stella.plan} (the ${MANAGER_NAMES.stella.name}). Your ${BM} reads all four and writes one plan for the whole business.`,
         "The reports never disagree. Every finding gets one verdict (On track, Keep an eye on or Needs attention), set once she has read all four, and every page shows that same verdict. Watch and Focus are your own focus setting, never a verdict. A product page may say a number went up or down; that is a fact. Whether it is good for the business is the shared verdict, and when looking downstream changed it, her note sits under the finding.",
         "All five reports come from one run, once a month. Run again writes all five again from one set of numbers.",
+      ],
+    },
+    {
+      heading: "Steps: start your plan from the four strategies",
+      asks: ["how do i start my 2027 business plan", "start my business plan for next year", "lets do my 2027 business plan", "start the interview button", "your 2027 plan is built from four strategies", "what does comes next mean beside a strategy", "write it from my data only", "written from your data only before your interview", "do i have to do the interview to get a plan", "continue the interview where i left off", "open the interview again", "why is no plan written yet", "which strategy do i start with"],
+      steps: [
+        `Open Ask IDA at the top of the left rail and type Let's do my 2027 business plan. IDA answers in the chat with one card, the first question of your ${DB} interview. The whole job can be done in that chat.`,
+        `Or click ${P} at the top of Ask IDA's left list. The box Your 2027 plan is built from four strategies lists the four: ${DB}, ${MANAGER_NAMES.spark.plan}, ${MANAGER_NAMES.oliver.plan} and ${MANAGER_NAMES.stella.plan}. Press Start the interview on the ${DB} row and the interview opens in the chat beside the page.`,
+        `${MANAGER_NAMES.spark.plan}, ${MANAGER_NAMES.oliver.plan} and ${MANAGER_NAMES.stella.plan} say Comes next: their interviews are not open yet. ${DB} is first.`,
+        "No plan words are written before your interview. Each interview is about 10 to 12 questions, one at a time: approve what IDA already knows, change it, or skip it. Then IDA shows where you are, a realistic goal with the math, and who does what. Your plan is written after that.",
+        "If you would rather not answer anything, press the small link Write it from my data only. IDA writes a plan without asking you anything, and labels it Written from your data only, before your interview. You can still do the interview later; that plan is kept as its own version.",
+        "Once you have started, the button says Continue and takes you back to the card you were on. After your plan is written it says Open the interview, so you can change an answer.",
+        "The box calls no AI. The interview's cards are built from your own numbers.",
+      ],
+    },
+    {
+      heading: `Steps: build your ${DB} with IDA`,
+      asks: ["where am i with my digital brand strategy", "build my digital brand strategy with ida", "the five steps discover where you are your goal who does what track", "what happens after the interview questions", "see my goal button", "accept this goal or adjust", "how many website quote requests do you want each quarter", "set my target for quote requests", "what does not realistic in one year mean", "which way does ida recommend", "who does what you ida and consultant", "approve change or skip a who does what card", "set my check-in day", "write my 2027 plan from my answers", "what does ida read for my digital brand strategy", "how much ai usage does the strategy interview use", "open the full report of every check", "compared with others on where you are", "what we cant control", "make it a focus or keep it on watch", "what is your brief", "open the full view from the chat card"],
+      steps: [
+        "Start: in Ask IDA type Let's do my 2027 business plan, or press Start the interview on the plan page. IDA shows one card in the chat with the five steps across its top: Discover, Where you are, Your goal, Who does what and Track.",
+        "Discover: 12 questions, one at a time. Each card shows the question, Why IDA asks, What IDA already has (your real numbers, each with a Source link to its screen; a number IDA does not have says Not measured yet) and IDA's draft answer when your data answers it. Press Approve, Change or Skip. When the last card is answered, IDA writes Your brief from your answers.",
+        "Where you are: the headline numbers, In one line, then What's working and Gaps, the top five of each. Each has its verdict (On track, Keep an eye on or Needs attention), the details and its Source. Compared with others uses public sources only: search ranking data and AI answers, never another IDA customer's data. What we can't control says what is outside your hands. Open the full report lists every check, its source, and what is Not measured yet. Then press See my goal.",
+        "Your goal: website quote requests a quarter, with the math. Today's visits and leads are tagged Your data and your target is tagged You said. IDA shows up to three ways to get there; a way that needs 3 times today's number or more says Not realistic in one year, and the realistic one says IDA recommends. Under it are the supporting numbers and What we can't promise. Press Accept this goal, or Adjust to change the target only; the math redoes itself. If you gave no number, the card asks How many website quote requests do you want each quarter? Type one and press Set my target.",
+        "Who does what: three groups. You (the few things only you can do), IDA, in your products (each names the product that does it, like ARION SEO) and Consultant: IA can do this for you. Each card says what it is, Closes: the gap it closes, Know it by: the number that shows it worked, and the time or AI usage it takes. On your cards and IDA's, press Approve, Change or Skip; Skip asks why, and the reason is optional. Approving an IDA card hands the work to that product's manager: nothing is posted, spent or switched on without your yes. Anything you said you will not do is left out of every card.",
+        "A strategy you keep on Watch stops at the goal. The card offers Make it a Focus, which brings the Who does what cards, or Keep it on Watch.",
+        "Track: pick the day of the month IDA checks in and press Set my check-in. Your goal, month by month starts with today's numbers; later months say not measured yet until they are measured.",
+        `Press Write my 2027 plan from my answers. IDA reads all four strategies once more and writes a new version of your ${P}. Your earlier plan is kept as its own version, and the new one waits for your approval. Open your ${P} shows it, with a box titled ${DB}, from your interview.`,
+        `The full view is optional: Open the full view on the chat card opens Digital Presence → Insights → ${DB}, where the same five steps are tabs beside Needs you.`,
+        "What it costs in AI usage: nothing for each card, Where you are, Your goal or Who does what; they are built from your own data. One short pass writes Your brief when you finish the questions, and one words pass writes the plan. Each step says its AI usage at the bottom.",
+        "What IDA reads: your own website visits and form leads, search clicks and keyword rankings, your Google profile and reviews, your site audit and mobile speed, your social results, and which AI answers name you. A source it could not read is named, never guessed.",
+      ],
+    },
+    {
+      heading: "Answer, change or skip an interview question",
+      asks: ["how do i skip a question", "skip an interview question", "why does ida ask about my logo", "why does ida ask me this question", "why ida asks on a card", "what ida already has on a card", "what is idas draft answer", "approve idas draft answer", "change my answer to a question", "type my own answer and save my answer", "not measured yet on a question card", "see all 12 questions and my answers", "will a skipped question be asked again", "ida has no draft for this one", "never mind button on a card", "what are the 12 questions ida asks", "what if i dont know the answer to a question"],
+      steps: [
+        "Read the card: the question, then Why IDA asks, which says what your answer is used for. For the question about your logo, colors and the way you sound, IDA asks because a consultant reviews the brand first: what is working and where it drifts.",
+        "Read What IDA already has: your real numbers for this question, each with a Source link that opens the screen it came from. A number IDA does not have says Not measured yet; nothing is guessed.",
+        "Press Approve to keep IDA's draft answer word for word. Approve only shows when IDA has a draft. With no draft the card says so: type your answer, or skip it.",
+        "Press Change to type your own answer, then press Save my answer. Never mind closes the box and keeps the card as it was.",
+        "Press Skip to leave a question out. A skipped question is never asked again this year.",
+        "All 12 questions, under the card, lists every question with your answer. Press Change my answer on any of them, any time; the plan follows.",
+        "The questions cover what your brand and online presence should do for the business, who your customer is, where new clients come from, your logo, colors and voice, the services to be found for, who you lose work to, reviews, the questions AI assistants should answer with your name, social networks, your budget and time, anything you will not do or say online, and anything changing in the next 12 months.",
+        "No AI is used for a card. When the last one is answered or skipped, one short pass writes Your brief.",
+      ],
+    },
+    {
+      heading: "Ask IA to do it for you: consultant work",
+      asks: ["how do i ask ia to do it for me", "ask ia about this button", "can someone do this for me", "consultant ia can do this for you", "what does ia charge for consultant work", "consultant work billed by the hour in 15 minute steps", "what is ias hourly rate", "does asking ia cost anything", "ia sends a quote first", "asked ia on a card", "hire a consultant for my brand review", "when am i billed for consultant work", "have ia do my google profile and reviews"],
+      steps: [
+        "On the Who does what step, find the group Consultant: IA can do this for you. Each card is a job a person at IA can do for you, like a brand review of your logo, colors and voice, with the gap it closes.",
+        "Press Ask IA about this on the card you want. Your request goes to IA and the card says Asked.",
+        "IA sends a quote first. Consultant work is billed by the hour in 15-minute steps; each Consultant card says the hourly rate. If an agency runs your account, the group and the button name that agency instead of IA.",
+        "Nothing is billed until you approve IA's proposal. Asking costs nothing.",
+        `The work you asked for is listed on your ${P}, under ${DB}, from your interview, as Consultant work asked for.`,
       ],
     },
     {
@@ -120,9 +184,10 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "History, Not read and Run again",
-      asks: ["run my business plan again", "run again button", "see the history of my plan decisions", "what does not read mean on my plan", "ida could not read a source", "which version of the plan is this", "see my past decisions and reasons", "write all five reports again", "refresh my plan with new numbers"],
+      asks: ["run my business plan again", "run again button", "see the history of my plan decisions", "what does not read mean on my plan", "ida could not read a source", "which version of the plan is this", "see my past decisions and reasons", "write all five reports again", "refresh my plan with new numbers", "versions of this plan", "is my earlier plan kept", "see the plan written before my interview", "which plan is the current one"],
       steps: [
         "Press History at the top: your decisions with your reasons, and this plan's version.",
+        "Versions of this plan lists every version that was written, each with its label: Written from your data only, before your interview, or Written from your interview. Click one to read its words. Writing a new version never deletes an earlier one.",
         "Not read, at the bottom of the report, names any source IDA could not read this run.",
         "Press Run again to have all five reports written again from one set of numbers.",
       ],
@@ -137,10 +202,12 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: `Troubleshooting: I'm having problems with my ${P}`,
-      asks: [`I'm having problems with my strategic business plan`, "my business plan is not showing", "my business plan says comes with ida ultra", "mark it done does not work", "run it now button", "ida has not written your plan yet", "see ida ultra button", "a number on my business plan looks wrong"],
+      asks: [`I'm having problems with my strategic business plan`, "my business plan is not showing", "my business plan says comes with ida ultra", "mark it done does not work", "ida has not written your plan yet", "im having problems answering a strategy card", "a strategy card will not save my answer", "your strategy could not be read just now", "where you are is not showing in my interview", "the interview stopped before the plan cards", "start the interview does nothing", "see ida ultra button", "a number on my business plan looks wrong"],
       steps: [
         `The page says it comes with IDA Ultra: the ${BM} comes with a Business plan, or the IDA Ultra upgrade. See IDA Ultra opens Account menu (top right) → Business settings → Plan & Pricing at its add-ons.`,
-        `The page says IDA has not written your plan yet: press Run it now. She reads all four strategies first, so it can take a minute.`,
+        `No plan is written yet: press Start the interview on the ${DB} row, or press Write it from my data only for a plan without the interview. Writing reads all four strategies first, so it can take a minute.`,
+        "A strategy card will not take your answer: press Change, type your answer and press Save my answer. If IDA has no draft there is no Approve; type your answer, or press Skip. If the card says Your strategy could not be read just now, nothing was changed; open the plan page and press Continue.",
+        "Where you are, Your goal or Who does what is not showing: Where you are is built when all 12 questions are answered or skipped; the cards come once you press Accept this goal; a strategy on Watch stops at the goal until you press Make it a Focus.",
         "Off is grayed out: Off is only offered for a product your business does not have.",
         "Mark it done on a price, discount or spend step needs your own second yes: press Yes, it is done.",
         "A number looks wrong: open How it's counted and check your minutes and the jobs with no service.",
@@ -149,9 +216,9 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
-      asks: ["does ida use other businesses numbers in my plan", "is my plan shared with anyone else", "does ask ida know my business plan", "is my plan copied into a project", "only my businesss numbers"],
+      asks: ["does ida use other businesses numbers in my plan", "is my plan shared with anyone else", "does ask ida know my business plan", "is my plan copied into a project", "only my businesss numbers", "does compared with others use another customers data"],
       text: [
-        "Only your business's numbers. IDA never uses another business's prices, promotions or results to tell you anything, and never uses yours to tell anyone else.",
+        "Only your business's numbers. IDA never uses another business's prices, promotions or results to tell you anything, and never uses yours to tell anyone else. Compared with others, in a strategy's Where you are, uses public sources only: search ranking data and AI answers.",
         `Ask IDA reads a short summary of your ${P} (your focus, each strategy's goal, your last decisions) as a source of its own on every answer. It is never copied into a Project.`,
       ],
     },

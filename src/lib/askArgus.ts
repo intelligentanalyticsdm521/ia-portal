@@ -55,6 +55,7 @@
 
 /** The catalog key and the page's address (ARGUS -> ARGUS AI). */
 import { SWITCH_ON_CONTACT_WORDS, agentStanding, type AgentAnswerLike } from "./team";
+import { strategyFlowOf, type StrategyFlowRef } from "./strategyFlow";
 // 21 Oct 2026: "how do I / where is" and the business's own setup are answered from our help index and its data, never a model.
 import { answerHelp, helpWords, asksHowItWorks, correctWords, prepareIndex, toCard, helpCovers, wordsCover, type HelpCard, type HelpIndex, type FeatureAnswerLike } from "./helpAnswer";
 import { dataIntentOf, type DataIntent } from "./askArgusData";
@@ -175,6 +176,8 @@ export interface ChatMessage {
   draft?: Draft;
   /** The month plan in the chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT): progress, topics, questions and drafts. */
   contentPlan?: ContentPlanRef;
+  /** The strategy interview in the chat (A-SBP-CONSULTANT-FLOW): the cards one at a time, then the goal and the plan. */
+  strategyFlow?: StrategyFlowRef;
   /** warn: held (out of credits, the plan could not be confirmed); bad: it did not work. */
   tone?: "warn" | "bad";
   /** The agent and role that answered, in words ("ARION, Social Media"). */
@@ -1372,6 +1375,8 @@ export interface ResearchAnswer {
   suggestions: string[];
   /** The month plan the yes started, drawn in the chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026). */
   contentPlan: ContentPlanRef | null;
+  /** The strategy interview the answer opens in the chat (A-SBP-CONSULTANT-FLOW, 20 Nov 2026). */
+  strategyFlow: StrategyFlowRef | null;
 }
 
 /** A month plan in the chat: ContentPlanChatCard draws it from ARION's own plan API. */
@@ -1571,6 +1576,7 @@ export function normalizeAnswer(body: unknown): ResearchAnswer | null {
     callId: ratingPath(str(o.call_id)) ? str(o.call_id) : null,
     suggestions: (Array.isArray(o.suggestions) ? o.suggestions : []).map((x) => (typeof x === "string" ? str(x) : null)).filter((x): x is string => !!x && x.length <= SUGGESTION_MAX).slice(0, ANSWER_SUGGESTIONS_MAX),
     contentPlan: contentPlanOf(o.content_plan),
+    strategyFlow: strategyFlowOf(o.strategy_flow),
   };
 }
 

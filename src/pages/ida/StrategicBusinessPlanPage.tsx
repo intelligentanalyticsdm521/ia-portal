@@ -35,8 +35,9 @@ import {
   approveBusinessPlan, bpTabFrom, decideStep, decideUpdate, decisionLine, defaultPlanYear, focusMeaning, focusSummary, getBusinessPlan,
   movementLine, noteWho, notReadWords, planStamp, planYears, refusalWords, runBusinessPlan, setPieceFocus, statusTone, stepButtons, stepChangeStarter,
   stepPill, strategyLine, strategyMeta, updateChangeStarter, verdictPill, verdictTone, waitingUpdates, whoName, worthWords,
-  type BusinessPlanPage, type Finding, type Focus, type ManagerOffer, type Piece, type SmallAccounts, type PlanApi, type PlanDecision, type PlanStep, type PlatformUpdate, type Strategy,
+  type BusinessPlanPage, type Finding, type Focus, type ManagerOffer, type Piece, type SmallAccounts, type PlanApi, type PlanDecision, type PlanStep, type PlatformUpdate, type Strategy, START_WORDS, versionLineOf, SERIES_ORDER, type StartRow, type PlanPart,
 } from "../../lib/businessPlan";
+import { FLOW_STARTER_FOR as FLOW_STARTER } from "../../lib/strategyFlow";
 
 const INK = "#0B1020";
 const MUTED = "#5A6478";
@@ -210,9 +211,14 @@ export function StrategicBusinessPlanPage({ chat, onAsk }: StrategicBusinessPlan
             </div>)}
         <div className={chat ? "grid items-start gap-4 min-[1180px]:grid-cols-[minmax(0,1fr)_340px]" : ""}>
           <div className="flex min-w-0 flex-col gap-3.5" data-sbp-report>
-            {!plan ? <NoPlan year={year} busy={busy === "run"} onRun={() => void doing("run", () => runBusinessPlan(lumen), "Done. The five reports were written again from one set of numbers.")} /> : (
+            {/* THE CONSULTANT FLOW (decision 2 A): the page starts with the four strategies and their interviews; no plan
+                word is written before the owner answers, unless they press "Write it from my data only". */}
+            <StartBox year={year} rows={page.start || []} hasPlan={!!plan} busy={busy === "run"} onStart={(r) => ask(FLOW_STARTER(year, r))}
+              onDataOnly={() => void doing("run", () => runBusinessPlan(lumen), "Done. Written from your data only, before your interview.")} />
+            {!plan ? null : (
               <>
                 <Stands page={page} profit={profit} />
+                <PartsBox parts={page.parts || null} paths={Object.fromEntries(page.strategies.map((s) => [s.piece, s.path]))} />
                 <JobsEarn profit={profit} onType={(k) => go({ type: k })} />
                 <StepsBox steps={page.steps} decisions={page.decisions} busy={busy}
                   onDecide={(s, body) => void doing(`step:${s.id}`, () => decideStep(lumen, s.id, body))}
@@ -263,12 +269,56 @@ export function LockedBox({ words, onUpgrade }: { words: string | null; onUpgrad
   );
 }
 
-function NoPlan({ year, busy, onRun }: { year: number; busy: boolean; onRun: () => void }) {
+/**
+ * The four strategies to start (approved mockup section 1, decision 2 A). Start opens the interview IN THE CHAT (the
+ * chat beside this page, or Ask IDA): one card at a time. No AI is called by this box. The small link "Write it from
+ * my data only" is today's run, labeled as written before the interview.
+ */
+function StartBox({ year, rows, hasPlan, busy, onStart, onDataOnly }: { year: number; rows: StartRow[]; hasPlan: boolean; busy: boolean; onStart: (r: StartRow) => void; onDataOnly: () => void }) {
+  if (!rows.length) return null;
   return (
-    <Box data={{ "data-sbp-no-plan": "" }}>
-      <p className="m-0 text-[13px]" style={{ color: INK }}>{BP_WORDS.noPlan(year)}</p>
-      <div><Btn primary disabled={busy} onClick={onRun} data={{ "data-sbp-run-first": "" }}>{BP_WORDS.runFirst}</Btn></div>
+    <Box title={START_WORDS.title(year)} data={{ "data-sbp-start": "" }} tour="sbp-start" fresh={!hasPlan}>
+      <p className="m-0 text-[13px]" style={{ color: INK }}>{START_WORDS.intro}</p>
+      {rows.map((r) => (
+        <div key={r.piece} className="flex flex-wrap items-center gap-2 border-t pt-2" style={{ borderColor: LINE }} data-sbp-start-row={r.piece} data-state={r.state}>
+          <div className="min-w-0 flex-1">
+            <div className="text-[13.5px] font-semibold" style={{ color: INK }}>{r.name} <span className="ml-1 text-[11px] font-semibold" style={{ color: PIECE_COLOR[r.piece] }}>{r.agent}</span></div>
+            <div className="text-[12px]" style={{ color: MUTED }}>{r.words} · {FOCUS_WORDS[r.focus]}{r.focus === "watch" ? ": interview, where you are and your goal only" : ""}</div>
+          </div>
+          {r.live
+            ? <Btn primary={r.state !== "written"} small onClick={() => onStart(r)} data={{ "data-sbp-start-interview": r.piece }}>{r.state === "not_started" ? START_WORDS.start : r.state === "written" ? START_WORDS.again : START_WORDS.go}</Btn>
+            : <span className="rounded-full border px-2 py-px text-[11.5px]" style={{ borderColor: LINE, color: MUTED }} data-sbp-start-soon>{START_WORDS.soon}</span>}
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-2 border-t pt-2 text-[12px]" style={{ borderColor: LINE, color: MUTED }}>
+        {!hasPlan && <><button type="button" className="underline disabled:opacity-50" disabled={busy} onClick={onDataOnly} data-sbp-run-first data-sbp-data-only>{busy ? "Writing..." : START_WORDS.dataOnly}</button><span>{START_WORDS.dataOnlyNote}</span></>}
+        <span data-sbp-start-usage><b>AI usage:</b> {START_WORDS.usage}</span>
+      </div>
     </Box>
+  );
+}
+
+/** Each strategy's part of the plan, written from its interview: the goal, what works, the gaps, who does what. */
+function PartsBox({ parts, paths }: { parts: Partial<Record<Piece, PlanPart>> | null; paths: Record<string, string> }) {
+  const list = SERIES_ORDER.map((p) => parts?.[p]).filter((p): p is PlanPart => !!p);
+  if (!list.length) return null;
+  return (
+    <>
+      {list.map((p) => (
+        <Box key={p.piece} title={START_WORDS.partTitle(p.name)} data={{ "data-sbp-part": p.piece }} tour="sbp-part" right={<Link to={paths[p.piece] || "/app"} className="text-[12.5px] font-semibold underline" style={{ color: UVT }}>Open the strategy</Link>}>
+          {p.goal && <p className="m-0 text-[13.5px] font-semibold" style={{ color: INK }} data-sbp-part-goal>{p.goal}</p>}
+          {p.recommended && <p className="m-0 text-[12.5px]" style={{ color: INK }}><b>How:</b> {p.recommended.title.replace(/^[A-C]\.\s*/, "")}. {p.recommended.math}</p>}
+          {p.brief && <p className="m-0 whitespace-pre-wrap text-[12.5px]" style={{ color: INK }}><b>What you told IDA:</b> {p.brief}</p>}
+          {p.gaps.length > 0 && <p className="m-0 text-[12.5px]" style={{ color: INK }}><b>Gaps it closes:</b> {p.gaps.map((g) => g.title).join("; ")}.</p>}
+          {p.working.length > 0 && <p className="m-0 text-[12.5px]" style={{ color: INK }}><b>What's working:</b> {p.working.map((g) => g.title).join("; ")}.</p>}
+          {p.you.length > 0 && <div className="text-[12.5px]" style={{ color: INK }}><b>You</b><ul className="m-0 list-disc pl-5">{p.you.map((c) => <li key={c.title}>{c.title}{c.change ? ` (your change: ${c.change})` : ""}</li>)}</ul></div>}
+          {p.ida.length > 0 && <div className="text-[12.5px]" style={{ color: INK }}><b>IDA, in your products</b><ul className="m-0 list-disc pl-5">{p.ida.map((c) => <li key={c.title}>{c.product ? `${c.product}: ` : ""}{c.title}{c.change ? ` (your change: ${c.change})` : ""}</li>)}</ul></div>}
+          {p.consultant.some((c) => c.status === "asked") && <p className="m-0 text-[12.5px]" style={{ color: INK }}><b>Consultant work asked for:</b> {p.consultant.filter((c) => c.status === "asked").map((c) => c.title).join("; ")}. A quote comes first; nothing is billed without your yes.</p>}
+          {p.watchOnly && <p className="m-0 text-[12px]" style={{ color: MUTED }}>On Watch: the interview, where you are and the goal only.</p>}
+          <p className="m-0 text-[12px]" style={{ color: MUTED }}>{p.label}{p.checkInDay ? ` · check-in on day ${p.checkInDay} of each month` : ""}</p>
+        </Box>
+      ))}
+    </>
   );
 }
 
@@ -653,6 +703,17 @@ function HistoryTab({ page }: { page: BusinessPlanPage }) {
           : page.decisions.map((d, i) => <p key={`${d.at}-${i}`} className="m-0 border-t py-1.5 text-[12.5px]" style={{ borderColor: LINE }} data-sbp-decision={d.kind}>{decisionLine(d)}</p>)}
       </Box>
       {page.plan && <p className="m-0 text-[12px]" style={{ color: MUTED }} data-sbp-version>{BP_WORDS.versionLine(page.plan)}</p>}
+      {/* Every written version is kept (decision 8 A): one written before the interview says so, with its words. */}
+      {(page.versions || []).length > 0 && (
+        <Box title={START_WORDS.versionsTitle} data={{ "data-sbp-versions": "" }}>
+          {(page.versions || []).map((v) => (
+            <details key={v.id} className="border-t py-1.5 text-[12.5px]" style={{ borderColor: LINE }} data-sbp-plan-version={v.version} data-written-from={v.writtenFrom}>
+              <summary className="cursor-pointer">{versionLineOf(v)}</summary>
+              <p className="m-0 mt-1 whitespace-pre-wrap" style={{ color: INK }}>{v.summary || "No words were written for this version."}</p>
+            </details>
+          ))}
+        </Box>
+      )}
     </div>
   );
 }

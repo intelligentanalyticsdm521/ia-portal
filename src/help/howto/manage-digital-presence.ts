@@ -13,6 +13,7 @@ const BUILT: HelpTopic = managerTopic({
   ],
   asks: ["digital presence plan", "social media manager", "plan my digital presence", "let ida run my social media and blog", "digital presence manager", "digital brand manager", "digital brand strategy"],
   extra: ["Boosts and ads are only ever proposed: IDA never spends on ads."],
+  flow: true,
 });
 
 // 17 Nov 2026 (IDA Basic round 2): how an owner asks for each section of this manager's How To. The sections are
@@ -35,6 +36,11 @@ const SECTION_ASKS: Record<string, string[]> = {
     "change my digital brand strategy with ida",
     "approve or decline an adjustment to my digital presence plan",
     "pick the day ida plans my digital presence week",
+    "discover where you are your goal who does what track tabs",
+    "where did the report tab go on digital brand strategy",
+    "where is adjustments on my digital brand strategy page",
+    "where is the strategy tab on digital brand strategy",
+    "the six buttons on the digital brand strategy page",
   ],
   "Good to know": [
     "will ida spend money on ads or boosts",

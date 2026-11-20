@@ -158,7 +158,13 @@ export type Part =
    * components/argus/knowledge/ContentPlanChatCard.tsx draws progress, the rows, the drafts and their questions
    * from ARION's own plan API. month YYYY-MM; roles arion.blog and/or arion.social.
    */
-  | { type: "content_plan"; month: string; roles: string[] };
+  | { type: "content_plan"; month: string; roles: string[] }
+  /**
+   * The strategy interview IN the chat (A-SBP-CONSULTANT-FLOW, approved 20 Nov 2026): "Let's do my 2027 business plan".
+   * components/ida/StrategyFlow.tsx StrategyFlowChatCard draws the whole job (the cards one at a time, where you are,
+   * the goal, who does what, the check-in, writing the plan) from LUMEN's flow. piece: one of the four strategies.
+   */
+  | { type: "strategy_flow"; piece: "arion" | "spark" | "oliver" | "stella"; year: number };
 
 export interface Turn { parts: Part[] }
 
@@ -387,6 +393,11 @@ export function readPart(v: unknown): Part | null {
       const n = (x: unknown) => (typeof x === "number" && Number.isInteger(x) && x > 0 ? x : null);
       const chips = arr(v.chips).map(str).filter((c) => c && !/https?:|www\./i.test(c)).slice(0, 6);
       return { type: "question", question, step: n(v.step), total: n(v.total), chips, skip: v.skip !== false, note: strOrNull(v.note) };
+    }
+    case "strategy_flow": {
+      const piece = str(v.piece);
+      const year = Number(v.year);
+      return (piece === "arion" || piece === "spark" || piece === "oliver" || piece === "stella") && Number.isInteger(year) && year >= 2020 && year <= 2100 ? { type: "strategy_flow", piece, year } : null;
     }
     case "content_plan": {
       const month = str(v.month);

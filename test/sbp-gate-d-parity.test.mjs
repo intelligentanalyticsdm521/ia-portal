@@ -66,7 +66,7 @@ const ROWS = [
   [1, "Breadcrumb <PRODUCT> Insights > <strategy>, title with its question", "same, the strategy's name; Is the strategy working, and what comes next?",
     () => has(MP, "<span>{crumbs}</span>", "{m.plan}<em") && PLAN_QUESTION === "Is the strategy working, and what comes next?"],
   [2, "Four tabs with counts (Adjustments waiting, Needs you waiting)", "Report, Strategy, Adjustments, Needs you",
-    () => PLAN_TABS.map((t) => t.label).join("|") === "Report|Strategy|Adjustments|Needs you" && has(MP, 't.key === "adjustments" ? adjWaiting : t.key === "needs-you" ? waiting : 0')],
+    () => PLAN_TABS.map((t) => t.label).join("|") === "Report|Strategy|Adjustments|Needs you" && has(MP, 't.key === "adjustments" || t.key === "track" ? adjWaiting : t.key === "needs-you" ? waiting : 0')],
   [3, "Talk it through with IDA (the product's starter)", "same",
     () => has(MP, 'data="talk">{MANAGER_WORDS.talk}', "openAskArgus({ newChat: true, message: m.starter })")],
   [4, "Year and Quarter; later quarters Not planned yet; the quarter line", "same, every tab but Needs you",
