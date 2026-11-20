@@ -995,7 +995,9 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                             <span>{e.event_type}</span>
                             {e.channel && <span className="text-[9px] uppercase font-bold px-1 py-px rounded bg-slate-200 text-slate-600">{e.channel}</span>}
                           </div>
-                          {detail && <div className="text-[11px] text-slate-600 truncate">{detail}</div>}
+                          {/* Wraps (up to 4 lines, all of it on hover): a form's
+                              message is what the person asked (20 Nov 2026). */}
+                          {detail && <div className="text-[11px] text-slate-600 break-words line-clamp-4" title={detail}>{detail}</div>}
                         </div>
                         <div className="text-[10px] text-slate-400 tabular-nums whitespace-nowrap">
                           {new Date(e.occurred_at).toLocaleString()}
