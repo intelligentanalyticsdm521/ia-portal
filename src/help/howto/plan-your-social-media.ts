@@ -55,7 +55,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "IDA can run your social media from a plan you own. You talk it through with IDA once; IDA saves it as your Social plan only when you say Save it. It is the same document as the Playbook of ARION - Social (Settings > IDA > Agents), so there is one plan with two doors.",
         "The plan has the same headings for every business: Who it's for, What social should do, Accounts, Voice, Series, Mix, When, Reels, Pictures, Rules, Approvals and How we judge it. The words under them are yours.",
-        "IDA writes the words. Canvas Studio makes every reel and picture by code, from your Canvas Studio reel templates and your brand kit, so the video uses no IDA usage. A reel is 10 seconds, with no sound, 1080 by 1920, up to 4 screens of 8 words or fewer, ending on your logo, your web address and one call to action; the caption repeats the point. Your plan can change any of these. AI pictures are used only when your plan says AI pictures: yes.",
+        "IDA writes the words. Canvas Studio makes every reel and picture by code, from your Canvas Studio reel templates and your brand kit, and the reel or picture counts on your AI usage as part of the same IDA job as its words (one job, priced from what it really cost to make). A reel is 10 seconds, with no sound, 1080 by 1920, up to 4 screens of 8 words or fewer, ending on your logo, your web address and one call to action; the caption repeats the point. Your plan can change any of these. AI pictures are used only when your plan says AI pictures: yes.",
         "Nothing goes out on its own: Write and schedule posts starts at Ask me first for every business.",
       ],
     },
