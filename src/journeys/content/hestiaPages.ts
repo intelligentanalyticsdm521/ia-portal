@@ -484,8 +484,8 @@ export const HESTIA_PAGES: PageContentMap = withPlanWords({
     doIt: [
       { targetSelector: T("forge-ack-year"), title: "Tax year", body: "Type the tax year, for example this year. Click Next.", placement: "bottom", advance: "next" },
       { targetSelector: T("forge-ack-kind"), title: "Kind", body: "Pick One per gift, or One annual statement per donor. Click Next.", placement: "bottom", advance: "next" },
-      { targetSelector: T("forge-ack-preview"), title: "Preview", body: "Click Preview. It shows the exact wording below and issues nothing (or says Nothing outstanding for that year).", placement: "bottom" },
-      { targetSelector: T("forge-ack-issue"), title: "Issue is the real step", body: "Read the preview below. Issue gives each acknowledgement its receipt number and cannot be taken back, so this practice never presses it. Click Next.", placement: "bottom", advance: "next" },
+      { targetSelector: T("forge-ack-preview"), title: "Preview", body: "Click Preview. It shows the exact wording below and issues nothing. It may instead say what to fill in first (the legal name and EIN, under Settings > Organization Setup > Legal identity) or Nothing outstanding for that year.", placement: "bottom" },
+      { targetSelector: T("forge-ack-issue"), title: "Issue is the real step", body: "Read the preview below (or the line at the top saying what to fill in first). Issue gives each acknowledgement its receipt number and cannot be taken back, so this practice never presses it. Click Next.", placement: "bottom", advance: "next" },
       { targetSelector: T("forge-ack-issued"), title: "Issued", body: "Issued acknowledgements land here: View reads one, PDF downloads it for the donor. Click Next to finish.", placement: "top", advance: "next" },
     ],
   },
