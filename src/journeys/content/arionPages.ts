@@ -638,7 +638,7 @@ export const ARION_PAGES: PageContentMap = {
       },
       {
         title: "Templates",
-        body: "Our templates and yours, each drawn as it really looks. Search, or pick a category (Posts, Stories, Flyers, Holidays, Promotions, Print); hover a card for what it is for. Click one, then press Load and its name: it opens as a new design. Your templates (saved with Save as template inside the canvas) have Rename and Delete.",
+        body: "Our templates and yours, each drawn as it really looks. Search, or pick a category (Posts, Stories, Flyers, Holidays, Promotions, Print, TLDR); TLDR holds the infographic posts and short reels (a stat that counts up, a swipeable carousel, before and after, a step by step how-to, a quote, a comparison or checklist, and your Take card), each as a reel and as a post; hover a card for what it is for. Click one, then press Load and its name: it opens as a new design. Your templates (saved with Save as template inside the canvas) have Rename and Delete.",
         targetSelector: '[data-tour="canvas-templates"]',
         placement: "bottom",
       },
@@ -660,7 +660,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 6000,
         title: "Blank or a template",
-        body: "Blank Canvas is chosen: the sizes below it, then a Name (Untitled canvas). Start from a Template opens the templates with a picture of each. This time, stay on Blank Canvas and press Next.",
+        body: "Blank Canvas is chosen: the sizes below it, then a Name (Untitled canvas). Start from a Template opens the templates with a picture of each (the TLDR chip holds the infographic posts and reels). This time, stay on Blank Canvas and press Next.",
         placement: "bottom",
       },
       {
