@@ -20,7 +20,7 @@ test("the How To states each plan's all-in rate, Stripe's inside, and no cap", (
   const s = TOPIC.sections.find((x) => x.heading === SECTION);
   assert.ok(s, "the section exists");
   const words = s.steps.join(" ");
-  for (const rate of ["Free 3.25% + 45¢", "Standard 2.99% + 40¢", "Pro 2.9% + 40¢", "Business 2.9% + 30¢, which is Stripe's own rate with no fee from us"]) {
+  for (const rate of ["Free 3.25% + 45¢", "Standard 2.99% + 40¢", "Pro 2.9% + 40¢", "Business 2.9% + 30¢"]) {
     assert.ok(words.includes(rate), rate);
   }
   assert.match(words, /There is no cap/);
@@ -30,6 +30,7 @@ test("the How To states each plan's all-in rate, Stripe's inside, and no cap", (
   // The Fees page answer in the help index, generated from the service catalog.
   const fees = INDEX.entries.find((r) => r.id === "oliver_fees");
   assert.match(fees.answer, /^What each card payment costs in all, plan by plan/);
+  assert.doesNotMatch(fees.answer, /splits|our fee/i, "one total (20 Nov 2026)");
   assert.doesNotMatch(fees.answer, /cap/i);
 });
 
@@ -56,6 +57,6 @@ test("words that named the old claims are gone: card payments only, Business $27
 // D-PRICING-LINK-SAYS-CAPS (walk 17 Nov 2026): no screen promises caps that v12.75 removed.
 test("Plan & Pricing's link to the fee breakdown never mentions caps", () => {
   const page = read("src/pages/oliver/OliverUsagePage.tsx");
-  assert.match(page, /See the full fee breakdown \(Stripe \+ platform\) →/);
+  assert.match(page, /See the card fee for each plan →/); // 20 Nov 2026: one total, no "(Stripe + platform)"
   assert.doesNotMatch(page, /including caps/i);
 });

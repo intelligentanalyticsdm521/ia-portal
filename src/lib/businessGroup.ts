@@ -183,7 +183,7 @@ export const PRODUCT_NAME: Record<GroupProduct, string> = { arion: 'ARION', spar
 export const PLAN_CHOICES: Record<GroupProduct, Array<[string, string]>> = {
   arion: [['lite', 'Lite'], ['standard', 'Standard'], ['pro', 'Pro'], ['business', 'Business']],
   spark: [['standard', 'Standard'], ['pro', 'Pro'], ['business', 'Business']],
-  oliver: [['lite', 'Payments'], ['standard', 'Standard'], ['pro', 'Pro'], ['business', 'Business']],
+  oliver: [['lite', 'Free'], ['standard', 'Standard'], ['pro', 'Pro'], ['business', 'Business']],
   stella: [['standard', 'Standard'], ['pro', 'Pro'], ['business', 'Business']],
 };
 

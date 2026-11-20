@@ -49,7 +49,7 @@ import { FreeWebsiteSignup } from './FreeWebsiteSignup';
 
 const PRODUCT_COPY: Record<SignupProduct, { title: string; sub: string }> = {
   arion:  { title: 'Get your AI-built website live in minutes', sub: "Pick a plan. Pay. Answer a few questions and we handle the rest." },
-  oliver: { title: 'Run your field service on OLIVER', sub: 'Pick a plan (OLIVER Payments is free), a quick setup, and you can send your first invoice.' },
+  oliver: { title: 'Run your field service on OLIVER', sub: 'Pick a plan (OLIVER Free has no monthly price), a quick setup, and you can send your first invoice.' },
   // The approved SPARK step (SCOPE_SPARK_PLANS_SIGNUP_2026-11-12): Free, or volume + features.
   spark:  { title: 'Grow with SPARK', sub: 'Your customer list, email and text campaigns, and journeys that follow up for you. Start free, or pick how much you send and the features you want. Change either any time.' },
   // STELLA Free (SCOPE_STELLA_FREE_2026-11-13, approved 12 Nov 2026): Free first, or a paid plan.

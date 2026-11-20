@@ -581,7 +581,7 @@ function ProductSignupFlow({ sessionId, email, product, plan = '', products, onF
       )}
       <Main className={embedded ? 'mx-auto max-w-xl' : 'mx-auto max-w-xl px-6 py-12'}>
         <div className="text-center mb-8">
-          <div className="text-xs uppercase tracking-wide text-[#EF6C33] font-bold">{freePlan && product === 'spark' ? 'SPARK Free · no card needed' : freePlan && product === 'stella' ? 'STELLA Free · no card needed' : freePlan && product === 'argus' ? 'ARGUS Free · no card needed' : freePlan ? 'OLIVER Payments · free' : productLabel ? `Payment received · ${productLabel}` : 'Payment received'}</div>
+          <div className="text-xs uppercase tracking-wide text-[#EF6C33] font-bold">{freePlan && product === 'spark' ? 'SPARK Free · no card needed' : freePlan && product === 'stella' ? 'STELLA Free · no card needed' : freePlan && product === 'argus' ? 'ARGUS Free · no card needed' : freePlan ? 'OLIVER Free · no card needed' : productLabel ? `Payment received · ${productLabel}` : 'Payment received'}</div>
           <h1 className="mt-2 text-3xl font-bold text-gray-900">Tell us about your business</h1>
           <p className="mt-2 text-gray-600">This sets up your account. You enter it once and it's shared across every product.</p>
         </div>

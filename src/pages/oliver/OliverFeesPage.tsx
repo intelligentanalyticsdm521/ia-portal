@@ -9,12 +9,16 @@
 // plan leads with the all-in rate per card payment (Stripe's inside), then our
 // part and Stripe's part beside it. No plan has a cap, so the cap column and
 // the cap words are gone.
+// 20 Nov 2026 (Brandon's Pricing walk, 18 Nov: "it should just show the total
+// fees and not the stripe vs our fees structure"): ONE total per card payment
+// per plan, like getida.ai. The Our part / Stripe's part columns and cards are
+// gone; the free plan is named Free.
 import { useEffect, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { tierDisplayName } from "../../lib/tierLabels";
 import { BRAND } from "../../config/brand";
-import { ourFeeCell, allInWords, type AllInFee } from "../../lib/publicFees";
+import { allInWords, type AllInFee } from "../../lib/publicFees";
 
 interface FeeBreakdown {
   tier: string;
@@ -25,7 +29,7 @@ interface FeeBreakdown {
   feeTerms?: string;
 }
 
-// "lite" renders as "Payments" (free since 21 Oct 2026).
+// "lite" renders as "Free" (20 Nov 2026; it was "Payments").
 const tierLabel = (tier: string) => tierDisplayName("oliver", tier) || tier;
 
 export function OliverFeesPage() {
@@ -57,12 +61,10 @@ export function OliverFeesPage() {
     return () => { cancelled = true; };
   }, [get, ready]);
 
-  const money = (n: number) => `$${n.toFixed(2)}`;
-
   return (
     <OliverPageWrapper
       title="Processing fees"
-      subtitle="What each card payment costs in all, plan by plan, and how it splits"
+      subtitle="What each card payment costs, plan by plan"
       error={error}
       loading={loading}
     >
@@ -79,9 +81,8 @@ export function OliverFeesPage() {
           <div>
             <div className="card-ttl">How card processing is charged</div>
             <div className="card-sub">
-              Each card payment you collect costs one rate in all. Inside it are
-              Stripe's own card processing, charged by Stripe, and our part. No
-              caps. Your plan's monthly price is on Plan &amp; Pricing.
+              Each card payment you collect costs one rate, card processing
+              included. No caps. Your plan's monthly price is on Plan &amp; Pricing.
             </div>
           </div>
         </div>
@@ -90,9 +91,7 @@ export function OliverFeesPage() {
             <thead>
               <tr className="text-left text-slate-600 border-b border-slate-200">
                 <th className="py-2 pr-3 font-semibold">Plan</th>
-                <th className="py-2 px-3 font-semibold">Per card payment, in all</th>
-                <th className="py-2 px-3 font-semibold">Our part</th>
-                <th className="py-2 pl-3 font-semibold">Stripe's part (charged by Stripe)</th>
+                <th className="py-2 pl-3 font-semibold">Per card payment, in all</th>
               </tr>
             </thead>
             <tbody>
@@ -111,16 +110,8 @@ export function OliverFeesPage() {
                       </span>
                     )}
                   </td>
-                  <td className="py-3 px-3 text-slate-800" data-fee-all-in>
+                  <td className="py-3 pl-3 text-slate-800" data-fee-all-in>
                     <div className="font-semibold">{allInWords(r)}</div>
-                  </td>
-                  <td className="py-3 px-3 text-slate-700">
-                    <div className="font-medium">{ourFeeCell(r.ia)}</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">{r.ia.note}</div>
-                  </td>
-                  <td className="py-3 pl-3 text-slate-700">
-                    <div className="font-medium">{r.stripe.percent}% + {money(r.stripe.flat)}</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">{r.stripe.note}</div>
                   </td>
                 </tr>
               ))}
@@ -139,25 +130,13 @@ export function OliverFeesPage() {
               </div>
             </div>
           </div>
-          <div className="px-4 pb-4 grid gap-3 sm:grid-cols-3">
+          <div className="px-4 pb-4 grid gap-3 sm:max-w-sm">
             <div className="rounded border-2 border-[#1A7DB5] p-3 bg-sky-50/50" data-fee-all-in-mine>
               <div className="text-[11px] uppercase tracking-wide text-[#1A7DB5]">
                 Per card payment, in all
               </div>
               <div className="text-lg font-bold text-slate-800 mt-1">{allInWords(mine)}</div>
               <div className="text-[11px] text-slate-500 mt-1">No cap</div>
-            </div>
-            <div className="rounded border border-slate-200 p-3">
-              <div className="text-[11px] uppercase tracking-wide text-slate-500">Our part</div>
-              <div className="text-lg font-bold text-slate-800 mt-1">{ourFeeCell(mine.ia)}</div>
-              <div className="text-[11px] text-slate-500 mt-1">{mine.ia.note}</div>
-            </div>
-            <div className="rounded border border-slate-200 p-3">
-              <div className="text-[11px] uppercase tracking-wide text-slate-500">Stripe's part</div>
-              <div className="text-lg font-bold text-slate-800 mt-1">
-                {mine.stripe.percent}% + {money(mine.stripe.flat)}
-              </div>
-              <div className="text-[11px] text-slate-500 mt-1">Stripe's standard US card rate, charged by Stripe, not by us</div>
             </div>
           </div>
         </div>
@@ -167,29 +146,21 @@ export function OliverFeesPage() {
         <div className="card-hdr">
           <div>
             <div className="card-ttl">Fee terms</div>
-            <div className="card-sub">How and when each portion is charged.</div>
+            <div className="card-sub">How and when the fee is charged.</div>
           </div>
         </div>
         <div className="px-4 pb-4 text-xs text-slate-600 leading-relaxed space-y-3">
           <div>
-            <div className="font-semibold text-slate-800 mb-1">Stripe processing fee</div>
-            Charged by Stripe directly to your connected Stripe account at their
-            standard US card rate, and deducted from each payment before payout.
-            {BRAND.platformName} does not set, receive, or control this amount.
-            Rates for non-US cards, currency conversion, chargebacks, and
-            alternative payment methods are set by Stripe and may differ: see
-            your Stripe dashboard for the authoritative schedule.
-          </div>
-          <div>
-            <div className="font-semibold text-slate-800 mb-1">
-              {BRAND.platformName} platform fee
-            </div>
-            Collected at the time the customer pays, as a Stripe Connect
-            application fee on the same transaction: there is no separate
-            invoice and nothing is billed to you later. There is no cap: the
-            rate is the same on every payment, whatever its size. Plans with no
-            platform fee are charged nothing on top of Stripe. A payment link
-            keeps the rate in effect when it was sent.
+            <div className="font-semibold text-slate-800 mb-1">How the fee is charged</div>
+            The rate above is the whole fee on a US card payment, card
+            processing included. It is taken from each payment when the
+            customer pays, before the payout reaches your bank: there is no
+            separate invoice and nothing is billed to you later.
+            There is no cap: the rate is the same on every payment, whatever its size. A
+            payment link keeps the rate in effect when it was sent. Non-US
+            cards, currency conversion, chargebacks and other payment methods
+            are priced by Stripe, {BRAND.platformName}'s card processor, and may
+            differ: see your Stripe dashboard for that schedule.
           </div>
           <div>
             <div className="font-semibold text-slate-800 mb-1">Refunds and disputes</div>
@@ -197,19 +168,19 @@ export function OliverFeesPage() {
             return the processing fees already charged on it. Stripe's fee is
             governed by your Stripe agreement and is generally not returned on a
             refund, and Stripe may charge a separate dispute fee; those amounts
-            are between you and Stripe. The {BRAND.platformName} platform fee
-            on a refunded transaction is likewise retained.
+            are between you and Stripe. The rest of the fee on a refunded
+            payment is likewise retained.
           </div>
           <div>
             <div className="font-semibold text-slate-800 mb-1">Plan changes</div>
-            The platform fee follows your current plan. If you change plans, the
+            The rate follows your current plan. If you change plans, the
             new rate applies to transactions processed from that point forward;
             transactions already completed are not repriced. This page always
             reflects the rate in effect for your account right now.
           </div>
           <div className="pt-1 border-t border-slate-100 text-slate-500">
             Founder and platform-owner accounts transact on the platform account
-            directly and are charged no platform fee.
+            directly and pay only Stripe's own rate.
           </div>
         </div>
       </div>

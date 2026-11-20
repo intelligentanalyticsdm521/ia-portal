@@ -36,6 +36,7 @@
 // says card payment links (the code takes no bank payments yet).
 import { useEffect, useMemo, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
+import { allInCardFee } from "../../lib/publicFees";
 import { useAccessToken } from "../../auth/useAccessToken";
 import { useAppState } from "../../app/AppState";
 import { isPlatformOwner } from "../../lib/currentPlan";
@@ -92,7 +93,7 @@ interface TierDef {
 const TIERS: TierDef[] = [
   {
     key: "lite",
-    name: "Payments",
+    name: "Free",
     monthly: 0,
     oneLiner: "Free. Quote, invoice, get paid",
     caps: { seats: 1, active_jobs: 0, jobs_per_month: 0, active_recurring: 0, pricebook_items: 25, workflow_templates: 0 },
@@ -113,7 +114,7 @@ const TIERS: TierDef[] = [
     oneLiner: "Run the jobs",
     caps: { seats: 1, active_jobs: 9999, jobs_per_month: 9999, active_recurring: 25, pricebook_items: 100, workflow_templates: 25 },
     bullets: [
-      "Everything in Payments",
+      "Everything in Free",
       "1 user ($15 each extra user)",
       "Unlimited jobs: board, kanban and calendar",
       "Customer portal on your own domain (rescheduling by request)",
@@ -159,7 +160,7 @@ const TIERS: TierDef[] = [
 ];
 
 /** The one marketing sentence for the free plan (no fee numbers; Brandon, 21 Oct 2026). */
-export const PAYMENTS_PITCH = "OLIVER Payments is free. Fees apply on payments received.";
+export const PAYMENTS_PITCH = "OLIVER Free has no monthly price. Fees apply on payments received.";
 export const FEES_PATH = "/app/services/oliver_fees";
 
 function annualPrice(monthly: number): number {
@@ -193,8 +194,8 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
       { label: "Invoices + Stripe payment links", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Deposits + partial payments", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Service catalog + price book", lite: true, std: true, pro: true, biz: true, status: "built" },
-      { label: "Document designs", desc: "Payments 1 · Standard 3 · Pro 10 · Business unlimited", lite: true, std: true, pro: true, biz: true, status: "built" },
-      { label: "Price book items", desc: "Payments 25 · Standard 100 · Pro 500 · Business unlimited", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "Document designs", desc: "Free 1 · Standard 3 · Pro 10 · Business unlimited", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "Price book items", desc: "Free 25 · Standard 100 · Pro 500 · Business unlimited", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Recurring invoices (fixed amount)", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Service plans (recurring jobs and billing)", lite: false, std: false, pro: true, biz: true, status: "built" },
       { label: "Coupons + discounts", lite: false, std: true, pro: true, biz: true, status: "built" },
@@ -209,7 +210,7 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
       { label: "Scheduling calendar + manual assignment", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Inquiry capture (portal + website form)", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Recurring jobs", desc: "Standard: approval queue · Pro+: auto-scheduled", lite: false, std: true, pro: true, biz: true, status: "built" },
-      { label: "Booking pages (public booking link, live times, deposits)", desc: "Payments and Standard: add-on · Pro+: included", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "Booking pages (public booking link, live times, deposits)", desc: "Free and Standard: add-on · Pro+: included", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Workflow template library", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Support tickets w/ convert-to-job", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Job offer queue (first to accept)", lite: false, std: true, pro: true, biz: true, status: "built" },
@@ -232,8 +233,8 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
   {
     section: "Team & automation",
     rows: [
-      { label: "Users", desc: "Payments 1 · Standard 1 · Pro 5 · Business 10 · $15 each extra from Standard", lite: true, std: true, pro: true, biz: true, status: "built" },
-      { label: "Storage", desc: "Payments 1 GB · Standard 10 GB · Pro 50 GB · Business 200 GB", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "Users", desc: "Free 1 · Standard 1 · Pro 5 · Business 10 · $15 each extra from Standard", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "Storage", desc: "Free 1 GB · Standard 10 GB · Pro 50 GB · Business 200 GB", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Team page (workers + availability)", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Automations engine (auto-assign, auto-invoice, reminders)", lite: false, std: false, pro: true, biz: true, status: "built" },
       { label: "Custom automation rules + FCFS broadcast", lite: false, std: false, pro: false, biz: true, status: "built" },
@@ -244,7 +245,7 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
   {
     section: "Reporting & insights",
     rows: [
-      { label: "Revenue + payment reports", desc: "Payments: 30-day window", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "Revenue + payment reports", desc: "Free: 30-day window", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: `${BRAND.platformShortName} Insights: Health + Trends + Reports`, lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: `${BRAND.platformShortName} Insights: Intelligence`, lite: false, std: false, pro: true, biz: true, status: "built" },
       { label: "Job costing + profit reporting", lite: false, std: false, pro: false, biz: true, status: "built" },
@@ -281,7 +282,15 @@ export function OliverUsagePage() {
   const tierDef = useMemo(() => TIERS.find(t => t.key === tier) || TIERS[1], [tier]);
   // Live price wins; static `monthly` is only a pre-load fallback.
   const baseMonthly = (k: TierKey) => pricing[k]?.monthly ?? (TIERS.find(t => t.key === k)?.monthly ?? 0);
-  const feeLine = (k: TierKey) => pricing[k]?.processingFee || "";
+  // 20 Nov 2026 (Brandon's Pricing walk, 18 Nov: "Please see the agreed to fees" / "it should just show the
+  // total fees and not the stripe vs our fees structure"): each tier card and the plan total show the plan's
+  // agreed rate as ONE total per card payment (Stripe's inside; pricing v12.75: Free 3.25% + 45¢, Standard
+  // 2.99% + 40¢, Pro 2.9% + 40¢, Business 2.9% + 30¢), read from the server's processingFeePercent / Flat.
+  const feeLine = (k: TierKey) => {
+    const p = pricing[k];
+    if (p && Number.isFinite(p.processingFeePercent) && Number.isFinite(p.processingFeeFlat)) return allInCardFee(p.processingFeePercent, p.processingFeeFlat);
+    return p?.processingFee || "";
+  };
   const monthlyPrice = billingCycle === "annual" ? annualPrice(baseMonthly(tier)) : baseMonthly(tier);
 
   // Current subscription. Founder/platform-owner = always Business (full
@@ -474,7 +483,7 @@ export function OliverUsagePage() {
           <div className="px-4">
             <a href="/app/services/oliver_fees" className="flex items-center gap-2 text-xs text-[#1A7DB5] hover:underline">
               <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
-              <span>See the full fee breakdown (Stripe + platform) →</span>
+              <span>See the card fee for each plan →</span>
             </a>
           </div>
         </div>
@@ -550,7 +559,7 @@ export function OliverUsagePage() {
               }}
               className={`mt-4 w-full py-2.5 rounded-md font-semibold transition ${((!changed && hasCurrent) || acting) ? "bg-white/10 text-white/50 cursor-default" : "bg-[#FEC82C] hover:bg-[#e3b424] text-[#1A3A4A]"}`}
             >
-              {acting ? "Working…" : (!changed && hasCurrent) ? "This is your current plan" : tier === "lite" ? "Switch to PAYMENTS (free)" : hasCurrent ? `Upgrade to ${tierDef.name.toUpperCase()}` : `Purchase ${tierDef.name.toUpperCase()}`}
+              {acting ? "Working…" : (!changed && hasCurrent) ? "This is your current plan" : tier === "lite" ? "Switch to FREE" : hasCurrent ? `Upgrade to ${tierDef.name.toUpperCase()}` : `Purchase ${tierDef.name.toUpperCase()}`}
             </button>
             {msg && <div className="mt-2 text-[11px] text-emerald-300 text-center">{msg}</div>}
             <p className="text-[10px] text-white/50 mt-2 text-center">Cancel or downgrade anytime · No long-term contract · No setup fee</p>
@@ -604,7 +613,7 @@ function FullFeatureTable() {
           <thead>
             <tr className="text-left text-slate-600 border-b border-slate-200">
               <th className="py-2 pl-1 font-semibold">Feature</th>
-              <th className="text-center px-2 font-semibold">Payments</th>
+              <th className="text-center px-2 font-semibold">Free</th>
               <th className="text-center px-2 font-semibold">Standard</th>
               <th className="text-center px-2 font-semibold">Pro</th>
               <th className="text-center px-2 font-semibold">Business</th>

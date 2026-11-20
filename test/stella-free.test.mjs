@@ -99,7 +99,7 @@ test("P2 the cart: STELLA Free is a free plan (no card, no bundle discount) name
   assert.equal(tierDisplayName("stella", "lite"), "Free");
   assert.equal(planDisplayName("stella", "lite"), "STELLA Free");
   assert.equal(planDisplayName("stella", "pro"), "STELLA Pro");
-  assert.equal(tierDisplayName("oliver", "lite"), "Payments", "OLIVER Payments unchanged");
+  assert.equal(tierDisplayName("oliver", "lite"), "Free", "OLIVER Free (20 Nov 2026, was Payments)");
   assert.equal(tierDisplayName("arion", "lite"), "Lite");
 });
 
@@ -329,7 +329,7 @@ test("S1 the STELLA step: Free first with STELLA's own words (no Payments pitch,
     assert.match(cards[0].textContent, /\$0 forever, no card/);
     assert.match(cards[0].textContent, /Real books for a small business\./);
     assert.match(cards[0].textContent, /Automatic bank sync: \$9\.99 a month add-on, after sign-up/);
-    assert.doesNotMatch(host.textContent, /See fees|Fees apply on payments received|OLIVER Payments is free/);
+    assert.doesNotMatch(host.textContent, /See fees|Fees apply on payments received|OLIVER Payments is free|OLIVER Free has no monthly price/);
     assert.equal(host.querySelector("[data-payments-pitch]"), null);
     assert.equal(host.querySelector("[data-see-fees]"), null);
     assert.doesNotMatch(host.textContent, /Every STELLA plan includes/);

@@ -82,6 +82,16 @@ export function allInWords(p: Pick<PublicFeePlan, "all_in" | "ia" | "stripe">): 
   return `${percent}% + ${cents(flat)} per card payment`;
 }
 
+/**
+ * One total per card payment from the all-in percent and dollars (oliver-api
+ * blendedCardFee: Stripe's 2.9% + $0.30 with ours inside): "3.25% + 45¢ per
+ * card payment". The OLIVER plan cards (20 Nov 2026, Brandon's Pricing walk).
+ */
+export function allInCardFee(percent: number, flatDollars: number): string {
+  const p = Math.round(percent * 100) / 100;
+  return `${p}% + ${cents(Math.round(flatDollars * 100))} per card payment`;
+}
+
 export function publicFeeRows(body: PublicFeesBody): Array<{ tier: string; allIn: string; ours: string; stripe: string }> {
   return (body?.plans || []).map((p) => ({ tier: p.tier, allIn: allInWords(p), ours: ourFeeWords(p.ia), stripe: stripeWords(p.stripe) }));
 }

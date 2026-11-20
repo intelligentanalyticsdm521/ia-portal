@@ -444,7 +444,7 @@ async function planAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnsw
     for (const [k, v] of owned) lines.push(`- ${PRODUCT_WORDS[k]}${v.tier ? `: ${k === "oliver" ? tierDisplayName("oliver", String(v.tier)) : (TIER_WORDS[String(v.tier).toLowerCase()] || v.tier)}` : ""}`);
     if (owned.some(([k, v]) => k === "oliver" && String(v?.tier || "").toLowerCase() === "lite")) {
       // No fee numbers in an answer (Brandon, 21 Oct 2026): the Fees page has them.
-      lines.push("OLIVER Payments is free. Fees apply on payments received; see Fees under OLIVER for the full terms.");
+      lines.push("OLIVER Free has no monthly price. Fees apply on payments received; see Fees under OLIVER for the rate per card payment.");
     }
   } else lines.push("I couldn't read your plan just now.");
   const bal = src.usage ? await src.usage.balance().catch(() => null) : null;

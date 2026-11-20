@@ -16,7 +16,9 @@
 export type TierProduct = "oliver" | "spark" | "arion" | "stella";
 
 const OLIVER_TIER_NAMES: Record<string, string> = {
-  lite: "Payments",
+  // 20 Nov 2026 (Brandon's Pricing walk, 18 Nov: "no free plan" / "payments and not free in the plan
+  // name"): OLIVER's free plan is named Free, like getida.ai and SPARK, STELLA and ARGUS.
+  lite: "Free",
   standard: "Standard",
   active: "Standard", // legacy "paid but no tier" — treated as Standard everywhere else too
   pro: "Pro",
@@ -46,7 +48,7 @@ function capitalise(s: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
-/** "lite" → "Payments" (OLIVER) / "Free" (SPARK, STELLA) / "Lite" (everything else). Unknown keys are capitalised as-is. */
+/** "lite" → "Free" (OLIVER since 20 Nov 2026, SPARK, STELLA, ARGUS) / "Lite" (everything else). Unknown keys are capitalised as-is. */
 export function tierDisplayName(product: TierProduct | string | null | undefined, tier: string | null | undefined): string {
   const key = String(tier || "").toLowerCase();
   if (!key) return "";
@@ -56,7 +58,7 @@ export function tierDisplayName(product: TierProduct | string | null | undefined
   return table[key] || capitalise(key);
 }
 
-/** "OLIVER Payments", "SPARK Pro", "ARION Business". */
+/** "OLIVER Free", "SPARK Pro", "ARION Business". */
 export function planDisplayName(product: TierProduct | string | null | undefined, tier: string | null | undefined): string {
   const name = tierDisplayName(product, tier);
   // HESTIA for Nonprofits is sold as forge_hestia (16 Nov 2026): its people read "HESTIA Standard".

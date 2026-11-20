@@ -151,7 +151,7 @@ export function isFreeCartItem(it: { product: string; plan?: string | null; lead
 }
 
 /** The one marketing sentence for the free plan; no fee numbers (Brandon, 21 Oct 2026). */
-export const PAYMENTS_PITCH = "OLIVER Payments is free. Fees apply on payments received.";
+export const PAYMENTS_PITCH = "OLIVER Free has no monthly price. Fees apply on payments received.";
 // The PUBLIC fees page (no sign-in): the pricing page is for visitors who have
 // not signed up, and the signed-in Fees page (/app/services/oliver_fees) asked
 // them to sign in (22 Oct 2026). Same numbers: oliver-api GET /public/fees.

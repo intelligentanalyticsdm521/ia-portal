@@ -195,8 +195,8 @@ test("W3 the label names the product bought, never OLIVER by default (a product 
 
 /* ── Free sign-ups: D-FREE-SIGNUP-OPENS-ARION ─────────────────────────────── */
 
-test("R1 SPARK Free, OLIVER Payments, STELLA Free, ARGUS Free: 'Tell us about your business', never the ARION website steps (arion-api names their product)", async () => {
-  const words = { spark: /SPARK Free · no card needed/, oliver: /OLIVER Payments · free/, stella: /STELLA Free · no card needed/, argus: /ARGUS Free · no card needed/ };
+test("R1 SPARK Free, OLIVER Free, STELLA Free, ARGUS Free: 'Tell us about your business', never the ARION website steps (arion-api names their product)", async () => {
+  const words = { spark: /SPARK Free · no card needed/, oliver: /OLIVER Free · no card needed/, stella: /STELLA Free · no card needed/, argus: /ARGUS Free · no card needed/ };
   for (const product of ["spark", "oliver", "stella", "argus"]) {
     const sid = `free_${product.padEnd(32, "0")}`;
     go(`/pricing/onboarding?session_id=${sid}`);
