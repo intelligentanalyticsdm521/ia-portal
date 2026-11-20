@@ -30,7 +30,7 @@ export interface Concept {
 
 export const CONCEPTS: readonly Concept[] = Object.freeze([
   // -- actions ------------------------------------------------------------------------------
-  { id: "disconnect", kind: "action", words: ["disconnect", "unlink", "unhook", "unconnect", "revoke", "remove the connection", "remove connection", "log out of", "sign out of", "detach", "turn off the connection", "stop it posting", "stop posting to", "disconnected", "unsync", "stop syncing", "stop the sync", "turn off the sync"] },
+  { id: "disconnect", kind: "action", words: ["disconnect", "unlink", "unhook", "cut ties with", "cut ties", "unconnect", "revoke", "remove the connection", "remove connection", "log out of", "sign out of", "detach", "turn off the connection", "stop it posting", "stop posting to", "disconnected", "unsync", "stop syncing", "stop the sync", "turn off the sync"] },
   { id: "reconnect", kind: "action", words: ["reconnect", "re connect", "connect again", "connect it again", "link again", "relink", "re link", "re authorize", "reauthorize", "expired", "needs to be reconnected", "needs reconnect", "re sync", "resync"] },
   { id: "connect", kind: "action", words: ["connect", "link up", "hook up", "hook in", "integrate", "integration", "sync up", "authorize", "plug in", "tie in", "attach", "link my", "link the", "link a", "link it", "link to", "link our"] },
   { id: "close", kind: "action", words: ["close", "shut down", "shut it down", "terminate", "close out", "leave the platform", "quit", "stop using"] },
