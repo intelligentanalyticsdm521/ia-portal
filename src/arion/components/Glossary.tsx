@@ -110,7 +110,7 @@ export const GLOSSARY_TERMS: Record<string, GlossaryTerm> = {
   },
   sessions: {
     title: 'Sessions',
-    description: 'A single visit to your website. One person who visits, leaves, and comes back later counts as two sessions. Your visit numbers count only visits where the person stayed or clicked; bot and drive-by visits aren't counted.',
+    description: "A single visit to your website. One person who visits, leaves, and comes back later counts as two sessions. Your visit numbers count only visits where the person stayed or clicked; bot and drive-by visits aren't counted.",
     context: 'Sessions are the clearest measure of "how many times was the site used." Unique visitors (users) is a lower number because the same person can generate multiple sessions.',
     category: 'Analytics',
   },
