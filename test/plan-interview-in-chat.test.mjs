@@ -11,7 +11,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  SKIP_CHIP, cardButtons, cardReplyWords, chipsOf, docFileName, docHtml, docsToCome, flowChatDoc, goalOffer, hintOf, progressNote, replyKind, rightNow,
+  SKIP_CHIP, answeredWithAQuestion, cardButtons, cardReplyWords, chipsOf, docFileName, docHtml, docsToCome, flowChatDoc, goalOffer, hintOf, progressNote, replyKind, rightNow,
   sectionLabel, smallLine, stageOf, targetFromReply,
 } from "../src/lib/planInterview.ts";
 import { FLOW_STARTER, findStrategyChat, strategyChatTitle, strategyStarterOf } from "../src/lib/strategyFlow.ts";
@@ -77,6 +77,18 @@ test("2: typed replies, chips that fill the box, Skip as a chip, one Right now l
   assert.equal(replyKind("Why do you ask?"), "ask");
   assert.equal(replyKind("what does that mean"), "ask");
   assert.equal(replyKind("Homeowners nearby; they picked us for our reviews"), "answer");
+  // Production click, 20 Nov 2026 (IDA business, question 8 "What would a customer ask ChatGPT right before hiring someone
+  // like you?"): the answer IS a question; it was sent to IDA and never saved. Where the examples are questions, only
+  // words plainly said to IDA count as asking her.
+  const q8 = card(8, { examples: ["Who is the best [service] near me?", "How much does [service] cost?"] });
+  assert.equal(answeredWithAQuestion(q8), true); assert.equal(answeredWithAQuestion(card(2)), false);
+  assert.equal(replyKind("What is the best software to run a small business", true), "answer");
+  assert.equal(replyKind("Who is the best plumber near me?", true), "answer");
+  assert.equal(replyKind("Why do you ask?", true), "ask");
+  assert.equal(replyKind("what does that mean", true), "ask");
+  assert.equal(replyKind("What is the best software to run a small business"), "answer", "no question mark, not said to IDA: an answer");
+  assert.equal(replyKind("Is that realistic?"), "ask");
+  assert.equal(replyKind("Facebook: my customers are there. Who else would be there?"), "answer", "an answer that ends with a question is still an answer");
   assert.equal(stageOf(flow()), "question");
   assert.equal(progressNote(flow(), "question"), "question 2 of 12");
   assert.equal(hintOf("question"), "Reply to IDA…");
