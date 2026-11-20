@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { Button } from "../../components/oliver/ui";
+import { addDaysIso, businessDayIso } from "../../lib/businessDates";
 
 interface JobListItem {
   id: string;
@@ -162,9 +163,9 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
       : (typeof b.scope === "string" ? b.scope : "");
     if (noteSource) setNotes(noteSource);
     if (typeof b.valid_until_days === "number" && b.valid_until_days > 0) {
-      const d = new Date();
-      d.setDate(d.getDate() + b.valid_until_days);
-      setValidUntil(d.toISOString().slice(0, 10));
+      // Days from the business's today (D-DATE-UTC-PORTAL-QUOTE-VALID-UNTIL: the UTC cut of local
+      // time + N made an evening quote good through one day more than it said).
+      setValidUntil(addDaysIso(businessDayIso(), b.valid_until_days));
     }
   }
 
