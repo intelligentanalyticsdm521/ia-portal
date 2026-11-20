@@ -78,11 +78,13 @@ test("Social Hub > Every post offers no X filter (X dropped 16 Nov 2026)", () =>
   assert.doesNotMatch(src, /\{Object\.entries\(PLATFORM_BRAND\)\.map\(/, "the chips are never every brand, X included");
 });
 
-test("an opening-hours row fits the Site settings panel: days on their own line", () => {
+test("an opening-hours row fits the Site settings panel: days and Remove, then opens and closes", () => {
   const src = read("src/design/ui/SiteSettingsPanel.tsx");
   const row = src.slice(src.indexOf('data-testid="ds-search-hours-row"'), src.indexOf('aria-label="Remove these hours"'));
   assert.match(row, /gridTemplateColumns: "minmax\(0, 1fr\) minmax\(0, 1fr\) auto"/);
-  assert.match(row, /<select style=\{\{ \.\.\.field, gridColumn: "1 \/ -1" \}\} aria-label="Days"/);
+  assert.match(row, /<select style=\{\{ \.\.\.field, gridColumn: "1 \/ 3", gridRow: 1 \}\} aria-label="Days"/, "the days share line 1 with Remove");
+  assert.match(row, /gridColumn: 1, gridRow: 2 \}\} aria-label="Opens"/, "opens starts line 2");
+  assert.match(row, /gridColumn: "2 \/ -1", gridRow: 2 \}\} aria-label="Closes"/, "closes fills the rest of line 2");
   assert.doesNotMatch(row, /"1fr auto auto auto"/, "the four-across row that overflowed is gone");
 });
 
