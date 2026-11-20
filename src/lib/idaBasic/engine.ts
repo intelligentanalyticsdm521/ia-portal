@@ -366,6 +366,8 @@ export const TUNE_DEFAULT = Object.freeze({
   // their rarity over all the words of both), added to the word score. Fitted on the half of the tuned split the
   // document writers never saw: rank 1 79.5% -> 80.8%.
   ask: 5,
+  // The meaning model on LUMEN (MEANING below): its nearness, 0..1 on the question's own scale, times SEMANTIC_SCALE.
+  meaning: 1,
 });
 export type Tune = { -readonly [K in keyof typeof TUNE_DEFAULT]: number };
 let T: Tune = { ...TUNE_DEFAULT };
@@ -414,7 +416,7 @@ export const WHAT_IS = /^\s*(what('?s| is| are| does| do)|whats)\b/i;
 export const COMPARE = /\b(vs\.?|versus|difference between|differences? (between|of)|the same (thing )?as|same as|which is which|or is (it|that)|which one (do|should) i)\b/i;
 
 /** BM25F over the sections (words, concepts and word pairs), the meaning layer, then the entity matches. */
-export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { intent?: BasicIntent; limit?: number } = {}): Hit[] {
+export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { intent?: BasicIntent; limit?: number; meaning?: ReadonlyMap<string, number> | null } = {}): Hit[] {
   const N = corpus.docs.length;
   const idf = (t: string) => { const n = corpus.df.get(t) || 0; return Math.log(1 + (N - n + 0.5) / (n + 0.5)); };
   // The resolved subject joins the words (a follow-up's "it" is LinkedIn).
@@ -427,6 +429,8 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
   // Hybrid retrieval: BM25F for the words, LSA (semantic.ts) for the meaning.
   const w = T.semantic;
   const sem = w > 0 ? semanticScores(semanticSpace(corpus), qt) : null;
+  // The meaning model on LUMEN (semanticClient.ts, 20 Nov 2026): each near section 0..1 on this question's own scale.
+  const meaning = T.meaning > 0 && opts.meaning && opts.meaning.size ? opts.meaning : null;
   const said = new Set(qt);
   const qWords = new Set(tokens(q.read).filter((x) => !x.startsWith("§")));
   let qWordWeight = 0;
@@ -463,6 +467,10 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
     if (sem) {
       const c = sem[di];
       if (c > SEMANTIC_FLOOR) { s += w * SEMANTIC_SCALE * c; if (c > 0.5) why.push(`meaning:${c.toFixed(2)}`); }
+    }
+    if (meaning) {
+      const c = meaning.get(d.id) || 0;
+      if (c > 0) { s += T.meaning * SEMANTIC_SCALE * c; if (c > 0.5) why.push(`model:${c.toFixed(2)}`); }
     }
     if (s <= 0) continue;
     // The heading names the action asked about: a sign it is THE section.
@@ -567,7 +575,19 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
  *   The third option is offered in every "Do you mean" (a section inside the same band as the runner-up), which alone took
  *     the tuned "Do you mean" offering a right one 63.5% -> 67.2%.
  */
-export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1, otherJobExclusion: 0, weakScore: 18, weakClose: 0.9 });
+/*
+ * MEANING (20 Nov 2026): the meaning model on LUMEN (all-MiniLM-L6-v2, Apache 2.0, in LUMEN's own process, free;
+ * serverCorpus.ts, semanticClient.ts). Its nearness for the sections nearest the question (0..1 on the question's own
+ * scale, squared) is added to every section's score (TUNE_DEFAULT.meaning 1, times SEMANTIC_SCALE). Measured on the
+ * tuned split of the code-written bank and the first bank only (test/ida-basic-meaning.test.mjs grades the whole bank
+ * from LUMEN's real answers in test/fixtures/ida-basic-meaning-near.json):
+ *   added with the decision numbers as they were: right 78.6% -> 80.8%, but answered with another section 9.1% -> 10.2%
+ *     (the model makes IDA surer, and some of the "Do you mean"s became wrong answers);
+ *   so, with the model only: weak under modelWeakScore 26 (was 18), and when the model doubts the top section (its
+ *     nearness under modelDoubt 0.5) a runner-up from doubtClose 0.75 of it is close too. Right 80.5%, another section
+ *     9.0%, first bank 88.9% -> 90.7%. Without the model (LUMEN off, slow or failing) nothing here changes.
+ */
+export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1, otherJobExclusion: 0, weakScore: 18, weakClose: 0.9, modelWeakScore: 26, modelDoubt: 0.5, doubtClose: 0.75 });
 export type Decide = { -readonly [K in keyof typeof DECIDE_DEFAULT]: number };
 let D: Decide = { ...DECIDE_DEFAULT };
 /** For the measurements and the mutation tests: decide with other numbers (null = the measured ones). */
@@ -646,6 +666,8 @@ function troubleText(area: string, doc: SectionDoc | null, step: number, of: num
 export interface DecideOptions {
   corpus?: Corpus;
   model?: NBModel;
+  /** The meaning model's near sections for this question (LUMEN, semanticClient.ts); null = the words alone. */
+  meaning?: ReadonlyMap<string, number> | null;
 }
 
 /**
@@ -698,14 +720,14 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     // A problem whose fix is ONE section ("it wont let me deactivate the default location", "an invoice didnt make it to
     // QuickBooks"): that section's steps, not the area's general "what to try" (DECIDE_DEFAULT.troubleSection).
     if (D.troubleSection > 0 && !GENERIC_MALFUNCTION.test(t)) {
-      const how = retrieve(q, corpus, { intent: "howto", limit: 4 }).filter((h) => h.doc.kind !== "trouble");
+      const how = retrieve(q, corpus, { intent: "howto", limit: 4, meaning: o.meaning }).filter((h) => h.doc.kind !== "trouble");
       const one = how[0];
       if (one && one.score >= D.troubleSection && one.ask >= D.troubleAsk && (!how[1] || how[1].score <= one.score * D.troubleMargin)) {
         const meta0: BasicMeta = { objects: remember(q, one.doc), action: q.actions[0] ?? null, section: one.doc.id };
         return answerOf(one.doc, q, meta0, how[1] ? 1 - how[1].score / one.score : 1, how[1]?.doc || null);
       }
     }
-    const hits = retrieve(q, corpus, { intent: "troubleshoot", limit: 5 });
+    const hits = retrieve(q, corpus, { intent: "troubleshoot", limit: 5, meaning: o.meaning });
     const area = areaOf(q, hits[0]?.doc.kind === "trouble" ? hits[0].doc : null);
     const doc = corpus.byId.get(AREAS[area]?.section || "") || null;
     const of = doc?.steps.length || 0;
@@ -717,7 +739,7 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     };
   }
 
-  const hits = retrieve(q, corpus, { intent: it.intent, limit: 8 });
+  const hits = retrieve(q, corpus, { intent: it.intent, limit: 8, meaning: o.meaning });
   const top = hits[0];
   // The runner-up: another job, and never a troubleshooting section (those are reached by saying something is wrong;
   // "Do you mean change a post's category, or troubleshooting post categories?" is not a question to ask a how-to).
@@ -778,10 +800,16 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     // right 70.9% -> 71.1%, but on the held-out third it turned more of them into wrong answers (10.1% -> 11.0%).
     && !(D.otherJobExclusion && actsMatch(top) && second.why.includes("other-action"));
   // Round 3: a weak match (the top section scores under weakScore) is "close" from weakClose, not only from CLOSE.
-  const weak = !!second && top.score < D.weakScore && second.score >= top.score * D.weakClose;
+  // With the meaning model (20 Nov 2026, measured on the tuned split; see MEANING below): its nearness is in every
+  // score, so a top section is weak under modelWeakScore, and when the model doubts the top section (not near the
+  // question in meaning) a runner-up from doubtClose of it is "close" too. Without the model: as before.
+  const withModel = !!(T.meaning > 0 && o.meaning && o.meaning.size);
+  const doubt = !!(withModel && D.modelDoubt > 0 && second && (o.meaning!.get(top.doc.id) || 0) < D.modelDoubt);
+  const weakLine = withModel ? D.modelWeakScore : D.weakScore;
+  const weak = !!second && ((top.score < weakLine && second.score >= top.score * D.weakClose) || (doubt && second.score >= top.score * D.doubtClose));
   if (second && genuinelyTwo && (second.score >= top.score * D.close || weak) && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question") && !askedOnlyOfTop) {
     // A third section, when it is another job again and just as close as the runner-up has to be: "Do you mean X, Y or Z?".
-    const band = weak ? D.weakClose : D.close;
+    const band = weak ? (doubt ? Math.min(D.weakClose, D.doubtClose) : D.weakClose) : D.close;
     const third = hits.slice(1).find((h) => h !== second && h.doc.kind !== "trouble" && !sameJob(h.doc, top.doc) && !sameJob(h.doc, second.doc)
       && h.score >= top.score * band && h.score >= D.minScore && (explains || top.doc.kind !== "steps" || (h.doc.kind === "steps" && !/^which/i.test(h.doc.heading))));
     const options = third ? [top.doc, second.doc, third.doc] : [top.doc, second.doc];

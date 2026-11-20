@@ -65,7 +65,7 @@ test("bubble: with no level line (not Basic, or not read) the answer is today's:
 test("GUARD the panel passes the level line into the bubble's routing", () => {
   const panel = read("src/components/argus/AskArgusPanel.tsx");
   assert.match(panel, /const idaBasicOnly = useIdaBasicOnly\(businessId\);/);
-  assert.match(panel, /routeBubble\(text, pathname, \{ \.\.\.free\.localDeps, turns, business: free\.business, idaBasicOnly \}\)/);
+  assert.match(panel, /routeBubble\(text, pathname, \{ \.\.\.free\.localDeps, turns, business: free\.business, idaBasicOnly, meaning: semanticMap\(near\) \}\)/);
 });
 
 test("GUARD the full page answers a request for work from an IDA Basic business itself, before Research is called", () => {
