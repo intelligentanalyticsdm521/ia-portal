@@ -67,6 +67,8 @@ export const TOOL_PRODUCT: Readonly<Record<string, RoutedProduct>> = Object.free
   add_website_section: "arion",
   add_website_page: "arion",
   refund_payment: "oliver",
+  // "Plan my December posts" (D-IDA-PLAN-REQUEST-GOT-DRAFT-PICKER, 20 Nov 2026): ARION's month plan.
+  plan_content_month: "arion",
 });
 
 /** A permission kind's product, when the tool is not one the Portal knows yet. */
@@ -80,6 +82,7 @@ export const KIND_PRODUCT: Readonly<Record<string, RoutedProduct>> = Object.free
   "internal.bank_lines": "stella",
   "website.publish": "arion",
   "helpers.turn_on": "argus",
+  "content.plan_month": "arion",
 });
 
 /** A playbook's job and its product (the proposal job is OLIVER's). */
