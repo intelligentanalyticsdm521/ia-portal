@@ -51,27 +51,33 @@ export function SalesSectionPlanCard({ tier, title, body, dataKey }: { tier: Sal
   );
 }
 
-/** The lowest SPARK Leads package's monthly price, or null. */
-function useLeadsFromPrice(): string | null {
+/** The lowest SPARK Leads package's monthly price, or null (never read when `enabled` is false). */
+function useLeadsFromPrice(enabled = true): string | null {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
   const [offers, setOffers] = useState<LeadsOffers | null>(null);
   useEffect(() => {
-    if (!activeTenantId) return;
+    if (!enabled || !activeTenantId) return;
     let live = true;
     getToken()
       .then((t) => getLeadsOffers({ token: t.accessToken, tenantId: activeTenantId }))
       .then((o) => { if (live) setOffers(o); })
       .catch(() => { if (live) setOffers(null); });
     return () => { live = false; };
-  }, [activeTenantId, getToken]);
+  }, [enabled, activeTenantId, getToken]);
   const cents = offers?.upgrade?.monthly_cents;
   return typeof cents === "number" && cents > 0 ? fmtUsd(cents) : null;
 }
 
-/** Find leads with no SPARK Leads package: what it does and where to get it. */
+/**
+ * Find leads with no SPARK Leads package: what it does and where to get it.
+ * Inline (inside the "Not in your plan" lock card, PlanWall) it says no price:
+ * Brandon's rule for lock cards (19-20 Nov 2026, A-HESTIA-LOCK-NO-PRICES: "we
+ * don't need to put the prices here"), applied wherever the shared lock card
+ * (components/FeatureLocked.tsx) is drawn; the card's View plans has them.
+ */
 export function LeadsPlanCard({ message, inline = false }: { message?: string | null; inline?: boolean }) {
-  const price = useLeadsFromPrice();
+  const price = useLeadsFromPrice(!inline);
   return (
     <div className={inline ? "text-sm text-slate-700" : "spark-mini-card max-w-xl"} data-leads-plan-card>
       {!inline && <div className="text-base font-semibold text-slate-900">{FIND_LEADS_WORDS.planTitle}</div>}
