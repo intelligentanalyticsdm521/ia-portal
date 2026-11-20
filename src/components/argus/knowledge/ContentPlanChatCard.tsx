@@ -205,8 +205,11 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
     try { await api.approveDraft(item.output_id); await read(); } catch (err) { setError(`It wasn't approved. ${apiErrorMessage(err)}`); } finally { setBusy(null); }
   };
 
-  const lines = progressLines(roles, status, items);
   const loaded = roles.every((r) => items[r]);
+  // Before the first read: "reading", never "nothing planned yet" (20 Nov re-click: ARION was restarting, 20 s).
+  const lines = loaded || loadError
+    ? progressLines(roles, status, items)
+    : roles.map((r) => ({ roleKey: r, name: roleName(r), state: "waiting" as const, text: `${roleName(r)}... reading the plan` }));
   const toWrite = all.filter((i) => kept[i.item_id] && keptByDefault(all, takesPicked).includes(i.item_id)).map((i) => i.item_id);
   const asking = askingRows(all);
   const pieces = ownerPieces(all, sent);
