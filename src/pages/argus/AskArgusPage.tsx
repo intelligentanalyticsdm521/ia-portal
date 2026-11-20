@@ -94,6 +94,7 @@
 // project and says so once; a chat that keeps coming back is offered as a
 // project once.
 import { ContentPlanChatCard } from "../../components/argus/knowledge/ContentPlanChatCard";
+import { StrategyFlowChatCard } from "../../components/ida/StrategyFlow";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -305,6 +306,7 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onA
       <div className={`min-w-0 max-w-[92%] rounded-[14px_14px_14px_4px] px-3 py-2 text-[13px] leading-snug ${toneBox}`} role={m.tone ? (m.tone === "bad" ? "alert" : "status") : undefined}>
         {m.tone && <AlertTriangle className="mb-1 inline h-3.5 w-3.5" />} {!(m.draft && m.draft.text === m.text) && <AnswerText text={m.text} />}
         {m.contentPlan && <div className="mt-2"><ContentPlanChatCard month={m.contentPlan.month} roles={m.contentPlan.roles} /></div>}
+        {m.strategyFlow && <div className="mt-2"><StrategyFlowChatCard piece={m.strategyFlow.piece} year={m.strategyFlow.year} /></div>}
         {a && m.draft && <DraftAnswer draft={m.draft} action={a} waitsAt={(m.links || []).find((l) => /^Needs you/i.test(l.label)) ?? null} preview={chatPreviewOf(m.draft)} onConfirm={() => onConfirm(m)} onDecline={() => onDecline(m)} />}
         {m.links && m.links.length > 0 && (
           <ul className="mt-2 space-y-1" data-chat-work>
@@ -730,6 +732,8 @@ export function AskArgusPage() {
           draft: answer.draft && answer.action ? answer.draft : undefined,
           // "Which one?" and "Ask me your questions": buttons that send their words (D-CHAT-CANT-SEE-DRAFTS).
           suggestions: answer.suggestions.length ? answer.suggestions : undefined,
+          // "Let's do my 2027 business plan": the interview runs here, in the chat (A-SBP-CONSULTANT-FLOW).
+          strategyFlow: answer.strategyFlow || undefined,
         });
       }
     } catch (err) {

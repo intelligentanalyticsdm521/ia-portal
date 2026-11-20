@@ -37,6 +37,9 @@ import {
   type FitCheck, type ManagerReport, type PlanApi, type StrategyWhat,
 } from "../../lib/businessPlan";
 import { FindingCard, SmallAccounts } from "../ida/StrategicBusinessPlanPage";
+import { StrategyFlowStep } from "../../components/ida/StrategyFlow";
+import { FLOW_PIECES, FLOW_TABS, flowTabFrom, type FlowStepKey, type FlowTab } from "../../lib/strategyFlow";
+import { defaultPlanYear } from "../../lib/businessPlan";
 import { Earn, Locked, OneType } from "../stella/ProfitPlanPage";
 import { PP_WORDS, ULTRA_UPGRADE_ROUTE, profitState, type ProfitPayload } from "../../lib/profitPlan";
 
@@ -97,7 +100,14 @@ function WasNow({ was, now, why }: { was?: string | null; now?: string | null; w
 export function ManagerPlanPage({ m }: { m: ManagerDef }) {
   const { get, post, ready } = useSparkApi() as Any;
   const [params, setParams] = useSearchParams();
-  const tab = planTabFrom(params.get("tab"));
+  // THE CONSULTANT FLOW (decision 1 A, approved 20 Nov 2026): a strategy that runs the five steps shows them as its
+  // tabs (Discover | Where you are | Your goal | Who does what | Track | Needs you). Everything the four old tabs held
+  // is still here, in its new home (Gate D): Report -> Where you are, Strategy -> Your goal + Who does what,
+  // Adjustments and Weeks of the quarter -> Track, Needs you unchanged. Phase 1: the Digital Brand Strategy.
+  const flow = FLOW_PIECES.includes(m.kind as (typeof FLOW_PIECES)[number]);
+  const flowTab: FlowTab = flowTabFrom(params.get("tab"));
+  const tab: PlanTab = flow ? (flowTab === "needs-you" ? "needs-you" : flowTab === "assess" ? "report" : flowTab === "track" ? "adjustments" : "strategy") : planTabFrom(params.get("tab"));
+  const flowYear = defaultPlanYear();
   const year = params.get("year");
   const quarter = params.get("quarter");
   const [data, setData] = useState<PagePayload | null>(null);
@@ -153,9 +163,9 @@ export function ManagerPlanPage({ m }: { m: ManagerDef }) {
           </h1>
         </div>
         <div role="tablist" aria-label={m.plan} data-tour="manager-plan-tabs" className="flex flex-shrink-0 gap-0.5 rounded-[9px] border bg-white p-[3px]" style={{ borderColor: LINE }}>
-          {PLAN_TABS.map((t) => {
-            const on = tab === t.key;
-            const count = t.key === "adjustments" ? adjWaiting : t.key === "needs-you" ? waiting : 0;
+          {(flow ? FLOW_TABS : PLAN_TABS).map((t) => {
+            const on = flow ? flowTab === t.key : tab === t.key;
+            const count = t.key === "adjustments" || t.key === "track" ? adjWaiting : t.key === "needs-you" ? waiting : 0;
             return (
               <button key={t.key} type="button" role="tab" aria-selected={on} data-plan-tab={t.key} onClick={() => go({ tab: t.key })}
                 className="inline-flex items-center gap-1 rounded-md px-3 py-[5px] text-[13px] font-medium" style={on ? { background: CHROME, color: "#fff" } : { color: "#475569" }}>
@@ -191,9 +201,20 @@ export function ManagerPlanPage({ m }: { m: ManagerDef }) {
       {data && !data.enabled && <p className="text-[13px]" style={{ color: MUTED }} data-managers-off>{data.message || "This page is not switched on yet."}</p>}
       {data?.soon && tab !== "report" && <p className="text-[13px]" style={{ color: MUTED }} data-manager-soon>{data.message || MANAGER_WORDS.soon(m)}</p>}
 
-      {tab === "report" && <ReportTab m={m} data={data} go={go} year={year} quarter={quarter} typeKey={params.get("type")} />}
-      {data?.enabled && !data.soon && tab === "strategy" && (m.kind === "spark" ? <GrowthPlanTab data={data} busy={busy} act={act} talk={talk} /> : <PlaybookPlanTab data={data} m={m} talk={talk} />)}
+      {/* The five steps (the full view of what the Ask IDA chat runs one card at a time). */}
+      {flow && flowTab !== "needs-you" && data?.enabled !== false && (
+        <StrategyFlowStep piece={m.kind as "arion"} year={flowYear} step={flowTab as FlowStepKey} onStep={(s) => go({ tab: s })} />
+      )}
+      {flow && flowTab === "discover" && <p className="m-0 text-[12px]" style={{ color: MUTED }} data-flow-chat-note>The same interview runs in Ask IDA one card at a time: type "Let's do my {flowYear} business plan". <button type="button" className="underline" onClick={() => openAskArgus({ newChat: true, message: `Let's do my ${flowYear} business plan` })} data-action="interview-in-chat">Do it in the chat</button></p>}
+      {flow && flowTab === "assess" && <h2 className="m-0 mt-1 text-[13px] font-bold" style={{ color: INK }} data-flow-old-home="report">This quarter's run, one verdict each</h2>}
+      {tab === "report" && (!flow || flowTab === "assess") && <ReportTab m={m} data={data} go={go} year={year} quarter={quarter} typeKey={params.get("type")} weeksElsewhere={flow} />}
+      {data?.enabled && !data.soon && tab === "strategy" && !flow && (m.kind === "spark" ? <GrowthPlanTab data={data} busy={busy} act={act} talk={talk} /> : <PlaybookPlanTab data={data} m={m} talk={talk} />)}
+      {/* Strategy's headings in their new homes: Goal and How we judge it under Your goal; the rest, the version history
+          and the Playbook link under Who does what. */}
+      {data?.enabled && !data.soon && flow && flowTab === "goal" && <PlaybookPlanTab data={data} m={m} talk={talk} only={GOAL_HEADINGS} />}
+      {data?.enabled && !data.soon && flow && flowTab === "plan" && <PlaybookPlanTab data={data} m={m} talk={talk} except={GOAL_HEADINGS} />}
       {data?.enabled && !data.soon && tab === "adjustments" && <AdjustmentsTab data={data} busy={busy} act={act} />}
+      {data?.enabled && !data.soon && flow && flowTab === "track" && data.results && <PlaybookResultsTab data={data} />}
       {data?.enabled && !data.soon && tab === "needs-you" && <NeedsYouTab data={data} busy={busy} act={act} go={go} />}
     </div>
   );
@@ -265,17 +286,21 @@ export function GrowthPlanTab({ data, busy, act, talk }: { data: Any; busy: bool
   );
 }
 
-function PlaybookPlanTab({ data, m, talk }: { data: Any; m: ManagerDef; talk: () => void }) {
+/** The Strategy headings that live under Your goal on a five-step strategy page (parity row 14). */
+const GOAL_HEADINGS: ReadonlyArray<string> = Object.freeze(["Goal", "How we judge it"]);
+
+function PlaybookPlanTab({ data, m, talk, only, except }: { data: Any; m: ManagerDef; talk: () => void; only?: ReadonlyArray<string>; except?: ReadonlyArray<string> }) {
   const p = data.plan;
   // The strategy's "what" (il.strategy) wins over the Playbook plan's empty state (walk 18 Nov 2026: an approved
   // Digital Brand Strategy for Q1 2027 showed "No Digital Brand Strategy yet" because plan.empty was checked first).
   const strategy = (data.plan?.strategy as StrategyWhat | undefined) || null;
+  if (p.empty && !strategy && only) return null;
   if (p.empty && !strategy) return <Card title={p.emptyWords} tour="manager-plan-empty"><div className="mt-1"><Btn onClick={talk} primary>{MANAGER_WORDS.talk}</Btn></div></Card>;
   return (
     <Card title={`Current strategy${data.plan?.quarter?.label ? `, ${data.plan.quarter.label}` : ""} · version ${strategy?.version ?? p.active?.version ?? 1}`} tour="manager-plan-document" right={<Btn onClick={talk} data="change-with-ida">Change it with IDA</Btn>}>
       {!strategy && p.nextNote && <p className="mb-2 text-[12px]" style={{ color: MUTED }}>{p.nextNote}</p>}
       <dl className="grid gap-2 text-[12.5px]">
-        {(strategy?.sections || planSections(p.active?.bodyMd || "")).map((s, i) => <div key={i} data-plan-section={s.heading}><dt className="font-semibold">{s.heading}</dt><dd className="m-0 whitespace-pre-wrap" style={s.text ? undefined : { color: MUTED }}>{s.text || "Not set yet."}</dd></div>)}
+        {(strategy?.sections || planSections(p.active?.bodyMd || "")).filter((s) => (only ? only.includes(s.heading) : except ? !except.includes(s.heading) : true)).map((s, i) => <div key={i} data-plan-section={s.heading}><dt className="font-semibold">{s.heading}</dt><dd className="m-0 whitespace-pre-wrap" style={s.text ? undefined : { color: MUTED }}>{s.text || "Not set yet."}</dd></div>)}
       </dl>
       <p className="mt-2 text-[12.5px]" data-playbook-link>{MANAGER_WORDS.howWorks(m)} <Link to={roleRoute(m.role, "playbook")} className="underline">Open the Playbook</Link></p>
       {(p.versions || []).length > 1 && <p className="mt-2 text-[12px]" style={{ color: MUTED }} data-version-history>Version history: {p.versions.map((v: Any) => `version ${v.version}`).join(", ")}.</p>}
@@ -291,7 +316,7 @@ function PlaybookPlanTab({ data, m, talk }: { data: Any; m: ManagerDef; talk: ()
  * and Run again (runs all five); then what Results showed (SPARK's scorecard, lines and reviews; the others' weeks of the
  * quarter). STELLA's also holds What your jobs earn and One job type (question 5 A).
  */
-export function ReportTab({ m, data, go, year, quarter, typeKey }: { m: ManagerDef; data: PagePayload | null; go: (n: Record<string, string | null>) => void; year: string | null; quarter: string | null; typeKey: string | null }) {
+export function ReportTab({ m, data, go, year, quarter, typeKey, weeksElsewhere = false }: { m: ManagerDef; data: PagePayload | null; go: (n: Record<string, string | null>) => void; year: string | null; quarter: string | null; typeKey: string | null; weeksElsewhere?: boolean }) {
   const lumen = useSparkApi() as unknown as PlanApi & { ready: boolean };
   const [report, setReport] = useState<ManagerReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -346,7 +371,8 @@ export function ReportTab({ m, data, go, year, quarter, typeKey }: { m: ManagerD
       {m.kind === "stella" && <SmallAccounts small={report?.smallAccounts ?? null} />}
       {(report?.notRead || []).length > 0 && <p className="text-[12px]" style={{ color: MUTED }} data-report-not-read>Not read this run: {notReadWords(report!.notRead)}</p>}
       {m.kind === "stella" && <StellaEarnings typeKey={typeKey} go={go} />}
-      {results && (m.kind === "spark" ? <GrowthResultsTab data={data} go={go} /> : <PlaybookResultsTab data={data} />)}
+      {/* On a five-step strategy page the Weeks of the quarter moved to Track (parity row 13). */}
+      {results && !weeksElsewhere && (m.kind === "spark" ? <GrowthResultsTab data={data} go={go} /> : <PlaybookResultsTab data={data} />)}
     </div>
   );
 }

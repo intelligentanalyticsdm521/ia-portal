@@ -66,6 +66,21 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      // A-SBP-CONSULTANT-FLOW (approved by Brandon 20 Nov 2026): the yearly business plan is built in the chat.
+      heading: "Steps: do your business plan in the chat",
+      open: { label: "Open the Strategic Business Plan", route: "/app/services/argus_chat?view=plan" },
+      asks: ["do my business plan in the chat", "lets do my 2027 business plan in ask ida", "what do i type to start my business plan", "tell ida to do my business plan", "the strategy card in my chat", "ida is asking me questions one card at a time", "answer the business plan questions in the chat", "do i have to leave the chat to finish my plan", "open the full view from the strategy card", "write my plan from my answers in the chat"],
+      steps: [
+        "In any chat, type Let's do my 2027 business plan. IDA answers with one card for your Digital Brand Strategy, the first of the four strategies your plan is built from. It comes with IDA Ultra.",
+        "Discover: the card asks 12 questions, one at a time. Each shows Why IDA asks, What IDA already has and IDA's draft answer. Press Approve, Change (type your own, then Save my answer) or Skip. No AI is used for a card.",
+        "Where you are: what's working and the gaps, each with its verdict and its Source. Press See my goal.",
+        "Your goal: website quote requests a quarter, with the math. Press Accept this goal, or Adjust to change the target.",
+        "Who does what: approve, change or skip the cards under You and IDA, in your products. On a Consultant card, Ask IA about this asks IA for a quote; nothing is billed until you approve IA's proposal.",
+        "Track: pick the day IDA checks in and press Set my check-in. Then press Write my 2027 plan from my answers: IDA writes a new version of your Strategic Business Plan, and your earlier plan is kept as its own version.",
+        "Open the full view on the card opens the same steps on the strategy's own page; you never need it to finish the job. The full How To is Read and approve your Strategic Business Plan.",
+      ],
+    },
+    {
       heading: "Steps: the bubble and the bigger panel",
       asks: ["what does show work do", "show work button", "what is the amber number on the bubble", "number on the ask ida button", "open the chat at the bottom right", "where is the chat bubble", "what does looked at mean under an answer", "ida asked oliver what does that mean", "ida sent this to cards", "hide the list in the panel", "show the list button", "recent chats projects and needs you in the panel", "close the ida panel", "does the chat panel cover my page", "open full chat from the panel", "all chats link", "new chat here in a project", "send my question to ida with the arrow"],
       steps: [

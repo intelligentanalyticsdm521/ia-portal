@@ -39,7 +39,14 @@ export interface PlatformUpdate {
 export interface PlanDecision { at: string; piece: Piece | "ida"; words: string; kind: "approved" | "declined" | "skipped" }
 export interface BusinessPlanPage {
   gate: { ultra: boolean; lockedWords: string | null };
-  plan: { id: string; year: number; version: number; status: "draft" | "approved" | "replaced"; summary: string | null; runId: string | null; runAt: string | null } | null;
+  plan: { id: string; year: number; version: number; status: "draft" | "approved" | "replaced"; summary: string | null; runId: string | null; runAt: string | null; writtenFrom?: "data_only" | "interview" | null; label?: string | null } | null;
+  /** The four strategies to start (the consultant flow, decision 2 A): progress per interview. No AI. */
+  start?: StartRow[];
+  /** Every written version of the year's plan, newest first; one written before the interview is kept and labeled (decision 8 A). */
+  versions?: PlanVersion[];
+  /** Each strategy's part of the plan, written from its interview. */
+  parts?: Partial<Record<Piece, PlanPart>> | null;
+  writeFromDataOnly?: string;
   strategies: Strategy[]; // always 4, in order arion, spark, oliver, stella
   findings: Finding[];
   steps: PlanStep[]; // 3 to 5 ranked
@@ -55,6 +62,34 @@ export interface BusinessPlanPage {
  * 5% or more of the quarter's spending. The accounts under that are listed with their numbers and NOTHING else: no
  * verdict, no praise, no recommendation. `rule` is the one plain line the page says.
  */
+/** One strategy's start row on the Strategic Business Plan (A-SBP-CONSULTANT-FLOW, approved 20 Nov 2026). */
+export interface StartRow { piece: Piece; name: string; agent: string; questions: number; focus: Focus; live: boolean; state: "not_started" | "started" | "written" | "soon"; answered: number; step: number | null; words: string }
+export interface PlanVersion { id: string; version: number; status: "draft" | "approved" | "replaced"; writtenFrom: "data_only" | "interview"; label: string | null; createdAt: string | null; summary: string | null }
+export interface PlanPart {
+  piece: Piece; name: string; label: string; writtenAt: string; goal: string | null; rateLine: string | null; brief: string | null; oneLine: string | null;
+  recommended: { title: string; math: string } | null;
+  working: Array<{ title: string; detail: string }>; gaps: Array<{ title: string; detail: string; verdict: string }>;
+  you: Array<{ title: string; product: string | null; change: string | null; knowBy: string | null }>;
+  ida: Array<{ title: string; product: string | null; change: string | null; knowBy: string | null }>;
+  consultant: Array<{ title: string; status: string }>; skipped: Array<{ title: string; reason: string | null }>;
+  checkInDay: number | null; watchOnly: boolean;
+}
+/** The start box's words (the approved mockup, section 1). */
+export const START_WORDS = Object.freeze({
+  title: (year: number) => `Your ${year} plan is built from four strategies`,
+  intro: "Each one starts with a short interview: about 10 to 12 questions, one at a time, in the chat. Approve what IDA already knows, change it, or skip it. Then IDA shows where you are, a realistic goal with the math, and who does what. Your plan is written after that.",
+  start: "Start the interview", go: "Continue", again: "Open the interview", soon: "Comes next",
+  dataOnly: "Write it from my data only",
+  dataOnlyNote: "It writes today's kind of plan without asking you anything, labeled \"Written from your data only, before your interview\".",
+  usage: "This page calls no AI. The interview's cards are built by code from your own numbers.",
+  versionsTitle: "Versions of this plan", partTitle: (name: string) => `${name}, from your interview`,
+});
+/** "Draft · version 2 · Written from your interview". PURE. */
+export function versionLineOf(v: Pick<PlanVersion, "status" | "version" | "label" | "createdAt">): string {
+  const status = v.status === "approved" ? "Approved" : v.status === "replaced" ? "Kept, not the current plan" : "Draft";
+  return [`Version ${v.version}`, status, runDay(v.createdAt) ? `written ${runDay(v.createdAt)}` : null, v.label].filter(Boolean).join(" · ");
+}
+
 export interface SmallAccount { key: string; code: string | null; name: string; amount: number; before: number; budget: number | null }
 export interface SmallAccounts { rule: string; sharePct: number | null; period: string; before: string; accounts: SmallAccount[] }
 /**
@@ -416,7 +451,7 @@ export function planStamp(page: Pick<BusinessPlanPage, "plan" | "howCounted">): 
   if (!p) return null;
   const status = p.status === "approved" ? "Approved" : p.status === "replaced" ? "Replaced" : "Draft";
   const day = runDay(p.runAt);
-  return [status, `version ${p.version}`, day ? `written ${day}` : null, page.howCounted?.period || null].filter(Boolean).join(" · ");
+  return [status, `version ${p.version}`, day ? `written ${day}` : null, page.howCounted?.period || null, p.label || null].filter(Boolean).join(" · ");
 }
 export function waitingUpdates(page: Pick<BusinessPlanPage, "updates"> | null | undefined): number {
   return (page?.updates || []).filter((u) => u.status === "waiting").length;
