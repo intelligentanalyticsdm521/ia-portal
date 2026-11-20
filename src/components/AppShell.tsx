@@ -35,6 +35,7 @@ import { AutomaticWarningProvider } from "./ida/AutomaticWarning";
 import { IdaLearningNotice } from "./ida/IdaLearningNotice";
 import { agencyOrNeutral, useAgencyName } from "../lib/agencyName";
 import { useLoadBusinessTimeZone } from "../hooks/useBusinessTimeZone";
+import { keepUnscrolled } from "../lib/shellScroll";
 
 // The accountant's nav filter (applyRoleNavFilter) and the rail target
 // (railRouteFor) live in navRoleFilter.ts — pure, so a node test runs the real
@@ -384,7 +385,8 @@ export function AppShell() {
     // 100dvh where supported: on a phone 100vh includes the hidden URL bar and
     // the bottom of the page slid under it. */}
     <div
-      className="iadm-shell flex h-screen flex-col overflow-hidden"
+      className="iadm-shell flex h-screen flex-col"
+      onScroll={keepUnscrolled}
       data-nav-mode={navMode}
       style={{
         height: "100dvh",
