@@ -1,11 +1,9 @@
 // StrategyFlow - the strategy consultant flow, drawn ONCE for both screens (A-SBP-CONSULTANT-FLOW; approved by Brandon
 // 20 Nov 2026: walks/MOCKUP_STRATEGY_CONSULTANT_FLOW_2026-11-20, all 10 decisions as recommended).
 //
-//   StrategyFlowChatCard   the Ask IDA chat's strategy_flow part: THE WHOLE JOB IN THE CHAT, one card at a time
-//                          (memory feedback_ida_chat_first: "I should just be able to chat with IDA and not have to
-//                          go to shit tons of different screens"). Discover (Approve / Change / Skip), Where you are,
-//                          Your goal (Accept / Adjust), Who does what (Approve / Change / Skip, Ask IA about this),
-//                          Track (the monthly check-in), then "Write my plan from my answers".
+//   (the chat)             since 20 Nov 2026 the interview in Ask IDA is a normal conversation, not this file's cards:
+//                          components/ida/PlanInterview.tsx (approved MOCKUP_PLAN_INTERVIEW_IN_CHAT_2026-11-20). It
+//                          reads the same FlowView and posts the same decisions.
 //   StrategyFlowStep       one step as a tab's body on the strategy page (the optional full view, decision 1 A).
 // Both read LUMEN's one FlowView (GET /il/business-plan/flow/:piece) and post the same decisions, so an answer given
 // in the chat is there on the page and the other way round. Every number shows the screen it came from; a number
@@ -478,51 +476,6 @@ function Shell({ children, view, error, said, busy }: { children: React.ReactNod
 
 const live = (v: FlowView | null): v is FlowView => !!v && v.enabled !== false && !v.locked && !v.soon && !!v.discover;
 
-/**
- * THE CHAT CARD: the whole job, in order, in Ask IDA's chat. It shows what is decided so far (collapsed) and the
- * ONE thing that needs the owner now; "Where you are" is read before the goal ("See my goal").
- */
-export function StrategyFlowChatCard({ piece, year }: { piece: Piece; year: number }) {
-  const f = useStrategyFlow(piece, year);
-  const { view, api, busy, act } = f;
-  const [sawAssess, setSawAssess] = useState(false);
-  const makeFocus = async () => { try { await setPieceFocus(api, piece, "focus"); f.load(); } catch (e) { f.setSaid(refusalWords(e)); } };
-  const step = view?.step;
-  // "Where you are" is read first: the goal opens on "See my goal" (and stays open once it is accepted).
-  const goalOpen = live(view) && !!view.goal && (sawAssess || step !== "goal");
-  return (
-    <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[13px] text-slate-800" data-do-part="strategy_flow" data-flow-piece={piece} data-tour="ida-strategy-flow-card">
-      {live(view) && (
-        <div className="flex flex-wrap items-center gap-2">
-          <b className="text-[13.5px]">{view.name}</b>
-          <span className="text-[11.5px]" style={{ color: MUTED }}>{view.site?.domain ? `${view.site.domain} · ` : ""}{view.year}</span>
-          <StepRow view={view} />
-        </div>
-      )}
-      <Shell view={view} error={f.error} said={f.said} busy={busy}>
-        {live(view) && (
-          <>
-            <DiscoverStep view={view} busy={busy} act={act} api={api} />
-            {view.assess && (
-              <>
-                <AssessBlock a={view.assess} usage={view.usage?.assess} />
-                {!goalOpen && <div><button type="button" className={BTN} onClick={() => setSawAssess(true)} data-action="see-goal">{W.seeGoal}</button></div>}
-              </>
-            )}
-            {goalOpen && <GoalStep view={view} busy={busy} act={act} api={api} />}
-            {view.plan && <PlanStepView view={view} busy={busy} act={act} api={api} onFocus={() => void makeFocus()} />}
-            {view.track && <TrackStepView view={view} busy={busy} act={act} api={api} />}
-            {(step === "write" || step === "done") && <WriteStep view={view} busy={busy} act={act} api={api} />}
-            <div className="text-[11.5px]" style={{ color: MUTED }}>
-              <Link to={`${view.path}?tab=${step === "write" || step === "done" ? "track" : step}`} className="underline" data-action="open-full-view">{W.openFull}</Link> (optional: the same cards as tabs on the {view.name} page)
-            </div>
-          </>
-        )}
-      </Shell>
-    </div>
-  );
-}
-
 /** ONE STEP as a tab's body on the strategy page (the full view): every card of the step, not one at a time. */
 export function StrategyFlowStep({ piece, year, step, onStep }: { piece: Piece; year: number; step: FlowStepKey; onStep: (s: FlowStepKey) => void }) {
   const f = useStrategyFlow(piece, year);
@@ -548,4 +501,4 @@ export function StrategyFlowStep({ piece, year, step, onStep }: { piece: Piece; 
   );
 }
 
-export default StrategyFlowChatCard;
+export default StrategyFlowStep;

@@ -44,7 +44,7 @@ const ROWS = [
   [8, "SBP How it's counted, History, Year", "same tabs",
     () => BP_TABS.map((t) => t.key).join("|") === "plan|counted|history" && has(SBP, "data-sbp-year={y}", "<HistoryTab page={page} />", "<CountedTab page={page}")],
   [9, "SBP chat beside (Talk through my Strategic Business Plan)", "same, and the interview runs in it",
-    () => has(SBP, "{chat}", "onStart={(r) => ask(FLOW_STARTER(year, r))}")],
+    () => has(SBP, "{chat}", "onStart={(r) => (onInterview ? onInterview(r, year) : ask(FLOW_STARTER(year, r)))}")],
   [10, "SBP Updates to the platforms (Was / Now / Why)", "roll-up list; each strategy's Track",
     () => has(SBP, "<UpdatesBox updates={page.updates}") && has(MP, 'tab === "adjustments" && <AdjustmentsTab')],
   [11, "Strategy page tabs Report / Strategy / Adjustments / Needs you", "Discover / Where you are / Your goal / Who does what / Track / Needs you",

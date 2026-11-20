@@ -1,6 +1,7 @@
 // test/strategy-consultant-flow.test.mjs - THE STRATEGY CONSULTANT FLOW in the Portal (A-SBP-CONSULTANT-FLOW; approved
 // by Brandon 20 Nov 2026: walks/MOCKUP_STRATEGY_CONSULTANT_FLOW_2026-11-20, all 10 decisions as recommended, chat first).
-//   A  the chat reads the strategy_flow part and draws StrategyFlowChatCard: the WHOLE job in the chat (no other screen)
+//   A  the chat reads the strategy_flow part and draws the interview as a conversation (components/ida/PlanInterview.tsx,
+//      the approved MOCKUP_PLAN_INTERVIEW_IN_CHAT_2026-11-20; test/plan-interview-in-chat): the WHOLE job in the chat
 //   B  the card: Approve / Change / Skip on one question at a time, why IDA asks, what IDA has with its screen
 //   C  Where you are: What's working / Gaps, the verdict pill kept, public sources only, Not measured yet drawn as such
 //   D  Your goal (Accept / Adjust), Who does what (three columns, Ask IA about this), Track, Write my plan
@@ -66,14 +67,14 @@ test("A: the chat reads the strategy_flow part and draws the interview card in t
   assert.deepEqual(readPart({ type: "strategy_flow", piece: "arion", year: 2027 }), { type: "strategy_flow", piece: "arion", year: 2027 });
   assert.equal(readPart({ type: "strategy_flow", piece: "argus", year: 2027 }), null);
   assert.equal(readPart({ type: "strategy_flow", piece: "arion", year: 1999 }), null);
-  assert.match(PARTS, /case "strategy_flow":\s*\/\/[^\n]*\n\s*return <StrategyFlowChatCard piece=\{p\.piece\} year=\{p\.year\} \/>;/);
+  assert.match(PARTS, /case "strategy_flow":\s*\/\/[^\n]*\n\s*return <PlanInterviewInline piece=\{p\.piece\} year=\{p\.year\} \/>;/);
   assert.match(PARTS, /p\.type === "social_plan" \|\| p\.type === "strategy_flow" \|\|/, "drawn as a card of its own");
   // The older Research chats: the answer's strategy_flow rides to the message and draws the same card.
   const a = normalizeAnswer({ ok: true, answer: "Your 2027 plan is built from four strategies, and we start with Digital Brand.", strategy_flow: { piece: "arion", year: 2027 } });
   assert.deepEqual(a.strategyFlow, { piece: "arion", year: 2027 });
   assert.equal(normalizeAnswer({ ok: true, answer: "Hello." }).strategyFlow, null);
   assert.match(ASK, /strategyFlow: answer\.strategyFlow \|\| undefined/);
-  assert.match(ASK, /m\.strategyFlow && <div className="mt-2"><StrategyFlowChatCard piece=\{m\.strategyFlow\.piece\} year=\{m\.strategyFlow\.year\} \/>/);
+  assert.match(ASK, /m\.strategyFlow && <div className="mt-2"><PlanInterviewInline piece=\{m\.strategyFlow\.piece\} year=\{m\.strategyFlow\.year\} \/>/);
   assert.deepEqual(strategyFlowOf({ piece: "spark", year: 2027 }), { piece: "spark", year: 2027 });
   assert.equal(strategyFlowOf({ piece: "x", year: 2027 }), null);
   assert.equal(FLOW_STARTER(2027), "Let's do my 2027 business plan");
@@ -90,9 +91,12 @@ test("B: one question at a time with why IDA asks, what IDA has and Approve / Ch
   assert.match(FLOW, /useState\(!card\.draft\)/);
   assert.equal(cardStatusWords("approved"), "Approved");
   assert.equal(cardStatusWords("skipped"), "Skipped");
-  // The chat card runs every step in order with no other screen; the full view is offered, never required.
-  for (const part of ["<DiscoverStep", "<AssessBlock", "<GoalStep", "<PlanStepView", "<TrackStepView", "<WriteStep"]) assert.ok(FLOW.split("export function StrategyFlowChatCard")[1].includes(part), `${part} is in the chat card`);
-  assert.match(FLOW, /\{W\.openFull\}<\/Link> \(optional/);
+  // 20 Nov 2026 (approved MOCKUP_PLAN_INTERVIEW_IN_CHAT): the chat runs every step in order as a CONVERSATION with no
+  // other screen (the cards above are the strategy page's tabs, the optional full view); the full view is offered.
+  const CHAT = read("src/components/ida/PlanInterview.tsx");
+  for (const stage of ['s.stage === "question"', 's.stage === "brief"', 's.stage === "goal"', 's.stage === "watch"', 's.stage === "card"', 's.stage === "track"', 's.stage === "write"', 's.stage === "done"']) assert.ok(CHAT.includes(stage), `${stage} is in the chat`);
+  assert.match(CHAT, /data-action="open-full-view">\{W\.openFull\}<\/Link>/);
+  assert.doesNotMatch(FLOW, /export function StrategyFlowChatCard/, "the card version of the chat is gone");
 });
 
 // D-SBP-QUESTIONS-TOO-ABSTRACT (Brandon's own walk, 20 Nov 2026): "The stats are nice but like what am I supposed to put here."
@@ -147,7 +151,7 @@ test("D: the goal (Accept / Adjust), Who does what (three columns, Ask IA about 
 test("E: the Strategic Business Plan starts with the four strategies; no plan is written before the interview", () => {
   assert.match(SBP, /<StartBox year=\{year\} rows=\{page\.start \|\| \[\]\}/);
   // Start opens the interview in the chat (never the run).
-  assert.match(SBP, /onStart=\{\(r\) => ask\(FLOW_STARTER\(year, r\)\)\}/);
+  assert.match(SBP, /onStart=\{\(r\) => \(onInterview \? onInterview\(r, year\) : ask\(FLOW_STARTER\(year, r\)\)\)\}/, "the button opens the strategy's own chat");
   assert.equal(FLOW_STARTER_FOR(2027, { piece: "arion", name: "Digital Brand Strategy" }), "Let's do my 2027 business plan");
   assert.ok(!SBP.includes("function NoPlan"), "the Run it now box is gone (replace means delete)");
   assert.ok(!SBP.includes("BP_WORDS.runFirst"), "no primary Run it now before the interview");
@@ -155,7 +159,9 @@ test("E: the Strategic Business Plan starts with the four strategies; no plan is
   assert.match(SBP, /data-sbp-data-only>\{busy \? "Writing\.\.\." : START_WORDS\.dataOnly\}/);
   assert.equal(START_WORDS.dataOnly, "Write it from my data only");
   assert.equal(START_WORDS.title(2027), "Your 2027 plan is built from four strategies");
-  assert.match(START_WORDS.usage, /This page calls no AI/);
+  // 20 Nov 2026 (the easy-to-use rule: no system talk in the owner's view): the "AI usage: This page calls no AI" line is gone.
+  assert.equal(START_WORDS.usage, undefined);
+  assert.match(START_WORDS.intro, /in its own chat/);
   // A plan written before the interview says so, and every version is kept.
   assert.match(planStamp({ plan: { id: "p", year: 2027, version: 1, status: "draft", summary: "x", runId: "r", runAt: "2026-11-20T14:25:00Z", label: "Written from your data only, before your interview" }, howCounted: null }), /Draft · version 1 · written .* · Written from your data only, before your interview$/);
   assert.match(versionLineOf({ version: 1, status: "replaced", label: "Written from your data only, before your interview", createdAt: null }), /^Version 1 · Kept, not the current plan · Written from your data only, before your interview$/);

@@ -43,6 +43,10 @@ export type PlanColumn = "you" | "ida" | "consultant";
 export type PlanCardStatus = "waiting" | "approved" | "changed" | "skipped" | "asked";
 export interface PlanCard {
   key: string; seq: number; column: PlanColumn; product: string | null; title: string; detail: string; closes: string | null; knowBy: string | null; effort: string | null;
+  /** "draft": IDA wrote the thing itself (`draft` is its text, null until written); "action": a thing to do, in plain words. */
+  kind?: "draft" | "action"; draft?: string | null;
+  /** What IDA says for this card, and why, in one plain sentence each (no labels). `text`: the approved text. */
+  say?: string; why?: string | null; text?: string | null;
   status: PlanCardStatus; change: string | null; reason: string | null; requestRef: string | null; handedTo: string | null;
 }
 export interface FlowPlan {
@@ -54,6 +58,8 @@ export interface FlowTrack {
   monthsNote: string; rule: string; words: string;
   happened: { approved: Array<{ title: string; column: PlanColumn; product: string | null; change: string | null }>; skipped: Array<{ title: string; reason: string | null }>; asked: Array<{ title: string }> };
 }
+/** A document the chat shows as a card and opens in the right pane, its sections as tabs (the brief, Where you are today, the plan). */
+export interface FlowDoc { key: string; type?: string; title: string; kicker: string | null; at: string | null; sections: Array<{ heading: string | null; paragraphs: string[]; bullets: string[] }> }
 export type FlowStepKey = "discover" | "assess" | "goal" | "plan" | "track";
 export interface FlowView {
   enabled: boolean; soon?: boolean; locked?: boolean; lockedWords?: string; message?: string;
@@ -63,7 +69,11 @@ export interface FlowView {
   discover?: { total: number; answered: number; withData: number; done: boolean; currentKey: string | null; cards: DiscoverCard[]; retired?: RetiredAnswer[] };
   /** ONLY IDA'S OWN WORDS ARE A BRIEF (D-SBP-BRIEF-SILENT-FALLBACK, 20 Nov 2026). written false = the writing pass did
    *  not write one: `words` says so and canWrite offers Write my brief. An older server answer has only text + source. */
-  brief?: { text: string | null; source: string; written?: boolean; canWrite?: boolean; words?: string | null } | null;
+  brief?: { text: string | null; source: string; written?: boolean; canWrite?: boolean; words?: string | null; at?: string | null; sections?: Array<{ heading: string | null; text: string }> } | null;
+  /** The chat's documents: the brief IDA wrote, Where you are today, the written plan. */
+  documents?: FlowDoc[];
+  /** The next strategy to do once this one's plan is written. */
+  next?: { piece: Piece; name: string; questions: number; started: boolean; words: string } | null;
   assess?: Assess | null; goal?: Goal | null; plan?: FlowPlan | null; track?: FlowTrack | null;
   written?: { planId: string; version: number; year: number; at: string | null; label: string; keptEarlier?: boolean; path: string } | null;
   usage?: Record<string, string>; readAt?: string; notRead?: string[]; privacy?: string; path?: string; aiCalls?: number;
@@ -93,7 +103,7 @@ export function decideCard(api: Pick<PlanApi, "post">, piece: Piece, year: numbe
 export function decideGoal(api: Pick<PlanApi, "post">, piece: Piece, year: number, body: { action: "accept" | "adjust"; target?: number }): Promise<FlowView> {
   return api.post<FlowView>(base(piece, year, "/goal"), body);
 }
-export function decidePlanCard(api: Pick<PlanApi, "post">, piece: Piece, year: number, key: string, body: { action: "approve" | "change" | "skip" | "ask" | "reopen"; text?: string; reason?: string }): Promise<FlowView> {
+export function decidePlanCard(api: Pick<PlanApi, "post">, piece: Piece, year: number, key: string, body: { action: "approve" | "change" | "skip" | "ask" | "reopen" | "draft" | "redraft"; text?: string; reason?: string }): Promise<FlowView> {
   return api.post<FlowView>(base(piece, year, `/plan/${encodeURIComponent(key)}`), body);
 }
 export function setCheckIn(api: Pick<PlanApi, "post">, piece: Piece, year: number, day: number): Promise<FlowView> {
@@ -111,6 +121,36 @@ export function writePlanFromFlow(api: Pick<PlanApi, "post">, piece: Piece, year
 
 /** What the chat types to start: the exact words in the How To and the walk. */
 export const FLOW_STARTER = (year: number) => `Let's do my ${year} business plan`;
+
+/* ── THE INTERVIEW HAS ITS OWN CHAT (approved mockup MOCKUP_PLAN_INTERVIEW_IN_CHAT_2026-11-20 decision 1; Brandon,
+   20 Nov 2026: "I don't know why it's all contained in this hard to read side panel instead of just creating this all
+   in a regular AI style chat"). One chat per strategy and plan year, named for it, in the regular Ask IDA chat. ── */
+
+/** The chat's name: "2027 plan: Digital Brand". PURE. */
+export const strategyChatTitle = (year: number, name: string): string => `${year} plan: ${String(name).replace(/ Strategy$/, "")}`;
+const STARTER_PIECE: Readonly<Record<string, Piece>> = Object.freeze({ "digital brand": "arion", growth: "spark", operations: "oliver", financial: "stella" });
+/**
+ * A typed starter ("Let's do my 2027 business plan", "Let's do my Growth Strategy for 2027") -> the strategy chat it
+ * belongs in, else null. A strategy whose interview is not open yet begins with Digital Brand, as the server does. PURE.
+ */
+export function strategyStarterOf(text: string): StrategyFlowRef | null {
+  const t = String(text || "").toLowerCase().replace(/[\u2018\u2019]/g, "'").trim();
+  let m = /^let'?s do my (20\d\d) business plan\b/.exec(t);
+  if (m) return { piece: "arion", year: Number(m[1]) };
+  m = /^let'?s do my (digital brand|growth|operations|financial) strategy for (20\d\d)\b/.exec(t);
+  if (!m) return null;
+  const piece = STARTER_PIECE[m[1]];
+  return { piece: FLOW_PIECES.includes(piece) ? piece : "arion", year: Number(m[2]) };
+}
+/** The chat a strategy's interview lives in: the one marked for it, else an older chat named by its starter. PURE. */
+export function findStrategyChat<C extends { id: string; title: string; strategy?: StrategyFlowRef | null }>(chats: ReadonlyArray<C>, ref: StrategyFlowRef, name: string): C | null {
+  const marked = chats.find((c) => c.strategy && c.strategy.piece === ref.piece && c.strategy.year === ref.year);
+  if (marked) return marked;
+  const starter = FLOW_STARTER_FOR(ref.year, { piece: ref.piece, name }).toLowerCase();
+  const title = strategyChatTitle(ref.year, name).toLowerCase();
+  const norm = (x: string) => String(x || "").toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\u2026$/, "").trim();
+  return chats.find((c) => { const n = norm(c.title); return n.length >= 12 && (n === title || starter.startsWith(n) || n.startsWith(starter)); }) || null;
+}
 
 /** The words a Start button sends to the chat for one strategy's row. */
 export const FLOW_STARTER_FOR = (year: number, row?: { piece: Piece; name: string } | null): string => (row && row.piece !== "arion" ? `Let's do my ${row.name} for ${year}` : FLOW_STARTER(year));

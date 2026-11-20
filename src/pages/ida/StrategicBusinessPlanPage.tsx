@@ -90,9 +90,12 @@ export interface StrategicBusinessPlanPageProps {
   chat?: ReactNode;
   /** Ask in that chat (Change something, a step's Change). Without it, the Ask IDA panel opens on a new chat. */
   onAsk?: (text: string) => void;
+  /** Start / Continue in chat / Open the interview: opens that strategy's OWN chat in the regular Ask IDA chat (approved
+   *  mockup MOCKUP_PLAN_INTERVIEW_IN_CHAT_2026-11-20 decision 1). Left out: the starter is asked in a new chat. */
+  onInterview?: (row: { piece: Piece; name: string }, year: number) => void;
 }
 
-export function StrategicBusinessPlanPage({ chat, onAsk }: StrategicBusinessPlanPageProps) {
+export function StrategicBusinessPlanPage({ chat, onAsk, onInterview }: StrategicBusinessPlanPageProps) {
   const lumen = useSparkApi() as unknown as PlanApi & { ready: boolean };
   const stella = useStellaApi();
   const navigate = useNavigate();
@@ -213,7 +216,7 @@ export function StrategicBusinessPlanPage({ chat, onAsk }: StrategicBusinessPlan
           <div className="flex min-w-0 flex-col gap-3.5" data-sbp-report>
             {/* THE CONSULTANT FLOW (decision 2 A): the page starts with the four strategies and their interviews; no plan
                 word is written before the owner answers, unless they press "Write it from my data only". */}
-            <StartBox year={year} rows={page.start || []} hasPlan={!!plan} busy={busy === "run"} onStart={(r) => ask(FLOW_STARTER(year, r))}
+            <StartBox year={year} rows={page.start || []} hasPlan={!!plan} busy={busy === "run"} onStart={(r) => (onInterview ? onInterview(r, year) : ask(FLOW_STARTER(year, r)))}
               onDataOnly={() => void doing("run", () => runBusinessPlan(lumen), "Done. Written from your data only, before your interview.")} />
             {!plan ? null : (
               <>
@@ -290,10 +293,11 @@ function StartBox({ year, rows, hasPlan, busy, onStart, onDataOnly }: { year: nu
             : <span className="rounded-full border px-2 py-px text-[11.5px]" style={{ borderColor: LINE, color: MUTED }} data-sbp-start-soon>{START_WORDS.soon}</span>}
         </div>
       ))}
-      <div className="flex flex-wrap items-center gap-2 border-t pt-2 text-[12px]" style={{ borderColor: LINE, color: MUTED }}>
-        {!hasPlan && <><button type="button" className="underline disabled:opacity-50" disabled={busy} onClick={onDataOnly} data-sbp-run-first data-sbp-data-only>{busy ? "Writing..." : START_WORDS.dataOnly}</button><span>{START_WORDS.dataOnlyNote}</span></>}
-        <span data-sbp-start-usage><b>AI usage:</b> {START_WORDS.usage}</span>
-      </div>
+      {!hasPlan && (
+        <div className="flex flex-wrap items-center gap-2 border-t pt-2 text-[12px]" style={{ borderColor: LINE, color: MUTED }}>
+          <button type="button" className="underline disabled:opacity-50" disabled={busy} onClick={onDataOnly} data-sbp-run-first data-sbp-data-only>{busy ? "Writing..." : START_WORDS.dataOnly}</button><span>{START_WORDS.dataOnlyNote}</span>
+        </div>
+      )}
     </Box>
   );
 }
