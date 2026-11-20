@@ -32,7 +32,7 @@ import { SparkLeadPoolCard } from "../../components/spark/SparkLeadPoolCard";
 import { GrowthScorecardCard } from "../../components/insights/GrowthScorecardCard";
 import type { MetricsPayload } from "../../analytics/arionDashboards";
 import type { ProductInsightsModel } from "../../analytics/insightsNav";
-import { arionData, argusData, oliverData, sparkData, stellaData } from "../../analytics/insightsData";
+import { arionData, arionHasNumbers, argusData, oliverData, sparkData, stellaData } from "../../analytics/insightsData";
 import { REPORT_ANSWERS } from "../../analytics/reportAnswers";
 import { ReportActions as StellaReportActions } from "../stella/StellaReportActions";
 import { AccountantPack } from "../stella/accounting/AccountantPack";
@@ -87,6 +87,10 @@ export function ArionIAInsights() {
   const { activeTenantId } = useAppState();
   const [payload, setPayload] = useState<MetricsPayload | null>(null);
   const [loading, setLoading] = useState(true);
+  // D-ARION-INSIGHTS-TIMEOUT (20 Nov 2026): a fetch that failed (it timed out at 20 s for
+  // Intelligent Analytics) said "No trend data for this site yet". A failure says so, with Try again.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const sparkPayload = useProductInsightsPayload("spark").payload;
   const oliverPayload = useProductInsightsPayload("oliver").payload;
 
@@ -94,18 +98,30 @@ export function ArionIAInsights() {
     if (!activeSiteId) return;
     let cancelled = false;
     setLoading(true);
+    setFailed(false);
     (arionApi as any).getInsightsMetrics?.(activeSiteId, INSIGHTS_HISTORY_MONTHS)
       .then((r: any) => { if (!cancelled) { setPayload(r); setLoading(false); } })
-      .catch(() => { if (!cancelled) { setPayload(null); setLoading(false); } });
+      .catch(() => { if (!cancelled) { setPayload(null); setFailed(true); setLoading(false); } });
     return () => { cancelled = true; };
-  }, [activeSiteId, arionApi]);
+  }, [activeSiteId, arionApi, attempt]);
 
   const data = useMemo(
-    () => arionData(payload, { seed: activeTenantId || "arion", sparkPayload, oliverPayload }),
+    () => (arionHasNumbers(payload) ? arionData(payload, { seed: activeTenantId || "arion", sparkPayload, oliverPayload }) : null),
     [payload, activeTenantId, sparkPayload, oliverPayload],
   );
 
   if (loading && !payload) return <Page><InsightsLoading /></Page>;
+  if (failed && !payload) {
+    return (
+      <Page>
+        <h1 className="text-xl font-bold text-slate-900">ARION Insights</h1>
+        <div className="mt-3"><InsightsError onRetry={() => setAttempt((n) => n + 1)} /></div>
+      </Page>
+    );
+  }
+  // No stored numbers for this site (nothing connected yet, or a new site before its first
+  // monthly count): the same answer as an empty site always had, not an empty dashboard
+  // reading "Not enough history" (D-ARION-INSIGHTS-EMPTY-DASHBOARD, 20 Nov 2026).
   if (!data) {
     return (
       <Page>
