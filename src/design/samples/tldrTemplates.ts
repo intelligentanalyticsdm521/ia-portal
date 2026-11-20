@@ -400,7 +400,7 @@ function quotePages(c: Ctx, f: QuoteFields): TldrPage[] {
   const mark = Math.max(0, Math.min(ls.length - 1, f.markLine ?? Math.floor(ls.length / 2)));
   const w: WidgetNode[] = [
     move(head("q-mark", "“", l.x, top - 250, 300, 380, 300, "@action", "left", { fontWeight: 800 }), { in: "pop", after: 0.1 }),
-    move(shape("q-hi", "@action", l.x, top + mark * lh + Math.round(size * 0.78), Math.min(l.w, Math.round(ls[mark].length * size * 0.56) + 20), Math.round(size * 0.3), "rect", 6), { in: "wipe", after: 2.1 }),
+    move(shape("q-hi", "@action", l.x, top + mark * lh + Math.round(size * 1.0), Math.min(l.w, Math.round(ls[mark].length * size * 0.56) + 20), Math.round(size * 0.14), "rect", 6), { in: "wipe", after: 2.1 }),
   ];
   ls.forEach((t, i) => w.push(move(head(`q-l${i}`, t, l.x, top + i * lh, l.w, lh, size, "@bg", "left", { fontWeight: 700 }), { in: "rise", after: gap(0.5 + i * 0.5) })));
   const by = top + total + 50;
