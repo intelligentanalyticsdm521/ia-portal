@@ -11,7 +11,8 @@
 //
 // + New proposal opens the same start a deal card's Make a proposal does: the
 // proposal builder's Start from a Template step, with a customer picked inside
-// it. A row opens that proposal in the builder. Quotes stay in OLIVER.
+// it. A row opens that proposal in the builder; a draft's Preview opens the same
+// "Preview as <customer>" screen Quotes & Proposals has. Quotes stay in OLIVER.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
@@ -19,6 +20,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { useSalesFeature } from "../../components/propertyMeasure/useSalesFeature";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { ProposalStudio } from "../../builder/proposal/ProposalStudio";
+import { ProposalFlow } from "../../components/proposalFlow/ProposalFlow";
 import { getProposalsList, type ProposalsAnswer } from "../../lib/salesApi";
 import { money } from "../../lib/salesBoard";
 import { AUTHORITY_KEYS } from "../../lib/salesAuthority";
@@ -46,6 +48,9 @@ export function SparkProposalsPage() {
   // null = closed; "" = a new proposal (the builder's start); an id = that proposal.
   const [open, setOpen] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // The SAME Preview Quotes & Proposals has on its rows (proposal flow, 17 Nov 2026): the proposal as the
+  // customer will see it, with What's wrong and Send. Defect N-SPARK-PROPOSAL-NO-PREVIEW, 20 Nov 2026.
+  const [reviewId, setReviewId] = useState<string | null>(null);
 
   const sparkGet = spark.get;
   const oliverGet = oliver.get;
@@ -90,7 +95,7 @@ export function SparkProposalsPage() {
         ) : (
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-slate-500">{W.head.map((h) => <th key={h} className="py-1 pr-3 font-medium">{h}</th>)}</tr>
+              <tr className="text-left text-slate-500">{W.head.map((h) => <th key={h} className="py-1 pr-3 font-medium">{h}</th>)}<th className="py-1 pr-3" aria-label="Preview" /></tr>
             </thead>
             <tbody>
               {shown.map((r) => (
@@ -101,6 +106,14 @@ export function SparkProposalsPage() {
                   <td className="py-2 pr-3 text-slate-800">{r.perEvent ? (r.amountWords || W.perEvent) : r.total === null ? "-" : money(r.total)}</td>
                   <td className="py-2 pr-3"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${CHIP[r.chip.tone]}`} data-proposal-chip={r.chip.key}>{r.chip.label}</span></td>
                   <td className="py-2 pr-3 text-slate-600">{r.sent}</td>
+                  <td className="py-2 pr-3 text-right" onClick={(e) => e.stopPropagation()}>
+                    {r.chip.key === "draft" && (
+                      <button type="button" className="spark-btn" data-tour="oliver-proposal-preview" data-preview-proposal={r.id}
+                        title="See it as the customer will, with what is missing before it can be sent" onClick={() => setReviewId(r.id)}>
+                        Preview
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -109,6 +122,9 @@ export function SparkProposalsPage() {
       </div>
       <p className="mt-2 text-[11px] text-slate-500">{W.quotesNote}</p>
 
+      {reviewId && (
+        <ProposalFlow reviewProposalId={reviewId} onClose={(msg) => { setReviewId(null); if (msg) setNotice(msg); void load(); }} />
+      )}
       {open !== null && (
         <ProposalStudio
           api={{ get: oliver.get, post: oliver.post, patch: oliver.patch }}

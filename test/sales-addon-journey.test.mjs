@@ -206,6 +206,7 @@ describe("1. one section of CRM & Marketing, listed in Help and Search", () => {
       "Proposals: every proposal and where it stands",
       "The tabs",
       "Where each one stands",
+      "Preview",
       "New proposal",
       "Sales settings",
       "When a deal goes quiet",
