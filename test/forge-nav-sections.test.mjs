@@ -58,8 +58,12 @@ test("the menu shows only the picked software's sections, with a picker of owned
   const nav = readFileSync(path.resolve("src/components/SubNav.tsx"), "utf8");
   assert.match(nav, /FORGE_SOFTWARE\.flatMap\(\(sw\) => softwareSections\(sw\)\.map\(\(sec\) => \(\{/);
   assert.match(nav, /forgeSoftware: sw\.slug,/);
-  assert.match(nav, /&& \(!g\.forgeSoftware \|\| g\.forgeSoftware === pickedSoftware\?\.slug\)/);
-  assert.match(nav, /const ownedSoftware = productKey === "forge" \? FORGE_SOFTWARE\.filter\(\(sw\) => ownedProducts\.has\(sw\.serviceKey\)\)/);
+  // 19 Nov 2026 (N-HESTIA-OTHER-PRODUCT-IN-SETTINGS): the rule is forgeGroupShown, with the picked software's slug;
+  // the picker lists the owned builds (and IDA Visual Analytics & Custom Reports only for a business that has it).
+  assert.match(nav, /&& \(!g\.forgeSoftware \|\| g\.forgeSoftware === o\.pickedSlug\)/);
+  assert.match(nav, /forgeGroupShown\(g, \{ owned: ownedProducts, pickedSlug: pickedSoftware\?\.slug \?\? null, onOwnAddress \}\)/);
+  assert.match(nav, /FORGE_SOFTWARE\.filter\(\(sw\) => ownedProducts\.has\(sw\.serviceKey\)\)/);
+  assert.match(nav, /const pickedSoftware = pickSoftware\(ownedSoftware, pathSoftware, onOwnAddress\);/);
   // 11 Nov 2026: Integrations and Webhook connections moved from FORGE to ARGUS > Connections.
   assert.doesNotMatch(nav, /sectionId: "forge_line_integrations"/);
   // 17 Nov 2026 (review/1117): the row also lights up on ARGUS > Payroll (activeRoutes), so it may carry more fields.
