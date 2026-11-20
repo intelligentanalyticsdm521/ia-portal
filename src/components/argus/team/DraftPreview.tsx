@@ -25,6 +25,7 @@ import {
 } from "../../../lib/draftPreview";
 import { inboxPreview } from "../../../design/email/inboxPreview";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
+import { CarouselStrip, ReelPlayer } from "../../social/SocialMedia";
 
 export const CLOSE_PREVIEW_WORDS = "A close preview; each network's app draws it slightly differently.";
 
@@ -168,13 +169,21 @@ function Picture({ url, channel, view }: { url: string; channel: string; view: D
   );
 }
 
+/** A reel plays, a carousel swipes; null for a plain post (its one picture is drawn by the network's own mockup). */
+function Media({ view }: { view: DraftView }) {
+  if (view.videoUrl || view.reelScreens.length) return <div className="flex justify-center bg-slate-900 py-2" data-mockup-reel><ReelPlayer videoUrl={view.videoUrl} screens={view.reelScreens} title={view.title} /></div>;
+  if (view.slideUrls.length) return <CarouselStrip slides={view.slideUrls} title={view.title} />;
+  return null;
+}
+
 export function SocialMockup({ channel, text, view, brand }: { channel: string; text: string; view: DraftView; brand: MockupBrand }) {
   const img = view.imageUrl;
+  const rich = view.videoUrl || view.reelScreens.length || view.slideUrls.length ? <Media view={view} /> : null;
   if (channel === "instagram") {
     return (
       <div className="mx-auto max-w-[420px] overflow-hidden rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900" data-mockup="instagram">
         <div className="flex items-center gap-2 px-3 py-2"><Avatar brand={brand} size={30} /><span className="font-semibold">{handle(brand.name)}</span></div>
-        {img ? <Picture url={img} channel="instagram" view={view} /> : <div className="flex aspect-square items-center justify-center bg-slate-100 text-xs text-slate-400">No picture yet: Instagram needs one.</div>}
+        {rich || (img ? <Picture url={img} channel="instagram" view={view} /> : <div className="flex aspect-square items-center justify-center bg-slate-100 text-xs text-slate-400">No picture yet: Instagram needs one.</div>)}
         <div className="flex items-center gap-3 px-3 pt-2 text-slate-800"><Heart className="h-5 w-5" /><MessageCircle className="h-5 w-5" /><Send className="h-5 w-5" /><Bookmark className="ml-auto h-5 w-5" /></div>
         <div className="px-3 pb-3 pt-1.5 leading-snug">
           <span className="mr-1 font-semibold">{handle(brand.name)}</span>
@@ -190,7 +199,7 @@ export function SocialMockup({ channel, text, view, brand }: { channel: string; 
           <div><div className="font-semibold leading-tight">{brand.name}</div><div className="flex items-center gap-1 text-[11px] text-slate-500">Just now · <Globe2 className="h-3 w-3" /></div></div>
         </div>
         <div className="px-3 py-2 leading-snug"><Caption text={text} channel="facebook" /></div>
-        {img && <Picture url={img} channel="facebook" view={view} />}
+        {rich || (img && <Picture url={img} channel="facebook" view={view} />)}
         <div className="flex justify-around border-t border-slate-200 py-1.5 text-[12px] font-semibold text-slate-600"><span className="inline-flex items-center gap-1"><ThumbsUp className="h-4 w-4" />Like</span><span className="inline-flex items-center gap-1"><MessageCircle className="h-4 w-4" />Comment</span><span className="inline-flex items-center gap-1"><Share2 className="h-4 w-4" />Share</span></div>
       </div>
     );
@@ -202,7 +211,7 @@ export function SocialMockup({ channel, text, view, brand }: { channel: string; 
           <div><div className="font-semibold leading-tight">{brand.name}</div><div className="text-[11px] text-slate-500">Now · <Globe2 className="inline h-3 w-3" /></div></div>
         </div>
         <div className="px-3 py-2 leading-snug"><Caption text={text} channel="linkedin" /></div>
-        {img && <Picture url={img} channel="linkedin" view={view} />}
+        {rich || (img && <Picture url={img} channel="linkedin" view={view} />)}
         <div className="flex justify-around border-t border-slate-200 py-1.5 text-[12px] font-semibold text-slate-600"><span className="inline-flex items-center gap-1"><ThumbsUp className="h-4 w-4" />Like</span><span className="inline-flex items-center gap-1"><MessageCircle className="h-4 w-4" />Comment</span><span className="inline-flex items-center gap-1"><Repeat2 className="h-4 w-4" />Repost</span><span className="inline-flex items-center gap-1"><Send className="h-4 w-4" />Send</span></div>
       </div>
     );
@@ -211,7 +220,7 @@ export function SocialMockup({ channel, text, view, brand }: { channel: string; 
     <div className="mx-auto max-w-[500px] rounded-lg border border-slate-200 bg-white p-3 text-[13px] text-slate-900" data-mockup="simple">
       <div className="mb-2 flex items-center gap-2"><Avatar brand={brand} size={30} /><span className="font-semibold">{brand.name}</span><span className="ml-auto text-[11px] text-slate-500">{CHANNEL_NAME[channel] || channel}</span></div>
       <p className="whitespace-pre-wrap break-words leading-snug">{text}</p>
-      {img && <div className="mt-2 overflow-hidden rounded"><Picture url={img} channel={channel} view={view} /></div>}
+      {rich ? <div className="mt-2 overflow-hidden rounded">{rich}</div> : img && <div className="mt-2 overflow-hidden rounded"><Picture url={img} channel={channel} view={view} /></div>}
     </div>
   );
 }

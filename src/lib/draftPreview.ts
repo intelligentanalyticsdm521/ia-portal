@@ -249,6 +249,10 @@ export interface DraftView {
   imageUrl: string | null;
   imageWidth: number | null;
   imageHeight: number | null;
+  /** A reel's playable MP4, a carousel's slides in order, and the words of a reel's screens (20 Nov 2026). */
+  videoUrl: string | null;
+  slideUrls: string[];
+  reelScreens: string[];
   businessName: string | null;
   logoUrl: string | null;
   previewPath: string | null;
@@ -271,6 +275,12 @@ function captionsOf(v: unknown): Record<string, string> | null {
   const out: Record<string, string> = {};
   for (const [k, val] of Object.entries(c)) if (typeof val === "string" && val.trim()) out[k.toLowerCase()] = val;
   return Object.keys(out).length ? out : null;
+}
+
+/** A media address the card may load: https, or a path on this site. */
+function mediaUrl(v: unknown): string | null {
+  const u = typeof v === "string" ? v.trim() : "";
+  return /^https:\/\//i.test(u) || /^\/(?!\/)/.test(u) ? u : null;
 }
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
@@ -301,6 +311,9 @@ export function draftView(row: { id?: string | number; detail?: unknown; plan?: 
     imageUrl: imageUrl && /^(https?:|data:image\/|\/)/i.test(imageUrl) ? imageUrl : null,
     imageWidth: num(imageObj.width) ?? num(d.featured_image_width),
     imageHeight: num(imageObj.height) ?? num(d.featured_image_height),
+    videoUrl: mediaUrl(d.video_url),
+    slideUrls: Array.isArray(d.slide_urls) ? d.slide_urls.map(mediaUrl).filter((u): u is string => !!u) : [],
+    reelScreens: Array.isArray(d.reel_screens) ? d.reel_screens.filter((x): x is string => typeof x === "string" && !!x.trim()) : [],
     businessName: str(d.business_name),
     logoUrl: str(d.logo_url) || str(d.business_logo_url),
     // Only a path on the product's own address is ever called.
