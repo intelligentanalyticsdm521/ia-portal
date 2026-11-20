@@ -126,7 +126,7 @@ export function ForgePersonMerge({
               <legend className="text-xs font-semibold uppercase tracking-wide text-slate-500">Which record do you keep?</legend>
               <label className="mt-2 flex items-center gap-2">
                 <input type="radio" name="keep" checked={keepThis} onChange={() => setKeepThis(true)} />
-                Keep {personName} (#{personId}, the record you are looking at
+                Keep {personName} (#{personId}, the record you are looking at)
               </label>
               <label className="mt-1 flex items-center gap-2">
                 <input type="radio" name="keep" checked={!keepThis} onChange={() => setKeepThis(false)} />

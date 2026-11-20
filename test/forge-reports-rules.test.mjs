@@ -36,6 +36,18 @@ test("figures read in their own kind", () => {
   assert.equal(R.formatValue(null, "money"), "—");
 });
 
+// D-HESTIA-REPORT-HOURS-ROUNDED (HESTIA job walk, 20 Nov 2026): one volunteer gave 3.5 hours; the
+// Reports tiles said "4 hrs" and the Volunteer hours chart bars said 4 while the table, the Overview
+// tile and the volunteer's Hours tab said 3.5. A small figure keeps its tenth; money still rounds.
+test("a small hours or count figure keeps its tenth, never rounded up for a funder", () => {
+  assert.equal(R.formatValue(3.5, "hours"), "3.5 hrs");
+  assert.equal(R.formatValue(12, "hours"), "12 hrs");
+  assert.equal(R.formatValue(3.5, "count"), "3.5", "the full report's small chart draws hours as a count");
+  assert.equal(R.formatValue(784, "count"), "784");
+  assert.equal(R.formatValue(450.5, "money"), "$451", "money tiles stay whole dollars");
+  assert.equal(R.formatValue(3346, "hours"), "3.3K hrs");
+});
+
 const K = (o) => ({ key: "k", label: "K", format: "count", value: 10, compare: 8, up: true, spark: null, note: null, report: null, off: null, tip: null, ...o });
 
 test("a change says which way and whether it is good", () => {

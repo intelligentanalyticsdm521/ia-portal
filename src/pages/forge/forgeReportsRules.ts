@@ -51,12 +51,14 @@ export const isTabKey = (v: string | null): v is ReportAreaKey | 'all' => REPORT
 
 const nf = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
 
-/** 1,234 / 12.3K / 1.25M — for tiles and chart labels. */
-export function compact(v: number): string {
+/** 1,234 / 12.3K / 1.25M — for tiles and chart labels. `tenths`: a figure under 1,000 keeps one
+ *  decimal when it has one (3.5 volunteer hours is never "4"; D-HESTIA-REPORT-HOURS-ROUNDED, 20 Nov 2026). */
+export function compact(v: number, tenths = false): string {
   const a = Math.abs(v);
   if (a >= 1e6) return `${nf(v / 1e6, 2)}M`;
   if (a >= 1e4) return `${nf(v / 1e3, 0)}K`;
   if (a >= 1e3) return `${nf(v / 1e3, 1)}K`;
+  if (tenths && !Number.isInteger(v)) return v.toLocaleString('en-US', { maximumFractionDigits: 1 });
   return nf(Math.round(v));
 }
 
@@ -66,8 +68,8 @@ export function formatValue(v: number | null | undefined, format: DashFormat, fu
   const n = Number(v);
   if (format === 'money') return full ? `$${nf(Math.round(n))}` : `$${compact(n)}`;
   if (format === 'percent') return `${nf(n, 0)}%`;
-  if (format === 'hours') return `${full ? nf(n, 1) : compact(n)} hrs`;
-  return full ? nf(n) : compact(n);
+  if (format === 'hours') return `${full ? nf(n, 1) : compact(n, true)} hrs`;
+  return full ? nf(n) : compact(n, true);
 }
 
 /**
