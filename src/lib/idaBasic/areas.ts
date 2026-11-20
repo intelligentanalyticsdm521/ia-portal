@@ -25,6 +25,8 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   // A website's newsletter sign-up form (the Posts block's Subscribe bar), D-SUBSCRIBE-REDIRECT-API-HOST 17 Nov 2026.
   signup: { key: "signup", label: "your website sign-up form", section: "blog-page#troubleshooting-i-m-having-problems-with-my-website-sign-up-form" },
   posts: { key: "posts", label: "post categories and tags", section: "blog-page#troubleshooting-post-categories-and-tags" },
+  // 20 Nov 2026 (D-SCHEDULED-POSTS-WORDPRESS-ONLY): "my scheduled blog post did not go live".
+  scheduled: { key: "scheduled", label: "scheduled posts", section: "creative-studio-posts#troubleshooting-scheduled-posts-on-a-website-studio-website" },
   postquery: { key: "postquery", label: "which posts a page shows", section: "blog-page#troubleshooting-the-wrong-posts-on-a-page" },
   filterbar: { key: "filterbar", label: "your blog's filter bar", section: "blog-page#troubleshooting-the-filter-bar" },
   payments: { key: "payments", label: "invoices and payments", section: "invoices-getting-paid#troubleshooting-invoices-and-payments" },

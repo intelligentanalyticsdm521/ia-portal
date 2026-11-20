@@ -126,6 +126,8 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "comments", kind: "object", area: "website", label: "comments", words: ["comment", "comments", "commenting"] },
   { id: "postquery", kind: "object", area: "postquery", label: "which posts a page shows", words: ["which posts", "which categories", "which tags", "wrong posts", "posts from another", "new category", "new categories", "leave out", "leave a category out", "leave it out", "include categories", "include a category", "include tags", "include a tag", "exclude a category", "exclude categories", "exclude a tag", "show posts from", "fill from", "posts query", "query section"] },
   { id: "filterbar", kind: "object", area: "filterbar", label: "your blog's filter bar", words: ["filter bar", "blog filter", "category filter", "categories filter", "topic filter", "filter tabs", "category tabs", "categories tabs", "topic tabs", "tabs by topic", "filter by topic", "filter by category", "more topics"] },
+  // D-SCHEDULED-POSTS-WORDPRESS-ONLY (20 Nov 2026): a Website Studio website publishes itself when a scheduled post's time comes.
+  { id: "scheduledposts", kind: "object", area: "scheduled", label: "scheduled posts", words: ["scheduled blog post", "scheduled blog posts", "scheduler for posts", "schedule my blog posts", "schedule my blog post", "schedule them to be published", "scheduled to be published", "blog post did not go live", "blog post didn't go live", "post did not go live", "post didn't go live", "did not publish at its time", "didn't publish at its time", "go live by itself", "goes live by itself", "publish by itself", "publishes by itself", "scheduled posts switch", "scheduled post could not be put on your website"] },
   { id: "blog", kind: "object", area: "website", label: "blog posts", words: ["blog", "blog post", "blog posts", "article", "articles"] },
   // A website post's categories and tags (D-ASK-IDA-POST-CATEGORY-MISROUTE, 17 Nov 2026). The words alone also
   // mean a contact's tags or a bank line's category, so a question keeps this object only when it is about
@@ -276,7 +278,7 @@ export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
   "reschedule", "calendar", "writeoff", "lineitem", "coupon", "shipping", "servicecategory", "address", "location", "product",
   "reconcile", "journal", "txtag", "coa", "salestax", "bill", "asset", "budget", "reminder",
   "competitor", "plugin", "staging", "trash", "voice", "design", "picture", "agent",
-  "team", "invoice", "proposal", "quote", "payout", "payment", "worker", "job", "booking", "postterm", "newsletter", "campaign", "sender", "textmsg", "lead", "workflow", "report",
+  "team", "invoice", "proposal", "quote", "payout", "payment", "worker", "job", "booking", "postterm", "scheduledposts", "newsletter", "campaign", "sender", "textmsg", "lead", "workflow", "report",
   "comments", "postquery", "filterbar", "blog", "landing", "header", "brandkit", "website", "review", "logo", "password", "notification", "app", "idaperm", "businessgroup", "plan", "account", "social", "google",
   "expense", "company", "contact", "ticket", "project", "chat", "idalearning", "automaticmode", "data",
 ]);
