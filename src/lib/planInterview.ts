@@ -144,12 +144,16 @@ export function goalOffer(v: FlowView): { value: number; label: string; words: s
   return { value: n, label: `Use ${say(n, s.words)}`, words: quarter ? `${n} quote ${n === 1 ? "request" : "requests"} a quarter` : say(n, s.words), why: s.why || null, set: false };
 }
 
-/** What the owner's bubble says for a decided plan card. PURE. */
-export function cardReplyWords(c: Pick<PlanCard, "status" | "change" | "reason">): string {
+/**
+ * What the owner's bubble says for a decided plan card: the words of the button they pressed (production click, Growth,
+ * 20 Nov 2026: a step answered with I'll do it showed "Use it"). PURE.
+ */
+export function cardReplyWords(c: Pick<PlanCard, "status" | "change" | "reason"> & Partial<Pick<PlanCard, "column" | "kind" | "text">>): string {
   if (c.status === "skipped") return c.reason ? `Skip: ${c.reason}` : "Skip";
   if (c.status === "asked") return "Ask IA about this";
   if (c.status === "changed") return c.change ? `Change it: ${c.change}` : "Change it";
-  return "Use it";
+  if (c.kind === "draft" || c.text || !c.column) return "Use it";
+  return c.column === "ida" ? "Yes, go ahead" : "I'll do it";
 }
 
 /** The buttons under a plan card: the text IDA wrote, an action, or a consultant's offer. PURE. */

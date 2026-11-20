@@ -369,7 +369,7 @@ export function InterviewCurrent() {
           {offer ? (
             <p className="m-0" data-interview-goal>
               {first?.answer ? <>You said: "{first.answer.length > 90 ? `${first.answer.slice(0, 90)}…` : first.answer}". </> : null}
-              {offer.set ? <>Your {year} goal would be <b>{offer.words}</b>.</> : <>A realistic {year} goal is <b>{offer.words}</b>.</>}
+              {offer.set ? (/^your /i.test(offer.words) ? <><b>{offer.words}</b>.</> : <>Your {year} goal: <b>{offer.words}</b>.</>) : <>A realistic {year} goal is <b>{offer.words}</b>.</>}
               {offer.why ? ` ${offer.why}` : ""} Want to use that?
             </p>
           ) : <p className="m-0" data-interview-goal>{(g as { ask?: string }).ask || W.targetAsk} Type the number.</p>}
