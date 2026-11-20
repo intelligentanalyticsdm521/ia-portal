@@ -1087,6 +1087,13 @@ export const ARION_PAGES: PageContentMap = {
         targetSelector: '[data-tour="publishing-comments"]',
         placement: "top",
       },
+      // 20 Nov 2026 (D-INSIGHTS-INTERNAL-TRAFFIC): help/howto/website-exclude-my-visits.ts.
+      {
+        title: "Your own visits",
+        body: "Your own visits count as visits, so the numbers look better than they are. Exclude this browser from my stats opens your website once and leaves that browser out from then on; do it in each browser you use. It does not change visits already counted. Visits from your preview, staging and automated checks are never counted.",
+        targetSelector: '[data-tour="publishing-own-visits"]',
+        placement: "top",
+      },
     ],
     // Self Guided for "Comments" (help/howto/website-comments.ts): looks only; changes nothing.
     doIt: [
@@ -1096,6 +1103,14 @@ export const ARION_PAGES: PageContentMap = {
         waitForMs: 8000,
         title: "Where comments are switched",
         body: "This is the Comments card. Allow comments turns comments on or off for your whole website; Your website right now says what your website holds, and What the platform did lists what the daily check changed. This practice doesn't click the switch. Press Next.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="publishing-own-visits"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Where you leave your own visits out",
+        body: "This is the Your own visits card. Exclude this browser from my stats opens your website once and that browser is left out from then on; Count this browser again turns it back on. This practice doesn't press either button.",
         placement: "top",
       },
     ],

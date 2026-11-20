@@ -11,7 +11,7 @@ export function ExcludeMyVisitsCard({ publicUrl, publishedAt }: { publicUrl: str
   const ready = liveHasExclude(publishedAt);
   return (
     <Card title="Your own visits" subtitle="Keep you and your team out of your website's visit numbers">
-      <div data-testid="exclude-my-visits" style={{ display: "grid", gap: 10, fontSize: 13, lineHeight: 1.55 }}>
+      <div data-testid="exclude-my-visits" data-tour="publishing-own-visits" style={{ display: "grid", gap: 10, fontSize: 13, lineHeight: 1.55 }}>
         <div>
           Your own visits count as visits, so they make the numbers look better than they are. Press the button on each browser you use
           (your computer, your phone, each person on your team). It opens your website once and that browser is left out from then on.
