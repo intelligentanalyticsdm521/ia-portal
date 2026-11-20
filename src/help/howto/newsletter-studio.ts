@@ -158,7 +158,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "A website built in Website Studio: each issue becomes a post on your Newsletters page, the posts page that lists Newsletter issues (Digital Presence → Website → Posts shows it). It gets your Category and Tag from Newsletter settings.",
         "Save draft keeps the issue there as a draft post, so its web address exists from the first save. When its slot comes (Website post at), or you press Post to my website now, the post is published.",
-        "A published post shows on your live website the next time you publish it: press Publish now at the top of Digital Presence → Website → Posts (or Publish in Website Studio). Until then, Posts says it goes on your website the next time you publish.",
+        "When Scheduled posts is on for your website, your website publishes itself a minute or two after the post is published at Website post at, before the email goes at Email at, so the email's Read it on our website button opens a live page. Without it, a published post shows on your live website the next time you publish: press Publish now at the top of Digital Presence → Website → Posts (or Publish in Website Studio). The How To Schedule your blog posts and newsletter on a Website Studio website has the rest.",
         "No posts page lists Newsletter issues: the issue goes on your first posts page, and the issue's activity says which one. To keep issues together, make a posts page that lists Newsletter issues (the How To Set up your blog page with IDA: under Basics, pick Newsletter issues).",
         "No posts page at all: the issue is not posted, and Newsletter Studio says to add one first.",
         "A WordPress website: the issue is a post on your WordPress site, as before.",
@@ -179,7 +179,7 @@ export const TOPIC: HelpTopic = {
         "it says its post is not on my website any more",
       ],
       steps: [
-        "The issue is not on your website: open CRM & Marketing → Outreach → Newsletter Studio → Newsletter settings and check Where it goes is Website only or Both. On a website built in Website Studio the issue is a post on your Newsletters page: open Digital Presence → Website → Posts and press Publish now to put it on your live website.",
+        "The issue is not on your website: open CRM & Marketing → Outreach → Newsletter Studio → Newsletter settings and check Where it goes is Website only or Both. On a website built in Website Studio the issue is a post on your Newsletters page: with Scheduled posts on, your website publishes it by itself a minute or two after Website post at; otherwise (or if you got an email that a scheduled post could not be put on your website) open Digital Presence → Website → Posts and press Publish now to put it on your live website.",
         "It went on the wrong posts page, or with the wrong category: make a posts page that lists Newsletter issues (Digital Presence → Website → Posts), and in Newsletter settings type your own Category and Tag under On your website. A post already made keeps its page; change its category in its Details.",
         "Nothing went out by itself: the Schedule button reads Schedule: none until you set one, and only a Published issue goes (a Draft waits). The issue's Goes out column shows the slot it takes.",
         "The email did not arrive: Newsletter settings needs an Email list with people in it, and Send me a test shows the email as a real send. Emails and campaigns troubles are in the How To Send an email campaign.",
