@@ -586,8 +586,12 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
  *   so, with the model only: weak under modelWeakScore 26 (was 18), and when the model doubts the top section (its
  *     nearness under modelDoubt 0.5) a runner-up from doubtClose 0.75 of it is close too. Right 80.5%, another section
  *     9.0%, first bank 88.9% -> 90.7%. Without the model (LUMEN off, slow or failing) nothing here changes.
+ *   21 Nov 2026 (D-IDA-MEANING-VECTORS-SHIFT): LUMEN's vectors are now built one text per model run (stable: an unchanged
+ *     section keeps its bytes), which moves every section's numbers once. Re-measured on the tuned split and the first
+ *     bank only: with 26 / 0.75 the tuned "another section" rose 288 -> 292 of 3,174 (the bar allows 291); with
+ *     modelWeakScore 28 and doubtClose 0.7 it is 287 (9.04%, words alone 9.07%), right 2,556 (80.5%), first bank 435 of 485.
  */
-export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1, otherJobExclusion: 0, weakScore: 18, weakClose: 0.9, modelWeakScore: 26, modelDoubt: 0.5, doubtClose: 0.75 });
+export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1, otherJobExclusion: 0, weakScore: 18, weakClose: 0.9, modelWeakScore: 28, modelDoubt: 0.5, doubtClose: 0.7 });
 export type Decide = { -readonly [K in keyof typeof DECIDE_DEFAULT]: number };
 let D: Decide = { ...DECIDE_DEFAULT };
 /** For the measurements and the mutation tests: decide with other numbers (null = the measured ones). */
