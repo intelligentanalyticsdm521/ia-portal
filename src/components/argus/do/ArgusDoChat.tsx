@@ -68,6 +68,10 @@ import { MANAGERS } from "../../../lib/managers";
 // Consultant mode ("Your IDA, working in a client's business", approved 17 Nov 2026).
 import { useIdaWorkingIn } from "../../../hooks/useArgusDo";
 import { WorkingInStrip } from "../../ida/InClientCards";
+import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
+import { contentStateOf, earlierOf, monthsToSend, shownMonth } from "../../../lib/contentState";
+
+const CONTENT_ROLES = ["arion.blog", "arion.social"] as const;
 
 export interface FreeHelp {
   localDeps: BubbleDeps;
@@ -144,7 +148,30 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   }, [state.entries.length, busy, ticketOpen]);
 
   // The help that fits the question goes with it, so IDA's AI answers a how-to from the real screens (16 Nov 2026).
-  const ask = (text: string) => void store.ask(api, text, { path: pathname, ...(entry?.name ? { title: entry.name } : {}) }, helpExcerptsFor(text, HELP_INDEX));
+  // The month plan's state goes with each message (lib/contentState.ts): IDA's model reads it on IDA Advanced/Ultra
+  // (LUMEN drops it for IDA Basic), and an older chat's earlier messages go with its first turn (D-IDA-NOT-A-REAL-CHAT).
+  const knowledge = useAgentKnowledge();
+  const arionOn = locked?.("arion") !== true;
+  const contentFor = async () => {
+    if (!arionOn || !knowledge.ready) return null;
+    const shown = shownMonth(state.entries as Parameters<typeof shownMonth>[0]);
+    let tz: string | null = null;
+    const months = await Promise.all(monthsToSend(shown).map(async (month) => {
+      const out = await Promise.all(CONTENT_ROLES.map((r) => knowledge.plan(r, month, { withDrafts: true }).catch(() => null)));
+      tz = tz || out.find((o) => o?.timeZone)?.timeZone || null;
+      return { month, roles: [...CONTENT_ROLES], items: out.flatMap((o) => o?.items || []) };
+    }));
+    return contentStateOf(months, tz, shown);
+  };
+  const ask = (text: string) => {
+    const page = { path: pathname, ...(entry?.name ? { title: entry.name } : {}) };
+    const help = helpExcerptsFor(text, HELP_INDEX);
+    setFreeBusy(true);
+    void contentFor().catch(() => null).then((content) => {
+      setFreeBusy(false);
+      void store.ask(api, text, page, help, { content, earlier: earlierOf(chat.kept) });
+    });
+  };
   const choose = (requestId: string, choice: PermissionChoice, change?: string, pick?: SchedulePicked) => void store.answer(api, requestId, choice, change, pick);
 
   const send = async (raw?: string) => {
@@ -172,7 +199,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     setFreeBusy(true);
     let near = null;
     try { near = await meaningOf(text, turns); } finally { setFreeBusy(false); }
-    const r = doRoute(text, pathname, { ...free.localDeps, turns, business: free.business ?? null, meaning: semanticMap(near) });
+    const r = doRoute(text, pathname, { ...free.localDeps, turns, business: free.business ?? null, meaning: semanticMap(near), inContent: !!shownMonth(state.entries as Parameters<typeof shownMonth>[0]) });
     if (r.kind === "do") {
       // Only for products the business does not have: said plainly, with that product's plans (no AI usage).
       const missing = locked ? missingProductFor(text, locked) : null;

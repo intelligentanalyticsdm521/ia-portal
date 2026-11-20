@@ -250,11 +250,10 @@ export interface DraftView {
   imageWidth: number | null;
   imageHeight: number | null;
   /** A reel's playable MP4, a carousel's slides in order, and the words of a reel's screens (20 Nov 2026). */
-  videoUrl: string | null;
-  slideUrls: string[];
-  reelScreens: string[];
+  slideUrls?: string[];
   /** The other files one infographic render made (its reel, its story, a carousel's PDF), each a link. */
   extras?: { name: string; label: string; url: string }[];
+  reelScreens?: string[];
   businessName: string | null;
   logoUrl: string | null;
   previewPath: string | null;

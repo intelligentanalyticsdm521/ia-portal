@@ -161,6 +161,8 @@ export interface BubbleDeps extends LocalDeps {
   idaBasicOnly?: string | null;
   /** IDA Basic's meaning model's near sections for this question (LUMEN, hooks/useIdaBasicSemantic.ts), or null. */
   meaning?: ReadonlyMap<string, number> | null;
+  /** The chat is already working on the month plan (a content card is in it): "approve 1 and 3" is a reply to it. */
+  inContent?: boolean;
 }
 
 /** A chat's messages as IDA Basic's conversation (the last 12). */

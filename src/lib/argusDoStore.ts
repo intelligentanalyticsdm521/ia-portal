@@ -139,7 +139,7 @@ export interface DoStore {
    */
   load: (api: ArgusDoApi, kept?: readonly ChatMessage[] | null) => Promise<void>;
   /** Sends a message to /argus/do (a typed question, or a suggestion's ask). */
-  ask: (api: ArgusDoApi, text: string, page?: { path: string; title?: string } | null, help?: AskOptions["help"]) => Promise<void>;
+  ask: (api: ArgusDoApi, text: string, page?: { path: string; title?: string } | null, help?: AskOptions["help"], extra?: Pick<AskOptions, "content" | "earlier">) => Promise<void>;
   /** The owner's answer on a permission card: Allow once, Always, No, or a change (sent as No with the change). */
   answer: (api: ArgusDoApi, requestId: string, choice: PermissionChoice, change?: string | null, pick?: SchedulePicked) => Promise<void>;
   undo: (api: ArgusDoApi, actionId: string) => Promise<void>;
@@ -250,13 +250,13 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
       ).finally(() => { loading = null; });
       return loading;
     },
-    ask: async (api, text, page, help) => {
+    ask: async (api, text, page, help, extra) => {
       const words = text.trim();
       if (!words || state.busy) return;
       push({ from: "you", text: words });
       set({ busy: true });
       try {
-        const a = await api.ask(words, { conversationId: state.conversationId, page: page || null, ...(help?.length ? { help } : {}) });
+        const a = await api.ask(words, { conversationId: state.conversationId, page: page || null, ...(help?.length ? { help } : {}), ...(extra?.content ? { content: extra.content } : {}), ...(!state.conversationId && extra?.earlier?.length ? { earlier: extra.earlier } : {}) });
         keepId(a.conversationId);
         set((s) => ({ usage: addUsage(s.usage, a.usage) }));
         if (a.turn.parts.length) push({ from: "argus", parts: a.turn.parts });
