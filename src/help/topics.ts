@@ -85,6 +85,7 @@ import { TOPIC as websiteSearchData } from "./howto/website-search-data";
 import { TOPIC as headersFooters } from "./howto/headers-footers";
 // 11 Nov 2026: comments off unless the business turns them on (Settings > ARION > Publishing).
 import { TOPIC as websiteComments } from "./howto/website-comments";
+import { TOPIC as websiteExcludeMyVisits } from "./howto/website-exclude-my-visits";
 // 6 Nov 2026: the website interview and Update my whole site with AI (scope SCOPE_AI_WEBSITE_INTERVIEW_2026-11-06);
 // 7 Nov 2026: "Build your website in minutes with AI" folded into it (MERGED_TOPICS).
 import { TOPIC as aiWebsiteBuild } from "./howto/ai-website-build";
@@ -151,7 +152,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, oliverAppVersions, staffingCoverage, frontDesk, payEstimate, manageOffice,
   stellaBasics, moveFromQuickBooks, bankInbox, importStatement, payrollRuns, reportsCloseMonth, customReports, profitPlan,
-  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, planYourSocialMedia, draftsFromYourAiApps, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
+  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, websiteExcludeMyVisits, creativeStudioPosts, planYourSocialMedia, draftsFromYourAiApps, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
   headersFooters,
   ...HESTIA_HOWTO,
   argusBasics, argusPermissions, connectYourAi, integrationsHub, idaLearning, agentsPlaybookNeedsYou,

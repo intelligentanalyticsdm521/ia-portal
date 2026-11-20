@@ -6,7 +6,7 @@
   "controls": 67,
   "features": 205,
   "pages_with_tour": 251,
-  "topics": 89
+  "topics": 90
  },
  "excluded": {
   "router_keys": {
@@ -11353,6 +11353,45 @@
    "inMenu": false,
    "parent": "arion_publishing",
    "topic": "website-comments"
+  },
+  {
+   "id": "topic:website-exclude-my-visits",
+   "kind": "topic",
+   "name": "Exclude my visits",
+   "product": "arion",
+   "area": "Settings (the gear)",
+   "section": "ARION",
+   "path": [
+    "Settings (the gear)",
+    "ARION",
+    "Publishing"
+   ],
+   "route": "/app/services/arion_publishing",
+   "answer": "Your own visits count as visits on your website, so the numbers look better than they are. The button Exclude this browser from my stats, in Settings (the gear) → ARION → Publishing, on the Your own visits card, leaves the browser you press it in out of the count from then on. It does not change visits already counted. Visits from automated checks, your preview and your staging address are never counted.",
+   "asks": [
+    "exclude my own visits from my website stats",
+    "my visit numbers include me",
+    "stop counting my own visits",
+    "internal traffic in my analytics",
+    "why does my website have so many visits",
+    "leave my team out of my website stats"
+   ],
+   "synonyms": [
+    "Leave your own visits out of your website's numbers"
+   ],
+   "feature": {
+    "key": "arion_publishing",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "settings.arion_publishing",
+   "inMenu": false,
+   "parent": "arion_publishing",
+   "topic": "website-exclude-my-visits"
   },
   {
    "id": "topic:creative-studio-posts",

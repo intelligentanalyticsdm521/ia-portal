@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, EmptyPanel, Loading } from '../../components/Ui';
 import { useArionContext } from '../../useArionContext';
 import { longDate, useSiteOps, type CommentsState, type PublishingState, type Tracking } from '../../sites/siteOpsApi';
+import { ExcludeMyVisitsCard } from "../../sites/ExcludeMyVisitsCard";
 import { useAgencyName, fillAgency } from "../../../lib/agencyName";
 
 const field: React.CSSProperties = { width: '100%', padding: '8px 10px', border: '1px solid var(--border-color, #CBD5E1)', borderRadius: 6, fontSize: 13, boxSizing: 'border-box' };
@@ -222,6 +223,8 @@ export function PublishingSettings() {
           <button type="button" className="abtn abtn-sky" data-testid="tracking-save" disabled={busy === 'tracking'} onClick={saveTracking}>{busy === 'tracking' ? 'Saving…' : 'Save tracking & scripts'}</button>
         </div>
       </Card>
+
+      <ExcludeMyVisitsCard publicUrl={state.targets.find((t) => t.env === "production")?.publicUrl} publishedAt={state.live.production?.at} />
 
       <CommentsCard siteId={activeSiteId} />
 
