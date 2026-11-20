@@ -48,7 +48,8 @@ test("ARION routes: /arion/… first, the scope's /api/v1 spelling only when the
   assert.match(arionApi, /err\.status !== 404\) throw err/);
   assert.match(arionApi, /error === 'not_found'/);
   assert.match(arionApi, /path: `\$\{ARION_SCOPE_PREFIX\}\$\{params\.path\}`/);
-  assert.match(arionApi, /body: \{ roleKey: params\.roleKey, month: params\.month \}, timeoutMs: SLOW_MODEL_MS/);
+  // replace: true only from Plan again (D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026).
+  assert.match(arionApi, /body: \{ roleKey: params\.roleKey, month: params\.month, \.\.\.\(params\.replace \? \{ replace: true \} : \{\}\) \}, timeoutMs: SLOW_MODEL_MS/);
   assert.match(arionApi, /method: 'PATCH', body: params\.patch/);
   assert.match(arionApi, /body: \{ itemIds: params\.itemIds \}/);
   assert.match(arionApi, /ARION_PLAN_PATHS\.setupRead, method: 'POST', body, timeoutMs: SLOW_MODEL_MS/);
@@ -322,5 +323,6 @@ test("a draft's check notes show on the card before the buttons", () => {
 
 test("a plan with rows not written yet can be planned again", () => {
   const modal = fs.readFileSync(new URL("../src/components/argus/knowledge/ContentPlanPanel.tsx", import.meta.url), "utf8");
-  assert.match(modal, /items\.some\(\(i\) => i\.status === "proposed"\) && !planning[\s\S]*onClick=\{\(\) => void propose\(\)\}[\s\S]*data-plan-again>Plan again</);
+  // Plan again is the owner's own press, so it replaces (replace: true; D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026).
+  assert.match(modal, /items\.some\(\(i\) => i\.status === "proposed"\) && !planning[\s\S]*onClick=\{\(\) => void propose\(true\)\}[\s\S]*data-plan-again>Plan again</);
 });

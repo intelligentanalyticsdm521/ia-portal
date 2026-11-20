@@ -14,7 +14,9 @@ import {
 import {
   getArionContentPlan, patchArionContentPlanItem, postArionAgentSetupRead, postArionContentPlanPropose, postArionContentPlanWrite, postArionPlannedDraftImage,
   getArionSocialWeek, postArionSocialWeekApprove, postArionSocialWeekSkip,
+  postArionContentPlanAnswers, getArionTakeTopics, postArionTakeTopicsOffer, postArionTakeTopicsPick, postArionDraftApprove,
 } from '../lib/arionApi';
+import { readPlanStatus, readTakeTopics, writeAnswerWords } from '../lib/contentPlanChat';
 import { readWeek } from '../lib/socialHub';
 import {
   normalizeConfirmAnswer, normalizeKnowledge, normalizePlanItems, normalizeProposal, normalizeQuestions, planTimeZone,
@@ -64,20 +66,30 @@ export function useAgentKnowledge() {
       normalizeProposal(await postArionAgentSetupRead({ ...(await arion()), ...input })),
     [arion],
   );
-  const propose = useCallback(async (roleKey: string, month: string) => {
-    const body = await postArionContentPlanPropose({ ...(await arion()), roleKey, month });
+  const propose = useCallback(async (roleKey: string, month: string, opts?: { replace?: boolean }) => {
+    const body = await postArionContentPlanPropose({ ...(await arion()), roleKey, month, replace: opts?.replace === true });
     return { items: normalizePlanItems(body, roleKey), timeZone: planTimeZone(body) };
   }, [arion]);
-  const plan = useCallback(async (roleKey: string, month: string) => {
-    const body = await getArionContentPlan({ ...(await arion()), month, roleKey });
-    return { items: normalizePlanItems(body, roleKey), timeZone: planTimeZone(body) };
+  // planning: what ARION is planning for the month now (a run from Ask IDA joins, never plans twice).
+  const plan = useCallback(async (roleKey: string, month: string, opts?: { withDrafts?: boolean }) => {
+    const body = await getArionContentPlan({ ...(await arion()), month, roleKey, withDrafts: opts?.withDrafts === true });
+    return { items: normalizePlanItems(body, roleKey), timeZone: planTimeZone(body), planning: readPlanStatus(body) };
   }, [arion]);
+  // Ask IDA's chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026): the answers, the Take topics and the yes on a draft.
+  const answer = useCallback(async (itemId: string, answers: Array<string | null>) => postArionContentPlanAnswers({ ...(await arion()), itemId, answers }), [arion]);
+  const takeTopics = useCallback(async (month: string) => readTakeTopics(await getArionTakeTopics({ ...(await arion()), month })), [arion]);
+  const offerTakeTopics = useCallback(async (month: string) => readTakeTopics(await postArionTakeTopicsOffer({ ...(await arion()), month })), [arion]);
+  const pickTakeTopics = useCallback(async (month: string, picks: number[]) => {
+    const body = await postArionTakeTopicsPick({ ...(await arion()), month, picks });
+    return { items: normalizePlanItems(body, 'arion.blog') };
+  }, [arion]);
+  const approveDraft = useCallback(async (outputId: string) => postArionDraftApprove({ ...(await arion()), outputId }), [arion]);
   const patchItem = useCallback(
     async (itemId: string, patch: { topic?: string; keyword?: string; planned_at?: string; remove?: boolean }) =>
       patchArionContentPlanItem({ ...(await arion()), itemId, patch }),
     [arion],
   );
-  const write = useCallback(async (itemIds: string[]) => postArionContentPlanWrite({ ...(await arion()), itemIds }), [arion]);
+  const write = useCallback(async (itemIds: string[]) => writeAnswerWords(await postArionContentPlanWrite({ ...(await arion()), itemIds })), [arion]);
   const makeImage = useCallback(async (outputId: string) => postArionPlannedDraftImage({ ...(await arion()), outputId }), [arion]);
   // Social Hub > Drafts (IDA runs your social media, 16 Nov 2026).
   const socialWeek = useCallback(async (start?: string | null) => readWeek(await getArionSocialWeek({ ...(await arion()), start })), [arion]);
@@ -86,8 +98,8 @@ export function useAgentKnowledge() {
 
   const ready = !!activeTenantId && !!PLATFORM_API_BASE && !!ARION_API_BASE;
   return useMemo(
-    () => ({ ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write, makeImage, socialWeek, approveWeek, skipDraft }),
-    [ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write, makeImage, socialWeek, approveWeek, skipDraft],
+    () => ({ ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write, makeImage, socialWeek, approveWeek, skipDraft, answer, takeTopics, offerTakeTopics, pickTakeTopics, approveDraft }),
+    [ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write, makeImage, socialWeek, approveWeek, skipDraft, answer, takeTopics, offerTakeTopics, pickTakeTopics, approveDraft],
   );
 }
 

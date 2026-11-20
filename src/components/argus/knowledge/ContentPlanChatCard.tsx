@@ -1,0 +1,336 @@
+// ContentPlanChatCard - the month plan IN Ask IDA's chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026).
+//
+// Brandon, 20 Nov 2026: "I should just be able to tell IDA in the chat to do my posts ... It's literally
+// supposed to work just like me working with you or chatgpt or gemini and not have me jump to 100 different
+// screens." After his yes on "Plan January?", the turn carries a content_plan part and this card does the
+// whole job in the chat, from ARION's own plan API (the Plan tab's calls; the Plan tab stays the full view):
+//   1. Progress, never idle: "Planning January 2027: Blog Posts... done, 15 posts. Social Media... planning now".
+//   2. The topics: "Topics for January 2027: nothing is written yet", each row with Keep, View (every detail,
+//      read-only), Edit and Remove (the Plan tab's PlanRow), and how it follows his direction.
+//   3. His Take series: ARION offers 3 to 5 topics (once), he picks 2 or 3 (his rule).
+//   4. Write these drafts: the pieces that need his words go first; for each, one at a time, its questions are
+//      asked right here; his answers are sent and ARION rewrites it; every finished draft shows here for his yes
+//      (Approve) or opens in Needs you.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Check, ExternalLink, Loader2, X } from "lucide-react";
+import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
+import { apiErrorMessage } from "../../../lib/apiErrorMessage";
+import { formatInZone, keptItems, roleIsBlog, type PlanItem } from "../../../lib/agentKnowledge";
+import {
+  CHAT_POLL_GIVE_UP_MS, CHAT_POLL_MS, askingRows, draftExcerpt, draftedRows, keptByDefault, ownerPieces, planHeading, pollsNow,
+  progressHead, progressLines, roleName, roleTab, takePickWords, takeRows, writeOrder, type PlanRunStatus, type TakeTopics,
+} from "../../../lib/contentPlanChat";
+import { PlanRow } from "./ContentPlanPanel";
+
+const BTN = "rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40";
+const PLAIN = "inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px] text-slate-700 disabled:opacity-40";
+
+/** One piece that needs the owner's words: its questions, answered here. */
+function QuestionsBox({ item, step, total, tz, busy, onSend }: { item: PlanItem; step: number; total: number; tz: string | null; busy: boolean; onSend: (answers: Array<string | null>) => void }) {
+  const qs = item.questions || [];
+  const [answers, setAnswers] = useState<string[]>(() => qs.map((q) => q.a || ""));
+  const [showDraft, setShowDraft] = useState(false);
+  const filled = answers.filter((a) => a.trim()).length;
+  return (
+    <div className="space-y-2 rounded-lg bg-amber-50 p-3 ring-1 ring-amber-200" data-plan-questions={item.item_id}>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900">Your words, piece {step} of {total}</p>
+      <p className="text-xs font-semibold text-slate-900">{item.label ? `${item.label}: ` : ""}{item.topic}</p>
+      <p className="text-[11px] text-slate-700">Goes out {formatInZone(item.planned_at, tz)}. ARION wrote a first draft without your words; answer what you can (leave any blank) and it rewrites the piece with your answers, in your style.</p>
+      {item.first_draft && (
+        <button type="button" className="text-[11px] font-semibold text-sky-700 underline" onClick={() => setShowDraft((v) => !v)} data-plan-first-draft>{showDraft ? "Hide the first draft" : "Read the first draft"}</button>
+      )}
+      {showDraft && item.first_draft && <p className="max-h-64 overflow-auto whitespace-pre-line rounded bg-white p-2 text-[11px] text-slate-800 ring-1 ring-slate-200">{item.first_draft}</p>}
+      <ol className="space-y-2">
+        {qs.map((q, i) => (
+          <li key={i}>
+            <label className="block text-xs text-slate-900">
+              <span className="font-medium">{i + 1}. {q.q}</span>
+              <textarea value={answers[i] || ""} onChange={(e) => setAnswers((a) => a.map((x, j) => (j === i ? e.target.value : x)))} rows={2} className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs" data-plan-answer={i} />
+            </label>
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={BTN} disabled={busy || filled === 0} onClick={() => onSend(answers.map((a) => a.trim() || null))} data-plan-send-answers>Send my answers</button>
+        <span className="text-[11px] text-slate-600">{filled} of {qs.length} answered</span>
+      </div>
+    </div>
+  );
+}
+
+/** A written draft, shown for the owner's yes. */
+function DraftBox({ item, tz, busy, onApprove }: { item: PlanItem; tz: string | null; busy: boolean; onApprove: () => void }) {
+  const [all, setAll] = useState(false);
+  const ex = draftExcerpt(item.draft_body);
+  const approved = item.draft_status === "approved" || item.draft_status === "edited";
+  return (
+    <div className="space-y-1.5 rounded-lg bg-white p-3 ring-1 ring-emerald-200" data-plan-draft={item.item_id}>
+      <p className="text-[11px] font-semibold text-emerald-800">{item.owner_input ? "Rewritten with your answers" : "Draft written"} · goes out {formatInZone(item.planned_at, tz)}</p>
+      <p className="text-xs font-semibold text-slate-900">{item.draft_title || item.topic}</p>
+      {item.draft_body && <p className="max-h-80 overflow-auto whitespace-pre-line text-[11px] text-slate-800">{all ? item.draft_body : ex.text}</p>}
+      {ex.cut && <button type="button" className="text-[11px] font-semibold text-sky-700 underline" onClick={() => setAll((v) => !v)}>{all ? "Show less" : "Show all"}</button>}
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        {approved ? (
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800" data-plan-approved><Check className="h-3 w-3" />Approved: it goes out on its date.</span>
+        ) : item.draft_status === "pending" && item.output_id ? (
+          <button type="button" className={BTN} disabled={busy} onClick={onApprove} data-plan-approve={item.item_id}>Approve</button>
+        ) : null}
+        <Link to={roleTab(item.role_key || "arion.blog", "needs")} className={PLAIN}><ExternalLink className="h-3 w-3" />Change it in Needs you</Link>
+      </div>
+    </div>
+  );
+}
+
+export function ContentPlanChatCard({ month, roles }: { month: string; roles: string[] }) {
+  const api = useAgentKnowledge();
+  const [items, setItems] = useState<Record<string, PlanItem[] | null>>({});
+  const [tz, setTz] = useState<string | null>(null);
+  const [status, setStatus] = useState<PlanRunStatus | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [kept, setKept] = useState<Record<string, boolean>>({});
+  const [takes, setTakes] = useState<TakeTopics | null>(null);
+  const [picks, setPicks] = useState<number[]>([]);
+  const [offering, setOffering] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [gaveUp, setGaveUp] = useState(false);
+  const alive = useRef(true);
+  const offered = useRef(false);
+  useEffect(() => () => { alive.current = false; }, []);
+
+  const all = useMemo(() => roles.flatMap((r) => items[r] || []), [roles, items]);
+  const blogItems = items["arion.blog"] || [];
+  // Take topics not switched on (no table yet): nothing waits for a pick, as the server holds nothing then.
+  const takesPicked = takes?.ready === false || !!takes?.picked?.length || takeRows(blogItems).length === 0;
+
+  const read = useCallback(async () => {
+    const out = await Promise.all(roles.map((r) => api.plan(r, month, { withDrafts: true })));
+    if (!alive.current) return;
+    const next: Record<string, PlanItem[]> = {};
+    roles.forEach((r, i) => { next[r] = out[i].items; });
+    setItems(next);
+    setStatus(out.find((o) => o.planning)?.planning || null);
+    const zone = out.find((o) => o.timeZone)?.timeZone || null;
+    if (zone) setTz((t) => t || zone);
+    setLoadError(null);
+  }, [api, roles, month]);
+
+  // Read once, then every few seconds while something moves (planning, writing, rewriting).
+  useEffect(() => {
+    if (!api.ready) return;
+    read().catch((err) => setLoadError(`I couldn't read the plan just now. ${apiErrorMessage(err)}`));
+  }, [api.ready, read]);
+  const moving = pollsNow(status, all);
+  useEffect(() => {
+    if (!moving) return;
+    const started = Date.now();
+    const id = setInterval(() => {
+      if (Date.now() - started > CHAT_POLL_GIVE_UP_MS) { clearInterval(id); setGaveUp(true); return; }
+      read().catch(() => undefined);
+    }, CHAT_POLL_MS);
+    const tick = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => { clearInterval(id); clearInterval(tick); };
+  }, [moving, read]);
+
+  // New rows start kept (Take rows wait for their topic).
+  useEffect(() => {
+    setKept((k) => {
+      const next = { ...k };
+      for (const id of keptByDefault(all, takesPicked)) if (!(id in next)) next[id] = true;
+      return next;
+    });
+  }, [all, takesPicked]);
+
+  // His Take series: read the kept offer; ask ARION for 3 to 5 topics once the blog plan has Take rows.
+  const takeSlots = takeRows(blogItems).length;
+  useEffect(() => {
+    if (!api.ready || !roles.includes("arion.blog") || status?.running || takeSlots === 0 || offered.current) return;
+    offered.current = true;
+    void (async () => {
+      try {
+        let t = await api.takeTopics(month);
+        if (t.ready && !t.options.length) { setOffering(true); t = await api.offerTakeTopics(month); }
+        if (alive.current) { setTakes(t); setPicks(t.picked || []); }
+      } catch (err) {
+        if (alive.current) setError(`ARION couldn't suggest your Take topics just now. ${apiErrorMessage(err)}`);
+      } finally { if (alive.current) setOffering(false); }
+    })();
+  }, [api, roles, month, status?.running, takeSlots]);
+
+  const sent = all.filter((i) => i.status !== "proposed").map((i) => i.item_id);
+  const started = sent.length > 0;
+
+  const write = async (ids: string[]) => {
+    if (!ids.length) return;
+    setBusy("write"); setError(null); setNote(null);
+    try {
+      const out = await api.write(writeOrder(ids, all));
+      setNote([out.started ? `ARION is writing ${out.started} ${out.started === 1 ? "draft" : "drafts"} now, the ones that need your words first. Their questions show here.` : "", ...out.held].filter(Boolean).join(" "));
+      await read();
+    } catch (err) {
+      setError(`Nothing was written. ${apiErrorMessage(err)}`);
+    } finally { setBusy(null); }
+  };
+
+  const patch = async (item: PlanItem, change: { topic?: string; keyword?: string; planned_at?: string; remove?: boolean }) => {
+    setBusy(item.item_id); setError(null);
+    try { await api.patchItem(item.item_id, change); await read(); return true; } catch (err) { setError(apiErrorMessage(err)); return false; } finally { setBusy(null); }
+  };
+
+  const pick = async () => {
+    setBusy("takes"); setError(null);
+    try {
+      const out = await api.pickTakeTopics(month, picks);
+      setTakes((t) => (t ? { ...t, picked: picks } : t));
+      await read();
+      // He already said Write these drafts: his Take pieces start now, with their questions here.
+      if (started) {
+        const ids = takeRows(out.items).map((i) => i.item_id);
+        if (ids.length) await write(ids);
+      }
+    } catch (err) { setError(apiErrorMessage(err)); } finally { setBusy(null); }
+  };
+
+  const answer = async (item: PlanItem, answers: Array<string | null>) => {
+    setBusy(item.item_id); setError(null);
+    try { await api.answer(item.item_id, answers); setNote("Thanks. ARION is rewriting it with your answers now; it shows here when it's done."); await read(); } catch (err) { setError(apiErrorMessage(err)); } finally { setBusy(null); }
+  };
+
+  const approve = async (item: PlanItem) => {
+    if (!item.output_id) return;
+    setBusy(item.item_id); setError(null);
+    try { await api.approveDraft(item.output_id); await read(); } catch (err) { setError(`It wasn't approved. ${apiErrorMessage(err)}`); } finally { setBusy(null); }
+  };
+
+  const lines = progressLines(roles, status, items);
+  const loaded = roles.every((r) => items[r]);
+  const toWrite = all.filter((i) => kept[i.item_id] && keptByDefault(all, takesPicked).includes(i.item_id)).map((i) => i.item_id);
+  const asking = askingRows(all);
+  const pieces = ownerPieces(all, sent);
+  const current = asking.length ? writeOrder(asking.map((i) => i.item_id), all).map((id) => all.find((i) => i.item_id === id)!)[0] : null;
+  const drafts = draftedRows(all);
+  const pickWords = takePickWords(picks.length);
+
+  return (
+    <div className="space-y-3 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[13px] text-slate-800" data-do-part="content_plan" data-tour="ida-content-plan-card">
+      <div role="status" aria-live="polite" data-plan-progress-lines>
+        <p className="text-[13px] font-bold text-slate-900">{progressHead(month, lines)}{moving && status?.running ? ` (${seconds} s)` : ""}</p>
+        <ul className="mt-1 space-y-0.5 text-[12px]">
+          {lines.map((l) => (
+            <li key={l.roleKey} className="flex items-start gap-1.5" data-plan-line={l.state}>
+              {(l.state === "planning" || l.state === "waiting") && <Loader2 className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 animate-spin text-sky-700" aria-hidden />}
+              {l.state === "done" && <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-emerald-700" aria-hidden />}
+              {(l.state === "failed" || l.state === "none") && <X className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-rose-700" aria-hidden />}
+              <span>{l.text}</span>
+            </li>
+          ))}
+        </ul>
+        {status?.running && <p className="mt-1 text-[11px] text-slate-600">A month takes a minute or two for each. You can keep chatting; the plan shows here when it lands.</p>}
+        {lines.some((l) => l.state === "none") && !status?.running && loaded && <p className="mt-1 text-[11px] text-slate-600">Ask me again to plan it and I'll start it here.</p>}
+      </div>
+
+      {loadError && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{loadError}</p>}
+      {error && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{error}</p>}
+
+      {/* His Take series: 3 to 5 topics, he picks 2 or 3. */}
+      {takeSlots > 0 && (offering || (takes && takes.options.length > 0 && !takes.picked)) && (
+        <div className="space-y-2 rounded-lg bg-sky-50 p-3 ring-1 ring-sky-200" data-plan-take-topics>
+          <p className="text-xs font-semibold text-slate-900">{takes?.label || takeRows(blogItems)[0]?.label || "Your Take"}: pick 2 or 3 topics</p>
+          {offering ? (
+            <p className="flex items-center gap-1.5 text-[11px] text-slate-700"><Loader2 className="h-3.5 w-3.5 animate-spin" />ARION is choosing 3 to 5 topics for you...</p>
+          ) : (
+            <>
+              <ul className="space-y-1.5">
+                {takes!.options.map((o, i) => (
+                  <li key={i}>
+                    <label className="flex items-start gap-2 text-xs">
+                      <input type="checkbox" checked={picks.includes(i)} onChange={(e) => setPicks((p) => (e.target.checked ? [...p, i] : p.filter((x) => x !== i)))} className="mt-0.5 h-3.5 w-3.5" data-plan-take-option={i} />
+                      <span><b className="text-slate-900">{o.title}</b>{o.angle && <span className="block text-[11px] text-slate-700">{o.angle}</span>}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className={BTN} disabled={!pickWords.ok || busy !== null} onClick={() => void pick()} data-plan-take-use>{busy === "takes" ? "Saving..." : pickWords.words}</button>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* The topics: nothing is written yet. */}
+      {loaded && all.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-bold text-slate-900" data-plan-heading>{planHeading(month, all)}</p>
+          {roles.map((r) => {
+            const list = keptItems(items[r] || []);
+            if (!list.length) return null;
+            return (
+              <div key={r}>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{roleName(r)} · {list.length} {list.length === 1 ? "topic" : "topics"} · <Link to={roleTab(r, "plan")} className="normal-case text-sky-700 underline">Open the full plan</Link></p>
+                <ul className="divide-y divide-slate-100 rounded-lg bg-white px-2 ring-1 ring-slate-200">
+                  {list.map((i) => {
+                    const waitsForTopic = i.status === "proposed" && !takesPicked && takeRows([i]).length > 0;
+                    return (
+                      <PlanRow
+                        key={i.item_id}
+                        item={i}
+                        tz={tz}
+                        blog={roleIsBlog(r)}
+                        editable={i.status === "proposed"}
+                        busy={busy !== null}
+                        onSave={(p) => patch(i, p)}
+                        onRemove={() => void patch(i, { remove: true })}
+                        kept={i.status === "proposed" ? !!kept[i.item_id] && !waitsForTopic : undefined}
+                        onKeep={i.status === "proposed" && !waitsForTopic ? (v) => setKept((k) => ({ ...k, [i.item_id]: v })) : undefined}
+                        note={waitsForTopic ? "Its topic is yours to pick above; it is written once you pick." : null}
+                      />
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+          {toWrite.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className={BTN} disabled={busy !== null || !!status?.running} onClick={() => void write(toWrite)} data-plan-chat-write>
+                {busy === "write" ? "Sending..." : `Write these drafts (${toWrite.length})`}
+              </button>
+              <span className="text-[11px] text-slate-600">Untick Keep on any you don't want written now. Pieces that need your words come first, and their questions show here.</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {note && <p className="rounded bg-sky-50 px-3 py-2 text-xs text-slate-800 ring-1 ring-sky-200" role="status" data-plan-note-line>{note}</p>}
+
+      {/* The pieces that need his words: one at a time, asked here. */}
+      {current && (
+        <QuestionsBox key={current.item_id} item={current} step={Math.max(1, pieces.findIndex((p) => p.item_id === current.item_id) + 1)} total={Math.max(pieces.length, asking.length)} tz={tz} busy={busy !== null} onSend={(a) => void answer(current, a)} />
+      )}
+      {!current && pieces.some((p) => p.status === "approved" || p.status === "drafting") && (
+        <p className="flex items-center gap-1.5 text-[12px] text-slate-700" role="status" data-plan-owner-working>
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />ARION is drafting {pieces.find((p) => p.status === "drafting")?.topic || "the next piece"} and writing your questions. They show here in a minute or two.
+        </p>
+      )}
+      {all.some((i) => i.status === "drafting" && !i.owner_input) && (
+        <p className="text-[11px] text-slate-600" role="status">Writing: {all.filter((i) => i.status === "drafting" && !i.owner_input).map((i) => i.topic).join(", ")}</p>
+      )}
+
+      {/* Every finished draft, for his yes. */}
+      {drafts.length > 0 && (
+        <div className="space-y-2" data-plan-drafts>
+          <p className="text-xs font-bold text-slate-900">Written: {drafts.length} {drafts.length === 1 ? "draft" : "drafts"} for your yes</p>
+          {drafts.map((d) => <DraftBox key={d.item_id} item={d} tz={tz} busy={busy !== null} onApprove={() => void approve(d)} />)}
+        </div>
+      )}
+      {all.filter((i) => i.status === "failed").map((i) => (
+        <p key={i.item_id} className="text-[11px] text-rose-700" role="alert">{i.topic}: couldn't write it. {i.error || ""}</p>
+      ))}
+      {gaveUp && <p className="text-[11px] text-slate-600">This is taking longer than usual. Everything still lands here and on the Plan tab as it is done.</p>}
+    </div>
+  );
+}
+
+export default ContentPlanChatCard;

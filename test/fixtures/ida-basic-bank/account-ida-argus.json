@@ -343,6 +343,8 @@
     {"q":"usage and limits under ida settings","intent":"howto","expect":"ask-ida#steps-see-how-much-ai-usage-ida-has-used-usage-and-limits","page":"Account menu > Business settings > AI and agent usage","split":"train"},
     {"q":"what happens when ida hits the limit for the month","intent":"howto","expect":"ask-ida#steps-see-how-much-ai-usage-ida-has-used-usage-and-limits","page":"Account menu > Business settings > AI and agent usage","split":"test"},
     {"q":"do free answers count against my usage","intent":"howto","expect":"ask-ida#steps-see-how-much-ai-usage-ida-has-used-usage-and-limits","page":"Account menu > Business settings > AI and agent usage","split":"train"},
+    {"q":"where do i answer the questions for my co-authored pieces in the chat","intent":"howto","expect":"ask-ida#steps-plan-and-write-a-month-of-posts-in-the-chat","page":"Ask IDA (full chat)","split":"train"},
+    {"q":"how do i pick my take topics in ask ida","intent":"howto","expect":"ask-ida#steps-plan-and-write-a-month-of-posts-in-the-chat","page":"Ask IDA (full chat)","split":"train"},
     {"q":"do my two businesses share ai usage","intent":"account","expect":"group-bill#ai-usage","page":"Account menu > Business settings > AI and agent usage","split":"train","also":["business-group#see-all-your-businesses-together"],"judged":"17 Nov: a blind judge read both sections and found the second also answers it"},
     {"q":"invite someone to my account","intent":"account","expect":"team-roles-agency#steps-invite-someone","page":"Account menu > Business settings > Team Members","split":"test"},
     {"q":"add a user","intent":"account","expect":"team-roles-agency#steps-invite-someone","page":"Account menu > Business settings > Team Members","split":"test"},

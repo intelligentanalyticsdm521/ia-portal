@@ -160,6 +160,12 @@ export const ARION_PLAN_PATHS = Object.freeze({
     `/arion/content-plan?month=${enc(month)}${roleKey ? `&roleKey=${enc(roleKeyOf(roleKey))}` : ""}`,
   item: (id: string) => `/arion/content-plan/${enc(id)}`,
   write: "/arion/content-plan/write",
+  /** The owner's answers to a co-authored or Take row's questions (D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026). */
+  answers: (id: string) => `/arion/content-plan/${enc(id)}/answers`,
+  /** The month's Take topics: GET kept, POST offer (3 to 5), POST pick (2 or 3). */
+  takeTopics: (month: string) => `/arion/content-plan/take-topics?month=${enc(month)}`,
+  takeTopicsOffer: "/arion/content-plan/take-topics",
+  takeTopicsPick: "/arion/content-plan/take-topics/pick",
   image: (outputId: string) => `/arion/content-plan/output/${enc(outputId)}/image`,
 });
 export const ARION_SCOPE_PREFIX = "/api/v1";
@@ -605,6 +611,16 @@ export interface PlanItem {
   status: string;
   output_id: string | null;
   error: string | null;
+  /** The playbook says this piece needs the owner's own words (co-authored, a Take): ARION asks questions first. */
+  owner_input?: boolean;
+  /** ARION's questions while the row waits for the owner ('questions'): each with the answer sent, or null. */
+  questions?: Array<{ q: string; a: string | null }>;
+  /** The first draft ARION wrote before asking (no owner's words in it). */
+  first_draft?: string | null;
+  /** The written draft's own status (pending = waiting for the owner's yes, approved, ...), and, when read withDrafts, its words. */
+  draft_status?: string | null;
+  draft_title?: string | null;
+  draft_body?: string | null;
 }
 
 export function normalizePlanItem(raw: unknown): PlanItem | null {
@@ -633,6 +649,14 @@ export function normalizePlanItem(raw: unknown): PlanItem | null {
     status: String(o.status || "proposed"),
     output_id: str(o.output_id) || str(o.outputId),
     error: str(o.error),
+    owner_input: o.owner_input === true || o.owner_input === 1,
+    questions: list(o.questions)
+      .map((x) => { const q = obj(x); return { q: str(q.q) || str(q.question) || "", a: str(q.a) || str(q.answer) }; })
+      .filter((x) => x.q),
+    first_draft: str(o.first_draft) || str(o.first_draft_md),
+    draft_status: str(o.draft_status),
+    draft_title: str(o.draft_title),
+    draft_body: str(o.draft_body),
   };
 }
 
@@ -715,13 +739,24 @@ export function zoneInputToIso(value: string | null | undefined, tz: string | nu
 }
 
 export const PLAN_STATUS_WORDS: Readonly<Record<string, string>> = Object.freeze({
-  proposed: "Planned",
+  // Say what it is (Brandon, 20 Nov 2026: "is this just the topics? Why doesn't it say that"): a planned row is a topic, nothing written.
+  proposed: "Topic only",
   approved: "Waiting its turn",
   drafting: "Writing it now",
+  questions: "Waiting for your answers",
   drafted: "Written: waiting in Needs you",
   failed: "Couldn't write it",
   removed: "Removed",
 });
+
+/** The marker the month planner puts first in a row's brief: how the topic follows the owner's direction (arion-api planner.js DIRECTION_FIT_LEAD). */
+export const DIRECTION_FIT_LEAD = "How it follows your direction:";
+/** That line's words, or null when the row has none. PURE. */
+export function directionFitOf(brief: string | null | undefined): string | null {
+  const line = String(brief || "").split(/\r?\n/).find((l) => l.trim().startsWith(DIRECTION_FIT_LEAD));
+  const words = line ? line.trim().slice(DIRECTION_FIT_LEAD.length).trim() : "";
+  return words || null;
+}
 
 export function planStatusWords(status: string): string {
   return PLAN_STATUS_WORDS[status] || status;

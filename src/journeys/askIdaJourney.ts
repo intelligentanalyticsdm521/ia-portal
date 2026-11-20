@@ -158,6 +158,12 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
         placement: "top",
       },
       {
+        title: "Plan and write a month of posts, right here",
+        body: "Type Plan my January posts and what the month should cover. Allow once on ARION's card and the plan comes into the chat: Planning January: Blog Posts... done, 15 posts. Social Media... planning now. Then Topics for January: nothing is written yet, each topic with Keep, View (every detail, read-only), Edit and Remove, and how it follows your words. If the plan has your Take series, pick 2 or 3 of ARION's 3 to 5 topics. Write these drafts writes the kept ones: the pieces that need your words come first, and their questions show here one piece at a time; Send my answers and ARION rewrites it in your style. Each finished draft shows here with Approve. The Plan tab is the same plan, if you want the full view.",
+        targetSelector: '[data-tour="ida-content-plan-card"], [data-tour="argus-do-message"], [data-tour="argus-message"]',
+        placement: "top",
+      },
+      {
         title: "How IDA did this",
         body: "Where this went: each product IDA sent work to, like SPARK for an email or ARION for a post, with Waiting for your OK, Done or Not done; each line opens that item in its own product. Under it, what IDA looked at, what this chat used and the rules IDA followed. If a request needs a product your business doesn't have, IDA says so plainly and links to that product's plans; nothing is bought in the chat.",
         targetSelector: '[data-tour="ida-routing"]',
