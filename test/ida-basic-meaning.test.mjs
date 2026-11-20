@@ -109,6 +109,23 @@ describe("the words alone (LUMEN off, slow or wrong) answer exactly as before", 
       assert.equal(r.result?.meta?.section, "creative-studio-posts#steps-disconnect-a-social-channel", meaning ? "with the model" : "words alone");
     }
   });
+  // Found clicking Ask IDA on :5173 (Summit, 20 Nov 2026) with the model on; fixed in the How Tos (asks on the right
+  // section, tuned-split bank questions). The model's answer is LUMEN's real one, from the fixture.
+  for (const [q, want, wordsMayOffer] of [
+    ["how do i let my customers pay a bill with a card", "invoices-getting-paid#send-a-payment-link-or-take-a-card", true],
+    ["how do i stop getting so many emails from you", "what-reaches-your-phone#which-is-which-notifications-to-you-quiet-hours-for-customers-and-emails", false],
+  ]) {
+    test(`"${q}" lands on ${want.split("#")[0]} (N-IDA-BASIC-CARD-PAY-NOT-OFFERED / N-IDA-BASIC-FEWER-EMAILS-TO-ALERTS)`, async () => {
+      const { basicRoute } = await import("../src/lib/idaBasic/route.ts");
+      const near = nearOf(NEAR, meaningKey(q, []));
+      assert.ok(near, "the fixture has the model's answer");
+      const m = basicRoute(q, [], { ...DEPS, meaning: semanticMap(near, corpus) }).result;
+      assert.equal(m?.kind === "answer" ? m.doc.id : m?.kind, want, "with the model");
+      const w = basicRoute(q, [], DEPS).result;
+      const offered = w?.kind === "choose" && w.options.some((d) => d.id === want);
+      assert.ok((w?.kind === "answer" && w.doc.id === want) || (wordsMayOffer && offered), `words alone: ${w?.kind === "answer" ? w.doc.id : w?.kind}`);
+    });
+  }
   test("the model's decision numbers never touch the words alone (a slice of the tuned split, graded twice)", () => {
     const slice = loadBank().filter((b) => b.split !== "test").filter((_, i) => i % 6 === 0);
     const before = slice.map((b) => grade(b, DEPS).got);

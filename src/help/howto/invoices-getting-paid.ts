@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "how do I add a line to an invoice",
   ],
   minutes: 6,
-  updated: "2026-11-16",
+  updated: "2026-11-20",
   sections: [
     {
       heading: "How getting paid works",
@@ -109,8 +109,14 @@ export const TOPIC: HelpTopic = {
         "charge the default card on file",
         "customer wants to pay over the phone with their saved card",
         "get a pay link i can paste into an email",
+        "let my customers pay their bill by card",
+        "how can a customer pay an invoice by card",
+        "accept cards from my customers",
+        "customers want to pay their bill online",
+        "pay an invoice by card from the email",
       ],
       steps: [
+        "Every invoice you send already carries a pay link: Send invoice emails it to the customer, who clicks it and pays by card on Stripe's page. Card payments need Stripe connected once, on Settings (the gear) → OLIVER → Business Setup (Connect Stripe).",
         "Open Invoicing & Administration → Customers → Contacts and click the customer.",
         "Click the Invoices tab. Each unpaid invoice has two buttons.",
         "Copy payment link makes a payment link and copies it, so you can paste it into an email or a text. The customer pays by card on Stripe's page.",

@@ -104,13 +104,13 @@ export const NOTIFICATIONS_STEP: JourneyStep = {
     [
       { targetSelector: '[data-tour="notify-this-phone"]', advance: "next", waitForMs: 6000, title: "This phone", body: "The switch turns notifications on for the phone (or computer) you are holding. Your browser asks for permission the first time. On an iPhone, add the Portal to your Home Screen first and open it from that icon.", placement: "bottom" },
       { targetSelector: '[data-tour="notify-test"]', advance: "next", waitForMs: 4000, title: "Send a test notification", body: "Once the switch is on, press Send a test notification. A notification called Test notification should appear on this phone in a few seconds. It goes only to your own devices.", placement: "bottom" },
-      { targetSelector: '[data-tour="notify-topics"]', advance: "next", waitForMs: 4000, title: "Choose what reaches you", body: "Five switches, each saved the moment you press it. Posts, expenses and the weekly report start on; New Google reviews and Anything else start off. Nobody else in your business is affected.", placement: "top" },
+      { targetSelector: '[data-tour="notify-topics"]', advance: "next", waitForMs: 4000, title: "Choose what reaches you", body: "Five switches, each saved the moment you press it. Posts, expenses and the weekly report start on; New Google reviews and Anything else start off. Nobody else in your business is affected. Emails to you are separate: the ones about bookings, quotes, payments and tickets are set on OLIVER's Notifications page (Search, then Notifications), on its Alert me on my phone card.", placement: "top" },
     ],
   ),
   onPage: [
     { title: "This phone", body: "The switch turns notifications on for this phone. Your browser asks for permission the first time.", targetSelector: '[data-tour="notify-this-phone"]', placement: "bottom" },
     { title: "Send a test notification", body: "Proves the phone is set up: a notification called Test notification arrives on your own devices only.", targetSelector: '[data-tour="notify-test"]', placement: "bottom" },
-    { title: "What reaches you", body: "Posts ready for my OK opens the post's job in Settings, IDA, on its Needs you. Expenses that need a category opens Ledger & Reporting, Inbox. My weekly report opens your Insights Overview. Each switch saves at once.", targetSelector: '[data-tour="notify-topics"]', placement: "top" },
+    { title: "What reaches you", body: "Posts ready for my OK opens the post's job in Settings, IDA, on its Needs you. Expenses that need a category opens Ledger & Reporting, Inbox. My weekly report opens your Insights Overview. Each switch saves at once. Emails to you are set on OLIVER's Notifications page (Search, then Notifications).", targetSelector: '[data-tour="notify-topics"]', placement: "top" },
   ],
 };
 
