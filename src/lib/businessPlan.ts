@@ -77,11 +77,10 @@ export interface PlanPart {
 /** The start box's words (the approved mockup, section 1). */
 export const START_WORDS = Object.freeze({
   title: (year: number) => `Your ${year} plan is built from four strategies`,
-  intro: "Each one starts with a short interview: about 10 to 12 questions, one at a time, in the chat. Approve what IDA already knows, change it, or skip it. Then IDA shows where you are, a realistic goal with the math, and who does what. Your plan is written after that.",
-  start: "Start the interview", go: "Continue", again: "Open the interview", soon: "Comes next",
+  intro: "Each one starts with a short interview in its own chat: about 10 to 12 questions, one at a time. Answer in your own words, or skip any. Then IDA shows where you are, a realistic goal, and the plan one step at a time. Your plan is written after that.",
+  start: "Start the interview", go: "Continue in chat", again: "Open the interview", soon: "Comes next",
   dataOnly: "Write it from my data only",
   dataOnlyNote: "It writes today's kind of plan without asking you anything, labeled \"Written from your data only, before your interview\".",
-  usage: "This page calls no AI. The interview's cards are built by code from your own numbers.",
   versionsTitle: "Versions of this plan", partTitle: (name: string) => `${name}, from your interview`,
 });
 /** "Draft · version 2 · Written from your interview". PURE. */

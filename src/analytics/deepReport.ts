@@ -145,7 +145,7 @@ export function fmtV(v: number | string | null | undefined, format: ValueFormat 
     case "rating":   return n.toFixed(2);
     case "ms":       return n >= 1000 ? `${(n / 1000).toFixed(1)}s` : `${Math.round(n)}ms`;
     case "score":    return String(Math.round(n));
-    case "count":    return String(Math.round(n));
+    case "count":    return n > 0 && n < 1 ? "under 1" : Math.round(n).toLocaleString("en-US");
     case "currency": return n >= 1000 ? `$${(n / 1000).toFixed(1)}k` : `$${Math.round(n)}`;
     case "money":    return fmtMoney(n);
     default:         return n >= 1000 ? n.toLocaleString(undefined, { maximumFractionDigits: 0 })

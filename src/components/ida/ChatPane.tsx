@@ -9,7 +9,7 @@
 //   ChatPaneProvider   one per Ask IDA page: which documents the open chat made, which one is open, which tab.
 //   ChatPaneColumn     the pane: Documents (default) | How IDA did this | Hide. Documents lists every document; a
 //                      click opens it in the pane with All documents, Back and Next. On a phone (under 1000px) the
-//                      pane is the whole screen while it is open, and shut otherwise.
+//                      pane covers the conversation while it is open (the page's whole frame), and is shut otherwise.
 //   PaneShowButton     "Documents (3)" in the chat's head: brings the pane back after Hide, and opens it on a phone.
 //   DocCard            the card in the conversation: number, title, type, date, status, Preview and Approve.
 //   useChatDocs        a chat card tells the pane what it made, and draws the opened document's preview INTO the pane
@@ -42,6 +42,11 @@ interface PaneCtx {
   unregister: (owner: string) => void;
   fill: (text: string) => void;
   setComposer: (fn: ((text: string) => void) | null) => void;
+  /** Small words beside the chat's name ("question 2 of 12"), and what the pane says is still to come. */
+  note: string;
+  setNote: (note: string) => void;
+  toCome: string[];
+  setToCome: (lines: string[]) => void;
 }
 
 const Ctx = createContext<PaneCtx | null>(null);
@@ -59,9 +64,13 @@ export function ChatPaneProvider({ chatKey, children }: { chatKey: string | null
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [readerEl, setReaderEl] = useState<HTMLDivElement | null>(null);
   const composer = useRef<((text: string) => void) | null>(null);
+  const [note, setNoteState] = useState("");
+  const [toCome, setToComeState] = useState<string[]>([]);
+  const setNote = useCallback((n: string) => setNoteState((was) => (was === n ? was : n)), []);
+  const setToCome = useCallback((lines: string[]) => setToComeState((was) => (was.join("|") === lines.join("|") ? was : lines)), []);
 
   // Another chat: its own documents, nothing open, Documents first.
-  useEffect(() => { setOpenKey(null); setTabState("docs"); setPhoneOpen(false); }, [chatKey]);
+  useEffect(() => { setOpenKey(null); setTabState("docs"); setPhoneOpen(false); setNoteState(""); setToComeState([]); }, [chatKey]);
 
   const merged = useMemo(() => mergeDocs(owners), [owners]);
   // The open document left the chat (taken out of the plan): back to the list.
@@ -81,8 +90,8 @@ export function ChatPaneProvider({ chatKey, children }: { chatKey: string | null
 
   const value = useMemo<PaneCtx>(() => ({
     docs: merged.docs, ownerOf: merged.ownerOf, openKey, tab, hidden, phone, phoneOpen, readerEl, setReaderEl,
-    open, close, setTab, hide, show, register, unregister, fill, setComposer,
-  }), [merged, openKey, tab, hidden, phone, phoneOpen, readerEl, open, close, setTab, hide, show, register, unregister, fill, setComposer]);
+    open, close, setTab, hide, show, register, unregister, fill, setComposer, note, setNote, toCome, setToCome,
+  }), [merged, openKey, tab, hidden, phone, phoneOpen, readerEl, open, close, setTab, hide, show, register, unregister, fill, setComposer, note, setNote, toCome, setToCome]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -199,6 +208,13 @@ function ReaderHead({ place, onAll, onBack, onNext, allLabel = PANE_WORDS.all }:
   );
 }
 
+/** The small words beside the chat's name ("· question 2 of 12"), when the chat says where it is. */
+export function PaneNote() {
+  const pane = useChatPane();
+  if (!pane || !pane.note) return null;
+  return <small className="whitespace-nowrap text-[12.5px] font-normal text-slate-500" data-chat-note>· {pane.note}</small>;
+}
+
 /** "Documents (3)" in the chat's head: the pane back after Hide; on a phone, the pane over the chat. */
 export function PaneShowButton() {
   const pane = useChatPane();
@@ -240,7 +256,8 @@ export function ChatPaneColumn({ how, empty = PANE_WORDS.empty }: {
   return (
     <aside
       className={pane.phone
-        ? "fixed inset-0 z-50 flex min-h-0 flex-col bg-white"
+        // Over the conversation only (the page's own frame): the header, a banner above and the phone's tab bar stay.
+        ? "absolute inset-0 z-20 flex min-h-0 flex-col bg-white"
         : "flex min-h-0 min-w-0 flex-col border-l border-slate-200 bg-white"}
       aria-label="Documents and how IDA did this"
       data-chat-pane={tab}
@@ -259,8 +276,10 @@ export function ChatPaneColumn({ how, empty = PANE_WORDS.empty }: {
 
       {tab === "docs" && !open && (
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2.5" data-pane-doclist>
-          {pane.docs.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-[12.5px] text-slate-500" data-pane-empty>{empty}</p>}
+          {pane.docs.length === 0 && pane.toCome.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-[12.5px] text-slate-500" data-pane-empty>{empty}</p>}
           {pane.docs.map((d) => <DocCard key={d.key} doc={d} onPreview={() => pane.open(d.key)} />)}
+          {/* What this chat will make next, said plainly (the plan interview: the brief, then the plan). */}
+          {pane.toCome.map((line) => <p key={line} className="rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-[12.5px] text-slate-500" data-pane-to-come>{line}</p>)}
         </div>
       )}
       {tab === "docs" && open && (

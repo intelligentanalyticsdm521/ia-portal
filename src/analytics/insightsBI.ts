@@ -437,7 +437,7 @@ export function fmtValue(v: number | null | undefined, format: ValueFormat | "te
     case "rating": return n.toFixed(2);
     case "ms": return n >= 1000 ? `${(n / 1000).toFixed(1)}s` : `${Math.round(n)}ms`;
     case "score": return String(Math.round(n));
-    case "count": return Math.round(n).toLocaleString("en-US");
+    case "count": return n > 0 && n < 1 ? "under 1" : Math.round(n).toLocaleString("en-US");
     case "currency": { const sign = n < 0 ? "-" : ""; const x = Math.abs(n); return x >= 1000 ? `${sign}$${(x / 1000).toFixed(x >= 100000 ? 0 : 1)}k` : `${sign}$${Math.round(x)}`; }
     case "money": return n.toLocaleString("en-US", { style: "currency", currency: "USD" });
     default: return Math.abs(n) >= 1000 ? Math.round(n).toLocaleString("en-US") : Number.isInteger(n) ? String(n) : n.toFixed(1);

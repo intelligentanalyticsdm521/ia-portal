@@ -82,7 +82,7 @@ test("E: the right pane is multi-purpose in every Ask IDA chat", () => {
   assert.match(pane, /useState<PaneTab>\("docs"\)/, "Documents is the default tab");
   assert.match(pane, /data-chat-pane/); assert.match(pane, /data-pane-tab/);
   // A phone: the pane is the whole screen while it is open, and shut otherwise.
-  assert.match(pane, /fixed inset-0/);
+  assert.match(pane, /absolute inset-0 z-20/);
   const page = read("src/pages/argus/AskArgusPage.tsx");
   assert.match(page, /<ChatPaneProvider\b/); assert.match(page, /<ChatPaneColumn\b/);
   assert.match(page, /how=\{<HowIdaColumn\b/, "How IDA did this is the pane's second tab, unchanged inside");

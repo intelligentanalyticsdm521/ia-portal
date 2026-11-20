@@ -100,7 +100,7 @@
 // project and says so once; a chat that keeps coming back is offered as a
 // project once.
 import { ContentPlanChatCard } from "../../components/argus/knowledge/ContentPlanChatCard";
-import { StrategyFlowChatCard } from "../../components/ida/StrategyFlow";
+import { PlanInterviewInline } from "../../components/ida/PlanInterview";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -144,7 +144,9 @@ import {
 import type { RoutedProduct } from "../../lib/idaRouting";
 import { FoldIcon, IDA_ACCENT, IdaHdLogo, IdaOrb, ListHead, ListItem } from "../../components/ida/IdaParts";
 import { HowIdaColumn } from "../../components/ida/IdaWork";
-import { ChatPaneColumn, ChatPaneProvider, PaneShowButton, usePaneColumns } from "../../components/ida/ChatPane";
+import { ChatPaneColumn, ChatPaneProvider, PaneNote, PaneShowButton, usePaneColumns } from "../../components/ida/ChatPane";
+import { FLOW_STARTER_FOR, findStrategyChat, strategyChatTitle, type StrategyFlowRef } from "../../lib/strategyFlow";
+import { MANAGER_NAMES } from "../../lib/managerNames";
 import { NeedsBadge, NeedsPageView } from "../../components/ida/IdaNeedsYou";
 import { useIdaNeedsYou } from "../../hooks/useIdaNeedsYou";
 import { useIdaWork } from "../../hooks/useIdaWork";
@@ -154,12 +156,13 @@ import { PLAN_SOCIAL_START } from "../../lib/argusDo";
 import type { NeedsItem } from "../../lib/idaNeedsYou";
 import { useAskArgusChats } from "../../hooks/useAskArgusChats";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { TABBAR_HEIGHT } from "../../components/mobile/MobileTabBar";
 import { importSharedConversation, linkedConversationId, openLinkedConversation } from "../../lib/argusDoChats";
 import {
   EMPTY_STATE, INSTRUCTIONS_MAX, instructionsCount, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, normalizeDocuments, PRUNED_WORDS, RESEARCH_PATH, STARTED_IN_ASK_ARGUS,
   PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
   actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveChat, archivedChats, archiveProject, archivedProjects, listedChats, ARCHIVED_CHATS_HEAD, ARCHIVED_CHATS_LINE, archivedChatsLink, argusIsOff, offersProject, quickStartsFor, addMessage, chatListLine, chatsIn, chatTitle, contextFromState, contextLine, contextQuestion, createProject,
-  deleteChat, deleteProject, isDoChat, moveChat, newChat, newId, normalizeAnswer, pinThing, ratingPath, renameChat, researchBody,
+  deleteChat, deleteProject, isDoChat, markStrategyChat, moveChat, newChat, newId, normalizeAnswer, pinThing, ratingPath, renameChat, researchBody,
   keepDoMessages, researchFailure, routeLocally, setDoConversation, startedInAskArgus, touchChat, unpinThing, updateMessage, updateProject,
   type AskArgusState, type Chat, type ChatMessage, type Draft, type PinnedThing, type Project, type StorageLike,
 } from "../../lib/askArgus";
@@ -294,7 +297,7 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onA
       <div className={`min-w-0 max-w-[92%] rounded-[14px_14px_14px_4px] px-3 py-2 text-[13px] leading-snug ${toneBox}`} role={m.tone ? (m.tone === "bad" ? "alert" : "status") : undefined}>
         {m.tone && <AlertTriangle className="mb-1 inline h-3.5 w-3.5" />} {!(m.draft && m.draft.text === m.text) && <AnswerText text={m.text} />}
         {m.contentPlan && <div className="mt-2"><ContentPlanChatCard month={m.contentPlan.month} roles={m.contentPlan.roles} /></div>}
-        {m.strategyFlow && <div className="mt-2"><StrategyFlowChatCard piece={m.strategyFlow.piece} year={m.strategyFlow.year} /></div>}
+        {m.strategyFlow && <div className="mt-2"><PlanInterviewInline piece={m.strategyFlow.piece} year={m.strategyFlow.year} /></div>}
         {a && m.draft && <DraftAnswer draft={m.draft} action={a} waitsAt={(m.links || []).find((l) => /^Needs you/i.test(l.label)) ?? null} preview={chatPreviewOf(m.draft)} onConfirm={() => onConfirm(m)} onDecline={() => onDecline(m)} />}
         {m.links && m.links.length > 0 && (
           <ul className="mt-2 space-y-1" data-chat-work>
@@ -503,12 +506,50 @@ function ProjectsView({ state, onNew, onOpen, onEdit, onArchive, onDelete, onOpe
  */
 function PaneGrid({ planView, wide, listOpen, onList, children }: { planView: boolean; wide: boolean; listOpen: boolean; onList: () => void; children: React.ReactNode }) {
   const pane = usePaneColumns();
+  // The page is ONE screen tall whatever sits above it (a notice, the consultant's banner, Explain this page): the
+  // space from the page's top edge down to the bottom (the phone's tab bar) is measured, so the chat's box never falls
+  // under the fold and the page itself never scrolls.
+  const box = useRef<HTMLDivElement>(null);
+  const { isPhone } = useBreakpoint();
+  const [fit, setFit] = useState<number | null>(null);
+  useEffect(() => {
+    const measure = () => {
+      const el = box.current;
+      if (!el) return;
+      // From the page's top edge (as if the app's frame is not scrolled) down to the window's edge or the phone's tab bar.
+      const host = el.closest("main");
+      const top = el.getBoundingClientRect().top + (host ? host.scrollTop : window.scrollY);
+      const h = Math.max(wide ? 480 : 360, Math.round(window.innerHeight - (isPhone ? TABBAR_HEIGHT : 0) - top - 18));
+      setFit((was) => (was === h ? was : h));
+    };
+    measure();
+    // A notice or banner above can land (or be closed) any time after the first paint (production click, IDA business,
+    // 20 Nov: "We've updated how IDA learns" came in late and pushed the box under the fold): whatever sits above the
+    // page is watched, and the page is measured again when it changes size.
+    window.addEventListener("resize", measure);
+    const el = box.current;
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    const watch = () => {
+      if (!ro || !el) return;
+      ro.disconnect();
+      for (let n: HTMLElement | null = el; n && n.tagName !== "MAIN"; n = n.parentElement) {
+        for (const sib of Array.from(n.parentElement?.children || [])) if (sib !== n) ro.observe(sib);
+      }
+    };
+    watch();
+    const host = el?.closest("main") || null;
+    const mo = host && typeof MutationObserver !== "undefined" ? new MutationObserver(() => { watch(); measure(); }) : null;
+    if (mo && host) { mo.observe(host, { childList: true }); if (el?.parentElement && el.parentElement !== host) mo.observe(el.parentElement, { childList: true }); }
+    return () => { window.removeEventListener("resize", measure); ro?.disconnect(); mo?.disconnect(); };
+  }, [wide, isPhone]);
   const cols = planView || pane === "hidden" ? "min-[1000px]:grid-cols-[250px_minmax(0,1fr)]"
     : pane === "reading" ? "min-[1000px]:grid-cols-[230px_minmax(0,1fr)_minmax(380px,42%)]"
       : "min-[1000px]:grid-cols-[250px_minmax(0,1fr)_340px]";
   return (
     <div
-      className={`grid h-[calc(100dvh-210px)] min-h-[440px] grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 min-[1000px]:h-[calc(100dvh-150px)] min-[1000px]:min-h-[560px] min-[1000px]:grid-rows-1 ${cols}`}
+      ref={box}
+      style={fit ? { height: fit } : undefined}
+      className={`relative grid h-[calc(100dvh-210px)] min-[1000px]:static min-h-[360px] grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 min-[1000px]:h-[calc(100dvh-150px)] min-[1000px]:min-h-[560px] min-[1000px]:grid-rows-1 ${cols}`}
       data-chats-layout={wide ? "three-columns" : "stacked"}
       data-pane-state={pane}
       data-ask-ida-page
@@ -637,6 +678,9 @@ export function AskArgusPage() {
     [doChatId, chat?.do_conversation_id, onConversation, chat?.messages, onKept],
   );
   const onDoAsked = (text: string) => {
+    // An asked starter is spent: a chat opened later never asks it a second time (D-SBP-START-INTERVIEW-SENT-TWICE,
+    // found 20 Nov 2026: the plan's side chat and the full chat each sent the starter once).
+    setAutoAsk(null);
     if (chat) { session.update((s) => touchChat(s, chat.id, nowIso(), text)); return; }
     session.claimDraft((s, nid) => newChat(s, { id: nid, now: nowIso(), doer: true, title: text }));
   };
@@ -877,6 +921,26 @@ export function AskArgusPage() {
     if (doChat) setAutoAsk((a) => ({ n: (a?.n || 0) + 1, text }));
     else void send(text);
   };
+  // THE INTERVIEW HAS ITS OWN CHAT (approved mockup decision 1): one per strategy and year, "2027 plan: Digital Brand",
+  // in the regular full-width chat. An existing one opens where it was left (an interview begun in an older chat is
+  // found by its name and keeps its history); a first one is made. NOTHING IS SENT: the chat draws the interview from
+  // the answers the server already has, so a starter can never be sent twice and no one's brief is run for them.
+  const openStrategyChat = (ref: StrategyFlowRef, name: string = MANAGER_NAMES[ref.piece].plan) => {
+    const title = strategyChatTitle(ref.year, name);
+    const home = findStrategyChat(state.chats, ref, name);
+    setTicketOpen(false); setSelProject(null); setListOpen(false);
+    if (home) {
+      session.update((s) => markStrategyChat(s, home.id, ref, title, nowIso()));
+      setActiveId(home.id);
+      navigate(chatViewRoute("chats"));
+      return;
+    }
+    if (!doOn) { askInPlan(FLOW_STARTER_FOR(ref.year, { piece: ref.piece, name })); return; }
+    session.newDraft();
+    session.claimDraft((s, nid) => newChat(s, { id: nid, now: nowIso(), doer: true, title, strategy: ref }));
+    navigate(chatViewRoute("chats"));
+  };
+  const openInterview = (row: { piece: StrategyFlowRef["piece"]; name: string }, year: number) => openStrategyChat({ piece: row.piece, year }, row.name);
   const planChat = (
     <aside className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-[14px] border border-slate-200 bg-white min-[1180px]:sticky min-[1180px]:top-0 min-[1180px]:max-h-[calc(100dvh-190px)]" aria-label={BP_WORDS.chatTitle} data-sbp-chat data-tour="sbp-chat">
       <div className="flex items-center gap-2.5 border-b border-slate-200 px-3 py-2.5">
@@ -894,6 +958,7 @@ export function AskArgusPage() {
           locked={locked}
           foot={<UsageOut />}
           autoAsk={autoAsk}
+          onStrategy={openStrategyChat}
         />
       ) : (
         <>
@@ -949,6 +1014,7 @@ export function AskArgusPage() {
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-slate-200 bg-white px-3 py-2 min-[1000px]:px-4 min-[1000px]:py-3" data-chat-head>
       <IdaOrb />
       <h2 className="min-w-0 flex-1 basis-[7rem] truncate text-base font-bold text-slate-900 min-[1000px]:flex-none min-[1000px]:basis-auto">{c ? chatTitle(c) : "New chat"}</h2>
+      <PaneNote />
       {c && project && <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-px text-xs font-semibold text-slate-900" data-chat-project-chip><FoldIcon />{project.name}</span>}
       {!c && focus && <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-px text-xs font-semibold text-slate-900" data-chat-project-chip><FoldIcon />{focus.name}</span>}
       {c?.context && (
@@ -1075,7 +1141,7 @@ export function AskArgusPage() {
         <section className={`${listOpen ? "hidden" : "flex"} min-h-0 min-w-0 flex-col bg-slate-50 min-[1000px]:flex`} aria-label="Chat" {...(doChat && view !== "projects" && view !== "needs" ? { "data-argus-do-page": "" } : {})}>
           {planView ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4" data-ida-plan-view>
-              <StrategicBusinessPlanPage chat={planChat} onAsk={askInPlan} />
+              <StrategicBusinessPlanPage chat={planChat} onAsk={askInPlan} onInterview={openInterview} />
             </div>
           ) : view === "needs" ? (
             <NeedsPageView needs={needs} onOpenChat={openNeedChat} onBack={() => navigate(chatViewRoute("chats"))} />
@@ -1110,6 +1176,8 @@ export function AskArgusPage() {
                 locked={locked}
                 foot={<UsageOut />}
                 autoAsk={autoAsk}
+                strategy={chat?.strategy ?? null}
+                onStrategy={openStrategyChat}
               />
             </>
           ) : (

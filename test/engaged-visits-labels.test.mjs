@@ -24,3 +24,18 @@ test("the metric guide, mirror and the owner's pages say Visits", () => {
   assert.match(read("src/arion/pages/analytics/AnalyticsOverview.tsx"), /Bot and drive-by visits aren't counted\./);
   assert.match(read("src/help/howto/reading-insights.ts"), /heading: "What Visits counts"/);
 });
+
+// Brandon: no decimal visits anywhere the owner sees them (65.7 -> 66, 32.7 -> 33, 0.7 -> under 1).
+test("visits and people are whole numbers: the metrics use the count format, which rounds and says under 1", async () => {
+  const dash = read("src/analytics/arionDashboards.ts");
+  for (const k of ["ga_sessions", "ga_users", "ga_new_users"]) assert.match(dash, new RegExp(`m\\("${k}", "[^"]+", "count"`));
+  const { fmtValue } = await import("../src/analytics/insightsBI.ts");
+  assert.equal(fmtValue(65.7, "count"), "66");
+  assert.equal(fmtValue(32.7, "count"), "33");
+  assert.equal(fmtValue(0.7, "count"), "under 1");
+  assert.equal(fmtValue(0, "count"), "0");
+  assert.equal(fmtValue(1234.4, "count"), "1,234");
+  const { formatValue } = await import("../src/components/insights/insightsParts.tsx");
+  assert.equal(formatValue(65.7, "count"), "66");
+  assert.equal(formatValue(0.3, "count"), "under 1");
+});
