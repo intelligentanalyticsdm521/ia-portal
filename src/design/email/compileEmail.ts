@@ -526,7 +526,8 @@ export class EmailCompiler {
         return `<div${own ? ` style="${own}"` : ""}${this.a(w.id)}>${out}</div>`;
       }
       case "testimonial": {
-        const stars = Math.max(0, Math.min(5, Math.round(Number(c.stars ?? 5)) || 0));
+        // No stars given = none drawn (20 Nov 2026, D-STUDIO-WIDGET-FAKE-REVIEW-DEFAULTS: this filled in five).
+        const stars = Math.max(0, Math.min(5, Math.round(Number(c.stars ?? def.slots.stars?.default ?? 0)) || 0));
         const quote = str(c.quote ?? def.slots.quote?.default);
         const name = str(c.name ?? def.slots.name?.default);
         const role = str(c.role);
