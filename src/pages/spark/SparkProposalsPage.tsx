@@ -51,6 +51,8 @@ export function SparkProposalsPage() {
   // The SAME Preview Quotes & Proposals has on its rows (proposal flow, 17 Nov 2026): the proposal as the
   // customer will see it, with What's wrong and Send. Defect N-SPARK-PROPOSAL-NO-PREVIEW, 20 Nov 2026.
   const [reviewId, setReviewId] = useState<string | null>(null);
+  // Slice 2: a sent proposal's Update information opens the same review screen with it showing.
+  const [reviewStart, setReviewStart] = useState<"refresh" | null>(null);
 
   const sparkGet = spark.get;
   const oliverGet = oliver.get;
@@ -107,12 +109,20 @@ export function SparkProposalsPage() {
                   <td className="py-2 pr-3"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${CHIP[r.chip.tone]}`} data-proposal-chip={r.chip.key}>{r.chip.label}</span></td>
                   <td className="py-2 pr-3 text-slate-600">{r.sent}</td>
                   <td className="py-2 pr-3 text-right" onClick={(e) => e.stopPropagation()}>
-                    {r.chip.key === "draft" && (
+                    <span className="inline-flex gap-1.5">
                       <button type="button" className="spark-btn" data-tour="oliver-proposal-preview" data-preview-proposal={r.id}
-                        title="See it as the customer will, with what is missing before it can be sent" onClick={() => setReviewId(r.id)}>
+                        title={r.chip.key === "draft" ? "See it as the customer will, with what is missing before it can be sent" : "See it as the customer saw it"}
+                        onClick={() => { setReviewStart(null); setReviewId(r.id); }}>
                         Preview
                       </button>
-                    )}
+                      {r.chip.key !== "draft" && (
+                        <button type="button" className="spark-btn" data-tour="oliver-proposal-update-information" data-refresh-proposal={r.id}
+                          title="Make a new draft of this proposal with today's prices, dates, maps and the customer's locations"
+                          onClick={() => { setReviewStart("refresh"); setReviewId(r.id); }}>
+                          Update information
+                        </button>
+                      )}
+                    </span>
                   </td>
                 </tr>
               ))}
@@ -123,7 +133,7 @@ export function SparkProposalsPage() {
       <p className="mt-2 text-[11px] text-slate-500">{W.quotesNote}</p>
 
       {reviewId && (
-        <ProposalFlow reviewProposalId={reviewId} onClose={(msg) => { setReviewId(null); if (msg) setNotice(msg); void load(); }} />
+        <ProposalFlow reviewProposalId={reviewId} startWith={reviewStart} onClose={(msg) => { setReviewId(null); setReviewStart(null); if (msg) setNotice(msg); void load(); }} />
       )}
       {open !== null && (
         <ProposalStudio

@@ -10,9 +10,10 @@ test("SPARK Proposals has the same Preview as OLIVER's rows", () => {
   assert.match(oliver, /data-preview-proposal=\{r\.id\}/, "OLIVER reference");
   assert.match(spark, /data-preview-proposal=\{r\.id\}/);
   assert.match(spark, /data-tour="oliver-proposal-preview"/);
-  assert.match(spark, /<ProposalFlow reviewProposalId=\{reviewId\}/);
+  assert.match(spark, /<ProposalFlow reviewProposalId=\{reviewId\} startWith=\{reviewStart\}/);
   assert.match(spark, /import \{ ProposalFlow \} from "\.\.\/\.\.\/components\/proposalFlow\/ProposalFlow"/);
 });
 test("the Preview click does not also open the builder row", () => {
-  assert.match(spark, /onClick=\{\(e\) => e\.stopPropagation\(\)\}>\s*\{r\.chip\.key === "draft"/);
+  assert.match(spark, /onClick=\{\(e\) => e\.stopPropagation\(\)\}>\s*<span className="inline-flex gap-1\.5">/);
+  assert.match(spark, /data-refresh-proposal=\{r\.id\}/);
 });

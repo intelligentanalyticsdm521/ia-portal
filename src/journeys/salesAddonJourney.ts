@@ -498,7 +498,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
       },
       {
         title: "Preview",
-        body: "A draft has Preview on its row, the same Preview as Invoicing & Administration > Billing > Quotes & Proposals: the proposal as the customer will see it, with what is missing before it can be sent. Click the row itself to open it in Document Studio.",
+        body: "Every proposal has Preview on its row (one already sent also has Update information), the same Preview as Invoicing & Administration > Billing > Quotes & Proposals: the proposal as the customer will see it, with what is missing before it can be sent. Click the row itself to open it in Document Studio.",
         targetSelector: "[data-preview-proposal], [data-proposals-list]",
         placement: "left",
         whenMissing: "Preview shows on a draft. No draft yet: New proposal starts one.",
