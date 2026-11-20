@@ -406,6 +406,21 @@ function withDeleted(state: AskArgusState, id: string): string[] {
   return [...(state.deleted || []).filter((x) => x !== id), id].slice(-MAX_DELETED);
 }
 
+/**
+ * A doer chat keeps IDA Basic's free answers and the words that asked them (lib/argusDoStore.ts addLocal; never sent
+ * to the server, so the server's conversation does not have them): added once each (by id), the title kept
+ * (N-IDA-BASIC-BUBBLE-CHAT-EMPTY-AFTER-RELOAD, 19 Nov 2026). Unchanged when the chat is not here. PURE.
+ */
+export function keepDoMessages(state: AskArgusState, chatId: string, msgs: readonly ChatMessage[]): AskArgusState {
+  const c = state.chats.find((x) => x.id === chatId);
+  if (!c) return state;
+  const have = new Set(c.messages.map((m) => m.id));
+  const add = msgs.filter((m) => m && m.id && !have.has(m.id));
+  if (!add.length) return state;
+  const last = add.reduce((t, m) => (m.at > t ? m.at : t), c.updated_at);
+  return { ...state, chats: state.chats.map((x) => (x.id === chatId ? { ...x, messages: [...x.messages, ...add], updated_at: last } : x)) };
+}
+
 /** Adds a message; the chat's first question names the chat when nothing else has. */
 export function addMessage(state: AskArgusState, chatId: string, msg: ChatMessage): AskArgusState {
   return {

@@ -71,11 +71,8 @@ export interface FreeHelp {
   business?: string | null;
 }
 
-export interface DoChatRef {
-  id: string;
-  conversationId: string | null;
-  onConversation?: (id: string) => void;
-}
+/** The chat (hooks/useArgusDo.ts DoChatRef): its id, conversation id, and since 19 Nov 2026 its kept free answers. */
+export type DoChatRef = import("../../../hooks/useArgusDo").DoChatRef;
 
 export interface ArgusDoChatProps {
   /** small: the bubble's chat (A); panel: the side panel (B); page: the full chat page (C). */

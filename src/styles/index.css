@@ -44,8 +44,17 @@ body {
 
 @layer components {
   /* App shell */
+  /* Never a scroll container: only <main> scrolls (D-BIZHOURS-TOUR-SHELL-SHIFT, 19 Nov 2026: overflow hidden can
+     still be scrolled by scrollIntoView / focus, and a tour stop slid the whole app up 295 px). clip where the
+     browser has it; AppShell's onScroll guard (lib/shellScroll.ts) covers the hidden fallback. */
   .iadm-shell {
     @apply min-h-screen bg-iadm-background;
+    overflow: hidden;
+  }
+  @supports (overflow: clip) {
+    .iadm-shell {
+      overflow: clip;
+    }
   }
 
   /* Header bar: dark shell with subtle depth */

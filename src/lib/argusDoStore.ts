@@ -25,11 +25,62 @@ import {
 } from "./argusDo";
 import { publishWebsite, type WebsitePublish } from "./idaWebsiteChanges";
 
-export type DoEntry =
+export type DoEntry = (
   | { id: string; from: "you"; text: string }
   | { id: string; from: "argus"; parts: Part[] }
   | { id: string; from: "help"; message: Omit<ChatMessage, "id" | "at" | "from"> }
-  | { id: string; from: "note"; words: string; tone: DoFailure["tone"] };
+  | { id: string; from: "note"; words: string; tone: DoFailure["tone"] }
+) & { at?: string };
+
+// -- IDA Basic's free answers, kept with the chat (N-IDA-BASIC-BUBBLE-CHAT-EMPTY-AFTER-RELOAD, 19 Nov 2026) -----------
+// A free answer is never sent to the server (no AI), so the server's conversation does not have it. It and the words
+// that asked it are kept with the chat in the chats document (Chat.messages, saved like every other chat's messages):
+// addLocal hands them to onKept, and a chat read back (load, keep) shows them with the server's turns in time order.
+// Without this, a doer chat's free answers lived only in this page load: after a reload the chat was empty.
+
+/** The chat's kept messages as entries (a free answer is a help entry). PURE. */
+export function keptEntries(messages: readonly ChatMessage[] | null | undefined): DoEntry[] {
+  const out: DoEntry[] = [];
+  for (const m of messages || []) {
+    if (!m || !m.id) continue;
+    if (m.from === "you") out.push({ id: m.id, from: "you", text: m.text, at: m.at });
+    else {
+      const { id, at, from: _from, ...message } = m;
+      out.push({ id, from: "help", message, at });
+    }
+  }
+  return out;
+}
+
+/** The entries kept with the chat (what was asked here and IDA Basic's answers; never a failure note). PURE. */
+export function keptMessages(entries: readonly DoEntry[]): ChatMessage[] {
+  const out: ChatMessage[] = [];
+  for (const e of entries) {
+    const at = e.at || new Date().toISOString();
+    if (e.from === "you") out.push({ id: e.id, from: "you", text: e.text, at });
+    else if (e.from === "help") out.push({ ...e.message, id: e.id, from: "argus", at });
+  }
+  return out;
+}
+
+/**
+ * The entries shown, in time order: `base` (the server's turns, in their order) with `kept` (the chat's kept
+ * messages) placed by their time; an entry without a time stays after the one before it. Anything already shown
+ * (by id) is not added again. PURE.
+ */
+export function withKept(base: readonly DoEntry[], kept: readonly DoEntry[]): DoEntry[] {
+  const seen = new Set(base.map((e) => e.id));
+  const add = [...kept].filter((e) => !seen.has(e.id)).sort((a, b) => (a.at || "").localeCompare(b.at || ""));
+  if (!add.length) return [...base];
+  const out: DoEntry[] = [];
+  let j = 0;
+  for (const e of base) {
+    while (j < add.length && e.at && add[j].at && add[j].at! < e.at) out.push(add[j++]);
+    out.push(e);
+  }
+  while (j < add.length) out.push(add[j++]);
+  return out;
+}
 
 /** An entry before it has its id (Omit kept per kind of entry). */
 export type NewDoEntry = DoEntry extends infer E ? (E extends DoEntry ? Omit<E, "id"> : never) : never;
@@ -82,8 +133,11 @@ const nextId = (p: string) => `${p}-${Date.now().toString(36)}-${(seq += 1)}`;
 export interface DoStore {
   get: () => DoState;
   subscribe: (fn: () => void) => () => void;
-  /** Reads the chat's conversation back from the server once (the bubble or the page opening first); a chat with none yet has nothing to read. */
-  load: (api: ArgusDoApi) => Promise<void>;
+  /**
+   * Reads the chat's conversation back from the server once (the bubble or the page opening first); a chat with none
+   * yet has nothing to read. `kept`: the chat's kept messages (its free answers), shown with the server's turns.
+   */
+  load: (api: ArgusDoApi, kept?: readonly ChatMessage[] | null) => Promise<void>;
   /** Sends a message to /argus/do (a typed question, or a suggestion's ask). */
   ask: (api: ArgusDoApi, text: string, page?: { path: string; title?: string } | null, help?: AskOptions["help"]) => Promise<void>;
   /** The owner's answer on a permission card: Allow once, Always, No, or a change (sent as No with the change). */
@@ -91,8 +145,12 @@ export interface DoStore {
   undo: (api: ArgusDoApi, actionId: string) => Promise<void>;
   /** A playbook card's answer (a pick, a form, Use these words, Review and send): its words show as the owner's. */
   answerCard: (api: ArgusDoApi, cardId: string, answer: CardAnswer, words: string) => Promise<void>;
-  /** A free answer and the words that asked it (no server call). */
+  /** A free answer and the words that asked it (no server call); handed to onKept so the chat keeps them. */
   addLocal: (entries: NewDoEntry[]) => void;
+  /** The chat keeps the free answers (called with each one addLocal adds). */
+  setOnKept: (fn: ((messages: ChatMessage[]) => void) | null) => void;
+  /** The chat's kept messages arrived after the store was read: any not shown yet are added, in time order. */
+  keep: (kept: readonly ChatMessage[] | null | undefined) => void;
   /** The chat that holds this conversation keeps its id (called when the server starts it). */
   setOnConversation: (fn: ((id: string) => void) | null) => void;
   /** The permission card still waiting for the owner, newest first, if any. */
@@ -108,6 +166,7 @@ export interface DoStore {
 export function createDoStore(conversationId: string | null, opts: { onConversation?: (id: string) => void } = {}): DoStore {
   let state: DoState = { ...EMPTY_DO_STATE, conversationId: conversationId || null };
   let onConversation = opts.onConversation || null;
+  let onKept: ((messages: ChatMessage[]) => void) | null = null;
   const subs = new Set<() => void>();
   const set = (patch: Partial<DoState> | ((s: DoState) => Partial<DoState>)) => {
     state = { ...state, ...(typeof patch === "function" ? patch(state) : patch) };
@@ -132,11 +191,13 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
   const store: DoStore = {
     get: () => state,
     subscribe: (fn) => { subs.add(fn); return () => { subs.delete(fn); }; },
-    load: (api) => {
+    load: (api, kept) => {
       if (state.loaded || loading) return loading || Promise.resolve();
       const id = state.conversationId;
-      // A new chat: nothing on the server yet; its first question starts the conversation.
-      if (!id) { set({ loaded: true }); return Promise.resolve(); }
+      const keptNow = keptEntries(kept);
+      // A new chat, or one IDA Basic answered on its own: nothing on the server yet (its first question for IDA's AI
+      // starts the conversation); its free answers are the chat's kept messages.
+      if (!id) { set((s) => ({ loaded: true, entries: withKept(s.entries, keptNow) })); return Promise.resolve(); }
       set({ loading: true });
       loading = api.conversation(id).then(
         (c) => {
@@ -155,13 +216,13 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
           for (const [id, w] of Object.entries(c.cards || {})) cards[id] = { words: w, sending: false };
           // What the chat used, as the server counts it (null from an older server: not known).
           const usage = c.usage ? { ...c.usage } : null;
-          set((s) => ({ entries: [...earlier, ...s.entries], loading: false, loaded: true, answered: { ...answered, ...s.answered }, undone: { ...undone, ...s.undone }, cards: { ...cards, ...s.cards }, usage }));
+          set((s) => ({ entries: [...withKept(earlier, keptNow), ...s.entries.filter((e) => !keptNow.some((k) => k.id === e.id))], loading: false, loaded: true, answered: { ...answered, ...s.answered }, undone: { ...undone, ...s.undone }, cards: { ...cards, ...s.cards }, usage }));
           if (!state.conversationId && c.conversationId) keepId(c.conversationId);
         },
         () => {
           // Not opened here (another person's chat, or gone): said once; the chat is never re-pointed
           // at a new conversation, so + New chat starts another.
-          set({ loading: false, loaded: true });
+          set((s) => ({ loading: false, loaded: true, entries: withKept(s.entries, keptNow) }));
           push({ from: "note", words: DO_GONE_WORDS, tone: "warn" });
         },
       ).finally(() => { loading = null; });
@@ -254,7 +315,19 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
       set((s) => ({ answered: { ...s.answered, [requestId]: { choice, change: change || null, sending: false } }, usage: usage ? addUsage(s.usage, usage) : s.usage }));
       if (parts.length) push({ from: "argus", parts });
     },
-    addLocal: (entries) => push(...entries),
+    addLocal: (entries) => {
+      const at = new Date().toISOString();
+      const made = entries.map((e) => ({ ...e, id: nextId(e.from), at }) as DoEntry);
+      set((s) => ({ entries: [...s.entries, ...made] }));
+      const msgs = keptMessages(made);
+      if (msgs.length) onKept?.(msgs);
+    },
+    setOnKept: (fn) => { onKept = fn; },
+    keep: (kept) => {
+      if (!state.loaded) return;
+      const add = keptEntries(kept).filter((k) => !state.entries.some((e) => e.id === k.id));
+      if (add.length) set((s) => ({ entries: withKept(s.entries, add) }));
+    },
     setOnConversation: (fn) => { onConversation = fn; },
     pendingRequestId: () => {
       for (let i = state.entries.length - 1; i >= 0; i -= 1) {
