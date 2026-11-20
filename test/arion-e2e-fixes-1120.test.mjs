@@ -85,3 +85,14 @@ test("an opening-hours row fits the Site settings panel: days on their own line"
   assert.match(row, /<select style=\{\{ \.\.\.field, gridColumn: "1 \/ -1" \}\} aria-label="Days"/);
   assert.doesNotMatch(row, /"1fr auto auto auto"/, "the four-across row that overflowed is gone");
 });
+
+test("Website Studio on a site that is not WordPress is not handed WordPress's picture library", () => {
+  // D-STUDIO-MEDIA-WP-ON-STATIC: the chooser said "Website media: We could not reach your website just now."
+  const pages = read("src/arion/pages/website/WebsitePages.tsx");
+  assert.match(pages, /const studioMedia = isWordPressSite\(selectedSite as any\) \? api\?\.field\.media \?\? null : null;/);
+  assert.match(pages, /<NewPageFlow [^>]*media=\{studioMedia\}/);
+  assert.match(pages, /<DesignBuilderDoor target=\{target\} media=\{studioMedia\}/);
+  assert.doesNotMatch(pages, /media=\{api\?\.field\.media \?\? null\}/, "no Studio door gets the WordPress library unconditionally");
+  const design = read("src/arion/pages/website/WebsiteDesign.tsx");
+  assert.match(design, /<HeadersFooters siteId=\{sid\} env=\{siteEnv\} media=\{isWordPressSite\(selectedSite as any\) \? mediaApi : null\}/);
+});
