@@ -148,7 +148,23 @@ export async function compileAndPublish(
   const address = o.origin ?? await originFor(ops, siteId, o.env);
   const files = compileForPublish(o.site, { kit: o.kit, brandIcon: o.brandIcon ?? null, origin: address, formAction: o.formAction, extraPages });
   const withMedia = await withLocalMedia(files);
-  return ops.publish(siteId, o.env, withMedia, o.label || undefined);
+  return ops.publish(siteId, o.env, withMedia, o.label || undefined, publishSnapshot(o, address));
+}
+
+/** What a publish was made of (the design, the kit, the icon, the address), kept with the release. */
+export interface PublishSnapshot { v: 1; site: DesignSite; kit: BrandKit | null; brandIcon: SiteIcon | null; origin: string | null; formAction: string | null }
+
+/**
+ * THE SNAPSHOT (D-NEWSLETTER-STUDIO-POST-WAITS-FOR-PUBLISH, 20 Nov 2026): a live publish keeps what it was
+ * compiled from, so a scheduled post (a blog post at its date, a newsletter issue at its website time)
+ * goes live on arion-api with the pages as they were LAST PUBLISHED plus the posts due, never the pages
+ * the owner is still changing ("Your website only changes when you press Publish now"). None when a
+ * caller adds pages of its own (they cannot be made again on the server): the server then refuses a
+ * scheduled publish once the pages change, and says so.
+ */
+export function publishSnapshot(o: { env: string; site: DesignSite; kit?: BrandKit; brandIcon?: SiteIcon | null; formAction?: string; extraPages?: unknown }, origin: string | null): PublishSnapshot | undefined {
+  if (o.env !== 'production' || o.extraPages) return undefined;
+  return { v: 1, site: o.site, kit: o.kit ?? null, brandIcon: o.brandIcon ?? null, origin: origin ?? null, formAction: o.formAction ?? null };
 }
 
 /**

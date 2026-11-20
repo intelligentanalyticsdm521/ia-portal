@@ -555,6 +555,16 @@ export function NamesInput({ id, names, setNames, known, placeholder }: { id: st
   );
 }
 
+/**
+ * When a saved post reaches the live website. With Scheduled posts on for this website (arion.site.scheduled_publish,
+ * D-SCHEDULED-POSTS-WORDPRESS-ONLY 20 Nov 2026) the website is published by itself at the post's date; otherwise at the
+ * next Publish now.
+ */
+export function goesLiveWords(scheduled: boolean, live: boolean): string {
+  if (scheduled) return live ? 'It goes on your website by itself in a minute or two.' : 'It goes on your website by itself at that time (within a minute or two).';
+  return 'It goes on your website the next time you publish (the Publish bar above).';
+}
+
 function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; state: PostsState; post: SitePost | null; domain: string | null; onClose: (msg?: string) => void }) {
   const ops = useSiteOps();
   const mediaBase = `${String(import.meta.env.VITE_ARION_API_BASE_URL || '').replace(/\/$/, '')}/public/site-media/${siteId}`;
@@ -622,7 +632,7 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
       const live = saved.status === 'published' && !isFuture(saved.publishedAt);
       onClose(status === 'draft'
         ? `"${saved.title}" is saved as a draft.`
-        : `"${saved.title}" is ${live ? 'published' : `scheduled for ${longDay(saved.publishedAt)}`}. It goes on your website the next time you publish (the Publish bar above).`);
+        : `"${saved.title}" is ${live ? 'published' : `scheduled for ${longDay(saved.publishedAt)}`}. ${goesLiveWords(state.scheduledPublish === true, live)}`);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   const issueId = box?.issue?.id ?? null;

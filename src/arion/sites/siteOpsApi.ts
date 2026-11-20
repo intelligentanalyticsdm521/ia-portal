@@ -188,7 +188,7 @@ export interface SitePost {
   design?: PostDesign | null;
 }
 export interface SiteTerm { termId: string; kind: 'category' | 'tag'; name: string; slug: string; description: string | null; posts: number }
-export interface PostsState { landings: PostLanding[]; posts: SitePost[]; terms: SiteTerm[]; landingLimit: number | null }
+export interface PostsState { landings: PostLanding[]; posts: SitePost[]; terms: SiteTerm[]; landingLimit: number | null; /** Scheduled posts publish the website by themselves at their date (arion.site.scheduled_publish). */ scheduledPublish?: boolean }
 export interface PostInput {
   landingId: string; title: string; slug?: string; excerpt?: string | null; bodyHtml: string; image?: PostImage | null;
   status: 'draft' | 'published'; publishedAt?: string | null; authorName?: string | null; seoTitle?: string | null; seoDescription?: string | null;
@@ -286,8 +286,8 @@ export function useSiteOps() {
       setTracking: async (siteId: string, tracking: Tracking) => (await request<{ data: { tracking: Tracking; note: string } }>(`${site(siteId)}/publishing/tracking`, { method: 'PUT', body: tracking })).data,
       comments: async (siteId: string) => (await request<{ data: CommentsState }>(`${site(siteId)}/comments`, { timeoutMs: 45_000 })).data,
       setComments: async (siteId: string, allowComments: boolean) => (await request<{ data: CommentsState }>(`${site(siteId)}/comments`, { method: 'PUT', body: { allowComments }, timeoutMs: 90_000 })).data,
-      publish: async (siteId: string, env: PublishEnv, files: Record<string, string | { base64: string }>, note?: string) =>
-        (await request<{ data: PublishResult }>(`${site(siteId)}/publish`, { method: 'POST', body: { env, files, note }, timeoutMs: 180_000 })).data,
+      publish: async (siteId: string, env: PublishEnv, files: Record<string, string | { base64: string }>, note?: string, snapshot?: import('./sitePublish').PublishSnapshot) =>
+        (await request<{ data: PublishResult }>(`${site(siteId)}/publish`, { method: 'POST', body: { env, files, note, ...(snapshot ? { snapshot } : {}) }, timeoutMs: 180_000 })).data,
       history: async (siteId: string, env: PublishEnv) => (await request<{ data: ReleaseRow[] }>(`${site(siteId)}/publish/history?env=${env}`)).data,
       getDesign: async (siteId: string, env: PublishEnv) => (await request<{ data: SiteDesignRow | null }>(`${site(siteId)}/design?env=${env}`)).data,
       /** Bring your current site over (12 Nov 2026): the latest import and the site's own address. */

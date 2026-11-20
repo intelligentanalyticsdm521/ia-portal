@@ -250,8 +250,53 @@ export const TOPIC: HelpTopic = {
         "Edit on a post's row opens its body in Website Studio again. Details opens the title, the address, the picture, the summary, categories, tags and Search engines (the SEO check says what is done and what is still to do, out of 100). A post written before had its words in Details; Edit opens those words in Website Studio, and once its body is built there, Details says so.",
         "In Details, under Publish, leave the Date for now, or pick a later date and it waits until then.",
         "Press Save draft to keep it without publishing, or Publish.",
-        "Publish now at the top of the page sends it to your live website. Until then it says it goes on your website the next time you publish.",
+        "Publish now at the top of the page sends it to your live website. Until then it says it goes on your website the next time you publish. When Scheduled posts is on for your website, it says instead that it goes on your website by itself: a post dated now in a minute or two, a later date at that time.",
         "A post on your Newsletters page (a posts page that lists Newsletter issues) is an issue of your newsletter: its box says This post is Issue #N of your newsletter, its Category and Tags start with Newsletter settings' own, and its buttons read Save draft and Publish with the newsletter (your website is published right away; the email goes at its time). The How To Write, publish and schedule your newsletter has the steps.",
+      ],
+    },
+    // D-SCHEDULED-POSTS-WORDPRESS-ONLY + D-NEWSLETTER-STUDIO-POST-WAITS-FOR-PUBLISH (20 Nov 2026): a website built in Website
+    // Studio publishes itself when a scheduled post's time comes (arion lib/sitePublish/scheduledPosts.js), with the pages as
+    // last published; IDA's approved blog posts become scheduled posts on the blog page (arion lib/contentPlan/studioPosts.js).
+    {
+      heading: "Steps: schedule your blog posts and newsletter on a Website Studio website",
+      asks: [
+        "schedule my blog posts",
+        "write all my blog posts for the month and schedule them",
+        "will my post go live by itself",
+        "do we have a scheduler for posts",
+        "when does an approved blog post go on my website",
+        "my approved posts on my website built in Website Studio",
+        "scheduled posts switch",
+        "does my newsletter go on my website by itself",
+      ],
+      open: { label: "Open Posts", route: "/app/services/arion_website_posts" },
+      steps: [
+        "Write the month with IDA (Ask IDA, for example: Let's work through my December blog posts), or in Digital Presence → Content plan. Each post has its planned day and time.",
+        "Approve each draft (Approve, or Approve all in the chat). On a website built in Website Studio an approved post goes onto your blog page as a scheduled post, dated its planned time: open Digital Presence → Website → Posts and it is in the list with that date. Its blog page is the one whose posts already carry its category (How-to posts on your How-to page), else your first blog page. Categories and tags are matched to your website's own; one your website does not have is left off.",
+        "When Scheduled posts is on for your website, your website publishes itself at each post's time, within a minute or two: the post, your blog page, the home page's latest posts and the sitemap all update. Nobody presses Publish now. Publish history (Digital Presence → Website → Pages, the Publish card) shows it as Scheduled post.",
+        "Your newsletter works the same way: approve the issue (in Ask IDA, or Publish in Newsletter Studio) and the schedule takes the oldest approved issue not yet sent at its Website post at time; your website publishes the issue's post a minute or two later, before the email goes at Email at, so the email's Read it on our website button opens a live page.",
+        "A scheduled publish sends your pages as they were the last time you pressed Publish now, with the posts that are due. Changes you are still making in Website Studio are never sent by it: if your pages have changes you have not published, it waits, and you get an email saying so; press Publish now when your pages are ready.",
+        "Scheduled posts is set for each website by your service provider (ask IDA, or open a support ticket from Ask IDA). Without it, scheduled posts show on your live website at the first Publish now after their time.",
+        "To take a post out of the schedule before its time, open it in Digital Presence → Website → Posts and change its Date, or Save draft. A post you changed there yourself is left as you made it.",
+      ],
+    },
+    // Gate B+ (20 Nov 2026): what IDA Basic walks through for "I'm having problems with scheduled posts".
+    {
+      heading: "Troubleshooting: scheduled posts on a Website Studio website",
+      asks: [
+        "problems with scheduled posts",
+        "my scheduled post did not go live",
+        "my blog post did not publish at its time",
+        "a scheduled post could not be put on your website",
+        "my approved post is not in my posts list",
+        "my newsletter post is not live yet",
+      ],
+      steps: [
+        "The post is in Digital Presence → Website → Posts with its date, but not on your live website: give it two minutes after its time and reload your website. Still not there: Scheduled posts may be off for your website; press Publish now at the top of Posts.",
+        "You got an email that a scheduled post could not be put on your website: your website is as it was. Most often your pages have changes you have not published; open Digital Presence → Website → Pages and press Publish now (your posts go live with your pages). It also tries again by itself every 15 minutes, up to 4 times.",
+        "The approved post is not in your Posts list: it goes there within 15 minutes of being approved. A post needs a blog page: if your website has none, add one in Digital Presence → Website → Posts (Landing pages, kind Blog); until then the post stays approved.",
+        "The post went on the wrong blog page: open it in Posts, change its Landing page in Details and Save. It is yours from then on, and IDA leaves it as you made it.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer.",
       ],
     },
     {
