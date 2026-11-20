@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { DollarSign, Calendar, ExternalLink, AlertCircle, Check, RefreshCw } from "lucide-react";
+import { formatDeadlineDay } from "../../lib/businessDates";
 
 interface BalanceItem { amount: number; currency: string; source_types?: { card?: number; bank_account?: number } }
 interface Payout {
@@ -225,7 +226,7 @@ export function OliverPayoutsPage() {
                       <tr key={p.id} className="border-b border-slate-100">
                         <td className="py-2 font-semibold">{fmtMoney(p.amount * 100, p.currency)}</td>
                         <td><span className={`px-2 py-0.5 rounded text-[11px] border ${p.status === "paid" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : p.status === "failed" ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>{p.status}</span></td>
-                        <td className="text-xs text-slate-600">{p.arrival_date ? new Date(p.arrival_date).toLocaleDateString() : "—"}</td>
+                        <td className="text-xs text-slate-600">{p.arrival_date ? formatDeadlineDay(p.arrival_date, { year: "numeric", month: "numeric", day: "numeric" }) : "—"}</td>
                         <td className="text-xs text-slate-500">{p.method}</td>
                         <td><a href={`https://dashboard.stripe.com/payouts/${p.id}`} target="_blank" rel="noreferrer" className="text-xs text-[#1A7DB5] hover:underline">View →</a></td>
                       </tr>

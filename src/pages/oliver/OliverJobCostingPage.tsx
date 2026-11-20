@@ -5,6 +5,7 @@ import {
   PageHeader, DataTable, EmptyState, Button, type Column,
 } from "../../components/oliver/ui";
 import { RefreshCw, Plus, DollarSign, TrendingUp } from "lucide-react";
+import { businessDayIso } from "../../lib/businessDates";
 
 interface JobCost {
   cost_id: string;
@@ -228,7 +229,7 @@ function AddCostModal({ jobId, onClose, onAdded, api }: {
   const [costType, setCostType] = useState<JobCost["cost_type"]>("material");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
-  const [incurredOn, setIncurredOn] = useState(new Date().toISOString().split("T")[0]);
+  const [incurredOn, setIncurredOn] = useState(() => businessDayIso()); // the business's today, not UTC's (D-DATE-UTC-PORTAL-COST-DATE)
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 

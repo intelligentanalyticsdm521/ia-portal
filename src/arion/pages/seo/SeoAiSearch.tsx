@@ -58,6 +58,7 @@ import type {
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
 import { NO_CHECK_YET, HOW_WE_SCORE_TITLE, HOW_WE_SCORE_SUB, SEARCH_NO_CHECK_INTRO, SEARCH_NO_ANSWER, visibilityText, visibilityBars, checkedEngines } from './seoAiWords';
 import { brandColor, WARNING_COLORS } from "../../../config/brand";
+import { formatDeadlineDay } from "../../../lib/businessDates";
 
 // ────────────────────────────────────────────────────────────────
 // Constants & helpers
@@ -1425,7 +1426,7 @@ function PromptsTab({ data }: { data: SeoAiSearchResponse }) {
               </td>
               <td style={{ padding: '8px 6px' }}>{p.totalCitations}</td>
               <td style={{ padding: '8px 6px', color: '#5A7A8A' }}>
-                {p.latestDate ? new Date(p.latestDate).toLocaleDateString() : '—'}
+                {p.latestDate ? formatDeadlineDay(p.latestDate, { year: "numeric", month: "numeric", day: "numeric" }) : '—'}
               </td>
             </tr>
           ))}

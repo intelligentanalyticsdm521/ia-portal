@@ -54,6 +54,7 @@ import { GROWTH_WORDS } from "../../lib/salesGrowth";
 // <business> customer" when the same person is a contact of another business the person runs.
 import { useContactOverlap, AlsoCustomerChips, GroupOverlapCards } from "../businesses/GroupContactOverlap";
 import { useBusinessGroupSummary } from "../../hooks/useBusinessGroupSummary";
+import { formatDeadlineDay } from "../../lib/businessDates";
 
 export interface ContactLite {
   id: number;
@@ -858,7 +859,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                       ) : (
                         <div className="mt-0.5 text-sm text-slate-900">
                           {contact.date_of_birth
-                            ? new Date(contact.date_of_birth).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })
+                            ? formatDeadlineDay(contact.date_of_birth, { month: "long", day: "numeric", year: "numeric" })
                             : <span className="text-slate-400 italic">—</span>}
                         </div>
                       )}

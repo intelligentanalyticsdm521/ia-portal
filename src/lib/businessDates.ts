@@ -109,9 +109,30 @@ export function businessDayIso(at: Date = new Date(), tz: string | null | undefi
   return `${p.year}-${p.month}-${p.day}`;
 }
 
+/** The day (YYYY-MM-DD) a value means: a day picked on the calendar is that day, any other instant its day on the business's clock; '' for nothing. PURE given tz. */
+export function calendarDayIso(v: string | Date | null | undefined, tz: string | null | undefined = businessTimeZone()): string {
+  if (v === null || v === undefined || v === '') return '';
+  if (typeof v === 'string' && DAY_RE.test(v.trim())) return v.trim();
+  const d = v instanceof Date ? v : new Date(v);
+  if (Number.isNaN(d.getTime())) return '';
+  return isCalendarDayValue(d) ? d.toISOString().slice(0, 10) : businessDayIso(d, tz);
+}
+
+/** A calendar day (YYYY-MM-DD) moved by n days, as days (no clock, no zone). PURE. */
+export function addDaysIso(day: string, n: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + n, 12));
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+}
+
+/** The last day (YYYY-MM-DD) of the month a calendar day is in. PURE. */
+export function monthEndIso(day: string): string {
+  const [y, m] = day.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m, 0, 12));
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+}
+
 /** The business's yesterday (YYYY-MM-DD). PURE given tz. */
 export function businessYesterdayIso(at: Date = new Date(), tz: string | null | undefined = businessTimeZone()): string {
-  const [y, m, d] = businessDayIso(at, tz).split('-').map(Number);
-  const back = new Date(Date.UTC(y, m - 1, d - 1, 12));
-  return `${back.getUTCFullYear()}-${String(back.getUTCMonth() + 1).padStart(2, '0')}-${String(back.getUTCDate()).padStart(2, '0')}`;
+  return addDaysIso(businessDayIso(at, tz), -1);
 }
