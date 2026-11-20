@@ -131,6 +131,9 @@ test("4: plan cards show the text itself: Use it / Change it / Skip", () => {
   assert.deepEqual(cardButtons({ column: "consultant", kind: "action" }, false).map((b) => b.label), ["Ask IA about this", "Skip"]);
   assert.deepEqual(cardButtons({ column: "consultant", kind: "action" }, true).map((b) => b.label), ["I'll do it", "Change it", "Skip"], "on IA's own business the consultant is the owner");
   assert.equal(cardReplyWords({ status: "approved", change: null, reason: null }), "Use it");
+  assert.equal(cardReplyWords({ status: "approved", change: null, reason: null, column: "you", kind: "draft", text: "We help." }), "Use it");
+  assert.equal(cardReplyWords({ status: "approved", change: null, reason: null, column: "you", kind: "action" }), "I'll do it", "the words of the button that was pressed");
+  assert.equal(cardReplyWords({ status: "approved", change: null, reason: null, column: "ida", kind: "action" }), "Yes, go ahead");
   assert.equal(cardReplyWords({ status: "skipped", change: null, reason: "Not now" }), "Skip: Not now");
   const base = flow({ discover: DONE, brief: { text: "x", source: "ida", written: true }, goal: { status: "accepted", headline: "h" } });
   assert.equal(stageOf({ ...base, plan: { watchOnly: false, watchKept: false, current: { key: "c" }, decided: 0, total: 13, cards: [] } }), "card");
