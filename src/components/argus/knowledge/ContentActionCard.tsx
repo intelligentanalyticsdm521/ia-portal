@@ -1,0 +1,160 @@
+// ContentActionCard - what the owner asked for in plain words, done in the chat (D-IDA-NOT-A-REAL-CHAT, 20 Nov 2026).
+//
+// Brandon, 20 Nov 2026: "Those chats are supposed to work just fucking like chatgpt and claude chats." He types
+// "approve the social ones", "make the Dec 8 post shorter", "move the Take to Dec 10", "drop the SMS one", "show me the
+// referral program post"; IDA's model (LUMEN contentChat.js) names the rows and the chat does it HERE, once, with the
+// owner's own sign-in, through the same ARION owner routes the buttons use:
+//   approve  Needs you's Approve (each goes out on its planned date)
+//   change   Tell ARION what to change (the Needs you editor's Rewrite), then the new version shows here
+//   move     the plan row's new day (same time of day)
+//   remove   a topic leaves the plan; a written draft is skipped
+//   write    Write these drafts (pieces that need the owner's words ask their questions here first)
+//   answer   the owner's answers to one piece's questions; ARION rewrites it in their style
+//   show     the previews of those drafts
+// Then each draft named shows as its preview (PlanDraftPreview), with the result in words. Done once: a reload shows
+// the result again, never does it twice.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Check, Loader2 } from "lucide-react";
+import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
+import { usePreviewSources } from "../../../hooks/usePreviewSources";
+import { apiErrorMessage } from "../../../lib/apiErrorMessage";
+import { arionRewritePath, tellBody } from "../../../lib/draftPreview";
+import { draftNumbers } from "../../../lib/chatPreview";
+import { actionDoneWords, movedIso } from "../../../lib/contentState";
+import { writeOrder } from "../../../lib/contentPlanChat";
+import type { PlanItem } from "../../../lib/agentKnowledge";
+import type { ContentActionKind } from "../../../lib/argusDo";
+import { PlanDraftPreview } from "./PlanDraftPreview";
+
+const DONE_KEY = (id: string) => `ida.contentAction.${id}`;
+const readDone = (id: string): string | null => { try { return window.localStorage.getItem(DONE_KEY(id)); } catch { return null; } };
+const saveDone = (id: string, words: string) => { try { window.localStorage.setItem(DONE_KEY(id), words); } catch { /* the result still shows */ } };
+const POLL_MS = 5_000;
+const POLL_GIVE_UP_MS = 4 * 60_000;
+
+export interface ContentActionProps {
+  id: string; month: string; roles: string[]; action: ContentActionKind; items: string[]; refs: string[];
+  change: string | null; date: string | null; answers: string[] | null; words: string;
+}
+
+export function ContentActionCard(p: ContentActionProps) {
+  const api = useAgentKnowledge();
+  const [rows, setRows] = useState<PlanItem[] | null>(null);
+  const [tz, setTz] = useState<string | null>(null);
+  const [result, setResult] = useState<string | null>(() => readDone(p.id));
+  const [working, setWorking] = useState(false);
+  const [waitingFor, setWaitingFor] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const ran = useRef(false);
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
+
+  const read = useCallback(async () => {
+    const out = await Promise.all(p.roles.map((r) => api.plan(r, p.month, { withDrafts: true })));
+    const all = out.flatMap((o) => o.items);
+    const zone = out.find((o) => o.timeZone)?.timeZone || null;
+    if (alive.current) { setRows(all); if (zone) setTz(zone); }
+    return all;
+  }, [api, p.roles, p.month]);
+
+  // Do it once (a reload reads the result kept for this card).
+  useEffect(() => {
+    if (!api.ready || ran.current) return;
+    ran.current = true;
+    void (async () => {
+      let all: PlanItem[] = [];
+      try { all = await read(); } catch (err) { setResult(`I couldn't read the plan just now. ${apiErrorMessage(err)}`); return; }
+      if (readDone(p.id) || p.action === "show") return;
+      setWorking(true);
+      const mine = p.items.map((id) => all.find((i) => i.item_id === id)).filter((i): i is PlanItem => !!i);
+      let ok = 0; const failed: string[] = []; const wait: Record<string, string> = {};
+      const name = (i: PlanItem) => i.draft_title || i.topic;
+      try {
+        if (p.action === "write") {
+          const out = await api.write(writeOrder(mine.map((i) => i.item_id), all));
+          ok = out.started; failed.push(...out.held);
+        } else {
+          for (const i of mine) {
+            try {
+              if (p.action === "approve") {
+                if (i.draft_status !== "pending" || !i.output_id) { failed.push(`${name(i)}: it isn't waiting for your yes.`); continue; }
+                await api.approveDraft(i.output_id);
+              } else if (p.action === "change") {
+                if (!i.output_id || !p.change) { failed.push(`${name(i)}: it isn't written yet.`); continue; }
+                await postRewrite(i.output_id, p.change);
+                wait[i.item_id] = i.output_id;
+              } else if (p.action === "move") {
+                const at = p.date ? movedIso(i.planned_at, p.date) : null;
+                if (!at) { failed.push(`${name(i)}: no new date.`); continue; }
+                await api.patchItem(i.item_id, { planned_at: at });
+              } else if (p.action === "remove") {
+                if (i.output_id && i.status === "drafted") await api.skipDraft(i.output_id);
+                else await api.patchItem(i.item_id, { remove: true });
+              } else if (p.action === "answer") {
+                await api.answer(i.item_id, (p.answers || []).map((a) => (a && a.trim() ? a.trim() : null)));
+                wait[i.item_id] = "answers";
+              }
+              ok += 1;
+            } catch (err) { failed.push(`${name(i)}: ${apiErrorMessage(err)}`); }
+          }
+        }
+      } catch (err) { failed.push(apiErrorMessage(err)); }
+      const words = actionDoneWords(p.action, ok, failed, mine.length || p.items.length);
+      saveDone(p.id, words);
+      if (alive.current) { setResult(words); setWaitingFor(wait); setWorking(false); }
+      try { await read(); } catch { /* shown on the next read */ }
+    })();
+  }, [api.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The rewrite door (Needs you's "Tell ARION what to change"), through ARION's owner route.
+  const sources = usePreviewSources(p.month, useMemo(() => (rows || []).filter((i) => p.items.includes(i.item_id) && i.status === "drafted"), [rows, p.items]));
+  const postRewrite = async (outputId: string, note: string) => sources.team.post(arionRewritePath(outputId), tellBody(note, null));
+
+  // A change or answers: read again until the new version is written.
+  const pending = Object.keys(waitingFor).length > 0 && (rows || []).some((i) => waitingFor[i.item_id] && (i.status !== "drafted" || (waitingFor[i.item_id] !== "answers" && i.output_id === waitingFor[i.item_id] && i.draft_status === "rejected")));
+  useEffect(() => {
+    if (!Object.keys(waitingFor).length) return;
+    const started = Date.now();
+    const t = setInterval(() => {
+      if (Date.now() - started > POLL_GIVE_UP_MS) { clearInterval(t); setWaitingFor({}); return; }
+      void read().then((all) => {
+        const still = Object.entries(waitingFor).filter(([id]) => { const r = all.find((x) => x.item_id === id); return !r || r.status !== "drafted"; });
+        if (!still.length) { clearInterval(t); setWaitingFor({}); }
+      }).catch(() => undefined);
+    }, POLL_MS);
+    return () => clearInterval(t);
+  }, [waitingFor, read]);
+
+  const shown = (rows || []).filter((i) => p.items.includes(i.item_id));
+  const numbers = new Map(draftNumbers((rows || []).filter((i) => i.status === "drafted")).map((x) => [x.item.item_id, x.n]));
+  const approve = async (i: PlanItem) => {
+    if (!i.output_id) return;
+    setBusy(true);
+    try { await api.approveDraft(i.output_id); await read(); } catch (err) { setResult(`It wasn't approved. ${apiErrorMessage(err)}`); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="space-y-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[13px] text-slate-800" data-do-part="content_action" data-content-action={p.action}>
+      <p className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-900" role="status">
+        {working || pending ? <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-700" aria-hidden /> : <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden />}
+        {working ? `${p.words}...` : pending ? (p.action === "answer" ? "ARION is rewriting it with your answers..." : "ARION is writing the new version...") : result || p.words}
+      </p>
+      {p.change && <p className="text-[11px] text-slate-600">Your words: "{p.change}"</p>}
+      {rows === null && <p className="text-[11px] text-slate-500">Reading the plan...</p>}
+      {shown.map((i) => (i.status === "drafted" ? (
+        <PlanDraftPreview key={i.item_id} n={numbers.get(i.item_id) || 0} item={i} tz={tz}
+          waiting={sources.waitingOf(i)} week={sources.weekOf(i)} brand={sources.brand} busy={busy}
+          onApprove={() => void approve(i)} loadPreview={sources.loadPreview} />
+      ) : (
+        <p key={i.item_id} className="rounded-lg bg-slate-50 px-3 py-2 text-[12px] ring-1 ring-slate-200" data-content-row={i.status}>
+          <b>{i.label ? `${i.label}: ` : ""}{i.topic}</b> · {i.status === "removed" ? "taken out of the plan" : i.status === "proposed" ? "topic only, nothing written yet" : i.status === "questions" ? "waiting for your answers" : i.status === "failed" ? `couldn't be written. ${i.error || ""}` : "being written now"}
+        </p>
+      )))}
+      {rows !== null && p.action === "remove" && p.items.filter((id) => !shown.some((i) => i.item_id === id)).length > 0 && (
+        <p className="text-[11px] text-slate-600">{p.refs.length ? `${p.refs.join(", ")}: ` : ""}no longer in the plan.</p>
+      )}
+    </div>
+  );
+}
+
+export default ContentActionCard;

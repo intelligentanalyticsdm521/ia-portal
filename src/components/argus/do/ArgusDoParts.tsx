@@ -41,6 +41,7 @@ import { lookedAtOfParts } from "../../../lib/idaWork";
 import type { WebsiteChangeView } from "../../../lib/idaWebsiteChanges";
 import { WebsiteChangeCard } from "./WebsiteChangeCard";
 import { ContentPlanChatCard } from "../knowledge/ContentPlanChatCard";
+import { ContentActionCard } from "../knowledge/ContentActionCard";
 import { StrategyFlowChatCard } from "../../ida/StrategyFlow";
 
 const BTN = "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50";
@@ -259,7 +260,7 @@ export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, o
   // The text, links, sources and suggestions sit in ARGUS's bubble; the cards stand on their own (as the mockup draws them).
   const groups: Array<{ card: boolean; parts: Array<{ p: Part; i: number }> }> = [];
   parts.forEach((p, i) => {
-    const card = p.type === "permission" || p.type === "done" || p.type === "steps" || p.type === "refused" || p.type === "card" || p.type === "social_plan" || p.type === "strategy_flow" || p.type === "content_plan";
+    const card = p.type === "permission" || p.type === "done" || p.type === "steps" || p.type === "refused" || p.type === "card" || p.type === "social_plan" || p.type === "strategy_flow" || p.type === "content_plan" || p.type === "content_action";
     const last = groups[groups.length - 1];
     if (!card && last && !last.card) last.parts.push({ p, i });
     else groups.push({ card, parts: [{ p, i }] });
@@ -386,6 +387,9 @@ function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, 
     case "content_plan":
       // The month plan in the chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT): progress, the topics, the questions and the drafts.
       return <ContentPlanChatCard month={p.month} roles={p.roles} />;
+    case "content_action":
+      // What the owner asked for in words, done here with their own sign-in, then the previews (D-IDA-NOT-A-REAL-CHAT).
+      return <ContentActionCard {...p} />;
     case "permission":
       // 7.6: a website change is the mockup's change card (the change, Approve, Preview the page, Change it, No).
       if (p.request.website) return <WebsiteChangeCard request={p.request as typeof p.request & { website: NonNullable<typeof p.request.website> }} answered={answered[p.request.id] || null} busy={busy} onChoose={onChoose} loadPreview={loadPreview} />;

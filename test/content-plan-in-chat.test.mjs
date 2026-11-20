@@ -30,7 +30,7 @@ test("A: the chat reads the content_plan part (January, blog then social); anyth
   assert.equal(readPart({ type: "content_plan", month: "2027-01", roles: ["spark.bulk"] }), null);
   const parts = read("src/components/argus/do/ArgusDoParts.tsx");
   assert.match(parts, /case "content_plan":\s*\/\/[^\n]*\n\s*return <ContentPlanChatCard month=\{p\.month\} roles=\{p\.roles\} \/>;/);
-  assert.match(parts, /\|\| p\.type === "content_plan";/, "drawn as a card of its own");
+  assert.match(parts, /\|\| p\.type === "content_plan"( \|\| p\.type === "content_action")?;/, "drawn as a card of its own");
 });
 
 test("B: progress says each part, never idle; a failure is said with what to do", () => {

@@ -639,7 +639,7 @@ describe("H. where the screens are wired", () => {
   test("H1 Home draws the card only when it is on; Ask IDA's full page draws an IDA does it chat (new, or one with its own conversation) only when it is on", () => {
     assert.match(read("src/pages/OverviewPage.tsx"), /const argusDoOn = useArgusDoEnabled\(useEffectiveTenantId\(\)\) === true;[\s\S]*\{argusDoOn && <ArgusDailySummary api=\{argusDoApi\} \/>\}/);
     const page = read("src/pages/argus/AskArgusPage.tsx");
-    assert.match(page, /const doOn = useArgusDoEnabled\(businessId\) === true;[\s\S]*const doChat = doOn && \(!chat \|\| isDoChat\(chat\)\);/);
+    assert.match(page, /const doOn = useArgusDoEnabled\(businessId\) === true;[\s\S]*const doChat = doOn && \(!chat \|\| isDoChat\(chat\) \|\| !chat\.context\);/);
     assert.match(page, /\) : doChat \? \(\s*<>\s*\{chatHead\(chat\)\}\s*\{projectStrip\}\s*<ArgusDoChat\s+variant="page"/);
   });
   // 12 Nov 2026 (approved simple Settings > IDA menu): What IDA may do is the first row of Settings > IDA (no tabs).

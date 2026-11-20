@@ -1,0 +1,81 @@
+// contentState.ts - what IDA's model reads about the month plan with each message, and how the chat does what it was
+// asked (D-IDA-NOT-A-REAL-CHAT + D-IDA-ROUTERS-BEFORE-MODEL, 20 Nov 2026).
+//
+// Brandon, 20 Nov 2026: "Those chats are supposed to work just fucking like chatgpt and claude chats." He replies in
+// plain words ("approve all the social posts", "make the Dec 8 post shorter", "move the Take to Dec 10"); IDA's model
+// (LUMEN services/argus/doer/contentChat.js, IDA Advanced/Ultra only) maps that to the rows below and answers with a
+// content_action the chat does with the owner's own sign-in (components/argus/knowledge/ContentActionCard.tsx).
+//
+//   contentStateOf  the months' rows, the written drafts numbered 1..N in date order (the SAME numbers as the chat's
+//                   previews, lib/chatPreview.ts draftNumbers) and every other row T1..Tn
+//   monthsToSend    the month shown in this chat first, then this month and next
+//   movedIso        a new day for a row, keeping its time of day
+//   earlierOf       an older chat's messages, for its first turn on the server
+// PURE.
+import { formatInZone, type PlanItem } from "./agentKnowledge";
+import { draftNumbers, shapeOf } from "./chatPreview";
+import { draftedRows } from "./contentPlanChat";
+
+export interface StateRow {
+  id: string; n?: number; t?: number; role: string; kind: string; label: string | null; topic: string; title: string | null;
+  when: string; date: string | null; status: string; draft: string | null; yours: boolean; questions: string[];
+}
+export interface ContentState { shown: string | null; months: Array<{ month: string; roles: string[]; items: StateRow[] }> }
+
+/** One month's rows as the model reads them. PURE. */
+export function monthState(items: PlanItem[], tz: string | null): StateRow[] {
+  const live = items.filter((i) => i.status !== "removed");
+  const drafted = draftedRows(live);
+  const nOf = new Map(draftNumbers(drafted).map((x) => [x.item.item_id, x.n]));
+  const others = live.filter((i) => !nOf.has(i.item_id));
+  const tOf = new Map(draftNumbers(others).map((x) => [x.item.item_id, x.n]));
+  const row = (i: PlanItem): StateRow => ({
+    id: i.item_id, ...(nOf.has(i.item_id) ? { n: nOf.get(i.item_id)! } : { t: tOf.get(i.item_id)! }),
+    role: i.role_key || "arion.blog", kind: shapeOf(i), label: i.label || null, topic: (i.topic || "").slice(0, 160),
+    title: (i.draft_title || "").slice(0, 160) || null, when: formatInZone(i.planned_at, tz), date: i.planned_at ? i.planned_at.slice(0, 10) : null,
+    status: i.status, draft: i.draft_status || null, yours: !!i.owner_input,
+    questions: i.status === "questions" ? (i.questions || []).map((q) => q.q).slice(0, 10) : [],
+  });
+  return [...draftNumbers(drafted).map((x) => row(x.item)), ...draftNumbers(others).map((x) => row(x.item))];
+}
+
+/** The months to read: the one shown in this chat, then this month and next (at most 3). PURE. */
+export function monthsToSend(shown: string | null, now: Date = new Date()): string[] {
+  const ym = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const out = [shown, ym(now), ym(new Date(now.getFullYear(), now.getMonth() + 1, 1))].filter((m): m is string => !!m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m));
+  return [...new Set(out)].slice(0, 3);
+}
+
+/** The state sent with a message. PURE. */
+export function contentStateOf(months: Array<{ month: string; roles: string[]; items: PlanItem[] }>, tz: string | null, shown: string | null): ContentState {
+  return { shown, months: months.map((m) => ({ month: m.month, roles: m.roles, items: monthState(m.items, tz) })) };
+}
+
+/** The month the chat shows (the latest content card in it), or null. PURE. */
+export function shownMonth(entries: ReadonlyArray<{ from: string; parts?: ReadonlyArray<{ type: string; month?: string }> }>): string | null {
+  for (let i = entries.length - 1; i >= 0; i -= 1) {
+    const p = (entries[i].parts || []).find((x) => (x.type === "content_plan" || x.type === "content_action") && typeof x.month === "string");
+    if (p) return p.month!;
+  }
+  return null;
+}
+
+/** A row moved to a new day, keeping its time of day (UTC clock, as stored). null when the day is not YYYY-MM-DD. PURE. */
+export function movedIso(oldIso: string | null, day: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const time = oldIso && /T\d{2}:\d{2}/.test(oldIso) ? oldIso.slice(oldIso.indexOf("T")) : "T15:00:00.000Z";
+  const out = `${day}${time}`;
+  return Number.isNaN(Date.parse(out)) ? null : new Date(out).toISOString();
+}
+
+/** An older chat's messages for its first turn on the server (the last 12, words only). PURE. */
+export function earlierOf(kept: ReadonlyArray<{ from: string; text?: string }> | null | undefined): Array<{ from: "you" | "ida"; text: string }> {
+  return (kept || []).filter((m) => typeof m.text === "string" && m.text.trim()).slice(-12).map((m) => ({ from: m.from === "you" ? "you" : "ida", text: m.text!.slice(0, 800) }));
+}
+
+/** What the chat says it did, per row. PURE. */
+export function actionDoneWords(action: string, ok: number, failed: string[], total: number): string {
+  const verb: Record<string, string> = { approve: "Approved", move: "Moved", remove: "Taken out", write: "Sent to ARION to write", answer: "Sent your answers for", change: "Asked ARION to change", show: "Showing" };
+  const head = action === "show" ? "" : `${verb[action] || "Done"}: ${ok} of ${total}.`;
+  return [head, ...failed.map((f) => `Not done: ${f}`)].filter(Boolean).join(" ");
+}
