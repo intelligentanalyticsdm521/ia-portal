@@ -11,7 +11,7 @@
 //   TikTok    "Post it yourself" with the MP4 to download (question 11), until TikTok connect ships
 //
 // The same waiting drafts show in Ask IDA > Needs you and on Home (question 8): one list underneath.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Download, Loader2, MessageSquare, Palette, SkipForward } from "lucide-react";
 import { useAgentKnowledge } from "../../hooks/useAgentKnowledge";
@@ -21,6 +21,7 @@ import {
   CANVAS_ROUTE, NETWORK_NAMES, TIKTOK_WORDS, approvable, approveWeekLabel, changeDraftAsk, downloadUrl, postItYourself, visualWords, weekHead,
   type SocialWeek, type WeekDraft,
 } from "../../lib/socialHub";
+import { ReelPlayer } from "../social/SocialMedia";
 import { IDA_ACCENT } from "../ida/IdaParts";
 import { textOnColor } from "../../config/productTheme";
 
@@ -30,25 +31,7 @@ const STATUS_WORDS: Record<WeekDraft["status"], string> = {
 };
 
 function ReelPreview({ d }: { d: WeekDraft }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  if (d.videoUrl) {
-    return (
-      <video
-        ref={ref} src={d.videoUrl} muted autoPlay loop playsInline
-        onClick={() => { const v = ref.current; if (v) { if (v.paused) void v.play(); else v.pause(); } }}
-        className="aspect-[9/16] w-full max-w-[220px] rounded-lg bg-slate-900 object-cover"
-        aria-label={`Reel "${d.title || "untitled"}", 10 seconds, no sound. Click to pause.`}
-        data-draft-video
-      />
-    );
-  }
-  // No MP4 yet (made by code on our side; or it could not be made): the screens' words, as the reel will show them.
-  return (
-    <div className="flex aspect-[9/16] w-full max-w-[220px] flex-col justify-center gap-2 rounded-lg bg-slate-800 p-3 text-center text-white" data-draft-screens-preview>
-      {d.screens.map((s, i) => <p key={i} className="text-sm font-bold leading-snug">{s}</p>)}
-      <p className="mt-2 text-[10px] uppercase tracking-wide text-slate-300">0:10 · No sound</p>
-    </div>
-  );
+  return <ReelPlayer videoUrl={d.videoUrl} screens={d.screens} title={d.title} />;
 }
 
 function CaptionTabs({ d }: { d: WeekDraft }) {

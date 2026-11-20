@@ -70,7 +70,7 @@ const PARITY = [
   [14, "Calendar (month grid and list), Posts and results, composer, Approvals", "same", "Same",
     () => has(HUB, "<CalendarView") && has(HUB, "<ListView") && has(HUB, "<SocialHubPosts />") && has(HUB, "<SocialComposerModal") && SOCIAL_HUB_TABS.some((t) => t.key === "approvals")],
   [15, "agent drafts wait on ARION - Social > Needs you", "also Social Hub > Drafts by week, with reel previews and Approve the week", "New Q8",
-    () => has(HUB, "<SocialDraftsTab") && has(DRAFTS, "data-drafts-approve-week") && has(DRAFTS, "data-draft-video")],
+    () => has(HUB, "<SocialDraftsTab") && has(DRAFTS, "data-drafts-approve-week") && has(DRAFTS, "<ReelPlayer") && has("src/components/social/SocialMedia.tsx", "data-draft-video")],
   [16, "Facebook and Instagram take reels; LinkedIn text only; TikTok not connected", "LinkedIn video here (arion-func); TikTok Post it yourself with the MP4", "New Q11",
     () => has(DRAFTS, "data-draft-tiktok") && has(DRAFTS, "data-draft-download")],
   [17, "connect takes the first page; the composer posts to the first account per network", "the plan names accounts; drafts go to those accounts once the pickers land", "Uses it",

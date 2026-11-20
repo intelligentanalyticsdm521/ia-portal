@@ -25,6 +25,7 @@ import {
 } from "../../../lib/draftPreview";
 import { inboxPreview } from "../../../design/email/inboxPreview";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
+import { CarouselStrip, ReelPlayer } from "../../social/SocialMedia";
 
 export const CLOSE_PREVIEW_WORDS = "A close preview; each network's app draws it slightly differently.";
 
@@ -168,11 +169,11 @@ function Picture({ url, channel, view }: { url: string; channel: string; view: D
   );
 }
 
-/** A reel, playable (Ask IDA's chat previews, 20 Nov 2026: the Social Hub's own MP4, 9:16). */
-function Reel({ url }: { url: string }) {
+/** A reel, playable: the same player Social Hub > Drafts uses (muted, looping, click to pause); with no MP4 yet, its screens' words. */
+function Reel({ url, screens, title }: { url: string | null; screens?: string[]; title?: string | null }) {
   return (
-    <div className="flex w-full justify-center bg-black" data-mockup-reel>
-      <video src={url} controls playsInline muted loop preload="metadata" className="aspect-[9/16] w-full max-w-[280px] bg-black object-contain" aria-label="The reel, 10 seconds, no sound. Press play." />
+    <div className="flex w-full justify-center bg-black py-2" data-mockup-reel>
+      <ReelPlayer videoUrl={url} screens={screens} title={title} className="max-w-[280px]" />
     </div>
   );
 }
@@ -214,14 +215,16 @@ export function Slides({ slides, brand }: { slides: CarouselSlide[]; brand: Mock
 
 /** What the post shows under its words: the reel, the slides, or the picture (null: none of them). */
 function Media({ channel, view, brand }: { channel: string; view: DraftView; brand: MockupBrand }) {
-  if (view.videoUrl) return <Reel url={view.videoUrl} />;
+  if (view.videoUrl || view.reelScreens?.length) return <Reel url={view.videoUrl ?? null} screens={view.reelScreens} title={view.title} />;
+  // The slides IDA's render server made (Needs you's row carries their addresses): the real pictures, swipeable.
+  if (view.slideUrls?.length) return <CarouselStrip slides={view.slideUrls} title={view.title} />;
   if (view.slides && view.slides.length) return <Slides slides={view.slides} brand={brand} />;
   if (view.imageUrl) return <Picture url={view.imageUrl} channel={channel} view={view} />;
   return null;
 }
 
 export function SocialMockup({ channel, text, view, brand }: { channel: string; text: string; view: DraftView; brand: MockupBrand }) {
-  const img = view.imageUrl || view.videoUrl || (view.slides && view.slides.length ? "slides" : null);
+  const img = view.imageUrl || view.videoUrl || view.reelScreens?.length || view.slideUrls?.length || (view.slides && view.slides.length ? "slides" : null);
   if (channel === "instagram") {
     return (
       <div className="mx-auto max-w-[420px] overflow-hidden rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900" data-mockup="instagram">

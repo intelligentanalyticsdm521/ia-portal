@@ -125,7 +125,7 @@ export const TOPIC: HelpTopic = {
         "Each card plays the reel (click it to pause) or shows the picture, with the screens' words, the caption for each network, where it goes and the day and time from your plan.",
         "Press Approve on a card, or Approve the week to approve every waiting draft. Each goes out at its planned time on its planned accounts.",
         "Change something opens a chat about that one draft: say what to change (for example Make screen 2 shorter); IDA changes the words and Canvas Studio makes the reel again. Open in Canvas Studio lets you change it by hand. Skip leaves it out.",
-        "The same waiting drafts are in Ask IDA's Needs you list (Approve the week, Open in Social Hub) and on Home under IDA, this morning.",
+        "The same waiting drafts are in Ask IDA's Needs you list (Approve the week, Open in Social Hub) and on Home under IDA, this morning. In Needs you a reel plays right on its card and a carousel shows its slides side by side (Next and Previous, or swipe), as they will post.",
       ],
     },
     {
