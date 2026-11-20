@@ -87,15 +87,15 @@ export function ForgePersonMerge({
           <div className="flex gap-2">
             {plan ? (
               <>
-                <Button onClick={() => { setPlan(null); setErr(null); }} disabled={busy}>Back</Button>
-                <Button variant="primary" onClick={merge} disabled={busy}>
+                <Button dataTour="forge-merge-back" onClick={() => { setPlan(null); setErr(null); }} disabled={busy}>Back</Button>
+                <Button dataTour="forge-merge-confirm" variant="primary" onClick={merge} disabled={busy}>
                   {busy ? 'Merging…' : 'Merge these records'}
                 </Button>
               </>
             ) : (
               <>
-                <Button onClick={onClose} disabled={busy}>Cancel</Button>
-                <Button variant="primary" onClick={preview} disabled={busy}>
+                <Button dataTour="forge-merge-cancel" onClick={onClose} disabled={busy}>Cancel</Button>
+                <Button dataTour="forge-merge-preview" variant="primary" onClick={preview} disabled={busy}>
                   {busy ? 'Checking…' : 'Preview the merge'}
                 </Button>
               </>
@@ -112,7 +112,7 @@ export function ForgePersonMerge({
               record you do not keep (gifts, pledges, roles, client and volunteer records, notes) moves to the
               one you keep, and the other is archived. You will see exactly what moves before anything changes.
             </p>
-            <label className="block">
+            <label className="block" data-tour="forge-merge-other">
               <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">The other record</span>
               <ForgeEntityPicker
                 entity="people"
@@ -122,7 +122,7 @@ export function ForgePersonMerge({
                 className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 shadow-sm"
               />
             </label>
-            <fieldset>
+            <fieldset data-tour="forge-merge-keep">
               <legend className="text-xs font-semibold uppercase tracking-wide text-slate-500">Which record do you keep?</legend>
               <label className="mt-2 flex items-center gap-2">
                 <input type="radio" name="keep" checked={keepThis} onChange={() => setKeepThis(true)} />
@@ -136,7 +136,7 @@ export function ForgePersonMerge({
           </>
         ) : (
           <>
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900" data-tour="forge-merge-check">
               {summary?.headline} Nothing has changed yet: this happens only when you press Merge.
             </p>
             {plan.groups.filter((g) => g.moving > 0).map((g) => (
