@@ -88,7 +88,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Answer, change or skip an interview question",
-      asks: ["how do i skip a question", "skip an interview question", "why does ida ask about my logo", "why does ida ask me this question", "why ida asks on a card", "what ida already has on a card", "what is idas draft answer", "approve idas draft answer", "change my answer to a question", "type my own answer and save my answer", "not measured yet on a question card", "see all 12 questions and my answers", "will a skipped question be asked again", "ida has no draft for this one", "never mind button on a card", "what are the 12 questions ida asks", "what if i dont know the answer to a question"],
+      asks: ["how do i skip a question", "skip an interview question", "why does ida ask about my logo", "why does ida ask me this question", "why ida asks on a card", "what ida already has on a card", "what is idas draft answer", "approve idas draft answer", "change my answer to a question", "type my own answer and save my answer", "not measured yet on a question card", "see all 12 questions and my answers", "will a skipped question be asked again", "ida has no draft for this one", "never mind button on a card", "what are the 12 questions ida asks", "what if i dont know the answer to a question", "write my brief button", "ida couldnt write my brief", "my brief is missing after the interview", "i'm having problems with my brief"],
       steps: [
         "Read the card: the question, then Why IDA asks, which says what your answer is used for. For the question about your logo, colors and the way you sound, IDA asks because a consultant reviews the brand first: what is working and where it drifts.",
         "Read What IDA already has: your real numbers for this question, each with a Source link that opens the screen it came from. A number IDA does not have says Not measured yet; nothing is guessed.",
@@ -102,6 +102,7 @@ export const TOPIC: HelpTopic = {
         "The rest are short, the way a consultant would ask: your best customer in one sentence and why they picked you, where your last five new customers came from, the one thing you want to be found for, who you lose jobs to and why, how you ask for a review, what a customer would ask an AI assistant right before hiring someone like you, the one social network you would keep, what you can put in each month in dollars and hours, what you will never do or say online, and what is changing in the next 12 months.",
         "IDA no longer asks whether your logo, colors and voice match: IDA checks that itself under Where you are (Brand consistency), and the Consultant card Brand review covers it. If you answered that question before, your answer is kept under All 12 questions.",
         "No AI is used for a card. When the last one is answered or skipped, one short pass writes Your brief.",
+        "Troubleshooting: if the card says IDA couldn't write your brief just now. Your answers are saved., press Write my brief and IDA writes it from the answers you already gave. Only IDA's own words are shown as Your brief; your answers stay under All 12 questions either way. If it fails again, try in a minute: nothing you answered is lost.",
       ],
     },
     {
