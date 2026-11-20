@@ -44,6 +44,7 @@ import { waitingByJob } from "../lib/team";
 import { useNeedsYou } from "../hooks/useNeedsYou";
 import { BRAND, brandColor } from "../config/brand";
 import { MANAGER_NAMES } from "../lib/managerNames";
+import { sectionOpenLanding } from "../pages/forge/forgeNavLanding";
 
 export interface SubNavItem extends VisibilityRules {
   key: string;
@@ -1714,7 +1715,10 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
           return planLock ? { ...it, locked: true as const, lockedNeeds: lockNeeds(planLock) } : it;
         }),
     }))
-    .filter((g) => g.items.length > 0);
+    .filter((g) => g.items.length > 0)
+    // A FORGE section header opens the first row the business can use, never a locked or hidden one
+    // (D-HESTIA-SECTION-LANDS-ON-LOCKED, 20 Nov 2026: Programs opened the Intake lock card on Standard).
+    .map((g) => (productKey === "forge" ? { ...g, landingRoute: sectionOpenLanding(g) } : g));
 
   // FORGE does NOT follow show-don't-hide, and deliberately so.
   //
