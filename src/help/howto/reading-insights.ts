@@ -82,7 +82,17 @@ export const TOPIC: HelpTopic = {
         "When a source has not reported for a while, the windows end at its latest month with numbers, and the bar at the top says which month that is (Latest numbers).",
         "STELLA Insights (Ledger & Reporting) is the same page for your books: your income, expenses, net profit and cash, what your statements say as Doing well and Focus, and every statement with its Export and Print. ARGUS Insights is the whole business: the Business Pulse, each product's score, and the numbers that run across products, built from ARION's and SPARK's own numbers.",
         "Insights never shows a made-up number as yours. A number nothing counts yet says Not enough data yet; a page with no numbers at all says what will fill it; and where a sample is shown on a test site, the page says Sample data, not your numbers.",
-        "A chart that splits one number states that number, not its own sum: the note under Visits by channel is your Sessions, the same as the Sessions card, and the bars split it by channel.",
+        "A chart that splits one number states that number, not its own sum: the note under Visits by channel is your Visits (people who stayed or clicked), the same as the Visits card, and the bars split it by channel.",
+      ],
+    },
+    // 20 Nov 2026, Brandon: "Yes, engaged only". Words read from analytics/arionDashboards.ts (the Visits card hint).
+    {
+      heading: "What Visits counts",
+      asks: ["what does visits mean on my insights", "why are my visits lower than before", "what is an engaged visit", "are bots counted in my website visits", "why does google analytics show more sessions than my insights", "how many visits does my website get", "i'm having problems understanding my visit numbers"],
+      text: [
+        "Visits on ARION Insights, Digital Brand Strategy and Ask IDA count the people who stayed or clicked: a visit where the person stayed at least 10 seconds, looked at two pages or took an action (Google Analytics calls these engaged sessions). Bot and drive-by visits aren't counted.",
+        "That is why your visits can read lower than the Sessions number inside Google Analytics itself, which counts every visit including bots. Your own visits are still in the number until you leave them out (Settings, ARION, Publishing, Your own visits).",
+        "Direct means people who typed your address or used a bookmark, or came from somewhere that does not say where.",
       ],
     },
     {

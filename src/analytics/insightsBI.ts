@@ -1139,10 +1139,10 @@ export const OVERVIEW: Readonly<Record<BIProduct, OverviewDef>> = Object.freeze(
       { kind: "line", title: "People finding you", keys: ["gbp_impressions", "ga_sessions", "gsc_clicks"] },
       { kind: "scores" }, { kind: "movers" },
       { kind: "bars", title: "Visits by channel", report: "channel_breakdown" },
-      { kind: "funnel", title: "Visit to lead", steps: [["ga_sessions", "Visits"], ["ga_conversions", "Conversions"]], engaged: true },
+      { kind: "funnel", title: "Visit to lead", steps: [["ga_sessions", "Visits"], ["ga_conversions", "Conversions"]] },
       { kind: "columns", title: "Google listing actions", keys: ["gbp_calls", "gbp_directions", "gbp_website_clicks"], names: ["Calls", "Directions", "Website clicks"] },
     ],
-    spare: [{ kind: "bars", title: "Sessions by device", report: "device_breakdown" }, { kind: "bars", title: "Top pages", report: "top_pages" }],
+    spare: [{ kind: "bars", title: "Visits by device", report: "device_breakdown" }, { kind: "bars", title: "Top pages", report: "top_pages" }],
   },
   spark: {
     kpis: ["leads_new", "leads_qualified", "lead_conversion_rate", "open_rate", "contacts_new"],
@@ -1347,8 +1347,8 @@ export function overviewVisuals(m: ProductInsightsModel, a: BIAddress): VisualSp
     if (v.kind === "funnel") {
       const steps = v.steps.filter(([k]) => findDataPoint(areas, k)).map(([key, label]) => ({ key, label }));
       const hit = steps[0] ? findDataPoint(areas, steps[0].key) : null;
-      // ARION: visits, engaged visits (visits x the engagement rate) and conversions are one population, the website's visits.
-      const derived = v.engaged && findDataPoint(areas, "ga_engagement_rate") ? { label: "Engaged visits", from: "ga_sessions", rate: "ga_engagement_rate", at: 1 } : undefined;
+      // Visits are ENGAGED sessions since 20 Nov 2026 ("Yes, engaged only"): there is no separate "Engaged visits" step (visits x the rate would count engagement twice).
+      const derived = undefined;
       return hit && steps.length >= 2 ? { kind: "funnel", id, title: v.title, steps, area: hit.area, derived } : null;
     }
     if (v.kind === "columns") {
@@ -1390,7 +1390,7 @@ function specialOf(area: AreaModel): VisualSpec | null {
     }
     case "audience_conversion":
       return has("ga_sessions") && has("ga_conversions")
-        ? { kind: "funnel", id: "sp", title: "Visit to inquiry", area, steps: [{ key: "ga_sessions", label: "Visits" }, { key: "ga_conversions", label: "Conversions" }], derived: has("ga_engagement_rate") ? { label: "Engaged visits", from: "ga_sessions", rate: "ga_engagement_rate", at: 1 } : undefined }
+        ? { kind: "funnel", id: "sp", title: "Visit to inquiry", area, steps: [{ key: "ga_sessions", label: "Visits" }, { key: "ga_conversions", label: "Conversions" }] }
         : null;
     case "content": {
       const keys = ["content_fresh_ratio", "content_rankmath_avg", "media_alt_coverage"].filter(has);

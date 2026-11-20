@@ -146,7 +146,7 @@ export function AnalyticsTraffic() {
       {/* ── 4 Stat cards ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 16 }}>
         {[
-          { label: 'Sessions', value: formatNumber(summary.totalSessions), raw: summary.totalSessions, accent: ARION_COLORS.sky, key: 'totalSessions' },
+          { label: 'Visits (people who stayed or clicked)', value: formatNumber(summary.totalSessions), raw: summary.totalSessions, accent: ARION_COLORS.sky, key: 'totalSessions' },
           { label: 'Users', value: formatNumber(summary.totalUsers), raw: summary.totalUsers, accent: ARION_COLORS.orange, key: 'totalUsers' },
           { label: 'Pages / Session', value: (summary.pagesPerSession ?? 0).toFixed(1), raw: summary.pagesPerSession ?? 0, accent: ARION_COLORS.coreBlueMid, key: 'pagesPerSession' },
           { label: 'Engagement Rate', value: formatPct(summary.engagementRate ?? 0), raw: summary.engagementRate ?? 0, accent: ARION_COLORS.gold, key: 'engagementRate' },

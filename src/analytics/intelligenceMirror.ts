@@ -211,7 +211,7 @@ export const ARION_MIRROR: MirrorConfig = {
   passthrough: ["ctr_opportunity", "trend_breaks"],
   labels: {
     gsc_clicks: "Search Clicks", gsc_impressions: "Search Impressions", kw_visibility: "Visibility Score",
-    gsc_avg_position: "Average Position", kw_top10: "Keywords in Top 10", ga_sessions: "Sessions",
+    gsc_avg_position: "Average Position", kw_top10: "Keywords in Top 10", ga_sessions: "Visits (people who stayed or clicked)",
     ga_conversions: "Conversions", form_submissions: "Form Submissions", gbp_calls: "Google Calls",
     gbp_directions: "Direction Requests", gbp_action_rate: "Action Rate", gbp_website_clicks: "Website Clicks",
     content_pageviews: "Page Views", lcp_ms: "Load Time (LCP)", security_vulns: "Vulnerabilities",
