@@ -407,6 +407,7 @@ export const TOPIC: HelpTopic = {
         "When pictures are waiting, press Run bulk optimization. It works in the background; refresh the page in a few minutes to see the numbers move. When everything is done it says All images optimized, and new uploads are done for you.",
         "LiteSpeed image optimization shows what is on: Image optimization, WebP replacement, Lazy-load images and Lazy-load iframes. Recommendations under it says what to switch on.",
         "If the page says Plugin not reachable, your website is not sending its picture numbers yet. This page is for a WordPress website with the plugin connected: Settings (the gear) → ARION → Plugin Provisioning.",
+        "If your website is built in Website Studio, this page says so instead of showing picture numbers: a Website Studio website has no plugin, and its pictures are in Digital Presence → Creative Studio → Media Studio.",
       ],
     },
     {

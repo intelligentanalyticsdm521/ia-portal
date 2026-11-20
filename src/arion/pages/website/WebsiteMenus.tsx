@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, Loading, EmptyPanel, ErrorBanner } from '../../components/Ui';
 import { useArionContext } from '../../useArionContext';
 import { smallButton } from '../../components/SectionFieldInputs';
+import { StudioSiteNotice } from '../../components/StudioSiteNotice';
+import { isPluginSite } from '../../arionNavMap';
 import type { SiteMenus } from '../../../lib/arionApi';
 import {
   type MenuRow, menuRowKey, toMenuRows, toMenuInput, moveMenuRow, removeMenuRow,
@@ -58,7 +60,23 @@ function Banner({ tone, children, onClose }: {
   );
 }
 
+/**
+ * A Website Studio (static) site has no plugin menu to read: its navigation is the header and footer built in
+ * Website Studio. It must not show the plugin's "older version" message (D-PROD-1120-ARION-WP-SCREENS-ON-STUDIO-SITE).
+ */
 export function WebsiteMenus() {
+  const { selectedSite, activeSiteId } = useArionContext();
+  if (activeSiteId && selectedSite && !isPluginSite(selectedSite as any)) {
+    return (
+      <StudioSiteNotice title="Menus" to="/app/services/arion_website_design?tab=header-footer" toLabel="Open Headers & footers">
+        Your website is built in Website Studio, so its menu is part of its header. Change the links in Brand &amp; Layout &gt; Headers &amp; footers.
+      </StudioSiteNotice>
+    );
+  }
+  return <PluginMenus />;
+}
+
+function PluginMenus() {
   const { selectedSite, activeSiteId, arionApi, loading } = useArionContext();
 
   const [data, setData] = useState<SiteMenus | null>(null);

@@ -8,10 +8,12 @@
 // The review branch's file also pins D-ARION-POST-SEO-STUDIO-BODY, D-SOCIAL-X-FILTER-CHIP and
 // D-STUDIO-SEARCH-HOURS-ROW-OVERFLOW; those ride the next release.
 import test from "node:test";
+import fs from "node:fs";
 import assert from "node:assert/strict";
 import { PAGE_STARTS, POST_STARTS, HEADER_STARTS, FOOTER_STARTS, startSite } from "../src/design/samples/siteStarts.ts";
 import { compileSite } from "../src/design/compile.ts";
 
+const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const CTX = { name: "Summit Lawn & Landscape", menu: [{ label: "Home", href: "/" }], booking: { label: "Book now", href: "/contact/" }, phone: "(515) 555-0142", year: 2026 };
 const htmlOf = (start) => Object.entries(compileSite(startSite(null, start, CTX)).files).filter(([k]) => k.endsWith(".html")).map(([, v]) => String(v)).join("\n");
 const textOf = (html) => html.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ");
@@ -44,13 +46,13 @@ test("no template puts a made-up review or a star rating on a page", () => {
   }
 });
 
-test("Website Studio on a site that is not WordPress is not handed WordPress's picture library", () => {
+test("Website Studio on a site that is not WordPress is not handed the plugin's picture library", () => {
   // D-STUDIO-MEDIA-WP-ON-STATIC: the chooser said "Website media: We could not reach your website just now."
   const pages = read("src/arion/pages/website/WebsitePages.tsx");
-  assert.match(pages, /const studioMedia = isWordPressSite\(selectedSite as any\) \? api\?\.field\.media \?\? null : null;/);
+  assert.match(pages, /const studioMedia = isPluginSite\(selectedSite as any\) \? api\?\.field\.media \?\? null : null;/);
   assert.match(pages, /<NewPageFlow [^>]*media=\{studioMedia\}/);
   assert.match(pages, /<DesignBuilderDoor target=\{target\} media=\{studioMedia\}/);
-  assert.doesNotMatch(pages, /media=\{api\?\.field\.media \?\? null\}/, "no Studio door gets the WordPress library unconditionally");
+  assert.doesNotMatch(pages, /media=\{api\?\.field\.media \?\? null\}/, "no Studio door gets the plugin library unconditionally");
   const design = read("src/arion/pages/website/WebsiteDesign.tsx");
-  assert.match(design, /<HeadersFooters siteId=\{sid\} env=\{siteEnv\} media=\{isWordPressSite\(selectedSite as any\) \? mediaApi : null\}/);
+  assert.match(design, /<HeadersFooters siteId=\{sid\} env=\{siteEnv\} media=\{isPluginSite\(selectedSite as any\) \? mediaApi : null\}/);
 });

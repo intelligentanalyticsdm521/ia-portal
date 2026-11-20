@@ -883,7 +883,7 @@ export function SparkLeadSourcesPage() {
                 <div className="text-xs text-slate-700">
                   Today your texts go out from our shared number
                   {lineMeta?.shared_number ? ` (${lineMeta.shared_number})` : ""}, which works but cannot receive
-                  replies for you &mdash; when two of our clients know the same person, there is no way to tell
+                  replies for you. When two of our clients know the same person, there is no way to tell
                   whose customer texted. Your own number fixes that, and it takes calls.
                 </div>
                 <div className="mt-2 text-xs font-semibold text-slate-900">
@@ -920,7 +920,7 @@ export function SparkLeadSourcesPage() {
                 <Clock className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                 <div>
                   <div className="font-semibold">
-                    Your line is being set up &mdash; {line.setup_estimate || "a few weeks"}.
+                    Your line is being set up: {line.setup_estimate || "a few weeks"}.
                   </div>
                   <div className="mt-0.5">
                     {line.registration_promise
@@ -1001,7 +1001,7 @@ export function SparkLeadSourcesPage() {
                   </label>
                 </div>
                 <p className="mt-1 text-[10px] text-slate-400">
-                  We always add &ldquo;This call may be recorded.&rdquo; to the end of your greeting &mdash;
+                  We always add &ldquo;This call may be recorded.&rdquo; to the end of your greeting:
                   several states require it, and it is not ours or yours to leave off.
                 </p>
                 <button
@@ -1022,7 +1022,7 @@ export function SparkLeadSourcesPage() {
                       <Lock className="mt-0.5 h-3 w-3 flex-shrink-0" />
                       <span>
                         {lineMeta?.text_back_locked_reason
-                          ? `Not available yet \u2014 ${lineMeta.text_back_locked_reason}.`
+                          ? `Not available yet: ${lineMeta.text_back_locked_reason}.`
                           : "Not available yet."}
                       </span>
                     </div>

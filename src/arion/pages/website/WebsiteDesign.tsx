@@ -9,7 +9,7 @@ import type { SiteKit, SiteChrome, SiteChromeField, SiteOptions } from '../../..
 import { useOnPlatform } from '../../sites/useOnPlatform';
 import { useSiteEnv } from '../../sites/siteEnv';
 import { HeadersFooters } from '../../sites/HeadersFooters';
-import { isWordPressSite } from '../../arionNavMap';
+import { isPluginSite } from '../../arionNavMap';
 
 /**
  * ARION → Website → Brand & Layout
@@ -497,7 +497,7 @@ export function WebsiteDesign() {
       )}
 
       {tab === 'header-footer' && onPlatform && sid && (<>
-        <HeadersFooters siteId={sid} env={siteEnv} media={isWordPressSite(selectedSite as any) ? mediaApi : null}
+        <HeadersFooters siteId={sid} env={siteEnv} media={isPluginSite(selectedSite as any) ? mediaApi : null}
           booking={options?.booking?.url && options.booking.tierAllows ? { label: options.booking.label || 'Book now', href: options.booking.url } : null} />
         {/* The chat bubble stays a website setting (not a header widget): it shows in the corner of every page. */}
         {options && (

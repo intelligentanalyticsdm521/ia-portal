@@ -13,6 +13,7 @@
 // it is the failure this platform keeps rediscovering. So the invite panel
 // lists the people who were not emailed and why, in words.
 
+import { plainCode } from "../../../lib/plainCode";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "../ui";
 
@@ -231,7 +232,7 @@ export function TagChip({ name, color, active, onClick }: { name: string; color?
         color: active ? "#FFFFFF" : "#334155",
       }}
     >
-      {name}
+      {plainCode(name)}
     </button>
   );
 }
