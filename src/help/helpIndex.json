@@ -9824,7 +9824,7 @@
     "Growth Strategy"
    ],
    "route": "/app/services/spark_ia_insights_growth_plan",
-   "answer": "With IDA Ultra (every Business plan has it), IDA can manage your growth for you from a plan you build with it. The Growth Strategy lives on CRM & Marketing → Insights → Growth Strategy, with four buttons across the top: Report, Strategy, Adjustments and Needs you. Its Report is the same run as your Strategic Business Plan, so the two never disagree. Every week on the day you pick, IDA reads your results, decides the week's work and brings one week card with Approve the week. Without IDA Ultra, IDA does the jobs you switch on.",
+   "answer": "With IDA Ultra (every Business plan has it), IDA can manage your growth for you from a plan you build with it. The Growth Strategy lives on CRM & Marketing → Insights → Growth Strategy, with six buttons across the top, the five steps of your strategy and Needs you: Discover, Where you are, Your goal, Who does what, Track and Needs you. They hold everything the four buttons Report, Strategy, Adjustments and Needs you held, which the other strategy pages still have. Where you are holds the Report, the same run as your Strategic Business Plan, so the two never disagree. Every week on the day you pick, IDA reads your results, decides the week's work and brings one week card with Approve the week. Without IDA Ultra, IDA does the jobs you switch on.",
    "asks": [
     "growth plan",
     "growth strategy",
@@ -9835,7 +9835,9 @@
     "growth strategist",
     "next quarter's plan",
     "quarterly marketing plan",
-    "let ida run my marketing"
+    "let ida run my marketing",
+    "growth interview",
+    "revenue goal"
    ],
    "synonyms": [
     "Let IDA manage your growth"

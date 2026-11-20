@@ -73,6 +73,10 @@ export interface PlanPart {
   ida: Array<{ title: string; product: string | null; change: string | null; knowBy: string | null }>;
   consultant: Array<{ title: string; status: string }>; skipped: Array<{ title: string; reason: string | null }>;
   checkInDay: number | null; watchOnly: boolean;
+  /** The strategy's own goal tiles (Growth: new revenue, customers, people who need to ask, budget), with their source. */
+  tiles?: Array<{ label: string; value: string; source: string | null; note: string | null }> | null;
+  /** Changes the owner approved at a check-in ("You said" against "Your data shows"). */
+  changes?: Array<{ label: string; was: string; now: string }>;
 }
 /** The start box's words (the approved mockup, section 1). */
 export const START_WORDS = Object.freeze({

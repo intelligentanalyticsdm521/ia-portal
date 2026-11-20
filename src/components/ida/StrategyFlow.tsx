@@ -17,8 +17,8 @@ import { Check, Loader2 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { BUSINESS_PLAN_ROUTE, refusalWords, setPieceFocus, type Piece, type PlanApi } from "../../lib/businessPlan";
 import {
-  COLUMN_LABEL, FLOW_WORDS as W, SOURCE_TAG, cardStatusWords, decideCard, decideGoal, decidePlanCard, getFlow, setCheckIn, writePlanFromFlow,
-  type Assess, type AssessRow, type DiscoverCard, type RetiredAnswer, type FlowSource, type FlowStepKey, type FlowView, type Goal, type PlanCard, type PlanColumn,
+  COLUMN_LABEL, FLOW_WORDS as W, SOURCE_TAG, cardStatusWords, decideCard, decideCheckIn, decideGoal, decidePlanCard, getFlow, goalAsk, goalEntryValue, goalSuggestedWords, goalTargetRow, setCheckIn, writePlanFromFlow,
+  type Assess, type AssessRow, type CompareRow, type DiscoverCard, type RetiredAnswer, type FlowSource, type FlowStepKey, type FlowView, type Goal, type PlanCard, type PlanColumn,
 } from "../../lib/strategyFlow";
 
 const LINE = "#E2E6EF";
@@ -259,12 +259,20 @@ export function AssessBlock({ a, usage }: { a: Assess; usage?: string }) {
 
 /* ── 3 Your goal ────────────────────────────────────────────────────────── */
 
-function GoalStep({ view, busy, act, api }: { view: FlowView; busy: boolean; act: Act; api: Api }) {
+/**
+ * Your goal. EACH STRATEGY CARRIES ITS OWN GOAL WORDS (A-SBP-GROWTH-FLOW, 20 Nov 2026): the question, the box and the
+ * row come from the strategy's view (Digital Brand: website quote requests a quarter; Growth: your revenue goal for the
+ * year, in dollars, with its four goal tiles). Every owner-set number is a GOAL (Brandon, 20 Nov 2026: "we need to say
+ * goal or target, probably goal").
+ */
+export function GoalStep({ view, busy, act, api }: { view: FlowView; busy: boolean; act: Act; api: Api }) {
   const g = view.goal as Goal;
   const [adjusting, setAdjusting] = useState(g.needsTarget);
-  const [n, setN] = useState<string>(g.target ? String(g.target.perQuarter) : g.suggested ? String(g.suggested.perQuarter) : "");
+  const [n, setN] = useState<string>(goalEntryValue(g));
   useEffect(() => { setAdjusting(g.needsTarget); }, [g.needsTarget]);
-  const save = async () => { const v = Math.round(Number(n)); if (!Number.isFinite(v) || v < 1) return; if (await act(() => decideGoal(api, view.piece, view.year, { action: "adjust", target: v }))) setAdjusting(false); };
+  const row = goalTargetRow(g);
+  const num = Math.round(Number(String(n).replace(/[$,\s]/g, "")));
+  const save = async () => { if (!Number.isFinite(num) || num < 1) return; if (await act(() => decideGoal(api, view.piece, view.year, { action: "adjust", target: num }))) setAdjusting(false); };
   return (
     <div className="flex flex-col gap-2 rounded-xl border bg-white p-3" style={{ borderColor: LINE }} data-flow-section="goal" data-tour="strategy-goal-accept">
       <div className="text-[11.5px] font-semibold" style={{ color: MUTED }}>{g.title} for {view.year}</div>
@@ -272,8 +280,21 @@ function GoalStep({ view, busy, act, api }: { view: FlowView; busy: boolean; act
       <table className="w-full text-[12.5px]"><tbody>
         {g.inputs.map((i) => <tr key={i.label} className="border-t" style={{ borderColor: LINE }}><td>{i.label}{i.detail ? <span style={{ color: MUTED }}> ({i.detail})</span> : null}</td><td className="text-right font-semibold">{i.value}{i.source && <span className="ml-1 rounded-full border px-1.5 text-[10.5px] font-normal" style={{ borderColor: LINE, color: MUTED }}>{SOURCE_TAG[i.source] || i.source}</span>}</td></tr>)}
         <tr className="border-t" style={{ borderColor: LINE }}><td colSpan={2}>{g.rateLine}</td></tr>
-        {g.target && <tr className="border-t" style={{ borderColor: LINE }}><td>Your goal, a quarter</td><td className="text-right font-semibold">{g.target.perQuarter} leads<span className="ml-1 rounded-full border px-1.5 text-[10.5px] font-normal" style={{ borderColor: LINE, color: MUTED }}>{SOURCE_TAG[g.target.source] || "You said"}</span></td></tr>}
+        {row && <tr className="border-t" style={{ borderColor: LINE }} data-flow-goal-row><td>{row.label}</td><td className="text-right font-semibold">{row.value}<span className="ml-1 rounded-full border px-1.5 text-[10.5px] font-normal" style={{ borderColor: LINE, color: MUTED }}>{SOURCE_TAG[row.source] || "You said"}</span></td></tr>}
       </tbody></table>
+      {/* The strategy's own goal tiles (Growth: the four of the Growth Strategy page, each with its source). */}
+      {(g.tiles || []).length > 0 && (
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4" data-flow-goal-tiles>
+          {(g.tiles || []).map((t) => (
+            <div key={t.key} className="rounded-lg border px-2.5 py-1.5" style={{ borderColor: LINE }} data-flow-goal-tile={t.key}>
+              <div className="text-[11.5px]" style={{ color: MUTED }}>{t.label}</div>
+              <div className="text-[17px] font-semibold">{t.value}</div>
+              {t.source && <span className="rounded-full border px-1.5 text-[10.5px]" style={{ borderColor: LINE, color: MUTED }}>{SOURCE_TAG[t.source] || t.source}</span>}
+              {t.note && <div className="text-[11px]" style={{ color: MUTED }}>{t.note}</div>}
+            </div>
+          ))}
+        </div>
+      )}
       {g.notMeasured && <p className="m-0 text-[12.5px] text-amber-800" data-flow-goal-unmeasured>{g.notMeasured}</p>}
       {g.paths.length > 0 && (
         <div data-flow-goal-paths>
@@ -293,11 +314,14 @@ function GoalStep({ view, busy, act, api }: { view: FlowView; busy: boolean; act
       {g.status === "accepted" && !adjusting && <div className="text-[12.5px] font-semibold text-emerald-700" data-flow-goal-accepted>Accepted{g.acceptedBy ? ` by ${g.acceptedBy}` : ""}.</div>}
       {adjusting ? (
         <div className="flex flex-wrap items-center gap-2" data-flow-goal-target>
-          <label className="text-[12.5px]" htmlFor={`goal-${view.piece}`}>{W.targetAsk}</label>
-          <input id={`goal-${view.piece}`} type="number" min={1} value={n} onChange={(e) => setN(e.target.value)} className="w-24 rounded-lg border px-2 py-1 text-[13px]" style={{ borderColor: LINE }} />
-          <button type="button" className={BTN} disabled={busy || !(Number(n) >= 1)} onClick={() => void save()} data-action="set-target">{W.setTarget}</button>
+          <label className="text-[12.5px]" htmlFor={`goal-${view.piece}`}>{goalAsk(g)}</label>
+          <span className="inline-flex items-center gap-1">
+            {g.entry?.prefix && <span className="text-[13px] font-semibold">{g.entry.prefix}</span>}
+            <input id={`goal-${view.piece}`} type="number" min={g.entry?.min ?? 1} value={n} onChange={(e) => setN(e.target.value)} className={`${g.entry?.prefix ? "w-32" : "w-24"} rounded-lg border px-2 py-1 text-[13px]`} style={{ borderColor: LINE }} data-flow-goal-entry />
+          </span>
+          <button type="button" className={BTN} disabled={busy || !(num >= 1)} onClick={() => void save()} data-action="set-target">{W.setTarget}</button>
           {!g.needsTarget && <button type="button" className={PLAIN} disabled={busy} onClick={() => setAdjusting(false)}>{W.back}</button>}
-          {g.suggested && g.needsTarget && <span className="text-[11.5px]" style={{ color: MUTED }}>IDA suggests {g.suggested.perQuarter}: {g.suggested.why} The goal is yours to set.</span>}
+          {g.suggested && g.needsTarget && <span className="text-[11.5px]" style={{ color: MUTED }}>IDA suggests {goalSuggestedWords(g)}: {g.suggested.why} The goal is yours to set.</span>}
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
@@ -397,6 +421,50 @@ function PlanStepView({ view, busy, act, api, all, onFocus }: { view: FlowView; 
 
 /* ── 5 Track, and writing the plan ──────────────────────────────────────── */
 
+/**
+ * The check-in's comparison (Brandon's rule, 20 Nov 2026: answers are the owner's starting beliefs; "If some says facebook
+ * ads get us the most business and then we analyze the plan for a few months and say actually google business is
+ * providing more value ... we may want to boost more focus there"). What you said sits beside what your data shows;
+ * where they disagree ONE change card waits (Was / Now / Why, Approve the change / Keep what I said). IDA never changes
+ * the plan alone.
+ */
+export function CheckInCompare({ rows, words, busy, onDecide }: { rows: CompareRow[]; words?: string | null; busy: boolean; onDecide: (key: string, action: "approve" | "decline" | "reopen") => void }) {
+  if (!rows.length) return null;
+  return (
+    <div className="flex flex-col gap-1.5" data-flow-compare data-tour="strategy-check-in-compare">
+      <div className="text-[13px] font-semibold text-slate-900">{W.compareTitle}</div>
+      {words && <p className="m-0 text-[12px]" style={{ color: MUTED }}>{words}</p>}
+      <table className="w-full text-[12.5px]"><thead><tr className="text-left" style={{ color: MUTED }}><th>What</th><th>{W.youSaid}</th><th>{W.dataShows}</th><th /></tr></thead>
+        <tbody>{rows.map((r) => (
+          <tr key={r.key} className="border-t align-top" style={{ borderColor: LINE }} data-flow-compare-row={r.key} data-agree={r.agree ? "yes" : "no"}>
+            <td className="pr-2 font-semibold">{r.label}</td><td className="pr-2">{r.said}</td>
+            <td className="pr-2">{r.data}{r.source && <> <SourceLinks sources={[r.source]} /></>}</td>
+            <td style={{ color: r.agree ? "#15803D" : "#B45309" }}>{r.agree ? W.agree : "They differ"}</td>
+          </tr>
+        ))}</tbody></table>
+      {rows.filter((r) => r.change).map((r) => (
+        <div key={r.key} className="rounded-lg border bg-white px-2.5 py-2 text-[12.5px]" style={{ borderColor: LINE }} data-flow-change={r.key} data-status={r.change!.status}>
+          <div className="font-semibold">{r.label}</div>
+          <div><span className="font-semibold" style={{ color: MUTED }}>Was </span>{r.change!.was}</div>
+          <div><span className="font-semibold" style={{ color: MUTED }}>Now </span>{r.change!.now}</div>
+          <div className="text-[12px]" style={{ color: MUTED }}>Why: {r.change!.why}</div>
+          {r.change!.status === "waiting" ? (
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <button type="button" className={BTN} disabled={busy} onClick={() => onDecide(r.key, "approve")} data-action="approve-check-in">{W.approveChange}</button>
+              <button type="button" className={PLAIN} disabled={busy} onClick={() => onDecide(r.key, "decline")} data-action="decline-check-in">{W.declineChange}</button>
+            </div>
+          ) : (
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px]">
+              <span className="font-semibold" style={{ color: r.change!.status === "approved" ? "#15803D" : MUTED }}>{r.change!.status === "approved" ? W.changeApproved : W.changeDeclined}</span>
+              <button type="button" className="underline disabled:opacity-50" disabled={busy} onClick={() => onDecide(r.key, "reopen")} data-action="reopen-check-in">Undo</button>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function TrackStepView({ view, busy, act, api }: { view: FlowView; busy: boolean; act: Act; api: Api }) {
   const t = view.track!;
   const [day, setDay] = useState<number>(t.day || t.suggestedDay);
@@ -416,6 +484,7 @@ function TrackStepView({ view, busy, act, api }: { view: FlowView; busy: boolean
         <span className="text-[12.5px]">of each month</span>
         <button type="button" className={t.set && day === t.day ? PLAIN : BTN} disabled={busy || (t.set && day === t.day)} onClick={() => void act(() => setCheckIn(api, view.piece, view.year, day))} data-action="set-check-in">{t.set && day === t.day ? "Check-in set" : W.setCheckIn}</button>
       </div>
+      <CheckInCompare rows={t.compare || []} words={t.compareWords} busy={busy} onDecide={(key, action) => void act(() => decideCheckIn(api, view.piece, view.year, key, action))} />
       <p className="m-0 text-[12px]" style={{ color: MUTED }}>{t.rule}</p>
     </div>
   );
@@ -469,11 +538,16 @@ export function StrategyFlowChatCard({ piece, year }: { piece: Piece; year: numb
   const f = useStrategyFlow(piece, year);
   const { view, api, busy, act } = f;
   const [sawAssess, setSawAssess] = useState(false);
+  // Once this strategy's plan is written the card offers the next one, right here in the same chat (the plan runs
+  // Digital Brand first, then Growth).
+  const [nextOpen, setNextOpen] = useState(false);
   const makeFocus = async () => { try { await setPieceFocus(api, piece, "focus"); f.load(); } catch (e) { f.setSaid(refusalWords(e)); } };
   const step = view?.step;
+  const next = live(view) && view.written ? view.next || null : null;
   // "Where you are" is read first: the goal opens on "See my goal" (and stays open once it is accepted).
   const goalOpen = live(view) && !!view.goal && (sawAssess || step !== "goal");
   return (
+    <>
     <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[13px] text-slate-800" data-do-part="strategy_flow" data-flow-piece={piece} data-tour="ida-strategy-flow-card">
       {live(view) && (
         <div className="flex flex-wrap items-center gap-2">
@@ -496,6 +570,12 @@ export function StrategyFlowChatCard({ piece, year }: { piece: Piece; year: numb
             {view.plan && <PlanStepView view={view} busy={busy} act={act} api={api} onFocus={() => void makeFocus()} />}
             {view.track && <TrackStepView view={view} busy={busy} act={act} api={api} />}
             {(step === "write" || step === "done") && <WriteStep view={view} busy={busy} act={act} api={api} />}
+            {next && !nextOpen && (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-3" style={{ borderColor: LINE }} data-flow-next={next.piece} data-tour="ida-strategy-flow-next">
+                <span className="min-w-0 flex-1 text-[12.5px]">{next.words}</span>
+                <button type="button" className={BTN} onClick={() => setNextOpen(true)} data-action="start-next-strategy">{W.startNext(next)}</button>
+              </div>
+            )}
             <div className="text-[11.5px]" style={{ color: MUTED }}>
               <Link to={`${view.path}?tab=${step === "write" || step === "done" ? "track" : step}`} className="underline" data-action="open-full-view">{W.openFull}</Link> (optional: the same cards as tabs on the {view.name} page)
             </div>
@@ -503,6 +583,8 @@ export function StrategyFlowChatCard({ piece, year }: { piece: Piece; year: numb
         )}
       </Shell>
     </div>
+    {next && nextOpen && <StrategyFlowChatCard piece={next.piece} year={year} />}
+    </>
   );
 }
 

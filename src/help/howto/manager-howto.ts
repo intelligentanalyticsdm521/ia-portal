@@ -39,6 +39,11 @@ export interface ManagerHowTo {
   extra?: string[];
   /** The strategy page runs the five steps of the consultant flow (lib/strategyFlow.ts FLOW_PIECES; 20 Nov 2026). */
   flow?: boolean;
+  /** A five-step strategy's own words (A-SBP-GROWTH-FLOW, 20 Nov 2026): its place in the plan, its five tab steps and
+   *  where a draft waits. Left out: the Digital Brand Strategy's (the first one built). */
+  flowLine?: string;
+  flowSteps?: string[];
+  draftHome?: string;
 }
 
 export function managerTopic(h: ManagerHowTo): HelpTopic {
@@ -65,7 +70,7 @@ export function managerTopic(h: ManagerHowTo): HelpTopic {
           `You talk it through with IDA once. IDA says what it read first, then asks the questions a manager would ask you in a first meeting, one at a time: ${h.questions}. The suggested replies are examples from your own business, never a list of tools; the plan's tools and headings come from what you say. Press Skip on a question you do not want to answer: IDA keeps the list of the questions she asked and the ones you skipped, so a skipped question is not asked again in that chat, in the same or other words. When you are happy, IDA asks "Save this as your ${h.plan}?" every time: nothing is posted and nothing is switched on when you save.`,
           ...h.week,
           `Once a month IDA judges the month against the plan's How we judge it and proposes changes as Was and Now cards on ${h.flow ? "Track" : "Adjustments"}. A change makes a new version only when you approve it.`,
-          ...(h.flow ? [`The ${h.plan} is also the first of the four strategies your Strategic Business Plan is built from. Its interview runs in Ask IDA one card at a time: type Let's do my 2027 business plan. This page is the full view of the same five steps.`] : []),
+          ...(h.flow ? [h.flowLine || `The ${h.plan} is also the first of the four strategies your Strategic Business Plan is built from. Its interview runs in Ask IDA one card at a time: type Let's do my 2027 business plan. This page is the full view of the same five steps.`] : []),
         ],
       },
       {
@@ -74,7 +79,7 @@ export function managerTopic(h: ManagerHowTo): HelpTopic {
           `Open ${h.path.join(" → ")}.`,
           `Press Talk it through with IDA. Ask IDA opens with "${h.starter}". Answer IDA's questions, then press Save it on "Save this as your ${h.plan}?".`,
           `Switch the manager on in Settings (the gear) → IDA → Agents: it is first on ${h.agent}'s card. Choose Ask me first, and pick the day and time IDA plans your week. IDA never picks them for you, and nothing runs until you do.`,
-          ...(h.flow ? [
+          ...(h.flow ? h.flowSteps || [
             "Discover (it opens first): the interview, 12 questions, one card at a time. Each card shows the question, Why IDA asks, What IDA already has and IDA's draft answer; press Approve, Change or Skip. Do it in the chat opens the same interview in Ask IDA.",
             "Where you are: What's working and Gaps, each with its verdict and its Source, Compared with others (public sources only) and Open the full report. Under it is what Report held: this quarter's run, one verdict each (On track, Keep an eye on or Needs attention, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it). The line at the top says Same run as your Strategic Business Plan with the day; Open the plan opens it and Run again runs all five.",
             "Your goal: your goal with the math, Accept this goal or Adjust. Under it are the strategy's Goal and How we judge it. Use Year and Quarter to see last quarter, this quarter or next quarter.",
@@ -94,7 +99,7 @@ export function managerTopic(h: ManagerHowTo): HelpTopic {
           "Ask me first is the default: everything waits for your yes. On Business you may set Automatic, but IDA never spends on ads, refunds, pays a bill or closes a month on its own, whatever is set.",
           "Each week card says how much of this month's IDA usage the week uses. You can tell IDA to ask you before a week would use more than a number you choose.",
           "Home shows one line per manager under IDA, this morning; it opens this list.",
-          `A draft plan has Approve the plan, Change something and Not now. Not now leaves the draft as it is: it keeps waiting for your OK on ${h.flow ? "Who does what" : "the Strategy tab"} and on Needs you, and Decide now brings the buttons back. A draft is titled by its quarter: Next quarter's plan, or This quarter's plan for a first plan that starts this quarter.`,
+          `A draft plan has Approve the plan, Change something and Not now. Not now leaves the draft as it is: it keeps waiting for your OK on ${h.flow ? h.draftHome || "Who does what" : "the Strategy tab"} and on Needs you, and Decide now brings the buttons back. A draft is titled by its quarter: Next quarter's plan, or This quarter's plan for a first plan that starts this quarter.`,
           ...(h.extra || []),
         ],
       },

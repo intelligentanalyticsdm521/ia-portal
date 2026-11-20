@@ -3,8 +3,9 @@
 // pages change shape (four strategies to start; Discover | Where you are | Your goal | Who does what | Track | Needs you
 // on the Digital Brand Strategy) and NOTHING on today's pages is dropped. Each row is pinned by a selector, a word or a
 // field on the built screens; the GUARD fails while any row is missing, which blocks the switch. The old four tabs stay
-// in the code for the three strategies whose interview is not open yet; retiring them needs Brandon's Pass after he has
-// walked both.
+// in the code for the strategies whose interview is not open yet (Operations and Financial; Growth opened 20 Nov 2026:
+// row 15 re-pinned to its new homes, and test/strategy-flow-growth G4 RENDERS the old Growth Strategy tab beside its
+// two new homes and fails while a word is missing); retiring them needs Brandon's Pass after he has walked both.
 // MUTATIONS (20 Nov 2026, each made once, the GUARD red, restored): M1 the Report content taken off Where you are
 // (ReportTab gated to !flow) -> row 13 RED; M2 the Weeks of the quarter not drawn on Track -> row 13 RED; M3 the
 // version history / Playbook link dropped by the heading filter -> row 14 RED.
@@ -14,7 +15,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { PLAN_TABS } from "../src/lib/managers.ts";
 import { BP_TABS } from "../src/lib/businessPlan.ts";
-import { FLOW_TABS, flowTabFrom } from "../src/lib/strategyFlow.ts";
+import { FLOW_PIECES, FLOW_TABS, flowTabFrom } from "../src/lib/strategyFlow.ts";
 import { HELP_TOPICS } from "../src/help/topics.ts";
 import { ASK_IDA_STEPS } from "../src/journeys/askIdaJourney.ts";
 
@@ -54,13 +55,24 @@ const ROWS = [
   [12, "Year / Quarter slicer, the quarter line, Same run as your Strategic Business Plan", "every step",
     () => has(MP, 'data-tour="manager-plan-slicers"', "data-quarter-line", "data-same-run", 'tab !== "needs-you"')],
   [13, "Report tiles, two verdict columns, IDA's note, movement, Weeks of the quarter", "Where you are (top five + the run's findings); Weeks on Track",
-    () => has(MP, "data-report-cards", 'data-findings="doing-well"', 'data-findings="focus-here"', "weeksElsewhere={flow}", 'flowTab === "track" && data.results && <PlaybookResultsTab data={data} />')
+    () => has(MP, "data-report-cards", 'data-findings="doing-well"', 'data-findings="focus-here"', "weeksElsewhere={flow}", 'flowTab === "track" && data.results && (m.kind === "spark" ? <GrowthResultsTab data={data} go={go} /> : <PlaybookResultsTab data={data} />)')
       && has(FLOW, 'data-flow-column="working"', 'data-flow-column="gaps"', "data-flow-full-report")],
   [14, "Strategy tab headings, Change it with IDA, version history, Playbook link", "Your goal (Goal, How we judge it); Who does what (the rest)",
-    () => has(MP, 'flowTab === "goal" && <PlaybookPlanTab data={data} m={m} talk={talk} only={GOAL_HEADINGS} />', 'flowTab === "plan" && <PlaybookPlanTab data={data} m={m} talk={talk} except={GOAL_HEADINGS} />',
+    () => has(MP, 'm.kind !== "spark" && flowTab === "goal" && <PlaybookPlanTab data={data} m={m} talk={talk} only={GOAL_HEADINGS} />', 'm.kind !== "spark" && flowTab === "plan" && <PlaybookPlanTab data={data} m={m} talk={talk} except={GOAL_HEADINGS} />',
       'Object.freeze(["Goal", "How we judge it"])', 'data="change-with-ida"', "data-version-history", "data-playbook-link")],
-  [15, "Growth: goal tiles with sources, budget gap, channels, 90-day lines, best customers, scripts, closing, scorecard, reviews", "unchanged until the Growth interview opens",
-    () => PLAN_TABS.map((t) => t.label).join("|") === "Report|Strategy|Adjustments|Needs you" && has(MP, "export function GrowthPlanTab", 'data-tour="growth-plan-goal"', 'tour="growth-results-scorecard"', 'tour="growth-results-reviews"', 'data-plan-heading="call-scripts"', 'data-plan-heading="closing"')],
+  [15, "Growth: goal tiles with Your data / You said / Playbook, budget gap, channels, 90-day lines, best customers, positioning and offer, Call scripts, Closing, scorecard, monthly reviews",
+    "Growth: Your goal (goal math, the draft's buttons), Who does what (channels, lines, best customers, positioning, scripts, closing, versions), Track (scorecard, lines against target, reviews)",
+    () => FLOW_PIECES.includes("spark") && PLAN_TABS.map((t) => t.label).join("|") === "Report|Strategy|Adjustments|Needs you"
+      // the homes on the five-step page
+      && has(MP, 'm.kind === "spark" && flowTab === "goal" && <GrowthPlanTab data={data} busy={busy} act={act} talk={talk} part="goal" />',
+        'm.kind === "spark" && flowTab === "plan" && <GrowthPlanTab data={data} busy={busy} act={act} talk={talk} part="plan" />',
+        'flowTab === "track" && data.results && (m.kind === "spark" ? <GrowthResultsTab data={data} go={go} /> : <PlaybookResultsTab data={data} />)')
+      // every block of the old Strategy and Results tabs is still drawn
+      && has(MP, "export function GrowthPlanTab", 'data-tour="growth-plan-goal"', "<Tag source={pick(\"goalCents\")?.source} />", "p.budget?.gapMonthlyCents", 'data-tour="growth-plan-channels"', "p.refusedChannels", 'data-tour="growth-plan-calendar"',
+        "<b>Best customers</b>", "<b>Positioning and offer</b>", 'data-plan-heading="call-scripts"', 'data-plan-heading="closing"', 'data="approve-plan"', 'data="change-plan"', 'data="not-now"', 'data="decide-now"', "data-version-history",
+        'tour="growth-results-scorecard"', 'tour="growth-results-lines"', 'tour="growth-results-reviews"')
+      // and the interview's own goal card keeps the goal tiles with their sources
+      && has(FLOW, "data-flow-goal-tiles", "SOURCE_TAG[t.source]", "data-flow-compare", 'data-action="approve-check-in"')],
   [16, "Financial: What your jobs earn, One job type, small accounts (5% rule)", "the Financial Strategy's Report, unchanged",
     () => has(MP, 'm.kind === "stella" && <StellaEarnings typeKey={typeKey} go={go} />', 'm.kind === "stella" && <SmallAccounts small={report?.smallAccounts ?? null} />')],
   [17, "Plan chats (Talk it through with IDA, the manager's questions, Skip)", "the questions are Discover cards; the chat stays and runs the interview",
@@ -86,7 +98,7 @@ test("GUARD every feature of today's Strategic Business Plan and strategy pages 
   assert.deepEqual(missing, []);
 });
 
-test("the four old tabs are not retired without Brandon's Pass: they stay for the strategies whose interview is not open", () => {
+test("the four old tabs are not retired without Brandon's Pass: they stay for the strategies whose interview is not open (Operations, Financial)", () => {
   assert.equal(PLAN_TABS.length, 4);
   assert.match(MP, /planTabFrom\(params\.get\("tab"\)\)/);
   assert.match(MP, /tab === "strategy" && !flow && \(m\.kind === "spark" \? <GrowthPlanTab/);
