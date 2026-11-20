@@ -11,7 +11,6 @@
 //   D-STUDIO-SEARCH-HOURS-ROW-OVERFLOW         Site settings > Business details for search: an hours row was wider
 //                                              than the 300 px panel (days picker and Remove cut off).
 import test from "node:test";
-import fs from "node:fs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { PAGE_STARTS, POST_STARTS, HEADER_STARTS, FOOTER_STARTS, startSite } from "../src/design/samples/siteStarts.ts";
