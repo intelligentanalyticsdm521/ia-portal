@@ -11,7 +11,7 @@
 //   write    Write these drafts (pieces that need the owner's words ask their questions here first)
 //   answer   the owner's answers to one piece's questions; ARION rewrites it in their style
 //   show     the previews of those drafts
-// Then each draft named shows as its preview (PlanDraftPreview), with the result in words. Done once: a reload shows
+// Then each draft named shows as its document card (DraftDocs: Preview opens it in the right pane), with the result in words. Done once: a reload shows
 // the result again, never does it twice.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
@@ -24,7 +24,7 @@ import { actionDoneWords, actionErrorWords, movedIso } from "../../../lib/conten
 import { writeOrder } from "../../../lib/contentPlanChat";
 import type { PlanItem } from "../../../lib/agentKnowledge";
 import type { ContentActionKind } from "../../../lib/argusDo";
-import { PlanDraftPreview } from "./PlanDraftPreview";
+import { DraftDocs } from "./DraftDocs";
 
 const DONE_KEY = (id: string) => `ida.contentAction.${id}`;
 const readDone = (id: string): string | null => { try { return window.localStorage.getItem(DONE_KEY(id)); } catch { return null; } };
@@ -47,7 +47,7 @@ export function ContentActionCard(p: ContentActionProps) {
   const [busy, setBusy] = useState(false);
   const ran = useRef(false);
   const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   const read = useCallback(async () => {
     const out = await Promise.all(p.roles.map((r) => api.plan(r, p.month, { withDrafts: true })));
@@ -141,15 +141,17 @@ export function ContentActionCard(p: ContentActionProps) {
       </p>
       {p.change && <p className="text-[11px] text-slate-600">Your words: "{p.change}"</p>}
       {rows === null && <p className="text-[11px] text-slate-500">Reading the plan...</p>}
-      {shown.map((i) => (i.status === "drafted" ? (
-        <PlanDraftPreview key={i.item_id} n={numbers.get(i.item_id) || 0} item={i} tz={tz}
-          waiting={sources.waitingOf(i)} week={sources.weekOf(i)} brand={sources.brand} busy={busy}
-          onApprove={() => void approve(i)} loadPreview={sources.loadPreview} />
-      ) : (
+      {/* Each written draft named: a document card, opening in the right pane (never drawn in the chat). */}
+      <DraftDocs
+        drafts={shown.filter((i) => i.status === "drafted").map((i) => ({ n: numbers.get(i.item_id) || 0, item: i }))}
+        tz={tz} waitingOf={sources.waitingOf} weekOf={sources.weekOf} brand={sources.brand} busy={busy}
+        onApprove={(i) => void approve(i)} loadPreview={sources.loadPreview}
+      />
+      {shown.filter((i) => i.status !== "drafted").map((i) => (
         <p key={i.item_id} className="rounded-lg bg-slate-50 px-3 py-2 text-[12px] ring-1 ring-slate-200" data-content-row={i.status}>
           <b>{i.label ? `${i.label}: ` : ""}{i.topic}</b> · {i.status === "removed" ? "taken out of the plan" : i.status === "proposed" ? "topic only, nothing written yet" : i.status === "questions" ? "waiting for your answers" : i.status === "failed" ? `couldn't be written. ${i.error || ""}` : "being written now"}
         </p>
-      )))}
+      ))}
       {rows !== null && p.action === "remove" && p.items.filter((id) => !shown.some((i) => i.item_id === id)).length > 0 && (
         <p className="text-[11px] text-slate-600">{p.refs.length ? `${p.refs.join(", ")}: ` : ""}no longer in the plan.</p>
       )}

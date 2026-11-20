@@ -68,7 +68,7 @@ const ROWS = [
   [19, "Its own entry at the top of the left rail: Ask IDA", "same", "same", () => has(RAIL, '{ key: "ida", label: "Ask IDA", tagline: "IDA", icon: PRODUCT_ICONS.ida }')],
   [20, "Address /app/services/argus_chat (?view=new, chats, projects)", "same, adds ?view=needs", "same", () => ASK_IDA_ROUTE === "/app/services/argus_chat" && CHAT_VIEWS.map((v) => v.key).join(",").startsWith("new,chats,projects,needs")],
   // (18 Nov 2026) the Strategic Business Plan (approved 17 Nov 2026, question 2 A) adds ?view=plan after these; row 20 keeps its four.
-  [21, "Three columns on a wide screen, stacked under 1000 px", "same", "same", () => has(PAGE, "min-[1000px]:grid-cols-[250px_minmax(0,1fr)_270px]") && has(PAGE, 'width >= 1000 ? "three-columns" : "stacked"')],
+  [21, "Three columns on a wide screen, stacked under 1000 px", "same", "same", () => has(PAGE, "min-[1000px]:grid-cols-[250px_minmax(0,1fr)_340px]") && has(PAGE, 'wide ? "three-columns" : "stacked"')],
   [22, "+ New chat (Ultraviolet button)", "same", "same", () => has(PAGE, 'data-tour="argus-new-chat"') && has(PAGE, "style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }}")],
   [23, "(none)", "Search chats (titles and words of your chats)", "new", () => has(PAGE, "data-ida-search") && has(PAGE, "searchChats(cs, query, (id) => loadedWords(businessId, id))")],
   [24, "(none)", "Needs you at the top of the left column; the approvals view in the middle", "new", () => has(PAGE, "data-ida-needs-head") && has(PAGE, '<NeedsPageView needs={needs}') && has(NEEDS, "data-ida-needs-filters")],
@@ -96,10 +96,12 @@ const ROWS = [
   [46, "Notices: Loading your chats, couldn't load, not saved yet, older chats removed (Close)", "same", "same", () => has(PAGE, "data-chats-load-notice") && has(PAGE, "data-chats-not-saved") && has(PAGE, "data-chats-pruned")],
   [47, "Quick asks above the box: Who owes me money? / Write this month's posts / Make a proposal", "same", "same", () => DO_PAGE_STARTS.join("|") === "Who owes me money?|Write this month's posts|Make a proposal" && has(DOCHAT, "DO_PAGE_STARTS.map")],
   [48, "IDA asks before it sends, posts or charges anything. under the box", "same", "same", () => has(ASKIDA, 'ASK_IDA_FOOT = "IDA asks before it sends, posts or charges anything."') && has(DOCHAT, "{ASK_IDA_FOOT}")],
-  [49, "Usage line: IDA Advanced usage this month, by agent and role, Usage plan, the warning", "same under the box; the chat's own share also in the right column", "same", () => has(PAGE, "function Meter()") && has(PAGE, "foot={<Meter />}") && has(WORK, 'data-ida-used="advanced"')],
-  [50, "Right column Where this went: IDA, then each product, each line opens the item; always open", "same, as the first part of How IDA did this", "same", () => has(WORK, 'data-ida-work-block="where"') && has(WORK, "data-ida-hop-open") && has(PAGE, "<HowIdaColumn routing=")],
+  [49, "Usage line: IDA Advanced usage this month, by agent and role, Usage plan, the warning", "same under the box; the chat's own share also in the right column", "same", // 20 Nov 2026, Brandon: "we don't have to show the model and the what this chat used. It just uses IDA and they get the model they pay for." DROPPED with his words: only the used-up warning stays under the box; the header's AI usage meter is the one place usage shows.
+    () => has(PAGE, "function UsageOut()") && has(PAGE, "foot={<UsageOut />}") && !has(PAGE, "function Meter()") && !has(WORK, "data-ida-used")],
+  [50, "Right column Where this went: IDA, then each product, each line opens the item; always open", "same, as the first part of How IDA did this", "same", () => has(WORK, 'data-ida-work-block="where"') && has(WORK, "data-ida-hop-open") && has(PAGE, "how={<HowIdaColumn routing=")],
   [51, "(none)", "What IDA looked at: each page, report or list read, with Open; No web pages were used", "new", () => has(WORK, 'data-ida-work-block="looked"') && has(WORK, "data-ida-no-web")],
-  [52, "(none)", "What this chat used: IDA Basic (free) and IDA Advanced with their share of the month", "new", () => has(WORK, 'data-ida-work-block="used"') && has(WORK, 'data-ida-used="basic"')],
+  [52, "(none)", "What this chat used: IDA Basic (free) and IDA Advanced with their share of the month", "new", // DROPPED 20 Nov 2026 with Brandon's words (row 49).
+    () => !has(WORK, 'data-ida-work-block="used"')],
   [53, "(none here; the list is at Settings > IDA > What IDA may do)", "Rules IDA followed, with a link there", "new", () => has(WORK, 'data-ida-work-block="rules"') && has(WORK, "data-ida-rules-link")],
   // Shared by every size
   [54, "One chat in every size: saved about a second after each change; this browser's copy if the server can't be reached", "same", "same", () => has(PANEL, "useAskArgusChats(businessId)") && has(PAGE, "useAskArgusChats(businessId)") && SESSION.length > 0],

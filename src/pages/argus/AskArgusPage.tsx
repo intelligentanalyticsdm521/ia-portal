@@ -28,6 +28,12 @@
 // "Strategic Business Plan" is pinned first on the left list (behind VITE_IDA_MANAGERS, like the managers); ?view=plan
 // draws the IDA Business Manager's report (pages/ida/StrategicBusinessPlanPage) across the middle and the right, with
 // THIS chat beside the report: the same conversation, its own head ("Your IDA Business Manager") and her starter.
+// The right pane is multi-purpose (approved by Brandon 20 Nov 2026, walks/MOCKUP_PLAN_INTERVIEW_IN_CHAT_2026-11-20.html
+// decision 6: "Most people don't care about the how she did this so that right pane can be multi-purpose. The left pane
+// stays, same with the middle that will also be able to have the buttons and clickable documents."): Documents (default:
+// what this chat made, each opening its preview in the pane) | How IDA did this (the column as it was) | Hide
+// (components/ida/ChatPane.tsx). Under 1000px the pane is the whole screen while it is open; "Documents (n)" in the
+// chat's head opens it and brings it back after Hide.
 // Until 11 Nov 2026 this was ARGUS -> AI Projects and Chat; what follows is its history.
 //
 // AskArgusPage - ARGUS -> AI Projects and Chat (31 Oct 2026,
@@ -98,7 +104,7 @@ import { StrategyFlowChatCard } from "../../components/ida/StrategyFlow";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  AlertTriangle, Archive, ArchiveRestore, ArrowUp, ChevronDown, ChevronRight, ExternalLink, Folder, FolderPlus, Pencil, Pin,
+  AlertTriangle, Archive, ArchiveRestore, ArrowUp, ExternalLink, Folder, FolderPlus, Pencil, Pin,
   ThumbsDown, ThumbsUp, Trash2, X,
 } from "lucide-react";
 import { chatViewFrom, chatViewRoute } from "../../lib/agentNav";
@@ -132,13 +138,14 @@ import { TONE, textOnColor } from "../../config/productTheme";
 import { useArgusDoApi, useArgusDoConversation, useArgusDoEnabled, useIdaBasicOnly } from "../../hooks/useArgusDo";
 import { ArgusDoChat } from "../../components/argus/do/ArgusDoChat";
 import {
-  ASK_IDA_FOOT, ASK_IDA_PLACEHOLDER, ASK_IDA_TITLE, EDIT_PROJECT_LABEL, HIDE_WORK_LABEL, IDA_ADVANCED, NEEDS_LABEL, NEW_CHAT_LABEL, NEW_PROJECT_LABEL,
+  ASK_IDA_FOOT, ASK_IDA_PLACEHOLDER, ASK_IDA_TITLE, EDIT_PROJECT_LABEL, HIDE_WORK_LABEL, NEEDS_LABEL, NEW_CHAT_LABEL, NEW_PROJECT_LABEL,
   OTHER_CHATS_HEAD, PANEL_LABEL, PROJECTS_HEAD, SEARCH_EMPTY, SEARCH_LABEL, SHOW_WORK_LABEL, SHRINK_TITLE,
   chatSize, chatsInHead, pageBeforeChat, searchChats, shortWhen,
 } from "../../lib/askIda";
 import type { RoutedProduct } from "../../lib/idaRouting";
 import { FoldIcon, IDA_ACCENT, IdaHdLogo, IdaOrb, ListHead, ListItem } from "../../components/ida/IdaParts";
 import { HowIdaColumn } from "../../components/ida/IdaWork";
+import { ChatPaneColumn, ChatPaneProvider, PaneShowButton, usePaneColumns } from "../../components/ida/ChatPane";
 import { NeedsBadge, NeedsPageView } from "../../components/ida/IdaNeedsYou";
 import { useIdaNeedsYou } from "../../hooks/useIdaNeedsYou";
 import { useIdaWork } from "../../hooks/useIdaWork";
@@ -161,7 +168,7 @@ import { StrategicBusinessPlanPage } from "../ida/StrategicBusinessPlanPage";
 import { BP_WORDS, isAiStarter } from "../../lib/businessPlan";
 import { MANAGERS } from "../../lib/managers";
 import { IDA_MANAGERS_ENABLED } from "../../config/featureFlags";
-import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE, daysThisMonth, shareWords, usageByAgent, usageFullWords, usedWords, type CreditBalance, type UsageByAction } from "../../lib/usagePlan";
+import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE, usageFullWords, type CreditBalance } from "../../lib/usagePlan";
 
 
 /** This browser's storage, or none (a private window may refuse it). */
@@ -175,44 +182,25 @@ function browserStorage(): StorageLike | null {
 
 const nowIso = () => new Date().toISOString();
 
-function Meter() {
+/**
+ * Under the chat's box: nothing about the model or usage (Brandon 20 Nov 2026: "we don't have to show the model and the
+ * what this chat used. It just uses IDA and they get the model they pay for."). The header's AI usage meter and Settings >
+ * AI and agent usage are where usage shows. The one line kept is the notice that this month's usage is used up, because
+ * then IDA's work waits and the owner needs to know why.
+ */
+function UsageOut() {
   const credits = useCredits();
   const [balance, setBalance] = useState<CreditBalance | null>(null);
-  const [usage, setUsage] = useState<UsageByAction[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!credits.ready) return;
-    credits.balance().then(setBalance).catch(() => setFailed(true));
-    credits.usage(daysThisMonth()).then(setUsage).catch(() => setUsage(null));
+    credits.balance().then(setBalance).catch(() => setBalance(null));
   }, [credits]);
-  const summary = useMemo(() => usageByAgent(usage), [usage]);
-  // Customers never see credits (scope 21 Oct 2026): a percentage, and each agent's share of the pool.
   const out = usageFullWords(balance);
-  const pool = balance && Number.isFinite(balance.remaining) ? (balance.used_month ?? summary.total) + balance.remaining : null;
+  if (!out) return null;
   return (
-    <div className="text-xs text-slate-600" data-chat-meter>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {(balance || failed) && <span className="font-semibold text-slate-700">{failed ? `We couldn't read your ${IDA_ADVANCED} usage just now.` : `${IDA_ADVANCED} usage this month: ${usedWords(balance)}`}</span>}
-        {summary.agents.length > 0 && (
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="inline-flex items-center gap-1 text-slate-700 underline">
-            {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}This month by agent and role
-          </button>
-        )}
-        <Link to={USAGE_PLAN_ROUTE} className="font-semibold text-slate-700 underline">{USAGE_PLAN_TITLE}</Link>
-      </div>
-      {out && <p className={`mt-1 ${TONE.warn.strong}`} role="status">{out}</p>}
-      {open && (
-        <ul className="mt-2 grid gap-1 sm:grid-cols-2" data-chat-meter-agents>
-          {summary.agents.map((a) => (
-            <li key={a.agent}>
-              <span className="font-semibold text-slate-800">{a.name}: {shareWords(a.credits, pool) || "a little"}</span>
-              <span className="block text-slate-500">{a.roles.map((r) => `${r.name} ${shareWords(r.credits, pool) || ""}`.trim()).join(" · ")}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <p className={`text-xs ${TONE.warn.strong}`} role="status" data-chat-usage-out>
+      {out} <Link to={USAGE_PLAN_ROUTE} className="font-semibold underline">{USAGE_PLAN_TITLE}</Link>
+    </p>
   );
 }
 
@@ -507,6 +495,33 @@ function ProjectsView({ state, onNew, onOpen, onEdit, onArchive, onDelete, onOpe
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * The page's columns: your chats | the conversation | the pane (Documents | How IDA did this). The pane's column is
+ * wider while a document is open, and gone when it is hidden. Under 1000px one column (the pane opens over it).
+ */
+function PaneGrid({ planView, wide, listOpen, onList, children }: { planView: boolean; wide: boolean; listOpen: boolean; onList: () => void; children: React.ReactNode }) {
+  const pane = usePaneColumns();
+  const cols = planView || pane === "hidden" ? "min-[1000px]:grid-cols-[250px_minmax(0,1fr)]"
+    : pane === "reading" ? "min-[1000px]:grid-cols-[230px_minmax(0,1fr)_minmax(380px,42%)]"
+      : "min-[1000px]:grid-cols-[250px_minmax(0,1fr)_340px]";
+  return (
+    <div
+      className={`grid h-[calc(100dvh-210px)] min-h-[440px] grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 min-[1000px]:h-[calc(100dvh-150px)] min-[1000px]:min-h-[560px] min-[1000px]:grid-rows-1 ${cols}`}
+      data-chats-layout={wide ? "three-columns" : "stacked"}
+      data-pane-state={pane}
+      data-ask-ida-page
+    >
+      {/* A phone shows one thing at a time (the approved mockup's phone view): the conversation, or your chats. */}
+      <div className="flex items-center border-b border-slate-200 bg-white px-3 py-1.5 min-[1000px]:hidden" data-ida-phone-bar>
+        <button type="button" onClick={onList} aria-expanded={listOpen} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900" data-ida-phone-chats data-tour="ida-phone-chats">
+          {listOpen ? "Back to the chat" : "Your chats"}
+        </button>
+      </div>
+      {children}
+    </div>
   );
 }
 
@@ -812,6 +827,8 @@ export function AskArgusPage() {
   };
   // Search chats (v2 question 5): names and words of your own chats, on this device.
   const [query, setQuery] = useState("");
+  // Under 1000px one thing shows at a time: the conversation, or (Your chats) the list.
+  const [listOpen, setListOpen] = useState(false);
   // IDA runs your social media (question 1): "Start: Plan my social media" opens a new chat with it.
   const [autoAsk, setAutoAsk] = useState<{ n: number; text: string } | null>(null);
   const startSocialPlan = () => {
@@ -880,7 +897,7 @@ export function AskArgusPage() {
           api={doApi}
           free={free}
           locked={locked}
-          foot={<Meter />}
+          foot={<UsageOut />}
           autoAsk={autoAsk}
         />
       ) : (
@@ -916,7 +933,7 @@ export function AskArgusPage() {
                 <ArrowUp className="h-4 w-4" aria-hidden />
               </button>
             </form>
-            <Meter />
+            <UsageOut />
           </div>
         </>
       )}
@@ -934,9 +951,9 @@ export function AskArgusPage() {
   // The open chat's head (the mockup's): the orb, its title, its project, then Panel. The Project
   // picker, Rename and Delete stay as small controls (a chat moves into a project here).
   const chatHead = (c: Chat | null) => (
-    <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-200 bg-white px-4 py-3" data-chat-head>
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-slate-200 bg-white px-3 py-2 min-[1000px]:px-4 min-[1000px]:py-3" data-chat-head>
       <IdaOrb />
-      <h2 className="min-w-0 truncate text-base font-bold text-slate-900">{c ? chatTitle(c) : "New chat"}</h2>
+      <h2 className="min-w-0 flex-1 basis-[7rem] truncate text-base font-bold text-slate-900 min-[1000px]:flex-none min-[1000px]:basis-auto">{c ? chatTitle(c) : "New chat"}</h2>
       {c && project && <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-px text-xs font-semibold text-slate-900" data-chat-project-chip><FoldIcon />{project.name}</span>}
       {!c && focus && <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-px text-xs font-semibold text-slate-900" data-chat-project-chip><FoldIcon />{focus.name}</span>}
       {c?.context && (
@@ -948,7 +965,7 @@ export function AskArgusPage() {
           )}
         </span>
       )}
-      <span className="flex-1" />
+      <span className="hidden flex-1 min-[1000px]:block" />
       {c && (
         <span className="flex items-center gap-1 text-xs">
           <label className="flex items-center gap-1 text-slate-600">
@@ -963,7 +980,8 @@ export function AskArgusPage() {
           <button type="button" onClick={removeChat} aria-label="Delete this chat" title="Delete" className="rounded p-1 text-slate-500 hover:bg-slate-100"><Trash2 className="h-3.5 w-3.5" /></button>
         </span>
       )}
-      <button type="button" onClick={shrink} title={SHRINK_TITLE} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50" data-ida-size="panel" data-tour="ida-shrink">{PANEL_LABEL}</button>
+      <PaneShowButton />
+      <button type="button" onClick={shrink} title={SHRINK_TITLE} className="hidden rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50 min-[1000px]:block" data-ida-size="panel" data-tour="ida-shrink">{PANEL_LABEL}</button>
     </div>
   );
 
@@ -983,12 +1001,9 @@ export function AskArgusPage() {
       )}
 
       {/* The mockup's state C: projects and chats | the conversation | Where this went. Under 1000px wide the three stack. */}
-      <div
-        className={`grid overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 min-[1000px]:h-[calc(100dvh-150px)] min-[1000px]:min-h-[560px] ${planView ? "min-[1000px]:grid-cols-[250px_minmax(0,1fr)]" : "min-[1000px]:grid-cols-[250px_minmax(0,1fr)_270px]"}`}
-        data-chats-layout={width >= 1000 ? "three-columns" : "stacked"}
-        data-ask-ida-page
-      >
-        <nav className="flex min-h-0 min-w-0 flex-col gap-1 overflow-y-auto border-b border-slate-200 bg-white px-3 py-3.5 min-[1000px]:border-b-0 min-[1000px]:border-r" aria-label="Your chats">
+      <ChatPaneProvider chatKey={planView || view === "projects" || view === "needs" ? null : doChatId}>
+      <PaneGrid planView={planView} wide={width >= 1000} listOpen={listOpen} onList={() => setListOpen((o) => !o)}>
+        <nav className={`${listOpen ? "flex" : "hidden"} min-h-0 min-w-0 flex-col gap-1 overflow-y-auto border-b border-slate-200 bg-white px-3 py-3.5 min-[1000px]:flex min-[1000px]:border-b-0 min-[1000px]:border-r`} aria-label="Your chats" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button, a")) setListOpen(false); }}>
           <button
             type="button"
             onClick={() => { setSelProject(null); if (view === "new") { session.newDraft(); setTicketOpen(false); } else navigate(chatViewRoute("new")); }}
@@ -1062,7 +1077,7 @@ export function AskArgusPage() {
           </div>
         </nav>
 
-        <section className="flex min-h-[520px] min-w-0 flex-col bg-slate-50 min-[1000px]:min-h-0" aria-label="Chat" {...(doChat && view !== "projects" && view !== "needs" ? { "data-argus-do-page": "" } : {})}>
+        <section className={`${listOpen ? "hidden" : "flex"} min-h-0 min-w-0 flex-col bg-slate-50 min-[1000px]:flex`} aria-label="Chat" {...(doChat && view !== "projects" && view !== "needs" ? { "data-argus-do-page": "" } : {})}>
           {planView ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4" data-ida-plan-view>
               <StrategicBusinessPlanPage chat={planChat} onAsk={askInPlan} />
@@ -1098,7 +1113,7 @@ export function AskArgusPage() {
                 api={doApi}
                 free={free}
                 locked={locked}
-                foot={<Meter />}
+                foot={<UsageOut />}
                 autoAsk={autoAsk}
               />
             </>
@@ -1163,7 +1178,7 @@ export function AskArgusPage() {
                   </button>
                 </form>
                 <span className="text-xs text-slate-500" data-ida-asks-first>{ASK_IDA_FOOT}</span>
-                <Meter />
+                <UsageOut />
               </div>
               {chat && offersProject(chat) && (
                 <ProjectOffer
@@ -1179,8 +1194,13 @@ export function AskArgusPage() {
           )}
         </section>
 
-        {!planView && <HowIdaColumn routing={view === "projects" || view === "needs" ? null : work.routing} looked={view === "projects" || view === "needs" ? [] : work.looked} web={work.web} usage={work.usage} rules={view === "projects" || view === "needs" ? [] : work.rules} month={work.month} />}
-      </div>
+        {!planView && (
+          <ChatPaneColumn
+            how={<HowIdaColumn routing={view === "projects" || view === "needs" ? null : work.routing} looked={view === "projects" || view === "needs" ? [] : work.looked} web={work.web} rules={view === "projects" || view === "needs" ? [] : work.rules} screen />}
+          />
+        )}
+      </PaneGrid>
+      </ChatPaneProvider>
 
       {editing && (
         <ProjectEditor

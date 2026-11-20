@@ -837,7 +837,9 @@ describe("J. Ask IDA v2: Needs you in the panel, Show work, the empty chat, the 
     assert.equal(text(work.querySelector('[data-ida-looked-item="spark"]')), "SPARK: Sales forecast Open");
     assert.equal(work.querySelector("[data-ida-looked-open]").getAttribute("href"), "/app/services/spark_sales_forecast");
     assert.equal(text(work.querySelector('[data-ida-looked-item="none"]')), "Your customers by stage", "no page, no Open");
-    assert.equal(text(work.querySelector("[data-ida-chat-share]")), "IDA Advanced: about 0.3% of this month’s AI usage so far in this chat");
+    // 20 Nov 2026 (Brandon: "we don't have to show the model and the what this chat used. It just uses IDA"): no usage or model line.
+    assert.equal(work.querySelector("[data-ida-chat-share]"), null);
+    assert.doesNotMatch(text(work), /IDA Advanced|IDA Basic|AI usage/);
     await click(work.querySelector("[data-ida-see-all]"));
     assert.deepEqual(full, ["chats"]);
     assert.equal(text(line.querySelector("[data-ida-show-work]")), "Hide work");

@@ -618,7 +618,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
       )}
       {isPhone && phone === "work" && (
         <div className="min-h-0 flex-1 overflow-y-auto" data-ida-phone="work">
-          <HowIdaColumn routing={work.routing} looked={work.looked} web={work.web} usage={work.usage} rules={work.rules} month={work.month} screen />
+          <HowIdaColumn routing={work.routing} looked={work.looked} web={work.web} rules={work.rules} screen />
         </div>
       )}
       {/* The chat stays mounted on a phone while another screen shows, so a reply in progress is kept. */}

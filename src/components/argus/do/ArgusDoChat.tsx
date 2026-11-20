@@ -40,7 +40,6 @@ import { planPagePath } from "../../../lib/productAccess";
 import { missingProductFor, notOwnedMessage, type RoutedProduct } from "../../../lib/idaRouting";
 import { ASK_IDA_FOOT, ASK_IDA_PLACEHOLDER, ASK_IDA_REPLY_PLACEHOLDER, IDA_NAME } from "../../../lib/askIda";
 import { IDA_ACCENT, IdaHdLogo } from "../../ida/IdaParts";
-import { chatUsage } from "../../../lib/idaWork";
 import { HELP_INDEX } from "../../../hooks/useFreeAnswers";
 import { useArgusDoConversation } from "../../../hooks/useArgusDo";
 import { answerData, type DataSources } from "../../../lib/askArgusData";
@@ -70,6 +69,7 @@ import { useIdaWorkingIn } from "../../../hooks/useArgusDo";
 import { WorkingInStrip } from "../../ida/InClientCards";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { contentStateOf, earlierOf, monthsToSend, shownMonth } from "../../../lib/contentState";
+import { useComposerFill } from "../../ida/ChatPane";
 
 const CONTENT_ROLES = ["arion.blog", "arion.social"] as const;
 
@@ -118,6 +118,12 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const [ticketPrefill, setTicketPrefill] = useState<TicketPrefill | null>(null);
   const openTicket = (m?: ChatMessage) => { setTicketPrefill(m?.basic?.ticket ?? null); setTicketOpen(true); };
   const scroller = useRef<HTMLDivElement>(null);
+  // A document's Change it and a question's suggestion chips put their words in the box; the owner finishes and sends.
+  const box = useRef<HTMLTextAreaElement>(null);
+  useComposerFill((text) => {
+    setInput(text);
+    window.setTimeout(() => { const el = box.current; if (el) { el.focus(); el.setSelectionRange(text.length, text.length); } }, 0);
+  });
   const entry = useMemo(() => pageEntryFor(pathname, HELP_INDEX), [pathname]);
   const pending = store.pendingRequestId();
   const busy = state.busy || freeBusy;
@@ -132,8 +138,6 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     window.addEventListener("focus", look);
     return () => { window.clearInterval(id); window.removeEventListener("focus", look); };
   }, [waitingOnOwner, store, api]);
-  // The panel's Show work names the chat's IDA Advanced use so far (the full page has it in its right column).
-  const chatShare = variant === "page" ? undefined : chatUsage(state.entries, state.usage).ofMonth;
   // 7.6: an approved website change is published by this chat, with the Portal's own compile.
   useIdaWebsitePublisher();
 
@@ -312,7 +316,6 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
                 // A playbook card (the proposal job): its answer is the owner's next turn.
                 cards={state.cards}
                 onCard={(cardId, a, words) => { if (!busy) void store.answerCard(api, cardId, a, words); }}
-                chatShare={chatShare}
                 onSeeAll={onSeeAll}
                 onShowWork={onShowWork}
                 loadPreview={api.websiteChange}
@@ -364,7 +367,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
 
       <div className={`flex flex-col gap-2 border-t border-slate-200 bg-white ${wide ? "px-4 py-3" : "px-3 py-2.5"}`} data-ida-foot>
         {wide && (
-          <div className="flex flex-wrap gap-1.5" data-ida-suggest>
+          <div className={`flex-wrap gap-1.5 ${state.entries.length ? "hidden min-[1000px]:flex" : "flex"}`} data-ida-suggest>
             {DO_PAGE_STARTS.map((q) => (
               <button key={q} type="button" onClick={() => void send(q)} disabled={busy} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 hover:bg-slate-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{q}</button>
             ))}
@@ -372,6 +375,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
         )}
         <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex items-end gap-2 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-sky-500">
           <textarea
+            ref={box}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
@@ -396,7 +400,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
             <ArrowUp className="h-4 w-4" aria-hidden />
           </button>
         </form>
-        {wide && <span className="text-xs text-slate-500" data-ida-asks-first>{ASK_IDA_FOOT}</span>}
+        {wide && <span className={`text-xs text-slate-500 ${state.entries.length ? "hidden min-[1000px]:inline" : ""}`} data-ida-asks-first>{ASK_IDA_FOOT}</span>}
         {foot}
       </div>
     </div>
