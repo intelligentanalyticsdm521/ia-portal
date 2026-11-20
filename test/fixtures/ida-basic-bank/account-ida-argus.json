@@ -367,6 +367,8 @@
     {"q":"is my earlier plan kept when ida writes a new one","intent":"howto","expect":"strategic-business-plan#history-not-read-and-run-again","page":"Ask IDA > Strategic Business Plan","split":"test"},
     {"q":"what do i type to start my business plan in the chat","intent":"howto","expect":"ask-ida#steps-do-your-business-plan-in-the-chat","page":"Ask IDA (full chat)","split":"train","also":["strategic-business-plan#steps-start-your-plan-from-the-four-strategies"]},
     {"q":"can i do my whole business plan in the ask ida chat","intent":"howto","expect":"ask-ida#steps-do-your-business-plan-in-the-chat","page":"Ask IDA (full chat)","split":"train"},
+    {"q":"how do i write my newsletter with ida in the chat","intent":"howto","expect":"ask-ida#steps-write-your-newsletter-with-ida-in-the-chat","page":"Ask IDA (full chat)","split":"train"},
+    {"q":"can ida write my thanksgiving newsletter in the chat","intent":"howto","expect":"ask-ida#steps-write-your-newsletter-with-ida-in-the-chat","page":"Ask IDA (full chat)","split":"train"},
     {"q":"do my two businesses share ai usage","intent":"account","expect":"group-bill#ai-usage","page":"Account menu > Business settings > AI and agent usage","split":"train","also":["business-group#see-all-your-businesses-together"],"judged":"17 Nov: a blind judge read both sections and found the second also answers it"},
     {"q":"invite someone to my account","intent":"account","expect":"team-roles-agency#steps-invite-someone","page":"Account menu > Business settings > Team Members","split":"test"},
     {"q":"add a user","intent":"account","expect":"team-roles-agency#steps-invite-someone","page":"Account menu > Business settings > Team Members","split":"test"},
