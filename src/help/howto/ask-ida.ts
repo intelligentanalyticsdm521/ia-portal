@@ -61,7 +61,9 @@ export const TOPIC: HelpTopic = {
         "Topics for January: nothing is written yet. Each row is a topic only: its date, type, title and keyword, and how it follows your direction. View opens every detail read-only (the whole brief with your words, channels, website category and tags); Edit changes the topic, keyword or date; Remove takes it off; untick Keep to leave it out of this round.",
         "If the plan has your Take series, ARION offers 3 to 5 topics in the chat: tick 2 or 3 and press Use these topics. Your Take pieces are written once you pick.",
         "Press Write these drafts. The pieces that need your own words (co-authored and Take) are written first: for each, one at a time, the chat shows Your words, piece 1 of 4, the first draft (Read the first draft) and 5 to 8 questions. Answer what you can and press Send my answers; ARION rewrites the piece with your answers, in your style.",
-        "Every finished draft shows in the chat with Approve (it goes out on its planned date) or Change it in Needs you. Open the full plan opens the Plan tab, the same plan in full; you never need it to finish the job.",
+        "Every finished draft shows in the chat as it will look, numbered 1, 2, 3 by date: a blog post as the article (title, cover picture, the words formatted, Desktop / Tablet / Phone, Show the preview for your website's own look), a social post per network (Facebook, Instagram, LinkedIn tabs) with its picture, its reel playing or its carousel slides to swipe. Approve (it goes out on its planned date), Approve all, and Open in Social Hub or Open in Website Studio for where it lives. Open the full plan opens the Plan tab, the same plan in full; you never need it to finish the job.",
+        "Talk to it in plain words, like any AI chat: Approve the social ones, Approve 1 and 3, Make the Dec 8 post shorter and more casual, Move the Take to December 10, Drop the SMS one, Show me the referral program post, Write the how-to topics. IDA does it right there and shows the updated preview; if it can't tell which one you mean, it asks one short question. Answers to a piece's questions can be typed as a normal reply too (all in one message, or by number).",
+        "Where would you like to start, or several asks in one message: IDA reads the whole message, answers in conversation, proposes an order and asks one thing. Questions about your numbers (Show me outstanding invoices, What's my forecast) are answered from your records without using IDA Advanced.",
         "Asking again while a month is still being planned joins that plan; it never plans twice. Plan again on the Plan tab is the only thing that replaces the topics not written yet.",
       ],
     },
@@ -78,6 +80,19 @@ export const TOPIC: HelpTopic = {
         "Who does what: approve, change or skip the cards under You and IDA, in your products. On a Consultant card, Ask IA about this asks IA for a quote; nothing is billed until you approve IA's proposal.",
         "Track: pick the day IDA checks in and press Set my check-in. Then press Write my 2027 plan from my answers: IDA writes a new version of your Strategic Business Plan, and your earlier plan is kept as its own version.",
         "Open the full view on the card opens the same steps on the strategy's own page; you never need it to finish the job. The full How To is Read and approve your Strategic Business Plan.",
+      ],
+    },
+    {
+      // IDA-NEWSLETTER-IN-CHAT (Brandon 20 Nov 2026): "we create the newsletter in plain words then she builds it same style as the blog posts".
+      heading: "Steps: write your newsletter with IDA in the chat",
+      open: { label: "Open Newsletter Studio", route: "/app/services/spark_newsletter" },
+      asks: ["write my newsletter with ida", "do my november newsletter", "thanksgiving newsletter", "newsletter in the chat", "ida writes the newsletter", "recap this months posts in the newsletter", "change the newsletter in the chat", "approve the newsletter in the chat", "when does my newsletter go out", "newsletter on my website and email"],
+      steps: [
+        "In any chat, type what you want, in your words: Let's do my November newsletter, a Happy Thanksgiving edition: thank our customers and recap November's posts. It comes with IDA Advanced and SPARK.",
+        "IDA writes it the way your blog posts read, named like your past issues, and recaps only the posts you really have that month, with their links. It is kept as a draft in Newsletter Studio; nothing is sent.",
+        "The card in the chat shows On your website (the article) and The email (made from the same words, with your logo and the unsubscribe footer), and when it goes out from your Newsletter schedule.",
+        "Ask for changes in words, like Make the intro warmer and shorter or Add a line about winter hours. IDA rewrites the same issue and the card shows the new version.",
+        "When you're happy, say Yes, publish it (or press Approve). It takes the next slot of your Newsletter schedule: the website post and the email at their times. Open in Newsletter Studio shows the same issue.",
       ],
     },
     {
