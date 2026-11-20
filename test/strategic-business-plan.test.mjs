@@ -126,7 +126,12 @@ test("2. the steps, the worth, who does it; Home's one line from the page's own 
   assert.equal(homeLine(page({ updates: [w("waiting")], steps: [{ id: "s", status: "waiting" }] })), "Strategic Business Plan: 1 update and 1 step wait for your yes");
   assert.equal(homeLine(page({})), "Strategic Business Plan: your 2027 plan waits for your OK");
   assert.equal(homeLine(page({ gate: { ultra: false, lockedWords: "x" } })), null, "no IDA Ultra, no line");
-  assert.equal(homeLine(page({ plan: null })), null);
+  // D-SBP-NOT-VISIBLE-1120 (Brandon 20 Nov 2026, A: "Home's \"IDA, this morning\" links to it"): an Ultra business with no plan
+  // yet still gets the line and Open the plan (it used to get nothing, so Home never pointed at the plan).
+  assert.equal(homeLine(page({ plan: null }), new Date("2026-11-20T12:00:00Z")), "Strategic Business Plan: your 2027 plan is not written yet");
+  assert.equal(homeLine(page({ plan: null }), new Date("2026-05-20T12:00:00Z")), "Strategic Business Plan: your 2026 plan is not written yet");
+  assert.equal(homeLine(page({ plan: null, gate: { ultra: false, lockedWords: "x" } })), null, "no IDA Ultra, no line, plan or not");
+  assert.equal(homeLine(null), null, "no answer from LUMEN, no line");
   assert.equal(planStamp(page({ howCounted: { minutesPerTouch: 6, overheadShare: "By hours of work", tooFewJobs: 8, period: "Dec 2025 to Nov 2026", privacy: "Only yours." } })), "Draft · version 1 · written Mon 30 Nov 2026 · Dec 2025 to Nov 2026");
 });
 
