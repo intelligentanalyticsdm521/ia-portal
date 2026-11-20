@@ -446,6 +446,13 @@
     { "q": "how do I find social channels to disconnect facebook", "intent": "howto", "expect": "creative-studio-posts#steps-disconnect-a-social-channel" },
     { "q": "I'm having problems getting to social channels", "intent": "troubleshoot", "expect": "trouble:social" },
     { "q": "can I delete it", "intent": "followup", "expect": "contacts-companies#steps-delete-a-contact", "turns": [{ "from": "you", "text": "how do I add a contact" }, { "from": "ida", "text": "Add one person", "basic": { "objects": ["contact"], "action": "add" } }] },
-    { "q": "can I remove him", "intent": "followup", "expect": "team-roles-agency#steps-change-someone-s-role-or-remove-their-access", "turns": [{ "from": "you", "text": "how do I invite my office manager" }, { "from": "ida", "text": "Invite someone to your team", "basic": { "objects": ["team"], "action": "invite" } }] }
+    { "q": "can I remove him", "intent": "followup", "expect": "team-roles-agency#steps-change-someone-s-role-or-remove-their-access", "turns": [{ "from": "you", "text": "how do I invite my office manager" }, { "from": "ida", "text": "Invite someone to your team", "basic": { "objects": ["team"], "action": "invite" } }] },
+    { "q": "I'm having problems with my HESTIA plan", "intent": "troubleshoot", "expect": "trouble:hestiaplan" },
+    { "q": "how do I upgrade HESTIA to Pro so we get fundraising", "intent": "howto", "expect": "hestia-change-plan#steps-move-up-a-plan" },
+    { "q": "how do I add extra staff users to HESTIA", "intent": "howto", "expect": "hestia-change-plan#steps-extra-staff-users" },
+    { "q": "where do I buy more staff users for our HESTIA plan", "intent": "howto", "expect": "hestia-change-plan#steps-extra-staff-users" },
+    { "q": "how do I move HESTIA down to Standard", "intent": "howto", "expect": "hestia-change-plan#steps-move-down-a-plan" },
+    { "q": "what locks when we downgrade HESTIA", "intent": "howto", "expect": "hestia-change-plan#steps-move-down-a-plan" },
+    { "q": "how do I move up to HESTIA Premium", "intent": "howto", "expect": "hestia-change-plan#steps-move-up-a-plan" }
   ]
 }

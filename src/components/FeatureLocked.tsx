@@ -39,6 +39,13 @@ export interface FeatureLockedProps {
   /** Inside a settings card (the Website chat card's IDA Basic for websites, 15 Nov 2026):
    *  no 60vh page height, the lock card near the top of what it covers. */
   compact?: boolean;
+  /** Where the plans button goes and what it says (HESTIA, 19 Nov 2026: "See HESTIA plans" to FORGE Plan &
+   *  Pricing with the plan picked). Every other product keeps "View plans" to Plan & Pricing. */
+  plansHref?: string;
+  plansLabel?: string;
+  /** The line under the description, in place of "This isn't included in your current plan. Upgrade to ..."
+   *  (HESTIA's friendly line, 19 Nov 2026: "we don't need to put the prices here"). */
+  sentence?: ReactNode;
 }
 
 export default function FeatureLocked({
@@ -49,6 +56,9 @@ export default function FeatureLocked({
   children,
   extra,
   compact = false,
+  plansHref = "/app/settings/plan-pricing",
+  plansLabel = "View plans",
+  sentence,
 }: FeatureLockedProps) {
   return (
     <div className={compact ? "relative min-h-[300px]" : "relative min-h-[60vh]"}>
@@ -106,21 +116,26 @@ export default function FeatureLocked({
               {description && (
                 <p className="mt-1.5 text-sm text-slate-600">{description}</p>
               )}
-              <p className="mt-3 text-sm text-slate-700">
-                This isn&apos;t included in your current plan. Upgrade to{" "}
-                <strong className="font-semibold">{requiredPlan}</strong> to turn it on.
-              </p>
+              {sentence ? (
+                <p className="mt-3 text-sm text-slate-800" data-feature-locked-sentence>{sentence}</p>
+              ) : (
+                <p className="mt-3 text-sm text-slate-700">
+                  This isn&apos;t included in your current plan. Upgrade to{" "}
+                  <strong className="font-semibold">{requiredPlan}</strong> to turn it on.
+                </p>
+              )}
               {extra && <div className="mt-2">{extra}</div>}
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 {/* /app/settings/billing does not exist either — the plans
                     surface is settings/plan-pricing. Both links in this card
                     were dead on the first write; see scripts/lint-dead-links.mjs. */}
                 <a
-                  href="/app/settings/plan-pricing"
+                  href={plansHref}
                   className="rounded-lg px-3.5 py-2 text-sm font-semibold text-white"
                   style={{ background: accent }}
+                  data-feature-locked-plans
                 >
-                  View plans
+                  {plansLabel}
                 </a>
                 {/* 2026-08-29 — clients no longer have ANY legacy consulting
                     surface (ServiceRouter redirects them off it). Point them

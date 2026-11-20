@@ -21,7 +21,7 @@ import { useAppState } from "../app/AppState";
 import { useEffectiveTenantId } from "../lib/tenantContext";
 import { useArgusDoEnabled } from "../hooks/useArgusDo";
 import { useConnectAiSwitch } from "../hooks/useConnectYourAi";
-import { FORGE_SOFTWARE, optInShown, screenRoute, softwareRoot, softwareSections, softwareSlugFromPath } from "../pages/forge/forgeSoftware";
+import { FORGE_SOFTWARE, optInShown, plansNavKey, plansNavRoute, screenRoute, softwareRoot, softwareSections, softwareSlugFromPath } from "../pages/forge/forgeSoftware";
 import { featureOn, useForgeFeatures } from "../pages/forge/forgeFeatures";
 import { useForgeLabels } from "../pages/forge/forgeCustomize";
 import { useForgeIntake } from "../pages/forge/forgeIntake";
@@ -896,12 +896,16 @@ const FORGE_NAV: SubNavConfig = {
       softwareKey: sw.serviceKey,
       forgeSoftware: sw.slug,
       landingRoute: screenRoute(sw.slug, sec.screens[0].path),
-      items: sec.screens.map((sc) => ({
-        key: `forge_${sw.slug}_${sc.path || "overview"}`,
-        label: sc.label,
-        route: screenRoute(sw.slug, sc.path),
-        end: !sc.path,
-      })),
+      items: [
+        ...sec.screens.map((sc) => ({
+          key: `forge_${sw.slug}_${sc.path || "overview"}`,
+          label: sc.label,
+          route: screenRoute(sw.slug, sc.path),
+          end: !sc.path,
+        })),
+        // The section's last row: Plan & Pricing, FORGE Plan & Pricing on this software (19 Nov 2026).
+        ...(sw.plansSection === sec.label ? [{ key: plansNavKey(sw.slug), label: "Plan & Pricing", route: plansNavRoute(sw.slug) }] : []),
+      ],
     }))),
     // 11 Nov 2026 (Brandon: integrations, webhooks "and whatnot" move from FORGE to ARGUS): the
     // Integrations section (Integrations, Webhook connections) is ARGUS > Connections now; its

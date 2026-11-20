@@ -67,6 +67,12 @@ export interface ForgeSoftware {
   description: string;
   /** The menu's sections, in order (see ForgeScreen.section). */
   sections?: string[];
+  /**
+   * The section whose LAST row is "Plan & Pricing": FORGE Plan & Pricing opened on this
+   * software (19 Nov 2026, approved mockup walks/MOCKUP_FORGE_PLANS_PAGE_2026-11-19.html,
+   * like OLIVER's own Plan & Pricing row). Its menu key is forge_<slug>_plans.
+   */
+  plansSection?: string;
   screens: ForgeScreen[];
 }
 
@@ -82,6 +88,7 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
        option A): the software is picked at the top of the menu, and below it
        these sections read like every other platform's. */
     sections: ['Home', 'Programs', 'Fundraising', 'Grants', 'Contacts', 'Settings'],
+    plansSection: 'Settings',
     screens: [
       { path: '', label: 'Overview', kind: 'overview', section: 'Home' },
       /* Requests for help, before anyone is a client (Phase 3, D6). Needs
@@ -284,3 +291,7 @@ export const LEGACY_FORGE_ROUTES: Record<string, string> = {
   forge_reports: screenRoute('hestia', 'reports'),
   forge_setup: screenRoute('hestia', 'setup'),
 };
+
+/** The menu key and address of a software's Plan & Pricing row (FORGE Plan & Pricing on that software). */
+export const plansNavKey = (slug: string) => `forge_${slug}_plans`;
+export const plansNavRoute = (slug: string) => `/app/services/forge_plans?software=${encodeURIComponent(slug)}`;
