@@ -16,6 +16,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { SPARK_API_BASE } from "../../lib/sparkApi";
+import { formLinks } from "../../lib/formLinks";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkTable } from "../../components/spark/SparkTable";
@@ -32,6 +34,7 @@ interface SparkForm {
   is_active: boolean;
   created_at: string;
   slug?: string | null;
+  tenant_id?: string | null;
 }
 
 export function SparkFormsPage() {
@@ -195,9 +198,7 @@ export function SparkFormsPage() {
           },
         ]}
         rowActions={(f) => {
-          const hostedPath = f.slug
-            ? `/api/v1/f/${encodeURIComponent("tenant")}/${encodeURIComponent(f.slug)}`
-            : `/api/v1/forms/${f.id}/hosted`;
+          const hostedPath = formLinks(SPARK_API_BASE, f).hosted;
           return (
             <a
               href={hostedPath}
