@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CustomerLocationPicker, type CustomerLocationSelection } from "../../components/customers/CustomerLocationPicker";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { Button } from "../../components/oliver/ui";
+import { jobLinesToInvoiceLines, untouchedLines, type JobLineRow } from "../../lib/oliver/jobInvoiceLines";
 
 interface JobListItem {
   id: string;
@@ -149,6 +150,19 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
       }
     })();
   }, [get, ready]);
+
+  // D-INVOICE-FROM-JOB-BLANK-LINES: an invoice from a job starts from the job's
+  // own lines (lib/oliver/jobInvoiceLines.ts), until the owner types a line.
+  useEffect(() => {
+    if (!ready || mode !== "job" || !selectedJobId) return;
+    let live = true;
+    (async () => {
+      const rows = await get<JobLineRow[] | { data?: JobLineRow[] }>(`/jobs/${selectedJobId}/line-items`).catch(() => [] as JobLineRow[]);
+      const lines = jobLinesToInvoiceLines(rows);
+      if (live && lines.length) setItems((prev) => (untouchedLines(prev) ? lines : prev));
+    })();
+    return () => { live = false; };
+  }, [get, ready, mode, selectedJobId]);
 
   // Stripe-style math: discount applies to subtotal, tax applies AFTER the
   // discount (matches Stripe invoicing).
