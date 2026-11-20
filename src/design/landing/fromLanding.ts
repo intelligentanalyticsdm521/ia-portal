@@ -92,7 +92,7 @@ export function convertLandingWidget(w: BWidget, seen: Set<string>): WidgetNode[
       return [{ id, type: "icon-list", content: { items: items as unknown as SlotValue }, ext }];
     }
     case "testimonial":
-      return [{ id, type: "testimonial", content: { quote: str(p.quote), name: str(p.attribution ?? p.name), stars: Number(p.rating) || 5 }, ext }];
+      return [{ id, type: "testimonial", content: { quote: str(p.quote), name: str(p.attribution ?? p.name), stars: Number(p.rating) || 0 }, ext }]; // no rating on the page = no stars (20 Nov 2026: this invented five)
     case "form": {
       const names = (Array.isArray(p.fields) ? p.fields : ["name", "email", "phone", "message"]).map((f) => str(typeof f === "object" && f ? (f as Json).name : f)).filter(Boolean);
       const fields = names.map((n) => ({ name: n, ...(FIELD_KIND[n] ?? { label: n.replace(/_/g, " "), kind: "text", required: false }) }));

@@ -193,12 +193,15 @@ export const SOCIAL: WidgetDef = {
 
 export const TESTIMONIAL: WidgetDef = {
   type: "testimonial", label: "Testimonial", group: "General", modes: PAGES, elementor: ["testimonial", "blockquote", "reviews", "ia_reviews"],
+  // A new one is never a made-up review (20 Nov 2026, D-STUDIO-WIDGET-FAKE-REVIEW-DEFAULTS; Brandon 6 Nov 2026: "we are
+  // not going to make up fake reviews"): the same placeholder as the page templates (samples/siteStarts.ts realReview),
+  // asking for a real review in the customer's own words, and no stars until a real rating is typed in.
   slots: {
-    quote: { type: "text", label: "What they said", default: "They did exactly what they promised, on time.", multiline: true },
-    name: { type: "text", label: "Name", default: "A happy customer" },
-    role: { type: "text", label: "Who they are", default: "" },
+    quote: { type: "text", label: "What they said", default: "Paste a real review here, in your customer's own words.", multiline: true },
+    name: { type: "text", label: "Name", default: "Your customer's name" },
+    role: { type: "text", label: "Who they are", default: "Where they left it (Google, Facebook)" },
     photo: { type: "image", label: "Photo" },
-    stars: { type: "number", label: "Stars (0–5)", default: 5 },
+    stars: { type: "number", label: "Stars (0–5)", default: 0 },
   },
   // Elementor's Testimonial: Alignment and Image position, then Style per part.
   options: {
@@ -269,7 +272,8 @@ show(0);io.observe(b);
 
 export const RATING: WidgetDef = {
   type: "rating", label: "Star rating", group: "General", modes: PAGES, elementor: ["rating", "star-rating"],
-  slots: { value: { type: "number", label: "Stars", default: 5 }, label: { type: "text", label: "Words beside it", default: "" } },
+  // No rating nobody gave (20 Nov 2026, D-STUDIO-WIDGET-FAKE-REVIEW-DEFAULTS): a new one has no stars filled in and asks for the real one.
+  slots: { value: { type: "number", label: "Stars", default: 0 }, label: { type: "text", label: "Words beside it", default: "Your real rating and where it is from (Google, Facebook)" } },
   css: ".ds-rate{display:inline-flex;gap:.5em;align-items:center}:where(.ds-col,.ds-box)>.ds-rate{width:fit-content}",
   render(w, ctx) {
     const v = Math.max(0, Math.min(5, Number(slot(w, RATING, "value")) || 0));

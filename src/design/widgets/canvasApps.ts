@@ -55,10 +55,11 @@ export function starsSvg(n: number, x: number, y: number, s: number, on: string,
 export const REVIEW_CARD: WidgetDef = {
   type: "review-card", label: "Review card", group: "General", modes: CANVAS, elementor: [],
   hint: "A customer's words and stars on a card.",
+  // Never a made-up review (20 Nov 2026, D-STUDIO-WIDGET-FAKE-REVIEW-DEFAULTS): the page templates' placeholder, no stars.
   slots: {
-    quote: { type: "text", label: "What they said", default: "They showed up on time and the yard has never looked better.", multiline: true },
-    name: { type: "text", label: "Name", default: "Dana R." },
-    stars: { type: "number", label: "Stars (0 to 5)", default: 5 },
+    quote: { type: "text", label: "What they said", default: "Paste a real review here, in your customer's own words.", multiline: true },
+    name: { type: "text", label: "Name", default: "Your customer's name" },
+    stars: { type: "number", label: "Stars (0 to 5)", default: 0 },
   },
   options: {
     showStars: { label: "Show the stars", type: "bool", default: true, section: "Review" },
@@ -75,7 +76,8 @@ export const REVIEW_CARD: WidgetDef = {
 
 export function reviewCardSvg(w: WidgetNode, W: number, H: number, color: (v: string | undefined, fb?: string) => string, font: { heading: string; body: string }): string {
   const pad = Math.min(W, H) * 0.08;
-  const showStars = opt(w, REVIEW_CARD, "showStars") !== false;
+  // No rating typed in (0 stars) draws no stars, like the Testimonial: five grey stars read as a rating nobody gave.
+  const showStars = opt(w, REVIEW_CARD, "showStars") !== false && Math.round(Number(slot(w, REVIEW_CARD, "stars")) || 0) > 0;
   const ink = color(String(opt(w, REVIEW_CARD, "textColor")), "#0f1f2a");
   const out = [`<rect width="${r(W)}" height="${r(H)}" rx="${r(Number(opt(w, REVIEW_CARD, "radius")) || 0)}" fill="${color(String(opt(w, REVIEW_CARD, "cardColor")), "#ffffff")}"/>`];
   let y = pad;

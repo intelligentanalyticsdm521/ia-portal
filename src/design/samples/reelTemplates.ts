@@ -153,15 +153,15 @@ export const REEL_TEMPLATES: IaTemplate[] = [
   },
   {
     id: "ia-reel-quote", name: "Reel: quote card", categories: ["Stories"],
-    useCase: "A 10 second reel: five stars, a customer's words, then a thank-you. Paste a real review and the customer's first name; save it as MP4.",
-    bestFor: "Turning a five-star review into a reel.",
+    useCase: "A 10 second reel: a customer's words, then a thank-you. Paste a real review and the customer's first name; save it as MP4.",
+    bestFor: "Turning a real review into a reel.",
+    // Never a made-up review or stars nobody gave (20 Nov 2026, D-STUDIO-WIDGET-FAKE-REVIEW-DEFAULTS): it asks for the real one.
     site: (b) => reel("reel-quote", "Reel: quote card", [
-      { title: "Stars", background: "@surface", motion: { seconds: 3 }, widgets: [
-        ...[0, 1, 2, 3, 4].map((i) => move(icon(`rq-s${i + 1}`, "star", "@action", 225 + i * 130, 760, 110), { in: "pop", after: i * 0.15 })),
+      { title: "What customers say", background: "@surface", motion: { seconds: 3 }, widgets: [
         move(words("rq-head", "What our customers say", 940, 90, 50, "@muted"), { in: "fade", after: 1 }),
       ] },
       { title: "The review", background: "@surface", motion: { seconds: 4, move: "dissolve" }, widgets: [
-        move(heading("rq-quote", "“On time, tidy, and it has never looked better.”", 560, 560, 84, "@text"), { in: "rise", speed: "slow" }),
+        move(heading("rq-quote", "Paste a real review here, in your customer's own words.", 560, 560, 84, "@text"), { in: "rise", speed: "slow" }),
         move(words("rq-who", "A customer's first name", 1160, 90, 44, "@muted"), { in: "fade", after: 1.2 }),
       ] },
       closing("rq", "Thank you for trusting us", "Read our reviews", { seconds: 3, move: "slide" }),
