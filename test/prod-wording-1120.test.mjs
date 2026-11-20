@@ -15,6 +15,8 @@ test("plainCode says a stored code in plain words and leaves typed text alone", 
   assert.equal(plainCode("in_progress"), "In Progress");
   assert.equal(plainCode("engagement:cold"), "Engagement: Cold");
   assert.equal(plainCode("source:stripe_sync"), "Source: Stripe Sync");
+  assert.equal(plainCode("nps_detractor"), "NPS Detractor");
+  assert.equal(plainCode("source:csv_import"), "Source: CSV Import");
   assert.equal(plainCode("called: 2nd attempt"), "called: 2nd attempt");
   assert.equal(plainCode("not interested"), "not interested");
   assert.equal(plainCode("e2e-tag-1775682565556"), "e2e-tag-1775682565556");
