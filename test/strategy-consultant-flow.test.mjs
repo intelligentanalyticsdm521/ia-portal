@@ -95,6 +95,22 @@ test("B: one question at a time with why IDA asks, what IDA has and Approve / Ch
   assert.match(FLOW, /\{W\.openFull\}<\/Link> \(optional/);
 });
 
+// D-SBP-QUESTIONS-TOO-ABSTRACT (Brandon's own walk, 20 Nov 2026): "The stats are nice but like what am I supposed to put here."
+test("B2: a card shows For example chips under the question; a tap fills the answer box and saves nothing", () => {
+  assert.equal(FLOW_WORDS.forExample, "For example");
+  assert.ok(FLOW.includes("data-flow-examples"));
+  // The tap only fills the box and opens it for editing: the save is still Save my answer.
+  assert.ok(FLOW.includes('onClick={() => { setText(e); setTyping(true); }} data-action="use-example"'));
+  const chips = FLOW.split("data-flow-examples")[1].split("<CardData")[0];
+  assert.ok(!chips.includes("onDecide("), "a chip never decides the card");
+  // The chips sit between the question and what IDA already has.
+  assert.ok(FLOW.indexOf("data-flow-question") < FLOW.indexOf("data-flow-examples") && FLOW.indexOf("data-flow-examples") < FLOW.indexOf("<CardData card={card} />"));
+  // An answer to a question that is no longer asked stays in the list under its own question.
+  assert.ok(FLOW.includes("data-flow-retired={r.key}"));
+  assert.ok(FLOW.includes("<AnsweredList cards={d.cards} retired={d.retired}"));
+  assert.match(FLOW_WORDS.retiredTitle, /Your answer is kept/);
+});
+
 test("C: Where you are draws the verdict pills, every source as a link, public sources only, and Not measured yet as such", () => {
   const html = ui.render(ui.AssessBlock, { a: ASSESS });
   assert.match(html, /What&#x27;s working/);
