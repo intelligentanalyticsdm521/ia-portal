@@ -25,3 +25,8 @@ test("Settings > ARION > Publishing shows the card with both buttons and the pla
   for (const t of ["exclude-this-browser", "count-this-browser", "Exclude this browser from my stats"]) assert.ok(card.includes(t), t);
   assert.match(card, /does not change visits already counted/i);
 });
+
+test("ARION Insights' Sessions card says its visits include your own until you exclude them", () => {
+  const src = fs.readFileSync(new URL("../src/analytics/arionDashboards.ts", import.meta.url), "utf8");
+  assert.match(src, /Direct means people who typed your address[^"]*includes you and your team[^"]*Exclude this browser from my stats/);
+});
