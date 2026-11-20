@@ -25,6 +25,7 @@ import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField, DbTable,
   DbEmpty, DbNotice, useNotice, Pill, DbModal,
 } from "./dbmanager/DbManagerKit";
+import { localDayIso } from "../../lib/localDay";
 
 export type RecurringTemplate = {
   recurring_template_id: string;
@@ -72,7 +73,7 @@ const CADENCES = [
 ];
 const cadenceLabel = (c?: string | null) => CADENCES.find((x) => x.value === c)?.label || c || "—";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDayIso();
 const fmtDate = (d?: string | null) => (d ? String(d).slice(0, 10) : "—");
 const num = (v: unknown) => (v == null || v === "" ? null : Number(v));
 

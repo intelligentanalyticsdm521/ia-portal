@@ -43,6 +43,7 @@ import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField, DbTable,
   DbEmpty, DbNotice, useNotice, Pill, DbModal,
 } from "../dbmanager/DbManagerKit";
+import { localDayIso } from "../../../lib/localDay";
 
 type Account = { coa_account_id: string; code: string; name: string; type: string };
 type JLine = { coa_code: string; coa_account_name: string; debit: number; credit: number; memo: string | null };
@@ -220,7 +221,7 @@ function NewEntryModal({ accounts, onClose, onDone }: {
   accounts: Account[]; onClose: () => void; onDone: (msg: string) => void;
 }) {
   const api = useStellaApi();
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => localDayIso());
   const [memo, setMemo] = useState("");
   const [adjusting, setAdjusting] = useState(false);
   const [lines, setLines] = useState([

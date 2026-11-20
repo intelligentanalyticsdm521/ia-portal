@@ -20,6 +20,7 @@ import { useStellaApi } from "../../hooks/useStellaApi";
 import { DataTable, EmptyState, FilterBar, type Column } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
+import { localDayIso } from "../../lib/localDay";
 
 interface Bill {
   bill_id: string;
@@ -82,7 +83,7 @@ function fmtDate(d?: string | null) {
   if (y && m && day) return new Date(y, m - 1, day).toLocaleDateString();
   return String(d).slice(0, 10);
 }
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDayIso();
 
 export function StellaBillsPage() {
   const { get, post, del, ready } = useStellaApi();

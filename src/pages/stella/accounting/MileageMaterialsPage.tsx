@@ -12,6 +12,7 @@ import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbField, DbTable,
   DbEmpty, DbNotice, useNotice, Pill, DbModal,
 } from "../dbmanager/DbManagerKit";
+import { localDayIso } from "../../../lib/localDay";
 
 type Mileage = {
   mileage_entry_id: string; trip_date: string; miles: number; purpose: string | null;
@@ -46,7 +47,7 @@ function MileageTab() {
   const [notice, showNotice] = useNotice();
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ trip_date: new Date().toISOString().slice(0, 10), miles: "", purpose: "" });
+  const [form, setForm] = useState({ trip_date: localDayIso(), miles: "", purpose: "" });
 
   const load = useCallback(() => {
     if (!api.ready) return;
@@ -62,7 +63,7 @@ function MileageTab() {
         trip_date: form.trip_date, miles: Number(form.miles), purpose: form.purpose.trim() || null,
       });
       showNotice(`Logged: ${fmtMoney(r.deduction_amount)} deduction at ${r.deduction_rate}/mile.`);
-      setAdding(false); setForm({ trip_date: new Date().toISOString().slice(0, 10), miles: "", purpose: "" });
+      setAdding(false); setForm({ trip_date: localDayIso(), miles: "", purpose: "" });
       load();
     } catch (e) { setError(e); } finally { setBusy(false); }
   }
@@ -150,7 +151,7 @@ function MaterialsTab() {
   const [notice, showNotice] = useNotice();
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ log_date: new Date().toISOString().slice(0, 10), description: "", quantity: "1", unit_cost: "" });
+  const [form, setForm] = useState({ log_date: localDayIso(), description: "", quantity: "1", unit_cost: "" });
 
   const load = useCallback(() => {
     if (!api.ready) return;
@@ -167,7 +168,7 @@ function MaterialsTab() {
         quantity: Number(form.quantity), unit_cost: Number(form.unit_cost),
       });
       showNotice(`Logged: ${fmtMoney(r.total_cost)} of job materials.`);
-      setAdding(false); setForm({ log_date: new Date().toISOString().slice(0, 10), description: "", quantity: "1", unit_cost: "" });
+      setAdding(false); setForm({ log_date: localDayIso(), description: "", quantity: "1", unit_cost: "" });
       load();
     } catch (e) { setError(e); } finally { setBusy(false); }
   }

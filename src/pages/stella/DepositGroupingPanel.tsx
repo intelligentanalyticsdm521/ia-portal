@@ -18,6 +18,7 @@ import { Landmark } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
+import { localDayIso } from "../../lib/localDay";
 
 interface Undeposited {
   transaction_id: string;
@@ -47,7 +48,7 @@ export function DepositGroupingPanel({ accounts, onDeposited }: {
   const total = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [depositDate, setDepositDate] = useState(new Date().toISOString().slice(0, 10));
+  const [depositDate, setDepositDate] = useState(localDayIso());
   const [bank, setBank] = useState("");
   const [reference, setReference] = useState("");
   const [busy, setBusy] = useState(false);
