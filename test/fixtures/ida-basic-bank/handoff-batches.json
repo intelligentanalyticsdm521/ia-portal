@@ -1,215 +1,35 @@
 {
- "about": "AI hand-off batches (approved 16 Nov 2026, question 11): IDA Basic answers from the business own batches, no model. Written from the code (lib/handoffBatches.ts handoffAskOf, the four questions of the mockup section 5 and the rewrite offer). Tuned split only: every question here hashes to train (scripts/train-ida-basic.mjs splitOf); none is held out. The howto questions (19 Nov 2026) ask each Steps section of the How To drafts-from-your-ai-apps at least twice (5b), also tuned split only.",
- "questions": [
-  {
-   "q": "whats waiting from chatgpt",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "what is waiting from ChatGPT?",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "what did claude send",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "any drafts from chatgpt",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "what did chatgpt send me",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "drafts from grok",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "which drafts are off brand",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "which posts are off brand",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "any posts off brand?",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "what came in this week",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "what has come in this week",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "what did ida learn from my marks",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "what has the brand check learned",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "chatgpt wrote this post, make it on brand",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "chatgpt wrote this, rewrite it on brand",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "what is waiting from my ai app",
-   "intent": "data",
-   "expect": "data:handoff",
-   "page": "Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)",
-   "split": "train"
-  },
-  {
-   "q": "how do i open the drafts my ai app saved",
-   "intent": "howto",
-   "expect": "drafts-from-your-ai-apps#steps-open-a-batch-from-needs-you",
-   "page": "Digital Presence > Creative Studio > Social Hub > Drafts",
-   "split": "train"
-  },
-  {
-   "q": "where do i find the batch of posts my ai app made",
-   "intent": "howto",
-   "expect": "drafts-from-your-ai-apps#steps-open-a-batch-from-needs-you",
-   "page": "Digital Presence > Creative Studio > Social Hub > Drafts",
-   "split": "train"
-  },
-  {
-   "q": "how do i see the drafts from the card in needs you",
-   "intent": "howto",
-   "expect": "drafts-from-your-ai-apps#steps-open-a-batch-from-needs-you",
-   "page": "Digital Presence > Creative Studio > Social Hub > Drafts",
-   "split": "train"
-  },
-  {
-   "q": "how do i approve some of the drafts my ai app saved",
-   "intent": "howto",
-   "expect": "drafts-from-your-ai-apps#steps-read-mark-and-approve-a-batch-s-drafts",
-   "page": "Digital Presence > Creative Studio > Social Hub > Drafts",
-   "split": "train"
-  },
-  {
-   "q": "how do i mark a draft as on brand",
-   "intent": "howto",
-   "expect": "drafts-from-your-ai-apps#steps-read-mark-and-approve-a-batch-s-drafts",
-   "page": "Digital Presence > Creative Studio > Social Hub > Drafts",
-   "split": "train"
-  },
-  {
-   "q": "how do i approve only a few posts from the batch",
-   "intent": "howto",
-   "expect": "drafts-from-your-ai-apps#steps-read-mark-and-approve-a-batch-s-drafts",
-   "page": "Digital Presence > Creative Studio > Social Hub > Drafts",
-   "split": "train"
-  },
-  {
-   "q": "how do i remove the banned words from a draft",
-   "intent": "howto",
-   "expect": "drafts-from-your-ai-apps#steps-quick-fixes-on-a-draft",
-   "page": "Social Hub > Drafts > a batch > Open (a draft)",
-   "split": "train"
-  },
-  {
-   "q": "how do i cut the hashtags down on a post",
-   "intent": "howto",
-   "expect": "drafts-from-your-ai-apps#steps-quick-fixes-on-a-draft",
-   "page": "Social Hub > Drafts > a batch > Open (a draft)",
-   "split": "train"
-  },
-  {
-   "q": "how do i put my link at the end of a draft",
-   "intent": "howto",
-   "expect": "drafts-from-your-ai-apps#steps-quick-fixes-on-a-draft",
-   "page": "Social Hub > Drafts > a batch > Open (a draft)",
-   "split": "train"
-  },
-  {
-   "q": "how do i make a draft sound like us",
-   "intent": "howto",
-   "expect": "drafts-from-your-ai-apps#steps-rewrite-a-draft-on-brand",
-   "page": "Social Hub > Drafts > a batch > Open (a draft)",
-   "split": "train"
-  },
-  {
-   "q": "can ida redo this post so it sounds like my brand",
-   "intent": "howto",
-   "expect": "drafts-from-your-ai-apps#steps-rewrite-a-draft-on-brand",
-   "page": "Social Hub > Drafts > a batch > Open (a draft)",
-   "split": "train"
-  },
-  {
-   "q": "how do i rewrite a post my ai app wrote",
-   "intent": "howto",
-   "expect": "drafts-from-your-ai-apps#steps-rewrite-a-draft-on-brand",
-   "page": "Social Hub > Drafts > a batch > Open (a draft)",
-   "split": "train"
-  },
-  {
-   "q": "where do i say we never use emoji",
-   "intent": "howto",
-   "expect": "drafts-from-your-ai-apps#steps-set-the-brand-kit-rules-the-check-reads",
-   "page": "Settings (the gear) > ARION > Brand kit > Edit voice profile",
-   "split": "train"
-  },
-  {
-   "q": "where do i tell ida our default link",
-   "intent": "howto",
-   "expect": "drafts-from-your-ai-apps#steps-set-the-brand-kit-rules-the-check-reads",
-   "page": "Settings (the gear) > ARION > Brand kit > Edit voice profile",
-   "split": "train"
-  }
- ]
+  "about": "AI hand-off batches (approved 16 Nov 2026, question 11): IDA Basic answers from the business own batches, no model. Written from the code (lib/handoffBatches.ts handoffAskOf, the four questions of the mockup section 5 and the rewrite offer). Tuned split only: every question here hashes to train (scripts/train-ida-basic.mjs splitOf); none is held out. The howto questions (19 Nov 2026) ask each Steps section of the How To drafts-from-your-ai-apps at least twice (5b), also tuned split only.",
+  "questions": [
+    {"q":"whats waiting from chatgpt","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"what is waiting from ChatGPT?","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"what did claude send","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"any drafts from chatgpt","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"what did chatgpt send me","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"drafts from grok","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"which drafts are off brand","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"which posts are off brand","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"any posts off brand?","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"what came in this week","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"what has come in this week","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"what did ida learn from my marks","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"what has the brand check learned","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"chatgpt wrote this post, make it on brand","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"chatgpt wrote this, rewrite it on brand","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"what is waiting from my ai app","intent":"data","expect":"data:handoff","page":"Ask IDA (IDA Basic) > drafts from your AI apps (Social Hub > Drafts)","split":"train"},
+    {"q":"how do i open the drafts my ai app saved","intent":"howto","expect":"drafts-from-your-ai-apps#steps-open-a-batch-from-needs-you","page":"Digital Presence > Creative Studio > Social Hub > Drafts","split":"train"},
+    {"q":"where do i find the batch of posts my ai app made","intent":"howto","expect":"drafts-from-your-ai-apps#steps-open-a-batch-from-needs-you","page":"Digital Presence > Creative Studio > Social Hub > Drafts","split":"train"},
+    {"q":"how do i see the drafts from the card in needs you","intent":"howto","expect":"drafts-from-your-ai-apps#steps-open-a-batch-from-needs-you","page":"Digital Presence > Creative Studio > Social Hub > Drafts","split":"train"},
+    {"q":"how do i approve some of the drafts my ai app saved","intent":"howto","expect":"drafts-from-your-ai-apps#steps-read-mark-and-approve-a-batch-s-drafts","page":"Digital Presence > Creative Studio > Social Hub > Drafts","split":"train"},
+    {"q":"how do i mark a draft as on brand","intent":"howto","expect":"drafts-from-your-ai-apps#steps-read-mark-and-approve-a-batch-s-drafts","page":"Digital Presence > Creative Studio > Social Hub > Drafts","split":"train"},
+    {"q":"how do i approve only a few posts from the batch","intent":"howto","expect":"drafts-from-your-ai-apps#steps-read-mark-and-approve-a-batch-s-drafts","page":"Digital Presence > Creative Studio > Social Hub > Drafts","split":"train"},
+    {"q":"how do i remove the banned words from a draft","intent":"howto","expect":"drafts-from-your-ai-apps#steps-quick-fixes-on-a-draft","page":"Social Hub > Drafts > a batch > Open (a draft)","split":"train"},
+    {"q":"how do i cut the hashtags down on a post","intent":"howto","expect":"drafts-from-your-ai-apps#steps-quick-fixes-on-a-draft","page":"Social Hub > Drafts > a batch > Open (a draft)","split":"train"},
+    {"q":"how do i put my link at the end of a draft","intent":"howto","expect":"drafts-from-your-ai-apps#steps-quick-fixes-on-a-draft","page":"Social Hub > Drafts > a batch > Open (a draft)","split":"train"},
+    {"q":"how do i make a draft sound like us","intent":"howto","expect":"drafts-from-your-ai-apps#steps-rewrite-a-draft-on-brand","page":"Social Hub > Drafts > a batch > Open (a draft)","split":"train"},
+    {"q":"can ida redo this post so it sounds like my brand","intent":"howto","expect":"drafts-from-your-ai-apps#steps-rewrite-a-draft-on-brand","page":"Social Hub > Drafts > a batch > Open (a draft)","split":"train"},
+    {"q":"how do i rewrite a post my ai app wrote","intent":"howto","expect":"drafts-from-your-ai-apps#steps-rewrite-a-draft-on-brand","page":"Social Hub > Drafts > a batch > Open (a draft)","split":"train"},
+    {"q":"where do i say we never use emoji","intent":"howto","expect":"drafts-from-your-ai-apps#steps-set-the-brand-kit-rules-the-check-reads","page":"Settings (the gear) > ARION > Brand kit > Edit voice profile","split":"train"},
+    {"q":"where do i tell ida our default link","intent":"howto","expect":"drafts-from-your-ai-apps#steps-set-the-brand-kit-rules-the-check-reads","page":"Settings (the gear) > ARION > Brand kit > Edit voice profile","split":"train"}
+  ]
 }
