@@ -23,6 +23,7 @@ import { Button } from "../../components/oliver/ui";
 import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./stellaTheme";
 // STELLA pack 1, item 9 — one charge, several accounts.
 import { SplitEditor, emptySplit, splitsReady, splitsForApi, type SplitLine } from "./SplitEditor";
+import { localDayIso } from "../../lib/localDay";
 
 export interface CoaAccount {
   coa_account_id: string;
@@ -98,7 +99,7 @@ export function RecordTransactionModal({
   const [coaAccountId, setCoaAccountId] = useState("");
   const [jobId, setJobId] = useState("");
   const [amount, setAmount] = useState("");
-  const [postedDate, setPostedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [postedDate, setPostedDate] = useState(() => localDayIso());
   const [memo, setMemo] = useState("");
   const [reimbursable, setReimbursable] = useState(false);
   const [saving, setSaving] = useState(false);

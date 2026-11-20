@@ -30,6 +30,7 @@ import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField, DbTable,
   DbEmpty, DbNotice, useNotice, Pill, DbModal,
 } from "../dbmanager/DbManagerKit";
+import { localDayIso } from "../../../lib/localDay";
 
 type Account = { coa_account_id: string; code: string; name: string; type: string };
 
@@ -71,7 +72,7 @@ type ListMeta = {
   capture_mode_note: string;
 };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDayIso();
 const isPdf = (r: Receipt) => /pdf/i.test(r.content_type || "") || /\.pdf$/i.test(r.file_name || "");
 
 export function StellaReceiptsPage() {
