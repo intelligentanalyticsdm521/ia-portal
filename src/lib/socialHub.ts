@@ -188,7 +188,7 @@ export function readWeek(body: unknown): SocialWeek {
 /** The usage line when the server sent none (question 10's words). PURE. */
 export function usageLine(share: number | null): string {
   const pct = share == null ? null : share < 1 ? "less than 1%" : `about ${Math.round(share)}%`;
-  return `${pct ? `Writing this week used ${pct} of this month's IDA Advanced usage.` : "Writing this week uses a little of this month's IDA Advanced usage."} Reels and pictures: made by Canvas Studio, no IDA usage.`;
+  return `${pct ? `Writing this week used ${pct} of this month's IDA Advanced usage.` : "Writing this week uses a little of this month's IDA Advanced usage."} Reels and pictures made by Canvas Studio count as part of the same IDA job.`;
 }
 
 /** The week's head: "Week of Mon 23 Nov · 3 reels, 1 post". PURE. */
@@ -209,7 +209,7 @@ export function approveWeekLabel(w: SocialWeek): string {
 /** The card's words about what made the picture or reel. PURE. */
 export function visualWords(d: WeekDraft): string | null {
   if (d.visualNote) return d.visualNote;
-  if (d.visualBy === "canvas") return `Made by Canvas Studio, ${d.kind === "reel" ? "reel template" : "post template"}, your brand kit · no IDA usage`;
+  if (d.visualBy === "canvas") return `Made by Canvas Studio, ${d.kind === "reel" ? "reel template" : "post template"}, your brand kit · counts as part of this IDA job`;
   if (d.visualBy === "ai") return "An AI picture, as your plan allows (IDA Advanced usage)";
   return null;
 }

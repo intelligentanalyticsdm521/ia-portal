@@ -3,7 +3,7 @@
 //
 //   head      "Week of Mon 23 Nov · 3 reels, 1 post", the week's usage in plain words (question 10),
 //             Approve the week (N) (question 7), Change something (a chat with IDA about the week)
-//   a card    the reel playing (click to pause; Canvas Studio made it by code, no IDA usage) or the
+//   a card    the reel playing (click to pause; Canvas Studio made it by code; it counts as part of the same IDA job) or the
 //             post's picture; the series and Waiting for your OK; the plan's day and time; the screens'
 //             words; the caption per network (tabs); Approve / Change something / Open in Canvas Studio / Skip
 //   yours     a post the owner writes (Brandon's Take, Founder): IDA's prompt, never words made up for

@@ -2,7 +2,7 @@
  * design/socialReel.ts — a social draft's reel or post picture, made from OUR reel templates
  * (design/samples/reelTemplates.ts) by code (IDA runs your social media, approved by Brandon 16 Nov 2026,
  * questions 5 and 6: "Make reels and post pictures from the business's Canvas Studio templates and brand
- * kit by code (no IDA usage)"; memory feedback_ai_writes_content_code_converts).
+ * kit by code"; since 20 Nov 2026 the render counts as part of the same IDA job, Brandon's decision 1; memory feedback_ai_writes_content_code_converts).
  *
  * IDA (the model) writes only the WORDS of each screen. This file picks the nearest of the six reel
  * templates, puts the words into the template's own widgets (its layout, its moves, its page moves, its

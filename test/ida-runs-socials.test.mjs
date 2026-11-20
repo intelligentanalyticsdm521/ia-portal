@@ -131,7 +131,7 @@ describe("B. Social Hub", () => {
       { item_id: "i5", output_id: "o5", kind: "post", status: "approved" },
     ],
     counts_words: "2 reels, 2 posts, 1 for you to write", waiting: 3,
-    usage: { share: 1.2, words: "Writing this week used about 1% of this month's IDA Advanced usage. Reels and pictures: made by Canvas Studio, no IDA usage." },
+    usage: { share: 1.2, words: "Writing this week used about 1% of this month's IDA Advanced usage. Reels and pictures made by Canvas Studio count as part of the same IDA job." },
     ask_above: null, over_ask_above: false,
   } };
 
@@ -152,7 +152,7 @@ describe("B. Social Hub", () => {
 
   test("what made it, TikTok's Post it yourself with the download, a chat about one draft", () => {
     const w = readWeek(WEEK);
-    assert.equal(visualWords(w.drafts[0]), "Made by Canvas Studio, reel template, your brand kit · no IDA usage");
+    assert.equal(visualWords(w.drafts[0]), "Made by Canvas Studio, reel template, your brand kit · counts as part of this IDA job");
     assert.equal(postItYourself(w.drafts[3]), true);
     assert.equal(postItYourself(w.drafts[0]), false);
     assert.equal(downloadUrl("https://a.test/x.mp4"), "https://a.test/x.mp4?download=1");
