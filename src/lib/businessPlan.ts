@@ -428,8 +428,11 @@ export function waitingSteps(page: Pick<BusinessPlanPage, "steps"> | null | unde
  * Home > IDA, this morning: the IDA Business Manager's one line (scope row 15), from the page's own data:
  * "Strategic Business Plan: 2 updates wait for your yes". Null when there is no plan or no IDA Ultra (no line). PURE.
  */
-export function homeLine(page: BusinessPlanPage | null | undefined): string | null {
-  if (!page || !page.gate?.ultra || !page.plan) return null;
+export function homeLine(page: BusinessPlanPage | null | undefined, now: Date = new Date()): string | null {
+  if (!page || !page.gate?.ultra) return null;
+  // No plan yet (D-SBP-NOT-VISIBLE-1120, Brandon 20 Nov 2026, A: Home's "IDA, this morning" links to the plan): still a
+  // line, so Open the plan is there before the first run.
+  if (!page.plan) return `${BUSINESS_PLAN_NAMES.plan}: your ${defaultPlanYear(now)} plan is not written yet`;
   const u = waitingUpdates(page), s = waitingSteps(page);
   const parts: string[] = [];
   if (u) parts.push(`${u} ${u === 1 ? "update" : "updates"}`);

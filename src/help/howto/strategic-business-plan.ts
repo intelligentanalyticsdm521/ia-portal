@@ -52,6 +52,7 @@ export const TOPIC: HelpTopic = {
       asks: ["where is my strategic business plan", "open my business plan", "read my business plan", "what's my plan for 2027", "what is my plan for next year", "what is in my business plan", "where the business stands", "what each kind of job really earns", "the four strategies cards", "what ida found", "pick the plans year", "what do i earn for every hour of work", "which kinds of jobs make me money", "profit by kind of job", "back to the plan", "open the strategy from the plan"],
       steps: [
         `Open Ask IDA at the top of the left rail, then click ${P} at the top of the left list.`,
+        `Or from Home: IDA, this morning > Your managers this week, the ${P} line (what waits for you, or that this year's plan is not written yet), then Open the plan.`,
         "Pick the plan's Year at the top. Your focus beside it lists the strategies on Focus; Change takes you to Your focus.",
         "Read Where the business stands: her summary of the year, then the cards (revenue, profit after everything, what you earn for every hour of all the work).",
         "Read What each kind of job really earns. Click a kind of job to open its money from revenue to profit, its hours by kind, its quotes won and what is missing; Back to the plan returns.",
