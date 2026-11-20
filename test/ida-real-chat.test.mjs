@@ -93,3 +93,11 @@ test("E: ContentActionCard does each action once, with the owner's own routes, t
   assert.match(c, /<PlanDraftPreview/);
   assert.match(read("src/components/argus/do/ArgusDoParts.tsx"), /case "content_action":[\s\S]{0,200}<ContentActionCard \{\.\.\.p\} \/>/);
 });
+
+test("F: a refusal is said in words, never a code (20 Nov click: tenant_admin_required on screen)", async () => {
+  const { actionErrorWords } = await import("../src/lib/contentState.ts");
+  assert.match(actionErrorWords("tenant_admin_required"), /only the business's owner or an admin/);
+  assert.doesNotMatch(actionErrorWords("some_new_code"), /_/);
+  assert.equal(actionErrorWords("That draft isn't waiting any more."), "That draft isn't waiting any more.");
+  assert.match(read("src/components/argus/knowledge/ContentActionCard.tsx"), /actionErrorWords\(apiErrorMessage\(err\)\)/);
+});
