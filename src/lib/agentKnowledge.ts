@@ -621,6 +621,9 @@ export interface PlanItem {
   draft_status?: string | null;
   draft_title?: string | null;
   draft_body?: string | null;
+  /** Where it lives once it went out (the website post's address), for the newsletter's recap (20 Nov 2026). */
+  published_url?: string | null;
+  published_at?: string | null;
 }
 
 export function normalizePlanItem(raw: unknown): PlanItem | null {
@@ -657,6 +660,8 @@ export function normalizePlanItem(raw: unknown): PlanItem | null {
     draft_status: str(o.draft_status),
     draft_title: str(o.draft_title),
     draft_body: str(o.draft_body),
+    published_url: /^https?:\/\//.test(str(o.published_url) || "") ? str(o.published_url) : null,
+    published_at: str(o.published_at),
   };
 }
 

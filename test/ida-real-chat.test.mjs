@@ -101,3 +101,19 @@ test("F: a refusal is said in words, never a code (20 Nov click: tenant_admin_re
   assert.equal(actionErrorWords("That draft isn't waiting any more."), "That draft isn't waiting any more.");
   assert.match(read("src/components/argus/knowledge/ContentActionCard.tsx"), /actionErrorWords\(apiErrorMessage\(err\)\)/);
 });
+
+test("G: the newsletter IDA wrote shows in the chat: website and email versions, when it goes out, Approve once", async () => {
+  const n = readPart({ type: "newsletter", issueId: 12, action: "publish" });
+  assert.deepEqual(n, { type: "newsletter", issueId: 12, action: "publish" });
+  assert.equal(readPart({ type: "newsletter", issueId: "12" }), null);
+  const { goesOutWords } = await import("../src/components/argus/knowledge/NewsletterChatCard.tsx").catch(() => ({ goesOutWords: null }));
+  if (goesOutWords) {
+    assert.match(goesOutWords({ status: "draft", goes_out: { web_at: "2026-11-26T14:00:00Z", email_at: "2026-11-26T14:30:00Z" } }), /^Draft\. Once you approve it, it goes out website .*Nov 26.*email/);
+    assert.match(goesOutWords({ status: "published", goes_out: null }), /^Approved/);
+  }
+  const c = read("src/components/argus/knowledge/NewsletterChatCard.tsx");
+  assert.match(c, /buildPostEmail\(/, "the email is made by code, as Newsletter Studio makes it from a post");
+  assert.match(c, /spark\.post\(`\/api\/v1\/newsletters\/\$\{i\.id\}\/status`, \{ status: "published" \}\)/);
+  assert.match(c, /if \(action === "publish" && !ran\.current && !done\(issueId\)\)/, "done once");
+  assert.match(read("src/components/argus/do/ArgusDoParts.tsx"), /case "newsletter":[\s\S]{0,200}<NewsletterChatCard issueId=\{p\.issueId\} action=\{p\.action\} \/>/);
+});
