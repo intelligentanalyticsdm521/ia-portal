@@ -129,15 +129,17 @@ export function SiteSearchFields({ search, siteLinks = [], onChange }: { search:
         </label>
         <div style={label}>Opening hours
           {hours.map((h, i) => (
-            <div key={i} data-testid="ds-search-hours-row" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto", gap: 4, alignItems: "center" }}>
-              {/* 20 Nov 2026 (D-STUDIO-SEARCH-HOURS-ROW-OVERFLOW): the days and Remove on one line, opens and closes on the next, so the row fits the 300 px panel (the days picker and Remove were cut off, and three across clipped "AM"). */}
-              <select style={{ ...field, gridColumn: "1 / 3", gridRow: 1 }} aria-label="Days" value={hoursLabel(h.days)} onChange={(e) => setRow(i, { days: [...(DAY_CHOICES.find((c) => c.label === e.target.value)?.days ?? [])] })}>
-                {!hoursLabel(h.days) && <option value="">{h.days.join(", ")}</option>}
-                {DAY_CHOICES.map((c) => <option key={c.label} value={c.label}>{c.label}</option>)}
-              </select>
-              <input type="time" style={{ ...field, minWidth: 0, gridColumn: 1, gridRow: 2 }} aria-label="Opens" value={h.opens} onChange={(e) => setRow(i, { opens: e.target.value })} />
-              <input type="time" style={{ ...field, minWidth: 0, gridColumn: "2 / -1", gridRow: 2 }} aria-label="Closes" value={h.closes} onChange={(e) => setRow(i, { closes: e.target.value })} />
-              <button type="button" style={{ ...smallBtn, color: "#B91C1C", gridColumn: 3, gridRow: 1 }} aria-label="Remove these hours" onClick={() => putBiz({ hours: hours.filter((_, j) => j !== i) })}>Remove</button>
+            <div key={i} data-testid="ds-search-hours-row" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 4, alignItems: "center" }}>
+              {/* 20 Nov 2026 (D-STUDIO-SEARCH-HOURS-ROW-OVERFLOW): the days and Remove on one line, opens and closes side by side on the next, so the row fits the 300 px panel (the days picker and Remove were cut off, and three across clipped "AM"). */}
+              <div style={{ gridColumn: "1 / -1", display: "flex", gap: 4, alignItems: "center" }}>
+                <select style={{ ...field, flex: 1, minWidth: 0 }} aria-label="Days" value={hoursLabel(h.days)} onChange={(e) => setRow(i, { days: [...(DAY_CHOICES.find((c) => c.label === e.target.value)?.days ?? [])] })}>
+                  {!hoursLabel(h.days) && <option value="">{h.days.join(", ")}</option>}
+                  {DAY_CHOICES.map((c) => <option key={c.label} value={c.label}>{c.label}</option>)}
+                </select>
+                <button type="button" style={{ ...smallBtn, color: "#B91C1C" }} aria-label="Remove these hours" onClick={() => putBiz({ hours: hours.filter((_, j) => j !== i) })}>Remove</button>
+              </div>
+              <input type="time" style={{ ...field, minWidth: 0 }} aria-label="Opens" value={h.opens} onChange={(e) => setRow(i, { opens: e.target.value })} />
+              <input type="time" style={{ ...field, minWidth: 0 }} aria-label="Closes" value={h.closes} onChange={(e) => setRow(i, { closes: e.target.value })} />
             </div>
           ))}
           <button type="button" style={{ ...smallBtn, justifySelf: "start" }} data-testid="ds-search-add-hours" onClick={() => putBiz({ hours: [...hours, { days: [...DAY_CHOICES[0].days], opens: "09:00", closes: "17:00" }] })}>+ Add hours</button>
