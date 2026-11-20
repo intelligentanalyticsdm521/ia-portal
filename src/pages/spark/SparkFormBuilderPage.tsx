@@ -19,6 +19,8 @@ import { useCallback, useEffect, useState } from "react";
 import { FormOutcomesEditor, EMPTY_OUTCOMES, outcomesFromSettings, settingsWithOutcomes, type FormOutcomes } from "../../components/spark/FormOutcomesEditor";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { SPARK_API_BASE } from "../../lib/sparkApi";
+import { formLinks } from "../../lib/formLinks";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import {
   Type, Mail, Phone, AlignLeft, ChevronDown, Square, CircleDot, Calendar, Hash, Lock,
@@ -192,17 +194,12 @@ export function FormBuilderEditor({ formId, onSaved }: EditorProps) {
     finally { setSaving(false); }
   }
 
-  // Submit URL uses LUMEN-API base (read from window for now; the env var
-  // can override). Hosted page renders an HTML form at /api/v1/forms/:id/hosted.
-  const apiBase = ((typeof window !== "undefined" && (window as unknown as { __LUMEN_API_BASE?: string }).__LUMEN_API_BASE) as string | undefined)
-    || `${typeof window !== "undefined" ? window.location.origin.replace(/\/$/, "") : ""}`;
-  const submitUrl = formRow ? `${apiBase}/api/v1/forms/${formRow.id}/submit` : "";
-  // Prefer the slug URL when a slug is saved; otherwise fall back to /hosted.
-  const slugUrl = (formRow && formRow.slug)
-    ? `${apiBase}/api/v1/f/${encodeURIComponent(formRow.tenant_id)}/${encodeURIComponent(formRow.slug)}`
-    : null;
-  const hostedUrl = slugUrl || (formRow ? `${apiBase}/api/v1/forms/${formRow.id}/hosted` : "");
-  const qrSvgUrl = formRow ? `${apiBase}/api/v1/forms/${formRow.id}/qr.svg?size=200` : "";
+  // The hosted page, the submit address and the QR code are LUMEN-API's
+  // (lib/formLinks.ts): never the Portal's own address.
+  const links = formRow ? formLinks(SPARK_API_BASE, formRow) : null;
+  const submitUrl = links?.submit ?? "";
+  const hostedUrl = links?.hosted ?? "";
+  const qrSvgUrl = links?.qr ?? "";
 
   async function copyText(text: string, target: "submit" | "hosted") {
     try {
