@@ -292,7 +292,8 @@ export function ProposalReview({ proposalId, onClose, onOpenStudio, onOpenPropos
 
         {/* ── The side panel ────────────────────────────────────────────── */}
         <div data-review-side style={{ borderLeft: `1px solid ${C.line}`, padding: 14, display: "flex", flexDirection: "column", gap: 12, background: "#fff", overflow: "auto" }}>
-          {check && !check.ready && (
+          {/* A sent proposal stays exactly as it is: no What's wrong fixes on it (found clicking on :5173, 19 Nov 2026). */}
+          {check && !check.ready && check.status === "draft" && (
             <div data-tour="proposal-review-wrong" data-review-wrong style={{ ...boxStyle, background: C.badBg, borderColor: C.badLine }}>
               <h5 style={{ margin: "0 0 6px", fontSize: 13 }}>{wrongHeading(check)}</h5>
               <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 12.5 }}>

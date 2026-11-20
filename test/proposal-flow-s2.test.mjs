@@ -215,6 +215,11 @@ describe("the review screen's More menu, Preview as, the save choice, Update inf
     assert.match(templateUpdatedLine({ on: "2026-11-18T15:00:00Z", template_name: "RII Snow Removal (standard)" }), /was updated on 18 Nov/);
   });
 
+  test("a sent proposal shows no What's wrong fixes (N-PROPOSAL-SENT-SHOWS-WHATS-WRONG, found clicking on :5173)", () => {
+    const review = read("../src/components/proposalFlow/ProposalReview.tsx");
+    assert.match(review, /\{check && !check\.ready && check\.status === "draft" && \(\s*<div data-tour="proposal-review-wrong"/);
+  });
+
   test("Save draft waits for the check (found clicking: pressed early it skipped the choice)", () => {
     const review = read("../src/components/proposalFlow/ProposalReview.tsx");
     assert.match(review, /data-review-save disabled=\{!check \|\| !!busy\}/);
