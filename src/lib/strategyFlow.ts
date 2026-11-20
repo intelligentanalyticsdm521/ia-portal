@@ -11,9 +11,13 @@ import { BP_BASE, type Focus, type Piece, type PlanApi } from "./businessPlan";
 
 export interface FlowSource { label: string; path: string }
 export interface FlowDataLine { text: string; source: FlowSource | null; measured: boolean }
+/** An answer saved to a question that is no longer asked: kept in the history under the words it was asked in. */
+export interface RetiredAnswer { key: string; question: string; status: string; answer: string | null; decidedBy: string | null; decidedAt: string | null }
 export type CardStatus = "waiting" | "approved" | "changed" | "skipped";
 export interface DiscoverCard {
   key: string; seq: number; question: string; why: string; feeds: string; data: FlowDataLine[]; draft: string | null;
+  /** Generic starting points shown as chips under the question (the same for every business); a tap fills the answer box. */
+  examples?: string[];
   status: CardStatus; answer: string | null; decidedBy: string | null; decidedAt: string | null;
 }
 export interface AssessRow { key: string; title: string; verdict: "doing_well" | "watch" | "focus"; verdictWords: string; detail: string; sources: FlowSource[] }
@@ -56,7 +60,7 @@ export interface FlowView {
   piece: Piece; year: number; name: string; manager?: string; agent?: string; site?: { domain: string | null } | null; focus?: Focus;
   step?: FlowStepKey | "write" | "done";
   steps?: Array<{ key: FlowStepKey; label: string; n: number; state: "done" | "current" | "todo" }>;
-  discover?: { total: number; answered: number; withData: number; done: boolean; currentKey: string | null; cards: DiscoverCard[] };
+  discover?: { total: number; answered: number; withData: number; done: boolean; currentKey: string | null; cards: DiscoverCard[]; retired?: RetiredAnswer[] };
   brief?: { text: string; source: string } | null;
   assess?: Assess | null; goal?: Goal | null; plan?: FlowPlan | null; track?: FlowTrack | null;
   written?: { planId: string; version: number; year: number; at: string | null; label: string; keptEarlier?: boolean; path: string } | null;
@@ -109,13 +113,15 @@ export const FLOW_WORDS = Object.freeze({
   approve: "Approve", change: "Change", skip: "Skip", save: "Save my answer", back: "Never mind",
   why: "Why IDA asks", has: "What IDA already has", draft: "IDA's draft answer", noDraft: "IDA has no draft for this one. Type your answer, or skip it.",
   notMeasured: "Not measured yet",
+  retiredTitle: "Asked earlier, no longer asked. Your answer is kept.",
+  forExample: "For example", exampleHint: "Tap one to start, then make it yours.",
   skipNote: "Skip means it is never asked again this year.",
   allQuestions: (n: number) => `All ${n} questions`,
   discoverDone: (n: number) => `All ${n} questions are answered or skipped. You can change any answer; the plan follows.`,
   working: "What's working", gaps: "Gaps", compared: "Compared with others", publicOnly: "public sources only",
   cantControl: "What we can't control", fullReport: (n: number) => `Open the full report: all ${n} checks, every source, and what IDA could not measure`,
-  seeGoal: "See my goal", accept: "Accept this goal", adjust: "Adjust", setTarget: "Set my target",
-  targetAsk: "How many website quote requests do you want each quarter?",
+  seeGoal: "See my goal", accept: "Accept this goal", adjust: "Adjust", setTarget: "Set my goal",
+  targetAsk: "What's your goal: how many website quote requests each quarter?",
   you: "You", ida: "IDA, in your products", consultant: "Consultant: IA can do this for you", consultantOwn: "Consultant: this is you",
   askIa: "Ask IA about this", asked: "Asked. IA sends a quote first; nothing is billed until you approve it.",
   makeFocus: "Make it a Focus", keepWatch: "Keep it on Watch",

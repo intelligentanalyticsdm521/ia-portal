@@ -74,7 +74,7 @@ export const TOPIC: HelpTopic = {
         "In any chat, type Let's do my 2027 business plan. IDA answers with one card for your Digital Brand Strategy, the first of the four strategies your plan is built from. It comes with IDA Ultra.",
         "Discover: the card asks 12 questions, one at a time. Each shows Why IDA asks, What IDA already has and IDA's draft answer. Press Approve, Change (type your own, then Save my answer) or Skip. No AI is used for a card.",
         "Where you are: what's working and the gaps, each with its verdict and its Source. Press See my goal.",
-        "Your goal: website quote requests a quarter, with the math. Press Accept this goal, or Adjust to change the target.",
+        "Your goal: website quote requests a quarter, with the math. Press Accept this goal, or Adjust to change your goal.",
         "Who does what: approve, change or skip the cards under You and IDA, in your products. On a Consultant card, Ask IA about this asks IA for a quote; nothing is billed until you approve IA's proposal.",
         "Track: pick the day IDA checks in and press Set my check-in. Then press Write my 2027 plan from my answers: IDA writes a new version of your Strategic Business Plan, and your earlier plan is kept as its own version.",
         "Open the full view on the card opens the same steps on the strategy's own page; you never need it to finish the job. The full How To is Read and approve your Strategic Business Plan.",
