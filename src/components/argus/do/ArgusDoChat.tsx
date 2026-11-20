@@ -152,7 +152,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
 
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
-  }, [state.entries.length, busy, ticketOpen, interview.view, interview.busy, interview.math]);
+  }, [state.entries.length, busy, ticketOpen, interview.view, interview.busy, interview.math, interview.stage]);
 
   // The help that fits the question goes with it, so IDA's AI answers a how-to from the real screens (16 Nov 2026).
   // The month plan's state goes with each message (lib/contentState.ts): IDA's model reads it on IDA Advanced/Ultra

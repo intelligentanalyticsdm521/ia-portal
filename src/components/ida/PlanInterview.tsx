@@ -249,7 +249,7 @@ export function InterviewHistory() {
           <You busy={s.busy} onChange={() => void s.act((a) => decideCard(a, piece, year, c.key, { action: "reopen" }))}>{c.status === "skipped" ? SKIP_CHIP : c.answer}</You>
         </div>
       ))}
-      {d.done && brief && (
+      {d.done && brief && s.stage !== "read" && (
         <Ida data={{ "data-interview-brief": "written" }}>
           <p className="m-0">That's all {d.total}. Here's your brief, written from what you told me. Have a look, then we'll see where you stand today.</p>
           <DocCard doc={chatDoc(brief)} lit={s.docs.litKey === s.docKey("brief")} onPreview={() => s.docs.open(s.docKey("brief"))} previewLabel="Open" />
@@ -343,12 +343,16 @@ export function InterviewCurrent() {
       </Ida>
     );
   } else if (s.stage === "read") {
+    const brief = (v.documents || []).find((x) => x.key === "brief") || null;
     body = (
-      <div className="flex flex-wrap gap-1.5 pl-8" data-interview-stage="read">
-        <button type="button" className={BTN} disabled={s.busy} onClick={s.markRead} data-action="brief-looks-right">Looks right</button>
-        <button type="button" className={PLAIN} disabled={s.busy} onClick={() => s.docs.open(s.docKey("brief"))} data-action="open-brief">Open the brief</button>
-        <button type="button" className={PLAIN} disabled={s.busy} onClick={() => void s.act((a) => writeBriefAgain(a, piece, year))} data-action="write-brief-again">{s.busy ? W.writingBrief : "Write it again"}</button>
-      </div>
+      <Ida data={{ "data-interview-stage": "read", "data-interview-brief": "written" }}>
+        <p className="m-0">That's all {d.total}. Here's your brief, written from what you told me. Have a look, then we'll see where you stand today.</p>
+        {brief && <DocCard doc={flowChatDoc(piece, year, brief)} lit={s.docs.litKey === s.docKey("brief")} onPreview={() => s.docs.open(s.docKey("brief"))} previewLabel="Open" />}
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" className={BTN} disabled={s.busy} onClick={s.markRead} data-action="brief-looks-right">Looks right</button>
+          <button type="button" className={PLAIN} disabled={s.busy} onClick={() => void s.act((a) => writeBriefAgain(a, piece, year))} data-action="write-brief-again">{s.busy ? W.writingBrief : "Write it again"}</button>
+        </div>
+      </Ida>
     );
   } else if (s.stage === "goal" && v.assess && v.goal) {
     const g = v.goal;
