@@ -17,7 +17,6 @@ import { useEffect, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { tierDisplayName } from "../../lib/tierLabels";
-import { BRAND } from "../../config/brand";
 import { allInWords, type AllInFee } from "../../lib/publicFees";
 
 interface FeeBreakdown {
@@ -159,7 +158,7 @@ export function OliverFeesPage() {
             There is no cap: the rate is the same on every payment, whatever its size. A
             payment link keeps the rate in effect when it was sent. Non-US
             cards, currency conversion, chargebacks and other payment methods
-            are priced by Stripe, {BRAND.platformName}'s card processor, and may
+            are priced by Stripe, the card processor, and may
             differ: see your Stripe dashboard for that schedule.
           </div>
           <div>
