@@ -305,3 +305,31 @@ test("Not now quiets only the Needs you card: Social Hub keeps listing the batch
   assert.equal(kit.route, "/app/services/my_brand_voice?tab=voice");
   assert.equal(kit.doIt[0].route, "/app/services/my_brand_voice?tab=voice");
 });
+
+test("N-HANDOFF-DRAFT-STALE-AFTER-REWRITE: Put it on the draft (or an Undo) says ida:did, and the open draft and the list read again", async () => {
+  const { createDoStore, IDA_DID_EVENT } = await import("../src/lib/argusDoStore.ts");
+  assert.equal(IDA_DID_EVENT, "ida:did");
+  const had = globalThis.window;
+  const target = new EventTarget();
+  let heard = 0;
+  target.addEventListener("ida:did", () => { heard += 1; });
+  globalThis.window = target;
+  try {
+    const store = createDoStore("c1");
+    const turn = (parts) => ({ conversationId: "c1", usage: null, turn: { parts } });
+    const api = {
+      answer: async (_id, choice) => turn(choice === "no" ? [{ type: "text", text: "Kept the original." }] : [{ type: "done", ok: true, summary: "Put on the draft.", links: [] }]),
+      undo: async () => ({ ok: true, summary: "Undone." }),
+    };
+    await store.answer(api, "r1", "allow_once");
+    assert.equal(heard, 1, "a Done part says it once");
+    await store.answer(api, "r2", "no");
+    assert.equal(heard, 1, "Keep the original changes nothing, so it says nothing");
+    await store.undo(api, "a1");
+    assert.equal(heard, 2, "an Undo that went through says it");
+  } finally { if (had === undefined) delete globalThis.window; else globalThis.window = had; }
+  for (const f of ["src/components/myBrand/HandoffDraftPanel.tsx", "src/components/myBrand/HandoffDraftsList.tsx"]) {
+    assert.match(read(f), /window\.addEventListener\(IDA_DID_EVENT, again\)/, `${f} reads again on ida:did`);
+    assert.match(read(f), /window\.removeEventListener\(IDA_DID_EVENT, again\)/, `${f} stops listening when it closes`);
+  }
+});

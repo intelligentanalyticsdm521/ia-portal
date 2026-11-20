@@ -174,6 +174,16 @@ export interface DoStore {
  * above it still said "Waiting on Dana ... Take it back" with its count of 1. Needs you reads its list again on it.
  */
 export const OWNER_ANSWER_EVENT = "ida:owner-answer";
+/**
+ * IDA did something the owner approved in the chat (a Done part came back, or an Undo went through): a screen
+ * showing that thing reads it again (N-HANDOFF-DRAFT-STALE-AFTER-REWRITE, found clicking on :5173 19 Nov 2026:
+ * after Put it on the draft the open draft kept the old words and score until it was closed).
+ */
+export const IDA_DID_EVENT = "ida:did";
+function saidDone(parts: ReadonlyArray<{ type: string; ok?: boolean }>): void {
+  if (typeof window === "undefined" || !parts.some((p) => p.type === "done" && p.ok !== false)) return;
+  try { window.dispatchEvent(new CustomEvent(IDA_DID_EVENT)); } catch { /* no window events (a test or the server) */ }
+}
 
 export function createDoStore(conversationId: string | null, opts: { onConversation?: (id: string) => void } = {}): DoStore {
   let state: DoState = { ...EMPTY_DO_STATE, conversationId: conversationId || null };
@@ -269,6 +279,7 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
         keepId(a.conversationId);
         set((s) => ({ answered: { ...s.answered, [requestId]: { choice, change: words, sending: false } }, usage: addUsage(s.usage, a.usage) }));
         if (a.turn.parts.length) push({ from: "argus", parts: a.turn.parts });
+        saidDone(a.turn.parts as ReadonlyArray<{ type: string; ok?: boolean }>);
         // 7.6: an approved website change is published now, with the Portal's own compile (only for this answer).
         for (const p of a.turn.parts) if (p.type === "done" && p.publish) void publishAndSay(p.publish);
       } catch (err) {
@@ -291,6 +302,7 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
         const r = await api.undo(actionId);
         if (r.ok) {
           set((s) => ({ undone: { ...s.undone, [actionId]: { sending: false, words: r.summary || "Undone." } } }));
+          saidDone([{ type: "done" }]);
           if (r.publish) void publishAndSay(r.publish);
         } else {
           set((s) => { const undone = { ...s.undone }; delete undone[actionId]; return { undone }; });

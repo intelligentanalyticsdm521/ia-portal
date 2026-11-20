@@ -17,6 +17,7 @@ import { useHandoffDrafts } from "../../hooks/useHandoffDrafts";
 import { useCredits } from "../../hooks/useCredits";
 import { IDA_ACCENT } from "../ida/IdaParts";
 import { textOnColor } from "../../config/productTheme";
+import { IDA_DID_EVENT } from "../../lib/argusDoStore";
 
 const BTN = "inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500";
 const LIMITS: Record<string, number> = { instagram: 2200, facebook: 63206, linkedin: 3000, tiktok: 2200, x: 280, threads: 500 };
@@ -47,6 +48,12 @@ export function HandoffDraftPanel({ itemId, onClose, onChanged }: { itemId: stri
     } catch (err) { setError(apiErrorMessage(err) || "The draft could not be read just now."); }
   }, [api, itemId]);
   useEffect(() => { void load(); }, [load]);
+  // Put it on the draft (Rewrite on brand) or an Undo in Ask IDA: read this draft again, so its words and brand check are IDA's.
+  useEffect(() => {
+    const again = () => { void load(); };
+    window.addEventListener(IDA_DID_EVENT, again);
+    return () => window.removeEventListener(IDA_DID_EVENT, again);
+  }, [load]);
   useEffect(() => { credits.balance().then((b) => setPct(typeof b?.used_percent === "number" ? b.used_percent : null)).catch(() => setPct(null)); }, [credits]);
 
   const run = async (fn: () => Promise<unknown>, after?: (out: unknown) => void) => {
