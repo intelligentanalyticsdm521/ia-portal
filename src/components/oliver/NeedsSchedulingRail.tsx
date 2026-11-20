@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CalendarPlus, RefreshCw } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import { plainCode } from "../../lib/plainCode";
 
 const PAGE_SIZE = 50;
 
@@ -138,7 +139,7 @@ export function NeedsSchedulingRail({ reloadKey, locationId, onCount, onPickDate
               )}
             </div>
             <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-slate-500">
-              <span className="rounded bg-slate-100 px-1 py-px capitalize">{j.status}</span>
+              <span className="rounded bg-slate-100 px-1 py-px">{plainCode(j.status)}</span>
               {(j.customer_name || j.contact_name) && (
                 <span className="truncate">{j.customer_name || j.contact_name}</span>
               )}

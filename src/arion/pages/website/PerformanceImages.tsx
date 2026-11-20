@@ -4,11 +4,26 @@ import { useArionData } from '../../useArionData';
 import { StatCard, Card, HealthRow, Loading, ConsultingUpsell } from '../../components/Ui';
 import { ReportButton } from '../../../components/insights/ReportButton';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
+import { StudioSiteNotice } from '../../components/StudioSiteNotice';
+import { isPluginSite } from '../../arionNavMap';
 
 /**
  * Media — LiteSpeed image-optimization status + one-click bulk optimize.
  */
 export function PerformanceImages() {
+  const { selectedSite, activeSiteId } = useArionContext();
+  // A Website Studio (static) site has no plugin to read picture numbers from: no "Plugin not reachable" on it.
+  if (activeSiteId && selectedSite && !isPluginSite(selectedSite as any)) {
+    return (
+      <StudioSiteNotice title="Media">
+        Your website is built in Website Studio. Its pictures are the ones in your Creative Studio library, and you choose them from the picture chooser while you build a page.
+      </StudioSiteNotice>
+    );
+  }
+  return <PluginMedia />;
+}
+
+function PluginMedia() {
   const { selectedSite, activeSiteId, arionApi, loading } = useArionContext();
   // Must sit with the other hooks, above the `if (loading)` early return —
   // a hook after a conditional return changes the hook count between renders

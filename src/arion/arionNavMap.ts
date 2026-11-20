@@ -187,3 +187,9 @@ export function isWordPressSite(site: { platform?: string | null; wpUrl?: string
   const platform = typeof site.platform === "string" ? site.platform.trim().toLowerCase() : "";
   return platform ? platform === "wordpress" : true;
 }
+
+/**
+ * The same question, named for what a screen needs: does this website have the IA plugin to talk to? A Website Studio
+ * (static) site does not. Screens use this name so the word for the platform stays out of client-facing files.
+ */
+export const isPluginSite = isWordPressSite;

@@ -8,6 +8,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card } from '../../components/Ui';
 import { longDate, useSiteOps, type DnsVerdictRow, type HostingHealth } from '../../sites/siteOpsApi';
 import { useAgencyName, agencyOrNeutral } from "../../../lib/agencyName";
+import { useArionContext } from '../../useArionContext';
+import { isPluginSite } from '../../arionNavMap';
 
 const DOT: Record<DnsVerdictRow['state'], { color: string; word: string }> = {
   ok: { color: '#15803D', word: 'OK' },
@@ -15,9 +17,21 @@ const DOT: Record<DnsVerdictRow['state'], { color: string; word: string }> = {
   fail: { color: '#B91C1C', word: 'Fix' },
   unknown: { color: '#64748B', word: 'Not confirmed' },
 };
+const POINTS_AT = { color: '#475569', word: 'Points at' };
 
-function Row({ r }: { r: DnsVerdictRow }) {
-  const d = DOT[r.state];
+/**
+ * On a Website Studio (static) site the API cannot name the server the domain should point at, so it says "We could
+ * not confirm that is your website's server". That is a WordPress-host check; a Studio site shows just where the domain
+ * points (D-PROD-1120-ARION-WP-SCREENS-ON-STUDIO-SITE).
+ */
+export function studioDnsRow(r: DnsVerdictRow): DnsVerdictRow {
+  if (r.state !== 'unknown' || !r.found.length || !/could not confirm/i.test(r.text)) return r;
+  return { ...r, text: `Your domain points at ${r.found.join(', ')}.` };
+}
+
+function Row({ r, studio }: { r: DnsVerdictRow; studio?: boolean }) {
+  if (studio) r = studioDnsRow(r);
+  const d = studio && r.state === 'unknown' && r.found.length ? POINTS_AT : DOT[r.state];
   return (
     <div data-testid={`dns-row-${r.id}`} style={{ display: 'grid', gridTemplateColumns: '110px 1fr', gap: 10, padding: '8px 0', borderTop: '1px solid var(--border-color, #EEF2F6)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: d.color }}>
@@ -34,6 +48,8 @@ function Row({ r }: { r: DnsVerdictRow }) {
 export function DomainHealthPanel({ siteId }: { siteId: string }) {
   const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const ops = useSiteOps();
+  const { selectedSite } = useArionContext();
+  const studio = !!selectedSite && !isPluginSite(selectedSite as any);
   const [h, setH] = useState<HostingHealth | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +114,7 @@ export function DomainHealthPanel({ siteId }: { siteId: string }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
             <div data-testid="dns-website">
               <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>Website</div>
-              {h.dns.website.map((r) => <Row key={r.id} r={r} />)}
+              {h.dns.website.map((r) => <Row key={r.id} r={r} studio={studio} />)}
             </div>
             <div data-testid="dns-email">
               <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>Email</div>

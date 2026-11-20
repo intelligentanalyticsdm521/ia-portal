@@ -5,6 +5,7 @@ import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkTable } from "../../components/spark/SparkTable";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { Plus, Filter, Users, Zap, Sparkles, AlertTriangle, Trash2 } from "lucide-react";
+import { plainCode } from "../../lib/plainCode";
 import { SegmentRuleBuilder, matchesEveryone, SEGMENT_FIELDS, type SegmentFilters } from "../../components/spark/SegmentRuleBuilder";
 
 import { ReportBar } from '../../components/insights/ReportBar';
@@ -51,11 +52,31 @@ const TEMPLATES: Array<{ name: string; description: string; filters: SegmentFilt
  * form collected. Nothing parses that text and nothing writes it any more, so
  * it would render blank on every segment made with the rule builder.
  */
+/**
+ * The shape the 40 starter segments (Hot Leads, At Risk Customers, ...) were seeded with in May 2026, before the rule
+ * builder: { all: [{tag}], any: [{tag}], none: [{tag}], custom: [{quoted_age_days_gt}] }. It said "Filter could not be
+ * read" on every one of them (D-PROD-1120-SEGMENT-FILTER-UNREADABLE). Said in words here; the saved data is not touched.
+ */
+export function describeLegacyFilters(parsed: any): string | null {
+  if (!parsed || typeof parsed !== "object") return null;
+  const tagsOf = (list: unknown): string[] => (Array.isArray(list) ? list : [])
+    .map((x: any) => (x && typeof x.tag === "string" ? plainCode(x.tag) : null)).filter((x): x is string => !!x);
+  const all = tagsOf(parsed.all), any = tagsOf(parsed.any), none = tagsOf(parsed.none);
+  const ageDays = Array.isArray(parsed.custom) ? parsed.custom.map((c: any) => Number(c?.quoted_age_days_gt)).find((n: number) => Number.isFinite(n)) : undefined;
+  const parts: string[] = [];
+  if (all.length) parts.push(`Tagged ${all.join(" and ")}`);
+  if (any.length) parts.push(`${all.length ? "and " : "Tagged "}any of ${any.join(", ")}`);
+  if (none.length) parts.push(`not tagged ${none.join(" or ")}`);
+  if (ageDays !== undefined) parts.push(`quoted more than ${ageDays} days ago`);
+  return parts.length ? parts.join(", ") : null;
+}
+
 function describeFilters(raw?: string): string {
   let f: SegmentFilters | null = null;
   try {
     const parsed = typeof raw === "string" ? JSON.parse(raw || "{}") : (raw || {});
     if (parsed && Array.isArray(parsed.rules)) f = parsed as SegmentFilters;
+    else { const legacy = describeLegacyFilters(parsed); if (legacy) return legacy; }
   } catch { /* fall through to the unreadable case below */ }
 
   if (!f) return "Filter could not be read";
