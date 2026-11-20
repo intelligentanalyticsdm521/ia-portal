@@ -47,7 +47,8 @@ test("draftView reads the reel's address and screens and the carousel's slides, 
 
 test("a reel on the Needs you card is a playable video, in each channel's mockup", () => {
   const html = draw({ title: "Render proof: reel", video_url: VIDEO, reel_screens: ["One"], captions: { instagram: "ig words", facebook: "fb words" }, channels: ["instagram", "facebook"] });
-  assert.match(html, /<video[^>]*data-draft-video/);
+  assert.match(html, /data-mockup-reel/);
+  assert.match(html, /<video[^>]*playsInline/i);
   assert.ok(html.includes(`src="${VIDEO}"`));
   assert.match(html, /data-mockup="instagram"/);
   assert.doesNotMatch(html, /No picture yet/);
@@ -71,7 +72,7 @@ test("a carousel on the Needs you card shows every slide as a strip with Next an
 test("a plain post keeps its one picture and gets no player or strip", () => {
   const html = draw({ title: "Card", featured_image_url: "https://arion.example/p.jpg", captions: { facebook: "x" }, channels: ["facebook"] });
   assert.match(html, /data-picture-ratio/);
-  assert.doesNotMatch(html, /data-draft-video|data-carousel-strip/);
+  assert.doesNotMatch(html, /<video|data-carousel-strip/);
 });
 
 test("Social Hub > Drafts and the Needs you card share one reel player and the chat card draws the same DraftPreview", () => {
