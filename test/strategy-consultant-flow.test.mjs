@@ -67,7 +67,7 @@ test("A: the chat reads the strategy_flow part and draws the interview card in t
   assert.equal(readPart({ type: "strategy_flow", piece: "argus", year: 2027 }), null);
   assert.equal(readPart({ type: "strategy_flow", piece: "arion", year: 1999 }), null);
   assert.match(PARTS, /case "strategy_flow":\s*\/\/[^\n]*\n\s*return <StrategyFlowChatCard piece=\{p\.piece\} year=\{p\.year\} \/>;/);
-  assert.match(PARTS, /p\.type === "social_plan" \|\| p\.type === "strategy_flow" \|\|/, "drawn as a card of its own");
+  assert.match(PARTS, /\|\| p\.type === "strategy_flow" \|\| p\.type === "content_plan";/, "drawn as a card of its own");
   // The older Research chats: the answer's strategy_flow rides to the message and draws the same card.
   const a = normalizeAnswer({ ok: true, answer: "Your 2027 plan is built from four strategies, and we start with Digital Brand.", strategy_flow: { piece: "arion", year: 2027 } });
   assert.deepEqual(a.strategyFlow, { piece: "arion", year: 2027 });
