@@ -23,6 +23,7 @@ import { useActiveAccount } from "../../auth/useAccessToken";
 import { useClientTenantIdOverride } from "../../lib/clientTenantContext";
 import { downloadStellaFile } from "./dbmanager/downloadHelper";
 import { STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
+import { businessDayIso } from "../../lib/businessDates";
 
 type Format = "csv" | "xlsx" | "pdf";
 
@@ -59,7 +60,8 @@ export function StatementExportBar({
       await downloadStellaFile(
         instance, account,
         `${path}${sep}format=${format}`,
-        `${fileBase}-${new Date().toISOString().slice(0, 10)}.${format}`,
+        // The business's day (D-DATE-UTC-STELLA, 20 Nov 2026; the server's own name wins when it sends one).
+        `${fileBase}-${businessDayIso()}.${format}`,
         tenantOverride,
       );
     } catch (e) {

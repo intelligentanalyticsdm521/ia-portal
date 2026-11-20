@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Lock, Unlock, ShieldCheck, AlertTriangle } from "lucide-react";
 import { StellaShell, fmtMoney } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
+import { businessDayIso, addDaysIso, monthEndIso } from "../../../lib/businessDates";
 import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbField, DbTable,
   DbEmpty, DbNotice, useNotice, Pill, DbModal,
@@ -18,13 +19,13 @@ type Period = {
   status: string; closed_at: string | null; notes: string | null;
 };
 
-function lastMonth() {
-  const d = new Date();
-  d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() - 1);
-  const y = d.getUTCFullYear(), m = d.getUTCMonth();
-  const end = new Date(Date.UTC(y, m + 1, 0));
-  return { start: `${y}-${String(m + 1).padStart(2, "0")}-01`, end: end.toISOString().slice(0, 10) };
+/**
+ * The month before the business's this month. D-DATE-UTC-STELLA (20 Nov 2026): it was the UTC
+ * month, so at 7 PM Central on 30 Nov the form offered to close November, still running. PURE given the zone.
+ */
+function lastMonth(today: string = businessDayIso()) {
+  const end = addDaysIso(`${today.slice(0, 7)}-01`, -1);
+  return { start: `${end.slice(0, 7)}-01`, end: monthEndIso(end) };
 }
 
 export function StellaPeriodClosePage() {
