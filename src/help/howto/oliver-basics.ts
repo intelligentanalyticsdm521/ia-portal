@@ -639,6 +639,10 @@ export const TOPIC: HelpTopic = {
       asks: [
         "I have the same customer twice",
         "how do I merge two customers",
+        // D-IDA-BASIC-MERGE-CONTACTS-HESTIA (20 Nov 2026): the page is Contacts, and owners say contacts.
+        "how do I merge two duplicate contacts",
+        "merge duplicate contacts",
+        "the same contact is on my list twice",
         "how do I filter my customer list",
         "how do I tag or invite several customers at once",
         "show only customers with overdue invoices",

@@ -41,6 +41,22 @@ export function postTermsInContext(objects: readonly string[], text = ""): strin
 
 export type SectionKind = "steps" | "trouble" | "about" | "notes";
 
+/**
+ * The product lines a business may or may not have, as IDA Basic ranks them (D-IDA-BASIC-MERGE-CONTACTS-HESTIA,
+ * 20 Nov 2026). ARGUS is not one: its pages stay open when ARGUS is off (lib/productAccess.ts ARGUS_PAGES_OPEN_WHEN_OFF).
+ */
+export const OWNED_LINES = ["spark", "oliver", "stella", "arion", "hestia"] as const;
+export type OwnedLine = (typeof OWNED_LINES)[number];
+/** What the business has, line by line: true has it, false decided it does not, null / missing not known. */
+export type Owns = Readonly<Partial<Record<OwnedLine, boolean | null>>>;
+
+/** The line a How To's screens belong to (null: every business has them). */
+export function lineOf(t: Pick<HelpTopic, "group" | "title">): OwnedLine | null {
+  if (t.group === "forge" || /\bhestia\b/i.test(t.title)) return "hestia";
+  if (t.group === "spark" || t.group === "oliver" || t.group === "stella" || t.group === "arion") return t.group;
+  return null;
+}
+
 export interface SectionDoc {
   /** "creative-studio-posts#steps-disconnect-a-social-channel". */
   id: string;
@@ -73,6 +89,13 @@ export interface SectionDoc {
   /** A FORGE software's own How To (help group "forge": HESTIA), not one of the main products'. */
   software: boolean;
   products: string[];
+  /**
+   * The product line a business must have for this section's screens (OWNED_LINES), or null when every business has
+   * them (Getting started, Ask IDA, ARGUS, Insights). From the How To's help group; a HESTIA How To anywhere is "hestia".
+   * D-IDA-BASIC-MERGE-CONTACTS-HESTIA (20 Nov 2026): the engine ranks a line the business does not have below the
+   * lines it has (engine.ts retrieve, TUNE_DEFAULT.notOwned).
+   */
+  line: OwnedLine | null;
   /** The troubleshooting area, for a "Troubleshooting: ..." section. */
   area: string | null;
   /** Its place in the How To (0 = first). */
@@ -212,6 +235,7 @@ function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionD
       return [...new Set([...own, ...asked])];
     })(),
     products: [...new Set([...headConcepts, ...titleConcepts, ...conceptsIn(t.path.join(" "))].filter((c) => PRODUCT_IDS.has(c)))],
+    line: lineOf(t),
     area,
     order,
     audience: "customer",

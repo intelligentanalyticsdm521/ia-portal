@@ -17,7 +17,7 @@
 // PURE: no React, no fetch.
 
 import { idaBasic, intentOf, resolve, TODAY, ENGAGEMENT_SECTION, type BasicMeta, type BasicResult, type Turn } from "./engine";
-import { buildCorpus, type SectionDoc } from "./corpus";
+import { buildCorpus, type Owns, type SectionDoc } from "./corpus";
 import { AREAS } from "./areas";
 import { CONCEPT_BY_ID, NETWORK_OBJECTS } from "./vocab";
 import { dataIntentOf, type DataIntent } from "../askArgusData";
@@ -77,6 +77,8 @@ export interface RouteDeps {
   business?: string | null;
   /** The meaning model's near sections for this question (LUMEN; semanticClient.ts semanticMap), or null. */
   meaning?: ReadonlyMap<string, number> | null;
+  /** The product lines the business has (lib/idaBasic/ownedLines.ts); null = not known, ranked as before. */
+  owns?: Owns | null;
 }
 
 /** The Help topic's card for a section: Tour | Self Guided | Read it | Open <page>. */
@@ -240,7 +242,7 @@ export function basicRoute(text: string, turns: readonly Turn[], deps: RouteDeps
       return { kind: "data", intent: "channel", asked: `connect ${NETWORK_NAMES[net as Network]}` };
     }
   }
-  const r = idaBasic(t, turns, { meaning: deps.meaning ?? null });
+  const r = idaBasic(t, turns, { meaning: deps.meaning ?? null, owns: deps.owns ?? null });
   if (r.kind === "pass") return { kind: "pass" };
   if (r.kind === "data") return { kind: "data", intent: "today", asked: t };
   const asked = r.kind === "trouble" && r.step > 1 ? firstTroubleQuestion(turns, t) : t;

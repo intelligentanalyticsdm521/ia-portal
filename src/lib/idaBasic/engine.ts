@@ -41,7 +41,7 @@
 // PURE: no React, no fetch, no import.meta. test/ida-basic-engine.test.mjs and the
 // question bank checker (test/ida-basic-checker.test.mjs).
 
-import { buildCorpus, POST_TERM_CONTEXT, postTermsInContext, type Corpus, type SectionDoc } from "./corpus";
+import { buildCorpus, POST_TERM_CONTEXT, postTermsInContext, type Corpus, type OwnedLine, type Owns, type SectionDoc } from "./corpus";
 import { conceptsIn, correctSpelling, normalize, pairs, tokens } from "./text";
 import { ACTION_IDS, CONCEPT_BY_ID, NETWORK_OBJECTS, OBJECT_IDS, OBJECT_PRIORITY, PRODUCT_IDS, canonicalAction, familyOf } from "./vocab";
 import { predict, type NBModel } from "./classifier";
@@ -368,6 +368,10 @@ export const TUNE_DEFAULT = Object.freeze({
   ask: 5,
   // The meaning model on LUMEN (MEANING below): its nearness, 0..1 on the question's own scale, times SEMANTIC_SCALE.
   meaning: 1,
+  // A section of a product line the business does not have yields to one of a line it has scoring at least this share of
+  // it (yieldToOwned, D-IDA-BASIC-MERGE-CONTACTS-HESTIA, 20 Nov 2026). 0 = the rule is off. Only when the business's lines
+  // are known (DecideOptions.owns); the question banks know none, so they grade as before.
+  notOwned: 0.75,
 });
 export type Tune = { -readonly [K in keyof typeof TUNE_DEFAULT]: number };
 let T: Tune = { ...TUNE_DEFAULT };
@@ -415,8 +419,35 @@ export const WHAT_IS = /^\s*(what('?s| is| are| does| do)|whats)\b/i;
 /** "Pay estimate vs payroll runs", "is my profile the same as the business profile": asks to tell two things apart. */
 export const COMPARE = /\b(vs\.?|versus|difference between|differences? (between|of)|the same (thing )?as|same as|which is which|or is (it|that)|which one (do|should) i)\b/i;
 
+/** Does the question name a product line ("SPARK", "the CRM", "HESTIA", "FORGE")? Then that line's sections are what it asks about. */
+export function namesLine(q: Pick<Resolved, "products" | "raw">, line: OwnedLine): boolean {
+  if (line === "hestia") return q.products.includes("forge") || /\bhestia\b/i.test(q.raw);
+  return q.products.includes(line);
+}
+
+/**
+ * A section of a product line the business does not have yields to a section of a line it HAS that fits nearly as well
+ * (D-IDA-BASIC-MERGE-CONTACTS-HESTIA, 20 Nov 2026: Bluebird Dental, no HESTIA, asked "how do I merge two duplicate
+ * contacts" and got HESTIA's People merge over OLIVER's). "Nearly as well" is TUNE_DEFAULT.notOwned (0.75) of its score;
+ * it then drops to half the owned section's score, below it and out of its "Do you mean". It never yields to a section
+ * every business has, and never when the question names its line ("what is HESTIA", "SPARK contacts"), so "how do I
+ * send an invoice" on a business without OLIVER is still OLIVER's steps with the plan that has them, and "how do I add a
+ * donor" without HESTIA is still HESTIA's. Only when the business's lines are known (DecideOptions.owns): the question
+ * banks know none and grade as before. Changes `hits` in place.
+ */
+function yieldToOwned(hits: Hit[], q: Resolved, owns: Owns): void {
+  let bestOwned = 0;
+  for (const h of hits) if (h.doc.line && owns[h.doc.line] === true && h.score > bestOwned) bestOwned = h.score;
+  if (!(bestOwned > 0) || !(T.notOwned > 0)) return;
+  for (const h of hits) {
+    const line = h.doc.line;
+    if (!line || owns[line] !== false || namesLine(q, line)) continue;
+    if (bestOwned >= h.score * T.notOwned) { h.score = Math.min(h.score, bestOwned) * 0.5; h.why.push(`not-owned:${line}`); }
+  }
+}
+
 /** BM25F over the sections (words, concepts and word pairs), the meaning layer, then the entity matches. */
-export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { intent?: BasicIntent; limit?: number; meaning?: ReadonlyMap<string, number> | null } = {}): Hit[] {
+export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { intent?: BasicIntent; limit?: number; meaning?: ReadonlyMap<string, number> | null; owns?: Owns | null } = {}): Hit[] {
   const N = corpus.docs.length;
   const idf = (t: string) => { const n = corpus.df.get(t) || 0; return Math.log(1 + (N - n + 0.5) / (n + 0.5)); };
   // The resolved subject joins the words (a follow-up's "it" is LinkedIn).
@@ -505,6 +536,7 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
     // FORGE fits it a little less than the main products' sections (17 Nov 2026, HESTIA merged onto the 19 Nov line:
     // "where do I back up my crm settings" landed on HESTIA's People steps, whose heading says client).
     if (d.software && !q.products.includes("forge") && !/hestia/i.test(q.raw)) { s *= T.software; why.push("other-software"); }
+    // A product line the business does not have (TUNE_DEFAULT.notOwned): below the lines it has, unless the question names it.
     // What kind of section the intent wants.
     if (opts.intent === "troubleshoot") s *= d.kind === "trouble" ? T.troubleWant : T.troubleNotWant;
     else if (d.kind === "trouble") s *= T.troubleElse;
@@ -532,6 +564,7 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
     else if (lab.includes(" ") && rawLine.includes(` ${lab} `)) { s *= T.labelInQuestion; why.push("label-in-question"); }
     hits.push({ doc: d, score: s, why, ask: askBest });
   }
+  if (opts.owns) yieldToOwned(hits, q, opts.owns);
   hits.sort((a, b) => b.score - a.score || a.doc.id.localeCompare(b.doc.id));
   return hits.slice(0, opts.limit ?? 8);
 }
@@ -672,6 +705,8 @@ export interface DecideOptions {
   model?: NBModel;
   /** The meaning model's near sections for this question (LUMEN, semanticClient.ts); null = the words alone. */
   meaning?: ReadonlyMap<string, number> | null;
+  /** The product lines the business has (lib/ownedLines.ts); null = not known, every section ranks as before. */
+  owns?: Owns | null;
 }
 
 /**
@@ -724,14 +759,14 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     // A problem whose fix is ONE section ("it wont let me deactivate the default location", "an invoice didnt make it to
     // QuickBooks"): that section's steps, not the area's general "what to try" (DECIDE_DEFAULT.troubleSection).
     if (D.troubleSection > 0 && !GENERIC_MALFUNCTION.test(t)) {
-      const how = retrieve(q, corpus, { intent: "howto", limit: 4, meaning: o.meaning }).filter((h) => h.doc.kind !== "trouble");
+      const how = retrieve(q, corpus, { intent: "howto", limit: 4, meaning: o.meaning, owns: o.owns ?? null }).filter((h) => h.doc.kind !== "trouble");
       const one = how[0];
       if (one && one.score >= D.troubleSection && one.ask >= D.troubleAsk && (!how[1] || how[1].score <= one.score * D.troubleMargin)) {
         const meta0: BasicMeta = { objects: remember(q, one.doc), action: q.actions[0] ?? null, section: one.doc.id };
         return answerOf(one.doc, q, meta0, how[1] ? 1 - how[1].score / one.score : 1, how[1]?.doc || null);
       }
     }
-    const hits = retrieve(q, corpus, { intent: "troubleshoot", limit: 5, meaning: o.meaning });
+    const hits = retrieve(q, corpus, { intent: "troubleshoot", limit: 5, meaning: o.meaning, owns: o.owns ?? null });
     const area = areaOf(q, hits[0]?.doc.kind === "trouble" ? hits[0].doc : null);
     const doc = corpus.byId.get(AREAS[area]?.section || "") || null;
     const of = doc?.steps.length || 0;
@@ -743,7 +778,7 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     };
   }
 
-  const hits = retrieve(q, corpus, { intent: it.intent, limit: 8, meaning: o.meaning });
+  const hits = retrieve(q, corpus, { intent: it.intent, limit: 8, meaning: o.meaning, owns: o.owns ?? null });
   const top = hits[0];
   // The runner-up: another job, and never a troubleshooting section (those are reached by saying something is wrong;
   // "Do you mean change a post's category, or troubleshooting post categories?" is not a question to ask a how-to).
@@ -815,7 +850,7 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     // A third section, when it is another job again and just as close as the runner-up has to be: "Do you mean X, Y or Z?".
     const band = weak ? (doubt ? Math.min(D.weakClose, D.doubtClose) : D.weakClose) : D.close;
     const third = hits.slice(1).find((h) => h !== second && h.doc.kind !== "trouble" && !sameJob(h.doc, top.doc) && !sameJob(h.doc, second.doc)
-      && h.score >= top.score * band && h.score >= D.minScore && (explains || top.doc.kind !== "steps" || (h.doc.kind === "steps" && !/^which/i.test(h.doc.heading))));
+      && h.score >= top.score * band && h.score >= D.minScore && (explains || top.doc.kind !== "steps" || (h.doc.kind === "steps" && !/^which\b/i.test(h.doc.heading))));
     const options = third ? [top.doc, second.doc, third.doc] : [top.doc, second.doc];
     const text = third
       // Semicolons: a label can hold a comma ("see your AI and agent usage, and get more ...").

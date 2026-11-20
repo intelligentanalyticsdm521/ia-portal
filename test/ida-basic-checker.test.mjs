@@ -35,6 +35,7 @@ import { todayAnswer, dataIntentOf } from "../src/lib/askArgusData.ts";
 import { routeBubble } from "../src/lib/askArgusBubble.ts";
 import { doRoute } from "../src/lib/argusDo.ts";
 import { HELP_TOPICS } from "../src/help/topics.ts";
+import { ownsOf } from "../src/lib/idaBasic/ownedLines.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
@@ -958,5 +959,83 @@ describe("16. business hours and the find-your-way labels (19 Nov 2026)", () => 
     const turns = [{ from: "you", text: "how do I find my way around" }, { from: "ida", text: first.message.text, basic: first.message.basic }];
     const again = basicRoute("how do I find my way around arion", turns, DEPS);
     assert.equal(again.result.doc.id, "arion-basics#steps-find-your-way-around-arion");
+  });
+});
+
+// D-IDA-BASIC-MERGE-CONTACTS-HESTIA (20 Nov 2026): "how do I merge two duplicate contacts" was answered with HESTIA's
+// People merge for a business without HESTIA. IDA Basic now knows the product lines the business has (the rail's answer,
+// lib/idaBasic/ownedLines.ts) and a section of a line it does not have yields to one of a line it has that fits nearly as
+// well (engine.ts yieldToOwned). The banks above know no business's lines, so they grade as before; this section does.
+// Businesses as the dev fixtures have them: Bluebird Dental argus, arion, oliver, spark (no HESTIA, no STELLA); Redbird
+// Insurance forge_hestia, spark, stella (no OLIVER; My Brand, so the Digital Presence How Tos count as its own).
+describe("17. the business's own products come first (D-IDA-BASIC-MERGE-CONTACTS-HESTIA, 20 Nov 2026)", () => {
+  const OLIVER_MERGE = "oliver-basics#steps-merge-duplicate-customers-tag-customers-and-save-a-view-of-the-list";
+  const HESTIA_MERGE = "hestia-contacts#steps-merge-two-records-of-the-same-person";
+  const BLUEBIRD = { spark: true, oliver: true, arion: true, stella: false, hestia: false };
+  const REDBIRD = { spark: true, stella: true, arion: true, oliver: false, hestia: true };
+  const on = (q, owns) => basicRoute(q, [], { ...DEPS, owns }).result;
+  const idOf = (r) => (r.kind === "answer" ? r.doc.id : r.kind === "choose" ? `choose:${r.options.map((d) => d.id).join("|")}` : r.kind);
+
+  test("no HESTIA: \"merge two duplicate contacts\" and \"... people\" are OLIVER's customer merge (Find duplicates, Merge into the first)", () => {
+    for (const q of ["how do I merge two duplicate contacts", "how do I merge two duplicate people", "merge duplicate contacts"]) {
+      const r = on(q, BLUEBIRD);
+      assert.equal(idOf(r), OLIVER_MERGE, q);
+    }
+    const m = basicRoute("how do I merge two duplicate contacts", [], { ...DEPS, owns: BLUEBIRD }).message;
+    assert.match(m.text, /Find duplicates/);
+    assert.ok(!/HESTIA/.test(m.text), "never HESTIA's steps");
+  });
+  test("on HESTIA without OLIVER: both are HESTIA's People merge", () => {
+    for (const q of ["how do I merge two duplicate people", "how do I merge two duplicate contacts"]) assert.equal(idOf(on(q, REDBIRD)), HESTIA_MERGE, q);
+  });
+  test("a question that names the line, or that nothing of the business's own fits, still reaches it", () => {
+    // "What is HESTIA" names it: HESTIA's What it is (one, or the choice of its two).
+    const what = on("what is HESTIA", BLUEBIRD);
+    assert.ok(what.kind === "answer" ? /^hestia-/.test(what.doc.id) : what.kind === "choose" && what.options.every((d) => /^hestia-/.test(d.topicId)), idOf(what));
+    assert.equal(idOf(on("how do I add a donor", BLUEBIRD)), idOf(on("how do I add a donor", null)), "a donor is HESTIA's either way");
+    assert.equal(idOf(on("how do I buy HESTIA", BLUEBIRD)), "hestia-plans#steps-buy-hestia-on-the-pricing-page");
+  });
+  test("a product it does not have keeps its steps and its plan when nothing of its own fits (the way up)", () => {
+    for (const [q, owns] of [["how do I send an invoice", REDBIRD], ["how do I schedule a job", REDBIRD], ["how do I reconcile my bank account", BLUEBIRD]]) {
+      assert.equal(idOf(on(q, owns)), idOf(on(q, null)), q);
+    }
+    // Its topic's card stays under the steps (the card says which plan has the page, helpAnswer.ts needsFor).
+    const r = basicRoute("how do I send an invoice", [], { ...DEPS, owns: REDBIRD });
+    assert.equal(r.result.doc.id, "invoices-getting-paid#create-and-send-an-invoice");
+    assert.equal(r.message.pages.at(-1).topic, "invoices-getting-paid");
+  });
+  test("lines not known (no answer yet): every question ranks as it did", () => {
+    for (const q of ["how do I merge two duplicate people", "how do I add a contact", "what is HESTIA", "how do I send an invoice"]) {
+      assert.equal(idOf(on(q, null)), idOf(on(q, {})), q);
+    }
+  });
+  test("the bubble and the doer chat read the lines from the help deps", () => {
+    const deps = { ...bubbleDeps(), help: { ...bubbleDeps().help, owns: BLUEBIRD }, turns: [] };
+    const b = routeBubble("how do I merge two duplicate people", "/app", deps);
+    assert.equal(b.kind, "answer");
+    assert.match(b.message.text, /Find duplicates/);
+    const d = doRoute("how do I merge two duplicate people", "/app", deps);
+    assert.equal(d.kind, "free");
+    assert.match(d.route.message.text, /Find duplicates/);
+  });
+  test("which lines a business has: the rail's answer (decided entitlement, else the sign-in list); HESTIA from forge_hestia; My Brand opens Digital Presence", () => {
+    const node = (owned) => ({ owned, decided: true });
+    const payload = { decided: true, products: { oliver: node(false), spark: node(true), arion: node(false), stella: node(true), argus: node(false), my_brand: node(true) } };
+    assert.deepEqual(ownsOf(payload, new Set(["forge", "forge_hestia", "spark", "stella"])), { spark: true, oliver: false, stella: true, arion: true, hestia: true });
+    assert.deepEqual(ownsOf(null, new Set(["argus", "arion", "oliver", "spark"])), { spark: true, oliver: true, stella: false, arion: true, hestia: false });
+    assert.equal(ownsOf(null, new Set()), null, "nothing known: null, ranked as before");
+    // Every How To has its line from its help group: HESTIA's wherever it sits, nothing for Getting started, Ask IDA, ARGUS, Insights.
+    const docs = buildCorpus().docs;
+    assert.equal(docs.find((d) => d.id === HESTIA_MERGE).line, "hestia");
+    assert.equal(docs.find((d) => d.id === "hestia-plans#steps-buy-hestia-on-the-pricing-page").line, "hestia");
+    assert.equal(docs.find((d) => d.id === OLIVER_MERGE).line, "oliver");
+    assert.equal(docs.find((d) => d.topicId === "integrations-hub").line, null);
+    assert.equal(docs.find((d) => d.topicId === "plan-limits").line, null);
+  });
+  test("MUTATION: with the rule off (notOwned 0), the business without HESTIA gets HESTIA's merge again", () => {
+    setTune({ notOwned: 0 });
+    try { assert.equal(idOf(on("how do I merge two duplicate people", BLUEBIRD)), HESTIA_MERGE); }
+    finally { setTune(null); }
+    assert.equal(TUNE_DEFAULT.notOwned, 0.75);
   });
 });

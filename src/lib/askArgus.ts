@@ -58,6 +58,7 @@ import { SWITCH_ON_CONTACT_WORDS, agentStanding, type AgentAnswerLike } from "./
 // 21 Oct 2026: "how do I / where is" and the business's own setup are answered from our help index and its data, never a model.
 import { answerHelp, helpWords, asksHowItWorks, correctWords, prepareIndex, toCard, helpCovers, wordsCover, type HelpCard, type HelpIndex, type FeatureAnswerLike } from "./helpAnswer";
 import { dataIntentOf, type DataIntent } from "./askArgusData";
+import type { Owns } from "./idaBasic/corpus";
 
 /**
  * ARGUS -> ARGUS AI, the menu page (Brandon, 21 Oct 2026: "ask argus is
@@ -1150,7 +1151,11 @@ export interface LocalDeps {
    * <workflow> do" is read as that workflow). With it, a how-do-I / where-is
    * question is ALWAYS answered here and never reaches Research.
    */
-  help?: { index: HelpIndex; features?: Record<string, FeatureAnswerLike> | null; flowNames?: string[] };
+  help?: {
+    index: HelpIndex; features?: Record<string, FeatureAnswerLike> | null; flowNames?: string[];
+    /** The product lines the business has, for IDA Basic's ranking (lib/idaBasic/ownedLines.ts); null = not known. */
+    owns?: Owns | null;
+  };
 }
 
 export type LocalRoute =
