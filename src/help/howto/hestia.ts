@@ -70,7 +70,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Good to know",
-        asks: ["intake is not in my hestia menu", "the hestia menu uses different names than the guide", "we renamed a record type", "why are some hestia menu rows missing"],
+        asks: ["intake is not in my hestia menu", "the hestia menu uses different names than the guide", "we renamed a record type", "why are some hestia menu rows missing", "change the names on the hestia menu", "the menu calls our clients something else", "turn on intake and board review in the menu"],
         text: [
           "Intake and Board review show in the menu only once your organization turns them on (HESTIA → Settings → Organization Setup → Intake requests, and HESTIA → Settings → Customize → Features).",
           "If your organization renamed a record type under HESTIA → Settings → Customize, the menu uses your names.",
@@ -119,7 +119,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Good to know",
-        asks: ["no email on a schedule button", "turn on scheduled report emails", "a board member cant see a report", "which reports do board members see"],
+        asks: ["no email on a schedule button", "turn on scheduled report emails", "a board member cant see a report", "which reports do board members see", "email on a schedule is missing in hestia reports", "switch on emailing hestia reports on a schedule"],
         text: [
           "Email on a schedule shows once Scheduled report emails is turned on under HESTIA → Settings → Customize → Features.",
           "Board members see only the dashboards and reports ticked under HESTIA → Settings → Roles → What board members see in Reports.",
@@ -181,7 +181,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Good to know",
-        asks: ["total units is not on my service form", "turn on record units of service", "board review is not showing under programs", "intake is not showing under programs", "who turns on board review"],
+        asks: ["total units is not on my service form", "turn on record units of service", "board review is not showing under programs", "intake is not showing under programs", "who turns on board review", "switch on intake requests for programs", "units of service are missing from the service form", "turn on board review for our programs"],
         text: [
           "Total units and Unit of measure show once HESTIA → Settings → Organization Setup → What your forms ask → Record units of service is on.",
           "Board review shows in the menu once an administrator turns it on in HESTIA → Settings → Customize → Features. Intake shows once HESTIA → Settings → Organization Setup → Intake requests is on.",
@@ -199,7 +199,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
     path: ["HESTIA", "Fundraising", "Donations"],
     open: { label: "Open Donations", route: R("donations") },
     tour: [S("donations"), S("campaigns"), S("pledges"), S("recurring"), S("funds"), S("acknowledgements")],
-    selfGuided: [S("donations"), S("pledges")],
+    selfGuided: [S("donations"), S("pledges"), S("acknowledgements")],
     asks: ["record a donation", "assign a gift to a fund", "building fund", "pay toward a pledge", "how much is still owed on a pledge", "split a gift across funds"],
     minutes: 7,
     updated: UPDATED,
@@ -223,6 +223,18 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
           "Open HESTIA → Fundraising → Pledges. Each pledge shows Pledged, Paid so far and Still owed.",
           "Open a pledge. Its Overview shows Paid so far and Still owed, worked out from the gifts toward it.",
           "Click the Gifts toward it tab to see those gifts. Add a gift opens a gift form with this pledge's donor, this pledge and today's date filled in; type the Amount and press Create Donation, and Still owed goes down.",
+        ],
+      },
+      {
+        heading: "Steps: thank a donor (the tax receipt)",
+        open: { label: "Open Acknowledgements", route: "/app/services/forge_receipts" },
+        asks: ["send a donor their tax receipt", "donor tax receipt", "give a donor a receipt for their gift", "year end giving statement", "annual giving statement for each donor", "issue acknowledgements", "receipt number for a gift", "which gifts need a written acknowledgement", "gifts of 250 or more need an acknowledgement", "outstanding and required by law", "one per gift or one annual statement", "download the acknowledgement as a pdf", "a donation receipt as a pdf", "email the acknowledgement to the donor", "waiting to send list", "preview the acknowledgement wording"],
+        steps: [
+          "Open HESTIA → Fundraising → Acknowledgements. Outstanding counts the gifts with no acknowledgement yet; Required by law, the single gifts large enough that the law asks for a written acknowledgement; Quid pro quo, the gifts where the donor received something in return. The Outstanding list below names each gift and when it is needed by.",
+          "Under Issue acknowledgements, type the Tax year and pick the Kind: One per gift, or One annual statement per donor.",
+          "Press Preview and read the exact wording, from HESTIA → Settings → Organization Setup → Receipt wording. Preview issues nothing and uses no receipt number.",
+          "Press Issue. Each acknowledgement gets its own receipt number (R-2026-00001, R-2026-00002 ...) and moves to the Issued list; it cannot be taken back.",
+          "In Issued, press View to read one or PDF to download it for the donor. With Email acknowledgements to donors on, an issued one for a donor with an email address waits under Waiting to send (or press Add to Waiting to send) until someone presses Send.",
         ],
       },
       {
@@ -280,7 +292,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
     path: ["HESTIA", "Contacts", "Volunteers"],
     open: { label: "Open Volunteers", route: R("volunteers") },
     tour: [S("people"), S("volunteers"), S("providers")],
-    selfGuided: [S("volunteers")],
+    selfGuided: [S("volunteers"), S("people")],
     asks: ["log volunteer hours", "add hours for several days", "add a donor", "add a provider", "who is a donor and a volunteer", "donors who were also clients"],
     minutes: 4,
     updated: UPDATED,
@@ -298,6 +310,18 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
         ],
       },
       {
+        heading: "Steps: merge two records of the same person",
+        open: { label: "Open People", route: "/app/services/forge_people" },
+        asks: ["merge two duplicate people", "merge duplicate people", "merge two records of the same person", "the same person is in twice", "join two records into one", "merge button on a person", "which record do i keep when merging", "combine two donor records", "a donor was entered twice", "preview the merge", "merge these records button", "what happens to the record i do not keep", "undo a merge or find the archived record"],
+        steps: [
+          "Open HESTIA → Contacts → People and click Open on one of the two records.",
+          "Press Merge… at the top of the record. In The other record, type part of the other person's name and pick them.",
+          "Under Which record do you keep?, choose Keep (the record you are looking at) or Keep the other record.",
+          "Press Preview the merge. It lists every gift, pledge, role, client and volunteer record and note that will move to the record you keep, anything that stays with the other one and why, and the blanks it fills in. Nothing has changed yet; Back goes back to the choice.",
+          "Press Merge these records. The other record is archived and everything on it is now on the one you kept; its History lists what moved. The archived record is found with Show archived on the People list.",
+        ],
+      },
+      {
         heading: "Steps: volunteer hours",
         asks: ["log volunteer hours", "add hours button", "hours tab on a volunteer", "one day or several days", "add hours for several days at once", "tick the weekdays", "create hours entry", "enter a week of volunteer time", "record the time a volunteer gave", "from and to dates for hours"],
         steps: [
@@ -309,7 +333,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       },
       {
         heading: "Your plan",
-        asks: ["are volunteers and providers on every plan", "people row has a lock", "which plan has people", "merge two records of the same person", "people to review tile"],
+        asks: ["are volunteers and providers on every plan", "people row has a lock", "which plan has people", "which plan has merging people", "people to review tile"],
         text: [
           "Volunteers and Providers are on every HESTIA plan. People, and merging two records of the same person, come with HESTIA Pro.",
           "On HESTIA Standard the People row stays in the menu with a small lock, and the page says Not in your plan with a See HESTIA plans button. The People to review tile on the Overview still counts them.",
