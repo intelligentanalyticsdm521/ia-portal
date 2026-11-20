@@ -1014,6 +1014,25 @@ export function limitFor(kind: string, value: number | null): Record<string, unk
 export const FREE_HELP = /^(how (do|can|should) i|how to|how does|where('?s| (do|can|is|are)\b)|show me how|teach me|walk me through|take me to|i need help|help me find|i can'?t find|take a tour|tour\b)/i;
 const STUCK = /\b(i'?m stuck|i am stuck|submit a ticket|open a ticket|support ticket|talk to (a )?(person|human|someone))\b/i;
 
+// A request to PLAN a month of content (D-IDA-PLAN-REQUEST-GOT-DRAFT-PICKER, 20 Nov 2026). Brandon: "We need to
+// plan my December posts. This should cover How - to videos ..." IDA Basic's model read it as trouble (p 0.99)
+// and answered with Ask IDA's own How To. It is IDA's: ARION's month plan with his words as the direction
+// (LUMEN services/argus/planAsk.js asksForPlan, the same test: a plan verb, a month and a content word in
+// ONE sentence, and not a question about a plan).
+const PLAN_VERB = /\b(plan|planning|map out|lay out|put together|build out)\b|\b(content|editorial|posting|social|blog) (calendar|schedule)\b/;
+const PLAN_MONTH = /\b(january|february|march|april|june|july|august|september|sept|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\b(?!\s*\d)|\b(?:in|for|of|my|plan) may\b(?!\s*\d)|\b(next|this|coming|upcoming|the) month'?s?\b/;
+const PLAN_CONTENT = /\b(posts?|content|blogs?|articles?|social|series|calendar|newsletters?|videos?|reels?|infographics?|takes?)\b/;
+const PLAN_OTHER = /\b(business plan|strategic|growth plan|marketing plan|digital presence|office week|my books|payroll|budget)\b/;
+const PLAN_QUESTION = /^(what|when|where|which|who|is|are|does|do|did|show|open|how|why)\b/;
+const PLAN_ASKING = /\b(help me|can you|could you|would you|please|let'?s|lets|we need|i need|i want|i'd like)\b/;
+
+/** The message asks to plan a month of content ("Plan my December posts", "plan next month's content"). PURE. */
+export function asksToPlanMonth(text: string): boolean {
+  const t = String(text || "").toLowerCase().replace(/[‘’]/g, "'").trim();
+  return t.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).some((s) => PLAN_VERB.test(s) && PLAN_MONTH.test(s) && PLAN_CONTENT.test(s)
+    && !PLAN_OTHER.test(s) && !/\bplanned\b/.test(s) && (!PLAN_QUESTION.test(s) || PLAN_ASKING.test(s)));
+}
+
 /**
  * Where a typed message goes when ARGUS can do work: a how-do-I, where-is, this
  * page or I'm stuck question is answered free from the help index (the bubble's
@@ -1024,6 +1043,8 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   const t = text.trim();
   if (!t) return { kind: "do" };
   if (STUCK.test(t)) return { kind: "free", route: { kind: "ticket" } };
+  // Planning a month of content is IDA's (ARION's month plan), never IDA Basic's canned How To.
+  if (asksToPlanMonth(t)) return { kind: "do" };
   // IDA Basic first for a problem, how the last step went, and a follow-up about what was just asked
   // (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING, 16 Nov 2026): "I'm having problems getting my
   // LinkedIn posts to work" is troubleshooting, never the connect answer. Where IDA does work, "who owes
