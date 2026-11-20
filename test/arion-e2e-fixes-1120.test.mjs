@@ -43,3 +43,14 @@ test("no template puts a made-up review or a star rating on a page", () => {
     assert.match(page, /Paste a real review here, in your customer's own words\./, `${id}: the card asks for a real review`);
   }
 });
+
+test("Website Studio on a site that is not WordPress is not handed WordPress's picture library", () => {
+  // D-STUDIO-MEDIA-WP-ON-STATIC: the chooser said "Website media: We could not reach your website just now."
+  const pages = read("src/arion/pages/website/WebsitePages.tsx");
+  assert.match(pages, /const studioMedia = isWordPressSite\(selectedSite as any\) \? api\?\.field\.media \?\? null : null;/);
+  assert.match(pages, /<NewPageFlow [^>]*media=\{studioMedia\}/);
+  assert.match(pages, /<DesignBuilderDoor target=\{target\} media=\{studioMedia\}/);
+  assert.doesNotMatch(pages, /media=\{api\?\.field\.media \?\? null\}/, "no Studio door gets the WordPress library unconditionally");
+  const design = read("src/arion/pages/website/WebsiteDesign.tsx");
+  assert.match(design, /<HeadersFooters siteId=\{sid\} env=\{siteEnv\} media=\{isWordPressSite\(selectedSite as any\) \? mediaApi : null\}/);
+});
