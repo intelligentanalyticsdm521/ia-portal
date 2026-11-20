@@ -123,6 +123,9 @@ describe("what the Portal sends and accepts", () => {
   test("the panel asks the model first (at most SEMANTIC_WAIT_MS), then routes with its answer; the hook makes that one POST", () => {
     const panel = readFileSync(path.join(ROOT, "src", "components", "argus", "AskArgusPanel.tsx"), "utf8");
     assert.match(panel, /try \{ near = await meaningOf\(text, turns\); \} finally \{ setBusy\(false\); \}\s*const route = routeBubble\(text, pathname, \{ \.\.\.free\.localDeps, turns, business: free\.business, idaBasicOnly, meaning: semanticMap\(near\) \}\);\s*assertFree\(route\);/);
+    // Where IDA does work, the doer chat routes the free answers (lib/argusDo.ts doRoute): the same, first.
+    const doer = readFileSync(path.join(ROOT, "src", "components", "argus", "do", "ArgusDoChat.tsx"), "utf8");
+    assert.match(doer, /try \{ near = await meaningOf\(text, turns\); \} finally \{ setFreeBusy\(false\); \}\s*const r = doRoute\(text, pathname, \{ \.\.\.free\.localDeps, turns, business: free\.business \?\? null, meaning: semanticMap\(near\) \}\);/);
     const hook = readFileSync(path.join(ROOT, "src", "hooks", "useIdaBasicSemantic.ts"), "utf8");
     assert.equal((hook.match(/spark\.(post|put|patch|delete|get)\b/g) || []).length, 1);
     assert.match(hook, /Promise\.race\(\[spark\.post<unknown>\(SEMANTIC_PATH, body\), late\]\)/);
