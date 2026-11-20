@@ -125,12 +125,12 @@ export const IA_CANVAS_TEMPLATES: IaTemplate[] = [
   {
     id: "ia-review-quote", name: "Review quote", categories: ["Posts"],
     useCase: "Share a customer's review as a post. Paste their words and their first name.",
-    bestFor: "Turning a five-star review into a post.",
+    bestFor: "Turning a real review into a post.",
+    // Never a made-up review or stars nobody gave (20 Nov 2026, D-STUDIO-WIDGET-FAKE-REVIEW-DEFAULTS): it asks for the real one.
     site: (b) => one("review-quote", "Review quote", sizeOf("square"), [
       box("bg", "@surface", 0, 0, 1080, 1080),
-      icon("s1", "star", "@action", 300, 140, 90), icon("s2", "star", "@action", 395, 140, 90), icon("s3", "star", "@action", 490, 140, 90), icon("s4", "star", "@action", 585, 140, 90), icon("s5", "star", "@action", 680, 140, 90),
-      heading("quote", "“On time, tidy, and the yard has never looked better.”", 100, 300, 880, 380, 68, "@text", "center"),
-      words("who", "Sam, a customer since 2024", 100, 720, 880, 80, 36, "@muted", "center"),
+      heading("quote", "Paste a real review here, in your customer's own words.", 100, 300, 880, 380, 68, "@text", "center"),
+      words("who", "Your customer's first name", 100, 720, 880, 80, 36, "@muted", "center"),
       logo("logo", 410, 880, 260, 100),
     ], b),
   },
