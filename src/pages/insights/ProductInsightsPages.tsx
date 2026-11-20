@@ -200,17 +200,41 @@ export function OliverIAInsights() {
   const state = useProductInsightsPayload("oliver", { months: INSIGHTS_HISTORY_MONTHS });
   const arionPayload = useArionInsightsPayload();
   const sparkPayload = useProductInsightsPayload("spark").payload;
+  const demo = insightsDemoAllowed();
   const data = useMemo(
-    () => oliverData(state.payload, { seed: activeTenantId || "oliver", arionPayload, sparkPayload }),
-    [state.payload, activeTenantId, arionPayload, sparkPayload],
+    () => oliverData(state.payload, { demo, seed: activeTenantId || "oliver", arionPayload, sparkPayload }),
+    [state.payload, demo, activeTenantId, arionPayload, sparkPayload],
   );
   // The seeded series used to draw while the request was in flight, then jump
   // to the real numbers; now the page waits for the answer first.
   if (state.status === "loading") return <Page><InsightsLoading /></Page>;
-  // OLIVER draws its seeded series for a business with nothing to measure yet
-  // (as its pages always did); the page now says so.
-  return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.oliver} sample={!state.payload} />;
+  // D-OLIVER-INSIGHTS-REVENUE-WRONG (20 Nov 2026): a failed or empty read drew the series seeded from the
+  // business id ("Revenue Collected $51.4k" for a business that collected $175 a month). No real numbers
+  // now says so, as SPARK: the error, or what fills the page. The sample is the dev-only flag's alone.
+  if (!data) {
+    return (
+      <Page>
+        <h1 className="mb-3 text-xl font-bold text-slate-900">OLIVER Insights</h1>
+        {state.status === "error" && <InsightsError />}
+        {state.status !== "error" && (
+          <InsightsEmpty
+            title="No numbers yet"
+            lead="OLIVER Insights reads your own jobs, quotes and invoices, so it stays blank until there is a month of work to measure. These are what fill it:"
+            sources={OLIVER_INSIGHT_SOURCES}
+          />
+        )}
+      </Page>
+    );
+  }
+  return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.oliver} sample={demo && !state.payload} />;
 }
+
+/** What fills OLIVER Insights, with the page that does it (each a real service key). */
+const OLIVER_INSIGHT_SOURCES = [
+  { label: "Invoices", to: "/app/services/oliver_invoices", why: "Revenue invoiced and collected, receivables and days to pay." },
+  { label: "Job Board", to: "/app/services/oliver_job_board", why: "Jobs scheduled, completed and on time." },
+  { label: "Quotes", to: "/app/services/oliver_quotes", why: "Quotes sent and won." },
+];
 
 // ── STELLA ──────────────────────────────────────────────────────────────────
 
@@ -338,7 +362,8 @@ export function ArgusIAInsights() {
     const s = sparkData(spark.payload, { demo, seed, arionPayload, oliverPayload: oliver.payload });
     if (s && !productOff(products, "spark")) others.push(s.model);
     // OLIVER's page draws its seeded series under a Sample label when it has no numbers; ARGUS shows OLIVER only with real ones.
-    if ((oliver.payload || sample) && !productOff(products, "oliver")) others.push(oliverData(oliver.payload, { seed, arionPayload, sparkPayload: spark.payload }).model);
+    const o = (oliver.payload || sample) && !productOff(products, "oliver") ? oliverData(oliver.payload, { demo: sample, seed, arionPayload, sparkPayload: spark.payload }) : null;
+    if (o) others.push(o.model);
     if (stella.payload?.detail && !productOff(products, "stella")) others.push(stellaData(stella.payload.detail).model);
     return argusData({ seed, arionPayload, sparkPayload: spark.payload, oliverPayload: oliver.payload, others, sample });
   }, [seed, arionPayload, spark.payload, oliver.payload, stella.payload, products, demo, sample]);

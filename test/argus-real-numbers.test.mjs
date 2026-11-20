@@ -100,7 +100,8 @@ describe("ARGUS never draws a made-up number (production hotfix)", () => {
     // draws "Sample data, not your numbers" (Insights round 3); production's older page used a badge.
     assert.match(ar, /sample=\{sampleShown\}/);
     const ol = src.slice(src.indexOf("export function OliverIAInsights"), src.indexOf("export function ArgusIAInsights"));
-    assert.match(ol, /sample=\{!state\.payload\}/);
+    // D-OLIVER-INSIGHTS-REVENUE-WRONG (20 Nov 2026): OLIVER's seeded series only behind the dev-only flag.
+    assert.match(ol, /sample=\{demo && !state\.payload\}/);
     assert.match(read("src/components/insights/InsightsBI.tsx"), /\{sample && <span[^>]*data-bi-sample>Sample data, not your numbers<\/span>\}/);
     const catalog = read("src/config/serviceCatalog.ts");
     for (const m of ar.matchAll(/to: "\/app\/services\/([a-z_]+)"/g)) assert.match(catalog, new RegExp(`key: '${m[1]}'`), m[1]);

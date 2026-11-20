@@ -234,18 +234,29 @@ export function sparkData(
 
 // ── OLIVER ──────────────────────────────────────────────────────────────────
 
-/** OLIVER: the business's own metrics, else its seeded series (as its pages always did). */
+/**
+ * OLIVER: the business's own metrics, or (only when the dev-only flag allows, `demo`) the seeded sample.
+ *
+ * D-OLIVER-INSIGHTS-REVENUE-WRONG (20 Nov 2026, Brandon: "OLIVER says I made $51.4k"): this used to fall
+ * back to demoOliverMetrics(seed) whenever the business's metrics did not arrive (the request failed or
+ * came back empty), so a production business read a series SEEDED FROM ITS OWN BUSINESS ID as its
+ * revenue: Intelligent Analytics' seed averages $51,415 a month over 3 months ("Revenue Collected
+ * $51.4k") against $175 a month actually collected. The small "Sample data" chip did not stop it being
+ * read as real. Now no real numbers means null (the page shows its error or empty state), as SPARK.
+ */
 export function oliverData(
   real: MetricsPayload | null,
-  opts: { seed: string; arionPayload: MetricsPayload | null; sparkPayload: MetricsPayload | null },
-): ProductInsightsData {
+  opts: { demo?: boolean; seed: string; arionPayload: MetricsPayload | null; sparkPayload: MetricsPayload | null },
+): ProductInsightsData | null {
   const seed = opts.seed || "oliver";
-  const metrics = real || demoOliverMetrics(seed);
+  const metrics = real || (opts.demo ? demoOliverMetrics(seed) : null);
+  if (!metrics) return null;
+  // Real detail with real metrics; the demo detail only beside demo metrics.
   const detail = real
     ? (real.detail && Object.keys(real.detail).length ? real.detail : undefined)
     : demoOliverDetail(seed);
   const { intel, prior } = mirror(metrics, OLIVER_MIRROR, detail || {});
-  const pulse = demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: opts.sparkPayload, oliverPayload: real && lastMonthsOf(real) });
+  const pulse = demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: opts.sparkPayload, oliverPayload: real && lastMonthsOf(real), sample: !real && opts.demo === true });
   const data = productData("oliver", buildOliverDashboards(metrics), detail, intel, prior, pulse);
   data.history = platformHistory(lastMonthsOf(metrics), buildOliverDashboards, OLIVER_MIRROR);
   return data;

@@ -95,7 +95,7 @@ const OLIVER_REAL = asServed({ ...demoOliverMetrics(SEED), detail: demoOliverDet
 const DATA = {
   arion: arionData(ARION, { seed: SEED, sparkPayload: null, oliverPayload: null }),
   spark: sparkData(null, { demo: true, seed: SEED, arionPayload: null, oliverPayload: null }),
-  oliver: oliverData(null, { seed: SEED, arionPayload: null, sparkPayload: null }),
+  oliver: oliverData(null, { demo: true, seed: SEED, arionPayload: null, sparkPayload: null }),
 };
 {
   const st = stellaData(STELLA.detail);
