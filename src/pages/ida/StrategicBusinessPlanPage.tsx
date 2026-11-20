@@ -307,7 +307,6 @@ function PartsBox({ parts, paths }: { parts: Partial<Record<Piece, PlanPart>> | 
       {list.map((p) => (
         <Box key={p.piece} title={START_WORDS.partTitle(p.name)} data={{ "data-sbp-part": p.piece }} tour="sbp-part" right={<Link to={paths[p.piece] || "/app"} className="text-[12.5px] font-semibold underline" style={{ color: UVT }}>Open the strategy</Link>}>
           {p.goal && <p className="m-0 text-[13.5px] font-semibold" style={{ color: INK }} data-sbp-part-goal>{p.goal}</p>}
-          {(p.tiles || []).length > 0 && <p className="m-0 text-[12.5px]" style={{ color: INK }} data-sbp-part-tiles>{(p.tiles || []).map((t) => `${t.label}: ${t.value}`).join(" · ")}</p>}
           {p.recommended && <p className="m-0 text-[12.5px]" style={{ color: INK }}><b>How:</b> {p.recommended.title.replace(/^[A-C]\.\s*/, "")}. {p.recommended.math}</p>}
           {p.brief && <p className="m-0 whitespace-pre-wrap text-[12.5px]" style={{ color: INK }}><b>What you told IDA:</b> {p.brief}</p>}
           {p.gaps.length > 0 && <p className="m-0 text-[12.5px]" style={{ color: INK }}><b>Gaps it closes:</b> {p.gaps.map((g) => g.title).join("; ")}.</p>}
@@ -315,7 +314,6 @@ function PartsBox({ parts, paths }: { parts: Partial<Record<Piece, PlanPart>> | 
           {p.you.length > 0 && <div className="text-[12.5px]" style={{ color: INK }}><b>You</b><ul className="m-0 list-disc pl-5">{p.you.map((c) => <li key={c.title}>{c.title}{c.change ? ` (your change: ${c.change})` : ""}</li>)}</ul></div>}
           {p.ida.length > 0 && <div className="text-[12.5px]" style={{ color: INK }}><b>IDA, in your products</b><ul className="m-0 list-disc pl-5">{p.ida.map((c) => <li key={c.title}>{c.product ? `${c.product}: ` : ""}{c.title}{c.change ? ` (your change: ${c.change})` : ""}</li>)}</ul></div>}
           {p.consultant.some((c) => c.status === "asked") && <p className="m-0 text-[12.5px]" style={{ color: INK }}><b>Consultant work asked for:</b> {p.consultant.filter((c) => c.status === "asked").map((c) => c.title).join("; ")}. A quote comes first; nothing is billed without your yes.</p>}
-          {(p.changes || []).length > 0 && <p className="m-0 text-[12.5px]" style={{ color: INK }} data-sbp-part-changes><b>Changed at a check-in, with your yes:</b> {(p.changes || []).map((c) => c.now).join("; ")}.</p>}
           {p.watchOnly && <p className="m-0 text-[12px]" style={{ color: MUTED }}>On Watch: the interview, where you are and the goal only.</p>}
           <p className="m-0 text-[12px]" style={{ color: MUTED }}>{p.label}{p.checkInDay ? ` · check-in on day ${p.checkInDay} of each month` : ""}</p>
         </Box>

@@ -38,8 +38,8 @@ import {
 } from "../../lib/businessPlan";
 import { FindingCard, SmallAccounts } from "../ida/StrategicBusinessPlanPage";
 import { StrategyFlowStep } from "../../components/ida/StrategyFlow";
-import { FLOW_PIECES, FLOW_STARTER_FOR, FLOW_TABS, flowTabFrom, type FlowStepKey, type FlowTab } from "../../lib/strategyFlow";
-import { defaultPlanYear, type Piece } from "../../lib/businessPlan";
+import { FLOW_PIECES, FLOW_TABS, flowTabFrom, type FlowStepKey, type FlowTab } from "../../lib/strategyFlow";
+import { defaultPlanYear } from "../../lib/businessPlan";
 import { Earn, Locked, OneType } from "../stella/ProfitPlanPage";
 import { PP_WORDS, ULTRA_UPGRADE_ROUTE, profitState, type ProfitPayload } from "../../lib/profitPlan";
 
@@ -103,10 +103,7 @@ export function ManagerPlanPage({ m }: { m: ManagerDef }) {
   // THE CONSULTANT FLOW (decision 1 A, approved 20 Nov 2026): a strategy that runs the five steps shows them as its
   // tabs (Discover | Where you are | Your goal | Who does what | Track | Needs you). Everything the four old tabs held
   // is still here, in its new home (Gate D): Report -> Where you are, Strategy -> Your goal + Who does what,
-  // Adjustments and Weeks of the quarter -> Track, Needs you unchanged. The Digital Brand Strategy, and the Growth
-  // Strategy since 20 Nov 2026 (A-SBP-GROWTH-FLOW; Gate D row 15: its goal tiles and the draft's buttons -> Your goal;
-  // channels, 90-day lines, best customers, positioning and offer, Call scripts, Closing and the version history ->
-  // Who does what; the Growth scorecard, each line against its target and the monthly reviews -> Track).
+  // Adjustments and Weeks of the quarter -> Track, Needs you unchanged. Phase 1: the Digital Brand Strategy.
   const flow = FLOW_PIECES.includes(m.kind as (typeof FLOW_PIECES)[number]);
   const flowTab: FlowTab = flowTabFrom(params.get("tab"));
   const tab: PlanTab = flow ? (flowTab === "needs-you" ? "needs-you" : flowTab === "assess" ? "report" : flowTab === "track" ? "adjustments" : "strategy") : planTabFrom(params.get("tab"));
@@ -206,22 +203,18 @@ export function ManagerPlanPage({ m }: { m: ManagerDef }) {
 
       {/* The five steps (the full view of what the Ask IDA chat runs one card at a time). */}
       {flow && flowTab !== "needs-you" && data?.enabled !== false && (
-        <StrategyFlowStep piece={m.kind as Piece} year={flowYear} step={flowTab as FlowStepKey} onStep={(s) => go({ tab: s })} />
+        <StrategyFlowStep piece={m.kind as "arion"} year={flowYear} step={flowTab as FlowStepKey} onStep={(s) => go({ tab: s })} />
       )}
-      {flow && flowTab === "discover" && <p className="m-0 text-[12px]" style={{ color: MUTED }} data-flow-chat-note>The same interview runs in Ask IDA one card at a time: type "{FLOW_STARTER_FOR(flowYear, { piece: m.kind as Piece, name: m.plan })}". <button type="button" className="underline" onClick={() => openAskArgus({ newChat: true, message: FLOW_STARTER_FOR(flowYear, { piece: m.kind as Piece, name: m.plan }) })} data-action="interview-in-chat">Do it in the chat</button></p>}
+      {flow && flowTab === "discover" && <p className="m-0 text-[12px]" style={{ color: MUTED }} data-flow-chat-note>The same interview runs in Ask IDA one card at a time: type "Let's do my {flowYear} business plan". <button type="button" className="underline" onClick={() => openAskArgus({ newChat: true, message: `Let's do my ${flowYear} business plan` })} data-action="interview-in-chat">Do it in the chat</button></p>}
       {flow && flowTab === "assess" && <h2 className="m-0 mt-1 text-[13px] font-bold" style={{ color: INK }} data-flow-old-home="report">This quarter's run, one verdict each</h2>}
       {tab === "report" && (!flow || flowTab === "assess") && <ReportTab m={m} data={data} go={go} year={year} quarter={quarter} typeKey={params.get("type")} weeksElsewhere={flow} />}
       {data?.enabled && !data.soon && tab === "strategy" && !flow && (m.kind === "spark" ? <GrowthPlanTab data={data} busy={busy} act={act} talk={talk} /> : <PlaybookPlanTab data={data} m={m} talk={talk} />)}
       {/* Strategy's headings in their new homes: Goal and How we judge it under Your goal; the rest, the version history
           and the Playbook link under Who does what. */}
-      {data?.enabled && !data.soon && flow && m.kind !== "spark" && flowTab === "goal" && <PlaybookPlanTab data={data} m={m} talk={talk} only={GOAL_HEADINGS} />}
-      {data?.enabled && !data.soon && flow && m.kind !== "spark" && flowTab === "plan" && <PlaybookPlanTab data={data} m={m} talk={talk} except={GOAL_HEADINGS} />}
-      {/* The Growth Strategy's plan (il.growth_plan) in its new homes: the goal math and the draft's buttons under Your
-          goal; channels, lines, best customers, positioning and offer, Call scripts, Closing and versions under Who does what. */}
-      {data?.enabled && !data.soon && flow && m.kind === "spark" && flowTab === "goal" && <GrowthPlanTab data={data} busy={busy} act={act} talk={talk} part="goal" />}
-      {data?.enabled && !data.soon && flow && m.kind === "spark" && flowTab === "plan" && <GrowthPlanTab data={data} busy={busy} act={act} talk={talk} part="plan" />}
+      {data?.enabled && !data.soon && flow && flowTab === "goal" && <PlaybookPlanTab data={data} m={m} talk={talk} only={GOAL_HEADINGS} />}
+      {data?.enabled && !data.soon && flow && flowTab === "plan" && <PlaybookPlanTab data={data} m={m} talk={talk} except={GOAL_HEADINGS} />}
       {data?.enabled && !data.soon && tab === "adjustments" && <AdjustmentsTab data={data} busy={busy} act={act} />}
-      {data?.enabled && !data.soon && flow && flowTab === "track" && data.results && (m.kind === "spark" ? <GrowthResultsTab data={data} go={go} /> : <PlaybookResultsTab data={data} />)}
+      {data?.enabled && !data.soon && flow && flowTab === "track" && data.results && <PlaybookResultsTab data={data} />}
       {data?.enabled && !data.soon && tab === "needs-you" && <NeedsYouTab data={data} busy={busy} act={act} go={go} />}
     </div>
   );
@@ -231,27 +224,18 @@ export function ManagerPlanPage({ m }: { m: ManagerDef }) {
 
 const JOB = (words: Record<string, string>, s: string) => words?.[s] || s;
 
-/**
- * One Growth plan (il.growth_plan). `part` is its home on the five-step page (Gate D row 15, nothing dropped): "goal" =
- * the head, the draft's buttons and the goal tiles (Your goal); "plan" = channels, the 90-day lines, best customers,
- * positioning and offer, Call scripts, Closing and what was not read (Who does what). Left out, everything is drawn
- * (the old Strategy tab). test/strategy-flow-growth G4 renders all three and fails while a word of the old one is missing.
- */
-function GrowthPlanBlock({ p, jobWords, head, actions, quarterLabel, part }: { p: Any; jobWords: Record<string, string>; head: React.ReactNode; actions?: React.ReactNode; quarterLabel?: string; part?: GrowthPart }) {
+function GrowthPlanBlock({ p, jobWords, head, actions, quarterLabel }: { p: Any; jobWords: Record<string, string>; head: React.ReactNode; actions?: React.ReactNode; quarterLabel?: string }) {
   const g = p.goal || {};
   const pick = (k: string) => g.inputs?.[k] || null;
-  const inGoal = !part || part === "goal";
-  const inPlan = !part || part === "plan";
   return (
     <Card title={planCardTitle({ when: p.when, quarterLabel })} tour="growth-plan-card" right={head}>
-      {inGoal && actions}
-      {inGoal && <div className="grid grid-cols-2 gap-2 md:grid-cols-4" data-tour="growth-plan-goal">
+      {actions}
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4" data-tour="growth-plan-goal">
         <div className="rounded-lg border px-2.5 py-1.5" style={{ borderColor: LINE }}><div className="text-[11.5px]" style={{ color: MUTED }}>New revenue needed, 12 months</div><div className="text-[17px] font-semibold">{dollars(g.newRevenueCents)}</div><Tag source={pick("goalCents")?.source} /></div>
         <div className="rounded-lg border px-2.5 py-1.5" style={{ borderColor: LINE }}><div className="text-[11.5px]" style={{ color: MUTED }}>New customers needed</div><div className="text-[17px] font-semibold">{g.customersNeeded ?? "not worked out"}</div><Tag source={pick("valuePerCustomerCents")?.source} /></div>
         <div className="rounded-lg border px-2.5 py-1.5" style={{ borderColor: LINE }}><div className="text-[11.5px]" style={{ color: MUTED }}>Leads needed</div><div className="text-[17px] font-semibold">{g.leadsNeeded ?? "not worked out"}</div><Tag source={pick("closeRate")?.source} /></div>
         <div className="rounded-lg border px-2.5 py-1.5" style={{ borderColor: LINE }}><div className="text-[11.5px]" style={{ color: MUTED }}>Budget a month</div><div className="text-[17px] font-semibold">{dollars(p.budget?.monthlyCents?.value)}</div><Tag source={p.budget?.monthlyCents?.source} />{p.budget?.gapMonthlyCents ? <div className="text-[11px]" style={{ color: MUTED }}>The goal would need about {dollars(p.budget?.neededMonthlyCents?.value)}: a {dollars(p.budget.gapMonthlyCents)} gap, never spent.</div> : null}</div>
-      </div>}
-      {inPlan && <>
+      </div>
       {(p.channels || []).length > 0 && (
         <table className="mt-3 w-full text-[12.5px]" data-tour="growth-plan-channels"><thead><tr className="text-left" style={{ color: MUTED }}><th>Channel</th><th>Home</th><th>A month</th><th>How it is measured</th></tr></thead>
           <tbody>{p.channels.map((c: Any) => <tr key={c.channel} className="border-t" style={{ borderColor: LINE }}><td>{String(c.channel).replace(/_/g, " ")}</td><td>{String(c.home || "").toUpperCase()}</td><td>{dollars(c.monthlyCents)}</td><td>{c.kpi || "not set"}</td></tr>)}</tbody></table>
@@ -265,31 +249,25 @@ function GrowthPlanBlock({ p, jobWords, head, actions, quarterLabel, part }: { p
       <p className="mt-1 text-[12.5px]" data-plan-heading="call-scripts"><b>Call scripts</b> {p.callScripts ? String(p.callScripts) : <span style={{ color: MUTED }}>Not written yet. Talk it through with IDA to add them.</span>}</p>
       <p className="mt-1 text-[12.5px]" data-plan-heading="closing"><b>Closing</b> {p.closing ? String(p.closing) : <span style={{ color: MUTED }}>Not written yet. Talk it through with IDA to add how a deal is closed.</span>}</p>
       {(p.notRead || []).length > 0 && <p className="mt-1 text-[12px]" style={{ color: MUTED }}><b>Not read</b> {p.notRead.map((n: Any) => `${n.source}: ${n.reason}`).join("; ")}</p>}
-      </>}
     </Card>
   );
 }
 
-/** Where a Growth plan block is drawn on the five-step page (see GrowthPlanBlock). */
-export type GrowthPart = "goal" | "plan";
-
-export function GrowthPlanTab({ data, busy, act, talk, part }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void; talk: () => void; part?: GrowthPart }) {
+export function GrowthPlanTab({ data, busy, act, talk }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void; talk: () => void }) {
   const p = data.plan;
   // D-MANAGER-PAGE-WORDS (17 Nov 2026): Not now did nothing. It now puts the draft's buttons away for this
   // visit and says the draft waits; nothing is sent. Decide now brings the buttons back.
   const [notNowId, setNotNowId] = useState<string | null>(null);
-  // On the five-step page the empty note is said once, under Your goal.
-  if (p.empty && part === "plan") return null;
   if (p.empty) {
     return <Card title={p.emptyWords} tour="growth-plan-empty"><p className="text-[12.5px]" style={{ color: MUTED }}>Pick another quarter, or talk it through with IDA to write one.</p><div className="mt-2"><Btn onClick={talk} primary>{MANAGER_WORDS.talk}</Btn></div></Card>;
   }
   return (
     <div className="flex flex-col gap-2.5">
       {p.approved && (
-        <GrowthPlanBlock part={part} p={p.approved} jobWords={p.jobWords} quarterLabel={p.quarter?.label} head={<span className="text-[12px]" style={{ color: MUTED }}>version {p.approved.version} &middot; {p.approved.when === "last" ? "Ended" : "Approved"} &middot; runs {p.approved.runs}</span>} />
+        <GrowthPlanBlock p={p.approved} jobWords={p.jobWords} quarterLabel={p.quarter?.label} head={<span className="text-[12px]" style={{ color: MUTED }}>version {p.approved.version} &middot; {p.approved.when === "last" ? "Ended" : "Approved"} &middot; runs {p.approved.runs}</span>} />
       )}
       {p.draft && (
-        <GrowthPlanBlock part={part} p={{ ...p.draft, status: "draft" }} jobWords={p.jobWords} quarterLabel={p.quarter?.label}
+        <GrowthPlanBlock p={{ ...p.draft, status: "draft" }} jobWords={p.jobWords} quarterLabel={p.quarter?.label}
           head={<span className="text-[12px]" style={{ color: MUTED }}>Draft, waits for your OK &middot; would run {p.draft.runs}</span>}
           actions={notNowId === p.draft.id
             ? <div className="mb-2 flex flex-wrap items-center gap-2 text-[12.5px]" data-not-now-note>
@@ -303,7 +281,7 @@ export function GrowthPlanTab({ data, busy, act, talk, part }: { data: Any; busy
             <span className="self-center text-[12px]" style={{ color: MUTED }}>Approve it now and it starts on its first Monday; the plan running now keeps running until then.</span>
           </div>} />
       )}
-      {part !== "goal" && (p.versions || []).length > 1 && <p className="text-[12px]" style={{ color: MUTED }} data-version-history>Version history: {p.versions.map((v: Any) => `version ${v.version} (${v.status})`).join(", ")}.</p>}
+      {(p.versions || []).length > 1 && <p className="text-[12px]" style={{ color: MUTED }} data-version-history>Version history: {p.versions.map((v: Any) => `version ${v.version} (${v.status})`).join(", ")}.</p>}
     </div>
   );
 }
@@ -440,7 +418,7 @@ function StellaEarnings({ typeKey, go }: { typeKey: string | null; go: (n: Recor
 
 /* ── What Results showed (now below the findings on Report) ─────────────────── */
 
-export function GrowthResultsTab({ data, go }: { data: Any; go: (n: Record<string, string | null>) => void }) {
+function GrowthResultsTab({ data, go }: { data: Any; go: (n: Record<string, string | null>) => void }) {
   const r = data.results;
   if (r.empty) return <Card title={data.plan?.quarter?.when === "next" ? `${data.plan.quarter.label} has not started.` : `No ${MANAGER_NAMES.spark.plan} for this quarter, so nothing to judge.`} tour="growth-results-empty"><p className="text-[12.5px]" style={{ color: MUTED }}>The Growth scorecard without a plan stays on SPARK Insights &gt; Overview.</p></Card>;
   const sc = r.scorecard;

@@ -30,18 +30,10 @@ export interface Assess {
   cantControl: string[];
   report: { rows: Array<{ check: string; found: string; source: FlowSource | null; measured: boolean; flag: string | null }>; measured: number; total: number };
 }
-/** One of the goal's own tiles (Growth: new revenue, customers, people who need to ask, budget), with its source. */
-export interface GoalTile { key: string; label: string; value: string; source: string | null; note?: string | null }
 export interface GoalPath { key: string; title: string; math: string; realistic: boolean; note: string | null; recommended?: boolean }
 export interface Goal {
-  title: string; metric: string; headline: string;
-  /** The goal the owner set. Digital Brand: leads a quarter (perQuarter). Growth: revenue for the year (goalCents). */
-  target: { perQuarter?: number; goalCents?: number; source: string } | null;
-  suggested: { perQuarter?: number; value?: number; words?: string; why: string } | null; needsTarget: boolean;
-  /** EACH STRATEGY CARRIES ITS OWN GOAL WORDS (A-SBP-GROWTH-FLOW, 20 Nov 2026): how the screen asks for the goal, the
-   *  box it is typed in, and the row that shows it. Every owner-set number is a GOAL, never a target or a number. */
-  ask?: string; entry?: { value: number | null; prefix: string | null; min: number };
-  targetRow?: { label: string; value: string; source: string } | null; tiles?: GoalTile[];
+  title: string; metric: string; headline: string; target: { perQuarter: number; source: string } | null;
+  suggested: { perQuarter: number; why: string } | null; needsTarget: boolean;
   inputs: Array<{ label: string; detail: string | null; value: string; source: string | null }>;
   rateLine: string; paths: GoalPath[]; supporting: Array<{ label: string; now: string; target: string | null; why: string; source: string }>;
   realisticTimes: number; cantPromise: string; adjustNote: string; notMeasured: string | null;
@@ -57,15 +49,7 @@ export interface FlowPlan {
   watchOnly: boolean; watchKept: boolean; cards: PlanCard[]; current: PlanCard | null; decided: number; total: number; done: boolean;
   removed: string[]; consultantNote: string; ownConsultant: boolean; skipReasons: string[]; watchWords: string | null;
 }
-/** The check-in's comparison (rule 4.6.2): what the owner said beside what the data shows, and a change card where
- *  they disagree. Nothing changes without the owner's yes. */
-export interface CompareRow {
-  key: string; label: string; said: string; data: string; source: FlowSource | null; agree: boolean;
-  change: { was: string; now: string; why: string; status: "waiting" | "approved" | "declined"; decidedBy: string | null; decidedAt: string | null } | null;
-}
-export interface FlowNext { piece: Piece; name: string; agent: string; questions: number; started: boolean; words: string }
 export interface FlowTrack {
-  compare?: CompareRow[]; compareWords?: string | null;
   set: boolean; day: number | null; dayChoices: number[]; suggestedDay: number; rows: Array<{ label: string; start: string; target: string }>;
   monthsNote: string; rule: string; words: string;
   happened: { approved: Array<{ title: string; column: PlanColumn; product: string | null; change: string | null }>; skipped: Array<{ title: string; reason: string | null }>; asked: Array<{ title: string }> };
@@ -80,8 +64,6 @@ export interface FlowView {
   brief?: { text: string; source: string } | null;
   assess?: Assess | null; goal?: Goal | null; plan?: FlowPlan | null; track?: FlowTrack | null;
   written?: { planId: string; version: number; year: number; at: string | null; label: string; keptEarlier?: boolean; path: string } | null;
-  /** The next strategy to do once this one's plan is written (the chat card offers it). */
-  next?: FlowNext | null;
   usage?: Record<string, string>; readAt?: string; notRead?: string[]; privacy?: string; path?: string; aiCalls?: number;
 }
 
@@ -115,9 +97,6 @@ export function decidePlanCard(api: Pick<PlanApi, "post">, piece: Piece, year: n
 export function setCheckIn(api: Pick<PlanApi, "post">, piece: Piece, year: number, day: number): Promise<FlowView> {
   return api.post<FlowView>(base(piece, year, "/track"), { day });
 }
-export function decideCheckIn(api: Pick<PlanApi, "post">, piece: Piece, year: number, key: string, action: "approve" | "decline" | "reopen"): Promise<FlowView> {
-  return api.post<FlowView>(base(piece, year, `/track/changes/${encodeURIComponent(key)}`), { action });
-}
 export function writePlanFromFlow(api: Pick<PlanApi, "post">, piece: Piece, year: number): Promise<FlowView> {
   return api.post<FlowView>(base(piece, year, "/write"), {});
 }
@@ -147,10 +126,6 @@ export const FLOW_WORDS = Object.freeze({
   askIa: "Ask IA about this", asked: "Asked. IA sends a quote first; nothing is billed until you approve it.",
   makeFocus: "Make it a Focus", keepWatch: "Keep it on Watch",
   setCheckIn: "Set my check-in",
-  compareTitle: "What you said, and what your data shows", youSaid: "You said", dataShows: "Your data shows", agree: "They agree",
-  approveChange: "Approve the change", declineChange: "Keep what I said",
-  changeApproved: "Approved: your plan follows your data here. What you said is kept in your answers.", changeDeclined: "Kept as you said.",
-  startNext: (n: { name: string; started: boolean }) => `${n.started ? "Continue" : "Start"} the ${n.name.replace(/ Strategy$/, "")} interview`,
   write: (year: number) => `Write my ${year} plan from my answers`,
   writeNote: "IDA reads all four strategies once more and writes the plan. A plan written before this is kept as its own version.",
   keptEarlier: "Your earlier plan is still there as its own version (History, Versions of this plan).", waitsApproval: "The plan waits for your approval.",
@@ -158,23 +133,6 @@ export const FLOW_WORDS = Object.freeze({
   openPlan: "Open your Strategic Business Plan", openFull: "Open the full view",
   loadFailed: "Your strategy could not be read just now. Nothing was changed.",
 });
-
-/* ── each strategy's own goal words (an older server answer falls back to Digital Brand's) ── */
-
-/** How the screen asks for the goal. PURE. */
-export const goalAsk = (g: Pick<Goal, "ask">): string => g.ask || FLOW_WORDS.targetAsk;
-/** What the goal box starts with: the goal, else IDA's suggestion, else empty. PURE. */
-export function goalEntryValue(g: Pick<Goal, "entry" | "target" | "suggested">): string {
-  if (g.entry) return g.entry.value === null || g.entry.value === undefined ? "" : String(g.entry.value);
-  return g.target?.perQuarter ? String(g.target.perQuarter) : g.suggested?.perQuarter ? String(g.suggested.perQuarter) : "";
-}
-/** The row that shows the goal the owner set. PURE. */
-export function goalTargetRow(g: Pick<Goal, "targetRow" | "target">): { label: string; value: string; source: string } | null {
-  if (g.targetRow) return g.targetRow;
-  return g.target?.perQuarter ? { label: "Your goal, a quarter", value: `${g.target.perQuarter} leads`, source: g.target.source } : null;
-}
-/** IDA's suggestion in words ("$228,000", "3"). PURE. */
-export const goalSuggestedWords = (g: Pick<Goal, "suggested">): string => (g.suggested ? g.suggested.words || String(g.suggested.value ?? g.suggested.perQuarter ?? "") : "");
 
 export const SOURCE_TAG: Readonly<Record<string, string>> = Object.freeze({ your_data: "Your data", you_said: "You said", playbook: "Playbook" });
 export const COLUMN_LABEL = (c: PlanColumn, own = false): string => (c === "you" ? FLOW_WORDS.you : c === "ida" ? FLOW_WORDS.ida : own ? FLOW_WORDS.consultantOwn : FLOW_WORDS.consultant);
@@ -201,6 +159,5 @@ export function flowTabFrom(v: string | null | undefined): FlowTab {
   if (v === "adjustments") return "track";
   return (FLOW_TABS.find((t) => t.key === v)?.key || "discover") as FlowTab;
 }
-/** The pieces whose strategy page runs the five steps today: Digital Brand, and Growth since 20 Nov 2026
- *  (LUMEN strategyFlow/registry.js LIVE; Operations and Financial come next). */
-export const FLOW_PIECES: ReadonlyArray<Piece> = Object.freeze(["arion", "spark"] as Piece[]);
+/** The pieces whose strategy page runs the five steps today (phase 1: Digital Brand). */
+export const FLOW_PIECES: ReadonlyArray<Piece> = Object.freeze(["arion"] as Piece[]);

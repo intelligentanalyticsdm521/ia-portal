@@ -165,13 +165,13 @@ test("E: the Strategic Business Plan starts with the four strategies; no plan is
 
 test("F: the strategy page's tabs are the five steps plus Needs you; old links open their new home", () => {
   assert.equal(FLOW_TABS.map((t) => t.label).join(" | "), "Discover | Where you are | Your goal | Who does what | Track | Needs you");
-  assert.deepEqual([...FLOW_PIECES], ["arion", "spark"], "the Digital Brand Strategy, and the Growth Strategy since 20 Nov 2026 (A-SBP-GROWTH-FLOW)");
+  assert.deepEqual([...FLOW_PIECES], ["arion"], "phase 1: the Digital Brand Strategy");
   assert.equal(flowTabFrom("report"), "assess");
   assert.equal(flowTabFrom("strategy"), "plan");
   assert.equal(flowTabFrom("adjustments"), "track");
   assert.equal(flowTabFrom("needs-you"), "needs-you");
   assert.equal(flowTabFrom(null), "discover");
   assert.match(MP, /\(flow \? FLOW_TABS : PLAN_TABS\)\.map/);
-  assert.match(MP, /<StrategyFlowStep piece=\{m\.kind as Piece\} year=\{flowYear\} step=\{flowTab as FlowStepKey\}/);
+  assert.match(MP, /<StrategyFlowStep piece=\{m\.kind as "arion"\} year=\{flowYear\} step=\{flowTab as FlowStepKey\}/);
   for (const id of ["strategy-step-discover", "strategy-card-decide", "strategy-step-assess", "strategy-goal-accept", "strategy-plan-columns", "strategy-consultant-ask", "strategy-track"]) assert.ok(FLOW.includes(`data-tour="${id}"`), `the tour's ${id}`);
 });

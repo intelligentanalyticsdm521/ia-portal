@@ -17,9 +17,6 @@ import { BUSINESS_PLAN_NAMES, MANAGER_NAMES } from "../../lib/managerNames";
 const P = BUSINESS_PLAN_NAMES.plan;
 const BM = BUSINESS_PLAN_NAMES.name;
 const DB = MANAGER_NAMES.arion.plan;
-// 20 Nov 2026 (A-SBP-GROWTH-FLOW): the Growth Strategy's interview is open too (11 questions, a revenue goal, You said
-// beside Your data shows); once the Digital Brand plan is written the chat card offers Start the Growth interview.
-const GR = MANAGER_NAMES.spark.plan;
 export const TOPIC: HelpTopic = {
   id: "strategic-business-plan",
   group: "ida",
@@ -65,8 +62,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         `Open Ask IDA at the top of the left rail and type Let's do my 2027 business plan. IDA answers in the chat with one card, the first question of your ${DB} interview. The whole job can be done in that chat.`,
         `Or click ${P} at the top of Ask IDA's left list. The box Your 2027 plan is built from four strategies lists the four: ${DB}, ${MANAGER_NAMES.spark.plan}, ${MANAGER_NAMES.oliver.plan} and ${MANAGER_NAMES.stella.plan}. Press Start the interview on the ${DB} row and the interview opens in the chat beside the page.`,
-        `${DB} is first, then ${GR}. When your ${DB} plan is written, its card in the chat offers Start the Growth interview; the ${GR} row on the plan page has its own Start the interview, and you can type Let's do my Growth Strategy for 2027 any time.`,
-        `${MANAGER_NAMES.oliver.plan} and ${MANAGER_NAMES.stella.plan} say Comes next: their interviews are not open yet.`,
+        `${MANAGER_NAMES.spark.plan}, ${MANAGER_NAMES.oliver.plan} and ${MANAGER_NAMES.stella.plan} say Comes next: their interviews are not open yet. ${DB} is first.`,
         "No plan words are written before your interview. Each interview is about 10 to 12 questions, one at a time: approve what IDA already knows, change it, or skip it. Then IDA shows where you are, a realistic goal with the math, and who does what. Your plan is written after that.",
         "If you would rather not answer anything, press the small link Write it from my data only. IDA writes a plan without asking you anything, and labels it Written from your data only, before your interview. You can still do the interview later; that plan is kept as its own version.",
         "Once you have started, the button says Continue and takes you back to the card you were on. After your plan is written it says Open the interview, so you can change an answer.",
@@ -88,22 +84,6 @@ export const TOPIC: HelpTopic = {
         `The full view is optional: Open the full view on the chat card opens Digital Presence → Insights → ${DB}, where the same five steps are tabs beside Needs you.`,
         "What it costs in AI usage: nothing for each card, Where you are, Your goal or Who does what; they are built from your own data. One short pass writes Your brief when you finish the questions, and one words pass writes the plan. Each step says its AI usage at the bottom.",
         "What IDA reads: your own website visits and form leads, search clicks and keyword rankings, your Google profile and reviews, your site audit and mobile speed, your social results, and which AI answers name you. A source it could not read is named, never guessed.",
-      ],
-    },
-    {
-      heading: `Steps: build your ${GR} with IDA`,
-      asks: ["build my growth strategy with ida", "start the growth interview", "lets do my growth strategy for 2027", "what are the growth interview questions", "the 11 growth questions", "whats your revenue goal for 2027", "set my revenue goal with ida", "how much has to come from new customers", "if you changed nothing what would 2027 bring in", "why do customers pick you over the others", "what is a good customer worth over a year", "out of 10 people who ask for a price how many hire you", "new revenue needed and new customers needed", "people who need to ask", "you said beside your data shows", "approve the change or keep what i said at my check-in", "does ida change my growth plan by itself", "where does my growth plan draft go after the interview", "what does ida read for my growth strategy", "i'm having problems with my growth strategy interview"],
-      steps: [
-        `Start: when your ${DB} plan is written, press Start the Growth interview on its card in the chat. Or type Let's do my Growth Strategy for 2027 in Ask IDA, or press Start the interview on the ${GR} row of the plan page. The card shows the same five steps: Discover, Where you are, Your goal, Who does what and Track.`,
-        "Discover: 11 questions, one at a time. What's your revenue goal for 2027, and how much of it has to come from new customers? If you changed nothing, what would 2027 bring in? Why do customers pick you over the others? Which lead source sends you the customers you wish you had more of? Walk me through what happens after someone asks for a price, until they pay you. What's a good customer worth to you over a year? Out of 10 people who ask for a price, how many hire you? Think of your three favorite customers: what do they have in common? When a quote goes quiet, what do you do, and after how many days? What can you put into winning customers each month: dollars, and hours a week? What will you never do to win a customer?",
-        "Each card shows Why IDA asks, What IDA already has (your paid invoices, deals, leads and quotes, each with a Source link; a number IDA does not have says Not measured yet) and For example answers you can tap to start. Where your own data answers a question, IDA drafts the answer and Approve keeps it. Your revenue goal is never drafted: it is yours to set. Press Approve, Change or Skip.",
-        "Where you are: What's working and Gaps from your own numbers, such as new customers against the 90 days before, people who asked, how many of 10 hire you, quotes with no follow-up, open deals gone quiet and past customers to win back. Only your business's numbers are used. Then press See my goal.",
-        "Your goal: your revenue goal for the year. The math says New revenue needed (your goal minus what you already expect), New customers needed (at what a customer is worth), People who need to ask (at how many of 10 hire you) and Budget a month beside what the goal would need. Each number is tagged Your data or You said, and your own data wins over what you said. A way that needs 3 times today's number or more says Not realistic in one year. Press Accept this goal, or Adjust: type your revenue goal in dollars and press Set my goal.",
-        "Who does what: You, IDA, in your products (like SPARK CRM following up every quote that goes quiet) and Consultant: IA can do this for you. Approve, Change or Skip each card; anything you said you will never do is left out.",
-        "Track: pick your check-in day and press Set my check-in. What you said, and what your data shows puts You said beside Your data shows. Your answers are where IDA starts; when your data disagrees (you said one source brings the most business and your data shows another does), a change card shows Was, Now and Why. Press Approve the change, or Keep what I said. IDA never changes your plan alone.",
-        `Press Write my 2027 plan from my answers. Your ${P} keeps your ${DB} part and adds a box titled ${GR}, from your interview. IDA also saves a draft of your Growth plan for the quarter the year starts in; it waits for Approve the plan on CRM & Marketing → Insights → ${GR} → Your goal. Nothing is approved, sent or spent for you.`,
-        "What it costs in AI usage: nothing for a card, Where you are, Your goal or Who does what. One short pass writes Your brief when you finish the questions (your customers' names are never part of it), and one words pass writes the plan.",
-        "Troubleshooting: if the math says it cannot finish, it names the answer it still needs (what a customer is worth, or how many of 10 hire you). Open All 11 questions, press Change my answer on that question, and the math fills in. If a number says Not measured yet, IDA has no invoice, deal or lead to read for it yet.",
       ],
     },
     {
