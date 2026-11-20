@@ -59,7 +59,7 @@ export interface FlowView {
   discover?: { total: number; answered: number; withData: number; done: boolean; currentKey: string | null; cards: DiscoverCard[] };
   brief?: { text: string; source: string } | null;
   assess?: Assess | null; goal?: Goal | null; plan?: FlowPlan | null; track?: FlowTrack | null;
-  written?: { planId: string; version: number; year: number; at: string | null; label: string; path: string } | null;
+  written?: { planId: string; version: number; year: number; at: string | null; label: string; keptEarlier?: boolean; path: string } | null;
   usage?: Record<string, string>; readAt?: string; notRead?: string[]; privacy?: string; path?: string; aiCalls?: number;
 }
 
@@ -121,7 +121,8 @@ export const FLOW_WORDS = Object.freeze({
   makeFocus: "Make it a Focus", keepWatch: "Keep it on Watch",
   setCheckIn: "Set my check-in",
   write: (year: number) => `Write my ${year} plan from my answers`,
-  writeNote: "IDA reads all four strategies once more and writes the plan. Your earlier plan is kept as its own version.",
+  writeNote: "IDA reads all four strategies once more and writes the plan. A plan written before this is kept as its own version.",
+  keptEarlier: "Your earlier plan is still there as its own version (History, Versions of this plan).", waitsApproval: "The plan waits for your approval.",
   written: (v: number) => `Your plan is written: version ${v}, from your interview.`,
   openPlan: "Open your Strategic Business Plan", openFull: "Open the full view",
   loadFailed: "Your strategy could not be read just now. Nothing was changed.",

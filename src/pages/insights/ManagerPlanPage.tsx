@@ -294,7 +294,8 @@ function PlaybookPlanTab({ data, m, talk, only, except }: { data: Any; m: Manage
   // The strategy's "what" (il.strategy) wins over the Playbook plan's empty state (walk 18 Nov 2026: an approved
   // Digital Brand Strategy for Q1 2027 showed "No Digital Brand Strategy yet" because plan.empty was checked first).
   const strategy = (data.plan?.strategy as StrategyWhat | undefined) || null;
-  if (p.empty && !strategy && only) return null;
+  // On a five-step page the cards above ARE the strategy: no "No strategy yet" box under them.
+  if (p.empty && !strategy && (only || except)) return null;
   if (p.empty && !strategy) return <Card title={p.emptyWords} tour="manager-plan-empty"><div className="mt-1"><Btn onClick={talk} primary>{MANAGER_WORDS.talk}</Btn></div></Card>;
   return (
     <Card title={`Current strategy${data.plan?.quarter?.label ? `, ${data.plan.quarter.label}` : ""} · version ${strategy?.version ?? p.active?.version ?? 1}`} tour="manager-plan-document" right={<Btn onClick={talk} data="change-with-ida">Change it with IDA</Btn>}>
