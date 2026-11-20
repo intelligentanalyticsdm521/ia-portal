@@ -152,10 +152,12 @@ export function LogoPicker({ value, onChange, api, website }: Props) {
       )}
 
       {tab === "upload" && (
-        <div>
+        <div style={{ position: "relative" }}>
           {/* Native <label htmlFor> opens the file dialog with zero JS — the
               previous div+programmatic .click() didn't fire reliably inside
-              the modal. Drag/drop kept on the same label. */}
+              the modal. Drag/drop kept on the same label. The box is
+              positioned so the hidden input is placed here, not by the app
+              shell far below the page (D-BIZHOURS-TOUR-SHELL-SHIFT). */}
           <input
             id={inputId}
             ref={fileRef}

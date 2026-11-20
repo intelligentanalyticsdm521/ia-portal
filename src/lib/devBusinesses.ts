@@ -330,6 +330,25 @@ export interface DevTenantInputs {
  * The founder tenant is never returned from steps 1-3. The env pin is trusted
  * blindly, exactly as before — and the backends refuse it anyway.
  */
+/**
+ * DEV ONLY (20 Nov 2026): the business a tab with NO pick of its own takes as its own, the first time it names one;
+ * null when the tab needs none (it has its own pick, or an emergency act-as / Consultant Workspace target names its
+ * business) or nothing selectable is there.
+ *
+ * Without it a tab with no pick built `x-dev-tenant` from AppState's persisted business (step 3 below), which every
+ * other tab's AppGate rewrites on each boot, so it followed whichever tab switched last: the green Dev business picker
+ * was in effect shared across tabs and walks landed on the wrong business. lib/devAuth.ts writes the answer to the
+ * per-tab key (lib/actAsSession.ts), so the shared value is only the tab's FIRST default. PURE.
+ */
+export function devTabDefault(inputs: DevTenantInputs, founderTenantId: string): string | null {
+  if (norm(inputs.emergencyTarget) || norm(inputs.consultantTarget)) return null;
+  if (isSelectableDevBusiness(norm(inputs.actAsTenantId), founderTenantId)) return null;
+  const active = norm(inputs.activeTenantId);
+  if (isSelectableDevBusiness(active, founderTenantId)) return active;
+  const pin = norm(inputs.envPin);
+  return isSelectableDevBusiness(pin, founderTenantId) ? pin : null;
+}
+
 export function resolveDevTenantId(
   inputs: DevTenantInputs,
   founderTenantId: string,

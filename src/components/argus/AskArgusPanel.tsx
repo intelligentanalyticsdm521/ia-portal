@@ -59,7 +59,7 @@ import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { HELP_INDEX, useFreeAnswers } from "../../hooks/useFreeAnswers";
 import { answerData } from "../../lib/askArgusData";
 import {
-  activeProjects, addMessage, chatTitle, chatsIn, createProject, isDoChat, listedChats, newChat, newId, setDoConversation, touchChat,
+  activeProjects, addMessage, chatTitle, chatsIn, createProject, isDoChat, keepDoMessages, listedChats, newChat, newId, setDoConversation, touchChat,
   type AskArgusState, type Chat, type ChatMessage, type StorageLike,
 } from "../../lib/askArgus";
 import { importSharedConversation } from "../../lib/argusDoChats";
@@ -357,6 +357,13 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
   // IDA does it: the open chat (or the empty new one, by the draft id) and its own conversation.
   const doChatId = chat?.id || snap.draftId;
   const onConversation = useCallback((cid: string) => session.update((s) => setDoConversation(s, doChatId, cid)), [session, doChatId]);
+  // IDA Basic's free answers in this chat are kept with it (N-IDA-BASIC-BUBBLE-CHAT-EMPTY-AFTER-RELOAD, 19 Nov 2026:
+  // they are never sent to the server, so without this a reload showed the chat empty).
+  const onKept = useCallback((msgs: ChatMessage[]) => session.update((s) => keepDoMessages(s, doChatId, msgs)), [session, doChatId]);
+  const doChatRef = useMemo(
+    () => ({ id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation, kept: chat?.messages ?? null, onKept }),
+    [doChatId, chat?.do_conversation_id, onConversation, chat?.messages, onKept],
+  );
   const onDoAsked = (text: string) => {
     if (chat) { session.update((s) => touchChat(s, chat.id, nowIso(), text)); return; }
     session.claimDraft((s, id) => newChat(s, { id, now: nowIso(), via: "bubble", doer: true, title: text, projectId: draftProject }));
@@ -413,7 +420,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
 
   const doChat = doOn && (!chat || isDoChat(chat));
   // The phone's Show work screen: the same How IDA did this as the full chat's right column.
-  const { state: doState } = useArgusDoConversation(businessId, { id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation }, doApi);
+  const { state: doState } = useArgusDoConversation(businessId, doChatRef, doApi);
   const work = useIdaWork({ doChat, doState, kept: chat?.messages || [], api: doApi, show: isPhone && phone === "work" });
 
   // The head's sub line: the open chat's name and its project (mockup: "Open snow season · Winter snow routes").
@@ -450,7 +457,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
       autoAsk={autoAsk}
       variant={docked ? "panel" : "small"}
       businessId={businessId}
-      chat={{ id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation }}
+      chat={doChatRef}
       onAsked={onDoAsked}
       api={doApi}
       free={free}
