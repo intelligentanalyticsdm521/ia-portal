@@ -497,6 +497,13 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
         whenMissing: "No proposals yet: New proposal starts one, or Make a proposal on a deal card.",
       },
       {
+        title: "Preview",
+        body: "A draft has Preview on its row, the same Preview as Invoicing & Administration > Billing > Quotes & Proposals: the proposal as the customer will see it, with what is missing before it can be sent. Click the row itself to open it in Document Studio.",
+        targetSelector: "[data-preview-proposal], [data-proposals-list]",
+        placement: "left",
+        whenMissing: "Preview shows on a draft. No draft yet: New proposal starts one.",
+      },
+      {
         title: "New proposal",
         body: "New proposal opens the same start as a deal card's Make a proposal: the template library, or Start from an empty page, then the customer. Nothing is sent until you press Send to customer.",
         targetSelector: "[data-new-proposal]",
