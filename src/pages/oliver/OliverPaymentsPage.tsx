@@ -11,6 +11,7 @@ import {
   StatusBadge, TimeRangeSelector, Button, rangeForPreset,
   type Column, type TimeRange,
 } from "../../components/oliver/ui";
+import { loadOpenInvoices, todayForDateBox, type OpenInvoiceOption } from "../../lib/oliver/openInvoices";
 
 interface PaymentRow {
   id: string;
@@ -521,13 +522,6 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 // Lets the admin record an off-Stripe payment (cash/check/wire/etc.) against
 // an outstanding invoice. We fetch the list of open invoices for the picker
 // so the user doesn't have to remember invoice numbers.
-interface OpenInvoiceOption {
-  id: string;
-  invoice_number: string;
-  total: number;
-  balance_due: number;
-  customer_name?: string | null;
-}
 
 function ManualPaymentDrawer({
   onClose, onRecorded, api,
@@ -543,7 +537,7 @@ function ManualPaymentDrawer({
   const [invoiceId, setInvoiceId] = useState<string>("");
   const [amount, setAmount] = useState<string>("");
   const [method, setMethod] = useState<string>("check");
-  const [paidAt, setPaidAt] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [paidAt, setPaidAt] = useState<string>(todayForDateBox());
   const [note, setNote] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -551,19 +545,9 @@ function ManualPaymentDrawer({
   useEffect(() => {
     (async () => {
       try {
-        // Reuse the existing invoice list endpoint, filter for open balances.
-        const list = await api.get<Array<{
-          invoice_id: string; invoice_number: string;
-          total: number; balance_due: number; status: string;
-          customer_name?: string;
-        }>>("/invoices?status=sent");
-        const open = (list || [])
-          .filter((i) => Number(i.balance_due) > 0)
-          .map((i) => ({
-            id: i.invoice_id, invoice_number: i.invoice_number,
-            total: Number(i.total), balance_due: Number(i.balance_due),
-            customer_name: i.customer_name,
-          }));
+        // Every sent invoice that still owes money, in the list's own shape
+        // (D-RECORD-PAYMENT-NO-OPEN-INVOICES, lib/oliver/openInvoices.ts).
+        const open = await loadOpenInvoices((p) => api.get<Array<Record<string, unknown>>>(p));
         setInvoices(open);
       } catch {
         setInvoices([]);
