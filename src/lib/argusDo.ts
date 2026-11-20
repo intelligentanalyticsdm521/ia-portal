@@ -134,7 +134,13 @@ export type Part =
   /** One question with answer chips (the Social plan chat, 16 Nov 2026): a chip sends its words; Skip says skip. */
   | { type: "question"; question: string; step: number | null; total: number | null; chips: string[]; skip: boolean; note: string | null }
   /** The draft Social plan, under its headings (mockup section 1, "Your Social plan · draft"). */
-  | { type: "social_plan"; saved: boolean; sections: Array<{ heading: string; text: string }>; link: DoLink | null };
+  | { type: "social_plan"; saved: boolean; sections: Array<{ heading: string; text: string }>; link: DoLink | null }
+  /**
+   * The month plan IN the chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026): after the yes on "Plan January?",
+   * components/argus/knowledge/ContentPlanChatCard.tsx draws progress, the rows, the drafts and their questions
+   * from ARION's own plan API. month YYYY-MM; roles arion.blog and/or arion.social.
+   */
+  | { type: "content_plan"; month: string; roles: string[] };
 
 export interface Turn { parts: Part[] }
 
@@ -347,6 +353,11 @@ export function readPart(v: unknown): Part | null {
       const n = (x: unknown) => (typeof x === "number" && Number.isInteger(x) && x > 0 ? x : null);
       const chips = arr(v.chips).map(str).filter((c) => c && !/https?:|www\./i.test(c)).slice(0, 6);
       return { type: "question", question, step: n(v.step), total: n(v.total), chips, skip: v.skip !== false, note: strOrNull(v.note) };
+    }
+    case "content_plan": {
+      const month = str(v.month);
+      const roles = [...new Set(arr(v.roles).map(str).filter((r) => r === "arion.blog" || r === "arion.social"))];
+      return /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && roles.length ? { type: "content_plan", month, roles: roles.sort() } : null;
     }
     case "social_plan": {
       const sections = arr(v.sections).map((x) => (isRec(x) && str(x.heading) && str(x.text) ? { heading: str(x.heading), text: str(x.text) } : null)).filter((x): x is { heading: string; text: string } => !!x);

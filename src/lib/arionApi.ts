@@ -4255,14 +4255,33 @@ export function postArionAgentSetupRead(params: ArionCallParams & {
   return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.setupRead, method: 'POST', body, timeoutMs: SLOW_MODEL_MS });
 }
 
-export function postArionContentPlanPropose(params: ArionCallParams & { roleKey: string; month: string }) {
+export function postArionContentPlanPropose(params: ArionCallParams & { roleKey: string; month: string; replace?: boolean }) {
   return arionPlanRequest<unknown>({
-    ...params, path: ARION_PLAN_PATHS.propose, method: 'POST', body: { roleKey: params.roleKey, month: params.month }, timeoutMs: SLOW_MODEL_MS,
+    ...params, path: ARION_PLAN_PATHS.propose, method: 'POST', body: { roleKey: params.roleKey, month: params.month, ...(params.replace ? { replace: true } : {}) }, timeoutMs: SLOW_MODEL_MS,
   });
 }
 
-export function getArionContentPlan(params: ArionCallParams & { month: string; roleKey?: string }) {
-  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.list(params.month, params.roleKey) });
+export function getArionContentPlan(params: ArionCallParams & { month: string; roleKey?: string; withDrafts?: boolean }) {
+  return arionPlanRequest<unknown>({ ...params, path: `${ARION_PLAN_PATHS.list(params.month, params.roleKey)}${params.withDrafts ? '&withDrafts=1' : ''}` });
+}
+
+/** The owner's answers to a planned piece's questions (Ask IDA's chat, D-IDA-CONTENT-PLAN-NOT-IN-CHAT). */
+export function postArionContentPlanAnswers(params: ArionCallParams & { itemId: string; answers: Array<string | null> }) {
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.answers(params.itemId), method: 'POST', body: { answers: params.answers } });
+}
+/** The month's Take topics: kept (GET), offered (POST, one model call, kept), picked (POST). */
+export function getArionTakeTopics(params: ArionCallParams & { month: string }) {
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.takeTopics(params.month) });
+}
+export function postArionTakeTopicsOffer(params: ArionCallParams & { month: string }) {
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.takeTopicsOffer, method: 'POST', body: { month: params.month }, timeoutMs: SLOW_MODEL_MS });
+}
+export function postArionTakeTopicsPick(params: ArionCallParams & { month: string; picks: number[] }) {
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.takeTopicsPick, method: 'POST', body: { month: params.month, picks: params.picks } });
+}
+/** Approve a planned draft from the chat (Needs you's Approve: a planned post goes out at its planned time). */
+export function postArionDraftApprove(params: ArionCallParams & { outputId: string }) {
+  return arionPlanRequest<unknown>({ ...params, path: `/arion/content-agent/queue/${encodeURIComponent(params.outputId)}/approve`, method: 'POST', body: {}, timeoutMs: 60_000 });
 }
 
 export function patchArionContentPlanItem(params: ArionCallParams & {

@@ -20,12 +20,13 @@
 //             few seconds until each row is written or failed, and says the
 //             drafts are waiting in Needs you.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Pencil, Trash2 } from "lucide-react";
+import { Eye, Loader2, Pencil, Trash2 } from "lucide-react";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
+import { CHAT_POLL_MS, planHeading, type PlanRunStatus } from "../../../lib/contentPlanChat";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import {
   PLAN_POLL_GIVE_UP_MS, PLAN_POLL_MS, channelWords, formatInZone, isoToZoneInput, keptItems, monthWords, nextMonth,
-  planProgress, planStatusWords, roleIsBlog, writableIds, zoneInputToIso,
+  planProgress, planStatusWords, roleIsBlog, writableIds, zoneInputToIso, directionFitOf,
   type PlanItem,
 } from "../../../lib/agentKnowledge";
 
@@ -33,11 +34,22 @@ const STATUS_TONE: Record<string, string> = {
   proposed: "text-slate-600",
   approved: "text-slate-600",
   drafting: "text-sky-700",
+  questions: "text-amber-700",
   drafted: "text-emerald-700",
   failed: "text-rose-700",
 };
 
-function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove }: {
+const TYPE_WORDS: Record<string, string> = {
+  blog_post: "Blog post", social_post: "Social post", social_carousel: "Carousel", social_reel: "Reel", social_story: "Story",
+};
+
+/**
+ * One plan row (the Plan tab and Ask IDA's chat). The row is VIEWABLE: View opens every detail read-only
+ * (date, type, topic, keyword, how it follows the owner's direction, the whole brief, channels, website), and
+ * Edit is its own button (Brandon, 20 Nov 2026: "I can't view these I can edit them"). In the chat a Keep
+ * tick says whether Write these drafts sends it.
+ */
+export function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove, kept, onKeep, note }: {
   item: PlanItem;
   tz: string | null;
   blog: boolean;
@@ -45,11 +57,18 @@ function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove }: {
   busy: boolean;
   onSave: (patch: { topic?: string; keyword?: string; planned_at?: string }) => Promise<boolean>;
   onRemove: () => void;
+  /** The chat's Keep tick (undefined: no tick, the Plan tab). */
+  kept?: boolean;
+  onKeep?: (keep: boolean) => void;
+  /** A line under the row (the chat: "Its topic waits for your pick above"). */
+  note?: string | null;
 }) {
   const [editing, setEditing] = useState(false);
+  const [viewing, setViewing] = useState(false);
   const [topic, setTopic] = useState(item.topic);
   const [keyword, setKeyword] = useState(item.keyword || "");
   const [when, setWhen] = useState(isoToZoneInput(item.planned_at, tz));
+  const fit = directionFitOf(item.brief);
   const start = () => { setTopic(item.topic); setKeyword(item.keyword || ""); setWhen(isoToZoneInput(item.planned_at, tz)); setEditing(true); };
   const save = async () => {
     const patch: { topic?: string; keyword?: string; planned_at?: string } = {};
@@ -83,6 +102,9 @@ function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove }: {
         </div>
       ) : (
         <div className="flex flex-wrap items-start justify-between gap-2">
+          {onKeep && (
+            <input type="checkbox" checked={!!kept} onChange={(e) => onKeep(e.target.checked)} disabled={busy} aria-label={`Keep: ${item.topic}`} className="mt-0.5 h-3.5 w-3.5" data-plan-keep={item.item_id} />
+          )}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-slate-900" data-plan-when>{formatInZone(item.planned_at, tz)}</span>
@@ -92,7 +114,7 @@ function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove }: {
                 {planStatusWords(item.status)}
               </span>
             </div>
-            <p className="mt-0.5 text-slate-800">{item.topic}</p>
+            <button type="button" onClick={() => setViewing((v) => !v)} className="mt-0.5 block text-left text-slate-800 hover:underline" aria-expanded={viewing} data-plan-view={item.item_id}>{item.topic}</button>
             <p className="mt-0.5 text-[11px] text-slate-500">
               {item.keyword && <>Keyword: {item.keyword}</>}
               {item.channels.length > 0 && <>{item.keyword ? " · " : ""}On {item.channels.map(channelWords).join(", ")}</>}
@@ -103,14 +125,32 @@ function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove }: {
                 {item.website.tags.length > 0 && <>{item.website.category ? " · " : ""}Tags: {item.website.tags.join(", ")}</>}
               </p>
             )}
+            {fit && <p className="mt-0.5 text-[11px] text-emerald-800" data-plan-fit>Your direction: {fit}</p>}
+            {note && <p className="mt-0.5 text-[11px] text-amber-800" data-plan-note>{note}</p>}
+            {viewing && (
+              <dl className="mt-2 grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-1 rounded-lg bg-slate-50 p-2.5 text-[11px] ring-1 ring-slate-200" data-plan-details={item.item_id}>
+                <dt className="font-semibold text-slate-600">When</dt><dd className="text-slate-800">{formatInZone(item.planned_at, tz)}</dd>
+                <dt className="font-semibold text-slate-600">Type</dt><dd className="text-slate-800">{[item.label, item.content_type ? TYPE_WORDS[item.content_type] || item.content_type : null].filter(Boolean).join(" · ") || "Not set"}</dd>
+                <dt className="font-semibold text-slate-600">Title</dt><dd className="text-slate-800">{item.topic}</dd>
+                <dt className="font-semibold text-slate-600">Keyword</dt><dd className="text-slate-800">{item.keyword || "None"}</dd>
+                <dt className="font-semibold text-slate-600">State</dt><dd className="text-slate-800">{planStatusWords(item.status)}</dd>
+                {item.channels.length > 0 && <><dt className="font-semibold text-slate-600">Channels</dt><dd className="text-slate-800">{item.channels.map(channelWords).join(", ")}</dd></>}
+                {blog && <><dt className="font-semibold text-slate-600">Website</dt><dd className="text-slate-800">{[item.website.category && `Category: ${item.website.category}`, item.website.tags.length > 0 && `Tags: ${item.website.tags.join(", ")}`, item.website.author && `Author: ${item.website.author}`, item.website.slug && `Address: /${item.website.slug}`].filter(Boolean).join(" · ") || "Not set"}</dd></>}
+                {item.owner_input && <><dt className="font-semibold text-slate-600">Your words</dt><dd className="text-slate-800">ARION drafts it, asks you its questions here, then rewrites it with your answers.</dd></>}
+                <dt className="font-semibold text-slate-600">Brief</dt><dd className="whitespace-pre-line break-words text-slate-800" data-plan-brief>{item.brief || "No brief."}</dd>
+              </dl>
+            )}
             {item.status === "failed" && item.error && <p className="mt-0.5 text-[11px] text-rose-700" role="alert">{item.error}</p>}
           </div>
-          {editable && (
-            <div className="flex gap-1.5">
-              <button type="button" onClick={start} disabled={busy} className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px] disabled:opacity-40" data-plan-edit><Pencil className="h-3 w-3" />Change</button>
-              <button type="button" onClick={onRemove} disabled={busy} className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px] text-slate-700 disabled:opacity-40" data-plan-remove><Trash2 className="h-3 w-3" />Remove</button>
-            </div>
-          )}
+          <div className="flex gap-1.5">
+            <button type="button" onClick={() => setViewing((v) => !v)} className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px]" data-plan-view-button={item.item_id}><Eye className="h-3 w-3" />{viewing ? "Hide" : "View"}</button>
+            {editable && (
+              <>
+                <button type="button" onClick={start} disabled={busy} className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px] disabled:opacity-40" data-plan-edit><Pencil className="h-3 w-3" />Edit</button>
+                <button type="button" onClick={onRemove} disabled={busy} className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px] text-slate-700 disabled:opacity-40" data-plan-remove><Trash2 className="h-3 w-3" />Remove</button>
+              </>
+            )}
+          </div>
         </div>
       )}
     </li>
@@ -136,6 +176,9 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
   // The rows sent to be written: progress is read over these.
   const [writing, setWriting] = useState<string[] | null>(null);
   const [gaveUp, setGaveUp] = useState(false);
+  // What ARION is planning for this month now (a run from Ask IDA): shown and waited for, never planned twice.
+  const [run, setRun] = useState<PlanRunStatus | null>(null);
+  const [heldWords, setHeldWords] = useState<string | null>(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
 
@@ -143,6 +186,7 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
     const r = await api.plan(role, month);
     if (!alive.current) return null;
     setItems(r.items);
+    setRun(r.planning);
     if (r.timeZone) setTz((t) => t || r.timeZone);
     return r.items;
   }, [api, role, month]);
@@ -170,18 +214,29 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
     return () => clearInterval(id);
   }, [writing, pollDone, read]);
 
-  const propose = async () => {
+  // While ARION plans this month from Ask IDA: read every few seconds until it lands (D-IDA-CONTENT-PLAN-NOT-IN-CHAT).
+  const runRunning = !!run?.running;
+  useEffect(() => {
+    if (!runRunning) return;
+    const id = setInterval(() => { read().catch(() => undefined); }, CHAT_POLL_MS);
+    return () => clearInterval(id);
+  }, [runRunning, read]);
+
+  /** again: Plan again (replaces the proposed rows; the owner pressed it). */
+  const propose = async (again = false) => {
     setError(null);
     setPlanning(true);
     setSeconds(0);
     const t = setInterval(() => setSeconds((s) => s + 1), 1000);
     try {
-      const r = await api.propose(role, month);
+      const r = again ? await api.propose(role, month, { replace: true }) : await api.propose(role, month);
       if (r.timeZone) setTz((z) => z || r.timeZone);
       // The answer is the list; read it again only when the answer carried none.
       if (r.items.length) setItems(r.items);
       else await read();
     } catch (err) {
+      // The month already has a plan (made from Ask IDA meanwhile): show it, never replace it unasked.
+      await read().catch(() => undefined);
       setError(`ARION couldn't plan the month. ${apiErrorMessage(err)}`);
     } finally {
       clearInterval(t);
@@ -211,7 +266,8 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
     setBusy("write");
     setError(null);
     try {
-      await api.write(ids);
+      const out = await api.write(ids);
+      setHeldWords(out.held.length ? out.held.join(" ") : null);
       setGaveUp(false);
       setWriting(ids);
       await read();
@@ -230,7 +286,7 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
 
   return (
     <section className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200" aria-label={`${roleName}: ${when}`} data-plan-panel>
-      <h2 className="text-sm font-bold text-slate-900">{when}</h2>
+      <h2 className="text-sm font-bold text-slate-900" data-plan-heading>{shown.length ? planHeading(month, shown) : when}</h2>
       <div className="space-y-3">
         <p className="text-xs text-slate-600">
           ARION plans the month from how this role works, what it already wrote, and what it learned. Times are your business&rsquo;s own
@@ -241,6 +297,13 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
         {error && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{error}</p>}
         {items === null && !loadError && <p className="text-xs text-slate-500">Loading…</p>}
 
+        {runRunning && !planning && (
+          <div className="flex items-start gap-2 rounded-lg bg-sky-50 px-3 py-3 text-xs text-slate-800 ring-1 ring-sky-200" role="status" data-plan-run>
+            <Loader2 className="mt-0.5 h-4 w-4 flex-shrink-0 animate-spin text-sky-700" />
+            <span>ARION is planning {when} now (asked in Ask IDA). It shows here when it lands; nothing needs pressing.</span>
+          </div>
+        )}
+
         {planning && (
           <div className="flex items-start gap-2 rounded-lg bg-sky-50 px-3 py-3 text-xs text-slate-800 ring-1 ring-sky-200" role="status" data-plan-working>
             <Loader2 className="mt-0.5 h-4 w-4 flex-shrink-0 animate-spin text-sky-700" />
@@ -248,7 +311,7 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
           </div>
         )}
 
-        {items !== null && shown.length === 0 && !planning && (
+        {items !== null && shown.length === 0 && !planning && !runRunning && (
           <div className="rounded-lg bg-slate-50 p-4 text-xs text-slate-700 ring-1 ring-slate-200">
             <p>Nothing is planned for {when} yet.</p>
             <button type="button" onClick={() => void propose()} className="mt-2 rounded bg-blue-600 px-3 py-1.5 font-semibold text-white" data-plan-propose>Plan next month</button>
@@ -271,6 +334,8 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
             ))}
           </ul>
         )}
+
+        {heldWords && <p className="rounded bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200" role="status">{heldWords}</p>}
 
         {progress && (
           <div className={`rounded-lg px-3 py-2 text-xs ring-1 ${progress.done ? "bg-emerald-50 text-emerald-900 ring-emerald-200" : "bg-sky-50 text-slate-800 ring-sky-200"}`} role="status" data-plan-progress>
@@ -295,7 +360,7 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
             came out wrong had no way back but removing every row by hand). */}
         {items !== null && items.some((i) => i.status === "proposed") && !planning && (
           <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
-            <button type="button" onClick={() => void propose()} disabled={busy !== null} className="rounded border border-slate-300 px-2.5 py-1 font-semibold text-slate-700 disabled:opacity-40" data-plan-again>Plan again</button>
+            <button type="button" onClick={() => void propose(true)} disabled={busy !== null || runRunning} className="rounded border border-slate-300 px-2.5 py-1 font-semibold text-slate-700 disabled:opacity-40" data-plan-again>Plan again</button>
             <span>Replaces the planned rows above. Drafts already written stay.</span>
           </div>
         )}

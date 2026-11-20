@@ -172,6 +172,8 @@ export interface ChatMessage {
   action?: ProposedAction & { state: ActionState; result?: string | null; resultLinks?: WorkLink[] };
   /** A work answer: the role's draft, shown in the card with the action's one button. */
   draft?: Draft;
+  /** The month plan in the chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT): progress, topics, questions and drafts. */
+  contentPlan?: ContentPlanRef;
   /** warn: held (out of credits, the plan could not be confirmed); bad: it did not work. */
   tone?: "warn" | "bad";
   /** The agent and role that answered, in words ("ARION, Social Media"). */
@@ -1363,6 +1365,19 @@ export interface ResearchAnswer {
   callId: string | null;
   /** Buttons that send their words as the next message ("Open \"<title>\"", "Ask me your questions..."). */
   suggestions: string[];
+  /** The month plan the yes started, drawn in the chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026). */
+  contentPlan: ContentPlanRef | null;
+}
+
+/** A month plan in the chat: ContentPlanChatCard draws it from ARION's own plan API. */
+export interface ContentPlanRef { month: string; roles: string[] }
+/** The answer's content_plan, checked (a month and ARION's plans only). PURE. */
+export function contentPlanOf(v: unknown): ContentPlanRef | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  const month = typeof o.month === "string" ? o.month.trim() : "";
+  const roles = [...new Set((Array.isArray(o.roles) ? o.roles : []).filter((r): r is string => r === "arion.blog" || r === "arion.social"))].sort();
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && roles.length ? { month, roles } : null;
 }
 
 /** The most suggestion buttons an answer shows, and the longest one's words. */
@@ -1550,6 +1565,7 @@ export function normalizeAnswer(body: unknown): ResearchAnswer | null {
     draft,
     callId: ratingPath(str(o.call_id)) ? str(o.call_id) : null,
     suggestions: (Array.isArray(o.suggestions) ? o.suggestions : []).map((x) => (typeof x === "string" ? str(x) : null)).filter((x): x is string => !!x && x.length <= SUGGESTION_MAX).slice(0, ANSWER_SUGGESTIONS_MAX),
+    contentPlan: contentPlanOf(o.content_plan),
   };
 }
 
@@ -1639,10 +1655,10 @@ export function actionCall(
 }
 
 /** What a yes did, in a sentence (the server's when it sends one). */
-export function actionDoneWords(body: unknown, action: Pick<ProposedAction, "words">): { ok: boolean; words: string; links: WorkLink[] } {
+export function actionDoneWords(body: unknown, action: Pick<ProposedAction, "words">): { ok: boolean; words: string; links: WorkLink[]; contentPlan: ContentPlanRef | null } {
   const a = normalizeAnswer(body);
-  if (a?.held) return { ok: false, words: a.held, links: [] };
-  return { ok: true, words: a?.text || `Done: ${action.words}`, links: a?.links || [] };
+  if (a?.held) return { ok: false, words: a.held, links: [], contentPlan: null };
+  return { ok: true, words: a?.text || `Done: ${action.words}`, links: a?.links || [], contentPlan: a?.contentPlan || null };
 }
 
 // -- a project's documents ------------------------------------------------------------------------

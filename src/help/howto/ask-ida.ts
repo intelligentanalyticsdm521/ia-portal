@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
     "which product did the work",
   ],
   minutes: 6,
-  updated: "2026-11-16",
+  updated: "2026-11-20",
   sections: [
     {
       heading: "What it is",
@@ -49,6 +49,20 @@ export const TOPIC: HelpTopic = {
         "IDA is the AI you talk to. It reads what you ask, sends each part to the product that does that kind of work, and shows you where it went: ARION for the website, social posts, SEO, your Google profile, reviews and ads; SPARK for customers, email and text campaigns, journeys and leads; OLIVER for quotes and proposals, jobs, invoices, payments and booking; STELLA for your books, bank activity, expenses and reports; ARGUS for automations, watches and alerts.",
         "It is one chat in every size, and the same chat follows you from the panel to the full chat and to your phone.",
         "IDA Basic answers where things are and how they work, and questions about your own setup, for free. IDA Advanced does the work (drafts, sends, schedules) and uses your AI usage. IDA asks before it sends, posts or charges anything.",
+      ],
+    },
+    {
+      // D-IDA-CONTENT-PLAN-NOT-IN-CHAT (Brandon 20 Nov 2026): the whole month's posts happen in the chat.
+      heading: "Steps: plan and write a month of posts in the chat",
+      asks: ["plan my december posts", "plan my january posts", "do my posts", "tell ida to do my posts", "plan next month in the chat", "is this just the topics", "the plan in ask ida", "view a plan row", "see the whole brief of a topic", "keep change or remove a topic in the chat", "write these drafts in the chat", "answer the questions for a co-authored post", "where are the questions for my co-authored pieces", "pick my take topics", "brandons take topics", "approve a draft in the chat", "arion is spinning on the plan tab", "plan tab says nothing is planned while ida is planning", "plan again replaces my plan"],
+      steps: [
+        "In any chat, type Plan my January posts and what the month should cover (themes, series, links, formats, style). IDA shows one card from ARION: Plan January for Blog Posts and Social Media?, with your words as the direction. Press Allow once.",
+        "The plan comes into the same chat as it is made: Planning January: Blog Posts... done, 15 posts. Social Media... planning now. It takes a minute or two for each; keep chatting if you like. If a part can't be planned, the line says why.",
+        "Topics for January: nothing is written yet. Each row is a topic only: its date, type, title and keyword, and how it follows your direction. View opens every detail read-only (the whole brief with your words, channels, website category and tags); Edit changes the topic, keyword or date; Remove takes it off; untick Keep to leave it out of this round.",
+        "If the plan has your Take series, ARION offers 3 to 5 topics in the chat: tick 2 or 3 and press Use these topics. Your Take pieces are written once you pick.",
+        "Press Write these drafts. The pieces that need your own words (co-authored and Take) are written first: for each, one at a time, the chat shows Your words, piece 1 of 4, the first draft (Read the first draft) and 5 to 8 questions. Answer what you can and press Send my answers; ARION rewrites the piece with your answers, in your style.",
+        "Every finished draft shows in the chat with Approve (it goes out on its planned date) or Change it in Needs you. Open the full plan opens the Plan tab, the same plan in full; you never need it to finish the job.",
+        "Asking again while a month is still being planned joins that plan; it never plans twice. Plan again on the Plan tab is the only thing that replaces the topics not written yet.",
       ],
     },
     {

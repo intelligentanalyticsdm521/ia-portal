@@ -93,6 +93,7 @@
 // a save that would pass the document's cap drops the oldest chats in no
 // project and says so once; a chat that keeps coming back is offered as a
 // project once.
+import { ContentPlanChatCard } from "../../components/argus/knowledge/ContentPlanChatCard";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -303,6 +304,7 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onA
       <span className="pt-1"><IdaOrb /></span>
       <div className={`min-w-0 max-w-[92%] rounded-[14px_14px_14px_4px] px-3 py-2 text-[13px] leading-snug ${toneBox}`} role={m.tone ? (m.tone === "bad" ? "alert" : "status") : undefined}>
         {m.tone && <AlertTriangle className="mb-1 inline h-3.5 w-3.5" />} {!(m.draft && m.draft.text === m.text) && <AnswerText text={m.text} />}
+        {m.contentPlan && <div className="mt-2"><ContentPlanChatCard month={m.contentPlan.month} roles={m.contentPlan.roles} /></div>}
         {a && m.draft && <DraftAnswer draft={m.draft} action={a} waitsAt={(m.links || []).find((l) => /^Needs you/i.test(l.label)) ?? null} preview={chatPreviewOf(m.draft)} onConfirm={() => onConfirm(m)} onDecline={() => onDecline(m)} />}
         {m.links && m.links.length > 0 && (
           <ul className="mt-2 space-y-1" data-chat-work>
@@ -669,7 +671,9 @@ export function AskArgusPage() {
       // A draft card keeps the product's sentence and its link on the card; an older card says them in a new line.
       const inCard = !!m.draft;
       setState((s) => updateMessage(s, chatId, m.id, { action: { ...m.action!, state: out.ok ? "done" : "failed", result: out.words, ...(inCard ? { resultLinks: out.links } : {}) } }));
-      if (!inCard && out.links.length) say(chatId, { text: "Here it is.", links: out.links });
+      // A month plan: it comes in right here, part by part (D-IDA-CONTENT-PLAN-NOT-IN-CHAT).
+      if (out.contentPlan) say(chatId, { text: "Here is the plan as it comes in.", contentPlan: out.contentPlan });
+      else if (!inCard && out.links.length) say(chatId, { text: "Here it is.", links: out.links });
     } catch (err) {
       const f = researchFailure(err);
       setState((s) => updateMessage(s, chatId, m.id, { action: { ...m.action!, state: "failed", result: `${f.words} Nothing was posted or sent.` } }));
