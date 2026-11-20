@@ -31,6 +31,7 @@ import { useProductAccess } from "./useProductAccess";
 import { approvable } from "../lib/socialHub";
 import type { SchedulePicked } from "../lib/argusDo";
 import { readBatch, type Batch } from "../lib/handoffBatches";
+import { businessDayIso } from "../lib/businessDates";
 
 /** How old a read may be before opening the list reads it again. */
 export const NEEDS_FRESH_MS = 60_000;
@@ -95,7 +96,7 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
       } catch (err) {
         // An older LUMEN without the list: the summary's waiting cards (no chat named).
         if (statusOfError(err) !== 404) throw err;
-        const s = await doApi.summary(new Date().toISOString().slice(0, 10));
+        const s = await doApi.summary(businessDayIso());
         return s.waiting.map((request) => ({ id: request.id, conversationId: null, createdAt: null, product: null, kind: request.kind, request }));
       }
     } : null,

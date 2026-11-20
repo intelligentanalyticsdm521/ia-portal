@@ -15,6 +15,7 @@ import { IadmModal } from "../../components/IadmModal";
 import { iconComponentFor } from "./ConsultingCategoryBuilderModal";
 import { useAgencyName, fillAgency } from "../../lib/agencyName";
 import { IA_CONSULTING_BOOKING_URL } from "../../config/brand";
+import { formatDeadlineDay } from "../../lib/businessDates";
 
 type TicketStatus = "new" | "client_review" | "revision" | "client_revision_review" | "approved" | "completed";
 
@@ -457,7 +458,7 @@ function TicketCard({ ticket, isDragging, viewerSide, engagementTypes, onPick, o
       <div className="flex items-center gap-2 text-[10px] text-slate-500">
         {ticket.comment_count > 0 && <span>💬 {ticket.comment_count}</span>}
         {ticket.hours_actual > 0 && <span>⏱ {ticket.hours_actual}h</span>}
-        {ticket.due_date && <span>📅 {new Date(ticket.due_date).toLocaleDateString()}</span>}
+        {ticket.due_date && <span>📅 {formatDeadlineDay(ticket.due_date, { year: "numeric", month: "numeric", day: "numeric" })}</span>}
       </div>
     </div>
   );
@@ -629,7 +630,7 @@ function TicketDetailModal({ ticketId, onClose, onChanged }: { ticketId: string;
           <div><span className="text-slate-500">Created by:</span> <strong>{t.created_by_kind}</strong> ({t.created_by_name || "—"})</div>
           <div><span className="text-slate-500">Priority:</span> <strong>{t.priority}</strong></div>
           {t.engagement_type && <div><span className="text-slate-500">Engagement:</span> {t.engagement_type.replace(/_/g, " ")}</div>}
-          {t.due_date && <div><span className="text-slate-500">Due:</span> {new Date(t.due_date).toLocaleDateString()}</div>}
+          {t.due_date && <div><span className="text-slate-500">Due:</span> {formatDeadlineDay(t.due_date, { year: "numeric", month: "numeric", day: "numeric" })}</div>}
           {t.hours_estimated != null && <div><span className="text-slate-500">Est. hours:</span> {t.hours_estimated}</div>}
           <div><span className="text-slate-500">Actual hours:</span> <strong>{t.hours_actual}</strong></div>
         </div>
