@@ -131,7 +131,8 @@ export function goalOffer(v: FlowView): { value: number; label: string; words: s
   const g = v.goal as GoalLike | null | undefined;
   if (!g) return null;
   const quarter = v.piece === "arion";
-  const say = (n: number, words?: string | null) => (quarter ? `${n} a quarter` : `${g.entry?.prefix || ""}${words || n.toLocaleString("en-US")}`);
+  // Growth's own words already carry the dollar sign ("$120,000"); a bare number gets the goal's prefix.
+  const say = (n: number, words?: string | null) => (quarter ? `${n} a quarter` : words || `${g.entry?.prefix || ""}${n.toLocaleString("en-US")}`);
   if (g.target && Number.isFinite(g.target.perQuarter)) {
     const n = g.target.perQuarter;
     return { value: n, label: `Use ${say(n)}`, words: g.headline, why: null, set: true };

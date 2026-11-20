@@ -140,7 +140,7 @@ export function strategyStarterOf(text: string): StrategyFlowRef | null {
   m = /^let'?s do my (digital brand|growth|operations|financial) strategy for (20\d\d)\b/.exec(t);
   if (!m) return null;
   const piece = STARTER_PIECE[m[1]];
-  return { piece: FLOW_PIECES.includes(piece) ? piece : "arion", year: Number(m[2]) };
+  return { piece: CHAT_PIECES.includes(piece) ? piece : "arion", year: Number(m[2]) };
 }
 /** The chat a strategy's interview lives in: the one marked for it, else an older chat named by its starter. PURE. */
 export function findStrategyChat<C extends { id: string; title: string; strategy?: StrategyFlowRef | null }>(chats: ReadonlyArray<C>, ref: StrategyFlowRef, name: string): C | null {
@@ -212,5 +212,11 @@ export function flowTabFrom(v: string | null | undefined): FlowTab {
   if (v === "adjustments") return "track";
   return (FLOW_TABS.find((t) => t.key === v)?.key || "discover") as FlowTab;
 }
-/** The pieces whose strategy page runs the five steps today (phase 1: Digital Brand). */
+/**
+ * The strategies whose interview is open IN THE CHAT (LUMEN strategyFlow/registry.js LIVE): Digital Brand, and Growth
+ * since 20 Nov 2026 (Brandon approved the interview-in-chat design; Growth runs on that same chat). Operations and
+ * Financial come next.
+ */
+export const CHAT_PIECES: ReadonlyArray<Piece> = Object.freeze(["arion", "spark"] as Piece[]);
+/** The pieces whose strategy PAGE runs the five steps as tabs (Digital Brand). Growth's page keeps its own tabs. */
 export const FLOW_PIECES: ReadonlyArray<Piece> = Object.freeze(["arion"] as Piece[]);

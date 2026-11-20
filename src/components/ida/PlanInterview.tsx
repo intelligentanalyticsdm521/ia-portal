@@ -25,7 +25,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { textOnColor } from "../../config/productTheme";
 import { BUSINESS_PLAN_ROUTE, refusalWords, setPieceFocus, type Piece, type PlanApi } from "../../lib/businessPlan";
 import {
-  FLOW_WORDS as W, decideCard, decideGoal, decidePlanCard, getFlow, setCheckIn, writeBriefAgain, writePlanFromFlow,
+  FLOW_PIECES, FLOW_WORDS as W, decideCard, decideGoal, decidePlanCard, getFlow, setCheckIn, writeBriefAgain, writePlanFromFlow,
   type DiscoverCard, type FlowDoc, type FlowView, type PlanCard, type StrategyFlowRef,
 } from "../../lib/strategyFlow";
 import {
@@ -458,7 +458,7 @@ export function InterviewCurrent() {
     <div className="space-y-2.5" data-interview-current={s.stage} data-tour="ida-plan-interview">
       {body}
       {status}
-      {v.path && <p className="m-0 pl-8 text-[11.5px] text-slate-500"><Link to={`${v.path}?tab=${s.stage === "question" || s.stage === "brief" ? "discover" : s.stage === "goal" ? "goal" : s.stage === "card" || s.stage === "watch" ? "plan" : "track"}`} className="underline" data-action="open-full-view">{W.openFull}</Link></p>}
+      {v.path && FLOW_PIECES.includes(piece) && <p className="m-0 pl-8 text-[11.5px] text-slate-500"><Link to={`${v.path}?tab=${s.stage === "question" || s.stage === "brief" ? "discover" : s.stage === "goal" ? "goal" : s.stage === "card" || s.stage === "watch" ? "plan" : "track"}`} className="underline" data-action="open-full-view">{W.openFull}</Link></p>}
       {reader}
     </div>
   );
