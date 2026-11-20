@@ -118,7 +118,7 @@ export function AnalyticsOverview() {
       {/* ── 4 Stat cards ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 10 }}>
         {[
-          { label: 'Sessions', value: formatNumber(summary.totalSessions), accent: ARION_COLORS.sky, key: 'totalSessions' },
+          { label: 'Visits (people who stayed or clicked)', value: formatNumber(summary.totalSessions), accent: ARION_COLORS.sky, key: 'totalSessions' },
           { label: 'Users', value: formatNumber(summary.totalUsers), accent: ARION_COLORS.orange, key: 'totalUsers' },
           { label: 'Bounce Rate', value: formatPct(summary.bounceRate), accent: bounceColor(summary.bounceRate), key: 'bounceRate' },
           { label: 'Avg Duration', value: formatDuration(summary.avgSessionDuration), accent: ARION_COLORS.coreBlueMid, key: 'avgSessionDuration' },
@@ -147,7 +147,7 @@ export function AnalyticsOverview() {
       </div>
 
       {/* ── Sessions line chart ── */}
-      <Card title="Sessions">
+      <Card title="Visits" subtitle="Bot and drive-by visits aren't counted.">
         {/* Custom legend */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
           <span style={{ display: 'inline-block', width: 12, height: 3, borderRadius: 2, background: ARION_COLORS.sky }} />
@@ -165,7 +165,7 @@ export function AnalyticsOverview() {
               labels: sessionsByDay.map((d: any) => d.date),
               datasets: [
                 {
-                  label: 'Sessions',
+                  label: 'Visits',
                   data: sessionsByDay.map((d: any) => d.sessions),
                   borderColor: ARION_COLORS.sky,
                   backgroundColor: CHART_FILLS.skyLight,

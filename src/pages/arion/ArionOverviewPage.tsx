@@ -94,7 +94,7 @@ export function ArionOverviewPage({ service, status }: Props) {
 
   const metrics = useMemo(() => [
     { label: 'Users', value: data?.overview.users ?? '—' },
-    { label: 'Sessions', value: data?.overview.sessions ?? '—' },
+    { label: 'Visits', value: data?.overview.sessions ?? '—' },
     { label: 'Search Clicks', value: data?.overview.clicks ?? '—' },
     { label: 'Impressions', value: data?.overview.impressions ?? '—' },
     { label: 'CTR', value: formatPercent(data?.overview.ctr) },
