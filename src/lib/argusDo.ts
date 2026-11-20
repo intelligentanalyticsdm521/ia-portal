@@ -153,6 +153,8 @@ export type Part =
    * components/argus/knowledge/ContentActionCard.tsx does it ONCE with the owner's own sign-in (ARION's owner routes)
    * and shows the updated previews. items are plan row ids; refs the D/T numbers IDA used.
    */
+  /** The newsletter IDA wrote with the owner (a draft issue in Newsletter Studio); action publish = the owner's yes, done once by the card. */
+  | { type: "newsletter"; issueId: number; action: "publish" | null }
   | { type: "content_action"; id: string; month: string; roles: string[]; action: ContentActionKind; items: string[]; refs: string[]; change: string | null; date: string | null; answers: string[] | null; words: string };
 
 export const CONTENT_ACTIONS = Object.freeze(["approve", "change", "move", "remove", "write", "answer", "show"] as const);
@@ -369,6 +371,10 @@ export function readPart(v: unknown): Part | null {
       const n = (x: unknown) => (typeof x === "number" && Number.isInteger(x) && x > 0 ? x : null);
       const chips = arr(v.chips).map(str).filter((c) => c && !/https?:|www\./i.test(c)).slice(0, 6);
       return { type: "question", question, step: n(v.step), total: n(v.total), chips, skip: v.skip !== false, note: strOrNull(v.note) };
+    }
+    case "newsletter": {
+      const issueId = typeof v.issueId === "number" && Number.isInteger(v.issueId) && v.issueId > 0 ? v.issueId : null;
+      return issueId ? { type: "newsletter", issueId, action: v.action === "publish" ? "publish" : null } : null;
     }
     case "content_action": {
       const id = str(v.id); const month = str(v.month); const action = str(v.action) as ContentActionKind;
