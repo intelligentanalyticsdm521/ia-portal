@@ -63,7 +63,7 @@ const SEED = "three-clicks";
 
 const arion = arionData(ARION, { seed: SEED, sparkPayload: null, oliverPayload: null });
 const spark = sparkData(null, { demo: true, seed: SEED, arionPayload: null, oliverPayload: null });
-const oliver = oliverData(null, { seed: SEED, arionPayload: null, sparkPayload: null });
+const oliver = oliverData(null, { demo: true, seed: SEED, arionPayload: null, sparkPayload: null });
 const stella = stellaData(STELLA.detail, { month: "2026-08", basis: "cash" });
 // ARGUS reads only the products' real payloads (Insights round 3, 11 Nov 2026): SPARK's
 // and OLIVER's series stand in for LUMEN's answer as the hook keeps it (no month names).
