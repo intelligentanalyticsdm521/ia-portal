@@ -24,6 +24,7 @@ import { useHandoffDrafts } from "../../hooks/useHandoffDrafts";
 import { HandoffDraftPanel } from "./HandoffDraftPanel";
 import { IDA_ACCENT } from "../ida/IdaParts";
 import { textOnColor } from "../../config/productTheme";
+import { IDA_DID_EVENT } from "../../lib/argusDoStore";
 
 const BTN = "inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500";
 const SEG = (on: boolean) => `rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${on ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700"}`;
@@ -118,6 +119,12 @@ export function HandoffDraftsList({ batchId, onCount }: { batchId: string | null
     finally { setLoaded(true); }
   }, [api, batchId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void load(); }, [load]);
+  // IDA did something approved in Ask IDA (Put it on the draft, an Undo): the list reads its rows and brand checks again.
+  useEffect(() => {
+    const again = () => { void load(); };
+    window.addEventListener(IDA_DID_EVENT, again);
+    return () => window.removeEventListener(IDA_DID_EVENT, again);
+  }, [load]);
 
   const list = useMemo(() => visibleRows(rows, others, from === "batch" ? "all" : from, fit, series), [rows, others, from, fit, series]);
   const allSeries = useMemo(() => seriesOf(rows), [rows]);
