@@ -20,6 +20,7 @@ import { fetchPlanCatalog } from "../lib/onboardingApi";
 import { getArionStorage, listArionSites } from "../lib/arionApi";
 import { usedFromConnections, usedFromFlows, usedFromOliverUsage, usedFromPosts, usedFromSparkUsage, usedFromStorage, type CatalogPlanLike, type LimitProduct, type PlanRowLike, type UsedValue } from "../lib/planStatus";
 import { featuresOf, type EntitlementPayload } from "../lib/entitlements";
+import { ownsOf } from "../lib/idaBasic/ownedLines";
 import { WAITING_PATHS, isWaitingItem } from "../lib/team";
 import { CHAT_WF } from "../lib/chatWorkflows";
 import { matchIntent } from "../components/argus/argusIntents";
@@ -42,7 +43,7 @@ export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
   const stella = useStellaApi();
   const flowsApi = useFlowsApi();
   const usageApi = useCredits();
-  const { active, activeTenantId } = useAppState();
+  const { active, activeTenantId, ownedProducts } = useAppState();
   const { getToken } = useAccessToken();
   // 16 Nov 2026: "how do I connect my LinkedIn page" says whether it is connected (one GET, hooks/useSocialConnectionsReader.ts).
   const socialConnections = useSocialConnectionsReader();
@@ -58,7 +59,10 @@ export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
     return () => { gone = true; };
   }, [flowsApi]);
   const features = useMemo(() => featuresOf(payload ?? null), [payload]);
-  const localDeps = useMemo(() => ({ matchIntent, searchSteps: searchJourneySteps, help: { index: HELP_INDEX, features, flowNames } }) satisfies LocalDeps, [features, flowNames]);
+  // The product lines the business has, the rail's answer (D-IDA-BASIC-MERGE-CONTACTS-HESTIA, 20 Nov 2026): IDA Basic
+  // ranks a How To of a line it does not have below the lines it has (lib/idaBasic/ownedLines.ts).
+  const owns = useMemo(() => ownsOf(payload ?? null, ownedProducts), [payload, ownedProducts]);
+  const localDeps = useMemo(() => ({ matchIntent, searchSteps: searchJourneySteps, help: { index: HELP_INDEX, features, flowNames, owns } }) satisfies LocalDeps, [features, flowNames, owns]);
 
   // The business's own setup, from its own data: GETs on our APIs, never Research, never a model.
   const sources = useCallback((): DataSources => ({
