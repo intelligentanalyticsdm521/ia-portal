@@ -45,8 +45,8 @@
  * Three independent locks. Any one of them alone is sufficient.
  */
 import { FOUNDER_TENANT_ID_DEFAULT } from "./founderTenant";
-import { getActAsTenantId } from "./actAsSession";
-import { resolveDevTenantId } from "./devBusinesses";
+import { getActAsTenantId, setActAsTenantId } from "./actAsSession";
+import { devTabDefault, resolveDevTenantId, type DevTenantInputs } from "./devBusinesses";
 
 export const DEV_AUTH = import.meta.env.VITE_DEV_AUTH === '1';
 export const DEV_TENANT = String(import.meta.env.VITE_DEV_TENANT || '').trim();
@@ -172,10 +172,13 @@ export function resolveDevTenant(): string {
   // The ORDER lives in lib/devBusinesses.ts as a pure function so
   // test/dev-business-picker.test.mjs can prove it without a browser — this
   // module reads `import.meta.env` and the test runner cannot import it.
-  return resolveDevTenantId(
-    { emergencyTarget, consultantTarget: consultantWorkspaceTarget(), actAsTenantId, activeTenantId, envPin: DEV_TENANT },
-    FOUNDER_TENANT,
-  );
+  const inputs: DevTenantInputs = { emergencyTarget, consultantTarget: consultantWorkspaceTarget(), actAsTenantId, activeTenantId, envPin: DEV_TENANT };
+  // DEV ONLY, per tab (20 Nov 2026): a tab with no pick of its own keeps the business it first named. The shared value
+  // (activeTenantId, rewritten by every tab's AppGate) is only its first default, so a switch in another tab never
+  // moves this one (lib/devBusinesses.ts devTabDefault). DEV_AUTH is inlined at build time: a production build has none.
+  const keep = DEV_AUTH ? devTabDefault(inputs, FOUNDER_TENANT) : null;
+  if (keep) { setActAsTenantId(keep); inputs.actAsTenantId = keep; }
+  return resolveDevTenantId(inputs, FOUNDER_TENANT);
 }
 
 /** Loopback only. Anything else — notably *.azurewebsites.net — is left alone. */
