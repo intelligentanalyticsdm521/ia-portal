@@ -77,7 +77,7 @@ describe("the templates", () => {
   test("every approved category has IA templates, and each one draws", () => {
     for (const c of CANVAS_CATEGORIES) assert.ok(IA_CANVAS_TEMPLATES.some((t) => t.categories.includes(c)), `nothing under ${c}`);
     for (const c of MEDIA_CATEGORIES) assert.ok(mediaStudioTemplates([], "Briarwood").some((t) => t.categories.includes(c)), `no media under ${c}`);
-    assert.deepEqual(CANVAS_CATEGORIES, ["Posts", "Stories", "Flyers", "Holidays", "Promotions", "Print"]);
+    assert.deepEqual(CANVAS_CATEGORIES, ["Posts", "Stories", "Flyers", "Holidays", "Promotions", "Print", "TLDR"]);
   });
 
   test("each card is the template itself, drawn in the business's brand (never a color swatch)", () => {

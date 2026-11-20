@@ -44,7 +44,7 @@ import { BRAND } from "../config/brand";
 export type StudioKind = "canvas" | "media" | "page" | "post" | "header" | "footer" | "document" | "email" | "newsletter" | "landing";
 
 /** The chips, exactly as approved (screen 3). */
-export const CANVAS_CATEGORIES = ["Posts", "Stories", "Flyers", "Holidays", "Promotions", "Print"];
+export const CANVAS_CATEGORIES = ["Posts", "Stories", "Flyers", "Holidays", "Promotions", "Print", "TLDR"];
 export const MEDIA_CATEGORIES = ["Logos", "Icons", "Banners"];
 export const PAGE_CATEGORIES: string[] = [];
 

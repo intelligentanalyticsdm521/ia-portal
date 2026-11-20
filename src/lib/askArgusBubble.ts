@@ -141,6 +141,8 @@ export interface BubbleDeps extends LocalDeps {
   turns?: readonly Turn[];
   /** The business's name, for the support ticket's prefill. */
   business?: string | null;
+  /** The chat is already working on the month plan (a content card is in it): "approve 1 and 3" is a reply to it. */
+  inContent?: boolean;
 }
 
 /** A chat's messages as IDA Basic's conversation (the last 12). */

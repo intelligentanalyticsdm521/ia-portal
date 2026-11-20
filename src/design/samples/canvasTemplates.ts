@@ -14,6 +14,8 @@ import { CANVAS_SIZES, MEDIA_SIZES } from "../canvasSizes";
 import { flyerSample, logoStartingPoints, socialSample } from "./canvas";
 // The six starter infographic reels (Animate, 16 Nov 2026): story size, three pages, 10 seconds each.
 import { REEL_TEMPLATES } from "./reelTemplates";
+// The TLDR infographic posts and reels (20 Nov 2026): one generator, placeholders the owner types over.
+import { TLDR_TEMPLATES, TLDR_POST_TEMPLATES } from "./tldrTemplates";
 
 export interface IaTemplate {
   id: string;
@@ -174,6 +176,8 @@ export const IA_CANVAS_TEMPLATES: IaTemplate[] = [
   },
   // The infographic reels (Animate, 16 Nov 2026): last, each plays for 10 seconds as MP4 or GIF.
   ...REEL_TEMPLATES,
+  ...TLDR_TEMPLATES,
+  ...TLDR_POST_TEMPLATES,
 ];
 
 /** Media Studio's IA templates: logo starters made from the business name, an icon and a banner. */

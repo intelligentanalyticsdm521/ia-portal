@@ -24,6 +24,7 @@ import { asksAboutThisPage, routeBubble, CLOSEST_WORDS, NOT_HERE_WORDS, type Bub
 import { businessYesterdayIso } from "./businessDates";
 import { connectIntentOf } from "./socialConnect";
 import { intentOf, resolve, TODAY } from "./idaBasic/engine";
+import { isWorkMessage, multiPart } from "./idaUnderstand";
 
 // -- the contract's shapes ---------------------------------------------------------------------------
 
@@ -146,7 +147,16 @@ export type Part =
    * components/ida/StrategyFlow.tsx StrategyFlowChatCard draws the whole job (the cards one at a time, where you are,
    * the goal, who does what, the check-in, writing the plan) from LUMEN's flow. piece: one of the four strategies.
    */
-  | { type: "strategy_flow"; piece: "arion" | "spark" | "oliver" | "stella"; year: number };
+  | { type: "strategy_flow"; piece: "arion" | "spark" | "oliver" | "stella"; year: number }
+  /**
+   * Something IDA was asked to do to rows of the month plan, in plain words (D-IDA-NOT-A-REAL-CHAT, 20 Nov 2026):
+   * components/argus/knowledge/ContentActionCard.tsx does it ONCE with the owner's own sign-in (ARION's owner routes)
+   * and shows the updated previews. items are plan row ids; refs the D/T numbers IDA used.
+   */
+  | { type: "content_action"; id: string; month: string; roles: string[]; action: ContentActionKind; items: string[]; refs: string[]; change: string | null; date: string | null; answers: string[] | null; words: string };
+
+export const CONTENT_ACTIONS = Object.freeze(["approve", "change", "move", "remove", "write", "answer", "show"] as const);
+export type ContentActionKind = (typeof CONTENT_ACTIONS)[number];
 
 export interface Turn { parts: Part[] }
 
@@ -360,6 +370,18 @@ export function readPart(v: unknown): Part | null {
       const chips = arr(v.chips).map(str).filter((c) => c && !/https?:|www\./i.test(c)).slice(0, 6);
       return { type: "question", question, step: n(v.step), total: n(v.total), chips, skip: v.skip !== false, note: strOrNull(v.note) };
     }
+    case "content_action": {
+      const id = str(v.id); const month = str(v.month); const action = str(v.action) as ContentActionKind;
+      const items = arr(v.items).map(str).filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 40);
+      if (!id || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !CONTENT_ACTIONS.includes(action) || !items.length) return null;
+      const roles = [...new Set(arr(v.roles).map(str).filter((r) => r === "arion.blog" || r === "arion.social"))].sort();
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(str(v.date)) ? str(v.date) : null;
+      return {
+        type: "content_action", id, month, roles: roles.length ? roles : ["arion.blog", "arion.social"], action, items,
+        refs: arr(v.refs).map(str).filter(Boolean).slice(0, 40), change: strOrNull(v.change), date,
+        answers: Array.isArray(v.answers) ? v.answers.map((a) => (typeof a === "string" ? a : "")).slice(0, 10) : null, words: str(v.words) || "Working on it",
+      };
+    }
     case "strategy_flow": {
       const piece = str(v.piece);
       const year = Number(v.year);
@@ -569,7 +591,13 @@ export interface DoTransport {
  * `help`: the platform's How To pieces that fit the question (lib/idaHelpContext.ts), so IDA's AI
  * answers a how-to question from the real screens (16 Nov 2026, D-ASKIDA-CANNED-HELP-MISSES-QUESTION).
  */
-export interface AskOptions { conversationId?: string | null; page?: { path: string; title?: string } | null; help?: Array<{ title: string; path: string; text: string }> | null }
+export interface AskOptions {
+  conversationId?: string | null; page?: { path: string; title?: string } | null; help?: Array<{ title: string; path: string; text: string }> | null;
+  /** The month plan's state as this screen read it from ARION (lib/contentState.ts): IDA's model reads it (IDA Advanced/Ultra only, server side). */
+  content?: unknown;
+  /** A chat that started before IDA's work chats: its earlier messages, for the first turn on the server (20 Nov 2026). */
+  earlier?: Array<{ from: "you" | "ida"; text: string }> | null;
+}
 
 export interface ArgusDoApi {
   enabled: () => Promise<boolean>;
@@ -598,6 +626,8 @@ export function createArgusDoApi(t: DoTransport): ArgusDoApi {
       if (opts.conversationId) body.conversationId = opts.conversationId;
       if (opts.page?.path) body.page = opts.page.title ? { path: opts.page.path, title: opts.page.title } : { path: opts.page.path };
       if (opts.help?.length) body.help = opts.help;
+      if (opts.content) body.content = opts.content;
+      if (opts.earlier?.length) body.earlier = opts.earlier;
       return readAnswer(await t.post<unknown>(DO_PATHS.ask, body));
     },
     answer: async (requestId, choice, change, pick) => {
@@ -1002,6 +1032,10 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   const it = intentOf(t, turns);
   const basicTurn = (it.intent === "troubleshoot" || it.intent === "feedback_bad" || it.intent === "feedback_good"
     || (turns.some((x) => x.from === "ida" && x.basic) && resolve(t, turns).followUp));
+  // WORK / CONVERSATION (lib/idaUnderstand.ts, D-IDA-ROUTERS-BEFORE-MODEL 20 Nov 2026): content work, several asks in one
+  // message, "where would you like to start", a reply about the rows on screen. IDA's server reads it whole; IDA Basic's
+  // canned How To never answers it (Brandon's 90-word "work through my blog and social posts" got a How To).
+  if (isWorkMessage(t, { inContent: deps.inContent === true }) && (!basicTurn || multiPart(t))) return { kind: "do" };
   if (!basicTurn && (TODAY.test(t) || it.intent === "insight")) return { kind: "do" };
   // "How do I connect my LinkedIn page", "is Facebook connected": the steps with this business's live state (lib/socialConnect.ts).
   if (!basicTurn && connectIntentOf(t)) return { kind: "free", route: { kind: "data", intent: "channel" } };

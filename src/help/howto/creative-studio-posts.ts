@@ -635,6 +635,33 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "Steps: start from a TLDR template (an infographic post or a short reel)",
+      asks: [
+        "tldr template",
+        "infographic post",
+        "infographic reel",
+        "swipeable carousel",
+        "carousel template",
+        "stat that counts up",
+        "step by step how to reel",
+        "before and after template",
+        "quote card template",
+        "comparison or checklist template",
+        "take card",
+        "story template",
+        "what does ida make for each post",
+        "safe zone on a story",
+      ],
+      open: { label: "Open Canvas Studio", route: "/app/services/my_brand_templates" },
+      steps: [
+        "Open Digital Presence → Creative Studio → Canvas Studio, press Templates and pick the TLDR chip. There are seven, each as a reel (Stories, 1080 x 1920, plays as an MP4) and as a post (Posts, 1080 x 1350): TLDR: stat count-up, TLDR: carousel, TLDR: before and after, TLDR: step by step, TLDR: quote, TLDR: comparison and checklist and TLDR: the owner's Take. Click one, then press Load and its name. It opens in your brand colors, fonts and logo with example words to type over.",
+        "Change the words: click a heading or a line and type over it. The example words show how short each line is meant to be (a hook is about 8 to 10 words, a point about 16); short lines read well with the sound off. Type your own number and where it came from in the stat's Source line: a number without a source is not used. In the quote, only put your own words or a named source's words. A comparison never names another company.",
+        "Watch it move: under This design, Share and present, Present full screen plays each page's moves. The carousel is five pages that slide; the step by step draws a line down as each step arrives; the stat counts up. Change a move in Advanced, Animation; the step by step's line uses Wipe, and the Take card slides in its closing page.",
+        "Save it: the post (PNG or JPG) is the page with everything where it ends up; for a carousel, save every page, or the PDF for LinkedIn. The reel is MP4 in the top bar (MP4 and GIF size is Reel or story 1080 x 1920). Keep the top 14 percent and the bottom 20 percent of a story free of anything important: the app draws its own buttons there.",
+        "IDA picks these for you in your social plan: when your plan has an insight or tips post she makes the carousel (its pictures, a PDF and a slideshow reel in one go), a how-to post becomes the step by step reel, your Take day gets the Take card, and a post built on one number gets the stat. What she makes appears in Needs you and in Social Hub, Drafts. Which formats you want, how often and the tone come from what you tell IDA in the chat and your Playbook.",
+      ],
+    },
+    {
       heading: "Steps: make a moving design and save it as a video (MP4 or GIF)",
       asks: [
         "save my design as a gif",

@@ -18,7 +18,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { BUSINESS_PLAN_ROUTE, refusalWords, setPieceFocus, type Piece, type PlanApi } from "../../lib/businessPlan";
 import {
   COLUMN_LABEL, FLOW_WORDS as W, SOURCE_TAG, cardStatusWords, decideCard, decideGoal, decidePlanCard, getFlow, setCheckIn, writePlanFromFlow,
-  type Assess, type AssessRow, type DiscoverCard, type FlowSource, type FlowStepKey, type FlowView, type Goal, type PlanCard, type PlanColumn,
+  type Assess, type AssessRow, type DiscoverCard, type RetiredAnswer, type FlowSource, type FlowStepKey, type FlowView, type Goal, type PlanCard, type PlanColumn,
 } from "../../lib/strategyFlow";
 
 const LINE = "#E2E6EF";
@@ -110,6 +110,18 @@ function OpenCard({ card, total, busy, onDecide }: { card: DiscoverCard; total: 
       <div className="text-[11.5px] font-semibold" style={{ color: MUTED }}>Question {card.seq} of {total}</div>
       <div className="text-[14px] font-semibold text-slate-900" data-flow-question>{card.question}</div>
       <div className="text-[12.5px]"><b>{W.why}:</b> {card.why}</div>
+      {/* D-SBP-QUESTIONS-TOO-ABSTRACT (Brandon's walk, 20 Nov 2026: "what am I supposed to put here"): generic examples as
+          chips; a tap puts the words in the answer box, to edit before Save my answer. Nothing is saved by the tap. */}
+      {(card.examples || []).length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" data-flow-examples>
+          <span className="text-[11.5px] font-semibold" style={{ color: MUTED }}>{W.forExample}</span>
+          {(card.examples || []).map((e) => (
+            <button key={e} type="button" disabled={busy} onClick={() => { setText(e); setTyping(true); }} data-action="use-example"
+              className="rounded-full border bg-white px-2.5 py-0.5 text-left text-[12px] text-slate-700 hover:bg-slate-50 disabled:opacity-50" style={{ borderColor: "#CBD5E1" }}>{e}</button>
+          ))}
+          <span className="text-[11px]" style={{ color: MUTED }}>{W.exampleHint}</span>
+        </div>
+      )}
       <CardData card={card} />
       {card.draft && (
         <div className="rounded-lg border px-2.5 py-2" style={{ borderColor: LINE }} data-flow-draft>
@@ -134,9 +146,9 @@ function OpenCard({ card, total, busy, onDecide }: { card: DiscoverCard; total: 
 }
 
 /** The answered cards, as a list: status, the answer, and Change to open one again. */
-function AnsweredList({ cards, busy, onReopen, open }: { cards: DiscoverCard[]; busy: boolean; onReopen: (key: string) => void; open?: boolean }) {
+function AnsweredList({ cards, retired = [], busy, onReopen, open }: { cards: DiscoverCard[]; retired?: RetiredAnswer[]; busy: boolean; onReopen: (key: string) => void; open?: boolean }) {
   const done = cards.filter((c) => c.status !== "waiting");
-  if (!done.length) return null;
+  if (!done.length && !retired.length) return null;
   return (
     <details className="rounded-lg border bg-white px-2.5 py-1.5" style={{ borderColor: LINE }} data-flow-answered open={open}>
       <summary className="cursor-pointer text-[12.5px] font-semibold">{W.allQuestions(cards.length)} · {done.length} answered or skipped</summary>
@@ -146,6 +158,14 @@ function AnsweredList({ cards, busy, onReopen, open }: { cards: DiscoverCard[]; 
             {c.status !== "waiting" && <button type="button" className="ml-2 text-[11.5px] underline disabled:opacity-50" disabled={busy} onClick={() => onReopen(c.key)} data-action="reopen-card">Change my answer</button>}</div>
           {c.answer && <div className="whitespace-pre-wrap" style={{ color: "#334155" }}>{c.answer}</div>}
           {c.decidedBy && c.status !== "waiting" && <div className="text-[11px]" style={{ color: MUTED }}>answered by {c.decidedBy}</div>}
+        </div>
+      ))}
+      {/* An answer to a question IDA no longer asks is never lost: it stays here under its own question. */}
+      {retired.filter((r) => r.answer).map((r) => (
+        <div key={r.key} className="mt-1.5 border-t pt-1.5 text-[12.5px]" style={{ borderColor: LINE }} data-flow-retired={r.key}>
+          <div className="text-[11px]" style={{ color: MUTED }}>{W.retiredTitle}</div>
+          <div><b>{r.question}</b></div>
+          <div className="whitespace-pre-wrap" style={{ color: "#334155" }}>{r.answer}</div>
         </div>
       ))}
     </details>
@@ -163,7 +183,7 @@ function DiscoverStep({ view, busy, act, api, all }: { view: FlowView; busy: boo
       {current && <OpenCard card={current} total={d.total} busy={busy} onDecide={decide(current.key)} />}
       {!current && <div className="rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] ring-1 ring-slate-200" data-flow-discover-done>{W.discoverDone(d.total)}</div>}
       {view.brief && <div className="rounded-lg border bg-white px-2.5 py-2 text-[12.5px]" style={{ borderColor: LINE }} data-flow-brief><b>Your brief:</b> <span className="whitespace-pre-wrap">{view.brief.text}</span></div>}
-      <AnsweredList cards={d.cards} busy={busy} onReopen={reopen} open={all} />
+      <AnsweredList cards={d.cards} retired={d.retired} busy={busy} onReopen={reopen} open={all} />
       <Usage words={view.usage?.discover} />
     </div>
   );
@@ -252,7 +272,7 @@ function GoalStep({ view, busy, act, api }: { view: FlowView; busy: boolean; act
       <table className="w-full text-[12.5px]"><tbody>
         {g.inputs.map((i) => <tr key={i.label} className="border-t" style={{ borderColor: LINE }}><td>{i.label}{i.detail ? <span style={{ color: MUTED }}> ({i.detail})</span> : null}</td><td className="text-right font-semibold">{i.value}{i.source && <span className="ml-1 rounded-full border px-1.5 text-[10.5px] font-normal" style={{ borderColor: LINE, color: MUTED }}>{SOURCE_TAG[i.source] || i.source}</span>}</td></tr>)}
         <tr className="border-t" style={{ borderColor: LINE }}><td colSpan={2}>{g.rateLine}</td></tr>
-        {g.target && <tr className="border-t" style={{ borderColor: LINE }}><td>Target, a quarter</td><td className="text-right font-semibold">{g.target.perQuarter} leads<span className="ml-1 rounded-full border px-1.5 text-[10.5px] font-normal" style={{ borderColor: LINE, color: MUTED }}>{SOURCE_TAG[g.target.source] || "You said"}</span></td></tr>}
+        {g.target && <tr className="border-t" style={{ borderColor: LINE }}><td>Your goal, a quarter</td><td className="text-right font-semibold">{g.target.perQuarter} leads<span className="ml-1 rounded-full border px-1.5 text-[10.5px] font-normal" style={{ borderColor: LINE, color: MUTED }}>{SOURCE_TAG[g.target.source] || "You said"}</span></td></tr>}
       </tbody></table>
       {g.notMeasured && <p className="m-0 text-[12.5px] text-amber-800" data-flow-goal-unmeasured>{g.notMeasured}</p>}
       {g.paths.length > 0 && (
@@ -266,8 +286,8 @@ function GoalStep({ view, busy, act, api }: { view: FlowView; busy: boolean; act
         </div>
       )}
       {g.supporting.length > 0 && (
-        <table className="w-full text-[12.5px]" data-flow-goal-supporting><thead><tr className="text-left" style={{ color: MUTED }}><th>Supporting number</th><th>Now</th><th>Target</th><th>Why this target</th></tr></thead>
-          <tbody>{g.supporting.map((s) => <tr key={s.label} className="border-t" style={{ borderColor: LINE }}><td>{s.label}</td><td>{s.now}</td><td>{s.target || "your number"}</td><td>{s.why}</td></tr>)}</tbody></table>
+        <table className="w-full text-[12.5px]" data-flow-goal-supporting><thead><tr className="text-left" style={{ color: MUTED }}><th>Also watched</th><th>Now</th><th>Goal</th><th>Why this goal</th></tr></thead>
+          <tbody>{g.supporting.map((s) => <tr key={s.label} className="border-t" style={{ borderColor: LINE }}><td>{s.label}</td><td>{s.now}</td><td>{s.target || "your goal"}</td><td>{s.why}</td></tr>)}</tbody></table>
       )}
       <p className="m-0 text-[12px]" style={{ color: MUTED }}><b>What we can't promise</b> {g.cantPromise}</p>
       {g.status === "accepted" && !adjusting && <div className="text-[12.5px] font-semibold text-emerald-700" data-flow-goal-accepted>Accepted{g.acceptedBy ? ` by ${g.acceptedBy}` : ""}.</div>}
@@ -277,7 +297,7 @@ function GoalStep({ view, busy, act, api }: { view: FlowView; busy: boolean; act
           <input id={`goal-${view.piece}`} type="number" min={1} value={n} onChange={(e) => setN(e.target.value)} className="w-24 rounded-lg border px-2 py-1 text-[13px]" style={{ borderColor: LINE }} />
           <button type="button" className={BTN} disabled={busy || !(Number(n) >= 1)} onClick={() => void save()} data-action="set-target">{W.setTarget}</button>
           {!g.needsTarget && <button type="button" className={PLAIN} disabled={busy} onClick={() => setAdjusting(false)}>{W.back}</button>}
-          {g.suggested && g.needsTarget && <span className="text-[11.5px]" style={{ color: MUTED }}>IDA suggests {g.suggested.perQuarter}: {g.suggested.why} You set your own.</span>}
+          {g.suggested && g.needsTarget && <span className="text-[11.5px]" style={{ color: MUTED }}>IDA suggests {g.suggested.perQuarter}: {g.suggested.why} The goal is yours to set.</span>}
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
@@ -383,7 +403,7 @@ function TrackStepView({ view, busy, act, api }: { view: FlowView; busy: boolean
   return (
     <div className="flex flex-col gap-2 rounded-xl border bg-white p-3" style={{ borderColor: LINE }} data-flow-section="track" data-tour="strategy-track">
       <div className="text-[13px] font-semibold text-slate-900">Your goal, month by month</div>
-      <table className="w-full text-[12.5px]" data-flow-track-rows><thead><tr className="text-left" style={{ color: MUTED }}><th>Number</th><th>Start</th><th>Next months</th><th>Target</th></tr></thead>
+      <table className="w-full text-[12.5px]" data-flow-track-rows><thead><tr className="text-left" style={{ color: MUTED }}><th>What we track</th><th>Start</th><th>Next months</th><th>Goal</th></tr></thead>
         <tbody>{t.rows.map((r) => <tr key={r.label} className="border-t" style={{ borderColor: LINE }}><td>{r.label}</td><td>{r.start}</td><td style={{ color: MUTED }}>not measured yet</td><td>{r.target}</td></tr>)}</tbody></table>
       <p className="m-0 text-[12px]" style={{ color: MUTED }}>{t.monthsNote}</p>
       <div className="text-[12.5px]" data-flow-track-happened>

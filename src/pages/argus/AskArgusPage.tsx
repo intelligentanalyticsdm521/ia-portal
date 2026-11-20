@@ -787,7 +787,11 @@ export function AskArgusPage() {
   const pendingInChat = !!chat?.messages.some((m) => m.action?.state === "asking");
 
   // IDA does it: the open chat (or the empty new one) is a doer chat; its turns feed the routing column too.
-  const doChat = doOn && (!chat || isDoChat(chat));
+  // An older chat (made before IDA's work chats, or a Research chat) is a work chat too from its next message on, so IDA
+  // reads it whole instead of a keyword look-up (D-IDA-ROUTERS-BEFORE-MODEL, 20 Nov 2026: Brandon's "Where would you like
+  // to start" in an older chat got "Nothing is waiting for you right now"). Its earlier messages stay on screen and go
+  // with its first turn. A chat opened about one thing (context) keeps its own draft flow.
+  const doChat = doOn && (!chat || isDoChat(chat) || !chat.context);
   // The same store ArgusDoChat draws (keyed by the chat and its conversation), so the column follows it.
   const { state: doState } = useArgusDoConversation(businessId, doChatRef, doApi);
   // How IDA did this (v2 question 4): Where this went, What IDA looked at, What this chat used, Rules IDA followed.
