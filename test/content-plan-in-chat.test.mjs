@@ -18,7 +18,7 @@ import { readPart } from "../src/lib/argusDo.ts";
 import { normalizePlanItem, planStatusWords, directionFitOf, DIRECTION_FIT_LEAD } from "../src/lib/agentKnowledge.ts";
 import {
   readPlanStatus, progressLines, progressHead, planHeading, keptByDefault, writeOrder, ownerPieces, readTakeTopics, takePickWords,
-  writeAnswerWords, isTakeRow, askingRows, pollsNow, draftExcerpt,
+  readEarlyNote, writeAnswerWords, isTakeRow, askingRows, pollsNow, draftExcerpt,
 } from "../src/lib/contentPlanChat.ts";
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -124,4 +124,13 @@ test("A2: the older Ask IDA chats (Research) draw the same card after the yes", 
   const page = read("src/pages/argus/AskArgusPage.tsx");
   assert.match(page, /if \(out\.contentPlan\) say\(chatId, \{ text: "Here is the plan as it comes in\.", contentPlan: out\.contentPlan \}\)/);
   assert.match(page, /m\.contentPlan && <div className="mt-2"><ContentPlanChatCard month=\{m\.contentPlan\.month\} roles=\{m\.contentPlan\.roles\} \/><\/div>/);
+});
+
+test("D-EARLY-MONTH-RUN: the early-month line is read from the plan, shown on the chat card and the Plan tab, never invented", () => {
+  const line = "You're doing December early. The automatic run on Mon, Nov 30 will skip December.";
+  assert.equal(readEarlyNote({ data: { early_note: line } }), line);
+  assert.equal(readEarlyNote({ data: { early_note: null } }), null);
+  assert.equal(readEarlyNote({}), null);
+  assert.match(read("src/components/argus/knowledge/ContentPlanChatCard.tsx"), /data-plan-early-note/);
+  assert.match(read("src/components/argus/knowledge/ContentPlanPanel.tsx"), /data-plan-early-note/);
 });

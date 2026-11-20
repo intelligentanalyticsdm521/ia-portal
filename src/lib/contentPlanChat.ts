@@ -31,6 +31,12 @@ const s = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 const unwrapData = (body: unknown): unknown => (isRec(body) && "data" in body ? body.data : body);
 const STATES: readonly RoleState[] = ["waiting", "planning", "done", "failed"];
 
+/** The line arion-api says when the month is planned before its automatic run ("You're doing December early..."), or null. PURE. */
+export function readEarlyNote(body: unknown): string | null {
+  const d = unwrapData(body);
+  return isRec(d) && s(d.early_note) ? s(d.early_note) : null;
+}
+
 /** GET /arion/content-plan's planning, read leniently. null when there is none. PURE. */
 export function readPlanStatus(body: unknown): PlanRunStatus | null {
   const d = unwrapData(body);

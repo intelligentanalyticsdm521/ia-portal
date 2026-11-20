@@ -87,6 +87,7 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
   const [items, setItems] = useState<Record<string, PlanItem[] | null>>({});
   const [tz, setTz] = useState<string | null>(null);
   const [status, setStatus] = useState<PlanRunStatus | null>(null);
+  const [earlyNote, setEarlyNote] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -113,6 +114,7 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
     roles.forEach((r, i) => { next[r] = out[i].items; });
     setItems(next);
     setStatus(out.find((o) => o.planning)?.planning || null);
+    setEarlyNote(out.find((o) => o.earlyNote)?.earlyNote || null);
     const zone = out.find((o) => o.timeZone)?.timeZone || null;
     if (zone) setTz((t) => t || zone);
     setLoadError(null);
@@ -266,6 +268,7 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
       {loaded && all.length > 0 && (
         <div className="space-y-2">
           <p className="text-xs font-bold text-slate-900" data-plan-heading>{planHeading(month, all)}</p>
+          {earlyNote && <p className="rounded bg-sky-50 px-2 py-1.5 text-[12px] font-semibold text-sky-900 ring-1 ring-sky-200" data-plan-early-note>{earlyNote}</p>}
           {roles.map((r) => {
             const list = keptItems(items[r] || []);
             if (!list.length) return null;
