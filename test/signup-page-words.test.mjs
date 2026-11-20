@@ -161,7 +161,7 @@ test("/pricing?platform=oliver: the plan page says no em dash", async () => {
   const { host, unmount } = ui.mount();
   try {
     await settle();
-    assert.match(host.textContent, /Pick a plan \(OLIVER Payments is free\), a quick setup, and you can send your first invoice\./);
+    assert.match(host.textContent, /Pick a plan \(OLIVER Free has no monthly price\), a quick setup, and you can send your first invoice\./);
     const i = host.textContent.indexOf(EM);
     assert.equal(i, -1, `em dash in: ${host.textContent.slice(Math.max(0, i - 60), i + 40)}`);
   } finally { unmount(); }

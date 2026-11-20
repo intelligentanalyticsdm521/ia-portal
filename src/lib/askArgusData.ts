@@ -485,7 +485,7 @@ async function planAnswer(src: DataSources, index: HelpIndex, limit: string | nu
   let text = a.text;
   if (Object.entries(src.products || {}).some(([k, v]) => k === "oliver" && v?.owned && String(v?.tier || "").toLowerCase() === "lite")) {
     // No fee numbers in an answer (Brandon, 21 Oct 2026): the Fees page has them.
-    text = text.replace(/\n(AI and agent usage:)/, "\nOLIVER Payments is free. Fees apply on payments received; see Fees under OLIVER for the full terms.\n$1");
+    text = text.replace(/\n(AI and agent usage:)/, "\nOLIVER Free has no monthly price. Fees apply on payments received; see Fees under OLIVER for the rate per card payment.\n$1");
   }
   return { text, pages: [plan, usage].filter(Boolean) as HelpCard[], basic: { objects: a.objects, action: null, limit: null } };
 }

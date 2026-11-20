@@ -40,9 +40,10 @@ test("OLIVER Business reads $0.05 per payment on both Fees pages; Enterprise Non
   assert.equal(rows[0].ours, "$0.05 per payment");
 });
 
-test("the signed-in Fees page shows our fee in words, never a 0% + or its own None rule", () => {
+test("the signed-in Fees page shows one total, never our fee on its own, a 0% + or its own None rule", () => {
   const page = code(read("src/pages/oliver/OliverFeesPage.tsx"));
-  assert.equal((page.match(/\{ourFeeCell\((r|mine)\.ia\)\}/g) || []).length, 2, "the table and What you pay today");
+  // 20 Nov 2026 (Brandon's Pricing walk, 18 Nov): one total per plan, the split is gone.
+  assert.equal((page.match(/\{ourFeeCell\((r|mine)\.ia\)\}/g) || []).length, 0, "no our-part cell in the table or What you pay today");
   assert.doesNotMatch(page, /\.ia\.percent\}% \+/);
   assert.doesNotMatch(page, /ia\.flat === 0/);
 });
@@ -73,7 +74,7 @@ test("plan surfaces: the Shop's per-plan totals, then the gifts total, linked to
 
 test("the changed words carry no em dash and name no company", () => {
   const changed = [
-    read("src/pages/public/PublicFeesPage.tsx").match(/Part of ARION Pro and up\.[\s\S]*?card processing\./)?.[0] || "",
+    read("src/pages/public/PublicFeesPage.tsx").match(/Part of ARION Pro and up\.[\s\S]*?card processing included\./)?.[0] || "",
     fees.ourFeeCell ? fees.ourFeeCell({ percent: 0, flat: 0.05, cap: null }) : "",
     fees.giftFeeRow ? JSON.stringify(fees.giftFeeRow({ payments_terms: "", stripe_rate: "", plans: [], gifts: GIFTS })) : "",
   ];

@@ -100,7 +100,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "ARION: Free (one website on a free address; Start free opens Start your free website) or a paid plan. Under the plans are the SEO levels Essentials, Growth and Authority; each is priced on its own, and you can add one later.",
         "SPARK: Free, or two choices. First how much you send: the slider sets your contacts, emails and texts. Then the features you want, Pro or Business. A SPARK Leads card (Essentials, Growth or Authority) adds lead search. The total at the bottom updates as you move.",
-        "OLIVER: plan cards side by side. OLIVER Payments is free.",
+        "OLIVER: plan cards side by side. OLIVER Free has no monthly price.",
         "STELLA: STELLA Free comes first: real books, with bank data brought in by importing statements. Automatic bank sync and the paid plans are extra.",
         "FORGE: See HESTIA plans opens HESTIA for Nonprofits: Standard, Pro or Premium, with 5, 10 or 25 staff users; volunteers are free, and more staff users can be added. Custom Data Solutions and IDA Visual Analytics are built with you, so under the button they say Book a discovery call. Consulting is not on the pricing page.",
       ],

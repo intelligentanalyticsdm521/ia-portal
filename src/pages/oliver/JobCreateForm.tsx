@@ -224,7 +224,7 @@ export function JobCreateForm({ onCreated, onCancel }: JobCreateProps) {
       if (msg.includes("402") || msg.includes("job_limit_reached")) {
         // Pricing rework 2026-08-21: the Payments tier (plan key `lite`) has
         // no jobs at all — Standard is the first tier with a jobs board.
-        setError("Jobs aren't included in OLIVER Payments. Upgrade to Standard to create and schedule jobs.");
+        setError("Jobs aren't included in OLIVER Free. Upgrade to Standard to create and schedule jobs.");
       } else {
         setError(`Create failed: ${msg}`);
       }

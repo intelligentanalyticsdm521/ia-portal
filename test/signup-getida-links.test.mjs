@@ -210,7 +210,7 @@ test("G1 the product grid: ARGUS is bought here at the catalog's price, FORGE bo
     assert.equal(new URL(dom.window.location.href).searchParams.get("platform"), "argus");
     assert.match(host.textContent, /Let ARGUS run the routine/);
     assert.match(host.textContent, /1 outside app \(coming soon\)/);
-    assert.ok(!/OLIVER Payments is free/.test(host.textContent), "ARGUS Free never says OLIVER's words");
+    assert.ok(!/OLIVER Payments is free|OLIVER Free has no monthly price/.test(host.textContent), "ARGUS Free never says OLIVER's words");
   } finally { unmount(); }
 });
 

@@ -216,7 +216,7 @@ describe("S: the words, as Brandon wrote them", () => {
 
     const down = planCardLine("oliver", { product: "oliver", tier: "pro", status: "active", current_period_end: end,
       next_change: { kind: "tier", to_tier: "lite", at: end } }, TZ);
-    assert.equal(down.line, "OLIVER Pro until November 1, 2026, then Payments", "OLIVER lite is sold as Payments (free, 21 Oct 2026)");
+    assert.equal(down.line, "OLIVER Pro until November 1, 2026, then Free", "OLIVER lite is named Free (20 Nov 2026; was Payments)");
     assert.deepEqual(down.control, { kind: "keep", label: "Keep my plan" });
 
     const ends = planCardLine("spark", { product: "spark", tier: "standard", status: "active", current_period_end: end,

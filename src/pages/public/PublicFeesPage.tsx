@@ -9,6 +9,9 @@
 // shown as ours with its cap, Stripe's processing as Stripe's, never blended.
 // 18 Nov 2026 (pricing v12.75): the rates are marketed ALL-IN, so each plan's
 // row leads with the all-in rate per card payment, then the split. No caps.
+// 20 Nov 2026 (Brandon's Pricing walk, 18 Nov: "it should just show the total
+// fees and not the stripe vs our fees structure"): ONE total per plan and per
+// sale or gift, like getida.ai; the split columns are gone; the free plan is Free.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { tierDisplayName } from "../../lib/tierLabels";
@@ -48,8 +51,8 @@ export function PublicFeesPage() {
         </div>
         <h1 style={{ fontSize: 26, fontWeight: 700, color: INK, margin: "0 0 6px" }}>Payment fees</h1>
         <p style={{ fontSize: 14, color: MUTED, margin: "0 0 20px", lineHeight: 1.5 }}>
-          What each card payment you collect costs in all, plan by plan, and how it splits between our fee and
-          Stripe&apos;s own card processing, charged by Stripe. No caps. Plan prices are on the pricing page.
+          What each card payment you collect costs, plan by plan, card processing included. No caps. Plan prices are
+          on the pricing page.
         </p>
 
         {failed && (
@@ -70,8 +73,6 @@ export function PublicFeesPage() {
                   <tr style={{ textAlign: "left", color: MUTED, borderBottom: "1px solid #E5E7EB" }}>
                     <th style={{ padding: "10px 12px" }}>Plan</th>
                     <th style={{ padding: "10px 12px" }}>Per card payment, in all</th>
-                    <th style={{ padding: "10px 12px" }}>Our fee per payment</th>
-                    <th style={{ padding: "10px 12px" }}>Stripe&apos;s processing (charged by Stripe)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -79,23 +80,20 @@ export function PublicFeesPage() {
                     <tr key={r.tier} data-fee-row={r.tier} style={{ borderBottom: "1px solid #F1F5F9", verticalAlign: "top" }}>
                       <td style={{ padding: "12px", fontWeight: 600, color: INK }}>{tierDisplayName("oliver", r.tier) || r.tier}</td>
                       <td style={{ padding: "12px", color: INK, fontWeight: 600 }} data-fee-all-in>{r.allIn}</td>
-                      <td style={{ padding: "12px", color: INK }}>{r.ours}</td>
-                      <td style={{ padding: "12px", color: INK }}>{r.stripe}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p style={{ fontSize: 12, color: MUTED, marginTop: 12 }}>{body.stripe_rate}.</p>
 
             {/* The Shop and the donate button on your website, ARION Pro and up (22 Oct 2026):
-                the total per sale and, here only, how it splits. */}
+                the total per sale or gift (one total since 20 Nov 2026). */}
             {shopRows.length > 0 && (
               <section data-shop-fees style={{ marginTop: 28 }}>
                 <h2 style={{ fontSize: 18, fontWeight: 700, color: INK, margin: "0 0 6px" }}>Shop and donations on your website</h2>
                 <p style={{ fontSize: 14, color: MUTED, margin: "0 0 12px", lineHeight: 1.5 }}>
-                  Part of ARION Pro and up. What each sale costs at each plan, what each gift costs on every plan, and how
-                  it splits between our fee and Stripe&apos;s card processing.
+                  Part of ARION Pro and up. What each sale costs at each plan and what each gift costs on every plan,
+                  card processing included.
                 </p>
                 <div style={{ background: "#fff", borderRadius: 8, overflowX: "auto" }}>
                   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
@@ -103,17 +101,13 @@ export function PublicFeesPage() {
                       <tr style={{ textAlign: "left", color: MUTED, borderBottom: "1px solid #E5E7EB" }}>
                         <th style={{ padding: "10px 12px" }}>Plan</th>
                         <th style={{ padding: "10px 12px" }}>Per sale or gift, in all</th>
-                        <th style={{ padding: "10px 12px" }}>Our fee</th>
-                        <th style={{ padding: "10px 12px" }}>Stripe&apos;s processing (charged by Stripe)</th>
                       </tr>
                     </thead>
                     <tbody>
                       {shopRows.map((r) => (
                         <tr key={r.plan} data-shop-fee-row={r.plan} style={{ borderBottom: "1px solid #F1F5F9", verticalAlign: "top" }}>
                           <td style={{ padding: "12px", fontWeight: 600, color: INK }}>{r.label}</td>
-                          <td style={{ padding: "12px", color: INK }}>{r.total}</td>
-                          <td style={{ padding: "12px", color: INK }}>{r.ours}</td>
-                          <td style={{ padding: "12px", color: INK }}>{r.stripe}</td>
+                          <td style={{ padding: "12px", color: INK }} data-shop-fee-total>{r.total}</td>
                         </tr>
                       ))}
                     </tbody>

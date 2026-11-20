@@ -118,7 +118,7 @@ test("C1 the cart: SPARK Free is a free plan (no bundle discount); with a Leads 
   assert.equal(tierDisplayName("spark", "lite"), "Free");
   assert.equal(planDisplayName("spark", "lite"), "SPARK Free");
   assert.equal(tierDisplayName("arion", "lite"), "Lite");
-  assert.equal(tierDisplayName("oliver", "lite"), "Payments");
+  assert.equal(tierDisplayName("oliver", "lite"), "Free"); // 20 Nov 2026 (Brandon's Pricing walk): named Free
   assert.equal(sparkPlanLabel("pro", "25k"), "Pro, 25k");
   assert.equal(sparkPlanLabel("lite", "25k"), "Free");
 });
