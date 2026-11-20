@@ -14,6 +14,7 @@ import {
   SKIP_CHIP, answeredWithAQuestion, cardButtons, cardReplyWords, chipsOf, docFileName, docHtml, docsToCome, flowChatDoc, goalOffer, hintOf, progressNote, replyKind, rightNow,
   sectionLabel, smallLine, stageOf, targetFromReply,
 } from "../src/lib/planInterview.ts";
+import { goalLine } from "../src/lib/planInterview.ts";
 import { CHAT_PIECES, FLOW_PIECES, FLOW_STARTER, FLOW_STARTER_FOR, findStrategyChat, strategyChatTitle, strategyStarterOf } from "../src/lib/strategyFlow.ts";
 import { markStrategyChat, newChat } from "../src/lib/askArgus.ts";
 
@@ -134,6 +135,10 @@ test("4: plan cards show the text itself: Use it / Change it / Skip", () => {
   assert.equal(cardReplyWords({ status: "approved", change: null, reason: null, column: "you", kind: "draft", text: "We help." }), "Use it");
   assert.equal(cardReplyWords({ status: "approved", change: null, reason: null, column: "you", kind: "action" }), "I'll do it", "the words of the button that was pressed");
   assert.equal(cardReplyWords({ status: "approved", change: null, reason: null, column: "ida", kind: "action" }), "Yes, go ahead");
+  // A goal that names itself is not named twice, set or still on offer.
+  assert.equal(goalLine(2026, "Your revenue goal for 2026: $150,000").lead, "");
+  assert.equal(goalLine(2027, "Website quote requests: from 1 a quarter to 5 a quarter").lead, "Your 2027 goal: ");
+  assert.equal((read("src/components/ida/PlanInterview.tsx").match(/goalLine\(year, /g) || []).length, 2, "both the decided goal and the offer");
   assert.equal(cardReplyWords({ status: "skipped", change: null, reason: "Not now" }), "Skip: Not now");
   const base = flow({ discover: DONE, brief: { text: "x", source: "ida", written: true }, goal: { status: "accepted", headline: "h" } });
   assert.equal(stageOf({ ...base, plan: { watchOnly: false, watchKept: false, current: { key: "c" }, decided: 0, total: 13, cards: [] } }), "card");
