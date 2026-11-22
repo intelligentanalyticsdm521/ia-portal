@@ -53,11 +53,10 @@ test("the publish call carries the snapshot to arion-api", () => {
   assert.match(src, /body: \{ env, files, note, \.\.\.\(snapshot \? \{ snapshot \} : \{\}\) \}/);
 });
 
-test("the Posts page says when a saved post goes live: by itself with Scheduled posts on, else at the next publish", async () => {
+test("the Posts page says when a saved post goes live, from the Scheduled posts switch (words: scheduled-posts-switch.test.mjs)", async () => {
   const src = fs.readFileSync(path.join(root, "src/arion/sites/PostsHub.tsx"), "utf8");
-  assert.match(src, /goesLiveWords\(state\.scheduledPublish === true, live\)/);
-  const fn = src.slice(src.indexOf("export function goesLiveWords"), src.indexOf("function PostEditor("));
-  assert.match(fn, /by itself at that time \(within a minute or two\)/);
-  assert.match(fn, /by itself in a minute or two/);
-  assert.match(fn, /the next time you publish \(the Publish bar above\)/);
+  assert.match(src, /goesLiveWords\(\{ scheduled: state\.scheduledPublish === true/);
+  const words = fs.readFileSync(path.join(root, "src/arion/sites/scheduledWords.ts"), "utf8");
+  assert.match(words, /by itself in a minute or two/);
+  assert.match(words, /the next time you publish \(the Publish bar above\)/);
 });

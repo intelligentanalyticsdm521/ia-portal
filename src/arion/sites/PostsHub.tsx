@@ -21,6 +21,7 @@ import { IadmModal } from '../../components/IadmModal';
 import { Card, Loading, ErrorBanner } from '../components/Ui';
 import { DesignMediaPicker } from '../../design/ui/DesignMediaPicker';
 import { applyLandingChange, reconcileReload, type LandingChange } from './landingList';
+import { goesLiveWords } from './scheduledWords';
 import { useSiteOps, type PostInput, type PostLanding, type PostsState, type SitePost, type SiteTerm, type LandingKind } from './siteOpsApi';
 import { PostBodyEditor } from './PostBodyEditor';
 import { SitePublishBar } from './SitePublishBar';
@@ -556,16 +557,6 @@ export function NamesInput({ id, names, setNames, known, placeholder }: { id: st
   );
 }
 
-/**
- * When a saved post reaches the live website. With Scheduled posts on for this website (arion.site.scheduled_publish,
- * D-SCHEDULED-POSTS-WORDPRESS-ONLY 20 Nov 2026) the website is published by itself at the post's date; otherwise at the
- * next Publish now.
- */
-export function goesLiveWords(scheduled: boolean, live: boolean): string {
-  if (scheduled) return live ? 'It goes on your website by itself in a minute or two.' : 'It goes on your website by itself at that time (within a minute or two).';
-  return 'It goes on your website the next time you publish (the Publish bar above).';
-}
-
 function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; state: PostsState; post: SitePost | null; domain: string | null; onClose: (msg?: string) => void }) {
   const ops = useSiteOps();
   const mediaBase = `${String(import.meta.env.VITE_ARION_API_BASE_URL || '').replace(/\/$/, '')}/public/site-media/${siteId}`;
@@ -633,7 +624,9 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
       const live = saved.status === 'published' && !isFuture(saved.publishedAt);
       onClose(status === 'draft'
         ? `"${saved.title}" is saved as a draft.`
-        : `"${saved.title}" is ${live ? 'published' : `scheduled for ${longDay(saved.publishedAt)}`}. ${goesLiveWords(state.scheduledPublish === true, live)}`);
+        : live
+          ? `"${saved.title}" is published. ${goesLiveWords({ scheduled: state.scheduledPublish === true, live, publishedAt: saved.publishedAt, studio: state.websiteStudio !== false })}`
+          : `"${saved.title}" is scheduled${state.scheduledPublish === true ? '' : ` for ${longDay(saved.publishedAt)}`}. ${goesLiveWords({ scheduled: state.scheduledPublish === true, live, publishedAt: saved.publishedAt, studio: state.websiteStudio !== false })}`);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   const issueId = box?.issue?.id ?? null;

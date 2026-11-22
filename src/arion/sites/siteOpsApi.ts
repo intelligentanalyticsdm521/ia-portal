@@ -75,6 +75,8 @@ export interface PublishingState {
   tracking: Tracking;
   targets: { env: PublishEnv; kind: 'sftp' | 'wordpress' | 'folder'; host: string | null; publicUrl: string | null; switchMode: string; credential: string }[];
   live: Record<PublishEnv, { releaseId: string; version: number; at: string; files: number } | null>;
+  /** Scheduled posts go live on their own (arion.site.scheduled_publish; on by default for a Website Studio website). */
+  scheduledPublish?: boolean;
 }
 
 /**
@@ -188,7 +190,7 @@ export interface SitePost {
   design?: PostDesign | null;
 }
 export interface SiteTerm { termId: string; kind: 'category' | 'tag'; name: string; slug: string; description: string | null; posts: number }
-export interface PostsState { landings: PostLanding[]; posts: SitePost[]; terms: SiteTerm[]; landingLimit: number | null; /** Scheduled posts publish the website by themselves at their date (arion.site.scheduled_publish). */ scheduledPublish?: boolean }
+export interface PostsState { landings: PostLanding[]; posts: SitePost[]; terms: SiteTerm[]; landingLimit: number | null; /** Scheduled posts publish the website by themselves at their date (arion.site.scheduled_publish). */ scheduledPublish?: boolean; /** A Website Studio website: the only kind with the Scheduled posts switch. */ websiteStudio?: boolean }
 export interface PostInput {
   landingId: string; title: string; slug?: string; excerpt?: string | null; bodyHtml: string; image?: PostImage | null;
   status: 'draft' | 'published'; publishedAt?: string | null; authorName?: string | null; seoTitle?: string | null; seoDescription?: string | null;
@@ -283,6 +285,7 @@ export function useSiteOps() {
       setDomainAutoRenew: async (siteId: string, autoRenew: boolean) => (await request<{ data: HostingHealth }>(`${site(siteId)}/hosting/domain-renewal`, { method: 'PUT', body: { autoRenew } })).data,
       publishing: async (siteId: string) => (await request<{ data: PublishingState }>(`${site(siteId)}/publishing`)).data,
       setPublishMode: async (siteId: string, mode: 'static' | 'wordpress') => (await request<{ data: { mode: string } }>(`${site(siteId)}/publishing/mode`, { method: 'PUT', body: { mode } })).data,
+      setScheduledPublish: async (siteId: string, on: boolean) => (await request<{ data: { scheduledPublish: boolean } }>(`${site(siteId)}/publishing/scheduled`, { method: 'PUT', body: { on } })).data,
       setTracking: async (siteId: string, tracking: Tracking) => (await request<{ data: { tracking: Tracking; note: string } }>(`${site(siteId)}/publishing/tracking`, { method: 'PUT', body: tracking })).data,
       comments: async (siteId: string) => (await request<{ data: CommentsState }>(`${site(siteId)}/comments`, { timeoutMs: 45_000 })).data,
       setComments: async (siteId: string, allowComments: boolean) => (await request<{ data: CommentsState }>(`${site(siteId)}/comments`, { method: 'PUT', body: { allowComments }, timeoutMs: 90_000 })).data,

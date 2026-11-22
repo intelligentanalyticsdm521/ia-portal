@@ -276,7 +276,7 @@ export const TOPIC: HelpTopic = {
         "When Scheduled posts is on for your website, your website publishes itself at each post's time, within a minute or two: the post, your blog page, the home page's latest posts and the sitemap all update. Nobody presses Publish now. Publish history (Digital Presence → Website → Pages, the Publish card) shows it as Scheduled post.",
         "Your newsletter works the same way: approve the issue (in Ask IDA, or Publish in Newsletter Studio) and the schedule takes the oldest approved issue not yet sent at its Website post at time; your website publishes the issue's post a minute or two later, before the email goes at Email at, so the email's Read it on our website button opens a live page.",
         "A scheduled publish sends your pages as they were the last time you pressed Publish now, with the posts that are due. Changes you are still making in Website Studio are never sent by it: if your pages have changes you have not published, it waits, and you get an email saying so; press Publish now when your pages are ready.",
-        "Scheduled posts is set for each website by your service provider (ask IDA, or open a support ticket from Ask IDA). Without it, scheduled posts show on your live website at the first Publish now after their time.",
+        "Scheduled posts is on for every Website Studio website. Its line is on Digital Presence → Website → Overview (Scheduled posts go live on their own: On); press Turn off there if you want scheduled posts to wait for Publish now, and Turn on to bring it back. When you save a post with a later date, Posts tells you the moment it goes live, for example: Goes live on Tue 1 Dec at 9:00 AM. When it is off, the message says so and where to turn it on.",
         "To take a post out of the schedule before its time, open it in Digital Presence → Website → Posts and change its Date, or Save draft. A post you changed there yourself is left as you made it.",
       ],
     },
@@ -292,7 +292,7 @@ export const TOPIC: HelpTopic = {
         "my newsletter post is not live yet",
       ],
       steps: [
-        "The post is in Digital Presence → Website → Posts with its date, but not on your live website: give it two minutes after its time and reload your website. Still not there: Scheduled posts may be off for your website; press Publish now at the top of Posts.",
+        "The post is in Digital Presence → Website → Posts with its date, but not on your live website: give it two minutes after its time and reload your website. Still not there: Check the line on Digital Presence → Website → Overview: if it says Scheduled posts go live on their own: Off, press Turn on there (and press Publish now at the top of Posts for this one).",
         "You got an email that a scheduled post could not be put on your website: your website is as it was. Most often your pages have changes you have not published; open Digital Presence → Website → Pages and press Publish now (your posts go live with your pages). It also tries again by itself every 15 minutes, up to 4 times.",
         "The approved post is not in your Posts list: it goes there within 15 minutes of being approved. A post needs a blog page: if your website has none, add one in Digital Presence → Website → Posts (Landing pages, kind Blog); until then the post stays approved.",
         "The post went on the wrong blog page: open it in Posts, change its Landing page in Details and Save. It is yours from then on, and IDA leaves it as you made it.",
