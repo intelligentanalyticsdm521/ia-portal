@@ -263,7 +263,7 @@ test("Gate B: the Tour and the Self Guided are the Profit plan stop of the Ledge
   const sg = topicSelfGuided(t);
   assert.ok(sg?.steps.length >= 3, "the Self Guided: open one job type and come back");
   // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the plan page is broken down now (243cf3a1): the Open the full report button (data-tour manager-report-open-full) lives in components/ida/ReportSummary.tsx, which the page draws, so the page text includes it.
-  const page = read("src/pages/stella/ProfitPlanPage.tsx") + read("src/pages/insights/ManagerPlanPage.tsx") + read("src/components/ida/ReportSummary.tsx");
+  const page = read("src/pages/stella/ProfitPlanPage.tsx") + read("src/pages/insights/ManagerPlanPage.tsx") + (fs.existsSync(new URL("../src/components/ida/ReportSummary.tsx", import.meta.url)) ? read("src/components/ida/ReportSummary.tsx") : "");
   for (const s of [...hit.step.onPage, ...hit.step.doIt]) {
     const m = /\[(data-[a-z-]+)(?:="([^"]+)")?\]/.exec(s.targetSelector);
     assert.ok(m, s.targetSelector);
