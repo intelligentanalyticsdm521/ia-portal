@@ -74,7 +74,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "Each time your AI app asks IDA for something, it uses this business's IDA usage: 1 unit when IDA looks something up, and 1 unit when IDA handles a piece of work (does it, or sends it for your OK). Work IDA writes with AI, like a reply or a campaign draft, also uses that AI's usage at what it costs. Usage rates may apply.",
         "If your AI app answers on its own without asking IDA, nothing is used. Your AI app's own plan is yours with that app.",
-        "When this business's IDA usage for the month is used up, your app is told so and nothing is done or charged; the owner can add more under Settings → Plan & Pricing. Your app is also told to wait a moment if it asks IDA too many times in one minute.",
+        "When this business's IDA usage for the month is used up, your app is told so and nothing is done or charged; the owner can add more under Account menu (top right) → Plan & Pricing. Your app is also told to wait a moment if it asks IDA too many times in one minute.",
         "These show on this business's usage as Your AI app: IDA looked something up, and Your AI app: IDA handled a request to do work.",
       ],
     },
