@@ -158,7 +158,7 @@ const PREMADE_RAW: PremadeSection[] = [
       makeContainer({ direction: "row", gap: 16, alignItems: "center" }, [
         brandLogo(),
         makeContainer(undefined, [
-          makeWidget("heading", { text: "Your Platform Proposal", level: 1 }),
+          makeWidget("heading", { text: "{{business.name}} Proposal", level: 1 }),
           makeWidget("paragraph", { text: "Prepared for {{customer.name}}" }),
         ]),
       ]),

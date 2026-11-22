@@ -1083,6 +1083,12 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   // business has pictures), upload, or generate with AI.
   const pickImage: PickImage = (current) => new Promise((resolve) => setPicking({ current, resolve }));
 
+  // D-STUDIO-TEMPLATE-PICK-CRASH (readiness audit, 22 Nov 2026): this hook sat below the
+  // start-screen return, so picking any template (site null -> a design) rendered one more
+  // hook and the studio crashed ("Rendered more hooks than during the previous render").
+  // Every hook of this editor stays ABOVE the return (test/design-builder-hooks-order).
+  const [videoBusy, setVideoBusy] = useState(false);
+
   if (!site) {
     /* THE SHARED START SCREEN (one Creative Studio, Brandon 11 Nov 2026: "Click
        a studio it opens to those templates or a start blank, then it loads the
@@ -1276,7 +1282,6 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
    * MP4 and GIF (Animate, approved Canvas mockup piece 14, 16 Nov 2026): every page with its moves, at
    * This design > Download settings > MP4 and GIF size, made in this browser (our code), silent.
    */
-  const [videoBusy, setVideoBusy] = useState(false);
   const makeVideoFile = async (kind: "mp4" | "gif") => {
     if (!site || !doc || videoBusy) return;
     const pages = site.pages.map((p) => ({ ...p, theme: site.theme }));
