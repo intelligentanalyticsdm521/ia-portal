@@ -219,3 +219,11 @@ describe("Gate B+: IDA Basic reads the client's own Consulting Home", () => {
     assert.match(empty.text, /^Nothing from your agency is waiting on you right now\./);
   });
 });
+
+describe("review/1117 walk fix (22 Nov 2026): the Access page gets its token from the shared seam", () => {
+  test("ClientAccessPage uses acquireApiToken, never a raw acquireTokenSilent (a dev-auth stack threw authority_mismatch on the page)", () => {
+    const src = read("src/pages/consulting/v2/ClientAccessPage.tsx");
+    assert.match(src, /acquireApiToken\(instance, account\)/);
+    assert.doesNotMatch(src, /acquireTokenSilent/);
+  });
+});

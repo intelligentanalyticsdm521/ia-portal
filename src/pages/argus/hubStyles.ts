@@ -77,5 +77,5 @@ export const HUB_CSS = `
 .ih-note{font-size:12px;border-radius:8px;padding:8px 11px;background:#ECFDF5;color:#065F46}
 .ih-err{font-size:12px;border-radius:8px;padding:8px 11px;background:#FEF2F2;color:#991B1B}
 .ih-phone-only{display:none}
-@media (max-width:640px){.ih{padding:12px}.ih-phone-only{display:block}.ih-desk-only{display:none}.ih-conn{grid-template-columns:auto 1fr}.ih-act{grid-column:1/-1;align-items:flex-start}}
+@media (max-width:640px){.ih-chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}.ih{padding:12px}.ih-phone-only{display:block}.ih-desk-only{display:none}.ih-conn{grid-template-columns:auto 1fr}.ih-act{grid-column:1/-1;align-items:flex-start}}
 `;

@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useMsal } from "@azure/msal-react";
 import { ShieldCheck, ShieldOff } from "lucide-react";
 import { useActiveAccount } from "../../../auth/useAccessToken";
-import { authScopes } from "../../../auth/msalConfig";
+import { acquireApiToken } from "../../../lib/msalToken";
 import { useAppState } from "../../../app/AppState";
 import { getConsultingAccessLog, getConsultingManaged, setConsultingManaged, type ConsultingAccessEntry } from "../../../lib/platformApi";
 import { useAgencyName, fillAgency } from "../../../lib/agencyName";
@@ -47,11 +47,11 @@ export function ClientAccessPage() {
     if (!account || !tid) return;
     setError(null);
     try {
-      const r = await instance.acquireTokenSilent({ scopes: authScopes, account });
+      const token = await acquireApiToken(instance, account);
       const base = import.meta.env.VITE_PLATFORM_API_BASE_URL;
       const [m, log] = await Promise.all([
-        getConsultingManaged({ baseUrl: base, bearerToken: r.accessToken, tenantId: tid }),
-        getConsultingAccessLog({ baseUrl: base, bearerToken: r.accessToken, tenantId: tid }).catch(() => ({ entries: [] as ConsultingAccessEntry[] })),
+        getConsultingManaged({ baseUrl: base, bearerToken: token, tenantId: tid }),
+        getConsultingAccessLog({ baseUrl: base, bearerToken: token, tenantId: tid }).catch(() => ({ entries: [] as ConsultingAccessEntry[] })),
       ]);
       setManaged(!!m.managed);
       setCount(m.activeGrants || 0);
@@ -66,8 +66,8 @@ export function ClientAccessPage() {
     if (!account || !tid) return;
     setBusy(true); setError(null);
     try {
-      const r = await instance.acquireTokenSilent({ scopes: authScopes, account });
-      await setConsultingManaged({ baseUrl: import.meta.env.VITE_PLATFORM_API_BASE_URL, bearerToken: r.accessToken, tenantId: tid, enabled: next });
+      const token = await acquireApiToken(instance, account);
+      await setConsultingManaged({ baseUrl: import.meta.env.VITE_PLATFORM_API_BASE_URL, bearerToken: token, tenantId: tid, enabled: next });
       setConfirming(false);
       await load();
     } catch (e) { setError(apiErrorMessage(e)); }
