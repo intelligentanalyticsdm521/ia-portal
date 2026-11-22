@@ -792,7 +792,8 @@ describe("12. what the growth plan chat asks (A-GROWTH-PLAN-QUESTIONS, 19 Nov 20
     const r = basicRoute("what questions does ida ask when i plan my growth", [], DEPS);
     assert.equal(r.result?.doc?.id, "manage-growth#what-it-is");
     assert.match(r.message.text, /your goal for the next 12 months, your best customers, what sells best, your busy and slow seasons, your budget and time for marketing, what has worked so far, and how much more work you can take on/);
-    assert.match(r.message.text, /you never pick between IDA's tools/);
+    // main's live wording (4d7527a2, kept in the 22 Nov merge) says the replies are "never a list of tools"; review's older line said "you never pick between IDA's tools".
+    assert.match(r.message.text, /(?:you never pick between IDA's tools|never a list of tools)/);
     assert.doesNotMatch(r.message.text, /asks the plan's headings one at a time/);
   });
   test("\"why does the growth strategy chat ask about my seasons and budget\": the same section", () => {
