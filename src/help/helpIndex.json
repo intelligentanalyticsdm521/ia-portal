@@ -12486,7 +12486,6 @@
    "answer": "Connect your AI lets the AI app you already use look at this business and ask IDA to do work, under the same rules as IDA. It lives in Settings (the gear) → IDA → Connect your AI. That page has the connector address to paste into your app, the steps for each app, the apps connected now with Disconnect, and a link to What IDA may do.",
    "asks": [
     "connect your ai",
-    "connect my ai",
     "use ida from my ai app",
     "add ida as a connector",
     "connector address",
@@ -12496,11 +12495,13 @@
     "can my ai app see my business",
     "my ai app wants to send reminders",
     "which plan has connect your ai",
-    "connect your ai needs an ida usage plan",
-    "let members connect their own ai app"
+    "connect your ai needs a plan",
+    "let members connect their own ai app",
+    "use ida inside my ai app",
+    "does my ai app use my ida usage"
    ],
    "synonyms": [
-    "Connect your own AI app to IDA"
+    "Use IDA inside your own AI app"
    ],
    "feature": {
     "key": "argus_settings",

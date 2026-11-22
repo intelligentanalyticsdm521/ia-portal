@@ -17,9 +17,9 @@ import { readConnectedApps, readPolicy, readSwitch, type ConnectedApp, type Swit
 const PLATFORM_API_BASE = (import.meta.env.VITE_PLATFORM_API_BASE_URL as string) || "";
 export const CONNECT_AI_SWITCH_PATH = "/api/v1/argus/connect-ai";
 
-export interface ConnectAiSwitch { enabled: boolean | null; connectorUrl: string | null; rollout?: boolean; reason?: SwitchReason; words?: string | null }
-type Known = { enabled: boolean; connectorUrl: string | null; rollout: boolean; reason: SwitchReason; words: string | null };
-const OFF: Known = Object.freeze({ enabled: false, connectorUrl: null, rollout: false, reason: "off", words: null }) as Known;
+export interface ConnectAiSwitch { enabled: boolean | null; connectorUrl: string | null; rollout?: boolean; reason?: SwitchReason; words?: string | null; acts?: boolean }
+type Known = { enabled: boolean; connectorUrl: string | null; rollout: boolean; reason: SwitchReason; words: string | null; acts: boolean };
+const OFF: Known = Object.freeze({ enabled: false, connectorUrl: null, rollout: false, reason: "off", words: null, acts: false }) as Known;
 
 const KNOWN = new Map<string, Known>();
 const ASKING = new Map<string, Promise<Known>>();

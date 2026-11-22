@@ -19,7 +19,7 @@ import { useConnectAiSwitch, type ConnectAiSwitch } from "../../hooks/useConnect
 import { AppStepCards, PlanNeeded } from "../ida/ConnectYourAiView";
 import {
   ADDRESS_TITLE, BASIC_WORDS, CONNECT_AI_ROUTE, COPIED_WORDS, COPY_WORDS, INTEGRATION_BACK, INTEGRATION_BADGE, INTEGRATION_LEAD,
-  INTEGRATION_MANAGE_BEFORE, INTEGRATION_MANAGE_PATH, INTEGRATION_TITLE, OFF_WORDS, USAGE_LINE, USAGE_RATES_WORDS, addressLine,
+  INTEGRATION_MANAGE_BEFORE, INTEGRATION_MANAGE_PATH, INTEGRATION_TITLE, LOOK_ONLY_PLAN_WORDS, OFF_WORDS, USAGE_LINE, USAGE_RATES_WORDS, addressLine,
 } from "../../lib/connectYourAi";
 
 const CARD = "flex min-w-0 flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3.5";
@@ -60,6 +60,7 @@ export function ConnectYourAiIntegration({ sw, platformName, copy }: { sw: Conne
           )}
           <p className="text-xs text-slate-600">{addressLine(platformName)}</p>
           <p className="text-xs text-slate-600" data-connect-ai-usage>{USAGE_LINE} <strong>{USAGE_RATES_WORDS}</strong></p>
+          {sw.acts === false && <p className="rounded bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900 ring-1 ring-amber-200" role="status" data-connect-ai-looks-only>{sw.words || LOOK_ONLY_PLAN_WORDS}</p>}
         </section>
       ) : sw.reason === "basic" ? (
         <PlanNeeded unread={false} basic={sw.words || BASIC_WORDS} />

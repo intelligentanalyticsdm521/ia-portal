@@ -373,7 +373,7 @@ export const ARGUS_PAGES: PageContentMap = {
   ida_connect: {
     title: "Connect your AI: use IDA from the AI app you already use",
     body:
-      "If you already work in your own AI app, add IDA to it as a connector. Your app can then look at this business and ask IDA to do work, under the same rules as IDA. It only ever sees this one business. It is IDA Advanced (Pro and up, or the IDA Advanced upgrade); on IDA Basic this page says so. Anything that sends or charges follows What IDA may do: set to Ask first, it waits for your OK in Ask IDA, in a chat named for the app, and your phone is told. Your app can never allow its own request. Looking is free; work that writes with IDA's AI uses this business's AI usage. Disconnect stops it within 15 minutes.",
+      "If you already work in your own AI app, add IDA to it as a connector. Your app can then look at this business and ask IDA to do work, under the same rules as IDA. It only ever sees this one business. Every plan can connect; on IDA Basic your app can look things up, and doing work through IDA is IDA Advanced. Anything IDA does for your app follows What IDA may do: set to Ask first, it waits for your OK in Ask IDA, in a chat named for the app, and your phone is told. Your app can never allow its own request. Each time your app asks IDA for something, it uses this business's IDA usage, look-ups included; if your app answers on its own without asking IDA, nothing is used. Disconnect stops it within 15 minutes.",
     onPage: [
       {
         title: "Your connector address",
@@ -401,7 +401,7 @@ export const ARGUS_PAGES: PageContentMap = {
       },
       {
         title: "Who may connect",
-        body: "Only admins by default. An admin can let members connect their own AI app too; they then use this business's AI usage. Changing back disconnects members' apps within 15 minutes.",
+        body: "Admins and members by default: anyone in this business can connect their own AI app, and it uses this business's IDA usage. An admin can choose Only admins; that disconnects members' apps within 15 minutes.",
         targetSelector: '[data-tour="connect-ai-policy"]',
         placement: "top",
       },

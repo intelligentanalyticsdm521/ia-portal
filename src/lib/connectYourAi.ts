@@ -67,11 +67,16 @@ export const APP_STEPS: ReadonlyArray<{ app: string; steps: readonly string[]; n
   },
 ]);
 
-// -- the plan and usage (Brandon, 16 Nov 2026, answers 1 and 2) ---------------------------------------
+// -- the plan and usage (Brandon, 22 Nov 2026, decisions 1, 2 and 4; they replace the 16 Nov answers 1 and 2) ----
+// (1) every plan can connect; (2) every call to IDA uses the business's IDA usage, look-ups included, and nothing is
+// used when the AI app answers without asking IDA; (4) anyone with a plan, only to their own business. LUMEN answers
+// enabled (a plan) and acts (IDA does work there: IDA Advanced or Ultra); IDA Basic connects to look only.
 export const USAGE_RATES_WORDS = "Usage rates may apply.";
-export const USAGE_LINE = "Looking is free. Work that runs IDA's AI, like writing a reply or a campaign, uses this business's AI usage.";
-export const PLAN_TITLE = "Connect your AI needs an IDA usage plan";
-export const PLAN_WORDS = "It comes with IDA Advanced: the Lite usage plan or higher. A Pro plan includes it, or add the IDA Advanced upgrade on any plan.";
+export const USAGE_LINE = "Each time your AI app asks IDA for something, it uses this business's IDA usage: 1 unit to look something up, 1 unit for work IDA handles, and work IDA writes with AI also uses that AI's usage. If your AI app answers on its own without asking IDA, nothing is used.";
+export const PLAN_TITLE = "Connect your AI needs a plan";
+export const PLAN_WORDS = "Every plan can connect. Pick a plan for this business under Settings > Plan & Pricing.";
+/** IDA Basic (22 Nov 2026): connected, but IDA does no work there. The server's words win; these are for an older answer. */
+export const LOOK_ONLY_PLAN_WORDS = "On IDA Basic your AI app can look things up in this business. Doing work through IDA (sending, scheduling, writing) comes with IDA Advanced, under Settings > Plan & Pricing.";
 export const PLAN_UNREAD_WORDS = "We couldn't check this business's plan just now. Try again in a minute.";
 /** IDA Basic (19 Nov 2026, IDA does work by IDA level): the sentence when an older server sends no words. */
 export const BASIC_WORDS = "IDA Basic answers questions from your business's data. Connecting your own AI app is IDA Advanced: a Pro plan, or the IDA Advanced upgrade on any plan, under Settings -> Plan & Pricing.";
@@ -81,10 +86,12 @@ export const PLAN_ROUTE = "/app/settings/plan-pricing";
 // -- who may connect (answer 4) -------------------------------------------------------------------------
 export type WhoMayConnect = "admins" | "members";
 export const POLICY_TITLE = "Who may connect";
+// 22 Nov 2026 (decision 4, "anyone with a plan on our software"): with no setting saved, admins and members may
+// connect; the owner may still choose Only admins (platform-api lib/mcpOAuth.js DEFAULT_WHO).
 export const POLICY_ADMINS = "Only admins";
 export const POLICY_MEMBERS = "Admins and members";
-export const POLICY_MEMBERS_HINT = "Members may connect their own AI app and use this business's AI usage.";
-export const POLICY_NOTE = "Changing back to Only admins disconnects members' apps within 15 minutes.";
+export const POLICY_MEMBERS_HINT = "Members may connect their own AI app and use this business's IDA usage.";
+export const POLICY_NOTE = "Changing to Only admins disconnects members' apps within 15 minutes.";
 export const POLICY_READ_ONLY = "Only an admin can change this.";
 export const POLICY_SAVED = "Saved.";
 export const POLICY_FAILED = "That could not be saved just now. Nothing changed.";
@@ -177,7 +184,8 @@ export function lastUsedWords(iso: string | null, now: Date = new Date()): strin
  * server sends the by-level upgrade sentence as words), no IDA usage plan, or the plan unread.
  */
 export type SwitchReason = "off" | "basic" | "plan" | "plan_unread" | null;
-export interface SwitchAnswer { enabled: boolean; connectorUrl: string | null; rollout: boolean; reason: SwitchReason; words: string | null }
+/** acts (22 Nov 2026): IDA does work there, so the AI app may ask her to; false = it may only look (IDA Basic). */
+export interface SwitchAnswer { enabled: boolean; connectorUrl: string | null; rollout: boolean; reason: SwitchReason; words: string | null; acts: boolean }
 
 /**
  * LUMEN GET /argus/connect-ai -> { enabled, rollout, reason, words, connectorUrl }; anything unreadable is off.
@@ -186,15 +194,18 @@ export interface SwitchAnswer { enabled: boolean; connectorUrl: string | null; r
  */
 export function readSwitch(body: unknown): SwitchAnswer {
   const d = isRec(body) && "data" in body ? (body as Rec).data : body;
-  if (!isRec(d)) return { enabled: false, connectorUrl: null, rollout: false, reason: "off", words: null };
+  if (!isRec(d)) return { enabled: false, connectorUrl: null, rollout: false, reason: "off", words: null, acts: false };
   const enabled = d.enabled === true;
+  // An answer from before 22 Nov 2026 has no acts field: on meant IDA does work there.
+  const acts = enabled && d.acts !== false;
   // An answer from before 16 Nov 2026 has no rollout field: on means rolled out.
   const rollout = enabled || d.rollout === true;
   const known = d.reason === "plan" || d.reason === "plan_unread" || d.reason === "basic";
   const reason: SwitchReason = enabled ? null : (known && rollout ? (d.reason as SwitchReason) : "off");
-  const words = reason === "basic" && str(d.words).trim() ? str(d.words).trim() : null;
+  const said = str(d.words).trim();
+  const words = reason === "basic" && said ? said : enabled && !acts ? (said || LOOK_ONLY_PLAN_WORDS) : null;
   const url = str(d.connectorUrl);
-  return { enabled, connectorUrl: enabled && /^https?:\/\//i.test(url) ? url : null, rollout, reason, words };
+  return { enabled, connectorUrl: enabled && /^https?:\/\//i.test(url) ? url : null, rollout, reason, words, acts };
 }
 
 // -- the consent page --------------------------------------------------------------------------------
