@@ -252,7 +252,7 @@ test("5. Gate D: every port row of the old lock card is on the new one; the pric
   assert.equal(lockPlansHref(lock), "/app/services/forge_plans?software=hestia&feature=fundraising");
   assert.match(card, /plansHref=\{lockPlansHref\(lock\)\}\s*plansLabel=\{LOCK_PLANS_LABEL\}/);
   /* Ask a question */
-  assert.match(fl, /href="\/app\/consulting\/projects"[\s\S]*?Ask a question/);
+  assert.match(fl, /href=\{CONSULTING_CLIENT_V2 \? "\/app\/consulting\/requests\?new=1" : "\/app\/consulting\/projects"\}[\s\S]*?Ask a question/);
   /* one-row note: "Part of HESTIA Pro." and See HESTIA plans */
   assert.equal(lockShortLine(lock), "Part of HESTIA Pro.");
   assert.match(card, /<span>\{lockShortLine\(lock\)\}<\/span>\s*<a href=\{lockPlansHref\(lock\)\}[^>]*>\{LOCK_PLANS_LABEL\}<\/a>/);

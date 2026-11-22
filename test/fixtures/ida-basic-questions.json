@@ -507,6 +507,14 @@
     { "q": "I'm having problems with my consulting form", "intent": "troubleshoot", "expect": "trouble:consulting" },
     { "q": "who from my agency can work in my account", "intent": "whereis", "expect": "consulting-access#steps" },
     { "q": "I'm having problems with managed consulting", "intent": "troubleshoot", "expect": "trouble:consulting" },
+    { "q": "start a new consulting request", "intent": "howto", "expect": "consulting-requests#steps-ask-for-something-new" },
+    { "q": "what stage is my request in", "intent": "howto", "expect": "consulting-requests#steps-follow-a-request" },
+    { "q": "approve a deliverable from my agency", "intent": "howto", "expect": "consulting-approve#steps-approve" },
+    { "q": "ask for changes to the work my agency sent", "intent": "howto", "expect": "consulting-approve#steps-request-changes-on-the-work" },
+    { "q": "what step is my consulting project on", "intent": "howto", "expect": "consulting-projects#steps-open-a-consulting-project-and-see-its-steps" },
+    { "q": "message my agency on my project", "intent": "howto", "expect": "consulting-projects#steps-write-a-note-to-your-agency-on-a-consulting-project" },
+    { "q": "where is my request", "intent": "howto", "expect": "consulting-requests#steps-follow-a-request" },
+    { "q": "how do I message my agency about a request", "intent": "howto", "expect": "consulting-requests#steps-follow-a-request" },
     { "q": "what needs my approval in consulting", "intent": "data", "expect": "data:consulting" }
   ]
 }

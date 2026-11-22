@@ -30,17 +30,17 @@ export const CONSULTING_HOME: HelpTopic = {
   minutes: 3,
   updated: UPDATED,
   sections: [
-    { heading: "What it is", text: [
+    { heading: "What it is", asks: ["what is consulting home", "what is on my consulting home page"], text: [
       "Home is the first page of Consulting. It puts what needs you first, then what your agency is working on, then the dates coming up.",
     ] },
-    { heading: "Steps", steps: [
+    { heading: "Steps", asks: ["what needs me in consulting", "what is waiting on me from my agency", "what are you working on for me", "when is my next call"], steps: [
       "Press Consulting on the left rail. Home opens (Consulting → Home).",
       "Needs you lists everything that is your turn. A review has Approve and Request changes right on the line, and Open › for the details. A form says Continue ›. A file says Review › and opens Files with the files waiting on you.",
       "What we're working on lists your requests that are moving on our side. Press one to open it on Requests. See all requests › opens the board.",
       "Coming up lists step dates, your project's target date and scheduled calls for the next 12 weeks. A step or a target opens its project.",
       "To start something new, press New request at the top, or Book a discovery call at the bottom.",
     ] },
-    { heading: "Troubleshooting: I'm having problems with my consulting Home", steps: [
+    { heading: "Troubleshooting: I'm having problems with my consulting Home", asks: ["my consulting home is empty", "consulting home will not load", "i only see book a discovery call"], steps: [
       "Needs you is empty: nothing is your turn right now. When we send you something to review, it shows here and you get an email.",
       "Couldn't load your work: press Try again. If it happens again, your other Consulting pages (Requests, Projects, Files) still work from the menu.",
       "You see only a Book a discovery call page: Consulting opens once you have Build Your Brand or an open project with your agency.",
@@ -67,20 +67,20 @@ export const CONSULTING_REQUESTS: HelpTopic = {
   minutes: 4,
   updated: UPDATED,
   sections: [
-    { heading: "What it is", text: [
+    { heading: "What it is", asks: ["what are my requests", "what is a consulting request"], text: [
       "Each request moves across the board as the work moves: Submitted (we have it), In progress, Your review (your turn), In revision, Approved and Done. Board or List shows the same requests; a phone opens the List.",
     ] },
-    { heading: "Steps: ask for something new", steps: [
+    { heading: "Steps: ask for something new", asks: ["how do I ask my agency for something new", "submit a new request to my agency", "start a new consulting request"], steps: [
       "Open Consulting → Requests and press New request.",
       "Tell us what you need opens right on the page. Type a Title (required) and, if you can, what you need: sizes, deadlines, links.",
       "Press Submit request. It lands in Submitted and we look at it. Close or Cancel leaves without sending anything.",
     ] },
-    { heading: "Steps: follow a request", steps: [
+    { heading: "Steps: follow a request", asks: ["where is my request", "what stage is my request in", "message my agency about a request"], steps: [
       "Press a card (or a row in List). The request opens above the board with its files, Download, and Messages.",
       "Type in Reply to us and press Send message to write to the team about it.",
       "Use the Active / All / Completed / Canceled filter and Search your requests to find an older one.",
     ] },
-    { heading: "Troubleshooting: I'm having problems with my consulting requests", steps: [
+    { heading: "Troubleshooting: I'm having problems with my consulting requests", asks: ["my consulting requests are missing", "i cannot send a new request", "my request board will not load"], steps: [
       "Submit request stays gray: the Title is empty. Type a title first.",
       "A request I filed is missing: switch the filter from Active to All; a done or canceled request is not in Active.",
       "Couldn't load your requests: reload the page. Nothing you sent is lost.",
@@ -107,20 +107,20 @@ export const CONSULTING_APPROVE: HelpTopic = {
   minutes: 3,
   updated: UPDATED,
   sections: [
-    { heading: "What it is", text: [
+    { heading: "What it is", asks: ["what does approve mean", "what happens when I approve work from my agency"], text: [
       "The same two buttons sit everywhere something waits on you: on Home, on a Your review card, in the open request and on a file. A file on a request is approved by approving the request, so its button says Approve the request.",
     ] },
-    { heading: "Steps: approve", steps: [
+    { heading: "Steps: approve", asks: ["how do I approve the work my agency sent", "approve a logo from my agency", "approve a deliverable"], steps: [
       "Open Consulting → Requests (or Consulting → Home) and find the request in Your review.",
       "Press Approve. It asks once, right there: Approve? We start the next step when you approve.",
       "Press Yes, approve, or Not yet to leave it as it is.",
     ] },
-    { heading: "Steps: request changes on the work", steps: [
+    { heading: "Steps: request changes on the work", asks: ["how do I ask for changes to the work my agency sent", "request changes on a deliverable", "I do not like what my agency sent"], steps: [
       "Press Request changes. What needs to change? (required) opens.",
       "Type exactly what to change. Marked up the document yourself? Choose your file and press Attach: it is added beside ours, never in its place.",
       "Press Send change request. The request moves to In revision and the team is emailed. Cancel leaves it as it was.",
     ] },
-    { heading: "Troubleshooting: I'm having problems approving consulting work", steps: [
+    { heading: "Troubleshooting: I'm having problems approving consulting work", asks: ["I cannot approve the work from my agency", "the approve button is missing", "my agency work did not move after I approved"], steps: [
       "Send change request stays gray: the note is empty. A change request always says what to change.",
       "There is no Approve button: the request is not in Your review yet, so nothing is waiting on you.",
       "On a payment step, Approve says Approve & generate invoice: approving sends the invoice to your email. There is no Pay now button here yet.",
@@ -147,21 +147,21 @@ export const CONSULTING_PROJECTS: HelpTopic = {
   minutes: 4,
   updated: UPDATED,
   sections: [
-    { heading: "What it is", text: [
+    { heading: "What it is", asks: ["what is a consulting project", "what is in my consulting projects"], text: [
       "Each project is a card: its category, status (Waiting on you first), current step, how many steps are done and the target date. Open one for its page.",
     ] },
-    { heading: "Steps: open a consulting project and see its steps", steps: [
+    { heading: "Steps: open a consulting project and see its steps", asks: ["how do I see the steps of my consulting project", "where is my consulting project", "what step is my project on"], steps: [
       "Open Consulting → Projects and press a project's card.",
       "Steps lists every step with a dot: Done, In progress, Waiting on you, Blocked, or Not started or skipped. Press a step to see the work in it; press a piece of work to open it.",
       "Files lists every file of this project; Requests is this project's board.",
       "← Your projects at the top goes back to the list.",
     ] },
-    { heading: "Steps: write a note to your agency on a consulting project", steps: [
+    { heading: "Steps: write a note to your agency on a consulting project", asks: ["how do I send my agency a note about my project", "write a note on my consulting project", "message my agency on my project"], steps: [
       "Open Consulting → Projects, press the project's card, then press the Notes tab.",
       "Notes shows the notes the team marked Visible to client; team-only notes never show here.",
       "Type in Write to the team on this project and press Send. Your note is visible to the team and emails the project owner.",
     ] },
-    { heading: "Troubleshooting: I'm having problems with my consulting project", steps: [
+    { heading: "Troubleshooting: I'm having problems with my consulting project", asks: ["my consulting project will not open", "my project steps are missing", "my project note did not send"], steps: [
       "A project is missing: switch the filter from Active to All.",
       "Couldn't load your project: press Try again.",
       "A note the team wrote is not in Notes: only notes they mark Visible to client show here; team-only notes never do.",
@@ -188,13 +188,13 @@ export const CONSULTING_FILES: HelpTopic = {
   minutes: 3,
   updated: UPDATED,
   sections: [
-    { heading: "Steps", steps: [
+    { heading: "Steps", asks: ["where are the files my agency sent me", "how do I download my deliverables", "how do I send my agency a file"], steps: [
       "Open Consulting → Files.",
       "Search your files by name, or pick a project (or Not in a project) and a state.",
       "Press n waiting on you to see only the files waiting on you; each has Approve and Request changes.",
       "Press Download on a file. History (n) shows when it was sent, approved or sent back, with the notes.",
     ] },
-    { heading: "Troubleshooting: I'm having problems with my consulting files", steps: [
+    { heading: "Troubleshooting: I'm having problems with my consulting files", asks: ["I cannot download my deliverables", "my consulting files are missing", "my file would not upload"], steps: [
       "Couldn't download a file: press Download again. The file comes through the portal, so you need to be signed in.",
       "A file is missing: clear Search and set both filters back to All projects and Any state.",
       "Couldn't load your documents: press Try again.",
@@ -218,14 +218,14 @@ export const CONSULTING_FORMS: HelpTopic = {
   minutes: 3,
   updated: UPDATED,
   sections: [
-    { heading: "Steps: fill in a form or questionnaire", steps: [
+    { heading: "Steps: fill in a form or questionnaire", asks: ["how do I fill in the intake form", "finish the questionnaire my agency sent", "download my intake form answers"], steps: [
       "Open Consulting → Home. Under Needs you, a form shows its questions, about how long it takes, and draft saved once you have started.",
       "Press Continue ›. Answer as many as you can; n required answers remaining counts down.",
       "A slider says Not answered yet until you move it. A pick-several question says how many you have picked.",
       "Press Save draft to come back later, or Submit when every required answer is in.",
       "After Submit: Thanks, we have your answers. Download PDF copy gives you your answers; Open your project opens it.",
     ] },
-    { heading: "Troubleshooting: I'm having problems with my consulting form", steps: [
+    { heading: "Troubleshooting: I'm having problems with my consulting form", asks: ["my consulting form will not save", "I cannot find the form my agency sent", "my form answers are gone"], steps: [
       "Submit stays gray: a required answer (marked *) is missing; the count at the top says how many.",
       "My answers were lost: press Save draft before leaving the page; a saved draft opens where you left it.",
       "The PDF does not download: press Download PDF copy again while signed in.",
@@ -252,14 +252,14 @@ export const CONSULTING_ACCESS: HelpTopic = {
   minutes: 3,
   updated: UPDATED,
   sections: [
-    { heading: "Steps", steps: [
+    { heading: "Steps", asks: ["who from my agency can work in my account", "how do I see who from my agency has access", "how do I stop my agency working in my account"], steps: [
       "Open Consulting → Access.",
       "The banner says whether your agency is managing consulting on your account, and names the people.",
       "Everything your agency did in your account lists When, Who, What (in plain words) and the Detail.",
       "To stop it, press Turn off and remove their access. It asks Turn off managed consulting? first: Yes, turn it off removes their access at once; Keep it on changes nothing.",
       "To turn it back on, press Enable managed consulting.",
     ] },
-    { heading: "Troubleshooting: I'm having problems with consulting access", steps: [
+    { heading: "Troubleshooting: I'm having problems with consulting access", asks: ["my agency cannot get into my account", "managed consulting access is not working", "I do not see my agency on the access page"], steps: [
       "The list of what they did is empty although they worked here: only your business's admins see that list; ask an admin to open the page.",
       "Turn off did not work: only an admin of your business can turn it off. Ask an admin, or your agency.",
       "Your agency's work stopped after you turned it off: that is expected; press Enable managed consulting to let them back in.",
