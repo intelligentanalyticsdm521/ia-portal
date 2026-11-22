@@ -174,7 +174,8 @@ describe("2. THE GUARD: a canned card only when it answers THIS question", () =>
     assert.equal(b.kind, "answer");
     assert.doesNotMatch(b.message.text, /^Connect your LinkedIn company page/);
     assert.deepEqual(doRoute(q, "/app", deps()), { kind: "do" });
-    assert.match(read("src/lib/idaBasic/engine.ts"), /const conflict = !!\(top && asked && top\.doc\.actions\.length && !actsMatch\(top\)/, "the guard is in IDA Basic");
+    assert.match(read("src/lib/idaBasic/engine.ts"), /const conflict = !!\(strictGuard && top && asked && top\.doc\.actions\.length && !actsMatch\(top\)/, "the guard is in IDA Basic");
+    // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the guard's line now starts with strictGuard (the switch the tests turn off to prove the guard matters; it is on by default).
   });
 });
 

@@ -100,11 +100,16 @@ before(async () => {
           const abs = path.resolve(args.resolveDir, args.path).replace(/\\/g, "/").replace(/\.(tsx?|js)$/, "");
           for (const k of Object.keys(STUBS)) {
             if (!abs.endsWith(`/src/${k}`)) continue;
-            return { path: abs, namespace: "stub", pluginData: k };
+            // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the stub keeps the real module's other exports ("export *"; a local export of the same name wins),
+            // as test/helpers/domBundle.mjs does. Replacing the whole module broke the bundle each time the page reached a hook that imports another
+            // name from it (useAgentKnowledge, useSparkApi), and nothing here calls those names.
+            const real = [".ts", ".tsx"].map((x) => abs + x).find((f) => fs.existsSync(f));
+            return { path: real, namespace: "stub", pluginData: k };
           }
           return undefined;
         });
-        b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: STUBS[a.pluginData], loader: "js", resolveDir: path.dirname(a.path) }));
+        b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: `export * from ${JSON.stringify(a.path)};
+${STUBS[a.pluginData]}`, loader: "js", resolveDir: path.dirname(a.path) }));
       },
     }],
   });

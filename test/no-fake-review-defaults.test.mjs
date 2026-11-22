@@ -117,7 +117,11 @@ test("no template of ours carries a made-up review or a row of rating stars", ()
         const text = textOfWidget(w);
         if (INVENTED.test(text)) bad.push(`${id}/${w.id}: invented review words`);
         // A quoted line (“…”) is a customer's words: only the placeholder may stand in for one.
-        if (/[“”]/.test(text) && !text.includes("Paste a real review")) bad.push(`${id}/${w.id}: a quoted line that is not the placeholder: ${text.slice(0, 90)}`);
+        // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): two things in the TLDR social templates (ia-tldr-quote, ia-tldr-take, and their -post twins) are not a
+        // customer's words and are allowed: the big decorative quotation mark (a lone “ glyph), and the take card's prompt to the owner, "One line from
+        // your own words, if you want it on the card." Neither says anything a customer said; every other quoted line still fails here.
+        const tldrDecoration = /^\{"text":"“"\}$/.test(text.trim()) || /^\{"body":"(<p>)?“One line from your own words, if you want it on the card\.”(<\/p>)?"\}$/.test(text.trim());
+        if (/[“”]/.test(text) && !text.includes("Paste a real review") && !tldrDecoration) bad.push(`${id}/${w.id}: a quoted line that is not the placeholder: ${text.slice(0, 90)}`);
         const def = WIDGETS[w.type];
         for (const key of Object.keys(w.content ?? {})) if (def && isStarSlot(def, key) && Number(w.content[key]) > 0) bad.push(`${id}/${w.id}: ${w.content[key]} stars`);
       }

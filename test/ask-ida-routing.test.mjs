@@ -173,7 +173,8 @@ describe("D. the sizes and the words", () => {
   test("TOOL_PRODUCT is LUMEN's tool list, product for product (the twin, when a LUMEN checkout is beside this one)", (t) => {
     const lumen = ["ic-lumen", "LUMEN-API"].map((d) => path.resolve(ROOT, "..", d, "src/services/argus/doer/tools.js")).find((f) => existsSync(f));
     if (!lumen) { t.skip("no LUMEN checkout beside this one"); return; }
-    const src = readFileSync(lumen, "utf8");
+    // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): plan_content_month is defined in doer/socialTools.js (not tools.js), so the twin reads both files.
+    const src = [lumen, path.join(path.dirname(lumen), "socialTools.js")].filter((f) => existsSync(f)).map((f) => readFileSync(f, "utf8")).join("\n");
     const theirs = {};
     let name = null;
     for (const line of src.split(/\r?\n/)) {

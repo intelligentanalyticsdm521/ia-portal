@@ -14,6 +14,6 @@ const src = readFileSync(new URL("../src/pages/settings/PlatformTeamAccess.tsx",
 
 test("Team access asks acquireApiToken for every call (list, invite, role, products), never a raw acquireTokenSilent", () => {
   assert.doesNotMatch(src, /\.acquireTokenSilent\(/);
-  assert.equal((src.match(/await acquireApiToken\(instance, account!\)/g) || []).length, 4);
+  assert.equal((src.match(/await acquireApiToken\(instance, account!\)/g) || []).length, 5); // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): five calls since Remove member (16 Nov, a5a0d337): list, invite, role, products, remove; the rule (no raw acquireTokenSilent anywhere) is unchanged
   assert.match(src, /import \{ acquireApiToken \} from "\.\.\/\.\.\/lib\/msalToken";/);
 });

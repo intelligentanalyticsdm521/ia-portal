@@ -284,7 +284,8 @@ test("LUMEN's real social post answer (7fa8c33 + arion bfe3ba8) draws the draft 
   assert.match(asking, />Save to Social Content</);
   assert.match(asking, /href="\/app\/services\/my_brand_social_content"/);
   const done = actionDoneWords(LUMEN_REAL.socialYes, a.action);
-  assert.deepEqual(done, { ok: true, words: "Saved to Social Content. Scheduled for Fri 17 Oct, 10:00.", links: [{ label: "Social Content", to: "/app/services/my_brand_social_content" }] });
+  // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the answer also carries contentPlan (null: this action made no month plan).
+  assert.deepEqual(done, { ok: true, words: "Saved to Social Content. Scheduled for Fri 17 Oct, 10:00.", contentPlan: null, links: [{ label: "Social Content", to: "/app/services/my_brand_social_content" }] });
   const after = ui.render(ui.DraftAnswer, { draft: a.draft, action: { ...a.action, state: "done", result: done.words, resultLinks: done.links }, onConfirm: noop, onDecline: noop });
   assert.match(after, /Saved to Social Content\. Scheduled for Fri 17 Oct, 10:00\./);
   assert.equal(/<button/.test(after), false, "no button after the yes");

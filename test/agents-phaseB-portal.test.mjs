@@ -230,7 +230,8 @@ test("a question carries its project's instructions and pins, the thing the chat
 });
 
 test("what a yes did: the server's words, or held when it was held", () => {
-  assert.deepEqual(actionDoneWords({ answer: "Posted to Facebook.", links: [{ label: "The post", to: "/app/services/my_brand_calendar" }] }, { words: "w" }), { ok: true, words: "Posted to Facebook.", links: [{ label: "The post", to: "/app/services/my_brand_calendar" }] });
+  // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the answer also carries contentPlan (null when the action made no month plan; askArgus.ts contentPlanOf), so the expected object names it.
+  assert.deepEqual(actionDoneWords({ answer: "Posted to Facebook.", links: [{ label: "The post", to: "/app/services/my_brand_calendar" }] }, { words: "w" }), { ok: true, words: "Posted to Facebook.", contentPlan: null, links: [{ label: "The post", to: "/app/services/my_brand_calendar" }] });
   assert.equal(actionDoneWords({ held: true, message: "Out of credits." }, { words: "w" }).ok, false);
   assert.equal(actionDoneWords(null, { words: "Post this" }).words, "Done: Post this");
 });

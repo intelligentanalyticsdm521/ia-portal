@@ -222,7 +222,9 @@ describe("the wiring", () => {
   test("Website > Pages opens the door with the website and its environment; the door saves through the store and offers Versions", () => {
     const pages = read("src/arion/pages/website/WebsitePages.tsx");
     // 6 Nov 2026: the door opens on what the address names (studioRoute), with the website and its environment.
-    assert.match(pages, /<DesignBuilderDoor target=\{target\} media=\{api\?\.field\.media \?\? null\} siteKey=\{selectedSite && sid \? builderSiteKey\(sid, siteEnv\) : null\} siteId=\{selectedSite && sid \? sid : null\} env=\{siteEnv\}/);
+    // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the door gets studioMedia, the same field.media (null when the site is not a plugin site); the pin names both the door and where its media comes from.
+    assert.match(pages, /const studioMedia = isPluginSite\(selectedSite as any\) \? api\?\.field\.media \?\? null : null;/);
+    assert.match(pages, /<DesignBuilderDoor target=\{target\} media=\{studioMedia\} siteKey=\{selectedSite && sid \? builderSiteKey\(sid, siteEnv\) : null\} siteId=\{selectedSite && sid \? sid : null\} env=\{siteEnv\}/);
     const door = read("src/design/ui/DesignBuilderDoor.tsx");
     // 2 Nov 2026 (D-DESIGN-NEW-OPENS-LAST): the door also hands the untouched starting points to drop.
     assert.match(door, /openSiteDesign\(ops, store\(\), ref, \[/);

@@ -279,8 +279,9 @@ describe("3. Sessions and Visits by channel state one total", () => {
       assert.ok(v.length > 30, "the Visits by channel visual is drawn");
       const note = (v.match(/data-bi-note="[a-z]+"[\s\S]*?title="([^"]+)"/) || [])[1]?.replace(/&#x27;/g, "'");
       assert.ok(note, "its note");
-      assert.match(note, /Sessions/);
-      assert.match(note, /, the same as the Sessions card; the bars split it by channel\.$/);
+      // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the card and the note name the metric by its label, now "Visits (people who stayed or clicked)" (engaged visits); the ga_sessions key and the numbers are unchanged.
+      assert.match(note, /Visits \(people who stayed or clicked\)/);
+      assert.match(note, /, the same as the Visits \(people who stayed or clicked\) card; the bars split it by channel\.$/);
       assert.match(note, /the bars split it by channel/);
       const ch = kpiChange(card);
       if (ch.short) assert.ok(note.includes(ch.words) || note.includes(ch.short), `${search}: note "${note}" vs card ${ch.short}`);

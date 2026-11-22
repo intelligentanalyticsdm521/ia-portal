@@ -26,7 +26,7 @@
  */
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import * as fabric from "fabric";
@@ -43,9 +43,13 @@ import {
 } from "../src/builder/adapters/mybrand/fabricBridge.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+// 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): was one hard-coded LUMEN worktree (LUMEN-API-septa-mbcanva), so any other layout was red. It reads
+// the LUMEN checkout beside this repo that holds the file: the old name first, then LUMEN-API, then the one named like this repo, then ic-lumen.
+const LUMEN_NAME = ["LUMEN-API-septa-mbcanva", "LUMEN-API", path.basename(path.resolve(HERE, "..")).replace(/portal$/i, "lumen"), "ic-lumen"]
+  .find((d) => existsSync(path.join(HERE, "..", "..", d, "src", "lib", "myBrand", "templateStudio.js"))) || "LUMEN-API";
 const STUDIO = (name) =>
   readFileSync(path.join(HERE, "..", "src", "builder", "adapters", "mybrand", name), "utf8");
-const LUMEN = (rel) => readFileSync(path.join(HERE, "..", "..", "LUMEN-API-septa-mbcanva", rel), "utf8");
+const LUMEN = (rel) => readFileSync(path.join(HERE, "..", "..", LUMEN_NAME, rel), "utf8");
 
 /** Round to a tenth of a pixel — finer than anybody can see, coarser than float noise. */
 const px = (n) => Math.round(n * 10) / 10;
