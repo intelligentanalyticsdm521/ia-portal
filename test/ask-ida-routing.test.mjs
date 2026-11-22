@@ -171,7 +171,8 @@ describe("D. the sizes and the words", () => {
     assert.deepEqual(Object.values(PRODUCT_NAMES), ["ARION", "SPARK", "OLIVER", "STELLA", "ARGUS", "FORGE"]);
   });
   test("TOOL_PRODUCT is LUMEN's tool list, product for product (the twin, when a LUMEN checkout is beside this one)", (t) => {
-    const lumen = ["ic-lumen", "LUMEN-API"].map((d) => path.resolve(ROOT, "..", d, "src/services/argus/doer/tools.js")).find((f) => existsSync(f));
+    // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the LUMEN named like this repo (int-portal > int-lumen) is looked for first, so a review tree meets its own LUMEN.
+    const lumen = [path.basename(ROOT).replace(/portal$/i, "lumen"), "LUMEN-API", "ic-lumen"].map((d) => path.resolve(ROOT, "..", d, "src/services/argus/doer/tools.js")).find((f) => existsSync(f));
     if (!lumen) { t.skip("no LUMEN checkout beside this one"); return; }
     // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): plan_content_month is defined in doer/socialTools.js (not tools.js), so the twin reads both files.
     const src = [lumen, path.join(path.dirname(lumen), "socialTools.js")].filter((f) => existsSync(f)).map((f) => readFileSync(f, "utf8")).join("\n");

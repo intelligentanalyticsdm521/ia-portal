@@ -168,7 +168,7 @@ describe("2. What IDA may do", () => {
 });
 
 describe("3. the Portal's copy of the registry is LUMEN's", () => {
-  const lumen = ["is-lumen", "ic-lumen", "LUMEN-API"].map((d) => path.resolve(ROOT, "..", d, "src", "services", "argus", "doer", "registry.js")).find((f) => existsSync(f));
+  const lumen = [path.basename(ROOT).replace(/portal$/i, "lumen"), "LUMEN-API", "is-lumen", "ic-lumen"].map((d) => path.resolve(ROOT, "..", d, "src", "services", "argus", "doer", "registry.js")).find((f) => existsSync(f));
   const reg = lumen ? createRequire(import.meta.url)(lumen) : null;
   const skip = reg ? false : "no LUMEN worktree with the registry beside this one";
   test("the same products, areas, kinds, live lines, defaults and guards, in the same order", { skip }, () => {
