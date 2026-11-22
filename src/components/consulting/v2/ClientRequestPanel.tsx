@@ -52,7 +52,7 @@ export function ClientRequestPanel({ request, onClose, onChanged }: {
   onClose: () => void;
   onChanged: () => void;
 }) {
-  const agency = agencyOrNeutral(useAgencyName());
+  const agencyName = agencyOrNeutral(useAgencyName());
   const { get, post, download } = useOliverApi();
   const [msgs, setMsgs] = useState<ClientMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -96,7 +96,7 @@ export function ClientRequestPanel({ request, onClose, onChanged }: {
             return (
               <li key={m.comment_id} className={`rounded-md px-2.5 py-1.5 text-xs ${mine ? "border border-slate-200 bg-white" : "bg-sky-50"}`}>
                 <div className="text-[10px] text-slate-500">
-                  {mine ? "You" : `${m.author_name || agency}${m.author_name && !m.author_name.includes(agency) ? ` · ${agency}` : ""}`} · {new Date(m.created_at).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+                  {mine ? "You" : `${m.author_name || agencyName}${m.author_name && !m.author_name.includes(agencyName) ? ` · ${agencyName}` : ""}`} · {new Date(m.created_at).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                 </div>
                 <div className="whitespace-pre-wrap text-slate-800">{m.body}</div>
               </li>

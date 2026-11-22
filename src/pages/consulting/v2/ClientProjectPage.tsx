@@ -59,7 +59,7 @@ export function ClientProjectPage() {
   const { projectId = "" } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const agency = agencyOrNeutral(useAgencyName());
+  const agencyName = agencyOrNeutral(useAgencyName());
   const { get, post, ready } = useOliverApi();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [files, setFiles] = useState<ClientFile[]>([]);
@@ -234,7 +234,7 @@ export function ClientProjectPage() {
       {tab === "files" && (
         <div className="space-y-2" data-tour="consulting-project-files" data-parity="C3.18 C3.19">
           {files.length === 0
-            ? <Empty icon={<Folder className="h-7 w-7" />} title="No files yet.">Files appear here as {agency} sends work for you.</Empty>
+            ? <Empty icon={<Folder className="h-7 w-7" />} title="No files yet.">Files appear here as {agencyName} sends work for you.</Empty>
             : files.map((f) => <ClientFileRow key={f.deliverable_id} file={f} onChanged={() => void load()} />)}
         </div>
       )}
@@ -256,7 +256,7 @@ export function ClientProjectPage() {
             {notes.map((n) => (
               <div key={n.note_id} className={`rounded-md px-2.5 py-1.5 text-sm ${n.is_mine ? "border border-slate-200 bg-white" : "bg-sky-50"}`}>
                 <div className="text-[10px] text-slate-500">
-                  {n.is_mine ? "You" : `${n.author_display_name || agency}${n.author_display_name && !n.author_display_name.includes(agency) ? ` · ${agency}` : ""}`} · {new Date(n.created_at).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+                  {n.is_mine ? "You" : `${n.author_display_name || agencyName}${n.author_display_name && !n.author_display_name.includes(agencyName) ? ` · ${agencyName}` : ""}`} · {new Date(n.created_at).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                 </div>
                 <div className="whitespace-pre-wrap text-slate-800">{n.body}</div>
               </div>
