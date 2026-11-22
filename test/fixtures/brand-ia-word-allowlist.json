@@ -190,7 +190,7 @@
     "why": "WAITING ON BRANDON (22 Nov 2026, D-TESTS-RED-ON-MAIN-1122): the strategy plan says \"Ask IA about this\", \"IA sends a quote first\", \"Consultant: IA can do this for you\" in code. That is right when the business is served by the house agency IA and wrong for a business served by another agency (the name should come from data, as lib/planInterview.ts ownConsultant already knows). Left as is until he decides; the count is exact so a new one still fails."
   },
   "src/help/howto/strategic-business-plan.ts": {
-    "count": 11,
+    "count": 9,
     "group": "d",
     "why": "WAITING ON BRANDON (22 Nov 2026, D-TESTS-RED-ON-MAIN-1122): the strategy plan says \"Ask IA about this\", \"IA sends a quote first\", \"Consultant: IA can do this for you\" in code. That is right when the business is served by the house agency IA and wrong for a business served by another agency (the name should come from data, as lib/planInterview.ts ownConsultant already knows). Left as is until he decides; the count is exact so a new one still fails."
   },
@@ -208,5 +208,10 @@
     "count": 4,
     "group": "d",
     "why": "WAITING ON BRANDON (22 Nov 2026, D-TESTS-RED-ON-MAIN-1122): the strategy plan says \"Ask IA about this\", \"IA sends a quote first\", \"Consultant: IA can do this for you\" in code. That is right when the business is served by the house agency IA and wrong for a business served by another agency (the name should come from data, as lib/planInterview.ts ownConsultant already knows). Left as is until he decides; the count is exact so a new one still fails."
+  },
+  "src/components/customers/LocationRows.tsx": {
+    "count": 1,
+    "group": "c",
+    "why": "Iowa, the US state abbreviation, in the example address under the locations box (Clive, IA 50325); review line only (22 Nov 2026, D-TESTS-RED-ON-MAIN-1122)"
   }
 }
