@@ -25,7 +25,8 @@ import { useSiteOps, type PostInput, type PostLanding, type PostsState, type Sit
 import { PostBodyEditor } from './PostBodyEditor';
 import { SitePublishBar } from './SitePublishBar';
 import { useSiteEnv } from './siteEnv';
-import { factsFromPost, scoreSeo, GRADE_COLOR, type SeoScore } from './seoCheck';
+import { scoreSeo, GRADE_COLOR, type SeoScore } from './seoCheck';
+import { postSeoFacts } from './postSeo';
 import { useSearchParams } from 'react-router-dom';
 import { DesignBuilderDoor } from '../../design/ui/DesignBuilderDoor';
 import { StudioTemplatePicker } from '../../design/ui/StudioTemplatePicker';
@@ -313,7 +314,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
                     <td>{landingById.get(String(p.landingId).toLowerCase())?.name ?? '--'}</td>
                     <td>{cats.map((c) => c.name).join(', ') || '--'}</td>
                     <td><span style={{ color: s.tone, fontWeight: 600 }}>{s.word}</span></td>
-                    <td><SeoBadge seo={scoreSeo(factsFromPost(p))} /></td>
+                    <td><SeoBadge seo={scoreSeo(postSeoFacts(p))} /></td>
                     <td>{longDay(p.publishedAt) || '--'}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>
                       {p.trashed
@@ -598,7 +599,7 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
   const landing = state.landings.find((l) => l.landingId === f.landingId);
   const known = (kind: 'category' | 'tag') => state.terms.filter((t) => t.kind === kind).map((t) => t.name);
   const shownImage = f.image?.src?.startsWith('/media/') ? `${mediaBase}${f.image.src}` : f.image?.src;
-  const seo = scoreSeo(factsFromPost({ ...f, slug: address }));
+  const seo = scoreSeo(postSeoFacts({ ...f, slug: address, design: full?.design ?? post?.design ?? null }));
   // A post on the Newsletters page is an issue (Newsletter from a post, 17 Nov 2026): its box, and
   // Save draft / Publish with the newsletter.
   const nl = newsletterLandingOf(state.landings, f.landingId);
