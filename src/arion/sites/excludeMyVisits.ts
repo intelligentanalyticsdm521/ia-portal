@@ -5,7 +5,7 @@
  * once, keeps ia_exclude=1 in localStorage on the website's own domain, and stops counting that browser;
  * ?ia_exclude=0 turns it off. The Portal only opens the live site with the flag; nothing is stored here.
  */
-export const EXCLUDE_AVAILABLE_FROM = "2026-11-20T00:00:00Z";
+export const EXCLUDE_AVAILABLE_FROM = "2026-11-20T20:05:00Z";
 
 export function excludeLink(publicUrl: string | null | undefined, on: boolean): string | null {
   const base = String(publicUrl || "").trim().replace(/\/+$/, "");

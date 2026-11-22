@@ -106,9 +106,9 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
     question: "Do the right people arrive, and do they act?",
     sections: [
       { key: "traffic_volume", label: "Traffic Volume", weight: 0.20, metrics: [
-        m("ga_sessions", "Visits (people who stayed or clicked)", "number", "line", true, 0.5, "Bot and drive-by visits aren't counted. Direct means people who typed your address or used a bookmark, and it includes you and your team until you use Exclude this browser from my stats (Settings > ARION > Publishing)."),
-        m("ga_users", "Users", "number", "line", true, 0.3, "Distinct people who visited."),
-        m("ga_new_users", "New Users", "number", "line", true, 0.2, "First-time visitors: new demand."),
+        m("ga_sessions", "Visits (people who stayed or clicked)", "count", "line", true, 0.5, "Bot and drive-by visits aren't counted. Direct means people who typed your address or used a bookmark, and it includes you and your team until you use Exclude this browser from my stats (Settings > ARION > Publishing)."),
+        m("ga_users", "Users", "count", "line", true, 0.3, "Distinct people who visited."),
+        m("ga_new_users", "New Users", "count", "line", true, 0.2, "First-time visitors: new demand."),
       ]},
       { key: "engagement_quality", label: "Engagement Quality", weight: 0.30, metrics: [
         m("ga_engagement_rate", "Engagement Rate", "percent", "gauge", true, 0.4, "Visitors who actually did something instead of leaving.", { value: 55, kind: "cohort" }),

@@ -17,7 +17,6 @@ import { useStellaApi } from "../../hooks/useStellaApi";
 import { DataTable, EmptyState, type Column } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
-import { localDayIso } from "../../lib/localDay";
 import { businessDayIso } from "../../lib/businessDates";
 
 interface Asset {
@@ -44,8 +43,8 @@ interface AssetDetail extends Asset { schedule: ScheduleRow[]; entries: { deprec
 
 const label = { fontSize: 11, fontWeight: 600, color: "#5A7A8A", display: "block", marginBottom: 4 } as const;
 const input = { width: "100%", padding: "7px 9px", fontSize: 12, border: "1px solid #E2E8F0", borderRadius: 6, color: "#0B1C24", background: "#fff" } as const;
-const today = () => localDayIso();
-// D-DATE-UTC-STELLA (20 Nov 2026): "Run depreciation through" starts on the business's month, not the UTC one.
+const today = () => businessDayIso();
+// D-DATE-UTC-STELLA (20 Nov 2026): the business's day and month, not the UTC ones.
 const thisMonth = () => businessDayIso().slice(0, 7);
 function fmtDate(d?: string | null) {
   if (!d) return "—";
