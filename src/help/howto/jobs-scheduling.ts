@@ -86,7 +86,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Click the job on the Job Board to open it.",
         "Under Quick actions, click Schedule job (Reschedule once it has a date). It shows the week, so you can see what is free; pick the day and time there.",
-        "Click Confirm this time. The customer is emailed, a job that was an Inquiry or Quoted moves to Scheduled on the Job Board, and the customer moves to the lifecycle status you chose under Settings → SPARK → Customer lifecycle → 4. When a job is scheduled (Customer unless you changed it). The green line says what moved.",
+        "Click Confirm this time. The customer is emailed, a job that was an Inquiry or Quoted moves to Scheduled on the Job Board, and the customer moves to the lifecycle status you chose under Settings (the gear) → SPARK → Customer lifecycle (the row 4. When a job is scheduled, Customer unless you changed it). The green line says what moved.",
         "Or open Invoicing & Administration → Jobs → Schedule and drag the job from Needs scheduling onto a day.",
       ],
     },

@@ -60,7 +60,7 @@ export const TOPIC: HelpTopic = {
         "Press Exclude this browser from my stats. Your website opens in a new tab once. That is all: this browser is now left out, and you can close the tab.",
         "Do the same in each browser you use: your computer, your phone, and each person on your team (each one signs in to the Portal and presses it).",
         "To count a browser again, press Count this browser again on the same card.",
-        "If the card says your live website was published before this was added, open Website → Pages, publish once, then press the button.",
+        "If the card says your live website was published before this was added, open Digital Presence → Website → Pages, publish once, then press the button.",
         "Troubleshooting: if you clear your browser's site data, or use a private window, the browser forgets and counts again. Press the button again.",
       ],
     },
