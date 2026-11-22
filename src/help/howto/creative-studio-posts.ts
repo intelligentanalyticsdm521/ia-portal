@@ -271,7 +271,7 @@ export const TOPIC: HelpTopic = {
       ],
       open: { label: "Open Posts", route: "/app/services/arion_website_posts" },
       steps: [
-        "Write the month with IDA (Ask IDA, for example: Let's work through my December blog posts). Each post has its planned day and time.",
+        "Write the month with IDA (Ask IDA, for example: Let's work through my December blog posts); that is your content plan. Each post has its planned day and time.",
         "Approve each draft (Approve, or Approve all in the chat). On a website built in Website Studio an approved post goes onto your blog page as a scheduled post, dated its planned time: open Digital Presence → Website → Posts and it is in the list with that date. Its blog page is the one whose posts already carry its category (How-to posts on your How-to page), else your first blog page. Categories and tags are matched to your website's own; one your website does not have is left off.",
         "When Scheduled posts is on for your website, your website publishes itself at each post's time, within a minute or two: the post, your blog page, the home page's latest posts and the sitemap all update. Nobody presses Publish now. Publish history (Digital Presence → Website → Pages, the Publish card) shows it as Scheduled post.",
         "Your newsletter works the same way: approve the issue (in Ask IDA, or Publish in Newsletter Studio) and the schedule takes the oldest approved issue not yet sent at its Website post at time; your website publishes the issue's post a minute or two later, before the email goes at Email at, so the email's Read it on our website button opens a live page.",
