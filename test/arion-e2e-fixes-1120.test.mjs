@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { PAGE_STARTS, POST_STARTS, HEADER_STARTS, FOOTER_STARTS, startSite } from "../src/design/samples/siteStarts.ts";
 import { compileSite } from "../src/design/compile.ts";
-import { postSeoBody } from "../src/arion/sites/newsletterPost.ts";
+import { postSeoFacts } from "../src/arion/sites/postSeo.ts";
 import { factsFromPost, scoreSeo } from "../src/arion/sites/seoCheck.ts";
 
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -57,18 +57,17 @@ test("a post built in Website Studio is SEO-checked on its sections, not an empt
     title: "Getting your lawn ready for the first snow", slug: "getting-your-lawn-ready-for-the-first-snow", bodyHtml: "",
     design: { sections: [{ id: "s1", columns: [{ id: "c1", widgets: [{ id: "t1", type: "text", content: { body: `<p>${words} <a href="/contact/">Call us</a>.</p>` } }] }] }] },
   };
-  const body = postSeoBody(post);
-  assert.match(body, /first snow/);
-  const facts = factsFromPost({ ...post, bodyHtml: body });
+  // 22 Nov 2026: main's postSeoFacts compiles the Studio sections itself (the review line's postSeoBody is gone).
+  const facts = postSeoFacts(post);
   assert.ok(facts.words >= 25, `counts the Studio body's words (${facts.words})`);
   assert.ok(facts.internalLinks >= 1, "sees the Studio body's link to another page");
   assert.doesNotMatch(scoreSeo(facts).checks.map((r) => r.words).join("\n"), /It has 0 words/);
   // A words-editor post keeps its own body.
-  assert.equal(postSeoBody({ title: "x", bodyHtml: "<p>Hello there</p>", design: null }), "<p>Hello there</p>");
+  assert.ok(postSeoFacts({ title: "x", bodyHtml: "<p>Hello there</p>", design: null }).words >= 2);
   // Both places the Posts page scores a post use it.
   const hub = read("src/arion/sites/PostsHub.tsx");
-  assert.match(hub, /scoreSeo\(factsFromPost\(\{ \.\.\.p, bodyHtml: postSeoBody\(p\) \}\)\)/, "the list");
-  assert.match(hub, /factsFromPost\(\{ \.\.\.f, bodyHtml: postSeoBody\(\{ title: f\.title, bodyHtml: f\.bodyHtml, design: full\?\.design \?\? null \}\), slug: address \}\)/, "Details");
+  assert.match(hub, /scoreSeo\(postSeoFacts\(p\)\)/, "the list");
+  assert.match(hub, /scoreSeo\(postSeoFacts\(\{ \.\.\.f, slug: address/, "Details");
 });
 
 test("Social Hub > Every post offers no X filter (X dropped 16 Nov 2026)", () => {

@@ -46,7 +46,7 @@ import { changeSiteDesign } from './siteDesignStore';
 import { ensureBlogPage } from '../../design/blogPage';
 import { useTextEntry } from '../../lib/textEntry';
 import { NewsletterPostBox } from './NewsletterPostBox';
-import { newsletterLandingOf, postSeoBody, startingTerms, type ForPost } from './newsletterPost';
+import { newsletterLandingOf, startingTerms, type ForPost } from './newsletterPost';
 import { useNewsletterPost } from './useNewsletterPost';
 
 const KIND_WORDS: Record<LandingKind, string> = { blog: 'Blog', newsletter: 'Newsletter', portfolio: 'Portfolio' };

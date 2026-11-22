@@ -79,16 +79,6 @@ export function postBodyHtml(post: Pick<SitePost, 'title' | 'bodyHtml' | 'design
   return mediaBase ? mediaShown(html, mediaBase) : html;
 }
 
-/**
- * The body the SEO check reads (20 Nov 2026, D-ARION-POST-SEO-STUDIO-BODY): a post built in
- * Website Studio keeps its words in its sections, not in bodyHtml, so the check counted 0 words
- * and no links for every Studio post. Its sections as HTML when it has any, else the words
- * editor's body. PURE.
- */
-export function postSeoBody(post: Pick<SitePost, 'title' | 'bodyHtml' | 'design'>): string {
-  return post.design?.sections?.length ? postBodyHtml(post, '') : String(post.bodyHtml || '');
-}
-
 /** The asset ids a post's Studio body names (for the lasting addresses). PURE. */
 export function postAssetIds(post: Pick<SitePost, 'design'>): string[] {
   return assetIdsOf({ pages: [{ sections: post.design?.sections ?? [] }] } as unknown as DesignSite);
