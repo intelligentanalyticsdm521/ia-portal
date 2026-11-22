@@ -456,6 +456,9 @@
     { "q": "how do I move up to HESTIA Premium", "intent": "howto", "expect": "hestia-change-plan#steps-move-up-a-plan" },
     { "q": "The posts and everything should be able to be scheduled, right? Do we not have a scheduler for posts?", "intent": "howto", "expect": "creative-studio-posts#steps-schedule-your-blog-posts-and-newsletter-on-a-website-studio-website" },
     { "q": "how do I write all my blog posts for december and schedule them to be published", "intent": "howto", "expect": "creative-studio-posts#steps-schedule-your-blog-posts-and-newsletter-on-a-website-studio-website" },
-    { "q": "I'm having problems with my scheduled blog post, it didn't go live", "intent": "troubleshoot", "expect": "trouble:scheduled" }
+    { "q": "I'm having problems with my scheduled blog post, it didn't go live", "intent": "troubleshoot", "expect": "trouble:scheduled" },
+    { "q": "how do I set my payment terms to net 15", "intent": "howto", "expect": "invoices-getting-paid#steps-set-your-payment-terms-when-invoices-are-due" },
+    { "q": "where do I change when my invoices are due", "intent": "howto", "expect": "invoices-getting-paid#steps-set-your-payment-terms-when-invoices-are-due" },
+    { "q": "when I schedule a job which lifecycle status does the customer move to", "intent": "howto", "expect": "spark-basics#steps-set-your-customer-lifecycle-lead-prospect-customer" }
   ]
 }

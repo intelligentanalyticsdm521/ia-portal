@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "how do I add a line to an invoice",
   ],
   minutes: 6,
-  updated: "2026-11-16",
+  updated: "2026-11-22",
   sections: [
     {
       heading: "How getting paid works",
@@ -86,12 +86,35 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Billing → Invoices and click + Create invoice.",
         "Keep Bill a customer and find the customer, or click From a completed job and pick the job.",
-        "Set the Due date (optional) and add lines from Add from your service catalog (optional), or type a Description, Qty and Unit price.",
+        "Set a Due date if this invoice needs its own, or leave it empty: it is set from your payment terms the day you send it. Then add lines from Add from your service catalog (optional), or type a Description, Qty and Unit price.",
         "Add an Invoice discount or Sales tax if you need them.",
         "Click Create invoice (draft). Nothing is sent yet.",
         "Click the draft in the list and click Send invoice. It emails the customer the invoice with a pay link.",
         "From a finished job: open the job on Invoicing & Administration → Jobs → Job Board and click + Create invoice under Quick actions.",
         "A month of finished work at once: click Ready to invoice on Invoices. It makes one invoice per customer.",
+      ],
+    },
+    {
+      heading: "Steps: set your payment terms (when invoices are due)",
+      open: { label: "Open Business Setup", route: "/app/services/oliver_settings" },
+      asks: [
+        "how do I set my payment terms",
+        "change my invoices to net 15",
+        "make my invoices due in 30 days",
+        "why does my invoice have a due date",
+        "where do I set net 30",
+        "invoices due on receipt",
+        "default due date for invoices",
+        "I'm having problems with my invoice due dates",
+      ],
+      steps: [
+        "Open Settings (the gear) → OLIVER → Business Setup, and go to Invoice template.",
+        "Pick Payment terms: Due on receipt, Net 15, Net 30, Net 45 or Net 60. The line under it says what that means for your customers.",
+        "Click Save template. The terms line printed on your invoices changes to match.",
+        "From now on, every invoice you send without a due date of its own is due that many days after the day you send it (Due on receipt = the same day). It ages on AR aging, goes late and starts its reminders like every other invoice.",
+        "You also answered this when you set up: OLIVER · Payments asks When are your invoices due? (Net 30 is picked for you).",
+        "One invoice needs another date: open it, click Edit and change Due date. A draft shows the date it will get if you send it today.",
+        "Troubleshooting: an invoice sent before 22 Nov 2026 with no due date keeps none (it was never changed for you); open it, click Edit and set one if you want it chased.",
       ],
     },
     {

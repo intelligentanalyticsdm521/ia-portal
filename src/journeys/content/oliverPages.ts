@@ -708,6 +708,14 @@ export const OLIVER_PAGES: PageContentMap = {
           "Connect Stripe opens Stripe's own setup: business name, EIN, bank account and an ID photo, about five minutes. Once charges are enabled you can send invoices customers pay by card or ACH, and Stripe sends the money straight to your bank. Continue setup finishes an unfinished one; Refresh status re-reads it.",
       },
       {
+        // 22 Nov 2026 (Brandon: "invoices should always have a due date, it should be part of onboarding").
+        title: "Payment terms: when your invoices are due",
+        body: "Pick Due on receipt, Net 15, Net 30, Net 45 or Net 60 under Invoice template, then Save template. Every invoice you send without its own due date is due that many days after the day you send it, so late ones show on AR aging and reminders go out. Setup asks the same question (OLIVER · Payments, Net 30 picked for you).",
+        targetSelector: "[data-payment-terms]",
+        placement: "top",
+        whenMissing: "Payment terms is under Invoice template, further down this page.",
+      },
+      {
         title: "Fill this before you send anything",
         body:
           "A quote from a business with no logo, no phone number and a generic sender reads as suspicious, and money documents are exactly where suspicion costs you. Ten minutes here pays for itself on the first send.",

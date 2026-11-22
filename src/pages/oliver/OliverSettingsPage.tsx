@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PAYMENT_TERMS, DEFAULT_TERMS_DAYS, termsLabel, termsMeaning } from "../../lib/oliver/paymentTerms";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { PageHeader, Button } from "../../components/oliver/ui";
@@ -61,6 +62,10 @@ interface InvoiceTemplate {
   terms: string;
   footerNote: string;
   googleReviewUrl: string | null;
+  /** The business's payment terms (D-INVOICE-NO-DUE-DATE-NEVER-LATE): null = not chosen yet. */
+  paymentTermsDays?: number | null;
+  /** The days that apply now (the choice, else the printed line, else 30). */
+  paymentTermsEffectiveDays?: number;
 }
 
 function InvoicePreview({ tpl, businessName, email, phone }: { tpl: InvoiceTemplate; businessName: string; email?: string; phone?: string }) {
@@ -68,7 +73,7 @@ function InvoicePreview({ tpl, businessName, email, phone }: { tpl: InvoiceTempl
   const sample = {
     invoiceNumber: `${tpl.invoiceNumberPrefix || "INV-"}00042`,
     issued: new Date().toLocaleDateString(),
-    due: new Date(Date.now() + 14 * 86400000).toLocaleDateString(),
+    due: new Date(Date.now() + Number(tpl.paymentTermsDays ?? tpl.paymentTermsEffectiveDays ?? 30) * 86400000).toLocaleDateString(),
     customer: "Sample Customer Inc.",
     customerAddr: "123 Main St, Springfield IL 62701",
     items: [
@@ -224,6 +229,7 @@ export function OliverSettingsPage() {
       || tpl.accentColor !== tplDraft.accentColor
       || tpl.invoiceNumberPrefix !== tplDraft.invoiceNumberPrefix
       || tpl.terms !== tplDraft.terms
+      || (tpl.paymentTermsDays ?? null) !== (tplDraft.paymentTermsDays ?? null)
       || tpl.footerNote !== tplDraft.footerNote
       || tpl.googleReviewUrl !== tplDraft.googleReviewUrl;
   }
@@ -455,7 +461,7 @@ export function OliverSettingsPage() {
             {tplMessage && <span style={{ fontSize: 11, color: "#5A7A8A" }}>{tplMessage}</span>}
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 16 }}>
             {/* Editor */}
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <Field label="Logo URL">
@@ -491,12 +497,22 @@ export function OliverSettingsPage() {
                 />
               </Field>
               <Field label="Payment terms">
-                <input
-                  type="text" placeholder="Due upon receipt"
-                  value={tplDraft.terms}
-                  onChange={(e) => setTplDraft({ ...tplDraft, terms: e.target.value })}
+                {/* 22 Nov 2026 (Brandon: "invoices should always have a due date"): one
+                    of five choices; it sets every invoice's due date and the printed line. */}
+                <select
+                  data-payment-terms
+                  value={String(tplDraft.paymentTermsDays ?? tplDraft.paymentTermsEffectiveDays ?? DEFAULT_TERMS_DAYS)}
+                  onChange={(e) => {
+                    const days = Number(e.target.value);
+                    setTplDraft({ ...tplDraft, paymentTermsDays: days, terms: termsLabel(days) });
+                  }}
                   style={inputStyle}
-                />
+                >
+                  {PAYMENT_TERMS.map((t) => <option key={t.days} value={String(t.days)}>{t.label}</option>)}
+                </select>
+                <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 4 }}>
+                  {termsMeaning(tplDraft.paymentTermsDays ?? tplDraft.paymentTermsEffectiveDays ?? DEFAULT_TERMS_DAYS)} You can change one invoice's due date on the invoice.
+                </div>
               </Field>
               <Field label="Footer note">
                 <textarea

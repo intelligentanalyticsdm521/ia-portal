@@ -13,6 +13,7 @@
 // today, since no tenant has business_hours set: Mon-Fri 8-5, one job per slot,
 // 30-minute increments, and you choose the length here.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { stageLabel } from "../../lib/lifecycleStages";
 import { ChevronLeft, ChevronRight, Clock, Info } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
@@ -40,7 +41,8 @@ interface Props {
   /** Minutes, when the job already knows how long it should take. */
   suggestedDuration?: number | null;
   onClose: () => void;
-  onScheduled: (startIso: string, endIso: string) => void;
+  /** lifecycleWords: what booking the time also did (job to Scheduled, customer's new status), in plain words, or "". */
+  onScheduled: (startIso: string, endIso: string, lifecycleWords?: string) => void;
 }
 
 const ymd = (d: Date) =>
@@ -51,6 +53,20 @@ const ymd = (d: Date) =>
 const DURATIONS = Array.from({ length: 16 }, (_, i) => (i + 1) * 30);
 const durationLabel = (m: number) =>
   m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} hr` : `${Math.floor(m / 60)} hr ${m % 60} min`;
+
+/** What PATCH /jobs/:id says booking a time moved (oliver lib/jobScheduledLifecycle.js). */
+export interface LifecycleMove { job_from: string; job_to: string; customer?: { moved: boolean; stage?: string; reason?: string } | null }
+
+/**
+ * D-JOB-SCHEDULED-STAYS-INQUIRY (22 Nov 2026): booking a time moves the job to
+ * Scheduled and the customer along their lifecycle; the owner is told both. PURE.
+ */
+export function lifecycleMoveWords(m: LifecycleMove | null | undefined): string {
+  if (!m) return "";
+  const parts = ["The job is now Scheduled."];
+  if (m.customer?.moved && m.customer.stage) parts.push(`The customer is now ${stageLabel(m.customer.stage)}.`);
+  return parts.join(" ");
+}
 
 export function ScheduleJobModal({ jobId, jobTitle, jobNumber, customerName, currentStart, suggestedDuration, onClose, onScheduled }: Props) {
   const { get, patch } = useOliverApi();
@@ -120,11 +136,11 @@ export function ScheduleJobModal({ jobId, jobTitle, jobNumber, customerName, cur
     setSaving(slot.startUtc);
     setError(null);
     try {
-      await patch(`/jobs/${jobId}`, {
+      const saved = await patch<{ lifecycle_move?: LifecycleMove | null }>(`/jobs/${jobId}`, {
         scheduled_start: slot.startUtc,
         scheduled_end: slot.endUtc,
       });
-      onScheduled(slot.startUtc, slot.endUtc);
+      onScheduled(slot.startUtc, slot.endUtc, lifecycleMoveWords(saved?.lifecycle_move ?? null));
     } catch (e) {
       setError(`Couldn't book that slot: ${apiErrorMessage(e)}`);
       setSaving(null);

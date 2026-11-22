@@ -1571,6 +1571,14 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: "[data-lifecycle-rules]",
         placement: "top",
       },
+      {
+        // 22 Nov 2026 (Brandon: "Schedule job should probably move them but that's the customer lifecycle they can choose from").
+        title: "When a job is scheduled",
+        body: "Booking a time for a job moves the job to Scheduled and the customer to the status you pick here: Customer unless you change it, or Don't change their lifecycle status. Nobody is moved backwards.",
+        targetSelector: "[data-lifecycle-job-scheduled]",
+        placement: "top",
+        whenMissing: "When a job is scheduled shows here when the business has OLIVER.",
+      },
     ],
   },
   spark_quiet_hours: {

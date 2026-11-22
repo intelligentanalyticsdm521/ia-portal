@@ -39,6 +39,22 @@ import {
 interface OliverConfig {
   qualify_trigger: "manual" | "on_quote_or_meeting" | "every_lead";
   oliver_create_trigger: "eager" | "on_prospect" | "manual";
+  /** "When a job is scheduled, move the customer to" (22 Nov 2026): a stage, "none", or null = Customer. */
+  job_scheduled_stage?: string | null;
+}
+
+/**
+ * The stages a booked job can move a customer to on this ladder: the forward
+ * rungs (Prospect ... Customer), never a past, re-engaged or disqualified one,
+ * plus "leave it alone". Brandon, 22 Nov 2026: "Schedule job should probably
+ * move them but that's the customer lifecycle they can choose from". PURE.
+ */
+export function jobScheduledChoices(preset: LifecyclePreset): Array<{ id: string; label: string }> {
+  const forward = PRESET_STAGES[preset].filter((st) => !["lead", "past_customer", "repeat_customer", "disqualified"].includes(st));
+  return [
+    ...forward.map((st) => ({ id: st, label: st === "active_customer" ? `${stageLabel(st)} (recommended)` : stageLabel(st) })),
+    { id: "none", label: "Don't change their lifecycle status" },
+  ];
 }
 
 /** "When they become an OLIVER customer": the choices, the default first (OLIVER's eager). PURE. */
@@ -81,7 +97,7 @@ export function SparkCustomerLifecyclePage() {
     try {
       const c = await oliverGet<OliverConfig>("/lifecycle/config");
       if (c && typeof c === "object" && "qualify_trigger" in c) {
-        const o = { qualify_trigger: c.qualify_trigger, oliver_create_trigger: c.oliver_create_trigger };
+        const o = { qualify_trigger: c.qualify_trigger, oliver_create_trigger: c.oliver_create_trigger, job_scheduled_stage: c.job_scheduled_stage ?? "active_customer" };
         setOliverSaved(o);
         setOliverDraft(o);
       }
@@ -108,8 +124,9 @@ export function SparkCustomerLifecyclePage() {
       if (oliverDraft && JSON.stringify(oliverDraft) !== JSON.stringify(oliverSaved)) {
         const o = await oliverPatch<OliverConfig & { booking_rule?: { sentence?: string } }>("/lifecycle/config", {
           qualify_trigger: oliverDraft.qualify_trigger, oliver_create_trigger: oliverDraft.oliver_create_trigger,
+          job_scheduled_stage: oliverDraft.job_scheduled_stage ?? "active_customer",
         });
-        const next = { qualify_trigger: o.qualify_trigger, oliver_create_trigger: o.oliver_create_trigger };
+        const next = { qualify_trigger: o.qualify_trigger, oliver_create_trigger: o.oliver_create_trigger, job_scheduled_stage: o.job_scheduled_stage ?? "active_customer" };
         setOliverSaved(next);
         setOliverDraft(next);
         if (o.booking_rule?.sentence) sentences.push(o.booking_rule.sentence);
@@ -224,6 +241,22 @@ export function SparkCustomerLifecyclePage() {
                 <span>{o.label}</span>
               </label>
             ))}
+          </section>
+        )}
+
+        {oliverDraft && (
+          <section className="space-y-2" data-lifecycle-job-scheduled>
+            <h2 className="text-sm font-semibold text-slate-800">4. When a job is scheduled</h2>
+            <p className="text-xs text-slate-600">When you book a time for one of their jobs, the job moves to Scheduled and the customer moves to:</p>
+            <select
+              className="spark-field-input max-w-xs text-sm"
+              value={jobScheduledChoices(draft.preset).some((c) => c.id === oliverDraft.job_scheduled_stage) ? String(oliverDraft.job_scheduled_stage) : "active_customer"}
+              onChange={(e) => setOliverDraft({ ...oliverDraft, job_scheduled_stage: e.target.value })}
+              data-lifecycle-job-scheduled-stage
+            >
+              {jobScheduledChoices(draft.preset).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+            <p className="text-[11px] text-slate-500">Never backwards: someone already a customer (or past, re-engaged or disqualified) keeps their status.</p>
           </section>
         )}
 
