@@ -402,6 +402,18 @@ body {
 .arion-page .ptabs { display: flex; margin-bottom: 14px; background: #fff; border: 1px solid rgba(45,156,219,0.14); border-radius: 7px; overflow: hidden; width: fit-content; }
 .arion-page .ptab { padding: 6px 14px; font-size: 12px; font-weight: 500; color: var(--text-muted); cursor: pointer; border: none; background: transparent; }
 .arion-page .ptab.active { background: var(--arion-sky); color: #fff; }
+/* Filter pills outside ARION pages (D-STELLA-FILTER-PILLS-RUN-TOGETHER, 22 Nov 2026).
+   The classes above are styled only inside .arion-page; STELLA Inbox, Bills, Vendors
+   and Accounts are not in it, so their pills ran together as "AllUncategorizedFlagged".
+   Desktop only (phones have the chip style below); .arion-page keeps its segmented look. */
+@media (min-width: 768px) {
+  .ptabs:not(.arion-page .ptabs) { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ptab:not(.arion-page .ptab) {
+    padding: 6px 14px; font-size: 13px; font-weight: 500; line-height: 1.2; cursor: pointer;
+    border-radius: 999px; border: 1px solid #CBD5E1; background: #fff; color: #334155;
+  }
+  .ptab.active:not(.arion-page .ptab) { background: #0B1C24; border-color: #0B1C24; color: #fff; }
+}
 
 /* Reviews */
 .arion-page .rev { padding: 9px 0; border-bottom: 1px solid rgba(45,156,219,0.07); }
