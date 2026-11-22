@@ -24,3 +24,19 @@ test("a past-due and a part-paid invoice can be picked, each once", async () => 
 test("the owed statuses are the ones OLIVER counts as money owed", () => {
   assert.deepEqual([...OWED_STATUSES].sort(), ["partially_paid", "past_due", "sent"]);
 });
+
+// D-INVOICE-PAST-DUE-NO-ACTIONS (same audit): a past-due or part-paid invoice's
+// window had no Mark as paid / Mark uncollectible / Void at all, and the bulk
+// bar could not select it; bulk Mark paid sent the total, not what is still owed.
+import { readFileSync as readSrc } from "node:fs";
+import { isOwedStatus } from "../src/lib/oliver/openInvoices.ts";
+test("past due and part paid are owed like sent", () => {
+  assert.equal(isOwedStatus("past_due"), true);
+  assert.equal(isOwedStatus("partially_paid"), true);
+  assert.equal(isOwedStatus("paid"), false);
+  const s = readSrc(new URL("../src/pages/oliver/OliverInvoicesPage.tsx", import.meta.url), "utf8");
+  assert.match(s, /\{isOwedStatus\(inv\.status\) && \(/, "the invoice window's actions are for every owed status");
+  assert.match(s, /!\(Number\(inv\.amount_paid\) > 0\) && <Button variant="ghost" onClick=\{voidInvoice\}/, "Void only while nothing is paid");
+  assert.match(s, /isRowSelectable=\{\(r\) => r\.status === "draft" \|\| isOwedStatus\(r\.status\)\}/);
+  assert.match(s, /mark-paid`, \{ amount: Number\(r\.balanceDue \?\? r\.amount\), method \}/);
+});

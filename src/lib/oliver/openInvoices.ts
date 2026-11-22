@@ -52,6 +52,11 @@ export const INVOICE_PAGE = 100;
  */
 export const OWED_STATUSES = ["sent", "past_due", "partially_paid"] as const;
 
+/** Is this invoice still owed (sent, past due or part paid)? PURE. */
+export function isOwedStatus(status: string | null | undefined): boolean {
+  return (OWED_STATUSES as readonly string[]).includes(String(status || ""));
+}
+
 /** Every invoice with money still owed, each owed status page by page, each invoice once. */
 export async function loadOpenInvoices(get: (path: string) => Promise<ListRow[] | null | undefined>): Promise<OpenInvoiceOption[]> {
   const rows: ListRow[] = [];
