@@ -500,9 +500,9 @@ describe("F. Settings > IDA > What IDA may do", () => {
     await settle();
     assert.deepEqual([...m.host.querySelectorAll("[data-ida-product]")].map((b) => b.getAttribute("data-ida-product")), ["ida", "arion", "spark", "oliver", "stella", "forge", "argus"]);
     // Save your plan (asked each time) is the fourth: live, never on Always.
-    assert.equal(text(m.host.querySelector('[data-ida-product="ida"] [data-ida-product-words]')), "5 things IDA can do, 2 on Always"); // 19 Nov 2026: + Write a morning summary of yesterday with AI (Never)
+    assert.equal(text(m.host.querySelector('[data-ida-product="ida"] [data-ida-product-words]')), "7 things IDA can do, 3 on Always"); // 22 Nov 2026: + Save drafts from your AI apps (Always) and Put a rewrite on a draft (LUMEN lines kept in step). 19 Nov 2026: + Write a morning summary of yesterday with AI (Never)
     assert.deepEqual([...m.host.querySelectorAll('[data-ida-product="ida"] thead th')].map(text), ["Area", "What IDA can do", "Allowed", "Limit", "When a consultant's IDA works in your business"]); // the last column: 17 Nov 2026, test/ida-in-client.test.mjs F
-    assert.deepEqual([...m.host.querySelectorAll("[data-rule]")].map((r) => r.getAttribute("data-rule")), ["read", "draft", "ida.morning_summary", "helpers.turn_on", "manager.plan_save"], "only Every product is open");
+    assert.deepEqual([...m.host.querySelectorAll("[data-rule]")].map((r) => r.getAttribute("data-rule")), ["read", "draft", "ida.morning_summary", "draft.handoff", "draft.rewrite", "helpers.turn_on", "manager.plan_save"], "only Every product is open");
     assert.ok(row(m.host, "read").querySelector("[data-rule-fixed]"), "answering is always on: no switch");
     assert.equal(seg(row(m.host, "read"), "never"), null);
     assert.match(text(row(m.host, "read").querySelector("[data-fixed-note]")), /can't change/);
@@ -512,7 +512,7 @@ describe("F. Settings > IDA > What IDA may do", () => {
     assert.equal(row(m.host, "draft").querySelector("[data-rule-seg]").getAttribute("aria-label"), "What IDA may do: Write drafts in any product (nothing is sent)");
     assert.equal(text(m.host.querySelector("[data-owner-always]")), "Always asks the owner, whatever is set: users and sign-in, deleting data, paying out of the bank, plans and billing.");
     // The agents' counts say what is coming.
-    assert.match(text(m.host.querySelector('[data-ida-product="arion"] [data-ida-product-words]')), /^3 things IDA can do, 1 on Always, \d+ coming$/);
+    assert.match(text(m.host.querySelector('[data-ida-product="arion"] [data-ida-product-words]')), /^4 things IDA can do, 1 on Always, \d+ coming$/);  // 22 Nov 2026: + Plan a month of posts (content.plan_month)
     assert.equal(text(m.host.querySelector('[data-ida-product="forge"] [data-ida-product-words]')), "0 things IDA can do, 0 on Always, 1 coming");
   });
   test("F2 Coming lines have no switch; a guarded line says it always asks; a new server line shows in its area", async () => {
