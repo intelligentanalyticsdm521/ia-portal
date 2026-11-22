@@ -46,11 +46,14 @@ const KEYS = new Set(FIXTURE_KEYS);
 // The seed lives in the sibling platform-api checkout. It is read, never
 // written; a machine without the sibling (the Portal's own pipeline) skips the
 // one comparison that needs it and says why.
-const SEED_PATH = path.resolve(ROOT, "..", "platform-api-septa", "db", "seed", "feature_catalog.json");
+// 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): was one fixed old checkout (platform-api-septa), which is behind main, so the comparison was red whatever
+// the code said. The platform-api named like this repo (int-portal > int-platform) is looked for first, then platform-api, the old name last.
+const SEED_PATH = [path.basename(ROOT).replace(/portal$/i, "platform"), "platform-api", "platform-api-septa"]
+  .map((d) => path.resolve(ROOT, "..", d, "db", "seed", "feature_catalog.json")).find((f) => existsSync(f)) || path.resolve(ROOT, "..", "platform-api", "db", "seed", "feature_catalog.json");
 const SEED = existsSync(SEED_PATH) ? JSON.parse(readFileSync(SEED_PATH, "utf8")) : null;
 const SEED_ROWS = SEED ? (Array.isArray(SEED) ? SEED : SEED.features) : [];
 const SEED_BY_KEY = Object.fromEntries(SEED_ROWS.map((r) => [r.key, r]));
-const NO_SEED = SEED ? false : `platform-api-septa is not checked out beside this repo (${SEED_PATH})`;
+const NO_SEED = SEED ? false : `no platform-api is checked out beside this repo (${SEED_PATH})`;
 
 /** Every menu row key in SubNav.tsx, single-line rows and the multi-line FORGE pointer. */
 const NAV_KEYS = [...new Set([...nav.matchAll(/\bkey: "([a-z0-9_]+)"/g)].map((m) => m[1]))];
@@ -92,7 +95,7 @@ describe("1. every key the Portal names is a catalog key", () => {
   test("the fixture matches platform-api db/seed/feature_catalog.json", { skip: NO_SEED }, () => {
     const seedKeys = SEED_ROWS.map((r) => r.key).sort();
     assert.deepEqual([...FIXTURE_KEYS].sort(), seedKeys,
-      "refresh test/fixtures/feature-keys.json from platform-api-septa/test/fixtures/feature-keys.json");
+      "refresh test/fixtures/feature-keys.json from the platform-api checkout beside this repo (test/fixtures/feature-keys.json)");
   });
 });
 
@@ -302,7 +305,8 @@ describe("4. the menu, the page and the label read the one answer", () => {
     { who: "RII", key: "stella_ia_insights_intelligence", path: "STELLA > IA Insights > Intelligence", product: "stella", have: null, min: "pro", allowed: false, needs: "STELLA Pro" }, // 22 Oct 2026: the SQL Editor that held this row is deleted
     { who: "Briarwood", key: "oliver_dispatch", path: "OLIVER > Jobs > Dispatch", product: "oliver", have: null, min: "standard", allowed: false, needs: "OLIVER Standard" },
     { who: "RII", key: "oliver_dispatch", path: "OLIVER > Jobs > Dispatch", product: "oliver", have: "pro", min: "standard", allowed: true, needs: null },
-    { who: "Briarwood", key: "arion_business_reviews", path: "ARION > Business Profile > Reviews", product: "arion", have: "pro", min: "pro", allowed: true, needs: null },
+    // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): Reviews is Standard in the approved 10 Nov ARION catalog (platform seed), not Pro; Briarwood on Pro is still allowed.
+    { who: "Briarwood", key: "arion_business_reviews", path: "ARION > Business Profile > Reviews", product: "arion", have: "pro", min: "standard", allowed: true, needs: null },
   ];
   for (const w of WALK) {
     test(`${w.who}: ${w.path} -> ${w.allowed ? "open" : `locked, "${w.needs}"`}`, () => {

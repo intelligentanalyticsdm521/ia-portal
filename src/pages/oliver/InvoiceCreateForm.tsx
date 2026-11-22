@@ -336,8 +336,10 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
           </Field>
         )}
 
-        <Field label="Due date (optional)">
+        <Field label="Due date">
           <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} style={selectStyle} />
+          {/* 22 Nov 2026: every invoice has a due date; empty = your payment terms from the day it is sent. */}
+          {!dueDate && <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 4 }} data-due-from-terms>Leave it empty and it is set from your payment terms the day you send it.</div>}
         </Field>
       </div>
 

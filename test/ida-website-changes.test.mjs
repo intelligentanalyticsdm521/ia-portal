@@ -16,6 +16,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { JSDOM } from "jsdom";
+import "./helpers/closeMessageChannels.mjs";
 import {
   readWebsiteCard, readWebsitePublish, WEBSITE_CARD_WORDS as W, websiteButtons, newPageWords, pageLine,
   setWebsitePublisher, publishWebsite, readWebsiteChangeView, websiteChangePath,

@@ -378,6 +378,7 @@ export const TOPIC: HelpTopic = {
         "Under 1. Pick your lifecycle statuses, choose Basic (simple, the right start for most businesses), Moderate (adds Qualified prospect and Proposal sent) or Advanced (every lifecycle status).",
         "Under 2. The lifecycle statuses, and what puts someone there, each status has the rule that moves a person there by itself. Switch a rule off and it reads Off: you do this by hand.",
         "Under 3. When they become an OLIVER customer, pick When they move to your contacts (recommended), When they become a Prospect in your contacts, or Only when I press Add to OLIVER.",
+        "Under 4. When a job is scheduled (with OLIVER), pick the status a customer moves to when you book a time for one of their jobs: Customer (recommended), an earlier status on your ladder, or Don't change their lifecycle status. It never moves anyone backwards: someone already a customer, past customer, re-engaged customer or disqualified keeps their status.",
         "Click Save. Saving applies from now on: nobody already on a lifecycle status is moved.",
         "To change one person's status, open them and use Lifecycle, or use Modify lifecycle in the Lead Inbox.",
       ],

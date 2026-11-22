@@ -16,7 +16,7 @@ import { useClientTenantIdOverride } from "../../lib/clientTenantContext";
 import { stellaUpload } from "../../lib/stellaApi";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { IadmModal } from "../../components/IadmModal";
-import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./stellaTheme";
 import { acceptFromPresets, type BankImportPreset } from "./accounting/bankImportAccept";
 import { kindCards, previewWords, type ImportKind } from "./importStatementWords";
 

@@ -9,7 +9,7 @@
 //   E  ContentActionCard does approve / change / move / remove / write / answer once with the owner's own routes
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { doRoute, readPart } from "../src/lib/argusDo.ts";
 import { isWorkMessage, multiPart } from "../src/lib/idaUnderstand.ts";
@@ -32,7 +32,10 @@ test("A: his message goes to IDA's server; data and how-to questions as before; 
   assert.equal(doRoute("show me outstanding invoices", "/app/services/argus_chat", deps).kind, "do", "the server's free reader answers it");
   assert.equal(doRoute("approve 1 and 3", "/app/services/argus_chat", { ...deps, inContent: true }).kind, "do");
   // The same rules as LUMEN's understand.js (one copy each side): the patterns are equal line for line.
-  const lumen = readFileSync(new URL("../../hf1120t-lumen/src/services/argus/doer/understand.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): was one fixed LUMEN worktree (hf1120t-lumen, a 20 Nov hotfix tree); it now reads the LUMEN checkout
+  // beside this repo that has the file (LUMEN-API first, then ic-lumen, then the old name), so the Portal's patterns meet a current LUMEN.
+  const lumenFile = ["LUMEN-API", "ic-lumen", "hf1120t-lumen"].map((d) => new URL(`../../${d}/src/services/argus/doer/understand.js`, import.meta.url)).find((u) => existsSync(u));
+  const lumen = readFileSync(lumenFile, "utf8").replace(/\r\n/g, "\n");
   const portal = read("src/lib/idaUnderstand.ts");
   for (const name of ["CONTENT", "WORK_VERB", "CONVERSATION", "ROW_REPLY", "MONTH_LOOK", "HOW_TO"]) {
     const line = (src) => src.split("\n").find((l) => l.startsWith(`const ${name} =`));

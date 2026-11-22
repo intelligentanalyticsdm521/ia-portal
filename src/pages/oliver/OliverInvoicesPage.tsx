@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { isOwedStatus } from "../../lib/oliver/openInvoices";
+import { fmtDueDay, termsLabel } from "../../lib/oliver/paymentTerms";
 import { IadmModal } from "../../components/IadmModal";
 import { DocumentBrandFrame } from "../../components/oliver/DocumentBrandFrame";
 import { useSearchParams } from "react-router-dom";
@@ -123,6 +125,8 @@ interface InvoiceDetail {
   total_refunded?: number;
   balance_due: number;
   due_date?: string | null;
+  /** A draft with no due date: the one it gets when it is sent (oliver GET /invoices/:id). */
+  due_when_sent?: { due_date: string; terms_days: number; terms_label: string } | null;
   /** Late by the one rule (oliver-api lib/lateInvoices.js); read through isLateRow. */
   is_late?: boolean | null;
   stripe_payment_url?: string | null;
@@ -218,7 +222,7 @@ export function OliverInvoicesPage() {
   }
 
   async function bulkMarkPaid() {
-    const sentRows = rows.filter((r) => selected.has(r.id) && r.status === "sent");
+    const sentRows = rows.filter((r) => selected.has(r.id) && isOwedStatus(r.status));
     if (!sentRows.length) return;
     const method = prompt(
       `Mark ${sentRows.length} sent invoice${sentRows.length === 1 ? "" : "s"} as paid.\nPayment method (cash, check, ACH, other):`,
@@ -233,7 +237,7 @@ export function OliverInvoicesPage() {
       try {
         // Mark each invoice paid for its full balance. Backend defaults to balance_due
         // when amount is omitted, so we pass nothing and let it figure out the amount.
-        await post(`/invoices/${r.id}/mark-paid`, { amount: Number(r.amount), method });
+        await post(`/invoices/${r.id}/mark-paid`, { amount: Number(r.balanceDue ?? r.amount), method });
         ok++;
       } catch { failed++; }
     }));
@@ -566,7 +570,7 @@ export function OliverInvoicesPage() {
           {selected.size > 0 && (() => {
             const sel = rows.filter((r) => selected.has(r.id));
             const draftCount = sel.filter((r) => r.status === "draft").length;
-            const sentCount = sel.filter((r) => r.status === "sent").length;
+            const sentCount = sel.filter((r) => isOwedStatus(r.status)).length;
             return (
               <div className="card" style={{ background: "#E8F4FB", border: "1px solid rgba(45,156,219,0.3)", marginBottom: 8, padding: "10px 14px" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
@@ -599,7 +603,7 @@ export function OliverInvoicesPage() {
             emptyMessage="No invoices match these filters."
             selectedIds={selected}
             onSelectionChange={setSelected}
-            isRowSelectable={(r) => r.status === "draft" || r.status === "sent"}
+            isRowSelectable={(r) => r.status === "draft" || isOwedStatus(r.status)}
           />
 
           {pageLabel && (
@@ -833,10 +837,13 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
           {inv.status === "draft" && <Button variant="ghost" onClick={voidInvoice} loading={busy === "void"} title="Cancel this invoice. It stays on the record but is no longer owed.">Void</Button>}
           {inv.status === "draft" && <Button variant="secondary" onClick={markPaid} loading={busy === "markpaid"} title="Record a payment you took outside the system">Mark as paid</Button>}
           {inv.status === "draft" && <Button variant="primary" onClick={send} loading={busy === "send"} title="Email this invoice to the bill-to contact with a pay link">Send invoice</Button>}
-          {inv.status === "sent" && (
+          {/* D-INVOICE-PAST-DUE-NO-ACTIONS (readiness audit, 22 Nov 2026): a past-due or
+              part-paid invoice showed no buttons at all; it is owed like a sent one.
+              Void only while nothing has been paid on it (the server refuses otherwise). */}
+          {isOwedStatus(inv.status) && (
             <>
               <Button variant="ghost" onClick={markUncollectible} loading={busy === "uncollectible"} title="Write this off as money you will not collect">Mark uncollectible</Button>
-              <Button variant="ghost" onClick={voidInvoice} loading={busy === "void"} title="Cancel this invoice. It stays on the record but is no longer owed.">Void</Button>
+              {!(Number(inv.amount_paid) > 0) && <Button variant="ghost" onClick={voidInvoice} loading={busy === "void"} title="Cancel this invoice. It stays on the record but is no longer owed.">Void</Button>}
               <Button variant="primary" onClick={markPaid} loading={busy === "markpaid"}>Mark as paid</Button>
             </>
           )}
@@ -861,6 +868,13 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
         {overdue ? <StatusBadge status="overdue" size="md" /> : <StatusBadge status={inv.status} size="md" />}
         {inv.paid_at && <span className="text-sm text-slate-500">Paid {fmtDate(inv.paid_at)}</span>}
         {inv.sent_at && !inv.paid_at && <span className="text-sm text-slate-500">Sent {fmtDate(inv.sent_at)}</span>}
+        {/* Every invoice has a due date (D-INVOICE-NO-DUE-DATE-NEVER-LATE, 22 Nov 2026). */}
+        {!inv.paid_at && inv.due_date && <span className="text-sm text-slate-700 font-medium" data-invoice-due>· Due {fmtDueDay(inv.due_date)}</span>}
+        {!inv.paid_at && !inv.due_date && inv.due_when_sent && (
+          <span className="text-sm text-slate-700" data-invoice-due-when-sent>
+            · Due {fmtDueDay(inv.due_when_sent.due_date)} if you send it today ({inv.due_when_sent.terms_label}). Edit to set another date.
+          </span>
+        )}
       </div>
 
       {/* ── BILL TO + SERVICE LOCATIONS ─────────────────────────────────
@@ -884,7 +898,7 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
                 <div className="text-xs text-slate-600 mt-1">{addressLine(inv.bill_to.address)}</div>
               )}
               <div className="text-xs text-slate-500 mt-1">
-                {inv.bill_to.payment_terms_days != null ? `Net ${inv.bill_to.payment_terms_days}` : "No payment terms set"}
+                {inv.bill_to.payment_terms_days != null ? termsLabel(inv.bill_to.payment_terms_days) : "Your payment terms"}
                 {inv.bill_to.po_number ? ` · PO ${inv.bill_to.po_number}` : ""}
                 {inv.bill_to.tax_exempt ? " · Tax exempt" : ""}
               </div>

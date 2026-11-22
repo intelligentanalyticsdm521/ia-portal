@@ -46,15 +46,31 @@ export function openInvoiceOptions(rows: ListRow[] | null | undefined): OpenInvo
 
 export const INVOICE_PAGE = 100;
 
-/** Every sent invoice with money still owed, page by page. */
+/**
+ * The invoice statuses that still owe money (oliver lib/customerViews.js
+ * OWED_INVOICE_STATUSES). D-RECORD-PAYMENT-SKIPS-PAST-DUE (22 Nov 2026): the
+ * drawer read only status=sent, so an invoice the late-invoice job had moved to
+ * past_due, or a part-paid one, could not be picked for a check or cash.
+ */
+export const OWED_STATUSES = ["sent", "past_due", "partially_paid"] as const;
+
+/** Is this invoice still owed (sent, past due or part paid)? PURE. */
+export function isOwedStatus(status: string | null | undefined): boolean {
+  return (OWED_STATUSES as readonly string[]).includes(String(status || ""));
+}
+
+/** Every invoice with money still owed, each owed status page by page, each invoice once. */
 export async function loadOpenInvoices(get: (path: string) => Promise<ListRow[] | null | undefined>): Promise<OpenInvoiceOption[]> {
   const rows: ListRow[] = [];
-  for (let page = 1; page <= 50; page++) {
-    const got = (await get(`/invoices?status=sent&per_page=${INVOICE_PAGE}&page=${page}`)) || [];
-    rows.push(...got);
-    if (got.length < INVOICE_PAGE) break;
+  for (const status of OWED_STATUSES) {
+    for (let page = 1; page <= 50; page++) {
+      const got = (await get(`/invoices?status=${status}&per_page=${INVOICE_PAGE}&page=${page}`)) || [];
+      rows.push(...got);
+      if (got.length < INVOICE_PAGE) break;
+    }
   }
-  return openInvoiceOptions(rows);
+  const seen = new Set<string>();
+  return openInvoiceOptions(rows).filter((o) => (seen.has(o.id) ? false : (seen.add(o.id), true)));
 }
 
 /**

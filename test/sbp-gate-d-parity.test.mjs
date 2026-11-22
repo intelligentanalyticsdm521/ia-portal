@@ -95,7 +95,7 @@ const ROWS = [
   [16, "Locked words: comes with IDA Ultra: a Business plan, or the IDA Ultra upgrade", "same, new names",
     () => MANAGER_WORDS.proLine(MANAGERS[0]).includes(GATE) && BP_WORDS.lockedLine.includes(GATE) && has(SBP, "<LockedBox")],
   [17, "Profit plan: What your jobs earn (ranking, headline, too few in gray, how sure)", "Financial Strategy > Report",
-    () => has(MP, 'm.kind === "stella" && <StellaEarnings', "<Earn d={d}") && has(PP, "data-pp-ranking", "data-pp-headline", "data-pp-too-few", "data-pp-sure")],
+    () => has(MP, 'm.kind === "stella" && <div id="report-earn" className="scroll-mt-4"><StellaEarnings', "<Earn d={d}") && has(PP, "data-pp-ranking", "data-pp-headline", "data-pp-too-few", "data-pp-sure")],
   [18, "Profit plan: One job type (revenue to profit, hours by kind, touches, quotes won, days to paid, what is missing)", "opened from a job type on either page",
     () => has(MP, "<OneType d={d} typeKey={typeKey}") && has(SBP, "<OneType d={profit} typeKey={typeKey}") && has(PP, "data-pp-waterfall", "data-pp-hours", "data-pp-made-of", "data-pp-type-select")],
   [19, "Profit plan: Your plan (ranked steps, who, Approve / Skip with a reason / Undo / done with a second yes, last month's steps)", "Strategic Business Plan > Actionable plan",

@@ -25,11 +25,11 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { textOnColor } from "../../config/productTheme";
 import { BUSINESS_PLAN_ROUTE, refusalWords, setPieceFocus, type Piece, type PlanApi } from "../../lib/businessPlan";
 import {
-  FLOW_PIECES, FLOW_WORDS as W, decideCard, decideGoal, decidePlanCard, getFlow, setCheckIn, writeBriefAgain, writePlanFromFlow,
+  FLOW_PIECES, FLOW_WORDS as W, decideCard, decideCheckInChange, decideGoal, decidePlanCard, getFlow, setCheckIn, writeBriefAgain, writePlanFromFlow,
   type DiscoverCard, type FlowDoc, type FlowView, type PlanCard, type StrategyFlowRef,
 } from "../../lib/strategyFlow";
 import {
-  CARD_CHANGE_STARTER, SKIP_CHIP, answeredWithAQuestion, cardButtons, cardReplyWords, chipsOf, docFileName, docHtml, docsToCome, flowChatDoc, goalLine, goalOffer, hintOf, isLive,
+  CARD_CHANGE_STARTER, SKIP_CHIP, answeredWithAQuestion, cardButtons, cardReplyWords, checkOf, checkReplyWords, chipsOf, docFileName, docHtml, docsToCome, flowChatDoc, goalLine, goalOffer, hintOf, isLive,
   progressNote, replyKind, sectionLabel, shortName, smallLine, stageOf, targetFromReply, type Stage,
 } from "../../lib/planInterview";
 import { PANE_WORDS } from "../../lib/chatDocuments";
@@ -137,6 +137,15 @@ export function usePlanInterview(ref: StrategyFlowRef | null, opts: { fill?: ((t
       if (!words) return false;
       if (c.kind === "draft") void act((a) => decidePlanCard(a, piece, year, c.key, c.draft ? { action: "redraft", text: words } : { action: "draft" }));
       else void act((a) => decidePlanCard(a, piece, year, c.key, { action: "change", text: words }));
+      return true;
+    }
+    if (stage === "check") {
+      // A typed yes or no answers the change on screen; anything else is a question for IDA.
+      const r = checkOf(live);
+      const yes = /^(yes|yep|yeah|ok|okay|sure|change it|do it)/i.test(t);
+      const no = /^(no|nope|keep|leave it|don'?t)/i.test(t);
+      if (!r || (!yes && !no)) return false;
+      void act((a) => decideCheckInChange(a, piece, year, r.key, yes ? "approve" : "decline"));
       return true;
     }
     return false;
@@ -280,6 +289,12 @@ export function InterviewHistory() {
           <You>Day {v.track.day}</You>
         </>
       )}
+      {(v.track?.compare || []).filter((r) => r.change && r.change.status !== "waiting").map((r) => (
+        <div key={r.key} className="space-y-2.5" data-interview-check-done={r.key}>
+          <Ida><p className="m-0">You said: "{r.said}". Your data shows: {r.data}. {r.change!.now}?</p></Ida>
+          <You busy={s.busy} onChange={() => void s.act((a) => decideCheckInChange(a, piece, year, r.key, "reopen"))}>{checkReplyWords(r.change!.status)}</You>
+        </div>
+      ))}
       {v.written && plan && (
         <Ida data={{ "data-interview-plan": "written" }}>
           <p className="m-0">Your plan is written from your answers. It waits for your approval.</p>
@@ -357,7 +372,8 @@ export function InterviewCurrent() {
   } else if (s.stage === "goal" && v.assess && v.goal) {
     const g = v.goal;
     const offer = goalOffer(v);
-    const first = d.cards[0];
+    // What the owner said about the goal: the first answered question that feeds it (Financial asks about the books first).
+    const first = d.cards.find((x) => !!x.answer && /goal/i.test(x.feeds || "")) || d.cards[0];
     const useIt = () => void s.act(async (a) => {
       if (offer && !offer.set) await decideGoal(a, piece, year, { action: "adjust", target: offer.value });
       return decideGoal(a, piece, year, { action: "accept" });
@@ -434,6 +450,36 @@ export function InterviewCurrent() {
         </div>
       </Ida>
     );
+  } else if (s.stage === "check" && checkOf(v)) {
+    const r = checkOf(v)!;
+    const c = r.change!;
+    body = (
+      <Ida data={{ "data-interview-stage": "check", "data-interview-check": r.key }}>
+        <p className="m-0">One thing from your numbers. Your answers are where we start, so I check them against your data.</p>
+        <div className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[13px]" data-interview-compare>
+          <p className="m-0"><b>You said:</b> "{r.said}"</p>
+          <p className="m-0"><b>Your data shows:</b> {r.data}</p>
+        </div>
+        <p className="m-0">{c.why} Want me to change the plan to this: <b>{c.now}</b>?</p>
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" className={BTN} disabled={s.busy} onClick={() => void s.act((a) => decideCheckInChange(a, piece, year, r.key, "approve"))} data-action="check-approve">Yes, change it</button>
+          <button type="button" className={PLAIN} disabled={s.busy} onClick={() => void s.act((a) => decideCheckInChange(a, piece, year, r.key, "decline"))} data-action="check-decline">Keep what I said</button>
+        </div>
+        <p className={SMALL}>I never change your plan without your yes.</p>
+      </Ida>
+    );
+  } else if (s.stage === "blocked" && v.writeBlock) {
+    const b = v.writeBlock;
+    body = (
+      <Ida data={{ "data-interview-stage": "blocked" }}>
+        <p className="m-0" data-interview-block>{b.words}</p>
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" className={BTN} disabled={s.busy} onClick={() => void s.act((a) => getFlow(a, piece, year, true))} data-action="read-again">{s.busy ? "Reading your books..." : b.action}</button>
+          {b.source && <Link to={b.source.path} className={PLAIN} data-action="open-books">Open {b.source.label}</Link>}
+        </div>
+        <p className={SMALL}>Your answers, your goal and your plan steps are saved.</p>
+      </Ida>
+    );
   } else if (s.stage === "write") {
     body = (
       <Ida data={{ "data-interview-stage": "write" }}>
@@ -447,7 +493,7 @@ export function InterviewCurrent() {
       <Ida data={{ "data-interview-stage": "done" }}>
         <p className="m-0">Next: read your plan and approve it. Nothing starts until you do.</p>
         <div className="flex flex-wrap gap-1.5">
-          <Link to={BUSINESS_PLAN_ROUTE} className={BTN} data-action="open-plan">{W.openPlan}</Link>
+          <Link to={`${BUSINESS_PLAN_ROUTE}&show=doc`} className={BTN} data-action="open-plan">{W.openPlan}</Link>
           {v.next && s.onStrategy && <button type="button" className={PLAIN} onClick={() => s.onStrategy!({ piece: v.next!.piece, year })} data-action="next-strategy">Start your {shortName(v.next.name)}</button>}
         </div>
         {v.next && <p className={SMALL}>{v.next.words}</p>}

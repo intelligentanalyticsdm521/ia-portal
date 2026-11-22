@@ -44,7 +44,7 @@ const ROWS = [
   [8, "SBP How it's counted, History, Year", "same tabs",
     () => BP_TABS.map((t) => t.key).join("|") === "plan|counted|history" && has(SBP, "data-sbp-year={y}", "<HistoryTab page={page} />", "<CountedTab page={page}")],
   [9, "SBP chat beside (Talk through my Strategic Business Plan)", "same, and the interview runs in it",
-    () => has(SBP, "{chat}", "onStart={(r) => (onInterview ? onInterview(r, year) : ask(FLOW_STARTER(year, r)))}")],
+    () => has(SBP, "{chat}", "onStart={(r) => (onInterview ? onInterview(r, year) : onWork ? onWork(r.piece) : ask(FLOW_STARTER(year, r)))}")],
   [10, "SBP Updates to the platforms (Was / Now / Why)", "roll-up list; each strategy's Track",
     () => has(SBP, "<UpdatesBox updates={page.updates}") && has(MP, 'tab === "adjustments" && <AdjustmentsTab')],
   [11, "Strategy page tabs Report / Strategy / Adjustments / Needs you", "Discover / Where you are / Your goal / Who does what / Track / Needs you",
@@ -54,7 +54,7 @@ const ROWS = [
   [12, "Year / Quarter slicer, the quarter line, Same run as your Strategic Business Plan", "every step",
     () => has(MP, 'data-tour="manager-plan-slicers"', "data-quarter-line", "data-same-run", 'tab !== "needs-you"')],
   [13, "Report tiles, two verdict columns, IDA's note, movement, Weeks of the quarter", "Where you are (top five + the run's findings); Weeks on Track",
-    () => has(MP, "data-report-cards", 'data-findings="doing-well"', 'data-findings="focus-here"', "weeksElsewhere={flow}", 'flowTab === "track" && data.results && <PlaybookResultsTab data={data} />')
+    () => has(MP, "<HeadlineRow cards={headlineCards(HEADLINES[m.kind], findings)} />", "<TopFive findings={findings}", 'data-findings="doing-well"', 'data-findings="focus-here"', "weeksElsewhere={flow}", 'flowTab === "track" && data.results && <PlaybookResultsTab data={data} />')
       && has(FLOW, 'data-flow-column="working"', 'data-flow-column="gaps"', "data-flow-full-report")],
   [14, "Strategy tab headings, Change it with IDA, version history, Playbook link", "Your goal (Goal, How we judge it); Who does what (the rest)",
     () => has(MP, 'flowTab === "goal" && <PlaybookPlanTab data={data} m={m} talk={talk} only={GOAL_HEADINGS} />', 'flowTab === "plan" && <PlaybookPlanTab data={data} m={m} talk={talk} except={GOAL_HEADINGS} />',
@@ -62,7 +62,7 @@ const ROWS = [
   [15, "Growth: goal tiles with sources, budget gap, channels, 90-day lines, best customers, scripts, closing, scorecard, reviews", "unchanged until the Growth interview opens",
     () => PLAN_TABS.map((t) => t.label).join("|") === "Report|Strategy|Adjustments|Needs you" && has(MP, "export function GrowthPlanTab", 'data-tour="growth-plan-goal"', 'tour="growth-results-scorecard"', 'tour="growth-results-reviews"', 'data-plan-heading="call-scripts"', 'data-plan-heading="closing"')],
   [16, "Financial: What your jobs earn, One job type, small accounts (5% rule)", "the Financial Strategy's Report, unchanged",
-    () => has(MP, 'm.kind === "stella" && <StellaEarnings typeKey={typeKey} go={go} />', 'm.kind === "stella" && <SmallAccounts small={report?.smallAccounts ?? null} />')],
+    () => has(MP, '<StellaEarnings typeKey={typeKey} go={go} />', '<SmallAccounts small={report?.smallAccounts ?? null} />', 'id="report-earn"', 'id="report-small"')],
   [17, "Plan chats (Talk it through with IDA, the manager's questions, Skip)", "the questions are Discover cards; the chat stays and runs the interview",
     () => has(MP, 'data="talk">{MANAGER_WORDS.talk}', "openAskArgus({ newChat: true, message: m.starter })", 'data-action="interview-in-chat"') && has(FLOW, 'data-action="skip-card"')],
   [18, "Home: IDA, this morning lines", "same",

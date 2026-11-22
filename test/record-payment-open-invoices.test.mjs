@@ -39,9 +39,10 @@ test("every page of sent invoices", async () => {
     const page = Number(new URL(path, "http://x").searchParams.get("page"));
     return rows.slice((page - 1) * 100, page * 100);
   });
+  // 22 Nov 2026: each owed status is read (sent, past_due, partially_paid); the
+  // fake answers the same rows for each, and each invoice is listed once.
   assert.equal(got.length, 150);
-  assert.equal(asked.length, 2);
-  assert.ok(asked.every((p) => p.startsWith("/invoices?status=sent")));
+  assert.equal(asked.filter((p) => p.startsWith("/invoices?status=sent&")).length, 2);
 });
 
 test("the drawer uses it", () => {

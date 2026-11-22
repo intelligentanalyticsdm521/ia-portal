@@ -264,9 +264,9 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
           lineItems.reduce((sum, it) => sum + (Number(it.duration_minutes) || 0), 0) || null
         }
         onClose={() => setSchedulingOpen(false)}
-        onScheduled={async (startIso) => {
+        onScheduled={async (startIso, _endIso, lifecycleWords) => {
           setSchedulingOpen(false);
-          setToast(`${job?.scheduledDate ? "Moved to" : "Scheduled for"} ${new Date(startIso).toLocaleString()}. The customer has been emailed.`);
+          setToast(`${job?.scheduledDate ? "Moved to" : "Scheduled for"} ${new Date(startIso).toLocaleString()}. The customer has been emailed.${lifecycleWords ? ` ${lifecycleWords}` : ""}`);
           await reload();
           onChanged?.();
         }}

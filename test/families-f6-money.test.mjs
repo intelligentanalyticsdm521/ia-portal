@@ -43,8 +43,18 @@ import { FAMILY } from "../src/builder/widgets/families/f6-money/index.ts";
 import { splitPrice, featureRows } from "../src/builder/widgets/families/f6-money/priceTable.ts";
 import { priceRows, rowImage, rowLink } from "../src/builder/widgets/families/f6-money/priceList.ts";
 import { payNote } from "../src/builder/widgets/families/f6-money/payButtons.ts";
-import { EMITTERS } from "../../arion-api-septa-b168f6/lib/websiteBuilder/families/f6-money/emitters.js";
 import { assertFamilyContract, assertSettingsKeys, SETTINGS_KEYS } from "./helpers/familyContract.mjs";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+// 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the emitters were one static import from a fixed old worktree (arion-api-septa-b168f6), so the whole file
+// failed to load anywhere else. They come from the arion-api beside this repo that has the file (the old name first, then arion-api, then ic-arion).
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const EMITTERS_REL = path.join("lib", "websiteBuilder", "families", "f6-money", "emitters.js");
+const ARION_DIR = ["arion-api-septa-b168f6", "arion-api", "ic-arion"].map((d) => path.join(HERE, "..", "..", d)).find((d) => existsSync(path.join(d, EMITTERS_REL)));
+if (!ARION_DIR) throw new Error("no arion-api beside this repo has " + EMITTERS_REL);
+const { EMITTERS } = await import(pathToFileURL(path.join(ARION_DIR, EMITTERS_REL)).href);
 
 const ctx = (mode = "edit") => ({ mode, accent: "#0C4A60", merge: {}, currency: "USD" });
 

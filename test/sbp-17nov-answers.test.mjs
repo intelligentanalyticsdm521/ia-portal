@@ -110,7 +110,8 @@ test("item 4 (A3): the rule in one line, and the small accounts as plain numbers
   assert.equal(onPlan, "IDA comments on an expense account only when it is 5% or more of your spending for the quarter. Smaller accounts are listed with their numbers and no comment on your Financial Strategy's Report.");
   // Where it is drawn: the Financial Strategy's Report (from the run's own report), and the plan under its findings.
   const report = read("src/pages/insights/ManagerPlanPage.tsx");
-  assert.match(report, /m\.kind === "stella" && <SmallAccounts small=\{report\?\.smallAccounts \?\? null\} \/>/);
+  // (22 Nov 2026: on the Report's FULL view, A-OPS-STRATEGY-LAYOUT decision 6 A; the summary names it.)
+  assert.match(report, /m\.kind === "stella" && <div id="report-small" className="scroll-mt-4"><SmallAccounts small=\{report\?\.smallAccounts \?\? null\} \/><\/div>/);
   assert.match(read("src/pages/ida/StrategicBusinessPlanPage.tsx"), /<SmallAccounts small=\{page\.smallAccounts \?\? null\} ruleOnly/);
 });
 

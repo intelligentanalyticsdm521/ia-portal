@@ -515,6 +515,9 @@
     { "q": "message my agency on my project", "intent": "howto", "expect": "consulting-projects#steps-write-a-note-to-your-agency-on-a-consulting-project" },
     { "q": "where is my request", "intent": "howto", "expect": "consulting-requests#steps-follow-a-request" },
     { "q": "how do I message my agency about a request", "intent": "howto", "expect": "consulting-requests#steps-follow-a-request" },
-    { "q": "what needs my approval in consulting", "intent": "data", "expect": "data:consulting" }
+    { "q": "what needs my approval in consulting", "intent": "data", "expect": "data:consulting" },
+    { "q": "how do I set my payment terms to net 15", "intent": "howto", "expect": "invoices-getting-paid#steps-set-your-payment-terms-when-invoices-are-due" },
+    { "q": "where do I change when my invoices are due", "intent": "howto", "expect": "invoices-getting-paid#steps-set-your-payment-terms-when-invoices-are-due" },
+    { "q": "when I schedule a job which lifecycle status does the customer move to", "intent": "howto", "expect": "spark-basics#steps-set-your-customer-lifecycle-lead-prospect-customer" }
   ]
 }

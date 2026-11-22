@@ -25,6 +25,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { JSDOM } from "jsdom";
+import "./helpers/closeMessageChannels.mjs";
 
 const ROOT = new URL("../", import.meta.url);
 const esbuild = createRequire(new URL("package.json", ROOT))("esbuild");

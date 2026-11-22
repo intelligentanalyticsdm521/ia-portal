@@ -29,6 +29,7 @@
 // x-tenant-id = the client's tenant_id (via ClientTenantContext). Audit
 // columns server-side stamp the founder's identity.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PAYMENT_TERMS, DEFAULT_TERMS_DAYS, termsMeaning } from "../../lib/oliver/paymentTerms";
 import { IadmModal, CORE_BLUE, PRODUCT_ACCENT } from "../IadmModal";
 import { ClientTenantProvider, type ClientTenantValue } from "../../lib/clientTenantContext";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -185,6 +186,8 @@ interface OnboardingState {
   };
   oliver: {
     stripe_connect_started: boolean;
+    /** Payment terms (Brandon 22 Nov 2026: "invoices should always have a due date, it should be part of onboarding"). Net 30 pre-selected. */
+    payment_terms_days?: number;
     customer_portal: { welcome: string; show_a: boolean; show_b: boolean; logo_override: string; header_color: string; };
     employee_portal: { welcome: string; show_a: boolean; show_b: boolean; logo_override: string; header_color: string; };
     catalog: Array<{ name: string; price: string }>;
@@ -290,6 +293,7 @@ const EMPTY_STATE: OnboardingState = {
   },
   oliver: {
     stripe_connect_started: false,
+    payment_terms_days: 30,
     customer_portal: { welcome: "", show_a: true, show_b: true, logo_override: "", header_color: "" },
     employee_portal: { welcome: "", show_a: true, show_b: true, logo_override: "", header_color: "" },
     catalog: [{ name: "", price: "" }],
@@ -3578,6 +3582,30 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
 // SectionBody's dispatch signature stable (every section receives the same
 // prop bundle today). Save & Continue advances unconditionally.
 /* eslint-disable @typescript-eslint/no-unused-vars */
+/**
+ * The one payment-terms question (D-INVOICE-NO-DUE-DATE-NEVER-LATE, 22 Nov 2026):
+ * every invoice's due date is the day it is sent plus these days. Net 30 is
+ * pre-selected; Settings > OLIVER > Invoice template changes it later.
+ */
+function PaymentTermsQuestion({ v, setV }: { v: OnboardingState["oliver"]; setV: (v: OnboardingState["oliver"]) => void }) {
+  const days = v.payment_terms_days ?? DEFAULT_TERMS_DAYS;
+  return (
+    <div className="rounded-lg border-2 border-slate-200 bg-white p-4" data-onboarding-payment-terms>
+      <div className="text-sm font-semibold text-slate-900">When are your invoices due?</div>
+      <p className="mt-1 text-xs text-slate-600">Every invoice gets a due date, so late ones show up and reminders go out on time.</p>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {PAYMENT_TERMS.map((t) => (
+          <label key={t.days} className={`flex cursor-pointer items-center gap-2 rounded-md border px-2 py-2 text-sm ${days === t.days ? "border-slate-900 bg-slate-50 font-semibold" : "border-slate-200"}`}>
+            <input type="radio" name="onboarding_payment_terms" checked={days === t.days} onChange={() => setV({ ...v, payment_terms_days: t.days })} />
+            {t.label}
+          </label>
+        ))}
+      </div>
+      <p className="mt-2 text-[11px] text-slate-500">{termsMeaning(days)} You can change it later in Settings, or on any one invoice.</p>
+    </div>
+  );
+}
+
 function OliverPaymentsSection(_props: {
   v: OnboardingState["oliver"];
   setV: (v: OnboardingState["oliver"]) => void;
@@ -3589,6 +3617,7 @@ function OliverPaymentsSection(_props: {
   if (_props.ownSetup) {
     return (
       <div className="space-y-3">
+        <PaymentTermsQuestion v={_props.v} setV={_props.setV} />
         <div className="rounded-lg border-2 border-slate-200 bg-slate-50 p-4">
           <div className="flex items-start gap-3">
             <CheckCircle2 className="h-5 w-5 text-slate-500 mt-0.5 shrink-0" />
@@ -3608,6 +3637,7 @@ function OliverPaymentsSection(_props: {
   }
   return (
     <div className="space-y-3">
+      <PaymentTermsQuestion v={_props.v} setV={_props.setV} />
       <div className="rounded-lg border-2 border-slate-200 bg-slate-50 p-4">
         <div className="flex items-start gap-3">
           <CheckCircle2 className="h-5 w-5 text-slate-500 mt-0.5 shrink-0" />
@@ -4121,6 +4151,10 @@ export async function flushSectionToCanonical(
     if (Object.keys(payload).length === 0) return; // no-op when nothing to send
     await api.patch("/settings", payload);
     return;
+  }
+  // Payment terms (22 Nov 2026): saved where Settings reads them, so every invoice gets its due date.
+  if (sectionId === "oliver_payments") {
+    await api.patch("/settings/invoice-template", { paymentTermsDays: state.oliver.payment_terms_days ?? DEFAULT_TERMS_DAYS });
   }
   if (sectionId === "oliver_customer_portal" || sectionId === "oliver_employee_portal") {
     // 2026-09-01 FIXED. This used to PATCH /settings with keys shaped

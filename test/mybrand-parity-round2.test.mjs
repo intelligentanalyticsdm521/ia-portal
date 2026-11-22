@@ -25,7 +25,7 @@
  */
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -47,10 +47,14 @@ import { buildImagePdfPages } from "../src/builder/adapters/mybrand/pdf.ts";
 import { nearestWeightFile, embeddableFamilies, isEmbeddable } from "../src/builder/adapters/mybrand/fontEmbed.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+// 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): was one hard-coded LUMEN worktree (LUMEN-API-septa-mbcanva), so any other layout was red. It reads
+// the LUMEN checkout beside this repo that holds the file: the old name first, then LUMEN-API, then the one named like this repo, then ic-lumen.
+const LUMEN_NAME = ["LUMEN-API-septa-mbcanva", "LUMEN-API", path.basename(path.resolve(HERE, "..")).replace(/portal$/i, "lumen"), "ic-lumen"]
+  .find((d) => existsSync(path.join(HERE, "..", "..", d, "src", "lib", "myBrand", "templateStudio.js"))) || "LUMEN-API";
 const STUDIO = (name) =>
   readFileSync(path.join(HERE, "..", "src", "builder", "adapters", "mybrand", name), "utf8");
 /** The LUMEN half, read as TEXT — the two repos are asserted to hold the same digits. */
-const LUMEN = (rel) => readFileSync(path.join(HERE, "..", "..", "LUMEN-API-septa-mbcanva", rel), "utf8");
+const LUMEN = (rel) => readFileSync(path.join(HERE, "..", "..", LUMEN_NAME, rel), "utf8");
 
 const BRAND = {
   colours: { primary: "#0F766E", secondary: "#B45309", accent: "#F59E0B", text: "#0F172A", background: "#FFFFFF" },
@@ -891,7 +895,7 @@ describe("Portal and LUMEN carry the same literal numbers", () => {
     // no dependencies, so the suite REQUIRES IT and compares the two objects.
     // A comment claiming parity is worth nothing; two loaded tables that are
     // deepEqual is the claim itself.
-    const server = require(path.join(HERE, "..", "..", "LUMEN-API-septa-mbcanva",
+    const server = require(path.join(HERE, "..", "..", LUMEN_NAME,
       "src", "lib", "myBrand", "textEffects.js"));
     assert.deepEqual(server.ADVANCE_TABLES, ADVANCE_TABLES,
       "the two halves pack a curved line with different glyph widths");
@@ -911,7 +915,7 @@ describe("Portal and LUMEN carry the same literal numbers", () => {
 
   test("the six faces with metrics are the six TTFs LUMEN rasterises with", () => {
     const files = readFileSync(
-      path.join(HERE, "..", "..", "LUMEN-API-septa-mbcanva", "assets", "fonts", "fonts.conf"), "utf8");
+      path.join(HERE, "..", "..", LUMEN_NAME, "assets", "fonts", "fonts.conf"), "utf8");
     assert.ok(files.length > 0, "the server's font config has gone");
     for (const family of Object.keys(ADVANCE_TABLES)) {
       assert.ok(meanAdvanceEm(family) > 0.2 && meanAdvanceEm(family) < 0.8,
