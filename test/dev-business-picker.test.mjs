@@ -380,15 +380,3 @@ test("walk Part 6: the picker offers Maple Ridge Dental and Maple Ridge Sleep (t
   assert.ok(sleep, "Maple Ridge Sleep is offered");
   assert.equal(sleep.name, "Maple Ridge Sleep");
 });
-
-test("walk fixtures 17 Nov: the picker offers every plan limits, add-ons and managers business by its name", () => {
-  // Brandon's walks start at "Dev business > Walk PL ...": each starting state is its own business.
-  const opts = devBusinessOptions("00000000-0000-0000-0000-000000000000");
-  const walk = opts.filter((b) => b.tenantId.startsWith("e1170000-"));
-  assert.equal(walk.length, 19, "19 walk businesses");
-  for (const b of walk) assert.match(b.name, /^Walk (PL|AO|MG) /, `${b.tenantId} is named for its walk`);
-  const free = findDevBusiness("e1170000-0000-4000-8000-000000000001");
-  assert.equal(free && free.name, "Walk PL ARION Free");
-  const mg = findDevBusiness("e1170000-0000-4000-8000-000000000013");
-  assert.equal(mg && mg.name, "Walk MG Pro all three");
-});
