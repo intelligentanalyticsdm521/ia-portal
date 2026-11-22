@@ -18,6 +18,8 @@ import { SHAPE_WORDS, shapeOf } from "./chatPreview";
 export const PANE_WORDS = Object.freeze({
   docs: "Documents",
   how: "How IDA did this",
+  // The plan interview's own tab (approved mockup MOCKUP_PLAN_INTERVIEW_IN_CHAT v6): waiting, running, done, after this.
+  prog: "What's happening",
   hide: "Hide",
   show: "Documents",
   all: "All documents",
@@ -31,7 +33,7 @@ export const PANE_WORDS = Object.freeze({
   closePhone: "Back to the chat",
 });
 
-export type PaneTab = "docs" | "how";
+export type PaneTab = "docs" | "prog" | "how";
 
 /** One thing a chat made. `key` is stable for the thing itself (a draft, an issue, a brief), not for the card. */
 export interface ChatDoc {

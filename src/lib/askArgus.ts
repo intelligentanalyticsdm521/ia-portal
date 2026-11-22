@@ -55,6 +55,7 @@
 
 /** The catalog key and the page's address (ARGUS -> ARGUS AI). */
 import { SWITCH_ON_CONTACT_WORDS, agentStanding, type AgentAnswerLike } from "./team";
+import { isPlanChat } from "./planHome";
 import { strategyFlowOf, type StrategyFlowRef } from "./strategyFlow";
 // 21 Oct 2026: "how do I / where is" and the business's own setup are answered from our help index and its data, never a model.
 import { answerHelp, helpWords, asksHowItWorks, correctWords, prepareIndex, toCard, helpCovers, wordsCover, type HelpCard, type HelpIndex, type FeatureAnswerLike } from "./helpAnswer";
@@ -536,7 +537,10 @@ export function isPutAway(state: Pick<AskArgusState, "projects">, c: Pick<Chat, 
 
 /** Every chat a list shows: not archived, not in an archived project; newest first. PURE. */
 export function listedChats(state: AskArgusState): Chat[] {
-  return state.chats.filter((c) => !isPutAway(state, c)).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
+  // A strategy's interview lives INSIDE Ask IDA > Strategic Business Plan (22 Nov 2026, D-SBP-LOST-IN-SEPARATE-CHATS:
+  // "it also started a digital brand chat instead of keeping it inside the business plan"): its old chat is kept in
+  // the document, its conversation is the plan's thread, and it is not a row in any chat list.
+  return state.chats.filter((c) => !isPutAway(state, c) && !isPlanChat(c)).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
 }
 
 /** The chats archived on their own, most recently put away first (Archived chats). PURE. */
@@ -598,7 +602,7 @@ export function startedInAskArgus(c: Pick<Chat, "via"> | null | undefined): bool
 
 /** The chats on AI Projects and Chat's left: in a project, or loose (projectId null); newest first. Every chat is listed, wherever it started, except a chat archived on its own (Archived chats). */
 export function chatsIn(state: AskArgusState, projectId: string | null): Chat[] {
-  return state.chats.filter((c) => (c.project_id ?? null) === projectId && !c.archived_at).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
+  return state.chats.filter((c) => (c.project_id ?? null) === projectId && !c.archived_at && !isPlanChat(c)).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
 }
 
 // -- the chat list's words (mockup "Every Ask ARGUS is a new chat") ----------------------------------

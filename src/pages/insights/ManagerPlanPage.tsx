@@ -33,10 +33,12 @@ import {
 import { MANAGER_NAMES } from "../../lib/managerNames";
 import { roleRoute } from "../../lib/agentNav";
 import {
-  BUSINESS_PLAN_ROUTE, findingCards, fitWords, fromWords, getManagerReport, notReadWords, refusalWords, runBusinessPlan, sameRunLine, splitFindings,
+  BUSINESS_PLAN_ROUTE, fitWords, fromWords, getManagerReport, notReadWords, refusalWords, runBusinessPlan, sameRunLine,
   type FitCheck, type ManagerReport, type PlanApi, type StrategyWhat,
 } from "../../lib/businessPlan";
 import { FindingCard, SmallAccounts } from "../ida/StrategicBusinessPlanPage";
+import { HEADLINES, PERIOD_WORDS, REPORT_WORDS, findingAnchor, headlineCards, rankedColumns, reportViewFrom, strategyInside, type RankedFinding } from "../../lib/reportLayout";
+import { BackToSummary, HeadlineRow, MoreBar, TopFive } from "../../components/ida/ReportSummary";
 import { StrategyFlowStep } from "../../components/ida/StrategyFlow";
 import { FLOW_PIECES, FLOW_TABS, flowTabFrom, type FlowStepKey, type FlowTab } from "../../lib/strategyFlow";
 import { defaultPlanYear } from "../../lib/businessPlan";
@@ -337,43 +339,93 @@ export function ReportTab({ m, data, go, year, quarter, typeKey, weeksElsewhere 
     finally { setRunning(false); }
   };
   const stamp = sameRunLine(report?.runAt);
-  const cards = findingCards(report?.findings);
-  const { well, focus } = splitFindings(report?.findings);
+  const findings = (report?.findings || []) as RankedFinding[];
+  const { well, focus } = rankedColumns(findings);
   const results = data?.enabled && !data.soon ? data.results : null;
-  return (
-    <div className="flex flex-col gap-2.5" data-manager-report={m.kind} data-tour="manager-report">
-      <div className="flex flex-wrap items-center gap-2 text-[12px]" style={{ color: MUTED }} data-same-run>
-        {stamp && <span className="rounded-full px-2.5 py-px font-semibold" style={{ background: "rgba(139,61,255,.08)", color: "#7A36E0" }}>{stamp}</span>}
-        <Link to={BUSINESS_PLAN_ROUTE} className="underline" data-open-plan>{MANAGER_WORDS.openPlan}</Link>
-        <span>·</span>
-        <button type="button" className="underline disabled:opacity-50" disabled={running} onClick={() => void runAgain()} data-action="run-again">{MANAGER_WORDS.runAgain}</button>
-      </div>
+  // TOP FIVE, THEN THE FULL REPORT (A-OPS-STRATEGY-LAYOUT, scope SCOPE_STRATEGY_REPORT_LAYOUT_2026-11-19, decision 3 A):
+  // Report opens on the summary; Open the full report switches the tab to everything else, and the address
+  // remembers it (?view=full), so the browser's Back returns to the summary. One job type is part of the full report.
+  const [params, setParams] = useSearchParams();
+  const view = typeKey ? "full" : reportViewFrom(params.get("view"));
+  const at = params.get("f");
+  const show = (next: Record<string, string | null>) => {
+    const q = new URLSearchParams(params);
+    for (const [k, v] of Object.entries(next)) { if (v === null) q.delete(k); else q.set(k, v); }
+    setParams(q);
+  };
+  useEffect(() => {
+    if (view !== "full" || !at || !report) return;
+    const id = window.setTimeout(() => {
+      const el = document.getElementById(findingAnchor(at));
+      if (!el) return;
+      el.scrollIntoView({ block: "center" });
+      el.setAttribute("data-finding-at", "");
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [view, at, report]);
+  const weeksLabel = results && !weeksElsewhere && m.kind !== "spark" && data?.results?.quarter?.label ? MANAGER_WORDS.weeksOf(data.results.quarter.label) : null;
+  const stampRow = (
+    <div className="flex flex-wrap items-center gap-2 text-[12px]" style={{ color: MUTED }} data-same-run>
+      {stamp && <span className="rounded-full px-2.5 py-px font-semibold" style={{ background: "rgba(139,61,255,.08)", color: "#7A36E0" }}>{stamp}</span>}
+      <Link to={BUSINESS_PLAN_ROUTE} className="underline" data-open-plan>{MANAGER_WORDS.openPlan}</Link>
+      <span>·</span>
+      <button type="button" className="underline disabled:opacity-50" disabled={running} onClick={() => void runAgain()} data-action="run-again">{MANAGER_WORDS.runAgain}</button>
+    </div>
+  );
+  const notices = (
+    <>
       {said && <div role="status" className="rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] ring-1 ring-slate-200">{said}</div>}
       {error && <div role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-800 ring-1 ring-rose-200" data-report-error>{error}</div>}
-      {cards.length > 0 && (
-        <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]" data-report-cards>
-          {cards.map((c) => (
-            <div key={c.key} className="rounded-lg border bg-white px-2.5 py-1.5" style={{ borderColor: LINE }}>
-              <div className="text-[11.5px]" style={{ color: MUTED }}>{c.label}</div>
-              <div className="text-[17px] font-semibold">{c.big}</div>
-              {c.sub && <div className="text-[11.5px]" style={{ color: c.movement === "up" ? "#1D9E75" : c.movement === "down" ? "#D85A30" : MUTED }}>{c.sub}</div>}
-            </div>
-          ))}
-        </div>
-      )}
-      {report && report.findings.length === 0 && <p className="text-[12.5px]" style={{ color: MUTED }} data-report-empty>{MANAGER_WORDS.reportEmpty}</p>}
-      {report && report.findings.length > 0 && (
+    </>
+  );
+  if (view === "summary") {
+    return (
+      <div className="flex flex-col gap-2.5" data-manager-report={m.kind} data-report-view="summary" data-tour="manager-report">
+        {stampRow}
+        {notices}
+        <HeadlineRow cards={headlineCards(HEADLINES[m.kind], findings)} />
+        {findings.length > 0 && <p className="m-0 text-[12px]" style={{ color: MUTED }} data-report-period>Findings cover {PERIOD_WORDS[m.kind]}.</p>}
+        {report && findings.length === 0 && <p className="text-[12.5px]" style={{ color: MUTED }} data-report-empty>{MANAGER_WORDS.reportEmpty}</p>}
+        {report && findings.length > 0 && <TopFive findings={findings} onOpen={(key) => show({ view: "full", f: key })} />}
+        {report && <MoreBar inside={strategyInside(m.kind, { findings: findings.length, smallAccounts: report.smallAccounts?.accounts?.length || 0, weeksLabel, hasResults: !!results && !weeksElsewhere })} onOpen={() => show({ view: "full", f: null })} />}
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2.5" data-manager-report={m.kind} data-report-view="full" data-tour="manager-report-full">
+      <BackToSummary onBack={() => show({ view: null, f: null, type: null })} />
+      {stampRow}
+      {notices}
+      <div className="flex flex-wrap items-baseline gap-2">
+        <h3 className="m-0 text-[15px] font-semibold" style={{ color: INK }} data-report-full-title>Full report{data?.plan?.quarter?.label ? `, ${data.plan.quarter.label}` : ""}</h3>
+        <span className="text-[12px]" style={{ color: MUTED }}>{findings.length} {findings.length === 1 ? "finding" : "findings"} · {PERIOD_WORDS[m.kind]}</span>
+      </div>
+      <nav aria-label="Jump to a part of the full report" className="flex flex-wrap gap-x-3 gap-y-1 text-[12px]" data-report-jump>
+        <span style={{ color: MUTED }}>{REPORT_WORDS.jump}</span>
+        <a href="#report-well" className="underline" style={{ color: "#7A36E0" }}>{MANAGER_WORDS.doingWell}</a>
+        <a href="#report-focus" className="underline" style={{ color: "#7A36E0" }}>Needs attention</a>
+        {m.kind === "stella" && <a href="#report-small" className="underline" style={{ color: "#7A36E0" }}>Small accounts</a>}
+        {m.kind === "stella" && <a href="#report-earn" className="underline" style={{ color: "#7A36E0" }}>What your jobs earn</a>}
+        {results && !weeksElsewhere && <a href="#report-results" className="underline" style={{ color: "#7A36E0" }}>{m.kind === "spark" ? "Growth results" : weeksLabel || "Weeks of the quarter"}</a>}
+        <a href="#report-not-read" className="underline" style={{ color: "#7A36E0" }}>Not read</a>
+      </nav>
+      {report && findings.length === 0 && <p className="text-[12.5px]" style={{ color: MUTED }} data-report-empty>{MANAGER_WORDS.reportEmpty}</p>}
+      {report && findings.length > 0 && (
         <div className="grid gap-3 md:grid-cols-2" data-tour="manager-report-findings">
-          <div className="flex flex-col gap-2" data-findings="doing-well"><h3 className="m-0 text-[13px] font-bold" style={{ color: INK }}>{MANAGER_WORDS.doingWell}</h3>{well.map((f) => <FindingCard key={f.key} f={f} />)}</div>
-          <div className="flex flex-col gap-2" data-findings="focus-here"><h3 className="m-0 text-[13px] font-bold" style={{ color: INK }}>{MANAGER_WORDS.focusHere}</h3>{focus.map((f) => <FindingCard key={f.key} f={f} />)}</div>
+          <div id="report-well" className="flex scroll-mt-4 flex-col gap-2" data-findings="doing-well"><h3 className="m-0 text-[13px] font-bold" style={{ color: INK }}>{MANAGER_WORDS.doingWell} <span className="font-normal" style={{ color: MUTED }}>{well.length}</span></h3>{well.length === 0 && <p className="m-0 rounded-[10px] border border-dashed bg-white p-2.5 text-[12.5px]" style={{ borderColor: LINE, color: MUTED }}>{REPORT_WORDS.wellEmpty}</p>}{well.map((f) => <FindingCard key={f.key} f={f} />)}</div>
+          <div id="report-focus" className="flex scroll-mt-4 flex-col gap-2" data-findings="focus-here"><h3 className="m-0 text-[13px] font-bold" style={{ color: INK }}>{MANAGER_WORDS.focusHere} <span className="font-normal" style={{ color: MUTED }}>{focus.length}</span></h3>{focus.length === 0 && <p className="m-0 rounded-[10px] border border-dashed bg-white p-2.5 text-[12.5px]" style={{ borderColor: LINE, color: MUTED }}>{REPORT_WORDS.focusEmpty}</p>}{focus.map((f) => <FindingCard key={f.key} f={f} />)}</div>
         </div>
       )}
       {/* The small-account rule in one line, and the detailed report: accounts under 5% of spending, numbers only. */}
-      {m.kind === "stella" && <SmallAccounts small={report?.smallAccounts ?? null} />}
-      {(report?.notRead || []).length > 0 && <p className="text-[12px]" style={{ color: MUTED }} data-report-not-read>Not read this run: {notReadWords(report!.notRead)}</p>}
-      {m.kind === "stella" && <StellaEarnings typeKey={typeKey} go={go} />}
+      {m.kind === "stella" && <div id="report-small" className="scroll-mt-4"><SmallAccounts small={report?.smallAccounts ?? null} /></div>}
+      {m.kind === "stella" && <div id="report-earn" className="scroll-mt-4"><StellaEarnings typeKey={typeKey} go={go} /></div>}
       {/* On a five-step strategy page the Weeks of the quarter moved to Track (parity row 13). */}
-      {results && !weeksElsewhere && (m.kind === "spark" ? <GrowthResultsTab data={data} go={go} /> : <PlaybookResultsTab data={data} />)}
+      {results && !weeksElsewhere && <div id="report-results" className="scroll-mt-4">{m.kind === "spark" ? <GrowthResultsTab data={data} go={go} /> : <PlaybookResultsTab data={data} />}</div>}
+      {/* What IDA could not read FOR THIS PRODUCT (LUMEN sends each report its own lines). */}
+      <div id="report-not-read" className="scroll-mt-4 rounded-[10px] border bg-white px-3 py-2.5" style={{ borderColor: LINE }} data-report-not-read>
+        <h3 className="m-0 mb-1 text-[13px] font-bold" style={{ color: INK }}>{REPORT_WORDS.notReadTitle}</h3>
+        <p className="m-0 text-[12px]" style={{ color: MUTED }}>{(report?.notRead || []).length > 0 ? notReadWords(report!.notRead) : REPORT_WORDS.allRead}</p>
+      </div>
     </div>
   );
 }

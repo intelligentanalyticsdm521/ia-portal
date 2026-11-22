@@ -233,10 +233,12 @@ export function usePaneColumns(): "hidden" | "list" | "reading" {
   return pane ? paneState({ hidden: pane.hidden, openKey: pane.openKey, docs: pane.docs.length }) : "hidden";
 }
 
-export function ChatPaneColumn({ how, empty = PANE_WORDS.empty }: {
+export function ChatPaneColumn({ how, empty = PANE_WORDS.empty, happening = null }: {
   /** The How IDA did this column, as it always was. */
   how: ReactNode;
   empty?: string;
+  /** The plan interview's What's happening tab (waiting on you, running, done, after this). Left out: no such tab. */
+  happening?: ReactNode;
 }) {
   const pane = useChatPane();
   if (!pane) return null;
@@ -245,7 +247,7 @@ export function ChatPaneColumn({ how, empty = PANE_WORDS.empty }: {
   const tabBtn = (t: PaneTab, label: string) => (
     <button
       type="button" role="tab" aria-selected={tab === t} onClick={() => pane.setTab(t)}
-      className={`rounded-lg border px-2.5 py-1 text-[12.5px] font-semibold ${tab === t ? "text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800"}`}
+      className={`whitespace-nowrap rounded-lg border px-2 py-1 text-[12.5px] font-semibold ${tab === t ? "text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800"}`}
       style={tab === t ? { borderColor: IDA_ACCENT, background: `${IDA_ACCENT}14` } : undefined}
       data-pane-tab={t}
     >{label}</button>
@@ -264,11 +266,12 @@ export function ChatPaneColumn({ how, empty = PANE_WORDS.empty }: {
       data-chat-pane-open={pane.openKey || ""}
       data-tour="ida-pane"
     >
-      <div className="flex flex-none items-center gap-1 border-b border-slate-200 px-2.5 py-2" role="tablist" aria-label="What the pane shows" data-pane-tabs>
+      <div className="flex flex-none items-center gap-1 overflow-x-auto border-b border-slate-200 px-2.5 py-2" role="tablist" aria-label="What the pane shows" data-pane-tabs>
         {pane.phone && (
           <button type="button" onClick={pane.hide} aria-label={PANE_WORDS.closePhone} title={PANE_WORDS.closePhone} className="mr-1 rounded-lg p-1.5 text-slate-700 hover:bg-slate-100" data-pane-phone-back><ArrowLeft className="h-4 w-4" aria-hidden /></button>
         )}
         {tabBtn("docs", `${PANE_WORDS.docs}${pane.docs.length ? ` (${pane.docs.length})` : ""}`)}
+        {happening && tabBtn("prog", PANE_WORDS.prog)}
         {tabBtn("how", PANE_WORDS.how)}
         <span className="flex-1" />
         {!pane.phone && <button type="button" onClick={pane.hide} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12.5px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800" data-pane-hide><X className="h-3.5 w-3.5" aria-hidden />{PANE_WORDS.hide}</button>}
@@ -289,6 +292,8 @@ export function ChatPaneColumn({ how, empty = PANE_WORDS.empty }: {
           <div ref={pane.setReaderEl} className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-pane-reader-body />
         </div>
       )}
+      {tab === "prog" && happening && <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-pane-happening>{happening}</div>}
+      {tab === "prog" && !happening && <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-pane-how>{how}</div>}
       {tab === "how" && <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-pane-how>{how}</div>}
     </aside>
   );

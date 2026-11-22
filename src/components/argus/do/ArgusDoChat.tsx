@@ -105,9 +105,13 @@ export interface ArgusDoChatProps {
   strategy?: StrategyFlowRef | null;
   /** A typed starter ("Let's do my 2027 business plan") opens that strategy's own chat instead of being sent. */
   onStrategy?: ((ref: StrategyFlowRef) => void) | null;
+  /** The interview moved on (an answer saved, a step decided): the plan's header reads its progress again. */
+  onInterviewView?: (() => void) | null;
+  /** Words put in the box once, for the owner to finish and send (the plan's Change something). Never sent by itself. */
+  fillOnce?: { n: number; text: string } | null;
 }
 
-export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onStepAside, locked, foot, onSeeAll, onShowWork, autoAsk = null, strategy = null, onStrategy = null }: ArgusDoChatProps) {
+export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onStepAside, locked, foot, onSeeAll, onShowWork, autoAsk = null, strategy = null, onStrategy = null, onInterviewView = null, fillOnce = null }: ArgusDoChatProps) {
   const { pathname } = useLocation();
   const { store, state } = useArgusDoConversation(businessId, chat, api);
   const [input, setInput] = useState("");
@@ -138,6 +142,15 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     return null;
   }, [strategy?.piece, strategy?.year, state.entries]); // eslint-disable-line react-hooks/exhaustive-deps
   const interview = usePlanInterview(strategyRef, { fill: fillBox, onStrategy });
+  // The plan's header follows the interview: told each time the view the server answered changes.
+  const interviewAt = useRef<unknown>(null);
+  useEffect(() => {
+    if (!interview.view || interviewAt.current === interview.view) return;
+    const first = interviewAt.current === null;
+    interviewAt.current = interview.view;
+    if (!first) onInterviewView?.();
+  }, [interview.view]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (fillOnce && fillOnce.text) fillBox(fillOnce.text); }, [fillOnce?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const entry = useMemo(() => pageEntryFor(pathname, HELP_INDEX), [pathname]);
   const pending = store.pendingRequestId();
   const busy = state.busy || freeBusy;

@@ -101,6 +101,10 @@
 // project once.
 import { ContentPlanChatCard } from "../../components/argus/knowledge/ContentPlanChatCard";
 import { PlanInterviewInline } from "../../components/ida/PlanInterview";
+import { PlanHappening, PlanPaneButtons, PlanWorkHead } from "../../components/ida/PlanWork";
+import { HOME_WORDS, adoptPlanThread, getPlanHome, pieceFrom, planChatFor, planChatRef, planThreadId, planWorkRoute, type PlanHome } from "../../lib/planHome";
+import { planShowFrom } from "../../lib/reportLayout";
+import { defaultPlanYear, refusalWords, type PlanApi } from "../../lib/businessPlan";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -145,8 +149,7 @@ import type { RoutedProduct } from "../../lib/idaRouting";
 import { FoldIcon, IDA_ACCENT, IdaHdLogo, IdaOrb, ListHead, ListItem } from "../../components/ida/IdaParts";
 import { HowIdaColumn } from "../../components/ida/IdaWork";
 import { ChatPaneColumn, ChatPaneProvider, PaneNote, PaneShowButton, usePaneColumns } from "../../components/ida/ChatPane";
-import { FLOW_STARTER_FOR, findStrategyChat, strategyChatTitle, type StrategyFlowRef } from "../../lib/strategyFlow";
-import { MANAGER_NAMES } from "../../lib/managerNames";
+import type { StrategyFlowRef } from "../../lib/strategyFlow";
 import { NeedsBadge, NeedsPageView } from "../../components/ida/IdaNeedsYou";
 import { useIdaNeedsYou } from "../../hooks/useIdaNeedsYou";
 import { useIdaWork } from "../../hooks/useIdaWork";
@@ -162,7 +165,7 @@ import {
   EMPTY_STATE, INSTRUCTIONS_MAX, instructionsCount, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, normalizeDocuments, PRUNED_WORDS, RESEARCH_PATH, STARTED_IN_ASK_ARGUS,
   PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
   actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveChat, archivedChats, archiveProject, archivedProjects, listedChats, ARCHIVED_CHATS_HEAD, ARCHIVED_CHATS_LINE, archivedChatsLink, argusIsOff, offersProject, quickStartsFor, addMessage, chatListLine, chatsIn, chatTitle, contextFromState, contextLine, contextQuestion, createProject,
-  deleteChat, deleteProject, isDoChat, markStrategyChat, moveChat, newChat, newId, normalizeAnswer, pinThing, ratingPath, renameChat, researchBody,
+  deleteChat, deleteProject, isDoChat, moveChat, newChat, newId, normalizeAnswer, pinThing, ratingPath, renameChat, researchBody,
   keepDoMessages, researchFailure, routeLocally, setDoConversation, startedInAskArgus, touchChat, unpinThing, updateMessage, updateProject,
   type AskArgusState, type Chat, type ChatMessage, type Draft, type PinnedThing, type Project, type StorageLike,
 } from "../../lib/askArgus";
@@ -504,7 +507,7 @@ function ProjectsView({ state, onNew, onOpen, onEdit, onArchive, onDelete, onOpe
  * The page's columns: your chats | the conversation | the pane (Documents | How IDA did this). The pane's column is
  * wider while a document is open, and gone when it is hidden. Under 1000px one column (the pane opens over it).
  */
-function PaneGrid({ planView, wide, listOpen, onList, children }: { planView: boolean; wide: boolean; listOpen: boolean; onList: () => void; children: React.ReactNode }) {
+function PaneGrid({ planView, wide, listOpen, onList, widePane = false, children }: { planView: boolean; wide: boolean; listOpen: boolean; onList: () => void; widePane?: boolean; children: React.ReactNode }) {
   const pane = usePaneColumns();
   // The page is ONE screen tall whatever sits above it (a notice, the consultant's banner, Explain this page): the
   // space from the page's top edge down to the bottom (the phone's tab bar) is measured, so the chat's box never falls
@@ -544,7 +547,7 @@ function PaneGrid({ planView, wide, listOpen, onList, children }: { planView: bo
   }, [wide, isPhone]);
   const cols = planView || pane === "hidden" ? "min-[1000px]:grid-cols-[250px_minmax(0,1fr)]"
     : pane === "reading" ? "min-[1000px]:grid-cols-[230px_minmax(0,1fr)_minmax(380px,42%)]"
-      : "min-[1000px]:grid-cols-[250px_minmax(0,1fr)_340px]";
+      : widePane ? "min-[1000px]:grid-cols-[230px_minmax(0,1fr)_380px]" : "min-[1000px]:grid-cols-[250px_minmax(0,1fr)_340px]";
   return (
     <div
       ref={box}
@@ -851,8 +854,59 @@ export function AskArgusPage() {
   // to start" in an older chat got "Nothing is waiting for you right now"). Its earlier messages stay on screen and go
   // with its first turn. A chat opened about one thing (context) keeps its own draft flow.
   const doChat = doOn && (!chat || isDoChat(chat) || !chat.context);
+
+  // THE INTERVIEW LIVES INSIDE THE PLAN (22 Nov 2026, D-SBP-LOST-IN-SEPARATE-CHATS; approved mockup v6). Ask IDA >
+  // Strategic Business Plan > Work on it with IDA (?view=plan&show=work&piece=) draws the strategy's interview under
+  // the plan's own header. Its conversation is the PLAN'S THREAD (LUMEN il.plan_thread), never a chat in the list:
+  // opening it makes no chat and sends nothing (D-SBP-PHONE-START-SENDS-STARTER: Start used to send the starter as a
+  // message when the doing chat was off, and a failed send left a dead chat that every later Start found again).
+  const planViewOn = view === "plan" && IDA_MANAGERS_ENABLED;
+  const workView = planViewOn && planShowFrom(params.get("show")) === "work";
+  const planYear = Number(params.get("year")) || defaultPlanYear();
+  const planApi = spark as unknown as PlanApi & { ready: boolean };
+  const [home, setHome] = useState<PlanHome | null>(null);
+  const [homeError, setHomeError] = useState<string | null>(null);
+  const loadHome = useCallback(() => {
+    if (!planApi.ready) return;
+    getPlanHome(planApi, planYear).then((h) => { setHome(h); setHomeError(null); }).catch((e: unknown) => setHomeError(refusalWords(e, HOME_WORDS.loadFailed)));
+  }, [planApi.ready, planYear]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (workView) loadHome(); }, [workView, loadHome]);
+  const workPiece = pieceFrom(params.get("piece")) || home?.current || "arion";
+  const thread = home?.threads?.find((t) => t.piece === workPiece) || null;
+  // An interview begun in its own chat ("2027 plan: Digital Brand") is moved under the plan the first time the plan
+  // opens it here: the same conversation, every answer and decision kept (they were always the plan's own rows).
+  const oldPlanChat = useMemo(() => planChatFor(state.chats, workPiece, planYear), [state.chats, workPiece, planYear]);
+  const threadConversation = thread?.conversationId ?? oldPlanChat?.do_conversation_id ?? null;
+  const adopted = useRef<string | null>(null);
+  useEffect(() => {
+    if (!workView || !home || !loaded || !planApi.ready || !oldPlanChat || thread?.conversationId) return;
+    const key = `${planYear}:${workPiece}:${oldPlanChat.id}:${oldPlanChat.do_conversation_id || ""}`;
+    if (adopted.current === key || (thread && !oldPlanChat.do_conversation_id)) return;
+    adopted.current = key;
+    adoptPlanThread(planApi, planYear, workPiece, { conversationId: oldPlanChat.do_conversation_id ?? null, chatId: oldPlanChat.id, title: oldPlanChat.title }).then(loadHome).catch(() => { /* the plan still opens; it is tried again next time */ });
+  }, [workView, home, loaded, planApi.ready, oldPlanChat, thread, planYear, workPiece, loadHome]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onThreadConversation = useCallback((cid: string) => {
+    adoptPlanThread(planApi, planYear, workPiece, { conversationId: cid }).then(loadHome).catch(() => { /* kept on this device until the next open */ });
+  }, [planApi.ready, planYear, workPiece, loadHome]); // eslint-disable-line react-hooks/exhaustive-deps
+  const threadRef = useMemo(
+    () => ({ id: planThreadId(planYear, workPiece), conversationId: threadConversation, onConversation: onThreadConversation, kept: null }),
+    [planYear, workPiece, threadConversation, onThreadConversation],
+  );
+  const activeRef = workView ? threadRef : doChatRef;
+  const workStrategy = useMemo(() => ({ piece: workPiece, year: planYear }), [workPiece, planYear]);
+  // The plan's Change something: the owner's words start in the box of the interview, for them to finish and send.
+  const [planFill, setPlanFill] = useState<{ n: number; text: string } | null>(null);
+  // A link or a saved place that still points at an interview's old chat opens the plan instead.
+  useEffect(() => {
+    if (!IDA_MANAGERS_ENABLED || planViewOn || view === "projects" || view === "needs" || !chat) return;
+    const ref = planChatRef(chat);
+    if (!ref) return;
+    setActiveId(null);
+    navigate(planWorkRoute(chatViewRoute("plan"), ref.piece, ref.year), { replace: true });
+  }, [chat?.id, planViewOn, view]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // The same store ArgusDoChat draws (keyed by the chat and its conversation), so the column follows it.
-  const { state: doState } = useArgusDoConversation(businessId, doChatRef, doApi);
+  const { state: doState } = useArgusDoConversation(businessId, activeRef, doApi);
   // How IDA did this (v2 question 4): Where this went, What IDA looked at, What this chat used, Rules IDA followed.
   const work = useIdaWork({ doChat, doState, kept: chat?.messages || [], api: doApi, show: view !== "projects" && view !== "needs" });
   // Needs you (v2 question 3): everything waiting for your OK; the bubble and the panel read the same list.
@@ -916,31 +970,25 @@ export function AskArgusPage() {
   // The Strategic Business Plan (question 2 A): her chat beside the report is THIS chat (the same conversation, the same
   // send, the same doing chat), with its own head and the Business Manager's starter. Asking from the report (Change
   // something, a step's Change) asks here.
-  const planView = view === "plan" && IDA_MANAGERS_ENABLED;
+  const planView = planViewOn;
   const askInPlan = (text: string) => {
     if (doChat) setAutoAsk((a) => ({ n: (a?.n || 0) + 1, text }));
     else void send(text);
   };
-  // THE INTERVIEW HAS ITS OWN CHAT (approved mockup decision 1): one per strategy and year, "2027 plan: Digital Brand",
-  // in the regular full-width chat. An existing one opens where it was left (an interview begun in an older chat is
-  // found by its name and keeps its history); a first one is made. NOTHING IS SENT: the chat draws the interview from
-  // the answers the server already has, so a starter can never be sent twice and no one's brief is run for them.
-  const openStrategyChat = (ref: StrategyFlowRef, name: string = MANAGER_NAMES[ref.piece].plan) => {
-    const title = strategyChatTitle(ref.year, name);
-    const home = findStrategyChat(state.chats, ref, name);
+  // THE INTERVIEW OPENS INSIDE THE PLAN (22 Nov 2026; it used to open its own chat, "2027 plan: Digital Brand", and
+  // Brandon found himself in a separate chat with no idea where the plan was). Start, Continue, a typed starter and
+  // the next strategy's offer all come here. NOTHING IS SENT and NO CHAT IS MADE: the plan draws the interview from
+  // the answers the server already has, whatever this screen's width and whether or not the doing chat is on.
+  const openStrategyChat = (ref: StrategyFlowRef) => {
     setTicketOpen(false); setSelProject(null); setListOpen(false);
-    if (home) {
-      session.update((s) => markStrategyChat(s, home.id, ref, title, nowIso()));
-      setActiveId(home.id);
-      navigate(chatViewRoute("chats"));
-      return;
-    }
-    if (!doOn) { askInPlan(FLOW_STARTER_FOR(ref.year, { piece: ref.piece, name })); return; }
-    session.newDraft();
-    session.claimDraft((s, nid) => newChat(s, { id: nid, now: nowIso(), doer: true, title, strategy: ref }));
-    navigate(chatViewRoute("chats"));
+    navigate(planWorkRoute(chatViewRoute("plan"), ref.piece, ref.year));
   };
-  const openInterview = (row: { piece: StrategyFlowRef["piece"]; name: string }, year: number) => openStrategyChat({ piece: row.piece, year }, row.name);
+  const openInterview = (row: { piece: StrategyFlowRef["piece"]; name: string }, year: number) => openStrategyChat({ piece: row.piece, year });
+  const openWork = (piece: StrategyFlowRef["piece"] | null, fill?: string | null) => {
+    if (fill) setPlanFill((f) => ({ n: (f?.n || 0) + 1, text: fill }));
+    setTicketOpen(false); setSelProject(null); setListOpen(false);
+    navigate(planWorkRoute(chatViewRoute("plan"), piece, Number(params.get("year")) || null));
+  };
   const planChat = (
     <aside className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-[14px] border border-slate-200 bg-white min-[1180px]:sticky min-[1180px]:top-0 min-[1180px]:max-h-[calc(100dvh-190px)]" aria-label={BP_WORDS.chatTitle} data-sbp-chat data-tour="sbp-chat">
       <div className="flex items-center gap-2.5 border-b border-slate-200 px-3 py-2.5">
@@ -1062,8 +1110,8 @@ export function AskArgusPage() {
       )}
 
       {/* The mockup's state C: projects and chats | the conversation | Where this went. Under 1000px wide the three stack. */}
-      <ChatPaneProvider chatKey={planView || view === "projects" || view === "needs" ? null : doChatId}>
-      <PaneGrid planView={planView} wide={width >= 1000} listOpen={listOpen} onList={() => setListOpen((o) => !o)}>
+      <ChatPaneProvider chatKey={workView ? threadRef.id : planView || view === "projects" || view === "needs" ? null : doChatId}>
+      <PaneGrid planView={planView && !workView} widePane={workView} wide={width >= 1000} listOpen={listOpen} onList={() => setListOpen((o) => !o)}>
         <nav className={`${listOpen ? "flex" : "hidden"} min-h-0 min-w-0 flex-col gap-1 overflow-y-auto border-b border-slate-200 bg-white px-3 py-3.5 min-[1000px]:flex min-[1000px]:border-b-0 min-[1000px]:border-r`} aria-label="Your chats" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button, a")) setListOpen(false); }}>
           <button
             type="button"
@@ -1139,9 +1187,41 @@ export function AskArgusPage() {
         </nav>
 
         <section className={`${listOpen ? "hidden" : "flex"} min-h-0 min-w-0 flex-col bg-slate-50 min-[1000px]:flex`} aria-label="Chat" {...(doChat && view !== "projects" && view !== "needs" ? { "data-argus-do-page": "" } : {})}>
-          {planView ? (
+          {workView ? (
+            <div className="flex min-h-0 flex-1 flex-col" data-ida-plan-work={workPiece}>
+              {home && !home.locked && home.strategies
+                ? <PlanWorkHead home={home} piece={workPiece} onPiece={(p) => openWork(p)} onPlan={() => navigate(`${chatViewRoute("plan")}&show=doc`)} right={<PlanPaneButtons />} />
+                : <div className="flex flex-none items-center gap-3 border-b border-slate-200 bg-white px-4 py-2.5 text-[12.5px] text-slate-600" role={homeError ? "alert" : "status"} data-plan-work-loading>
+                    <span>{homeError || home?.lockedWords || home?.message || "Loading your plan..."}</span>
+                    <button type="button" className="font-semibold underline" onClick={() => navigate(chatViewRoute("plan"))}>{HOME_WORDS.backToPlan}</button>
+                  </div>}
+              {!pieceFrom(params.get("piece")) && !home ? (
+                <div className="min-h-0 flex-1" data-plan-work-waiting />
+              ) : doChat ? (
+                <ArgusDoChat
+                  key={threadRef.id}
+                  variant="page"
+                  businessId={businessId}
+                  chat={threadRef}
+                  api={doApi}
+                  free={free}
+                  locked={locked}
+                  foot={<UsageOut />}
+                  strategy={workStrategy}
+                  onStrategy={openStrategyChat}
+                  onInterviewView={loadHome}
+                  fillOnce={planFill}
+                />
+              ) : (
+                // The doing chat is off for this business: the interview is still here, whole, with its own reply box.
+                <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4" data-plan-work-inline>
+                  <PlanInterviewInline key={threadRef.id} piece={workPiece} year={planYear} />
+                </div>
+              )}
+            </div>
+          ) : planView ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4" data-ida-plan-view>
-              <StrategicBusinessPlanPage chat={planChat} onAsk={askInPlan} onInterview={openInterview} />
+              <StrategicBusinessPlanPage chat={planChat} onAsk={askInPlan} onInterview={openInterview} onWork={openWork} />
             </div>
           ) : view === "needs" ? (
             <NeedsPageView needs={needs} onOpenChat={openNeedChat} onBack={() => navigate(chatViewRoute("chats"))} />
@@ -1257,8 +1337,9 @@ export function AskArgusPage() {
           )}
         </section>
 
-        {!planView && (
+        {(!planView || workView) && (
           <ChatPaneColumn
+            happening={workView && home && !home.locked && home.happening ? <PlanHappening happening={home.happening[workPiece] || null} short={home.strategies.find((x) => x.piece === workPiece)?.short || ""} /> : null}
             how={<HowIdaColumn routing={view === "projects" || view === "needs" ? null : work.routing} looked={view === "projects" || view === "needs" ? [] : work.looked} web={work.web} rules={view === "projects" || view === "needs" ? [] : work.rules} screen />}
           />
         )}

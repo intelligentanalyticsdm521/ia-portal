@@ -114,6 +114,9 @@ export function replyKind(text: string, answersAreQuestions = false): "answer" |
   const t = String(text || "").trim();
   if (!t) return "ask";
   if (TO_IDA.test(t)) return "ask";
+  // The plan's Change something starts the owner's words with "Change something in my <year> Strategic Business Plan:"
+  // (22 Nov 2026). That is said to IDA about the plan, never the answer to the question on screen.
+  if (/^change something in my\b/i.test(t)) return "ask";
   if (answersAreQuestions) return "answer";
   if (/\?\s*$/.test(t) && /^(who|what|when|where|which|how|is|are|do|does|did|can|could|should|would|will)\b/i.test(t)) return "ask";
   return "answer";

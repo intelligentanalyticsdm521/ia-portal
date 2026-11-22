@@ -50,14 +50,16 @@ test("1: one chat per strategy and year, opened by the plan page's button; a sta
   assert.match(page, /const openStrategyChat = \(/);
   assert.match(page, /onInterview=\{openInterview\}/, "the plan page's button opens the chat");
   assert.match(page, /strategy=\{chat\?\.strategy \?\? null\}/);
-  // D-SBP-START-INTERVIEW-SENT-TWICE: opening the interview sends nothing; a typed starter opens the chat instead.
+  // D-SBP-START-INTERVIEW-SENT-TWICE: opening the interview sends nothing; a typed starter opens the interview instead.
+  // Since 22 Nov 2026 (D-SBP-LOST-IN-SEPARATE-CHATS, D-SBP-PHONE-START-SENDS-STARTER) it opens INSIDE the plan: no
+  // chat is made and nothing is sent, whether or not the doing chat is on (test/sbp-plan-page F holds the rest).
   const open = page.slice(page.indexOf("const openStrategyChat = ("), page.indexOf("const openInterview = "));
-  assert.doesNotMatch(open.split("if (!doOn)")[0], /setAutoAsk\(|send\(/, "no starter is sent when the chat can draw the interview itself");
-  assert.doesNotMatch(open.slice(open.indexOf("session.newDraft()")), /setAutoAsk\(|askInPlan\(/);
+  assert.doesNotMatch(open, /setAutoAsk\(|send\(|askInPlan\(|newChat\(|claimDraft/, "no starter is sent and no chat is made");
+  assert.match(open, /navigate\(planWorkRoute\(chatViewRoute\("plan"\), ref\.piece, ref\.year\)\);/);
   const chat = read("src/components/argus/do/ArgusDoChat.tsx");
   assert.match(chat, /const starter = onStrategy \? strategyStarterOf\(text\) : null;\n\s*if \(starter\) \{ setInput\(""\); onStrategy!\(starter\); return; \}/);
   assert.match(page, /setAutoAsk\(null\);/, "an asked starter is spent");
-  assert.match(read("src/lib/businessPlan.ts"), /go: "Continue in chat"/);
+  assert.match(read("src/lib/businessPlan.ts"), /go: "Continue the interview"/);
   assert.match(read("src/pages/ida/StrategicBusinessPlanPage.tsx"), /onInterview \? onInterview\(r, year\)/);
 });
 

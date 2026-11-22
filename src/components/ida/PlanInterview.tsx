@@ -493,7 +493,7 @@ export function InterviewCurrent() {
       <Ida data={{ "data-interview-stage": "done" }}>
         <p className="m-0">Next: read your plan and approve it. Nothing starts until you do.</p>
         <div className="flex flex-wrap gap-1.5">
-          <Link to={BUSINESS_PLAN_ROUTE} className={BTN} data-action="open-plan">{W.openPlan}</Link>
+          <Link to={`${BUSINESS_PLAN_ROUTE}&show=doc`} className={BTN} data-action="open-plan">{W.openPlan}</Link>
           {v.next && s.onStrategy && <button type="button" className={PLAIN} onClick={() => s.onStrategy!({ piece: v.next!.piece, year })} data-action="next-strategy">Start your {shortName(v.next.name)}</button>}
         </div>
         {v.next && <p className={SMALL}>{v.next.words}</p>}

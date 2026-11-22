@@ -151,7 +151,8 @@ test("D: the goal (Accept / Adjust), Who does what (three columns, Ask IA about 
 test("E: the Strategic Business Plan starts with the four strategies; no plan is written before the interview", () => {
   assert.match(SBP, /<StartBox year=\{year\} rows=\{page\.start \|\| \[\]\}/);
   // Start opens the interview in the chat (never the run).
-  assert.match(SBP, /onStart=\{\(r\) => \(onInterview \? onInterview\(r, year\) : ask\(FLOW_STARTER\(year, r\)\)\)\}/, "the button opens the strategy's own chat");
+  // (22 Nov 2026: the interview opens INSIDE the plan, never a separate chat: D-SBP-LOST-IN-SEPARATE-CHATS.)
+  assert.match(SBP, /onStart=\{\(r\) => \(onInterview \? onInterview\(r, year\) : onWork \? onWork\(r\.piece\) : ask\(FLOW_STARTER\(year, r\)\)\)\}/, "the button opens the strategy's interview inside the plan");
   assert.equal(FLOW_STARTER_FOR(2027, { piece: "arion", name: "Digital Brand Strategy" }), "Let's do my 2027 business plan");
   assert.ok(!SBP.includes("function NoPlan"), "the Run it now box is gone (replace means delete)");
   assert.ok(!SBP.includes("BP_WORDS.runFirst"), "no primary Run it now before the interview");
@@ -161,7 +162,7 @@ test("E: the Strategic Business Plan starts with the four strategies; no plan is
   assert.equal(START_WORDS.title(2027), "Your 2027 plan is built from four strategies");
   // 20 Nov 2026 (the easy-to-use rule: no system talk in the owner's view): the "AI usage: This page calls no AI" line is gone.
   assert.equal(START_WORDS.usage, undefined);
-  assert.match(START_WORDS.intro, /in its own chat/);
+  assert.match(START_WORDS.intro, /right here inside your plan/);
   // A plan written before the interview says so, and every version is kept.
   assert.match(planStamp({ plan: { id: "p", year: 2027, version: 1, status: "draft", summary: "x", runId: "r", runAt: "2026-11-20T14:25:00Z", label: "Written from your data only, before your interview" }, howCounted: null }), /Draft · version 1 · written .* · Written from your data only, before your interview$/);
   assert.match(versionLineOf({ version: 1, status: "replaced", label: "Written from your data only, before your interview", createdAt: null }), /^Version 1 · Kept, not the current plan · Written from your data only, before your interview$/);

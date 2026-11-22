@@ -16,10 +16,26 @@
 //             starter: question 2 A)
 //   tabs      How it's counted (moved from the Profit plan: one place, read by all) and History (your decisions, the version)
 //
+// THE PAGE IS BROKEN DOWN INTO FOUR VIEWS (22 Nov 2026; Brandon: "there is too much on the business plan page, it needs
+// broken down so that I can see the plan and it opens the document then I can see where we stand with our plan and
+// what's going well and what needs improving"; 19 Nov: "only doing the top five doing well/needs you and opens to a
+// full report"). Scope SCOPE_STRATEGY_REPORT_LAYOUT_2026-11-19 + mockup MOCKUP_PLAN_INTERVIEW_IN_CHAT_2026-11-20 v6.
+// The address remembers the view (?show=):
+//
+//   (none)    THE SUMMARY, top to bottom and nothing else: the header (the plan's name, its status, Open the plan,
+//             Work on it with IDA); Where we stand in one or two sentences; the headline numbers; Going well and Needs
+//             improving, the top five each by money at stake (a row opens the full report at that finding); Open the
+//             full report.
+//   full      THE FULL REPORT: everything the page showed before (listed above), unchanged, with Back to the summary.
+//   doc       THE PLAN, a binder document (components/ida/PlanBinder.tsx): Summary, Where you stand, each strategy,
+//             Month by month, Check-ins; Approve the plan / Change something / Download PDF.
+//   work      the interview inside the plan (drawn by AskArgusPage with components/ida/PlanWork.tsx).
+// Gate D: every feature of the old page has a home in the full report or the document (test/sbp-plan-page-parity).
+//
 // IDA Ultra only (question 14): without it the page says what it is and how to get it, in the managers' words
 // ("comes with IDA Ultra: a Business plan, or the IDA Ultra upgrade"). Behind VITE_IDA_MANAGERS like the managers.
 // No stubbed data: a failed read shows its error; an empty plan says so and offers Run it now.
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useStellaApi } from "../../hooks/useStellaApi";
@@ -38,6 +54,11 @@ import {
   type BusinessPlanPage, type Finding, type Focus, type ManagerOffer, type Piece, type SmallAccounts, type PlanApi, type PlanDecision, type PlanStep, type PlatformUpdate, type Strategy, START_WORDS, versionLineOf, SERIES_ORDER, type StartRow, type PlanPart,
 } from "../../lib/businessPlan";
 import { FLOW_STARTER_FOR as FLOW_STARTER } from "../../lib/strategyFlow";
+import { PLAN_HEADLINES, PLAN_PAGE_WORDS, PLAN_PERIOD_WORDS, REPORT_WORDS, findingAnchor, headlineCards, planInside, planShowFrom, standLines } from "../../lib/reportLayout";
+import { HOME_WORDS, getPlanHome, type PlanHome } from "../../lib/planHome";
+import { BackToSummary, HeadlineRow, MoreBar, TopFive } from "../../components/ida/ReportSummary";
+import { PlanBinder } from "../../components/ida/PlanBinder";
+import { PlanMode } from "../../components/ida/PlanWork";
 
 const INK = "#0B1020";
 const MUTED = "#5A6478";
@@ -93,15 +114,23 @@ export interface StrategicBusinessPlanPageProps {
   /** Start / Continue in chat / Open the interview: opens that strategy's OWN chat in the regular Ask IDA chat (approved
    *  mockup MOCKUP_PLAN_INTERVIEW_IN_CHAT_2026-11-20 decision 1). Left out: the starter is asked in a new chat. */
   onInterview?: (row: { piece: Piece; name: string }, year: number) => void;
+  /** Work on it with IDA: the interview inside the plan (one strategy, or wherever the plan is). `fill` starts the
+   *  owner's words in its box (Change something); nothing is sent for them. */
+  onWork?: (piece: Piece | null, fill?: string | null) => void;
 }
 
-export function StrategicBusinessPlanPage({ chat, onAsk, onInterview }: StrategicBusinessPlanPageProps) {
+export function StrategicBusinessPlanPage({ chat, onAsk, onInterview, onWork }: StrategicBusinessPlanPageProps) {
   const lumen = useSparkApi() as unknown as PlanApi & { ready: boolean };
   const stella = useStellaApi();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab = bpTabFrom(params.get("tab"));
   const typeKey = params.get("type");
+  // What the page shows. How it's counted, History and One job type are parts of the full report.
+  const asked = planShowFrom(params.get("show"));
+  const show = asked === "doc" ? "doc" : asked === "full" || tab !== "plan" || !!typeKey ? "full" : "summary";
+  const section = params.get("sec");
+  const at = params.get("f");
   const yearParam = Number(params.get("year")) || null;
   const [page, setPage] = useState<BusinessPlanPage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -146,11 +175,41 @@ export function StrategicBusinessPlanPage({ chat, onAsk, onInterview }: Strategi
   }, [stella]);
   useEffect(() => { if (page?.gate?.ultra) loadProfit(); }, [page?.gate?.ultra, loadProfit]);
 
-  const go = (next: Record<string, string | null>) => {
+  // A view is a place: Open the full report, Open the plan and a section each add a step the browser's Back undoes.
+  const go = (next: Record<string, string | null>, opts: { push?: boolean } = {}) => {
     const p = new URLSearchParams(params);
     for (const [k, v] of Object.entries(next)) { if (v === null) p.delete(k); else p.set(k, v); }
-    setParams(p, { replace: true });
+    setParams(p, { replace: !opts.push });
   };
+  // The plan as a document (LUMEN /il/business-plan/home): read when the document is opened.
+  const [home, setHome] = useState<PlanHome | null>(null);
+  const [homeError, setHomeError] = useState<string | null>(null);
+  const loadHome = useCallback(() => {
+    if (!lumen.ready) return;
+    getPlanHome(lumen, yearParam || defaultPlanYear()).then((h) => { setHome(h); setHomeError(null); }).catch((e: unknown) => { setHome(null); setHomeError(refusalWords(e, HOME_WORDS.loadFailed)); });
+  }, [lumen, yearParam]);
+  useEffect(() => { if (show === "doc") loadHome(); }, [show, loadHome]);
+  const work = (piece: Piece | null, fill?: string | null) => {
+    if (onWork) onWork(piece, fill);
+    else go({ show: "work", piece: piece || null, sec: null, f: null }, { push: true });
+  };
+  // Another view starts at its top (the summary, the full report, the document and a section are each their own screen).
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (at) return;
+    for (let n: HTMLElement | null = top.current; n; n = n.parentElement) { if (n.scrollTop > 0) n.scrollTop = 0; }
+  }, [show, section, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A summary row opened the full report at one finding: it is brought into view and marked.
+  useEffect(() => {
+    if (show !== "full" || !at || !page) return;
+    const id = window.setTimeout(() => {
+      const el = document.getElementById(findingAnchor(at));
+      if (!el) return;
+      el.scrollIntoView({ block: "center" });
+      el.setAttribute("data-finding-at", "");
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [show, at, page]);
   const doing = async (key: string, fn: () => Promise<unknown>, words?: string) => {
     setBusy(key);
     try { await fn(); if (words) setNotice(words); load(); }
@@ -159,6 +218,26 @@ export function StrategicBusinessPlanPage({ chat, onAsk, onInterview }: Strategi
   };
 
   const plan = page?.plan || null;
+  const stand = standLines(plan?.summary);
+  // THE SUMMARY'S HEADER (and the document's): the plan's name, its status, and the two ways in.
+  const shortHead = (
+    <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2" data-sbp-head={show}>
+      <div className="min-w-0">
+        <nav aria-label="Breadcrumb" className="truncate text-[11.5px] text-slate-500" data-sbp-crumb>
+          <span>Ask IDA</span><span className="mx-1.5 text-slate-300">›</span><b className="font-semibold text-slate-700">{BP_WORDS.crumb}</b>
+        </nav>
+        <h1 className="m-0 mt-px text-[19px] font-semibold leading-6 tracking-tight text-slate-900" data-sbp-title>
+          {BP_WORDS.title(year)}<em className="ml-2.5 text-[12.5px] font-normal not-italic text-slate-500" data-sbp-status>{page?.gate?.ultra ? PLAN_PAGE_WORDS.status(plan && (plan.summary || plan.runId) ? plan : null) : BP_WORDS.question}</em>
+        </h1>
+      </div>
+      {page?.gate?.ultra && (show === "doc"
+        ? <PlanMode mode="plan" onPlan={() => undefined} onWork={() => work(null)} />
+        : <div className="flex flex-shrink-0 flex-wrap gap-2" data-sbp-doors data-tour="sbp-doors">
+            <Btn primary onClick={() => go({ show: "doc", sec: null, f: null }, { push: true })} data={{ "data-sbp-open-plan": "" }}>{PLAN_PAGE_WORDS.openPlan}</Btn>
+            <Btn onClick={() => work(null)} data={{ "data-sbp-work": "" }}>{PLAN_PAGE_WORDS.work}</Btn>
+          </div>)}
+    </div>
+  );
   const head = (
     <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
       <div className="min-w-0">
@@ -173,7 +252,7 @@ export function StrategicBusinessPlanPage({ chat, onAsk, onInterview }: Strategi
         {BP_TABS.map((t) => {
           const on = tab === t.key;
           return (
-            <button key={t.key} type="button" role="tab" aria-selected={on} data-sbp-tab={t.key} onClick={() => go({ tab: t.key === "plan" ? null : t.key, type: null })}
+            <button key={t.key} type="button" role="tab" aria-selected={on} data-sbp-tab={t.key} onClick={() => go({ tab: t.key === "plan" ? null : t.key, type: null, show: "full" })}
               className="rounded-md px-3 py-[5px] text-[13px] font-medium" style={on ? { background: INK, color: "#fff" } : { color: "#475569" }}>{t.label}</button>
           );
         })}
@@ -185,6 +264,48 @@ export function StrategicBusinessPlanPage({ chat, onAsk, onInterview }: Strategi
   if (error) body = <div role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-800 ring-1 ring-rose-200" data-sbp-error>{error}</div>;
   else if (!page) body = <p className="text-[13px]" style={{ color: MUTED }} role="status">Loading your {BP_WORDS.crumb}...</p>;
   else if (!page.gate?.ultra) body = <LockedBox words={page.gate?.lockedWords || null} onUpgrade={() => navigate(ULTRA_UPGRADE_ROUTE)} />;
+  else if (show === "summary") {
+    const ran = !!plan && (page.findings || []).length > 0;
+    body = (
+      <div className="flex flex-col gap-3" data-sbp-summary data-tour="sbp-summary">
+        {/* 2. Where we stand: one or two sentences of the plan's own summary. */}
+        <div className="flex flex-col gap-1 rounded-r-xl border-l-4 px-4 py-2.5" style={{ borderColor: UV, background: TINT }} data-tour="sbp-stands" data-sbp-stands>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: UVT }}>{PLAN_PAGE_WORDS.standTitle}</div>
+          {stand.headline ? (
+            <>
+              <p className="m-0 text-[14px]" style={{ color: INK }} data-sbp-stand-headline><b>{stand.headline}</b></p>
+              {stand.lines.map((l) => <p key={l} className="m-0 text-[12.5px]" style={{ color: INK }} data-sbp-stand-line>{l}</p>)}
+            </>
+          ) : <p className="m-0 text-[13px]" style={{ color: MUTED }} data-sbp-stand-empty>{plan ? PLAN_PAGE_WORDS.standEmpty : PLAN_PAGE_WORDS.noRun}</p>}
+        </div>
+        {ran && (
+          <>
+            {/* 3. The headline numbers. */}
+            <HeadlineRow cards={headlineCards(PLAN_HEADLINES, page.findings)} />
+            <p className="m-0 text-[12px]" style={{ color: MUTED }} data-sbp-period>{PLAN_PERIOD_WORDS}{planStamp(page) ? ` ${planStamp(page)}.` : ""}</p>
+            {/* 4. Going well and Needs improving: the top five each, by money at stake. */}
+            <TopFive findings={page.findings} wellTitle={REPORT_WORDS.planWell} focusTitle={REPORT_WORDS.planFocus} pieceLabel={(f) => PIECE_LABEL[f.piece]} onOpen={(key) => go({ show: "full", f: key }, { push: true })} />
+          </>
+        )}
+        {/* 5. Everything else lives in the full report. */}
+        <MoreBar inside={planInside({ findings: (page.findings || []).length, steps: (page.steps || []).length, updates: waitingUpdates(page) })} onOpen={() => go({ show: "full", f: null }, { push: true })} />
+      </div>
+    );
+  } else if (show === "doc") {
+    body = (
+      <div className="flex flex-col gap-3" data-sbp-doc>
+        <BackToSummary onBack={() => go({ show: null, sec: null })} />
+        {homeError && <div role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-800 ring-1 ring-rose-200">{homeError}</div>}
+        {!home && !homeError && <p className="text-[13px]" style={{ color: MUTED }} role="status">Opening your plan...</p>}
+        {home?.document && (
+          <PlanBinder doc={home.document} section={section} onSection={(key) => go({ sec: key === "summary" ? null : key })} busy={busy === "approve"}
+            onApprove={() => { if (home.document.planId) void doing("approve", async () => { await approveBusinessPlan(lumen, home.document.planId as string); loadHome(); }, HOME_WORDS.approved); }}
+            onChange={() => work(null, `${BP_WORDS.change} in my ${BP_WORDS.title(year)}: `)}
+            onWork={(piece) => work(piece)} />
+        )}
+      </div>
+    );
+  }
   else if (tab === "counted") body = <CountedTab page={page} profit={profit} reload={loadProfit} put={stella.put} say={setNotice} />;
   else if (tab === "history") body = <HistoryTab page={page} />;
   else if (typeKey && profit && profitState(profit) === "ready") {
@@ -216,7 +337,7 @@ export function StrategicBusinessPlanPage({ chat, onAsk, onInterview }: Strategi
           <div className="flex min-w-0 flex-col gap-3.5" data-sbp-report>
             {/* THE CONSULTANT FLOW (decision 2 A): the page starts with the four strategies and their interviews; no plan
                 word is written before the owner answers, unless they press "Write it from my data only". */}
-            <StartBox year={year} rows={page.start || []} hasPlan={!!plan} busy={busy === "run"} onStart={(r) => (onInterview ? onInterview(r, year) : ask(FLOW_STARTER(year, r)))}
+            <StartBox year={year} rows={page.start || []} hasPlan={!!plan} busy={busy === "run"} onStart={(r) => (onInterview ? onInterview(r, year) : onWork ? onWork(r.piece) : ask(FLOW_STARTER(year, r)))}
               onDataOnly={() => void doing("run", () => runBusinessPlan(lumen), "Done. Written from your data only, before your interview.")} />
             {!plan ? null : (
               <>
@@ -252,9 +373,11 @@ export function StrategicBusinessPlanPage({ chat, onAsk, onInterview }: Strategi
     );
   }
 
+  const full = show === "full" && !!page?.gate?.ultra && !error;
   return (
-    <div className="flex flex-col gap-3" data-strategic-business-plan data-tour="sbp-page">
-      {head}
+    <div ref={top} className="flex flex-col gap-3" data-strategic-business-plan data-sbp-show={show} data-tour="sbp-page">
+      {full && <BackToSummary onBack={() => go({ show: null, tab: null, type: null, f: null })} />}
+      {full ? head : shortHead}
       {notice && <div role="status" className="rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] ring-1 ring-slate-200" data-sbp-notice>{notice}</div>}
       {body}
     </div>
@@ -506,7 +629,7 @@ export function StrategiesBox({ strategies, findings }: { strategies: Strategy[]
 export function FindingCard({ f, showPiece }: { f: Finding; showPiece?: boolean }) {
   const move = f.downstreamNote ? movementLine(f) : null;
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border px-3 py-2.5" style={{ borderColor: f.downstreamNote ? UV : LINE }} data-finding={f.key} data-verdict={f.verdict}>
+    <div id={findingAnchor(f.key)} className="flex scroll-mt-4 flex-col gap-1.5 rounded-xl border px-3 py-2.5 data-[finding-at]:shadow-[0_0_0_3px_rgba(139,61,255,.35)]" style={{ borderColor: f.downstreamNote ? UV : LINE }} data-finding={f.key} data-verdict={f.verdict}>
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="flex flex-wrap items-center gap-1.5">{showPiece && <PiecePill piece={f.piece} />}<b className="text-[13px]" style={{ color: INK }}>{f.words}</b></span>
         <Pill tone={verdictTone(f.verdict)} data={{ "data-verdict-pill": f.verdict }}>{verdictPill(f)}</Pill>
