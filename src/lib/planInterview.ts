@@ -15,10 +15,10 @@
 // read, and the documents. The screen is components/ida/PlanInterview.tsx; the engine is LUMEN strategyFlow/flow.js.
 // PURE: no React, no fetch.
 import type { ChatDoc } from "./chatDocuments";
-import type { DiscoverCard, FlowDoc, FlowView, PlanCard } from "./strategyFlow";
+import type { CompareRow, DiscoverCard, FlowDoc, FlowView, PlanCard } from "./strategyFlow";
 
 /** The one thing the chat is on now. */
-export type Stage = "loading" | "off" | "question" | "brief" | "read" | "goal" | "watch" | "card" | "track" | "write" | "done";
+export type Stage = "loading" | "off" | "question" | "brief" | "read" | "goal" | "watch" | "card" | "track" | "check" | "blocked" | "write" | "done";
 
 /** A flow that can be drawn (not locked, not "comes next", switched on). PURE. */
 export const isLive = (v: FlowView | null | undefined): boolean => !!v && v.enabled !== false && !v.locked && !v.soon && !!v.discover;
@@ -41,9 +41,19 @@ export function stageOf(v: FlowView | null | undefined, briefSkipped = false, br
   if (v.plan?.watchOnly && !v.plan.watchKept) return "watch";
   if (v.plan && !v.plan.watchOnly && v.plan.current) return "card";
   if (!v.track?.set) return "track";
-  if (!v.written) return "write";
+  // "You said" beside "Your data shows": a change that waits is asked, one at a time, before anything is written.
+  if (checkOf(v)) return "check";
+  // Books first (Financial): the plan is not written while invoices are missing from the books.
+  if (!v.written) return v.writeBlock ? "blocked" : "write";
   return "done";
 }
+
+/** The ONE check-in change waiting for the owner's yes or no (rule 4.6.2), or null. PURE. */
+export function checkOf(v: FlowView | null | undefined): CompareRow | null {
+  return (v?.track?.compare || []).find((r) => !!r.change && r.change.status === "waiting") || null;
+}
+/** The owner's bubble for a decided change: the words of the button they pressed. PURE. */
+export const checkReplyWords = (status: string): string => (status === "approved" ? "Yes, change it" : "Keep what I said");
 
 /** "Digital Brand" from "Digital Brand Strategy". PURE. */
 export const shortName = (name: string | undefined | null): string => String(name || "").replace(/ Strategy$/, "");
@@ -57,7 +67,8 @@ export function progressNote(v: FlowView | null | undefined, stage: Stage): stri
   if (stage === "goal") return "where you are";
   if (stage === "watch") return "who does what";
   if (stage === "card") return `plan card ${(v.plan?.decided ?? 0) + 1} of ${v.plan?.total ?? 0}`;
-  if (stage === "track") return "your check-in";
+  if (stage === "track" || stage === "check") return "your check-in";
+  if (stage === "blocked") return "your books first";
   if (stage === "write") return "ready to write";
   return "your plan is written";
 }
@@ -122,7 +133,7 @@ export function targetFromReply(text: string): number | null {
 }
 
 type GoalLike = NonNullable<FlowView["goal"]> & {
-  ask?: string; entry?: { value: number | null; prefix: string | null; min?: number } | null;
+  ask?: string; entry?: { value: number | null; prefix: string | null; suffix?: string | null; min?: number } | null;
   suggested: (NonNullable<FlowView["goal"]>["suggested"] & { value?: number; words?: string }) | null;
 };
 
@@ -132,7 +143,7 @@ export function goalOffer(v: FlowView): { value: number; label: string; words: s
   if (!g) return null;
   const quarter = v.piece === "arion";
   // Growth's own words already carry the dollar sign ("$120,000"); a bare number gets the goal's prefix.
-  const say = (n: number, words?: string | null) => (quarter ? `${n} a quarter` : words || `${g.entry?.prefix || ""}${n.toLocaleString("en-US")}`);
+  const say = (n: number, words?: string | null) => (quarter ? `${n} a quarter` : words || `${g.entry?.prefix || ""}${n.toLocaleString("en-US")}${g.entry?.suffix || ""}`);
   if (g.target && Number.isFinite(g.target.perQuarter)) {
     const n = g.target.perQuarter;
     return { value: n, label: `Use ${say(n)}`, words: g.headline, why: null, set: true };

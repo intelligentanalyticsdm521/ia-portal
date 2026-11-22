@@ -56,8 +56,14 @@ export interface FlowPlan {
 export interface FlowTrack {
   set: boolean; day: number | null; dayChoices: number[]; suggestedDay: number; rows: Array<{ label: string; start: string; target: string }>;
   monthsNote: string; rule: string; words: string;
+  /** Rule 4.6.2: what the owner said beside what the data shows; a change waits where they disagree. */
+  compare?: CompareRow[]; compareWords?: string | null;
   happened: { approved: Array<{ title: string; column: PlanColumn; product: string | null; change: string | null }>; skipped: Array<{ title: string; reason: string | null }>; asked: Array<{ title: string }> };
 }
+export interface CompareChange { was: string; now: string; why: string; status: "waiting" | "approved" | "declined"; decidedBy: string | null; decidedAt: string | null }
+export interface CompareRow { key: string; label: string; said: string; data: string; source: FlowSource | null; agree: boolean; change: CompareChange | null }
+/** What stops the plan being written, in plain words (Financial: invoices missing from the books). */
+export interface WriteBlock { key: string; words: string; action: string; source: FlowSource | null }
 /** A document the chat shows as a card and opens in the right pane, its sections as tabs (the brief, Where you are today, the plan). */
 export interface FlowDoc { key: string; type?: string; title: string; kicker: string | null; at: string | null; sections: Array<{ heading: string | null; paragraphs: string[]; bullets: string[] }> }
 export type FlowStepKey = "discover" | "assess" | "goal" | "plan" | "track";
@@ -75,6 +81,7 @@ export interface FlowView {
   /** The next strategy to do once this one's plan is written. */
   next?: { piece: Piece; name: string; questions: number; started: boolean; words: string } | null;
   assess?: Assess | null; goal?: Goal | null; plan?: FlowPlan | null; track?: FlowTrack | null;
+  writeBlock?: WriteBlock | null;
   written?: { planId: string; version: number; year: number; at: string | null; label: string; keptEarlier?: boolean; path: string } | null;
   usage?: Record<string, string>; readAt?: string; notRead?: string[]; privacy?: string; path?: string; aiCalls?: number;
 }
@@ -108,6 +115,10 @@ export function decidePlanCard(api: Pick<PlanApi, "post">, piece: Piece, year: n
 }
 export function setCheckIn(api: Pick<PlanApi, "post">, piece: Piece, year: number, day: number): Promise<FlowView> {
   return api.post<FlowView>(base(piece, year, "/track"), { day });
+}
+/** The owner's yes or no to a check-in change ("You said" against "Your data shows"). Nothing changes without it. */
+export function decideCheckInChange(api: Pick<PlanApi, "post">, piece: Piece, year: number, key: string, action: "approve" | "decline" | "reopen"): Promise<FlowView> {
+  return api.post<FlowView>(base(piece, year, `/track/changes/${encodeURIComponent(key)}`), { action });
 }
 /** Write my brief: IDA writes the brief again from the saved answers (the owner's own press). */
 export function writeBriefAgain(api: Pick<PlanApi, "post">, piece: Piece, year: number): Promise<FlowView> {
@@ -213,10 +224,11 @@ export function flowTabFrom(v: string | null | undefined): FlowTab {
   return (FLOW_TABS.find((t) => t.key === v)?.key || "discover") as FlowTab;
 }
 /**
- * The strategies whose interview is open IN THE CHAT (LUMEN strategyFlow/registry.js LIVE): Digital Brand, and Growth
- * since 20 Nov 2026 (Brandon approved the interview-in-chat design; Growth runs on that same chat). Operations and
- * Financial come next.
+ * The strategies whose interview is open IN THE CHAT (LUMEN strategyFlow/registry.js LIVE): all four. Digital Brand and
+ * Growth since 20 Nov 2026 (Brandon approved the interview-in-chat design); Operations and Financial since 22 Nov 2026
+ * on that same chat (their questions and rules approved 20 Nov, scope 4.5 and 4.6). A business LUMEN answers "soon"
+ * for (Operations on OLIVER Front Desk) reads its words in the chat.
  */
-export const CHAT_PIECES: ReadonlyArray<Piece> = Object.freeze(["arion", "spark"] as Piece[]);
-/** The pieces whose strategy PAGE runs the five steps as tabs (Digital Brand). Growth's page keeps its own tabs. */
+export const CHAT_PIECES: ReadonlyArray<Piece> = Object.freeze(["arion", "spark", "oliver", "stella"] as Piece[]);
+/** The pieces whose strategy PAGE runs the five steps as tabs (Digital Brand). The other three pages keep their own tabs (Gate D). */
 export const FLOW_PIECES: ReadonlyArray<Piece> = Object.freeze(["arion"] as Piece[]);

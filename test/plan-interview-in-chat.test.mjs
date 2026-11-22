@@ -200,11 +200,11 @@ test("E: easy to use: no system talk in the owner's view", () => {
 // Growth on the same chat design (the brief: "After Digital Brand ships on the new design, turn Growth on using the same
 // chat design"). Its questions and goal are LUMEN's (approved 20 Nov 2026, scope 4.2 / 4.5 / 4.6: goals worded as goals).
 test("G: Growth's interview opens in its own chat, with a revenue goal", () => {
-  assert.deepEqual([...CHAT_PIECES], ["arion", "spark"]);
+  assert.deepEqual([...CHAT_PIECES].slice(0, 2), ["arion", "spark"]);
   assert.deepEqual([...FLOW_PIECES], ["arion"], "the Growth Strategy PAGE keeps its own tabs (Gate D: nothing dropped)");
   assert.equal(FLOW_STARTER_FOR(2027, { piece: "spark", name: "Growth Strategy" }), "Let's do my Growth Strategy for 2027");
   assert.deepEqual(strategyStarterOf("Let's do my Growth Strategy for 2027"), { piece: "spark", year: 2027 });
-  assert.deepEqual(strategyStarterOf("Let's do my Operations Strategy for 2027"), { piece: "arion", year: 2027 }, "not open yet: Digital Brand first");
+  assert.deepEqual(strategyStarterOf("Let's do my Operations Strategy for 2027"), { piece: "oliver", year: 2027 }, "open since 22 Nov 2026 (test/plan-interview-ops-fin)");
   assert.equal(strategyChatTitle(2027, "Growth Strategy"), "2027 plan: Growth");
   const chats = [{ id: "a", title: "2027 plan: Digital Brand", strategy: { piece: "arion", year: 2027 } }, { id: "g", title: "Let's do my Growth Strategy for 2027" }];
   assert.equal(findStrategyChat(chats, { piece: "spark", year: 2027 }, "Growth Strategy").id, "g");
