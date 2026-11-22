@@ -488,6 +488,25 @@
     { "q": "I'm having problems getting to social channels", "intent": "troubleshoot", "expect": "trouble:social" },
     { "q": "The posts and everything should be able to be scheduled, right? Do we not have a scheduler for posts?", "intent": "howto", "expect": "creative-studio-posts#steps-schedule-your-blog-posts-and-newsletter-on-a-website-studio-website" },
     { "q": "how do I write all my blog posts for december and schedule them to be published", "intent": "howto", "expect": "creative-studio-posts#steps-schedule-your-blog-posts-and-newsletter-on-a-website-studio-website" },
-    { "q": "I'm having problems with my scheduled blog post, it didn't go live", "intent": "troubleshoot", "expect": "trouble:scheduled" }
+    { "q": "I'm having problems with my scheduled blog post, it didn't go live", "intent": "troubleshoot", "expect": "trouble:scheduled" },
+    { "q": "what needs me in consulting", "intent": "data", "expect": "data:consulting" },
+    { "q": "where do I see what my agency is working on", "intent": "whereis", "expect": "consulting-home#steps" },
+    { "q": "I'm having problems with my consulting home", "intent": "troubleshoot", "expect": "trouble:consulting" },
+    { "q": "how do I ask my agency for something new", "intent": "howto", "expect": "consulting-requests#steps-ask-for-something-new" },
+    { "q": "I'm having problems with my consulting requests", "intent": "troubleshoot", "expect": "trouble:consulting" },
+    { "q": "how do I approve the logo my agency sent", "intent": "howto", "expect": "consulting-approve#steps-approve" },
+    { "q": "how do I request changes on the work my agency sent", "intent": "howto", "expect": "consulting-approve#steps-request-changes-on-the-work" },
+    { "q": "I'm having problems approving the work from my agency", "intent": "troubleshoot", "expect": "trouble:consulting" },
+    { "q": "how do I see the steps of my consulting project", "intent": "howto", "expect": "consulting-projects#steps-open-a-consulting-project-and-see-its-steps" },
+    { "q": "how do I send my agency a note about my project", "intent": "howto", "expect": "consulting-projects#steps-write-a-note-to-your-agency-on-a-consulting-project" },
+    { "q": "I'm having problems with my consulting project", "intent": "troubleshoot", "expect": "trouble:consulting" },
+    { "q": "where are the files my agency sent me", "intent": "whereis", "expect": "consulting-files#steps" },
+    { "q": "I'm having problems downloading my deliverables", "intent": "troubleshoot", "expect": "trouble:consulting" },
+    { "q": "how do I fill in the intake form", "intent": "howto", "expect": "consulting-forms#steps-fill-in-a-form-or-questionnaire" },
+    { "q": "how do I finish the questionnaire my agency sent", "intent": "howto", "expect": "consulting-forms#steps-fill-in-a-form-or-questionnaire" },
+    { "q": "I'm having problems with my consulting form", "intent": "troubleshoot", "expect": "trouble:consulting" },
+    { "q": "who from my agency can work in my account", "intent": "whereis", "expect": "consulting-access#steps" },
+    { "q": "I'm having problems with managed consulting", "intent": "troubleshoot", "expect": "trouble:consulting" },
+    { "q": "what needs my approval in consulting", "intent": "data", "expect": "data:consulting" }
   ]
 }

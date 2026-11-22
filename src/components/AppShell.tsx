@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
+import { CONSULTING_CLIENT_V2, LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { useBreakpoint } from "../hooks/useBreakpoint";
@@ -26,6 +26,8 @@ import { EmergencyActAsBanner } from "./EmergencyActAsBanner";
 import { EmergencyActAsToast } from "./EmergencyActAsToast";
 import { ViewAsTenantBanner } from "./ViewAsTenantBanner";
 import { ConsultantModeBanner } from "./consulting/ConsultantModeBanner";
+import { CLIENT_MENU_V1, clientConsultingLanding } from "../lib/consultingClient";
+import { clientMenuRows, useClientNav } from "./consulting/v2/clientConsultingNav";
 // Onboarding V3 Phase 3 — slim "next thing to do" strip for first-time
 // users. Self-hides once dismissed (session-scoped) or once there are no
 // pending tasks. Co-exists with all existing setup banners.
@@ -206,9 +208,10 @@ function defaultRouteFor(key: ProductKey, isFounder: boolean, allowedServiceKeys
   // of its menu); Clients is one click below it. Clients of an agency still
   // land on their own projects page.
   if (key === "consulting") {
+    // A client: Home with the redesign switched on (C1, approved 17 Nov 2026), else their projects.
     return isFounder
       ? "/app/services/consulting_overview"
-      : "/app/consulting/projects";
+      : clientConsultingLanding(CONSULTING_CLIENT_V2);
   }
   return railRouteFor(key, SUB_NAV_CONFIGS[key], allowedServiceKeys) ?? "/app/overview";
 }
@@ -350,20 +353,23 @@ export function AppShell() {
     activeProduct !== "overview" ? SUB_NAV_CONFIGS[activeProduct] : null;
   // The agency serving this business, named from data (lib/agencyName.ts).
   const agencyName = useAgencyName();
+  // 17 Nov 2026 (approved client mockup): with CONSULTING_CLIENT_V2 on, the menu is
+  // Home / Requests / Projects / Files / Access, locked rows leave it, and Home,
+  // Requests and Projects carry their numbers (components/consulting/v2/clientConsultingNav).
+  const clientNav = useClientNav();
+  const consultingTagline = CONSULTING_CLIENT_V2 && !effectiveIsFounder ? "Your agency" : undefined;
   const clientConsultingSubNav = useMemo<SubNavConfig>(() => ({
     productName: "Consulting",
     tagline: `Your work with ${agencyOrNeutral(agencyName)}`,
     groups: [
       {
         label: "Consulting",
-        items: [
-          { key: "client_consulting_requests", label: "Service Requests", route: "/app/consulting/requests" },
-          { key: "client_consulting_deliverables", label: "Deliverables", route: "/app/consulting/deliverables" },
-          { key: "client_consulting_projects", label: "Projects", route: "/app/consulting/projects" },
-        ],
+        items: CONSULTING_CLIENT_V2
+          ? clientMenuRows(clientNav).map((r) => ({ key: r.key, label: r.label, route: r.route, ...(r.count ? { count: r.count } : {}), ...(r.key === "client_consulting_projects" ? { activeRoutes: ["/app/consulting/projects/"] } : {}) }))
+          : CLIENT_MENU_V1.map((r) => ({ key: r.key, label: r.label, route: r.route })),
       },
     ],
-  }), [agencyName]);
+  }), [agencyName, clientNav]);
   const subNavConfig = useMemo(() => {
     if (onClientConsultingSurface) return clientConsultingSubNav;
     if (!rawSubNavConfig) return null;
@@ -509,7 +515,7 @@ export function AppShell() {
                 </button>
               </div>
               <div className="flex min-h-0 flex-1">
-                <IconRail activeProduct={activeProduct} onSelect={handleProductSelect} />
+                <IconRail activeProduct={activeProduct} onSelect={handleProductSelect} consultingTagline={consultingTagline} />
                 {subNavConfig ? (
                   <div data-subnav-host="sheet" className="flex min-w-0 flex-1">
                     <SubNav config={subNavConfig} inMenu />
@@ -524,7 +530,7 @@ export function AppShell() {
           )
         ) : (
           <div data-app-chrome className={isIconNav ? "relative z-50 flex" : "relative flex"}>
-            <IconRail activeProduct={activeProduct} onSelect={handleProductSelect} compact={isIconNav} />
+            <IconRail activeProduct={activeProduct} onSelect={handleProductSelect} compact={isIconNav} consultingTagline={consultingTagline} />
             {subNavConfig && (!isIconNav || mobileNavOpen) && (
               <div
                 data-subnav-host={isIconNav ? "overlay" : undefined}

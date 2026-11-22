@@ -200,6 +200,15 @@ export function menuTree() {
     }
     tree[root] = kids;
   }
+  // A client's Consulting menu (AppShell builds it from src/lib/consultingClient.ts:
+  // Home, Requests, Projects, Files, Access with the 17 Nov 2026 redesign on;
+  // Service Requests, Deliverables, Projects with it off). Its rows sit under the
+  // same rail button as the agency's, so "Consulting → Files" is a real path.
+  const consultingRoot = rail.consulting?.label || "Consulting";
+  if (tree[consultingRoot]) {
+    const clientRows = [...read("src/lib/consultingClient.ts").matchAll(/\{ key: "client_consulting_[a-z_]+", label: "([^"]+)"/g)].map((m) => m[1]);
+    for (const label of clientRows) if (!tree[consultingRoot].some((k) => k.label === label)) tree[consultingRoot].push({ label });
+  }
   tree.Home = [];
   // FORGE software (13 Nov 2026, rel/hestia-1119): its menu is made from forgeSoftware.ts
   // (SubNav's FORGE_NAV spreads FORGE_SOFTWARE, which this reader cannot evaluate), so each

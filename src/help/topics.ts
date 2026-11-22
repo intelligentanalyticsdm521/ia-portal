@@ -130,6 +130,9 @@ import { TOPIC as draftsFromYourAiApps } from "./howto/drafts-from-your-ai-apps"
 // 16 Nov 2026 (Brandon, changed decision): IDA Learning, ONE switch, on by default with an opt-out. It took in
 // How IDA learns (13 Nov opt-out) and Help improve IDA (16 Nov opt-in); their old ids open it (MERGED_TOPICS).
 import { TOPIC as idaLearning } from "./howto/ida-learning";
+// 17 Nov 2026: a client's Consulting, the seven topics of the approved client mockup (on with CONSULTING_CLIENT_V2).
+import { CONSULTING_CLIENT_TOPICS } from "./howto/consulting-client";
+import { CONSULTING_CLIENT_V2 } from "../config/featureFlags";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
 import { TOPIC as readingInsights } from "./howto/reading-insights";
 // 16 Nov 2026 (PLAN_IDA_WORK 6.2): SPARK > Insights > Overview > Growth scorecard, behind its switch.
@@ -148,6 +151,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, businessHours, teamRolesAgency, agencyPlatform, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, planLimits, buyAddOns, businessGroup, switchBusinesses, groupBill,
+  ...(CONSULTING_CLIENT_V2 ? CONSULTING_CLIENT_TOPICS : []),
   askIda, askArgusDoIt, idaWebsiteChanges, strategicBusinessPlan, idaInClientBusiness, approveConsultantWork,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, oliverAppVersions, staffingCoverage, frontDesk, payEstimate, manageOffice,

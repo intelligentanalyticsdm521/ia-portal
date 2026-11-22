@@ -45,16 +45,15 @@ import {
 // 16 Nov 2026 (D-ASKIDA-CANNED-HELP-MISSES-QUESTION): "channel", connecting a social
 // network, answered with its live state and the steps (lib/socialConnect.ts).
 // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): "today", what to work on, from the business's own records.
-// 16 Nov 2026 (AI hand-off batches, approved question 11): "handoff", drafts from the person's own AI apps, answered
-// from the batches (lib/handoffBatches.ts handoffAskOf): what's waiting from ChatGPT, which drafts are off brand, what
-// came in this week, what IDA learned from my marks; "ChatGPT wrote this post, make it on brand" finds the draft and
-// offers the quick fixes and Rewrite on brand (IDA Advanced, only when pressed).
-export type DataIntent = "flow" | "call_list" | "leads" | "campaigns" | "approvals" | "plan" | "channel" | "today" | "handoff";
+// 16 Nov 2026 (AI hand-off batches, approved question 11) and 17 Nov 2026 (approved client Consulting mockup, Gate B+): "handoff" answers from the batches (lib/handoffBatches.ts); "consulting" answers what waits on a client from its agency (oliver-api GET /consulting/client-home).
+export type DataIntent = "flow" | "call_list" | "leads" | "campaigns" | "approvals" | "plan" | "channel" | "today" | "handoff" | "consulting";
 
 // -- which question is about the business's own data ------------------------------------
 
 const WF = "(?:journeys?|workflows?|automations?|flows?|sequences?|drips?)";
 const INTENTS: ReadonlyArray<[DataIntent, RegExp]> = [
+  // Before approvals: "what needs me in consulting" is the agency's work, not the drafts queue.
+  ["consulting", /\b(consulting|my agency)\b.{0,40}\b(waiting|needs?|working on|coming up|next|due|status)\b|\b(waiting|needs?|working on|coming up|next|due)\b.{0,40}\b(consulting|my agency)\b|\bwhat (is|are) (my agency|you) working on( for me)?\b/i],
   ["approvals", /\b(waiting|wait|pending|needs?|need)\b.{0,30}\b(approv\w*|my ok|my okay|sign.?off)|\bwhat('?s| is| are)? (waiting|pending) (for|on) me\b|\bapprovals? (waiting|pending)\b|\banything (for me )?to approve\b|\bwhat (do|should|must) i (need to )?approve\b|\bwhat needs me\b/i],
   ["call_list", /\bmy call ?list\b|\bwho (should|do|must|can) i (call|phone|ring)\b|\bwho (i )?(should|need to) call\b|\bhow many calls\b|\bcalls? (for |to make )?(today|this week)\b|\bmy calls\b|\bwho to call\b|\bmy call tasks\b/i],
   ["leads", /\bhow many (new )?(leads|inquiries)\b|\bleads? (do i have )?(left|remaining)\b|\b(lead|leads) (allowance|balance|left)\b|\bleads? (have i|did i) used?\b|\bmy lead inbox\b|\bnew leads (today|this week)\b/i],
@@ -197,6 +196,7 @@ export const DATA_GATE: Readonly<Record<DataIntent, string | null>> = Object.fre
   channel: null,
   today: null,
   handoff: null,
+  consulting: null,
 });
 
 /** The help page each data answer links to. */
@@ -210,6 +210,7 @@ export const DATA_PAGE: Readonly<Record<DataIntent, string>> = Object.freeze({
   channel: "my_brand_calendar",
   today: "spark_approvals",
   handoff: "my_brand_calendar",
+  consulting: "consulting_client_home",
 });
 
 const card = (index: HelpIndex, id: string, features: DataSources["features"]): HelpCard | null => {
@@ -632,6 +633,38 @@ export async function handoffAnswer(question: string, src: DataSources, index: H
  * doesn't include is answered with the plan that has it, and nothing is read.
  * A read that fails says so plainly (warn); it never falls through to a model.
  */
+// -- a client's consulting (17 Nov 2026) --------------------------------------------------
+
+interface ConsultingHomeRead {
+  needs_you?: Array<{ kind: string; title: string }>;
+  working_on?: Array<{ title: string }>;
+  working_on_total?: number;
+  coming_up?: Array<{ kind: string; title: string; at: string }>;
+}
+
+/** "What needs me in consulting": the client's own Consulting Home, read from oliver-api. */
+export async function consultingAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnswer> {
+  const page = card(index, DATA_PAGE.consulting, src.features);
+  if (!src.oliverGet) return { text: `Your consulting work is on ${page?.name || "Consulting Home"}${page ? `: ${page.path}` : ""}.`, pages: page ? [page] : [] };
+  const h = await src.oliverGet<ConsultingHomeRead>("/consulting/client-home");
+  const needs = h?.needs_you || [];
+  const working = h?.working_on || [];
+  const next = (h?.coming_up || [])[0];
+  const lines: string[] = [];
+  if (needs.length) {
+    const reviews = needs.filter((x) => x.kind === "review").length;
+    const forms = needs.filter((x) => x.kind === "form").length;
+    const files = needs.filter((x) => x.kind === "file").length;
+    const bits = [reviews ? plural(reviews, "review") : "", forms ? plural(forms, "form to fill in", "forms to fill in") : "", files ? plural(files, "file") : ""].filter(Boolean);
+    lines.push(`${plural(needs.length, "thing waits", "things wait")} on you: ${bits.join(", ")}. The first is ${needs[0].title}.`);
+  } else {
+    lines.push("Nothing from your agency is waiting on you right now.");
+  }
+  if (working.length) lines.push(`Your agency is working on ${working.slice(0, 3).map((w) => w.title).join(", ")}${(h?.working_on_total || working.length) > 3 ? " and more" : ""}.`);
+  if (next) lines.push(`Coming up: ${next.title}, ${new Date(next.at).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}.`);
+  return { text: lines.join(" "), pages: page ? [page] : [] };
+}
+
 export async function answerData(intent: DataIntent, question: string, src: DataSources, index: HelpIndex, flowName?: string, limit: string | null = null): Promise<LocalAnswer> {
   const gate = DATA_GATE[intent];
   const g = gate ? src.features?.[gate] : null;
@@ -650,6 +683,7 @@ export async function answerData(intent: DataIntent, question: string, src: Data
       case "channel": return await channelAnswer(question, src);
       case "today": return await todayAnswer(src, index);
       case "handoff": return await handoffAnswer(question, src, index);
+      case "consulting": return await consultingAnswer(src, index);
     }
   } catch {
     const c = card(index, DATA_PAGE[intent], src.features);

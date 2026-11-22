@@ -14,6 +14,8 @@
 // no internal addresses, no vendor or AI model names beyond what the owner
 // connects (Google, Bing, Apple, Facebook, Instagram, LinkedIn, Stripe).
 
+import { CONSULTING_CLIENT_V2 } from "../config/featureFlags";
+import { CLIENT_CONTROLS_V2, CLIENT_TERMS_V1, CLIENT_TERMS_V2 } from "./consultingClientTerms";
 import { BRAND } from "../config/brand";
 export interface PageTerm {
   /** The name to answer with when the menu label is not what people call it. */
@@ -440,9 +442,8 @@ export const EXTRA_PAGES: Array<{ id: string; name: string; path: string[]; rout
   { id: "spark_sync_issues", name: "Sync issues", parent: "spark_overview", path: ["CRM & Marketing", "Dashboard", "Sync issues"], route: "/app/spark/sync-issues", answer: "Contacts whose payment-account details didn't copy over, and why.", asks: ["contacts not syncing", "sync problems"], product: "spark" },
   { id: "team_access", tourStep: "settings.team_access", name: "Team access", kind: "setting", path: ["Account menu (top right)", "All settings", "Team access"], route: "/app/team-access", answer: "Who on your team can open which product.", asks: ["who can see what", "give a team member access to a product"] },
   { id: "sites_new", tourStep: "settings.sites_new", name: "Add a website", path: ["Digital Presence", "Website", "Overview", "Add a website"], route: "/app/sites/new", routes: ["/app/sites/new", "/app/sites/new/classic", "/app/sites/:siteId/provisioning"], answer: "Adds another website: a new location, another brand or service, or a different business. Pick its brand and domain (a new one, or one you own), check the details from your first website, see the price for your plan, and pay: it is built for you with AI in Website Studio. IDA Free has one website.", asks: ["add another website", "connect a second site", "second website", "website for my other location", "website for another brand", "add a website for my sister company", "use a domain i already own", "how much is another website"], product: "arion" },
-  { id: "consulting_client_projects", tourStep: "settings.consulting_client_projects", name: "Your projects", path: ["Consulting", "Projects"], route: "/app/consulting/projects", routes: ["/app/consulting", "/app/consulting/projects", "/app/consulting/intake/:submissionId"], answer: "The projects we are doing for you, their milestones and what is next.", asks: ["where is my project", "project status", "what are you working on for me"], product: "consulting" },
-  { id: "consulting_client_deliverables", tourStep: "settings.consulting_client_deliverables", name: "Your deliverables", path: ["Consulting", "Deliverables"], route: "/app/consulting/deliverables", answer: "Everything we delivered: logos, copy, designs and documents, to review and download.", asks: ["where are my deliverables", "download my logo files", "review a deliverable"], product: "consulting" },
-  { id: "consulting_client_requests", tourStep: "settings.consulting_client_requests", name: "Your requests", path: ["Consulting", "Requests"], route: "/app/consulting/requests", answer: "Ask us for work and follow each request.", asks: ["ask for help with a project", "request work", "submit a request"], product: "consulting" },
+  // A client's Consulting pages (17 Nov 2026): the redesign's with the switch on, the old three with it off.
+  ...(CONSULTING_CLIENT_V2 ? CLIENT_TERMS_V2 : CLIENT_TERMS_V1),
 ];
 
 /**
@@ -452,6 +453,7 @@ export const EXTRA_PAGES: Array<{ id: string; name: string; path: string[]; rout
  * button, not just the page.
  */
 export const CONTROLS: Record<string, Array<{ name: string; where?: string; answer: string; asks: string[]; synonyms?: string[]; selector?: string; route?: string; feature?: string; steps?: string[] }>> = {
+  ...(CONSULTING_CLIENT_V2 ? CLIENT_CONTROLS_V2 : {}),
   spark_deals: [
     { name: "Call", where: "a deal's card > Call (or a contact's window > Call)", answer: "Call opens the person's number on your phone or computer, then How did the call go: Connected, Voicemail, No answer or Call back (with a time), a next step and notes. The call goes on the deal's history and the person's timeline.", asks: ["call a customer from a deal", "log a call", "record a call outcome"], synonyms: ["click to call", "phone a lead"], selector: "[data-deal-call]", feature: "spark_sales_click_to_call" },
     { name: "Follow up", where: "a deal's card > Follow up (or a contact's window > Follow up)", answer: "Pick one of the Sales templates (Follow up after a proposal, Wake a quiet deal, Before the booked visit) and press Start the follow-up. It runs for this one person as a journey: emails go out as the deal's owner, and it leaves on its own when they reply, book, sign the proposal, or the deal is won or lost. It shows in Journeys, where you can pause it.", asks: ["send follow-up emails to one person", "follow up on a deal", "stop a follow-up", "email sequence on a deal"], synonyms: ["sequence", "drip to one person", "follow-up emails", "cadence"], selector: "[data-deal-follow-up]", feature: "spark_sales_sequences" },

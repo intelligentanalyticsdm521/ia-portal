@@ -199,6 +199,15 @@ import { FeatureUnavailable } from './components/FeatureUnavailable';
 const ClientConsultingProjectsPage = lazy(() => import('./pages/consulting/ClientConsultingProjectsPage'));
 const ClientConsultingDeliverablesPage = lazy(() => import('./pages/consulting/ClientConsultingDeliverablesPage'));
 const ClientConsultingServiceRequestsPage = lazy(() => import('./pages/consulting/ClientConsultingServiceRequestsPage'));
+// 17 Nov 2026 — the CLIENT side redesign (approved mockup), behind CONSULTING_CLIENT_V2.
+import { ClientConsultingLayoutV2 } from './components/consulting/v2/ClientConsultingLayoutV2';
+import { CONSULTING_CLIENT_V2 } from './config/featureFlags';
+const ClientHomePageV2 = lazy(() => import('./pages/consulting/v2/ClientHomePage'));
+const ClientRequestsPageV2 = lazy(() => import('./pages/consulting/v2/ClientRequestsPage'));
+const ClientProjectsPageV2 = lazy(() => import('./pages/consulting/v2/ClientProjectsPage'));
+const ClientProjectPageV2 = lazy(() => import('./pages/consulting/v2/ClientProjectPage'));
+const ClientFilesPageV2 = lazy(() => import('./pages/consulting/v2/ClientFilesPage'));
+const ClientAccessPageV2 = lazy(() => import('./pages/consulting/v2/ClientAccessPage'));
 
 function AdminRouteLoading() {
   return (
@@ -704,6 +713,22 @@ export function App() {
                 IconRail "Consulting" target in deriveProduct(). Declared
                 BEFORE the /services/:serviceKey catch-all and AFTER the
                 /consulting/intake route so each child path resolves first. */}
+            {CONSULTING_CLIENT_V2 ? (
+              // The client side redesign (approved 17 Nov 2026, switch
+              // VITE_CONSULTING_CLIENT_V2; src/pages/consulting/v2): Home /
+              // Requests / Projects (+ a project's page) / Files / Access. The
+              // old Deliverables address goes to Files.
+              <Route path="consulting" element={<ClientConsultingLayoutV2 />}>
+                <Route index element={<Navigate to="home" replace />} />
+                <Route path="home" element={<Suspense fallback={<AdminRouteLoading />}><ClientHomePageV2 /></Suspense>} />
+                <Route path="requests" element={<Suspense fallback={<AdminRouteLoading />}><ClientRequestsPageV2 /></Suspense>} />
+                <Route path="projects" element={<Suspense fallback={<AdminRouteLoading />}><ClientProjectsPageV2 /></Suspense>} />
+                <Route path="projects/:projectId" element={<Suspense fallback={<AdminRouteLoading />}><ClientProjectPageV2 /></Suspense>} />
+                <Route path="files" element={<Suspense fallback={<AdminRouteLoading />}><ClientFilesPageV2 /></Suspense>} />
+                <Route path="access" element={<Suspense fallback={<AdminRouteLoading />}><ClientAccessPageV2 /></Suspense>} />
+                <Route path="deliverables" element={<Navigate to="/app/consulting/files" replace />} />
+              </Route>
+            ) : (
             <Route path="consulting" element={<ClientConsultingLayout />}>
               <Route index element={<Navigate to="projects" replace />} />
               <Route
@@ -730,7 +755,13 @@ export function App() {
                   </Suspense>
                 }
               />
+              {/* Switch off: the new addresses land on the old screens. */}
+              <Route path="home" element={<Navigate to="/app/consulting/projects" replace />} />
+              <Route path="files" element={<Navigate to="/app/consulting/deliverables" replace />} />
+              <Route path="access" element={<Navigate to="/app/consulting/projects" replace />} />
+              <Route path="projects/:projectId" element={<Navigate to="/app/consulting/projects" replace />} />
             </Route>
+            )}
 
             {/* All feature-specific pages routed by service key */}
             <Route path="services/:serviceKey" element={<ServiceRouter />} />

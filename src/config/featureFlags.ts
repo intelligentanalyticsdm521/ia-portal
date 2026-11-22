@@ -115,3 +115,24 @@ import { idaManagersFlag } from '../lib/managers';
 export const IDA_MANAGERS_ENABLED: boolean = idaManagersFlag(
   (import.meta as unknown as { env?: Record<string, unknown> }).env,
 );
+// Consulting, the CLIENT side redesign (Brandon, 17 Nov 2026: "consulting
+// client side mockup approved with your recommendations"; mockup
+// walks/MOCKUP_CONSULTING_CLIENT_2026-11-17.html, scope
+// SCOPE_CONSULTING_REDESIGN_2026-11-17.md). ON: a client's Consulting opens
+// Home, and the menu is Home / Requests / Projects / Files / Access
+// (src/pages/consulting/v2). OFF: the screens as they were (Service Requests,
+// Deliverables, Projects). Gate D (WORK_PROCESS section 9): the old screens
+// stay reachable until Brandon walks both, so the switch is OFF on a production
+// build (vite build: import.meta.env.PROD) unless VITE_CONSULTING_CLIENT_V2=on is
+// set (.env.production says off), and ON in DEV (the vite dev server) and in the
+// node test runner, which has no import.meta.env (so the tests and the help
+// index read the new screens' tutorials). The agency side is not part of this
+// switch.
+export function readSwitch(value: unknown, fallback: boolean): boolean {
+  const v = String(value ?? "").trim().toLowerCase();
+  if (["on", "true", "1", "yes"].includes(v)) return true;
+  if (["off", "false", "0", "no"].includes(v)) return false;
+  return fallback;
+}
+const viteEnv = ((import.meta as unknown as { env?: Record<string, unknown> }).env) || {};
+export const CONSULTING_CLIENT_V2: boolean = readSwitch(viteEnv.VITE_CONSULTING_CLIENT_V2, viteEnv.PROD !== true);

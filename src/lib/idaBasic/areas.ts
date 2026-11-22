@@ -53,6 +53,8 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   listings: { key: "listings", label: "your Google listing and search results", section: "arion-basics#troubleshooting-your-google-listing-and-search-results" },
   studio: { key: "studio", label: "designs and pictures", section: "media-studio-logo#troubleshooting-designs-and-pictures" },
   api: { key: "api", label: "webhooks and integration keys", section: "argus-basics#troubleshooting-webhooks-and-integration-keys" },
+  // A client's Consulting (approved client mockup, 17 Nov 2026): approving, requests, files, forms, access.
+  consulting: { key: "consulting", label: "your consulting work", section: "consulting-approve#troubleshooting-i-m-having-problems-approving-consulting-work" },
   general: { key: "general", label: "the platform", section: "find-your-way-around#get-help-open-a-support-ticket" },
   // 16 Nov 2026 (IDA Learning, one switch, on by default; the warning before work goes automatic).
   learning: { key: "learning", label: "IDA Learning", section: "ida-learning#troubleshooting-i-m-having-problems-with-ida-learning" },
