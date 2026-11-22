@@ -14,7 +14,10 @@
 //
 // 16 Nov 2026, Brandon's answers: (1)+(2) without an IDA usage plan (IDA Advanced, Lite or higher) the page
 // says what is needed and links to Plan & Pricing; "Usage rates may apply." under the address. (4) Who may
-// connect: Only admins (the default) or Admins and members, changed by an admin; a member sees it read only.
+// connect: Only admins or Admins and members, changed by an admin; a member sees it read only.
+// 22 Nov 2026, Brandon's decisions: every plan connects (no plan: the page says so); every call to IDA uses the
+// business's IDA usage (the usage line); IDA Basic connects to look only (sw.acts false: the server's sentence under the
+// address); with no setting saved, admins and members may connect.
 // Disconnect shows on the rows this person may stop (an admin: every row; a member: their own).
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -23,7 +26,7 @@ import {
   ADDRESS_TITLE, APP_STEPS, CONNECTED_HEADS, CONNECTED_TITLE, COPIED_WORDS, COPY_WORDS, DISCONNECT_FAILED_WORDS, DISCONNECT_NOTE,
   DISCONNECT_WORDS, LIST_FAILED_WORDS, NONE_CONNECTED_WORDS, NO_ADDRESS_WORDS, OFF_WORDS, PERMISSIONS_ROUTE, RULES_AFTER, RULES_BEFORE,
   RULES_PATH, RULES_TITLE, addressLine, dayWords, lastUsedWords, type ConnectedApp,
-  USAGE_RATES_WORDS, USAGE_LINE, BASIC_WORDS, PLAN_TITLE, PLAN_WORDS, PLAN_UNREAD_WORDS, PLAN_LINK_WORDS, PLAN_ROUTE,
+  USAGE_RATES_WORDS, USAGE_LINE, BASIC_WORDS, LOOK_ONLY_PLAN_WORDS, PLAN_TITLE, PLAN_WORDS, PLAN_UNREAD_WORDS, PLAN_LINK_WORDS, PLAN_ROUTE,
   POLICY_TITLE, POLICY_ADMINS, POLICY_MEMBERS, POLICY_MEMBERS_HINT, POLICY_NOTE, POLICY_READ_ONLY, POLICY_SAVED, POLICY_FAILED,
   type WhoMayConnect,
 } from "../../lib/connectYourAi";
@@ -151,6 +154,7 @@ export function ConnectYourAiView({ sw, api, platformName, copy, now }: ConnectY
         )}
         <p className="text-xs text-slate-600">{addressLine(platformName)}</p>
         <p className="text-xs text-slate-600" data-connect-ai-usage>{USAGE_LINE} <strong>{USAGE_RATES_WORDS}</strong></p>
+        {sw.acts === false && <p className={`rounded px-2.5 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status" data-connect-ai-looks-only>{sw.words || LOOK_ONLY_PLAN_WORDS}</p>}
       </section>
 
       <AppStepCards />

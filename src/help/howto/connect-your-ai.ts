@@ -11,10 +11,16 @@ import type { HelpTopic } from "./types";
 // IDA Advanced (Pro, or the IDA Advanced upgrade, which includes the Lite usage plan); IDA Basic sees the upgrade
 // sentence; looking is free and only work that writes with IDA's AI uses the usage; who may connect is the business's
 // own setting (admins only by default); ARGUS > Connections > Integrations has its steps page.
+// 22 Nov 2026 (Brandon's decisions; projects/PLAN_AI_SUBSCRIPTION_INTEGRATIONS_2026-11-22.md): every plan can connect
+// (IDA Basic looks only; doing work through IDA is IDA Advanced); EVERY request the app sends to IDA uses the business's
+// IDA usage (1 unit per look-up, 1 per piece of work IDA handles, plus the AI of anything IDA writes), and nothing when
+// the app answers without asking IDA; a usage limit or the request limit is said in the app; anyone in a business with
+// a plan may connect (admins and members unless the owner picks Only admins). The app cards on the page name the apps;
+// this page may not (scripts/help-safety.mjs), so it says "your AI app" and "the card for your app".
 export const TOPIC: HelpTopic = {
   id: "connect-your-ai",
   group: "argus",
-  title: "Connect your own AI app to IDA",
+  title: "Use IDA inside your own AI app",
   short: "Connect your AI",
   answer:
     "Connect your AI lets the AI app you already use look at this business and ask IDA to do work, under the same rules as IDA. It lives in {path}. That page has the connector address to paste into your app, the steps for each app, the apps connected now with Disconnect, and a link to What IDA may do.",
@@ -25,7 +31,6 @@ export const TOPIC: HelpTopic = {
   selfGuided: ["settings.ida_connect"],
   asks: [
     "connect your ai",
-    "connect my ai",
     "use ida from my ai app",
     "add ida as a connector",
     "connector address",
@@ -35,29 +40,42 @@ export const TOPIC: HelpTopic = {
     "can my ai app see my business",
     "my ai app wants to send reminders",
     "which plan has connect your ai",
-    "connect your ai needs an ida usage plan",
+    "connect your ai needs a plan",
     "let members connect their own ai app",
+    "use ida inside my ai app",
+    "does my ai app use my ida usage",
   ],
-  minutes: 4,
-  updated: "2026-11-19",
+  minutes: 5,
+  updated: "2026-11-22",
   sections: [
     {
       heading: "What it is",
-      asks: ["i dont see connect your ai in settings", "connect your ai is missing from the menu", "what is connect your ai", "add ida to my own ai app", "use ida as a connector", "can my ai app see my other businesses", "can my ai app allow its own request", "does looking from my ai app cost usage", "what can my ai app see", "does my ai app follow what ida may do"],
+      asks: ["i dont see connect your ai in settings", "connect your ai is missing from the menu", "what is connect your ai", "add ida to my own ai app", "use ida as a connector", "can my ai app see my other businesses", "can my ai app allow its own request", "what can my ai app see", "does my ai app follow what ida may do", "run my business from my ai chat app"],
       text: [
-        "If you already work in your own AI app, you can add IDA to it as a connector. Your app can then look at your customers, invoices, inquiries, books and numbers, and ask IDA to do work, like sending payment reminders or drafting an invoice.",
-        "It only ever sees the one business you pick when you connect it. It never sees any other business.",
-        "Anything that sends or charges follows What IDA may do. On Ask first, the request waits for your OK in Ask IDA, in a chat named for the app, and your phone gets a notification. Your app can never allow its own request. On Never, it is refused. Looking is free, and so is work that runs no AI, like sending a reminder. Work that writes with IDA's AI, like a reply or a campaign draft, uses this business's AI usage at what it costs. Usage rates may apply.",
+        "If you already work in your own AI app, you can add IDA to it as a connector and run this business from there. Your app can look at your customers, invoices, inquiries, books and numbers, and ask IDA to do work, like sending payment reminders or drafting an invoice.",
+        "It only ever sees the one business you pick when you connect it. It never sees any other business. Once it is connected, ask your app about this business in your own words, like which invoices are overdue.",
+        "Anything IDA does for your app follows What IDA may do. On Ask first, the request waits for your OK in Ask IDA, in a chat named for the app, and your phone gets a notification. Your app can never allow its own request. On Never, it is refused. IDA only sends something for your OK when your app asked her to do it; what your app does on its own is between you and your app.",
         "Connect your AI shows in the Settings menu only when it is switched on for your business. It is also listed in Automations → Connections → Integrations: its Connect your AI tile opens a page with the steps for each app.",
       ],
     },
     {
       heading: "Which plans have it",
-      asks: ["which plan has connect your ai", "connect your ai needs an ida usage plan", "connect your ai says ida basic answers questions", "connect your ai on a standard plan", "connect your ai on a free plan", "do i need ida advanced to connect my ai", "connect your ai on a pro plan", "why cant my ai app connect to my business"],
+      asks: ["which plan has connect your ai", "connect your ai needs a plan", "connect your ai on a standard plan", "connect your ai on a free plan", "do i need ida advanced to connect my ai", "connect your ai on a pro plan", "why cant my ai app connect to my business", "my ai app can only look things up", "my ai app says ida does not do work here"],
       text: [
-        "Connect your AI is IDA Advanced. A Pro or Business plan has it, and so does any plan with the IDA Advanced upgrade (it includes the Lite usage plan).",
-        "On IDA Basic (a Free or Standard plan without the upgrade), Connect your AI says that IDA Basic answers questions and that doing the work is IDA Advanced, with Open Plan & Pricing. No connector address is shown, and an AI app that was connected gets no tools.",
-        "If the page says we couldn't check this business's plan just now, nothing is wrong with your plan: try again in a minute.",
+        "Every plan can connect. Anyone in a business with a plan can connect their own AI app to that business (unless the owner picked Only admins).",
+        "On IDA Basic (a Free or Standard plan without the IDA Advanced upgrade), your app can look things up; under Your connector address the page says that doing work through IDA comes with IDA Advanced. If your app asks IDA to do work there, it is told the same and nothing is done.",
+        "On IDA Advanced (a Pro plan, or the IDA Advanced upgrade) and IDA Ultra, your app can also ask IDA to do work, under What IDA may do.",
+        "A business with no plan sees Connect your AI needs a plan, with Open Plan & Pricing. If the page says we couldn't check this business's plan just now, nothing is wrong with your plan: try again in a minute.",
+      ],
+    },
+    {
+      heading: "What each request to IDA uses",
+      asks: ["does my ai app use my ida usage", "does looking from my ai app cost usage", "how much usage does my ai app use", "my ai app says ida usage is used up", "my ai app says too many requests", "is reading from my ai app free", "who pays for my ai app"],
+      text: [
+        "Each time your AI app asks IDA for something, it uses this business's IDA usage: 1 unit when IDA looks something up, and 1 unit when IDA handles a piece of work (does it, or sends it for your OK). Work IDA writes with AI, like a reply or a campaign draft, also uses that AI's usage at what it costs. Usage rates may apply.",
+        "If your AI app answers on its own without asking IDA, nothing is used. Your AI app's own plan is yours with that app.",
+        "When this business's IDA usage for the month is used up, your app is told so and nothing is done or charged; the owner can add more under Settings → Plan & Pricing. Your app is also told to wait a moment if it asks IDA too many times in one minute.",
+        "These show on this business's usage as Your AI app: IDA looked something up, and Your AI app: IDA handled a request to do work.",
       ],
     },
     {
@@ -92,12 +110,12 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Steps: let members connect their own AI app",
-      asks: ["let members connect their own ai app", "who may connect", "only admins can connect an ai app", "change who may connect", "members connect ai and use our usage", "turn off members connecting ai"],
+      heading: "Steps: choose who may connect",
+      asks: ["let members connect their own ai app", "who may connect", "only admins can connect an ai app", "change who may connect", "members connect ai and use our usage", "turn off members connecting ai", "stop members connecting their ai app"],
       steps: [
         "Open Settings (the gear) → IDA → Connect your AI.",
-        "Under Who may connect, pick Only admins (the default) or Admins and members. Only an admin can change it; it saves right away and says Saved.",
-        "Members who connect use this business's AI usage. Changing back to Only admins disconnects members' apps within 15 minutes.",
+        "Under Who may connect, pick Admins and members (the default) or Only admins. Only an admin can change it; it saves right away and says Saved.",
+        "Members who connect use this business's IDA usage. Changing to Only admins disconnects members' apps within 15 minutes.",
       ],
     },
     {

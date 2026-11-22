@@ -187,7 +187,8 @@ describe("1. the page, as the mockup's step 1", () => {
     await click(h.querySelector("[data-connect-ai-copy]"));
     assert.deepEqual(copied, ["https://mcp.getida.ai"]);
     assert.equal(h.querySelector("[data-connect-ai-copy]").textContent, "Copied");
-    assert.equal(text(h.querySelector("[data-connect-ai-usage]")), "Looking is free. Work that runs IDA's AI, like writing a reply or a campaign, uses this business's AI usage. Usage rates may apply.");
+    assert.equal(text(h.querySelector("[data-connect-ai-usage]")), "Each time your AI app asks IDA for something, it uses this business's IDA usage: 1 unit to look something up, 1 unit for work IDA handles, and work IDA writes with AI also uses that AI's usage. If your AI app answers on its own without asking IDA, nothing is used. Usage rates may apply.");
+    assert.equal(h.querySelector("[data-connect-ai-looks-only]"), null, "IDA does work here: no look-only line");
     assert.deepEqual(appCards(h), APPS);
     const heads = [...h.querySelectorAll("[data-connect-ai-connected] th")].map((t) => t.textContent);
     assert.deepEqual(heads.slice(0, 5), ["App", "Person", "Can", "Connected", "Last used"]);
@@ -349,7 +350,7 @@ describe("3. the consent page, as the mockup's step 2", () => {
     m = ui.mount(ui.consent(), AUTH);
     await ticks();
     assert.deepEqual(buttons(m.host), ["cancel"]);
-    assert.equal(text(m.host.querySelector("[data-connect-ai-note]")), "Connect your AI needs an IDA usage plan. It comes with IDA Advanced: the Lite usage plan or higher. A Pro plan includes it, or add the IDA Advanced upgrade on any plan.");
+    assert.equal(text(m.host.querySelector("[data-connect-ai-note]")), "Connect your AI needs a plan. Every plan can connect. Pick a plan for this business under Settings > Plan & Pricing.");
     m.unmount();
   });
   test("an unknown app or return address is refused before anything is offered; no request says where to start", async () => {
@@ -380,7 +381,7 @@ describe("4. the switch, the tab, the route", () => {
     const hook = read("src/hooks/useConnectYourAi.ts");
     assert.match(hook, /CONNECT_AI_SWITCH_PATH = "\/api\/v1\/argus\/connect-ai"/);
     assert.match(hook, /\.then\(readSwitch, \(\) => OFF\)/, "an unreadable switch is off");
-    assert.match(hook, /const OFF: Known = Object\.freeze\(\{ enabled: false, connectorUrl: null, rollout: false, reason: "off", words: null \}\)/);
+    assert.match(hook, /const OFF: Known = Object\.freeze\(\{ enabled: false, connectorUrl: null, rollout: false, reason: "off", words: null, acts: false \}\)/);
   });
   test("the consent page is its own route inside the sign-in gate, and sign-in comes back to it", async () => {
     const lib = await import(pathToFileURL(fileURLToPath(new URL("src/lib/connectYourAi.ts", ROOT))).href);
@@ -456,7 +457,7 @@ describe("7. by IDA level: IDA Basic is told the upgrade sentence; the hub tile 
   const SENTENCE = "IDA Basic answers questions from your business's data. Writing and doing the work is IDA Advanced: add it for $29 a month, or move to a Pro plan, under Settings -> Plan & Pricing.";
   test("readSwitch: basic carries the server's words only when rolled out; an older answer has none", async () => {
     const { readSwitch, BASIC_WORDS } = await import("../src/lib/connectYourAi.ts");
-    assert.deepEqual(readSwitch({ data: { enabled: false, rollout: true, reason: "basic", words: SENTENCE } }), { enabled: false, connectorUrl: null, rollout: true, reason: "basic", words: SENTENCE });
+    assert.deepEqual(readSwitch({ data: { enabled: false, rollout: true, reason: "basic", words: SENTENCE } }), { enabled: false, connectorUrl: null, rollout: true, reason: "basic", words: SENTENCE, acts: false });
     assert.equal(readSwitch({ data: { enabled: false, rollout: false, reason: "basic", words: SENTENCE } }).reason, "off", "not rolled out is off");
     assert.equal(readSwitch({ data: { enabled: false, rollout: true, reason: "plan", words: SENTENCE } }).words, null, "words only for basic");
     assert.equal(readSwitch({ data: { enabled: true, rollout: true, reason: null, connectorUrl: "https://mcp.getida.ai" } }).words, null);
@@ -468,7 +469,7 @@ describe("7. by IDA level: IDA Basic is told the upgrade sentence; the hub tile 
     await ticks();
     const box = m.host.querySelector("[data-connect-ai-plan]");
     assert.equal(box.getAttribute("data-connect-ai-plan-why"), "basic");
-    assert.match(text(box), /Connect your AI needs an IDA usage plan/);
+    assert.match(text(box), /Connect your AI needs a plan/);
     assert.ok(text(box).includes(SENTENCE));
     assert.equal(m.host.querySelector("[data-connect-ai-plan-link]").getAttribute("href"), "/app/settings/plan-pricing");
     assert.equal(m.host.querySelector("[data-connect-ai-url]"), null, "no address to paste");
@@ -487,5 +488,57 @@ describe("7. by IDA level: IDA Basic is told the upgrade sentence; the hub tile 
     const { appByKey } = await import("../src/lib/integrationsHub.ts");
     assert.equal(appByKey("connect_ai").to, "/app/services/argus/connect-your-ai");
     assert.match(read("src/App.tsx"), /path="services\/argus\/connect-your-ai"/);
+  });
+});
+
+// 22 Nov 2026, Brandon's decisions (projects/PLAN_AI_SUBSCRIPTION_INTEGRATIONS_2026-11-22.md): every plan connects; LUMEN
+// answers enabled (a plan) and acts (IDA does work there); IDA Basic connects to LOOK ONLY and the page says so under the
+// address; every call to IDA uses the business's IDA usage; with no setting saved admins and members may connect.
+describe("8. every plan connects; IDA Basic looks only; every call uses IDA usage (22 Nov 2026)", () => {
+  const LOOKS = "On IDA Basic your AI app can look things up in this business. Doing work through IDA (sending, scheduling, writing) comes with IDA Advanced, under Settings > Plan & Pricing.";
+  test("readSwitch: acts from the server; an older answer without acts means IDA works there; off never acts", async () => {
+    const { readSwitch, LOOK_ONLY_PLAN_WORDS } = await import("../src/lib/connectYourAi.ts");
+    assert.deepEqual(readSwitch({ data: { enabled: true, acts: false, rollout: true, reason: null, words: LOOKS, connectorUrl: "https://mcp.getida.ai" } }),
+      { enabled: true, connectorUrl: "https://mcp.getida.ai", rollout: true, reason: null, words: LOOKS, acts: false });
+    assert.equal(readSwitch({ data: { enabled: true, acts: false, rollout: true, connectorUrl: "https://mcp.getida.ai" } }).words, LOOK_ONLY_PLAN_WORDS, "no words from the server: ours");
+    assert.equal(readSwitch({ data: { enabled: true, rollout: true, connectorUrl: "https://mcp.getida.ai" } }).acts, true, "an older answer");
+    assert.equal(readSwitch({ data: { enabled: true, acts: true, rollout: true, connectorUrl: "https://mcp.getida.ai" } }).words, null);
+    assert.equal(readSwitch({ data: { enabled: false, acts: true, rollout: true, reason: "plan" } }).acts, false, "off never acts");
+    assert.equal(LOOK_ONLY_PLAN_WORDS, LOOKS);
+  });
+  test("Settings > IDA > Connect your AI on IDA Basic: the address and Copy, the look-only line, the connected apps", async () => {
+    const f = fakeApi(ROWS);
+    const m = ui.mount(ui.view({ sw: { enabled: true, acts: false, words: LOOKS, connectorUrl: "https://mcp.getida.ai", rollout: true, reason: null }, api: f.api, platformName: "IDA" }));
+    await ticks();
+    assert.equal(m.host.querySelector("[data-connect-ai-url]").textContent, "https://mcp.getida.ai", "every plan gets the address");
+    assert.equal(text(m.host.querySelector("[data-connect-ai-looks-only]")), LOOKS);
+    assert.equal(m.host.querySelector("[data-connect-ai-plan]"), null, "no plan box: it is connected");
+    assert.equal(m.host.querySelectorAll("[data-connect-ai-app]").length, 3);
+    assert.ok(f.calls.length >= 1, "the connected apps are read");
+    m.unmount();
+  });
+  test("ARGUS > Connections > Integrations > Connect your AI on IDA Basic: the address and the look-only line", async () => {
+    const m = ui.mount(ui.integration({ sw: { enabled: true, acts: false, words: LOOKS, connectorUrl: "https://mcp.getida.ai", rollout: true, reason: null }, platformName: "IDA" }));
+    await ticks();
+    assert.equal(text(m.host.querySelector("[data-connect-ai-looks-only]")), LOOKS);
+    assert.match(text(m.host.querySelector("[data-connect-ai-usage]")), /^Each time your AI app asks IDA for something, it uses this business's IDA usage/);
+    m.unmount();
+  });
+  test("Gate B: the How To, the Tour stop and the help index say every plan, every call uses usage, members by default", async () => {
+    const howto = read("src/help/howto/connect-your-ai.ts");
+    assert.match(howto, /title: "Use IDA inside your own AI app"/);
+    assert.match(howto, /heading: "What each request to IDA uses"/);
+    assert.match(howto, /Every plan can connect/);
+    assert.match(howto, /If your AI app answers on its own without asking IDA, nothing is used/);
+    assert.match(howto, /pick Admins and members \(the default\) or Only admins/);
+    assert.doesNotMatch(howto, /Looking is free|Connect your AI is IDA Advanced|Only admins \(the default\)/, "the 16 and 19 Nov rules are gone");
+    const tour = read("src/journeys/content/argusPages.ts");
+    assert.match(tour, /Every plan can connect; on IDA Basic your app can look things up/);
+    assert.doesNotMatch(tour, /Looking is free|Only admins by default/);
+    assert.match(tour, /Admins and members by default/);
+    const index = read("src/help/helpIndex.json");
+    assert.match(index, /"Use IDA inside your own AI app"/);
+    assert.match(index, /"does my ai app use my ida usage"/);
+    assert.doesNotMatch(index, /connect your ai needs an ida usage plan/);
   });
 });
