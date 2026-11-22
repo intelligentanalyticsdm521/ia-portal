@@ -21,6 +21,7 @@ import { withLocation, rowLocationId, rowLocationName, locationNameOf } from "..
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { brandColor } from "../../config/brand";
+import { fmtBoardMoney } from "../../lib/oliver/boardMoney";
 
 interface AssignedWorker {
   worker_id: string;
@@ -126,9 +127,8 @@ const TILES: Array<{ key: Exclude<BoardFilter, ''>; label: string; meaning: stri
 
 const BOARD_FILTERS = new Set<string>(['quotes', 'scheduled', 'in_progress', 'completed', 'closed', 'cancelled']);
 
-function fmtMoney(n?: number | null) {
-  return `$${Number(n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-}
+// D-JOB-BOARD-MONEY-ONE-DECIMAL: "$325.5" on a card; see lib/oliver/boardMoney.ts.
+const fmtMoney = fmtBoardMoney;
 function fmtDate(d?: string | null) {
   if (!d) return "—";
   return new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });

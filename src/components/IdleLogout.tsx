@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMsal } from "@azure/msal-react";
 import { hardLogout } from "../auth/pca";
+import { seedStampOnOpen } from "../lib/idleStamp";
 
 const IDLE_MS = 90 * 60 * 1000; // 90 minutes
 const WARN_MS = 60 * 1000; // warn 60s before logout
@@ -57,11 +58,19 @@ export function IdleLogout() {
     try { localStorage.setItem(LS_KEY, String(now())); } catch { /* ignore */ }
   }, []);
 
-  // Seed the clock on mount + wire activity listeners.
+  // Seed the clock when the app opens: a stamp left by an earlier visit that is
+  // older than the idle window is replaced (D-IDLE-LOGOUT-STALE-STAMP,
+  // lib/idleStamp.ts); opening the app is activity.
   useEffect(() => {
-    if (!localStorage.getItem(LS_KEY)) {
-      try { localStorage.setItem(LS_KEY, String(now())); } catch { /* ignore */ }
-    }
+    try {
+      const t = now();
+      const seeded = seedStampOnOpen(localStorage.getItem(LS_KEY), t, IDLE_MS);
+      localStorage.setItem(LS_KEY, String(seeded));
+    } catch { /* private mode */ }
+  }, []);
+
+  // Wire activity listeners.
+  useEffect(() => {
     const handler = () => bump();
     ACTIVITY_EVENTS.forEach((e) => window.addEventListener(e, handler, { passive: true }));
     return () => ACTIVITY_EVENTS.forEach((e) => window.removeEventListener(e, handler));
