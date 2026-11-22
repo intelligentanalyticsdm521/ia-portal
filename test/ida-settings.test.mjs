@@ -140,13 +140,13 @@ describe("2. What IDA may do", () => {
   });
   test("the live lines are exactly what IDA can do today; everything else is Coming", () => {
     assert.deepEqual(registryLines().filter((l) => l.live).map((l) => l.kind), [
-      "read", "draft", "ida.morning_summary", "helpers.turn_on", "manager.plan_save", "website.edit", "website.post_terms", "arion.social_post", "social.plan_save",
+      "read", "draft", "ida.morning_summary", "draft.handoff", "draft.rewrite", "helpers.turn_on", "manager.plan_save", "website.edit", "website.post_terms", "arion.social_post", "social.plan_save", "content.plan_month",
       "send.campaign", "send.inquiry_reply", "send.proposal", "send.invoice", "send.invoice_reminder",
       // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): LUMEN add_contractor and invite_crew.
       "crew.add_contractor", "crew.invite", "internal.bank_lines", "books.close_month",
     ]);
     // Asked EVERY time (LUMEN eachTime): no Always, no standing rule; the page says so instead of a switch.
-    assert.deepEqual(registryLines().filter((l) => l.eachTime).map((l) => l.kind), ["manager.plan_save", "social.plan_save", "books.close_month"]);
+    assert.deepEqual(registryLines().filter((l) => l.eachTime).map((l) => l.kind), ["draft.rewrite", "manager.plan_save", "social.plan_save", "content.plan_month", "books.close_month"]);
     assert.ok(registryLines().filter((l) => l.eachTime).every((l) => l.live && l.default === "ask"));
     // IDA runs your social media (Brandon 16 Nov 2026, question 7): live, Ask me first.
     const social = registryLines().find((l) => l.kind === "arion.social_post");

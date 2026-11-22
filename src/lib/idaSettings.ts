@@ -152,6 +152,9 @@ export const IDA_REGISTRY: Readonly<Record<IdaProduct, RegistryArea[]>> = Object
       // 19 Nov 2026 (Brandon: "IDA only does the work when the business asks it to"): the morning summary's AI lines
       // are written only when the owner sets this to Always (LUMEN lib/argusDoSummaryRunner.js). Never by default.
       on("ida.morning_summary", "Write a morning summary of yesterday with AI", "never", { note: "Always writes it each morning; otherwise none is written" }),
+      // AI hand-off batches (Brandon 16 Nov 2026, questions 3 and 10): LUMEN's registry lines, kept in step here.
+      on("draft.handoff", "Save drafts from your AI apps (nothing is sent)", "always", { note: "Free, up to 100 a day; drafts wait for you" }),
+      on("draft.rewrite", "Put a rewrite on a draft", "ask", { eachTime: true }),
     ] },
     { area: "Agents", lines: [
       on("helpers.turn_on", "Switch on an agent's job", "ask", { note: "Starts as Ask me first" }),
@@ -174,6 +177,8 @@ export const IDA_REGISTRY: Readonly<Record<IdaProduct, RegistryArea[]>> = Object
       on("arion.social_post", "Write and schedule posts", "ask", { note: "Approve the week, or each post" }),
       // Question 3: the Social plan steers every post, so IDA asks EVERY time; Undo puts the one before back.
       on("social.plan_save", "Save your Social plan", "ask", { eachTime: true }),
+      // "Plan my December posts" (D-IDA-PLAN-REQUEST-GOT-DRAFT-PICKER, 20 Nov 2026): asked EVERY time; nothing is written or published.
+      on("content.plan_month", "Plan a month of posts", "ask", { eachTime: true }),
       soon("arion.social_reply", "Reply to comments"),
     ] },
     { area: "Reviews and Google profile", lines: [soon("arion.review_reply", "Reply to reviews"), soon("arion.google_update", "Update hours, photos and posts on Google")] },

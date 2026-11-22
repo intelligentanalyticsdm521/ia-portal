@@ -273,5 +273,5 @@ test("the Business Manager's and the managers' starters always go to IDA's AI", 
   const doChat = readFileSync(new URL("../src/components/argus/do/ArgusDoChat.tsx", import.meta.url), "utf8");
   // Before the free local route. Consultant mode's own line (everything goes to the consultant's IDA, 17 Nov 2026)
   // sits between the two and sends to IDA's AI too.
-  assert.match(doChat, /if \(isAiStarter\(text, MANAGERS\.map\(\(m\) => m\.starter\)\)\) \{ ask\(text\); return; \}\n(?:\s*\/\/[^\n]*\n)*\s*if \(working\) \{ ask\(text\); return; \}\n\s*const r = doRoute\(/);
+  assert.match(doChat, /if \(isAiStarter\(text, MANAGERS\.map\(\(m\) => m\.starter\)\)\) \{ ask\(text\); return; \}\n(?:\s*\/\/[^\n]*\n)*\s*if \(working\) \{ ask\(text\); return; \}\n(?:[^\n]*\n){0,8}?\s*const r = doRoute\(/);  // review/1117: IDA Basic's meaning-model lookup sits between
 });

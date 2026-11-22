@@ -448,7 +448,7 @@ test("a business without SPARK still sees its roles and its agents' Needs you", 
   assert.match(workflows, /\{!loading && tab === "all" && !productFilter && \(\s*<div className="mb-3 space-y-3">/, "the role rows are not behind noSpark");
   assert.match(workflows, /\{!loading && tab === "needs-you" && \(\s*<div className="mb-3">\s*<NeedsYouList/, "nor is the agents' Needs you");
   assert.match(workflows, /chips=\{\{ picked, onPick: pick \}\}/);
-  assert.match(workflows, /const needsCount = needsYou\.length \+ needs\.rows\.length \+ flowNeeds;/, "the tab count is the sum");
+  assert.match(workflows, /const needsCount = needsYou\.length \+ needs\.rows\.length \+ flowNeeds(?: \+ batchNeeds)?;/, "the tab count is the sum (review/1117 adds the AI hand-off batches)");
   assert.match(list, /export const CHIP_AGENTS: readonly AgentKey\[\] = AGENT_KEYS\.filter\(\(k\) => AGENT_SOURCES\[k\]\.length > 0\);/);
 });
 

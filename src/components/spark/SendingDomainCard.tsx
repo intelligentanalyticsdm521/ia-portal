@@ -39,6 +39,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Globe, Mail, Loader2, Search, Check, AlertTriangle } from "lucide-react";
+import { brandColor } from "../../config/brand";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import {
   type SendingDomainState, type SendingQuote, type FreeEmail, type StepMark, type CardButton, type SendingMailbox,
@@ -516,7 +517,7 @@ function Mark({ mark }: { mark: StepMark }) {
   return (
     <svg viewBox="0 0 20 20" className={cls} role="img" aria-label={label}>
       {mark === "done" && (<><circle cx="10" cy="10" r="9" fill="#10b981" /><path d="M5.8 10.4l2.7 2.7 5.7-6" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></>)}
-      {mark === "work" && (<><circle cx="10" cy="10" r="8" fill="none" stroke="#fed7aa" strokeWidth="2.5" /><path d="M10 2a8 8 0 0 1 8 8" fill="none" stroke="#EF6C33" strokeWidth="2.5" strokeLinecap="round" /></>)}
+      {mark === "work" && (<><circle cx="10" cy="10" r="8" fill="none" stroke="#fed7aa" strokeWidth="2.5" /><path d="M10 2a8 8 0 0 1 8 8" fill="none" stroke={brandColor("#EF6C33")} strokeWidth="2.5" strokeLinecap="round" /></>)}
       {mark === "wait" && (<><circle cx="10" cy="10" r="8.5" fill="#fff" stroke="#64748b" strokeWidth="1.6" /><path d="M10 5.5V10l3 2" fill="none" stroke="#64748b" strokeWidth="1.6" strokeLinecap="round" /></>)}
       {mark === "prob" && (<><path d="M10 2.2 18.6 17H1.4z" fill="#f59e0b" /><path d="M10 7.5v4.6" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" /><circle cx="10" cy="14.5" r="1" fill="#fff" /></>)}
       {mark === "stop" && (<><circle cx="10" cy="10" r="9" fill="#dc2626" /><path d="M6.6 6.6l6.8 6.8M13.4 6.6l-6.8 6.8" stroke="#fff" strokeWidth="2" strokeLinecap="round" /></>)}

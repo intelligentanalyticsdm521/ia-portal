@@ -51,7 +51,7 @@ const STUBS = {
   // A new account object every render, as a careless hook might give: the page must not loop on it.
   "auth/useAccessToken": "export function useActiveAccount() { return { homeAccountId: 'me' }; } export function useAccessToken() { return { getToken: async () => ({ accessToken: 'tok' }) }; }",
   "app/AppState": "export function useAppState() { return globalThis.__APP; }",
-  "lib/sparkApi": "export function sparkGet(m, a, p, t) { return globalThis.__LUMEN(p, t); }",
+  "lib/sparkApi": "export function sparkGet(m, a, p, t) { return globalThis.__LUMEN(p, t); } export function sparkDelete() { return Promise.resolve(null); } export function sparkDownload() { return Promise.resolve(null); } export function sparkPatch() { return Promise.resolve(null); } export function sparkPost() { return Promise.resolve(null); } export function sparkPut() { return Promise.resolve(null); }",
   "lib/platformApi": `
     export class PlatformApiError extends Error { constructor(m, s, b) { super(m); this.status = s; this.body = b; } }
     export function getMcpClient(p) { return globalThis.__PLATFORM('client', p); }
@@ -60,7 +60,28 @@ const STUBS = {
     export function getConnectedAi(p) { return globalThis.__PLATFORM('list', p); }
     export function deleteConnectedAi(p) { return globalThis.__PLATFORM('delete', p); }
     export function getConnectAiPolicy(p) { return globalThis.__PLATFORM('policy', p); }
-    export function putConnectAiPolicy(p) { return globalThis.__PLATFORM('setPolicy', p); }`,
+    export function putConnectAiPolicy(p) { return globalThis.__PLATFORM('setPolicy', p); }
+    // review/1117: the page's cards reach more of platformApi (Needs you, agent knowledge, team); never called here.
+    export function deleteProjectDocument() { return Promise.resolve(null); }
+    export function getAgentSetupQuestions() { return Promise.resolve(null); }
+    export function getArgusChats() { return Promise.resolve(null); }
+    export function getArgusStorage() { return Promise.resolve(null); }
+    export function getBusinessProfile() { return Promise.resolve(null); }
+    export function getProjectDocuments() { return Promise.resolve(null); }
+    export function getRoleChanges() { return Promise.resolve(null); }
+    export function getRoleKnowledge() { return Promise.resolve(null); }
+    export function getTeam() { return Promise.resolve(null); }
+    export function getTeamEmployee() { return Promise.resolve(null); }
+    export function getTeamJobChanges() { return Promise.resolve(null); }
+    export function getTeamJobs() { return Promise.resolve(null); }
+    export function getTeamJobsOn() { return Promise.resolve(null); }
+    export function postAgentSetupConfirm() { return Promise.resolve(null); }
+    export function postKnowledgeDecision() { return Promise.resolve(null); }
+    export function postProjectDocument() { return Promise.resolve(null); }
+    export function postRoleUndo() { return Promise.resolve(null); }
+    export function putArgusChats() { return Promise.resolve(null); }
+    export function putRolePlaybook() { return Promise.resolve(null); }
+    export function putTeamJob() { return Promise.resolve(null); }`,
 };
 
 let ui;

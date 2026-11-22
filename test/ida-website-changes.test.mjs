@@ -146,7 +146,7 @@ test("Publish website changes is Coming until the server says live, and never of
   assert.equal(on.label, "Publish website changes (you approve each one)");
   assert.equal(registryLines().find((l) => l.kind === "website.publish").live, false, "the Portal's own copy stays Coming (LUMEN's default)");
   // other Coming lines still can't be made live by the server
-  assert.equal(idaBlocks([{ kind: "arion.social_post", label: "x", mode: "ask", live: true }]).flatMap((b) => b.areas.flatMap((a) => a.lines)).find((l) => l.kind === "arion.social_post").live, false);
+  assert.equal(idaBlocks([{ kind: "arion.social_reply", label: "x", mode: "ask", live: true }]).flatMap((b) => b.areas.flatMap((a) => a.lines)).find((l) => l.kind === "arion.social_reply").live, false);
 });
 
 /* ── the card, rendered and pressed ───────────────────────────────────────── */

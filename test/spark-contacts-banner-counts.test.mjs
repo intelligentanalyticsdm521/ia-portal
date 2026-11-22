@@ -92,7 +92,8 @@ test("D-USAGE-STRIP-STALE-AFTER-SAVE: a save reads the usage again (the strip an
     assert.match(src, /\}, \[get, ready, version\]\);/, `${f}: the usage read runs again on a refresh`);
   }
   const page = read("src/pages/spark/SparkContactsPage.tsx");
-  assert.match(page, /const reload = useCallback\(async \(\) => \{\s*await load\(\);\s*refreshSparkUsage\(\);/);
+  // review/1117 (D-OLIVER-RECORD-CLOSES-ON-ADD, SPARK half): reload may be quiet (opts), still reads the usage again.
+  assert.match(page, /const reload = useCallback\(async \((?:opts\?: \{ quiet\?: boolean \})?\) => \{\s*await load\((?:opts)?\);\s*refreshSparkUsage\(\);/);
   // Save contact, the import, bulk add, the drawer and the modal all reload through it.
   assert.ok((page.match(/await reload\(\);/g) || []).length >= 6, "the page's saves call reload()");
   assert.doesNotMatch(page, /await load\(\);(?![\s\S]{0,40}refreshSparkUsage)/, "no save reloads the list alone");
