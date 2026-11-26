@@ -143,7 +143,7 @@ export const OLIVER_INVOICE: WidgetDef = {
     + ".ds-inv-name{display:block;font-family:var(--ds-font-heading);font-weight:700}.ds-inv-contact{display:block;font-size:.875rem;color:var(--ds-muted);overflow-wrap:anywhere}.ds-inv-tag{font-size:.75rem;font-weight:700;letter-spacing:.08em;color:var(--ds-inv-accent,var(--ds-action))}"
     + ".ds-inv h3{margin:0;font-family:var(--ds-font-heading);font-size:1.25rem}.ds-inv-text{margin:0;color:var(--ds-muted)}.ds-inv-acts{display:flex;flex-wrap:wrap;gap:.75em}"
     + ".ds-inv .ds-btn{background:var(--ds-inv-accent,var(--ds-action));border-color:var(--ds-inv-accent,var(--ds-action))}.ds-inv .ds-btn.ds-outline{background:none;color:var(--ds-inv-accent,var(--ds-action))}"
-    + "@media (max-width:767px){.ds-inv-acts .ds-btn{width:100%}}"
+    + "@media (max-width:767px){.ds-inv-acts .ds-btn{width:100%;text-align:center}}"
     + STUDIO_NOTE_CSS,
   render(w, ctx) {
     const link = realLink(w.content.link);
@@ -287,7 +287,8 @@ export const TEXT_PATH: WidgetDef = {
     showPath: { label: "Show the path", type: "bool", default: false },
     size: { label: "Text size (1 to 100)", type: "number", default: 22, min: 6, max: 100, tab: "style", section: "Text path" },
     start: { label: "Starting point (%)", type: "number", default: 0, min: 0, max: 100, tab: "style", section: "Text path" },
-    width: { label: "Width (px, 0 = as wide as its column)", type: "number", default: 0, min: 0, max: 1600, tab: "style", section: "Text path" },
+    // 600px to start with (clicked 26 Nov 2026: as wide as a 1200px column the words drew 50px tall); 0 = as wide as its column.
+    width: { label: "Width (px, 0 = as wide as its column)", type: "number", default: 600, min: 0, max: 1600, tab: "style", section: "Text path" },
     pathColor: { label: "Path color", type: "color", default: "", tab: "style", section: "Path" },
     pathWidth: { label: "Path thickness (px)", type: "number", default: 1, min: 1, max: 20, tab: "style", section: "Path" },
   },
@@ -305,7 +306,7 @@ export const TEXT_PATH: WidgetDef = {
     const p = TEXT_PATHS[kind] ?? TEXT_PATHS.wave;
     const size = numOpt(opt(w, TEXT_PATH, "size"), 6, 100, 22);
     const start = numOpt(opt(w, TEXT_PATH, "start"), 0, 100, 0);
-    const width = Math.round(numOpt(opt(w, TEXT_PATH, "width"), 0, 1600, 0));
+    const width = Math.round(numOpt(opt(w, TEXT_PATH, "width"), 0, 1600, 600));
     const dir = String(opt(w, TEXT_PATH, "direction"));
     const align = String(opt(w, TEXT_PATH, "align"));
     const show = opt(w, TEXT_PATH, "showPath") === true;

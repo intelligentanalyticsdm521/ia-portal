@@ -329,6 +329,10 @@ describe("Text path", () => {
     assert.match(b, /direction="rtl"/);
     assert.match(b, /<a href="\/contact\/"><text/);
   });
+  test("it starts 600px wide (as wide as a whole column the words were huge); 0 lets it fill the column", () => {
+    assert.match(cssOf(build([{ id: "tp", type: "text-path", content: { text: "A" } }])), /\.d-tp\{[^}]*--ds-tp-w:600px/);
+    assert.ok(!/--ds-tp-w/.test(cssOf(build([{ id: "tp", type: "text-path", content: { text: "A" }, options: { width: 0 } }])).replace(/var\(--ds-tp-w[^)]*\)/g, "")));
+  });
   test("no words: a note in the Studio, nothing live", () => {
     const w = [{ id: "tp", type: "text-path", content: { text: " " } }];
     assert.ok(!bodyOf(build(w)).includes("ds-tp"));
