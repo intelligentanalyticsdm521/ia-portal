@@ -116,6 +116,29 @@ export const TOPIC: HelpTopic = {
         "Press Publish to put the changes on the internet.",
       ],
     },
+    // 26 Nov 2026: Posts on a landing page and the other widgets ported from the older builder (design/studios.ts LANDING_WIDGETS,
+    // design/widgets/ported.ts; DesignBuilder shows the landing note in place of the Query picker and the IDA setup).
+    {
+      heading: "Steps: posts, Book now and a Pay button on a landing page",
+      asks: [
+        "posts widget on a landing page",
+        "portfolio grid on my landing page",
+        "add cards with a filter bar to a landing page",
+        "book now button on my landing page",
+        "pay button on a landing page",
+        "table of contents on a landing page",
+        "facebook page on my landing page",
+      ],
+      steps: [
+        "Open the landing page in Landing Page Studio (press Edit on it).",
+        "Posts (under Site): a landing page stands on its own, so it has no posts of its own. Press + Add under Posts and fill in each card: Title, Summary, Picture, Address, Category and Date. The looks, the card fields and the filter bar work as on a website; the filter bar shows when the cards have two or more categories.",
+        "Book now (under Basic): press Use my booking page to point the button at your OLIVER booking address.",
+        "Pay button (under Shop): press Pick from my shop to choose the one thing it sells. It needs your shop set up under Digital Presence → Website → Shop.",
+        "Text path, Table of contents, Hotspot, Price list, Facebook page and Facebook embed work as they do on a website page. Their steps are in Build a web page in Website Studio.",
+        "OLIVER invoice, Sitemap, Author box and Post navigation need a website, so a landing page does not list them.",
+        "Press Publish changes to put them on the internet.",
+      ],
+    },
     {
       heading: "Pages made before",
       asks: [

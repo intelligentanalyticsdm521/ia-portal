@@ -506,10 +506,10 @@ describe("Price list: a row per item with its price on the right, like a menu", 
 describe("the newsletter: widgets the older email builder drew, now in Email and Newsletter Studio", () => {
   test("Icon: a character every inbox draws (inboxes do not show SVG), in the action color, linked when asked", () => {
     const out = email([{ id: "ic", type: "icon", content: { icon: "phone", link: { href: "tel:+16415550134" } }, options: { size: 40 } }]);
-    assert.match(out.html, /<a href="tel:\+16415550134"[^>]*>&#9742;<\/a>/);
+    assert.match(out.html, /<a href="tel:\+16415550134"[^>]*>&#9742;&#65038;<\/a>/);
     assert.ok(!out.html.includes("<svg"));
     assert.deepEqual(out.dropped, []);
-    assert.match(email([{ id: "ic", type: "icon", content: { icon: "no-such-icon" } }]).html, /&#9679;/, "an unknown icon is a dot, never nothing");
+    assert.match(email([{ id: "ic", type: "icon", content: { icon: "no-such-icon" } }]).html, /&#9679;&#65038;/, "an unknown icon is a dot, never nothing");
   });
   test("Icon box: the symbol, the title, the words and the link", () => {
     const out = email([{ id: "ib", type: "icon-box", content: { icon: "leaf", title: "Greener lawns", body: "<p>Fed four times a year.</p>", link: { href: "https://example.test/lawns" } } }]);
