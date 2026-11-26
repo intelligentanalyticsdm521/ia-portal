@@ -61,7 +61,8 @@ const builder = read("src/design/ui/DesignBuilder.tsx");
 
 test("the header: one line, Newsletter settings | Schedule: <summary> | + Website post | + New issue", () => {
   const header = page.slice(page.indexOf('data-testid="newsletter-header"'), page.indexOf("stats={"));
-  assert.match(page, /<div className="flex flex-nowrap items-center gap-2 whitespace-nowrap" data-testid="newsletter-header">/);
+  // One line where it fits; wraps whole buttons where it does not (pre-walk 26 Nov 2026: New issue ran 108 px past a 1366 px window).
+  assert.match(page, /<div className="flex flex-wrap items-center gap-2" data-testid="newsletter-header">/);
   const order = [">\n            Newsletter settings", "Schedule: {scheduleSummary(settings)}", "<Plus className=\"h-3.5 w-3.5\" /> Website post", "<Plus className=\"h-3.5 w-3.5\" /> New issue"];
   let at = -1;
   for (const label of order) {
