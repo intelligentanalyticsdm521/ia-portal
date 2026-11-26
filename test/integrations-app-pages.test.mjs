@@ -242,6 +242,31 @@ test("the amber row and the phone banner (screens 2 and 8)", () => {
   assert.match(CSS, /\.ih-phone-only\{display:none\}/);
 });
 
+// ── Gate B: tutorials in the same change ─────────────────────────────────────────────────────────
+test("Gate B: a How To section for every new screen, taught only when the build has it; the Tour says the same", async () => {
+  const { TOPIC } = await import("../src/help/howto/integrations-hub.ts");
+  const headings = TOPIC.sections.map((s) => s.heading);
+  for (const h of ["The Google Analytics page", "The Search Console page", "The Bing Webmaster Tools page", "The Google Business Profile page", "The Stripe page", "The Lead intake address page", "The QuickBooks connect window: how you use QuickBooks"]) {
+    assert.ok(headings.includes(h), h);
+    const s = TOPIC.sections.find((x) => x.heading === h);
+    assert.ok(s.steps.length >= 4, `${h}: real steps`);
+    assert.match(s.steps[0], /^Open Automations → Connections → Integrations/, `${h}: starts from the real path`);
+    assert.ok(s.asks.some((a) => a.startsWith("i'm having problems")), `${h}: a problem phrasing`);
+    assert.doesNotMatch(s.steps.join(" "), /\btenant\b|[–—]/i);
+  }
+  // The exact button words the steps teach are the words on the screens.
+  const words = TOPIC.sections.flatMap((s) => s.steps).join(" ");
+  for (const w of ["Change property", "Save selections", "Use a different Google account", "Exclude my current network", "Connecting: verifying ownership...", "Advanced: use my own Bing account", "Verify & Connect", "Select Business", "Continue setup", "Manage", "Rotate key", QBO_MODE.title, QBO_MODE.keeps.label, QBO_MODE.moving.label, QBO_MODE.continue, QBO_MODE.change]) assert.ok(words.includes(w), w);
+  assert.equal(headings[headings.length - 1], "Troubleshooting: when a connection or a request does not work");
+  assert.match(TOPIC.sections[TOPIC.sections.length - 1].steps.at(-1), /send the support ticket\.$/);
+  const howto = read("src/help/howto/integrations-hub.ts");
+  assert.match(howto, /const ON = INTEGRATIONS_APP_PAGES;/);
+  assert.match(howto, /\.\.\.\(ON \? APP_PAGE_SECTIONS : \[\]\),/, "switch off: the How To teaches the screens of today");
+  const tour = read("src/journeys/content/argusPages.ts");
+  assert.match(tour, /body: INTEGRATIONS_APP_PAGES\s+\? "Each tile has the app's logo/);
+  assert.match(tour, /Reconnect opens that app's own sign-in straight away, and Use a different account under it/);
+});
+
 test("no screen text says tenant, and the new pages keep the hub's look", () => {
   for (const src of [TEMPLATE, APP_PAGE_SRC, APP_PAGES_SRC, HUB_PAGE]) assert.doesNotMatch(src, />[^<{]*\btenant\b/i);
   for (const src of [TEMPLATE, APP_PAGES_SRC]) assert.doesNotMatch(src, /[–—]/, "no long dashes");

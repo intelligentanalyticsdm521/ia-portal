@@ -5,6 +5,9 @@
 // filler is how a walkthrough loses the reader's trust.
 import type { PageContentMap } from "../pageGuide";
 import { MANAGER_NAMES } from "../../lib/managerNames";
+// 25 Nov 2026: the Integrations stops teach the per-app pages and Reconnect straight to the sign-in only
+// when the build has them (the app-pages switch).
+import { INTEGRATIONS_APP_PAGES } from "../../config/featureFlags";
 
 export const ARGUS_PAGES: PageContentMap = {
   // The Insights row (its own section since 31 Oct 2026, SCOPE_ARGUS_NAVIGATION); on the Insights BI pages since 11 Nov 2026.
@@ -554,7 +557,9 @@ export const ARGUS_PAGES: PageContentMap = {
       },
       {
         title: "An app's tile",
-        body: "Each tile has the app's logo, what it does for you, which products use it, and its state. QuickBooks Online says Not set up yet while IDA finishes its approval with Intuit: Why? explains it and Open shows its page.",
+        body: INTEGRATIONS_APP_PAGES
+          ? "Each tile has the app's logo, what it does for you, which products use it, and its state. QuickBooks Online says Not set up yet while IDA finishes its approval with Intuit: Why? explains it and Open shows its page. Google Analytics, Search Console, Bing, Google Business Profile, Stripe and the Lead intake address each open their own page too: what IDA reads and writes, your connection, what needs you, and its settings."
+          : "Each tile has the app's logo, what it does for you, which products use it, and its state. QuickBooks Online says Not set up yet while IDA finishes its approval with Intuit: Why? explains it and Open shows its page.",
         targetSelector: '[data-tour="integrations-hub-tile"]',
         placement: "bottom",
         whenMissing: "Clear the search and pick All: QuickBooks Online is the first tile.",
@@ -587,7 +592,9 @@ export const ARGUS_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 1500,
         title: "Your connections at a glance",
-        body: "How many are connected, how many need you, and how many wait on IDA. A connection that needs you is amber with the reason and Reconnect. Click Next.",
+        body: INTEGRATIONS_APP_PAGES
+          ? "How many are connected, how many need you, how many wait on IDA, and when IDA last checked. A connection that needs you is amber with the reason in one sentence. Reconnect opens that app's own sign-in straight away, and Use a different account under it lets you sign in as someone else. Click Next."
+          : "How many are connected, how many need you, and how many wait on IDA. A connection that needs you is amber with the reason and Reconnect. Click Next.",
         placement: "bottom",
       },
       {

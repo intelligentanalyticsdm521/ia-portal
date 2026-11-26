@@ -1055,3 +1055,52 @@ describe("17. the business's own products come first (D-IDA-BASIC-MERGE-CONTACTS
     assert.equal(TUNE_DEFAULT.notOwned, 0.7);
   });
 });
+
+// 25 Nov 2026: the Integrations app pages, QuickBooks two-mode connect and Reconnect in the hub (the three LATER
+// items of the approved Integrations redesign, behind the app-pages switch, which is ON under node). Each new
+// How To section answers its own questions, and a problem worded "I'm having problems ..." gets troubleshooting
+// steps: the Integrations ones for the apps the hub fixes, the product's own for Stripe, lead intake and Google
+// Business Profile. Written here, not in the question bank: the bank's meaning fixture is LUMEN's to rebuild.
+describe("18. the Integrations app pages (25 Nov 2026)", () => {
+  const kindOf = (q) => { const r = idaBasic(q); return r.kind === "answer" ? r.doc.id : r.kind === "trouble" ? `trouble:${r.area}` : r.kind; };
+  const H = "integrations-hub#";
+  const cases = [
+    ["how do I change my ga4 property in integrations", H + "the-google-analytics-page"],
+    ["where is the google analytics page in integrations", H + "the-google-analytics-page"],
+    ["I'm having problems connecting google analytics", "trouble:connections"],
+    ["how do I connect search console from the integrations page", H + "the-search-console-page"],
+    ["which search console site is connected", H + "the-search-console-page"],
+    ["I'm having problems connecting search console", "trouble:connections"],
+    ["how do I connect bing in integrations", H + "the-bing-webmaster-tools-page"],
+    ["how do I use my own bing account", H + "the-bing-webmaster-tools-page"],
+    ["I'm having problems connecting bing", "trouble:connections"],
+    ["where is the google business profile page in integrations", H + "the-google-business-profile-page"],
+    ["how do I connect google business profile from integrations", H + "the-google-business-profile-page"],
+    ["I'm having problems connecting google business profile in integrations", "trouble:website"],
+    ["where is the stripe page in integrations", H + "the-stripe-page"],
+    ["where do I continue my stripe setup in integrations", H + "the-stripe-page"],
+    ["I'm having problems connecting stripe in integrations", "trouble:payments"],
+    ["where is my lead intake key", H + "the-lead-intake-address-page"],
+    ["how do I rotate my lead intake key", H + "the-lead-intake-address-page"],
+    ["I'm having problems connecting my lead intake address in integrations", "trouble:leads"],
+    ["how do I change my quickbooks mode", H + "the-quickbooks-connect-window-how-you-use-quickbooks"],
+    ["how do I tell ida how I use quickbooks", H + "the-quickbooks-connect-window-how-you-use-quickbooks"],
+    ["I'm having problems connecting quickbooks in integrations", "trouble:connections"],
+    ["I'm having problems reconnecting an app in integrations", "trouble:connections"],
+  ];
+  for (const [q, want] of cases) test(`"${q}" -> ${want}`, () => assert.equal(kindOf(q), want));
+  test("every new section has two questions and a problem of its own here", () => {
+    const sections = [...new Set(cases.map((c) => c[1]).filter((w) => w.startsWith(H)))];
+    assert.equal(sections.length, 7);
+    for (const s of sections) assert.ok(cases.filter((c) => c[1] === s).length >= 2, s);
+    assert.equal(cases.filter((c) => c[0].startsWith("I'm having problems")).length, 8);
+    const docs = buildCorpus().docs;
+    for (const s of sections) assert.ok(docs.some((d) => d.id === s), `${s} is a section IDA Basic reads`);
+  });
+  test("the Integrations troubleshooting still ends at the ticket, with the new steps before it", () => {
+    const src = read("src/help/howto/integrations-hub.ts");
+    const at = src.indexOf("Troubleshooting: when a connection or a request does not work");
+    const steps = src.slice(at, src.indexOf("\n    },", at));
+    assert.ok(steps.indexOf("Reconnect opens nothing") > 0 && steps.indexOf("Reconnect opens nothing") < steps.indexOf("send the support ticket."));
+  });
+});
