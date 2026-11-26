@@ -41,6 +41,8 @@ export interface QboStatus {
   last_sync_at: string | null;
   last_error: string | null;
   needs_attention: number;
+  /** The two-mode connect (oliver migration 365): what the owner chose, or null (connected before it). */
+  mode?: "keeps_books" | "moving_to_stella" | null;
   pushes?: string[];
   does_not_push?: string[];
 }

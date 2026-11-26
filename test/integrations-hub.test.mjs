@@ -15,6 +15,8 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
 const HUB_PAGE = code(read("src/pages/argus/IntegrationsHubPage.tsx"));
 const APP_PAGE_SRC = code(read("src/pages/argus/IntegrationAppPage.tsx"));
+// 25 Nov 2026: the six parts moved, unchanged, into the one template every app page uses (ConnectorPage).
+const TEMPLATE_SRC = code(read("src/pages/argus/ConnectorPage.tsx"));
 const NONE = new Set();
 
 test("screen 1: every category chip of the mockup, in its order", () => {
@@ -182,7 +184,7 @@ test("screen 4: the QuickBooks Online page, its six parts in the mockup's order 
   assert.deepEqual(p.never, ["Payroll, bank connections, your QuickBooks sign-in or password", "Deleting anything in QuickBooks"]);
   assert.deepEqual(p.usedBy.map((r) => r.label), ["OLIVER", "Ask IDA", "STELLA", "ARGUS workflows"]);
   assert.deepEqual(p.plan, [{ label: "Sending OLIVER invoices", value: "Included with OLIVER" }, { label: "Workflows and agents in QuickBooks", value: "ARGUS" }]);
-  const order = ["APP_PAGE.reads", "APP_PAGE.writes", "APP_PAGE.never", "APP_PAGE.usedBy", "APP_PAGE.plan", "APP_PAGE.connection", "APP_PAGE.attention", "APP_PAGE.activity"].map((k) => APP_PAGE_SRC.indexOf(`{${k}}`));
+  const order = ["APP_PAGE.reads", "APP_PAGE.writes", "APP_PAGE.never", "APP_PAGE.usedBy", "APP_PAGE.plan", "APP_PAGE.connection", "APP_PAGE.attention", "APP_PAGE.activity"].map((k) => TEMPLATE_SRC.indexOf(`{${k}}`));
   assert.ok(order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1])), "Reads / Writes / Never, Used by, Your plan, Your connection, Needs attention, Activity");
   assert.equal(APP_PAGE.notSetUpBanner, "IDA is finishing its approval with Intuit, so QuickBooks can't be connected yet. Nothing is wrong with your QuickBooks. Want to hear when it's ready?");
   assert.match(APP_PAGE_SRC, /disabled=\{live\.state === "not_set_up" \|\| busy === "connect"\}[\s\S]{0,80}data-app-connect>\{APP_PAGE\.connectQuickBooks\}/, "Connect QuickBooks is greyed out until Intuit approves");

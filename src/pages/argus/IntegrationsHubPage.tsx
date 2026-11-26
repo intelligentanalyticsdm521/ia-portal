@@ -7,7 +7,13 @@
 // me when it's ready), 6 the Payroll category, 8 phone width. Screen 4 (the QuickBooks page) is
 // IntegrationAppPage. Words, catalog and readers: lib/integrationsHub.ts. LATER (Q1 2027, not dropped):
 // QuickBooks two-mode connect, apps as workflow starts and steps, the daily health check + emails, the
-// Most asked admin list, per-app pages that replace Settings > Connected Accounts.
+// Most asked admin list.
+// 25 Nov 2026, behind the app-pages switch (config/featureFlags INTEGRATIONS_APP_PAGES; off = this page as
+// it was): tiles and Connected rows open the per-app pages (lib routedApps); health in the hub (mockup
+// screens 2 and 8, scope 3.3): the last check cell says Today and the time, every reason is one plain
+// sentence from the words file, Reconnect goes straight to the app's own sign-in (calendars always did;
+// now social networks, QuickBooks, Google and Stripe's setup too) with Use a different account under it,
+// and a social connection follows LUMEN's rule (expired = needs reconnect; your own Disconnect is not).
 // It replaces the five-card page (ArgusConnectionsPage, kept until Brandon walks both: Gate D,
 // test/integrations-hub-parity.test.mjs).
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -19,7 +25,9 @@ import { useFlowsApi } from "../../hooks/useFlows";
 import { useSocialConnectionsReader } from "../../hooks/useSocialConnectionsReader";
 import { useAccessToken } from "../../auth/useAccessToken";
 import { useAppState } from "../../app/AppState";
-import { listArionSites, getGoogleProperties, getBingStatus } from "../../lib/arionApi";
+import { listArionSites, getGoogleProperties, getBingStatus, connectGoogle } from "../../lib/arionApi";
+import { INTEGRATIONS_APP_PAGES } from "../../config/featureFlags";
+import { accountStepFor, type AccountStep } from "../../lib/socialConnectAccount";
 import type { QboStatus } from "../../lib/quickbooksConnection";
 import type { CalendarStatus } from "../../lib/calendarConnections";
 import type { PayrollOverview } from "../../lib/payrollRuns";
@@ -27,11 +35,14 @@ import {
   HUB, appByKey, searchApps, categoryChips, groupByCategory, tileView, connectedRows, stripCounts,
   requestStatus, notifyStatusWords, askedKeys, shortDate, qboLive, stripeLive, calendarLive, banksLive,
   gustoLive, socialLive, googleLive, bingLive, leadIntakeLive, customLive,
+  routedApps, lastCheckWords, reconnectPlan, socialStartUrl, APP_PAGE_ROUTE,
   type HubApp, type LiveMap, type Tone, type HubRequests, type ConnectedRow, type CategoryKey,
 } from "../../lib/integrationsHub";
 import { HUB_CSS } from "./hubStyles";
 
 type Tab = "browse" | "connected" | "requests";
+/** The catalog as this build routes it: the apps with a page open it when the app-pages switch is on. */
+const CATALOG = routedApps(INTEGRATIONS_APP_PAGES);
 
 export function Logo({ app, large }: { app: Pick<HubApp, "logo" | "name">; large?: boolean }) {
   return <span className={`ih-logo${large ? " lg" : ""}`} style={{ background: app.logo.bg, color: app.logo.fg || "#fff" }} aria-hidden="true" data-hub-logo>{app.logo.text}</span>;
@@ -68,6 +79,12 @@ export function IntegrationsHubPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [askOpen, setAskOpen] = useState<string | null>(null);
   const [openWhy, setOpenWhy] = useState<string | null>(null);
+  // Health in the hub (switch on): the website Google reconnects for, and a social network's own
+  // "use a different account" step (its sign-out, then Connect), opened only from the small link.
+  const [googleSite, setGoogleSite] = useState<{ baseUrl: string; tenantId: string; siteId: string } | null>(null);
+  const [accountStep, setAccountStep] = useState<{ key: string; step: AccountStep } | null>(null);
+  const platformHost = ((import.meta.env.VITE_PLATFORM_API_BASE_URL as string) || "").replace(/\/$/, "");
+  const platformBase = platformHost ? `${platformHost}/api/v1` : "";
   const put = useCallback((part: LiveMap) => { setLive((m) => ({ ...m, ...part })); setCheckedAt(new Date()); }, []);
 
   // Each product answers for its own connections; one that cannot be read leaves its tiles on the catalog.
@@ -94,7 +111,14 @@ export function IntegrationsHubPage() {
   }, [stella, put]);
   useEffect(() => {
     if (!readSocial) return;
-    readSocial().then((c) => put(socialLive(c))).catch(() => {});
+    readSocial().then((c) => put(socialLive(c, { strict: INTEGRATIONS_APP_PAGES }))).catch(() => {});
+    if (!INTEGRATIONS_APP_PAGES) return;
+    // The sign-in window says when it is done: read the connections again so the amber row clears.
+    const onMessage = (e: MessageEvent) => {
+      if ((e.data as { type?: string } | null)?.type === "social-oauth") readSocial().then((c) => put(socialLive(c, { strict: true }))).catch(() => {});
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
   }, [readSocial, put]);
   useEffect(() => {
     if (!flows.ready || !spark.ready) return;
@@ -114,6 +138,7 @@ export function IntegrationsHubPage() {
         const p = { baseUrl: base, bearerToken: t.accessToken, tenantId: activeTenantId };
         const site = (await listArionSites(p)).sites?.[0];
         if (!site || cancelled) return;
+        setGoogleSite({ baseUrl: base, tenantId: activeTenantId, siteId: site.siteId });
         const [g, b] = await Promise.allSettled([getGoogleProperties({ ...p, siteId: site.siteId }), getBingStatus({ ...p, siteId: site.siteId })]);
         if (cancelled) return;
         put({ ...googleLive(g.status === "fulfilled" ? g.value?.data : null), bing: bingLive(b.status === "fulfilled" ? b.value : null) || undefined });
@@ -124,9 +149,9 @@ export function IntegrationsHubPage() {
 
   const asked = useMemo(() => askedKeys(requests), [requests]);
   const counts = requests?.asked_counts || {};
-  const rows = useMemo(() => connectedRows(live), [live]);
+  const rows = useMemo(() => connectedRows(live, CATALOG), [live]);
   const strip = stripCounts(rows);
-  const found = useMemo(() => searchApps(query), [query]);
+  const found = useMemo(() => searchApps(query, CATALOG), [query]);
   const shown = category === "all" ? found : found.filter((a) => a.category === category);
   const needsYou = rows.filter((r) => r.group === "needs_you");
 
@@ -150,15 +175,46 @@ export function IntegrationsHubPage() {
     catch (e) { setError(errWords(e, "That did not save. Try again in a minute.")); }
     finally { setBusy(null); }
   }
+  /** A social network's own sign-in window (the one Social Channels opens). */
+  function openSocial(platform: string, row: ConnectedRow) {
+    if (!activeTenantId || !platformBase) { navigate(row.app.to); return; }
+    setAccountStep(null); setError(null);
+    const w = 600, h = 720;
+    const top = Math.max(0, (window.outerHeight - h) / 2 + window.screenY);
+    const left = Math.max(0, (window.outerWidth - w) / 2 + window.screenX);
+    const popup = window.open(socialStartUrl(platformBase, platform, activeTenantId), "iadm-social-oauth", `width=${w},height=${h},top=${top},left=${left},menubar=no,toolbar=no,location=no,status=no`);
+    if (!popup) setError(HUB.popupBlocked);
+  }
   async function reconnect(row: ConnectedRow) {
-    const provider = row.state.reconnectProvider;
-    if (!provider || !oliver.ready) { navigate(row.app.to); return; }
+    const plan = reconnectPlan(row, INTEGRATIONS_APP_PAGES);
+    if (plan.kind === "page") { navigate(plan.to); return; }
+    if (plan.kind === "social") { openSocial(plan.platform, row); return; }
+    if (plan.kind === "google" ? !googleSite : !oliver.ready) { navigate(row.app.to); return; }
     setBusy(`re:${row.app.key}`); setError(null);
     try {
-      // Straight to the provider's sign-in; its account picker lets you choose another account.
-      const r = await oliver.post<{ auth_url: string }>(`/booking/calendar/${provider}/connect`, {});
-      if (r?.auth_url) window.location.assign(r.auth_url); else navigate(row.app.to);
-    } catch (e) { setError(errWords(e, "Reconnect could not start. Try again in a minute.")); setBusy(null); }
+      let url: string | undefined;
+      if (plan.kind === "calendar") {
+        const provider = plan.provider;
+        // Straight to the provider's sign-in; its account picker lets you choose another account.
+        url = (await oliver.post<{ auth_url: string }>(`/booking/calendar/${provider}/connect`, {}))?.auth_url;
+      } else if (plan.kind === "quickbooks") {
+        url = (await oliver.post<{ auth_url: string }>("/accounting/qbo/connect", { from: "integrations" }))?.auth_url;
+      } else if (plan.kind === "stripe") {
+        url = (await oliver.post<{ onboardingUrl: string }>("/settings/stripe/connect"))?.onboardingUrl;
+      } else if (googleSite) {
+        // Google's own sign-in; back on the Google Analytics page the property picker opens.
+        const t = await getToken();
+        url = (await connectGoogle({ ...googleSite, setupMode: "ARION_AUTO_SETUP", returnUrl: `${window.location.origin}${APP_PAGE_ROUTE("ga4")}?google_connected=1`, bearerToken: t.accessToken })).authUrl;
+      }
+      if (url) window.location.assign(url); else { navigate(row.app.to); setBusy(null); }
+    } catch (e) { setError(errWords(e, HUB.reconnectFailed)); setBusy(null); }
+  }
+  /** "Use a different ... account": a social network offers its own sign-out first; the others ask which account when they sign in. */
+  function different(row: ConnectedRow) {
+    const plan = reconnectPlan(row, INTEGRATIONS_APP_PAGES);
+    const step = plan.kind === "social" ? accountStepFor(plan.platform) : null;
+    if (step) { setAccountStep(accountStep?.key === row.app.key ? null : { key: row.app.key, step }); return; }
+    void reconnect(row);
   }
 
   return (
@@ -262,7 +318,7 @@ export function IntegrationsHubPage() {
             <div><b>{strip.connected}</b><small>{HUB.stripConnected}</small></div>
             <div className={strip.needsYou ? "w" : ""}><b>{strip.needsYou}</b><small>{HUB.stripNeedsYou}</small></div>
             <div><b>{strip.waiting}</b><small>{HUB.stripWaiting}</small></div>
-            <div><b>{checkedAt ? checkedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "..."}</b><small>{HUB.stripLastCheck}</small></div>
+            <div data-hub-last-check><b>{INTEGRATIONS_APP_PAGES ? lastCheckWords(checkedAt) : checkedAt ? checkedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "..."}</b><small>{HUB.stripLastCheck}</small></div>
           </div>
           <div className="ih-card" data-tour="integrations-hub-connected">
             {rows.length === 0 && <p className="ih-em">{HUB.noneConnected}</p>}
@@ -276,12 +332,22 @@ export function IntegrationsHubPage() {
                     <div className="n">{r.name} <Pill text={pill} tone={tone} /></div>
                     <div className="d">{r.group === "waiting" ? r.state.why : r.state.detail}</div>
                     {r.group === "needs_you" && r.state.why && <div className="why">{r.state.why}</div>}
+                    {accountStep?.key === r.app.key && (
+                      <div className="ih-banner plain" style={{ marginTop: 6 }} data-hub-account-step={r.app.key}>
+                        {accountStep.step.lines.map((line) => <p key={line} style={{ margin: "0 0 4px" }}>{line}</p>)}
+                        <div className="ih-btns" style={{ marginTop: 6 }}>
+                          <a className="ih-btn sm" href={accountStep.step.signOutUrl} target="_blank" rel="noopener noreferrer">{accountStep.step.signOutLabel}</a>
+                          <button type="button" className="ih-btn sm pri" onClick={() => void reconnect(r)}>{HUB.connect}</button>
+                          <button type="button" className="ih-btn sm ghost" onClick={() => setAccountStep(null)}>{HUB.cancel}</button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                   <div className="ih-act">
                     {r.group === "needs_you" ? (
                       <>
                         <button type="button" className="ih-btn pri" disabled={busy === `re:${r.app.key}`} onClick={() => void reconnect(r)} data-hub-reconnect={r.app.key}>{r.app.key === "stripe" ? "Continue setup" : HUB.reconnect}</button>
-                        {r.app.provider && r.app.key !== "stripe" && <button type="button" className="ih-lnk" onClick={() => void reconnect(r)}>{HUB.differentAccount(r.app.provider)}</button>}
+                        {r.app.provider && r.app.key !== "stripe" && <button type="button" className="ih-lnk" onClick={() => different(r)} data-hub-different={r.app.key}>{HUB.differentAccount(r.app.provider)}</button>}
                       </>
                     ) : r.group === "waiting" ? (
                       <>

@@ -77,5 +77,11 @@ export const HUB_CSS = `
 .ih-note{font-size:12px;border-radius:8px;padding:8px 11px;background:#ECFDF5;color:#065F46}
 .ih-err{font-size:12px;border-radius:8px;padding:8px 11px;background:#FEF2F2;color:#991B1B}
 .ih-phone-only{display:none}
-@media (max-width:640px){.ih-chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}.ih{padding:12px}.ih-phone-only{display:block}.ih-desk-only{display:none}.ih-conn{grid-template-columns:auto 1fr}.ih-act{grid-column:1/-1;align-items:flex-start}}
+.ih-panes{display:none}
+.ih-wrap{overflow-wrap:anywhere;word-break:break-word}
+.ih-code{width:100%;box-sizing:border-box;border:1px solid #E2E8F0;border-radius:6px;background:#F8FAFC;padding:6px 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:#334155}
+.ih-radio input[type=radio]{margin-top:3px;accent-color:#97CC04}
+.ih-warn-text{color:#92400E;font-weight:600}
+.ih-stack{display:flex;flex-direction:column;gap:8px;min-width:0}
+@media (max-width:640px){.ih-panes{display:flex;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}.ih-panes button{white-space:nowrap}.ih-paned [data-pane]:not(.on){display:none}.ih-paned .ih-cols2{display:contents}.ih-paned .ih-kv{flex-direction:column;gap:2px}.ih-paned .ih-kv b{text-align:left}.ih-paned .ih-head .ih-act{align-items:flex-start}.ih-chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}.ih{padding:12px}.ih-phone-only{display:block}.ih-desk-only{display:none}.ih-conn{grid-template-columns:auto 1fr}.ih-act{grid-column:1/-1;align-items:flex-start}}
 `;
