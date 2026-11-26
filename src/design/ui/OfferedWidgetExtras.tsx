@@ -19,6 +19,7 @@ import { useState } from "react";
 import type { ModeId, SlotRecord, SlotValue, WidgetNode } from "../schema";
 import { getShopContext } from "../shopContext";
 import { CUSTOM_FIELDS, customFieldOf, productLines, productRows } from "../widgets/offered";
+import { bookingAddress, payChoices } from "../widgets/ported";
 import { useBusinessFactsReader } from "../../lib/businessContact";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { BRAND } from "../../config/brand";
@@ -112,10 +113,10 @@ function FillBusiness({ w, onSlot, say }: { w: WidgetNode; onSlot: (key: string,
   );
 }
 
-function UseCustomerApp({ onSlot, say }: { onSlot: (key: string, v: SlotValue) => void; say: (m: string) => void }) {
+function UseCustomerApp({ onSlot, say, words }: { onSlot: (key: string, v: SlotValue) => void; say: (m: string) => void; words?: string }) {
   const { get, ready } = useOliverApi();
   const [busy, setBusy] = useState(false);
-  const notYet = "Your customer app is not set up yet. Open Invoicing & Administration, then Customers, then Customer & Crew Portals, publish your customer portal, and press this again. Until then this Login box stays off your live page.";
+  const notYet = "Your customer app is not set up yet. Open Invoicing & Administration, then Customers, then Customer & Crew Portals, publish your customer portal, and press this again. Until then this stays off your live page.";
   return (
     <div style={{ display: "grid", gap: 4 }}>
       <button type="button" disabled={busy || !ready} style={{ ...smallBtn, justifySelf: "start" }} data-testid="ds-login-use-app"
@@ -130,13 +131,105 @@ function UseCustomerApp({ onSlot, say }: { onSlot: (key: string, v: SlotValue) =
             say(`Sign-in address set: ${href}`);
           } catch { say(notYet); } finally { setBusy(false); }
         }}>{busy ? "Looking…" : "Use my customer app"}</button>
-      <span style={note}>The button sends customers to your customer app's own sign-in page. Your website never takes a password.</span>
+      <span style={note}>{words ?? "The button sends customers to your customer app's own sign-in page. Your website never takes a password."}</span>
+    </div>
+  );
+}
+
+/* ── Ported from the older WordPress-page builder (Gate D, 26 Nov 2026; design/widgets/ported.ts) ────────── */
+
+const NO_BOOKING = "You have no booking page yet. Open Invoicing & Administration, then Customers, then Booking, make your booking page, and press this again. Until then this stays off your live page.";
+
+/** "Use my booking page": fills a link with the business's OLIVER booking page. */
+function UseBookingPage({ slotKey, onSlot, say, words }: { slotKey: string; onSlot: (key: string, v: SlotValue) => void; say: (m: string) => void; words?: string }) {
+  const { get, ready } = useOliverApi();
+  const [busy, setBusy] = useState(false);
+  return (
+    <div style={{ display: "grid", gap: 4 }}>
+      <button type="button" disabled={busy || !ready} style={{ ...smallBtn, justifySelf: "start" }} data-testid={`ds-use-booking-${slotKey}`}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            const href = bookingAddress(await get<unknown>("/booking/pages"));
+            if (!href) { say(NO_BOOKING); return; }
+            onSlot(slotKey, { href } as unknown as SlotValue);
+            say(`Booking page address set: ${href}`);
+          } catch { say(NO_BOOKING); } finally { setBusy(false); }
+        }}>{busy ? "Looking…" : "Use my booking page"}</button>
+      <span style={note}>{words ?? "The button sends people to your OLIVER booking page, where they pick a service and a time."}</span>
+    </div>
+  );
+}
+
+/** "Fill from my business details" for the OLIVER invoice: name, phone and email, each only when the profile has it. */
+function FillInvoiceBusiness({ onSlots, say }: { onSlots: (patch: Record<string, SlotValue>) => void; say: (m: string) => void }) {
+  const read = useBusinessFactsReader();
+  return (
+    <button type="button" style={{ ...smallBtn, justifySelf: "start" }} data-testid="ds-invoice-fill"
+      onClick={() => {
+        read().then((facts) => {
+          const got: string[] = [];
+          const patch: Record<string, SlotValue> = {};
+          for (const [slotKey, fact, what] of [["name", "business.name", "name"], ["phone", "business.phone", "phone"], ["email", "business.email", "email"]] as const) {
+            if (facts[fact]) { patch[slotKey] = facts[fact]; got.push(what); }
+          }
+          // One change for all three, so one Undo takes them back (and none overwrites another).
+          if (got.length) onSlots(patch);
+          say(got.length ? `Filled from your business details: ${got.join(", ")}.` : "Your business details have no name, phone or email yet. Type them here, or add them under your Account menu (top right), then Business settings, then Business Profile.");
+        }, () => say("Your business details could not be read just now. Type them here, or try again."));
+      }}>Fill from my business details</button>
+  );
+}
+
+/** "Pick from my shop": the ONE thing a Pay button sells (a price of the OLIVER shop). */
+function PickFromShop({ w, onSlots }: { w: WidgetNode; onSlots: (patch: Record<string, SlotValue>) => void }) {
+  const [open, setOpen] = useState(false);
+  const shop = getShopContext();
+  const choices = payChoices(shop.products ?? []);
+  const current = String(w.content.price ?? "");
+  const now = choices.find((c) => c.price === current);
+  if (!open) {
+    return (
+      <div style={{ display: "grid", gap: 4 }}>
+        <span style={{ ...note, color: "#0F172A" }} data-testid="ds-pay-now">{current ? `It sells: ${now ? `${now.name}, ${now.amount}` : String(w.content.name ?? "") || "a product of your shop"}` : "Nothing picked yet."}</span>
+        <button type="button" style={{ ...smallBtn, justifySelf: "start" }} data-testid="ds-pay-pick" onClick={() => setOpen(true)}>Pick from my shop</button>
+        <span style={note}>The buyer pays your shop's own price by card on OLIVER Payments. Shipping and tax are added at checkout, as in your shop.</span>
+      </div>
+    );
+  }
+  return (
+    <div data-testid="ds-pay-picker" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0, boxSizing: "border-box", gap: 6, padding: 8, border: "1px solid #CBD5E1", borderRadius: 6, background: "#F8FAFC" }}>
+      <strong style={{ fontSize: 12 }}>What does this button sell?</strong>
+      {choices.length === 0 ? (
+        <span style={note} data-testid="ds-pay-none">No shop products found for this business. Add products under Digital Presence, then Website, then Shop, and open this page again.</span>
+      ) : (
+        <div style={{ display: "grid", gap: 4, maxHeight: 220, overflowY: "auto" }}>
+          {choices.map((c) => (
+            <label key={c.price} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12, color: "#0F172A" }}>
+              <input type="radio" name={`${w.id}-pay`} checked={c.price === current}
+                // The page keeps the shop it sells from, so a publish made on a schedule (with nobody in the Studio) still knows it.
+                onChange={() => { onSlots({ price: c.price, name: c.name, amount: c.amount, ...(shop.shopKey && shop.apiBase ? { shop: shop.shopKey, api: shop.apiBase } : {}) }); setOpen(false); }} />
+              <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{c.name} <b>{c.amount}</b></span>
+            </label>
+          ))}
+        </div>
+      )}
+      <button type="button" style={{ ...smallBtn, justifySelf: "start" }} onClick={() => setOpen(false)}>{choices.length ? "Cancel" : "Close"}</button>
     </div>
   );
 }
 
 /** The extra controls under a widget's Content fields; nothing for any other widget. */
-export function OfferedExtras({ w, mode, onSlot, say }: { w: WidgetNode; mode: ModeId; onSlot: (key: string, v: SlotValue) => void; say: (m: string) => void }) {
+export function OfferedExtras({ w, mode, onSlot, onSlots, say }: { w: WidgetNode; mode: ModeId; onSlot: (key: string, v: SlotValue) => void; onSlots: (patch: Record<string, SlotValue>) => void; say: (m: string) => void }) {
+  if (w.type === "book-now") return <UseBookingPage slotKey="link" onSlot={onSlot} say={say} words={mode === "email" ? "The button sends readers to your OLIVER booking page, where they pick a service and a time." : undefined} />;
+  if (w.type === "oliver-invoice") return (
+    <div style={{ display: "grid", gap: 8 }}>
+      <FillInvoiceBusiness onSlots={onSlots} say={say} />
+      <UseCustomerApp onSlot={onSlot} say={say} words="Your customers see and pay their invoices in your customer app, after they sign in. This card is the door to it." />
+      <UseBookingPage slotKey="bookAgainLink" onSlot={onSlot} say={say} words="Fills the Book again address with your OLIVER booking page." />
+    </div>
+  );
+  if (w.type === "pay-button") return <PickFromShop w={w} onSlots={onSlots} />;
   if (w.type === "product-cards") return <ShopAdd w={w} lines={false} onSlot={onSlot} />;
   if (w.type === "product-line-items") return <ShopAdd w={w} lines onSlot={onSlot} />;
   if (w.type === "custom-field") return <FillBusiness w={w} onSlot={onSlot} say={say} />;
@@ -144,4 +237,4 @@ export function OfferedExtras({ w, mode, onSlot, say }: { w: WidgetNode; mode: M
   return null;
 }
 
-export const OFFERED_EXTRA_TYPES: ReadonlySet<string> = new Set(["product-cards", "product-line-items", "custom-field", "login"]);
+export const OFFERED_EXTRA_TYPES: ReadonlySet<string> = new Set(["product-cards", "product-line-items", "custom-field", "login", "book-now", "oliver-invoice", "pay-button"]);

@@ -20,6 +20,7 @@ import { CANVAS_MORE_WIDGETS } from "./canvasMore";
 import { CANVAS_APP_WIDGETS } from "./canvasApps";
 import { DRAWING } from "./drawing";
 import { OFFERED_WIDGETS } from "./offered";
+import { PORTED_WIDGETS } from "./ported";
 
 const GROUPS: [string, WidgetDef[]][] = [
   ["basic", BASIC_WIDGETS],
@@ -47,6 +48,9 @@ const GROUPS: [string, WidgetDef[]][] = [
   ["drawing", [DRAWING]],
   // The offer file's widgets no panel drew: Off-canvas, Posts carousel, Product cards, Product line items, Custom field, Login (26 Nov 2026).
   ["offered", OFFERED_WIDGETS],
+  // Ported from the older WordPress-page builder (Gate D, 26 Nov 2026): Book now, OLIVER invoice, Pay button, Text path,
+  // Table of contents, Facebook page and embed, Hotspot, Sitemap, Author box, Post navigation, Price list, Posts (email).
+  ["ported", PORTED_WIDGETS],
 ];
 
 export const WIDGETS: Record<string, WidgetDef> = {};

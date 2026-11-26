@@ -2088,8 +2088,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                           <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} page={doc ? { width: canvasBoxOf(doc).width, height: canvasBoxOf(doc).height } : undefined} onArrange={(how) => commit(arrangeWidget(site, page, w.id, how))} flip={toolOn(studioId, "flip-any") && w.type !== "image" && w.type !== "frame"} />
                         </Group>
                       )}
-                      {w.type === "posts" && mode === "website" && (
+                      {w.type === "posts" && mode === "website" && props.studio !== "landing" && (
                         // A Posts widget: IDA's guided setup, or every setting (the 14 panels). Approved 12 Nov 2026.
+                        // Not on a landing page (26 Nov 2026 port): it has no blog, so its cards are the author's own.
                         <div role="group" aria-label="How to set up these posts" data-testid="posts-guide-switch" style={{ display: "flex", gap: 4, margin: "4px 0 8px" }}>
                           <button type="button" data-testid="posts-guide-open" aria-pressed={guideFor === w.id} style={{ ...smallBtn, flex: 1, fontWeight: 700, background: guideFor === w.id ? "#EDE4FF" : "#fff" }} onClick={() => { setGuideFor(w.id); setTab("content"); }}>Set up with IDA</button>
                           <button type="button" data-testid="posts-guide-all" aria-pressed={guideFor !== w.id} style={{ ...smallBtn, flex: 1, background: guideFor !== w.id ? "#E0F2FE" : "#fff" }} onClick={() => { setGuideFor(null); setGuidePreview({ focus: null, categories: [] }); }}>All settings</button>
@@ -2147,6 +2148,12 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                           {/* A Proposal part's `kind` is what it IS (Totals, Signature), never a box to type in (18 Nov 2026: it showed "Kind: totals"). */}
                           {Object.entries(def.slots).filter(([k, sp]) => !(w.type === "proposal-block" && k === "kind") && slotShown(w, def, sp)).map(([k, raw]) => {
                             // The Posts block's Fill from is the Query picker (approved mockup 17 Nov 2026): in Query once it has a look, here before.
+                            // A Pay button's price is picked from the shop (Pick from my shop, below), never typed.
+                            if (w.type === "pay-button" && (k === "price" || k === "api")) return null;
+                            // A landing page has no blog: its Posts are the cards its author adds in the list (26 Nov 2026 port).
+                            if (w.type === "posts" && props.studio === "landing" && k === "source") return (
+                              <span key={`${w.id}-landing-posts`} data-testid="ds-landing-posts-note" style={{ fontSize: 11, color: "#64748B" }}>A landing page stands on its own, so it has no posts of its own: add each card in the list above (title, summary, picture, address and category). The filter bar shows when the cards have two or more categories.</span>
+                            );
                             if (w.type === "posts" && mode === "website" && k === "source") return w.options?.post_skin ? null : (
                               <PostsQueryPicker key={`${w.id}-query`} source={String(w.content.source ?? "")} options={{ ...(w.options ?? {}) }} data={props.postsGuide?.query ?? null}
                                 onChange={(src, o) => commit(Object.entries(o).reduce((s2, [ok, ov]) => setOption(s2, page, w.id, ok, ov), setSlot(site, page, w.id, "source", src)))} />
@@ -2169,7 +2176,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                               assist={isEmail && props.textAssist ? (value, onChange, rich) => props.textAssist!({ kind: "text", value, rich, onChange }) : undefined} />
                             );
                           })}
-                          <OfferedExtras w={w} mode={mode} onSlot={(k, v) => commit(setSlot(site, page, w.id, k, v))} say={setMessage} />
+                          <OfferedExtras w={w} mode={mode} onSlot={(k, v) => commit(setSlot(site, page, w.id, k, v))} onSlots={(patch) => commit(Object.entries(patch).reduce((s2, [k, v]) => setSlot(s2, page, w.id, k, v), site))} say={setMessage} />
                         </Group>
                       )}
                       {def.options && !(w.type === "posts" && guideFor === w.id) && (() => {
@@ -2217,7 +2224,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                                 {(["base", "tablet", "phone"] as const).map((d) => <button key={d} type="button" aria-pressed={dev === d} style={{ ...smallBtn, flex: 1, background: dev === d ? "#E0F2FE" : "#fff" }} onClick={() => { setStyleDevice(d); setDevice(d === "base" ? "desktop" : d); }}>{d === "base" ? "All screens" : d === "tablet" ? "Tablet" : "Phone"}</button>)}
                               </div>
                             )}
-                            {w.type === "posts" && mode === "website" && sec === "Query" && (
+                            {w.type === "posts" && mode === "website" && props.studio !== "landing" && sec === "Query" && (
                               <PostsQueryPicker source={String(w.content.source ?? "")} options={Object.fromEntries(Object.entries(def.options ?? {}).map(([ok, o]) => [ok, w.options?.[ok] !== undefined ? w.options[ok] : o.default]))} data={props.postsGuide?.query ?? null}
                                 onChange={(src, o) => commit(Object.entries(o).reduce((s2, [ok, ov]) => setOption(s2, page, w.id, ok, ov), setSlot(site, page, w.id, "source", src)))} />
                             )}
