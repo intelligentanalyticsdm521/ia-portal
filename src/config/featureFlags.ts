@@ -152,3 +152,15 @@ export function integrationsAppPagesFlag(env: Record<string, unknown> | undefine
   return readSwitch(env?.VITE_INTEGRATIONS_APP_PAGES, env?.PROD !== true);
 }
 export const INTEGRATIONS_APP_PAGES: boolean = integrationsAppPagesFlag(viteEnv);
+
+// Outside apps as workflow starts and steps (SCOPE_ARGUS_INTEGRATIONS_REDESIGN_2026-11-16 section
+// 3.5, mockup screen 7; approved 19 Nov 2026, built 25 Nov 2026). ON: ARGUS > Workflows > a workflow
+// > Add a step gains the chip row All / IDA products / Connected apps / Custom, and QuickBooks
+// Online, Gusto and Xero are listed with their starts and steps (src/lib/flowConnectedApps.ts); the
+// builder asks platform-api for them (GET /me/flows/catalog?apps=1). OFF: the picker exactly as it
+// was, and the builder neither asks for the apps nor shows any it is sent. Read the same way as
+// CONSULTING_CLIENT_V2: OFF on a production build unless VITE_WORKFLOW_CONNECTED_APPS=on is set
+// (.env.production says off), ON in DEV and in the node test runner. IDA's QuickBooks and Gusto
+// apps are not approved yet, so no business can connect either one: leave it off in production
+// until one is.
+export const WORKFLOW_CONNECTED_APPS: boolean = readSwitch(viteEnv.VITE_WORKFLOW_CONNECTED_APPS, viteEnv.PROD !== true);

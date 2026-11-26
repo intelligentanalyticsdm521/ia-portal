@@ -1,4 +1,5 @@
-import type { HelpTopic } from "./types";
+import type { HelpTopic, HowToSection } from "./types";
+import { WORKFLOW_CONNECTED_APPS } from "../../config/featureFlags";
 
 // Words read 31 Oct 2026 (after the ARGUS navigation, SCOPE_ARGUS_NAVIGATION_2026-10-31) from
 // src/components/SubNav.tsx (ARGUS_NAV: AI Projects and Chat | Agents | Workflows | Insights),
@@ -11,6 +12,40 @@ import type { HelpTopic } from "./types";
 // 12 Nov 2026 (Brandon): SPARK's Webhooks page moved to Automations > Connections > Webhooks
 // (src/lib/argusWebhooks.ts, src/pages/argus/ArgusWebhooksPage.tsx).
 // 12 Nov 2026 (approved simple Settings > IDA menu): the jobs are on the agents' cards in Settings > IDA > Agents, not in the menu.
+// 25 Nov 2026 (SCOPE_ARGUS_INTEGRATIONS_REDESIGN_2026-11-16 section 3.5, approved mockup screen 7):
+// outside apps as workflow starts and steps. Words read from src/lib/flowConnectedApps.ts and
+// src/components/flows/FlowBuilderModal.tsx (the chip row, the app rows, the Connection row).
+// The screens are behind VITE_WORKFLOW_CONNECTED_APPS (off in production), so the How To section
+// and the troubleshooting step below are in the Help only when the switch is on: an owner is
+// never told to press a chip that is not on their screen.
+const CONNECTED_APP_SECTIONS: HowToSection[] = WORKFLOW_CONNECTED_APPS ? [
+  {
+    heading: "Steps: add a connected app to a workflow",
+    open: { label: "Open Workflows", route: "/app/services/argus_workflows" },
+    asks: [
+      "add a connected app to a workflow", "add quickbooks to a workflow", "use quickbooks in a workflow", "use an outside app in a workflow",
+      "connected apps chip in the workflow builder", "create a customer in quickbooks from a workflow", "send an invoice to quickbooks from a workflow",
+      "start a workflow when an invoice is paid in quickbooks", "connection row on a workflow step", "connect quickbooks button on a workflow step",
+      "what does not set up yet mean on a workflow step", "use what a quickbooks step found in the next step",
+    ],
+    steps: [
+      "Open Automations → Workflows → Workflows and click a workflow's row to open it on the canvas.",
+      "On the left, under the search box, press Connected apps. The other chips are All, IDA products and Custom.",
+      "Each app is a row with its logo, its name and, on the right, where it stands: the connected account's name, Not set up yet, or Coming and the quarter. Its starts and steps are listed under it; a start reads Starts: and what happens.",
+      "Click a step, for example Create or find a customer in QuickBooks. It lands where the header says, and its options open on the right. A row that says Not set up yet cannot be picked yet.",
+      "Fill in the fields. Press Dynamic content under a field to put in a value from the trigger or a step above, such as the customer's name.",
+      "Look at the Connection row: it names the connected account, with Change beside it. When there is none it says Connect and the app's name. Press it, connect on the page that opens, come back and press Check again.",
+      "The step lists what it produces as Outputs. A later step can put them in its fields, and a Condition can read them, for example Found or created is Created.",
+      "Press Save, then Check. Switch on starts the workflow once the app is connected.",
+    ],
+  },
+] : [];
+
+/** The troubleshooting step for a connected app's step, in the Help only with the switch on. */
+const CONNECTED_APP_TROUBLE: string[] = WORKFLOW_CONNECTED_APPS ? [
+  "A step for a connected app won't switch on: Switch on says to connect the app before you turn the workflow on. Click the step, press Connect and the app's name, connect on the page that opens, then come back, press Check again and Switch on. A row that says Not set up yet cannot be picked until that app is ready, and a Coming app shows its quarter.",
+] : [];
+
 export const TOPIC: HelpTopic = {
   id: "argus-basics",
   group: "argus",
@@ -47,7 +82,7 @@ export const TOPIC: HelpTopic = {
     "webhook deliveries",
   ],
   minutes: 4,
-  updated: "2026-11-16",
+  updated: "2026-11-25",
   sections: [
     {
       heading: "What ARGUS is",
@@ -95,10 +130,12 @@ export const TOPIC: HelpTopic = {
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Troubleshooting: workflows and automations",
-      asks: ["my workflow isnt running", "workflow not sending", "nobody is moving through my workflow", "workflow stuck waiting for me", "how does my workflow work", "switch on wont let me turn on another workflow", "workflow stopped working", "i'm stuck button for a workflow"],
+      asks: ["my workflow isnt running", "workflow not sending", "nobody is moving through my workflow", "workflow stuck waiting for me", "how does my workflow work", "switch on wont let me turn on another workflow", "workflow stopped working", "i'm stuck button for a workflow",
+        ...(WORKFLOW_CONNECTED_APPS ? ["problems with a connected app step in my workflow", "my workflow wont switch on because of a connected app", "workflow says connect the app before you turn it on"] : [])],
       steps: [
         "A workflow isn't running: open Automations → Workflows → Workflows and check it is switched on. A paused workflow moves nobody. At your plan's number of workflows, Switch on holds the next one back until you switch another off or move up a plan.",
         "A workflow is waiting for you: if it asks you first, its send days wait in Needs you until you approve them.",
+        ...CONNECTED_APP_TROUBLE,
         "Ask IDA \"how does my workflow work\" to see its steps in plain words, with whether it is on and how many people are in it.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
@@ -210,6 +247,7 @@ export const TOPIC: HelpTopic = {
         "After you change a workflow that is on, press Apply changes so people go through the new version. Enroll people adds the people on a list, and History shows who went through it and what each step did.",
       ],
     },
+    ...CONNECTED_APP_SECTIONS,
     {
       heading: "Steps: see everything that runs by itself (Automations)",
       open: { label: "Open Automations", route: "/app/services/argus_automations" },
