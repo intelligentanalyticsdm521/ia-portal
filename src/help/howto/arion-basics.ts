@@ -41,7 +41,7 @@ export const TOPIC: HelpTopic = {
     "is there a free arion plan",
   ],
   minutes: 6,
-  updated: "2026-11-16",
+  updated: "2026-11-25",
   sections: [
     {
       heading: "What ARION is",
@@ -972,6 +972,49 @@ export const TOPIC: HelpTopic = {
         "Comments has the Allow comments box. The How To Turn comments on or off on your website has the steps.",
         "Take your website with you: Download your site gives a .zip of the version that is live now (every page, the styles and the pictures; any web host can serve it). Export posts to WordPress gives WordPress's own import file of your posts with their categories, tags, dates and pictures.",
         "That download is your website only. A copy of everything else in your account is Account menu (top right) → Data & Privacy.",
+      ],
+    },
+    // DRAFT 25 Nov 2026 (page-by-page review of 7 Dec, projects/PAGE_BY_PAGE_2026-12-07.md): words read from the page's code; not merged until Brandon's yes.
+    {
+      heading: "Steps: see who your visitors are (Website Analytics: Audience)",
+      open: { label: "Open Audience", route: "/app/services/arion_analytics_audience" },
+      asks: ["who are my website visitors", "new users and returning users on my website", "what devices do my visitors use", "which city do my website visitors come from", "which day of the week is my website busiest", "hourly traffic on my website", "browser distribution chart", "scroll depth on the audience page", "events per session on audience", "compare button on the audience page", "by country report for my website", "new vs returning ring chart", "I'm having problems with the audience page showing nothing"],
+      steps: [
+        "Open Digital Presence → Website Analytics → Audience. It comes with ARION Pro.",
+        "Pick Last 7 days or Last 30 days at the top right (ARION Pro adds Last 90 days and ARION Business adds Last 12 months). Compare sets the period before beside it, and the button then says Comparing.",
+        "The four numbers at the top are New Users, Returning Users, Scroll Depth (visitors who scrolled down a page) and Events / Session (how much each visit did).",
+        "New vs Returning shows the split as a ring. Browser Distribution shows which browsers people use. Sessions by Day of Week and Hourly Traffic show when people come, so you know when to post or send.",
+        "Under Full reports at the top are the buttons By country, By city, By device, By browser, By operating system and New vs returning; each opens that report as a full table, and each shows once it has data.",
+        "By city is the one to check first: if most visits come from outside the area you serve, your pages are reaching the wrong people.",
+        "If the page says Connect Google Analytics, press Connect Google and sign in with the Google account that owns your analytics. No numbers show until it is connected.",
+      ],
+    },
+    {
+      heading: "Steps: see which pages get read (Website Analytics: Content)",
+      open: { label: "Open Content", route: "/app/services/arion_analytics_content" },
+      asks: ["which pages on my website get the most views", "top pages by views table", "top landing pages table", "what do bounce rate and avg duration mean on my pages", "how many pages and posts does my website have", "total pageviews for my website", "what gets read report", "engagement by page report", "which page do visitors land on first", "prev views column on top pages", "I'm having problems with the content page showing no pages"],
+      steps: [
+        "Open Digital Presence → Website Analytics → Content. It comes with ARION Pro.",
+        "Pick Last 7 days or Last 30 days at the top right (ARION Pro adds Last 90 days and ARION Business adds Last 12 months), and press Compare to set the period before beside it.",
+        "The numbers at the top are Total Pageviews, Pages and Posts (how many pages and posts your website has).",
+        "Top Pages by Views lists each page with its Views, Prev Views, Bounce Rate (visitors who left without doing anything) and Avg Duration (how long they stayed). Top Landing Pages lists the pages people arrive on, with Sessions, Bounce Rate and Conversions.",
+        "Under Full reports at the top are the buttons Top pages, What gets read and Engagement by page; each opens that report as a full table, and each shows once it has data.",
+        "Put your effort where the visits already are: a page with many views and a high bounce rate is the first one to improve. To change it, open Digital Presence → Website → Pages and press Edit on that page.",
+        "If the page says Connect Google Analytics, press Connect Google and sign in with the Google account that owns your analytics. No numbers show until it is connected.",
+      ],
+    },
+    {
+      heading: "Steps: see what visitors do on your website (Website Analytics: Conversions)",
+      open: { label: "Open Conversions", route: "/app/services/arion_analytics_conversions" },
+      asks: ["how many visitors filled in a form on my website", "engaged sessions on my website", "what is engagement rate on my website", "pages per session", "scrolled users on conversions", "key engagement metrics list", "form submissions over time chart", "why does form submissions say 0", "conversions by source report", "is my website turning visitors into customers", "I'm having problems with the conversions page"],
+      steps: [
+        "Open Digital Presence → Website Analytics → Conversions. It comes with ARION Pro.",
+        "Pick the period at the top right, and press Compare to set the period before beside it.",
+        "The numbers at the top are Form Submissions, Engaged Sessions (visits where the person stayed, clicked or read more than one page) and Pages / Session.",
+        "Key Engagement Metrics lists Engaged Sessions, Engagement Rate, Events / Session, Pages / Session, New Users and Scrolled Users.",
+        "Under Full reports at the top, Conversions by source opens the report of which sources bring the visits that do something. It shows once it has data.",
+        "Form Submissions and the chart Form Submissions Over Time are not counted on this page yet, so they show 0. To see how many times each form was filled in, open CRM & Marketing → Capture → Forms and read the Submissions column.",
+        "If the page says Connect Google Analytics, press Connect Google and sign in with the Google account that owns your analytics. No numbers show until it is connected.",
       ],
     },
   ],

@@ -36,7 +36,7 @@ export const TOPIC: HelpTopic = {
     "why is this stella page locked",
   ],
   minutes: 7,
-  updated: "2026-11-16",
+  updated: "2026-11-25",
   sections: [
     {
       heading: "What STELLA is",
@@ -1002,6 +1002,21 @@ export const TOPIC: HelpTopic = {
         "Open Ledger & Reporting → Ledger → Overview for the month in more detail: Money in, Money out, Net and Owed to you, Cash flow: last 8 weeks, Expenses by account: this month, your Accounts with their balances, and Upcoming recurring.",
         "The line across the top of the Overview says the one thing to do next, with a button such as Open inbox, Review reimbursements or Open reports.",
         "Cash in the bank counts connected business bank accounts only. With no bank connected, the card has Connect a bank account, which opens Settings (the gear) → STELLA → Bank and card accounts.",
+      ],
+    },
+    // DRAFT 25 Nov 2026 (page-by-page review of 7 Dec, projects/PAGE_BY_PAGE_2026-12-07.md): words read from the page's code; not merged until Brandon's yes.
+    {
+      heading: "Steps: read the Ledger Overview (this month's money at a glance)",
+      open: { label: "Open Ledger Overview", route: "/app/services/stella_ledger_overview" },
+      asks: ["how is my business doing this month", "ledger overview page", "money in money out and net this month", "what does in the red mean on the overview", "cash flow last 8 weeks chart", "expenses by account this month chart", "my bank balances on the overview", "what needs review line on the overview", "owed to you on the ledger overview", "record button on the ledger overview", "difference between the dashboard and the ledger overview", "I'm having problems with the ledger overview numbers"],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Overview. It answers one question: how is the business doing this month.",
+        "The four numbers at the top are Money in, Money out, Net (in the black or in the red) and Owed to you (business expenses you paid with a personal card or cash, until you pay yourself back). They are the same totals your reports are built from.",
+        "The line under them says the one thing to do next, such as how many bank lines need review, with its button, Open inbox for example.",
+        "Cash flow: last 8 weeks compares money in and money out week by week. Expenses by account: this month shows where the money went.",
+        "Accounts lists your connected bank and card accounts with their balances; a card you marked as personal says Personal. Upcoming recurring lists what repeats next.",
+        "Record, at the top right, opens Record income, Record expense and Import a statement, so you can add a line by hand without leaving the page.",
+        "What is left to set up is on Ledger & Reporting → Dashboard, and every statement is on Ledger & Reporting → Insights → Reports.",
       ],
     },
   ],

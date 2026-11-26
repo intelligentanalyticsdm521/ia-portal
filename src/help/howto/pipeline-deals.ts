@@ -28,7 +28,7 @@ export const TOPIC: HelpTopic = {
     "how do I set up my pipeline",
   ],
   minutes: 7,
-  updated: "2026-11-06",
+  updated: "2026-11-25",
   sections: [
     {
       heading: "What it is",
@@ -142,6 +142,21 @@ export const TOPIC: HelpTopic = {
         "A proposal is the document you send for a deal. Click Make a proposal on a deal card: Document Studio opens with that person picked. Every proposal and where it stands (Sent, Opened, Viewed again, Gone quiet, Accepted or Declined) is listed on CRM & Marketing → Sales → Proposals.",
         "A quote is a short priced offer with no deal behind it. Quotes are made and kept in Invoicing & Administration → Billing → Quotes & Proposals, where an accepted one turns into an invoice.",
         "A lead is a person who is not a deal yet: CRM & Marketing → Leads → Lead Inbox, where a row's menu has Make a deal.",
+      ],
+    },
+    // DRAFT 25 Nov 2026 (page-by-page review of 7 Dec, projects/PAGE_BY_PAGE_2026-12-07.md): words read from the page's code; not merged until Brandon's yes.
+    {
+      heading: "Steps: find a proposal and see where it stands (Sales: Proposals)",
+      open: { label: "Open Proposals", route: "/app/services/spark_sales_quote_tracking" },
+      asks: ["where are all my proposals", "which proposals have gone quiet", "list of every proposal I sent", "proposals page tabs", "needs my approval tab on proposals", "preview a draft proposal as the customer sees it", "new proposal button on the proposals page", "which proposals were accepted", "has my customer opened the proposal", "what is missing before I can send my proposal", "difference between the proposals page and quotes", "I'm having problems finding a proposal I made"],
+      steps: [
+        "Open CRM & Marketing → Sales → Proposals. It comes with SPARK Pro. It is one list of every proposal you made and where each one stands.",
+        "The tabs are All, Gone quiet, Accepted and Drafts, each with how many it holds. With SPARK Business, Needs my approval lists the proposals waiting for a manager.",
+        "Each row shows the Customer, the Proposal, the Deal it belongs to, the Total, the Status (Draft, Needs approval, Sent, Opened, Viewed again, Gone quiet, Accepted or Declined) and when it was Sent.",
+        "Click a row to open the proposal in Document Studio. On a draft's row, Preview shows it as the customer will see it, with what is missing before it can be sent.",
+        "New proposal opens the same start as Make a proposal on a deal card: pick a template or start from an empty page, then the customer. Nothing is sent until you press Send to customer.",
+        "Gone quiet means no view or reply in 5 days: that is the tab to work first. Open the proposal's deal on CRM & Marketing → Sales → Deals and follow up from its card.",
+        "Quotes are not here: a short priced offer with no deal behind it stays in Invoicing & Administration → Billing → Quotes & Proposals.",
       ],
     },
   ],

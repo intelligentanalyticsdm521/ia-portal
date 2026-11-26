@@ -47,7 +47,7 @@ export const TOPIC: HelpTopic = {
     "webhook deliveries",
   ],
   minutes: 4,
-  updated: "2026-11-16",
+  updated: "2026-11-25",
   sections: [
     {
       heading: "What ARGUS is",
@@ -133,6 +133,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: make an API key",
       asks: ["how do I connect zapier to my account", "how do I get a key for my developer", "how do I cancel a key I leaked", "revoke an api key", "create api key button", "api key scopes", "set an api key to expire", "can i see an api key again later", "i lost my api key", "api key prefix", "which api keys are in use", "last used on an api key", "where are api keys", "your new api key is ready", "is it safe to email an api key"],
       steps: [
+        "Settings (the gear) → SPARK → API Keys is switched off for businesses today, so the menu does not list it. To connect another tool today, use Automations → Connections → Webhooks, or open Ask IDA, click the I'm stuck button and send the support ticket, saying what you need it for. The next steps are for a business whose menu does show it.",
         "Open Settings (the gear) → SPARK → API Keys and click Create API key.",
         "Type a Name for what will use it (for example Zapier integration), pick its Scopes (what it may do), and optionally the days until it Expires. Leave the days blank for no expiry.",
         "Click Create key. The key shows once under Your new API key is ready. Copy it, store it somewhere safe, and click I've saved it, hide this. IDA keeps only its Prefix afterwards.",

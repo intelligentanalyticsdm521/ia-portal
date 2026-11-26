@@ -42,7 +42,7 @@ export const TOPIC: HelpTopic = {
     "how do I move to spark free",
   ],
   minutes: 7,
-  updated: "2026-11-16",
+  updated: "2026-11-25",
   sections: [
     {
       heading: "What it is",
@@ -387,6 +387,8 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: set quiet hours so texts do not go out at night",
       asks: ["how do I stop texts at night", "where are quiet hours", "what happens to a text sent during quiet hours", "where do I set quiet hours for texts", "enable quiet hours checkbox", "queued or rejected","no texts after 9 at night", "quiet hours timezone", "start hour and end hour", "is a held text delivered later", "right now says a text would be allowed", "24-hour window clock", "block late night sms to customers"],
       steps: [
+        "Quiet hours for texts are set on Account menu (top right) → All settings → Phone & texting, under Quiet hours: On, From, Until and Time zone, then Save. That one setting covers every text sent for you.",
+        "Settings (the gear) → SPARK → Quiet Hours is switched off for businesses today, so the menu does not list it. Use Phone & texting instead. The next steps are for a business whose menu does show it.",
         "Open Settings (the gear) → SPARK → Quiet Hours.",
         "Tick Enable quiet hours, pick the Timezone, and set the Start hour and the End hour of the window when texts must not go out.",
         "Under During quiet hours, blocked sends are, pick Queued (held until the window ends, then delivered automatically) or Rejected (the send is refused and not tried again).",
@@ -399,6 +401,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: keep a secret for an integration (Business Secrets)",
       asks: ["where do I store an api token", "how do I delete a secret", "what is the secrets vault", "delete a secret", "new secret button", "save secret", "rules for a secret's name", "keep an auth token from a texting service", "reveal a secret's value", "when was a secret last used", "what breaks if i delete a secret","store a password for an outside service", "where are business secrets"],
       steps: [
+        "Settings (the gear) → SPARK → Business Secrets is switched off for businesses today, so the menu does not list it. If an integration of yours needs a token kept, open Ask IDA, click the I'm stuck button and send the support ticket, saying what you need it for. The next steps are for a business whose menu does show it.",
         "Open Settings (the gear) → SPARK → Business Secrets. The page is called Secrets vault: it stores tokens for outside services that your integrations use.",
         "Click New secret. Type a Name (lowercase letters, digits and underscores, starting with a letter, for example twilio_auth_token), a Description and the Value, and click Save secret.",
         "The list shows each secret's Name, Description, Last used and Created. Revealing a value asks first and is logged.",
@@ -410,6 +413,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: put visitor tracking on your website (Tracking Pixels)",
       asks: ["how do I install the tracking code", "how do I see who visited my site", "where is my tracking snippet", "where do I put the tracking snippet on my site", "tracking pixel for my website", "install snippet copy button", "use the tracking url with google tag manager", "paste the line before the closing body tag", "recent tracked events is empty", "refresh recent tracked events", "does visitor tracking set a cookie", "track which contacts visit my site", "test tracking with my own email", "what does em= do in a page address", "visitor tracking page"],
       steps: [
+        "Settings (the gear) → SPARK → Tracking Pixels is switched off for businesses today, so the menu does not list it. Your website visits are on Digital Presence → Website Analytics → Overview once Google Analytics is connected. For anything more, open Ask IDA, click the I'm stuck button and send the support ticket, saying what you need it for. The next steps are for a business whose menu does show it.",
         "Open Settings (the gear) → SPARK → Tracking Pixels. The page is called Visitor tracking.",
         "Under Install snippet, click Copy and paste the line into your website just before the closing body tag. Or copy the address under Or use this URL with Google Tag Manager.",
         "It sets a first-party cookie so repeat visits join up, matches a visit to a contact's email when they arrive from one of your campaign links, and records the visit for scoring.",
@@ -421,6 +425,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: share your content calendar or bring in an outside calendar (Calendar Sync)",
       asks: ["how do I see my marketing calendar in google calendar", "how do I add holidays to my content calendar", "how do I stop sharing my calendar link", "create a share link for my calendar", "subscribe to my content calendar in outlook", "add an external ical feed", "add a holiday calendar feed", "sync every minutes on a feed", "sync now button on a feed", "my calendar feed shows error", "deactivate a share link", "deactivate a feed", "who can see my calendar share link", "do imported events stay if i deactivate the feed", "where is calendar sync for marketing"],
       steps: [
+        "Settings (the gear) → SPARK → Calendar Sync is switched off for businesses today, so the menu does not list it. Your jobs and bookings sync from Invoicing & Administration → Customers → Booking, under Calendar sync. For the marketing calendar, open Ask IDA, click the I'm stuck button and send the support ticket, saying what you need it for. The next steps are for a business whose menu does show it.",
         "Open Settings (the gear) → SPARK → Calendar Sync.",
         "To see your content calendar in Google Calendar or Outlook: under Create a share link, type a label and click Create, then Copy the link and subscribe to it in your calendar app. Anyone with the link can subscribe, so treat it like a password.",
         "To bring events in: under Add an external iCal feed, type a label (for example Holidays), paste the feed's address, set Sync every (minutes) and click Add. Sync now fetches it at once; each feed shows OK or Error.",
@@ -444,6 +449,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: back up your SPARK setup, or put one back (Config Backup)",
       asks: ["how do I export my crm settings", "how do I restore a backup of my setup", "does the backup include my contacts", "where do I back up my crm settings", "download configuration backup", "run import on a backup file", "click to choose a backup file", "what is inside the backup file", "will importing a backup overwrite my settings", "check backup contents before importing", "save my dashboards reports and templates to a file", "configuration backup page", "does import replace what i already have"],
       steps: [
+        "Settings (the gear) → SPARK → Config Backup is switched off for businesses today, so the menu does not list it. A copy of everything in your account is Account menu (top right) → Data & Privacy. For a backup of only your CRM setup, open Ask IDA, click the I'm stuck button and send the support ticket, saying what you need it for. The next steps are for a business whose menu does show it.",
         "Open Settings (the gear) → SPARK → Config Backup. The page is called Configuration Backup.",
         "Under Export, click Download configuration backup. One file downloads with your dashboards, reports, custom fields, saved searches, workflow triggers, anomaly rules, templates, quiet hours and rate-limit settings.",
         "Your contacts and their activity are NOT in it. For contacts, use Export on CRM & Marketing → CRM → Contacts.",
@@ -490,6 +496,20 @@ export const TOPIC: HelpTopic = {
         "Under Writing the reply, Draft the reply for me writes a short answer from what you told us about your business, and Attach a quote from my price list adds one when what they asked for matches your catalog. How you want it to sound sets the tone.",
         "Under Sending without you, Let small quotes send themselves and Send by itself up to set a limit. Anything above it waits for you, and so does anything that reads like a complaint, a refund or a legal matter.",
         "If it says The Responder paused itself, click Switch it back on.",
+      ],
+    },
+    // DRAFT 25 Nov 2026 (page-by-page review of 7 Dec, projects/PAGE_BY_PAGE_2026-12-07.md): words read from the page's code; not merged until Brandon's yes.
+    {
+      heading: "Steps: open the Full reports buttons at the top of a page (CRM & Marketing)",
+      open: { label: "Open Contacts", route: "/app/services/spark_contacts" },
+      asks: ["what are the full reports buttons on my contacts page", "list health button", "tag usage report", "engagement scores button", "by lifecycle status report", "campaign results button", "best send times report", "bounces by domain button", "form performance button", "segment sizes button", "account health button on companies", "why is there no full reports row on my crm page", "I'm having problems opening a report from the top of a crm page"],
+      steps: [
+        "Many pages have a row called Full reports under their title: the reports about what that page holds.",
+        "CRM & Marketing → CRM → Contacts has List health, By source, By lifecycle status, Segments, Tag usage and Engagement scores. CRM & Marketing → CRM → Companies has Account health, and CRM & Marketing → CRM → Segments has Segment sizes.",
+        "CRM & Marketing → Outreach → Campaigns has Campaign results, Best send times and Bounces by domain.",
+        "CRM & Marketing → Capture → Forms has Form performance.",
+        "Each button opens that report in a window, with the related reports as tabs across its top. A button only shows once its report has data, and the whole Full reports row is hidden while none do.",
+        "Every report is also listed on CRM & Marketing → Insights → Overview, under All reports.",
       ],
     },
   ],

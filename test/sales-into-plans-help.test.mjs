@@ -55,5 +55,6 @@ test("the Sales tutorials name the plans that unlock each part", () => {
   for (const w of ["SPARK Pro", "SPARK Business", "OLIVER Pro", "Property Maps", "Property Maps (SPARK Pro)"]) assert.ok(words.includes(w), w);
   assert.ok(!words.includes("any Pro plan"), "Property Maps is SPARK Pro since 6 Nov 2026");
   assert.equal(t.updated, "2026-11-11");
-  assert.equal(HELP_TOPICS.find((x) => x.id === "pipeline-deals").updated, "2026-11-06");
+  // 25 Nov 2026 (docs/page-by-page-1207): pipeline-deals gained the Proposals page section, so its date follows.
+  assert.equal(HELP_TOPICS.find((x) => x.id === "pipeline-deals").updated, "2026-11-25");
 });
