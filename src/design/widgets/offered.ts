@@ -78,6 +78,8 @@ export const OFF_CANVAS: WidgetDef = {
   },
   css: ".ds-oc-panel{display:none;position:fixed;top:0;bottom:0;z-index:1000;width:var(--ds-oc-w,360px);max-width:100%;flex-direction:column;overflow:auto;overscroll-behavior:contain;background:var(--ds-bg);color:var(--ds-text);box-shadow:0 0 40px rgba(0,0,0,.25)}"
     + ".ds-oc-right{right:0}.ds-oc-left{left:0}.ds-oc-panel:target,.ds-oc-panel.ds-open{display:flex}"
+    // Above the site's header (found clicking the published page, 26 Nov 2026: a section's inner box is its own layer, so the header drew over the open panel).
+    + ".ds-in:has(.ds-oc-panel:target,.ds-oc-panel.ds-open){z-index:1001}"
     + ".ds-oc-shade{display:none;position:fixed;inset:0;z-index:999;background:rgba(15,23,42,.5)}.ds-oc-panel:target~.ds-oc-shade,.ds-oc-panel.ds-open~.ds-oc-shade{display:block}"
     + ".ds-oc-head{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:1em 1.25em;border-bottom:1px solid var(--ds-border)}.ds-oc-head:not(:has(.ds-oc-title)){justify-content:flex-end;border-bottom:0;padding-bottom:0}"
     + ".ds-oc-title{font-family:var(--ds-font-heading);font-size:1.1rem}.ds-oc-x{font-size:1.6rem;line-height:1;text-decoration:none;color:inherit;padding:.1em .35em;border-radius:var(--ds-radius)}"
@@ -91,7 +93,10 @@ export const OFF_CANVAS: WidgetDef = {
     code: `document.querySelectorAll(".ds-oc").forEach(function(o){
 var b=o.querySelector(".ds-oc-open"),p=o.querySelector(".ds-oc-panel");if(!b||!p||p.classList.contains("ds-oc-edit"))return;
 var s=o.querySelector(".ds-oc-shade"),x=p.querySelector(".ds-oc-x");
-function set(on){p.classList.toggle("ds-open",on);b.setAttribute("aria-expanded",on?"true":"false");document.documentElement.style.overflow=on?"hidden":"";(on?(x||p):b).focus();}
+var up=[];
+function lift(on){if(!on){up.forEach(function(u){u[0].style.zIndex=u[1];});up=[];return;}
+for(var a=o.parentElement;a&&a!==document.body;a=a.parentElement){if(getComputedStyle(a).zIndex!=="auto"){up.push([a,a.style.zIndex]);a.style.zIndex="1001";}}}
+function set(on){lift(on);p.classList.toggle("ds-open",on);b.setAttribute("aria-expanded",on?"true":"false");document.documentElement.style.overflow=on?"hidden":"";(on?(x||p):b).focus();}
 b.addEventListener("click",function(e){e.preventDefault();set(true);});
 [x,s].forEach(function(c){if(c)c.addEventListener("click",function(e){e.preventDefault();set(false);});});
 p.addEventListener("keydown",function(e){if(e.key==="Escape"){set(false);return;}

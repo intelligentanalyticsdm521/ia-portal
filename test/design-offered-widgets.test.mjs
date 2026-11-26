@@ -92,6 +92,10 @@ describe("Off-canvas: a button that opens a panel of widgets", () => {
     assert.ok(cssOf(p).includes(".ds-btn{") || cssOf(p).includes(".ds-btn,"), "the button's look ships with it");
     assert.ok(p.js.includes(".ds-oc"), "the script ships");
     assert.ok(cssOf(p).includes(".ds-oc-panel{display:none"), "closed until asked");
+    // Found clicking the published page (26 Nov 2026): the site header drew over the open panel, because a section's inner box is its own layer.
+    assert.ok(cssOf(p).includes(".ds-in:has(.ds-oc-panel:target,.ds-oc-panel.ds-open){z-index:1001}"), "the open panel's section rises above the header");
+    assert.ok(p.js.includes('a.style.zIndex="1001"'), "and the script lifts any other layer it sits in");
+    assert.doesNotThrow(() => new Function(p.js), "the script parses");
   });
   test("it works where scripts do not run: the button's address opens the panel, Close and the dimmed page close it", () => {
     const p = build([OC]);
