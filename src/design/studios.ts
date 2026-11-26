@@ -29,6 +29,7 @@ import { WIDGETS } from "./widgets";
 import type { WidgetDef } from "./widgets/types";
 import { WORDPRESS_SUBSET } from "./wordpress/widgets";
 import { toolOn } from "./tools";
+import { OFFERED_TILE_TYPES, STUDIO_OFFERED_WIDGETS } from "./offeredSwitch";
 
 export type StudioId = "website" | "wordpress" | "document" | "email" | "newsletter" | "landing" | "canvas" | "media";
 
@@ -172,8 +173,9 @@ export function studioOfMode(mode: ModeId): StudioId {
  * (design/tools.ts) is on for the studio. A widget is never defined a second
  * time for a studio.
  */
-export function widgetsForStudio(id: StudioId): WidgetDef[] {
+export function widgetsForStudio(id: StudioId, offered: boolean = STUDIO_OFFERED_WIDGETS): WidgetDef[] {
   const s = STUDIOS[id];
   const list = s.widgets ?? MODES[s.mode].widgets;
-  return list.map((t) => WIDGETS[t]).filter((d): d is WidgetDef => !!d && d.modes.includes(s.mode) && toolOn(id, d.tool));
+  // The 26 Nov 2026 widgets are offered only while their switch is on (design/offeredSwitch.ts).
+  return list.map((t) => WIDGETS[t]).filter((d): d is WidgetDef => !!d && d.modes.includes(s.mode) && toolOn(id, d.tool) && (offered || !OFFERED_TILE_TYPES.has(d.type)));
 }

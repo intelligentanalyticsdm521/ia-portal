@@ -16,6 +16,7 @@
 // phone, and the one offered in email compiles to inbox-safe markup.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 
 import { normalizeSite, validateDoc } from "../src/design/schema.ts";
 import { compilePage, compileSite } from "../src/design/compile.ts";
@@ -23,6 +24,7 @@ import { compileEmail } from "../src/design/email/compileEmail.ts";
 import { publishedLandingHtml } from "../src/design/landing/fromLanding.ts";
 import { WIDGETS } from "../src/design/widgets/index.ts";
 import { widgetsForStudio } from "../src/design/studios.ts";
+import { offeredWidgetsFlag } from "../src/design/offeredSwitch.ts";
 import { panelGroupOf, tierOf } from "../src/design/panel.ts";
 import { addWidget, canDrop, deleteNode, duplicateNode, findInSite, insertWidgetAt, setSlot, setPanelsHold } from "../src/design/editOps.ts";
 import { holdsWidgets, panelFor } from "../src/design/tabPanels.ts";
@@ -65,6 +67,29 @@ describe("the panel: each new widget is a tile in the studios that offer it", ()
   test("Login is its own widget now: the Form no longer claims Elementor's login", () => {
     assert.ok(!WIDGETS.form.elementor.includes("login"));
     assert.ok(WIDGETS.login.elementor.includes("login"));
+  });
+});
+
+describe("the switch: the tiles wait for Brandon's yes on production", () => {
+  test("off: no studio offers the six tiles; on: they are back; everything else is untouched", () => {
+    const six = ["off-canvas", "posts-carousel", "product-cards", "product-line-items", "custom-field", "login"];
+    for (const s of ["website", "landing", "newsletter", "email"]) {
+      const off = widgetsForStudio(s, false).map((d) => d.type);
+      const on = widgetsForStudio(s, true).map((d) => d.type);
+      for (const t of six) assert.ok(!off.includes(t), `${s}: ${t} is held back`);
+      assert.deepEqual(on.filter((t) => !six.includes(t)), off, `${s}: the other tiles are the same`);
+    }
+  });
+  test("a production build is off unless told on; the dev server and the tests are on", () => {
+    assert.equal(offeredWidgetsFlag({ PROD: true }), false);
+    assert.equal(offeredWidgetsFlag({ PROD: true, VITE_STUDIO_OFFERED_WIDGETS: "on" }), true);
+    assert.equal(offeredWidgetsFlag({ PROD: false }), true);
+    assert.equal(offeredWidgetsFlag({ VITE_STUDIO_OFFERED_WIDGETS: "off" }), false);
+    assert.equal(offeredWidgetsFlag(undefined), true);
+    assert.match(fs.readFileSync(new URL("../.env.production", import.meta.url), "utf8"), /^VITE_STUDIO_OFFERED_WIDGETS=off\r?$/m);
+  });
+  test("a page that already holds one still compiles with the switch off (the switch is only the panel's)", () => {
+    assert.ok(bodyOf(build([{ id: "pr", type: "product-cards", content: { items: [{ title: "Mowing", price: "$45" }] } }])).includes('class="ds-pcards"'));
   });
 });
 
