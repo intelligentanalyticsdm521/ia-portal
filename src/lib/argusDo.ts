@@ -27,6 +27,7 @@ import { businessYesterdayIso } from "./businessDates";
 import { connectIntentOf } from "./socialConnect";
 import { accountQuestion } from "./planStatus";
 import { handoffAskOf } from "./handoffBatches";
+import { dataIntentOf } from "./askArgusData";
 import { asksSocialEngagement, intentOf, resolve, subjectOf, TODAY } from "./idaBasic/engine";
 // Consultant mode ("Your IDA, working in a client's business", 17 Nov 2026).
 import {
@@ -1141,6 +1142,9 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   // AI). "<app> wrote this post, make it on brand" stays IDA's where IDA can do the rewrite.
   const handoff = handoffAskOf(t);
   if (!basicTurn && handoff && handoff !== "rewrite") return { kind: "free", route: { kind: "data", intent: "handoff", asked: t } };
+  // "What needs me in consulting" (consulting client walk step 9, pre-walk 26 Nov 2026): the client's own Consulting Home from the records, free,
+  // wherever IDA does work; it went to IDA's AI, which said it could not see Consulting.
+  if (!basicTurn && dataIntentOf(t)?.intent === "consulting") return { kind: "free", route: { kind: "data", intent: "consulting", asked: t } };
   // Advice about the business ("how can I increase sales?") is IDA's to answer, not the help index's (13 Nov 2026).
   if (!basicTurn && ADVICE.test(t)) return { kind: "do" };
   if (!basicTurn && !asksAboutThisPage(t) && !FREE_HELP.test(t)) return { kind: "do" };
