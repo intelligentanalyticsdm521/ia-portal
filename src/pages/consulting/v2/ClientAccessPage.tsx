@@ -32,7 +32,7 @@ export function ClientAccessPage() {
   const agencyName = useAgencyName();
   const { instance } = useMsal();
   const account = useActiveAccount();
-  const { active } = useAppState();
+  const { active, bootstrap } = useAppState();
   const [managed, setManaged] = useState(false);
   const [people, setPeople] = useState<string[]>([]);
   const [count, setCount] = useState(0);
@@ -77,7 +77,7 @@ export function ClientAccessPage() {
   if (loading) return <Loading what="who can work in your account" />;
   if (error && !entries.length && !managed) return <ErrorCard what="who can work in your account" message={error} onRetry={() => { setLoading(true); void load(); }} />;
 
-  const { agency: agencyEntries, mine: myEntries } = splitAccessLog(entries, account?.username);
+  const { agency: agencyEntries, mine: myEntries } = splitAccessLog(entries, bootstrap?.user?.email || account?.username);
   const n = people.length || count;
   const firstNames = people.map((p) => p.split(" ")[0]);
 
@@ -154,7 +154,7 @@ export function ClientAccessPage() {
             <h4 className="mb-1 text-xs font-bold text-slate-700">What you changed</h4>
             <ul className="space-y-0.5 text-xs text-slate-600">
               {myEntries.map((e, i) => (
-                <li key={i}><span className="text-slate-500">{whenWords(e.occurred_at)}</span>{" · "}You: {accessActionWords(e.action, e.summary)}</li>
+                <li key={i}><span className="text-slate-500">{whenWords(e.occurred_at)}</span>{" Â· "}You: {accessActionWords(e.action, e.summary)}</li>
               ))}
             </ul>
           </div>
