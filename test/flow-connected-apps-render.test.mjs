@@ -224,9 +224,11 @@ test("ON: Create or find a customer in QuickBooks goes on the canvas with the ap
     assert.ok(card, "the step is on the canvas");
     assert.equal(card.querySelector("[data-app-logo]").textContent, "qb", "with QuickBooks' own mark");
     assert.equal(card.querySelector("[data-flow-badge]"), null, "and no product badge");
+    assert.equal(m.host.querySelector("[data-flow-tag-offer]"), null, "an outside app has no Workflows menu of its own, so nothing offers to show the workflow under one");
+    assert.ok(!/Also show this under/.test(text(m.host)));
     const panel = m.host.querySelector("[data-flow-step-panel]");
     assert.ok(panel, "its options opened on the right");
-    assert.match(text(panel), /^Create or find a customer in QuickBooks/);
+    assert.match(text(panel), /^qb Create or find a customer in QuickBooks/, "the panel's head carries QuickBooks' mark too");
     const conn = panel.querySelector('[data-flow-connection="connected"]');
     assert.equal(text(conn), "Connection QuickBooks (Smith Plumbing LLC) · Change");
     const change = conn.querySelector("[data-flow-connection-change]");
@@ -236,6 +238,8 @@ test("ON: Create or find a customer in QuickBooks goes on the canvas with the ap
     for (const want of ["Display name", "Email", "Memo"]) assert.ok(labels.some((l) => l.startsWith(want)), `${want} is asked`);
     assert.equal(panel.querySelectorAll("[data-flow-dynamic-open]").length, 3, "each field takes dynamic content from the steps above");
     assert.equal(text(panel.querySelector("[data-flow-outputs]")), "Outputs: QuickBooks customer ID, Found or created");
+    const order = [...panel.querySelectorAll("[data-flow-outputs], [data-flow-goto]")].map((el) => (el.hasAttribute("data-flow-outputs") ? "outputs" : "goto"));
+    assert.equal(order[0], "outputs", "Outputs sits under the step's fields, before What comes next");
   } finally { m.unmount(); }
 });
 

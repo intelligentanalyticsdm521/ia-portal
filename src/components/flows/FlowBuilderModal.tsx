@@ -519,7 +519,7 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
     if (stepLock(step).locked) return;
     if (step.step_key !== def.start.step_key) change(setStart(def, step.step_key, defaultConfig(step.form)));
     setPanel({ kind: "start" });
-    setTagOffer(isChat ? null : tagToOffer(tags, step));
+    setTagOffer(isChat || isAppStep(step) ? null : tagToOffer(tags, step));
   }
 
   /** Any other tile: added where `target` says, then selected so its form is on the right. */
@@ -536,7 +536,7 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
     setPicker(false);
     if (r.detached) setBanner({ kind: "info", text: "An end has nothing after it, so what came after this spot is now under Not connected. Connect it or delete it." });
     // A chat workflow is not a flow in a product's menu, so it never asks to show elsewhere.
-    setTagOffer(isChat ? null : tagToOffer(tags, step));
+    setTagOffer(isChat || isAppStep(step) ? null : tagToOffer(tags, step));
   }
 
   /** A preset (an old split tile): a Condition already filled in, added where `target` says. */
@@ -631,6 +631,8 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
   // A flow has a trigger once its start step is one the catalog knows. With one, a + never offers
   // another trigger; without one, the Triggers group on the left is the way in.
   const hasTrigger = !!startStep;
+  /** An outside app's start or step (QuickBooks): it belongs to no product's Workflows menu, so it never offers one. */
+  const isAppStep = (step: CatalogStep) => isAppConnector(connectorOf(catalog, step.connector_key));
   /** A step's Connection row, "Check again": the step list is read again, so a connection made in the other tab shows. */
   async function recheckApps() {
     try { setCatalog(await flows.catalog({ apps: WORKFLOW_CONNECTED_APPS })); setCatalogError(null); }
@@ -1020,10 +1022,10 @@ function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigge
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search steps" aria-label="Search steps"
         className="mb-3 w-full rounded border border-slate-300 px-2 py-1.5 text-sm focus:border-slate-500 focus:outline-none" />
       {apps && (
-        <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto whitespace-nowrap px-1 pb-1" role="tablist" aria-label="Which steps to list" data-library-chips>
+        <div className="-mx-1 mb-3 flex gap-1 overflow-x-auto whitespace-nowrap px-1 pb-1" style={{ scrollbarWidth: "none" }} role="tablist" aria-label="Which steps to list" data-library-chips>
           {LIBRARY_CHIPS.map((c) => (
             <button key={c.key} type="button" role="tab" aria-selected={chip === c.key} onClick={() => setChip(c.key)} data-library-chip={c.key} data-on={chip === c.key ? "1" : undefined}
-              className={`flex-shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${chip === c.key ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"}`}>
+              className={`flex-shrink-0 rounded-full border px-2 py-1 text-[11px] font-semibold ${chip === c.key ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"}`}>
               {c.label}
             </button>
           ))}
@@ -1590,7 +1592,7 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
   };
   return (
     <div className="space-y-4 p-4" data-flow-step-panel={node.id}>
-      <PanelHead onClose={onClose} title={<span className="inline-flex items-center gap-2"><Icon className="h-4 w-4 text-slate-600" />{step?.display_name || "Unknown step"}</span>} />
+      <PanelHead onClose={onClose} title={<span className="inline-flex items-center gap-2">{app ? <AppLogo logo={appLogo(app.key)} /> : <Icon className="h-4 w-4 text-slate-600" />}{step?.display_name || "Unknown step"}</span>} />
       {!step && <p className="text-sm text-slate-600">This step is not in the list of steps any more, so it cannot run. Delete it and add one from the list.</p>}
       {step && <p className="text-xs text-slate-500">{step.description}</p>}
       {lock?.words && <p className={`text-xs font-semibold ${lock.locked ? TONE.warn.text : "text-slate-500"}`}>{lock.locked ? `${lock.words}. Until then a person who reaches this step leaves the ${noun} here.` : lock.words}</p>}
@@ -1624,6 +1626,7 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
           {step.form.some((f) => f.type === "weekday" || f.type === "time") && <p className="mt-2 text-[11px] text-slate-500">{zoneWords}</p>}
         </div>
       )}
+      {produces && <p className="text-[11px] text-slate-500" data-flow-outputs>{produces}</p>}
       {step?.replaced_by === CONDITION_STEP && onReplace && index.get(CONDITION_STEP) && legacyNodeAsCondition(def, node) && (
         <div className={`space-y-1 rounded border p-2 text-xs ${TONE.info.box} ${TONE.info.border}`} data-flow-legacy>
           <p>This is the older way to ask this question. It keeps working, and a Condition can do the same with any step above it.</p>
@@ -1657,7 +1660,6 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
           ))}
         </div>
       )}
-      {produces && <p className="text-[11px] text-slate-500" data-flow-outputs>{produces}</p>}
       {step?.kind === "action" && <p className="border-t border-slate-200 pt-3 text-[11px] text-slate-500" data-flow-retry-words>{STANDARD_RETRY_WORDS}</p>}
       {isEnd && <p className="text-[11px] text-slate-500" data-flow-one-end>Every workflow has one End. Every path that has nothing more added comes here.</p>}
       {insideName && <p className="text-[11px] text-slate-500" data-flow-inside={inside}>This step is inside {insideName}. A path here that stops goes back to {insideName}.</p>}
