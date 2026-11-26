@@ -23,4 +23,24 @@ const viteEnv = ((import.meta as unknown as { env?: Record<string, unknown> }).e
 export const STUDIO_OFFERED_WIDGETS: boolean = offeredWidgetsFlag(viteEnv);
 
 /** The tiles the switch holds back. */
-export const OFFERED_TILE_TYPES: ReadonlySet<string> = new Set(["off-canvas", "posts-carousel", "product-cards", "product-line-items", "custom-field", "login"]);
+export const OFFERED_TILE_TYPES: ReadonlySet<string> = new Set([
+  "off-canvas", "posts-carousel", "product-cards", "product-line-items", "custom-field", "login",
+  // Ported from the older WordPress-page builder (Gate D, 26 Nov 2026; design/widgets/ported.ts).
+  "book-now", "oliver-invoice", "pay-button", "text-path", "table-of-contents", "facebook-embed", "facebook-page", "hotspot", "sitemap", "author-box", "post-navigation", "price-list", "email-posts",
+]);
+
+/**
+ * Widgets that were ALREADY offered somewhere and are newly offered in one more place by the same port
+ * (Posts on a landing page; Icon, Icon box, Price table and Raw HTML in an email). The switch holds only
+ * the new place: keyed by the studio ("landing") or by the engine mode ("email": Email Studio and
+ * Newsletter Studio), so a website keeps every tile it had.
+ */
+export const OFFERED_TILES_IN: Readonly<Record<string, ReadonlySet<string>>> = {
+  landing: new Set(["posts"]),
+  email: new Set(["icon", "icon-box", "price-table", "html"]),
+};
+
+/** Does the switch hold this tile here? `studio` is the studio's id ("" for a builder opened without one), `mode` its engine mode. */
+export function tileHeld(type: string, studio: string, mode: string): boolean {
+  return OFFERED_TILE_TYPES.has(type) || OFFERED_TILES_IN[studio]?.has(type) === true || OFFERED_TILES_IN[mode]?.has(type) === true;
+}

@@ -77,7 +77,11 @@ describe("1. a studio is config over the one registry", () => {
   });
   test("landing pages have no site-only widgets; a form is there", () => {
     const types = widgetsForStudio("landing").map((d) => d.type);
-    for (const t of ["nav-menu", "breadcrumbs", "posts", "shop-grid", "shop-cart"]) assert.ok(!types.includes(t), `no ${t}`);
+    for (const t of ["nav-menu", "breadcrumbs", "shop-grid", "shop-cart"]) assert.ok(!types.includes(t), `no ${t}`);
+    // Posts: the older landing builder offered posts, portfolio, loop-grid, taxonomy-filter and ia_posts; this studio's
+    // 11 Nov 2026 list left Posts out. Gate D (26 Nov 2026): ported (the cards its author adds), held behind the
+    // offered-widgets switch until Brandon says which stands. Off (production): no Posts on a landing page.
+    assert.ok(!widgetsForStudio("landing", false).map((d) => d.type).includes("posts"), "no posts while the switch is off");
     assert.ok(types.includes("form"));
     assert.equal(STUDIOS.landing.onePage, true);
   });

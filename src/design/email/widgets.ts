@@ -17,7 +17,7 @@ import { slot, str, type WidgetDef } from "../widgets/types";
 export const UNSUBSCRIBE_TOKEN = "%%unsubscribe_url%%";
 
 export const EMAIL_FOOTER: WidgetDef = {
-  type: "email-footer", label: "Footer and unsubscribe", group: "Basic", modes: ["email"], elementor: [],
+  type: "email-footer", label: "Footer and unsubscribe", group: "Basic", modes: ["email"], elementor: ["unsubscribe_footer"],
   hint: "Your business, your mailing address and the unsubscribe link. Every marketing email needs it.",
   slots: {
     business: { type: "text", label: "Who it is from", default: "{{my business name}}" },

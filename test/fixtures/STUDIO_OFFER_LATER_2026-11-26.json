@@ -1,0 +1,23 @@
+{
+ "_about": "Gate D (WORK_PROCESS section 9) for the older WordPress-page builder registry (src/builder) replaced by Design Studio (src/design) for Website, Landing page and Newsletter. Every name the offer file (BUILDER_OFFERS_2026-09-19.json) lists for these three must be a tile of Design Studio's OWN panel, or be listed here with its reason. `later` = not ported yet, waits for Brandon's answer (never a drop: a drop needs his own yes). `elsewhere` = the feature exists in Design Studio in another place than the page panel. test/design-ported-widgets.test.mjs fails when a name is in neither, and when a name listed here has been built (so this list can only shrink).",
+ "later": {
+  "website": {
+   "sidebar": "A WordPress sidebar is a widget area of the WordPress theme. A static site has none. Needs a design: a saved part that several pages share (question Q-PORT-2).",
+   "template": "The old Template widget placed a saved piece that updates everywhere it is used. Design Studio saves sections as copies and shares only headers and footers. Needs a design: a shared saved part (question Q-PORT-2).",
+   "lottie": "A Lottie animation needs a player script on the visitor's page. Where that script is loaded from is a decision (question Q-PORT-3).",
+   "post-comments": "Comments need a place to keep them and a way to approve them. A static site has neither. Needs a design (question Q-PORT-4)."
+  },
+  "landing": {
+   "template": "As website: needs a shared saved part (question Q-PORT-2).",
+   "lottie": "As website: the player script decision (question Q-PORT-3)."
+  },
+  "newsletter": {}
+ },
+ "elsewhere": {
+  "website": {
+   "search": "The Search widget (site-search) is the header's Search: Brand & Layout, Headers & footers. It is not a tile of the page panel."
+  },
+  "landing": {},
+  "newsletter": {}
+ }
+}

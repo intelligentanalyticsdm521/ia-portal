@@ -24,6 +24,22 @@ export function parityInputs() {
     { id: "ocf", type: "custom-field", content: { field: "business.phone", label: "Call", value: "(641) 555-0134" } },
     { id: "olg", type: "login", content: { link: { href: "https://customer.example.org/sample/" } } },
   ] }] });
+  // Ported from the older WordPress-page builder (Gate D, 26 Nov 2026; design/widgets/ported.ts): every one that draws on a
+  // website, the Pay button with the shop it was given (a scheduled publish has no Studio open to say which shop).
+  site.pages[0].sections.push({ id: "ported", columns: [{ id: "ported-c1", widgets: [
+    { id: "pbn", type: "book-now", content: { label: "Book now", link: { href: "https://book.example.org/sample/" } }, options: { size: "l" } },
+    { id: "pinv", type: "oliver-invoice", content: { name: "Sample Co", phone: "(641) 555-0134", link: { href: "https://customer.example.org/sample/" }, bookAgainLink: { href: "https://book.example.org/sample/" } }, options: { accent: "#B45309" } },
+    { id: "ppay", type: "pay-button", content: { price: "price_1SampleMulch", name: "Mulch, one yard", amount: "$45.00", shop: "shp_0123456789abcdef0123", api: "https://api.example.org", after: { href: "/contact/" } }, options: { qty: 2 } },
+    { id: "ptp", type: "text-path", content: { text: "Lawns done right" }, options: { path: "arc", showPath: true } },
+    { id: "ptoc", type: "table-of-contents", content: {}, options: { deepest: "h3" } },
+    { id: "pfb", type: "facebook-page", content: { url: "https://www.facebook.com/example" }, options: { tabs: "events" } },
+    { id: "pfe", type: "facebook-embed", content: { url: "https://www.facebook.com/example/posts/1" }, options: { kind: "post" } },
+    { id: "phs", type: "hotspot", content: { image: { src: "/media/0123456789abcdef.jpg", alt: "The yard", width: 1200, height: 800 }, spots: [{ label: "Patio", body: "Laid in May.", x: 25, y: 40 }, { label: "Beds", x: 70, y: 65, link: { href: "/contact/" } }] }, options: { trigger: "hover" } },
+    { id: "psm", type: "sitemap", content: { links: [{ label: "Reviews", link: { href: "https://example.org/reviews" } }] }, options: { columns: 3 } },
+    { id: "pab", type: "author-box", content: { name: "Dana Reyes", bio: "Owner since 2017.", link: { href: "/articles/" } }, options: { showLink: true } },
+    { id: "ppn", type: "post-navigation", content: { prevTitle: "Before", prevLink: { href: "/articles/post-1/" }, nextTitle: "After", nextLink: { href: "/articles/post-3/" } } },
+    { id: "ppl", type: "price-list", content: { items: [{ title: "Weekly mowing", price: "$45", description: "Mow, trim, blow.", link: { href: "/contact/" } }, { title: "Aeration", price: "$120" }] } },
+  ] }] });
   const landings = [
     { landingId: "L-BLOG", name: "Articles", slug: "articles", kind: "blog", intro: "Notes from the field.", look: null },
     { landingId: "L-NEWS", name: "Newsletters", slug: "intelligence-brief", kind: "newsletter", intro: null, look: null },

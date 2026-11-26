@@ -251,7 +251,7 @@ export function productLines(products: readonly ShopProductSnapshot[]): Row[] {
 const RATIOS = new Set(["4/3", "1/1", "16/9", "3/4", "auto"]);
 
 export const PRODUCT_CARDS: WidgetDef = {
-  type: "product-cards", label: "Product cards", group: "General", modes: WEB, elementor: ["product_cards"],
+  type: "product-cards", label: "Product cards", group: "General", modes: ["website", "email"], elementor: ["product_cards"],
   cssNeeds: ["button"],
   hint: "Cards for what you sell: a picture, a name, a price, tags and a button. Add them from your shop or type your own.",
   slots: {

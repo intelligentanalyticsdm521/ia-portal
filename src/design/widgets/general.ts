@@ -284,7 +284,7 @@ export const RATING: WidgetDef = {
 };
 
 export const PRICE_TABLE: WidgetDef = {
-  type: "price-table", label: "Price table", group: "General", modes: ["website", "document"], elementor: ["price-table", "price-list", "ia_product_cards"],
+  type: "price-table", label: "Price table", group: "General", modes: ["website", "document", "email"], elementor: ["price-table", "price-list", "ia_product_cards"],
   cssNeeds: ["button"],
   slots: {
     name: { type: "text", label: "Plan name", default: "Standard" },

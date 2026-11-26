@@ -29,7 +29,7 @@ import { WIDGETS } from "./widgets";
 import type { WidgetDef } from "./widgets/types";
 import { WORDPRESS_SUBSET } from "./wordpress/widgets";
 import { toolOn } from "./tools";
-import { OFFERED_TILE_TYPES, STUDIO_OFFERED_WIDGETS } from "./offeredSwitch";
+import { STUDIO_OFFERED_WIDGETS, tileHeld } from "./offeredSwitch";
 
 export type StudioId = "website" | "wordpress" | "document" | "email" | "newsletter" | "landing" | "canvas" | "media";
 
@@ -80,7 +80,10 @@ const DOCUMENT_WIDGETS_SUBSET = [
   "proposal-terms",
 ];
 
-const LANDING_WIDGETS = MODES.website.widgets.filter((t) => !["nav-menu", "breadcrumbs", "posts", "shop-grid", "shop-product", "shop-cart", "site-title"].includes(t));
+// Posts is on a landing page since the 26 Nov 2026 port (Gate D: the older landing builder offered posts, portfolio,
+// loop-grid, taxonomy-filter and ia_posts): the cards are the ones its author adds, behind the offered-widgets switch.
+// OLIVER invoice, Sitemap, Author box and Post navigation need a website (the older builder offered them there only).
+const LANDING_WIDGETS = MODES.website.widgets.filter((t) => !["nav-menu", "breadcrumbs", "shop-grid", "shop-product", "shop-cart", "site-title", "oliver-invoice", "sitemap", "author-box", "post-navigation"].includes(t));
 
 export const STUDIOS: Record<StudioId, StudioConfig> = {
   website: {
@@ -177,5 +180,5 @@ export function widgetsForStudio(id: StudioId, offered: boolean = STUDIO_OFFERED
   const s = STUDIOS[id];
   const list = s.widgets ?? MODES[s.mode].widgets;
   // The 26 Nov 2026 widgets are offered only while their switch is on (design/offeredSwitch.ts).
-  return list.map((t) => WIDGETS[t]).filter((d): d is WidgetDef => !!d && d.modes.includes(s.mode) && toolOn(id, d.tool) && (offered || !OFFERED_TILE_TYPES.has(d.type)));
+  return list.map((t) => WIDGETS[t]).filter((d): d is WidgetDef => !!d && d.modes.includes(s.mode) && toolOn(id, d.tool) && (offered || !tileHeld(d.type, id, s.mode)));
 }
