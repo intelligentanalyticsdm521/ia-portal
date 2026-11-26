@@ -188,6 +188,6 @@ test("Newsletter Studio: + New post, From your Newsletters page, Refresh from th
 });
 
 test("one publish: the Publish bar and Publish with the newsletter both compile through compileAndPublish", () => {
-  assert.match(read("src/arion/sites/SitePublishBar.tsx"), /await compileAndPublish\(ops, \{ siteId, env, site: prep\.site/);
-  assert.match(read("src/arion/sites/useNewsletterPost.ts"), /return compileAndPublish\(ops, \{ siteId, env: 'production', site, kit/);
+  assert.match(read("src/arion/sites/SitePublishBar.tsx"), /await compileAndPublishChecked\(ops, \{ siteId, env, site: prep\.site/);
+  assert.match(read("src/arion/sites/useNewsletterPost.ts"), /return compileAndPublishChecked\(ops, \{ siteId, env: 'production', site, kit/);
 });

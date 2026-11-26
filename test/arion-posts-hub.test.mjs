@@ -19,7 +19,7 @@ test("a publish that cannot read the posts stops, in plain words", async () => {
 test("the Publish bar and staging's Push both compile the posts; Push reads them before it copies", () => {
   // 17 Nov 2026 (Newsletter from a post): the Publish bar and Publish with the newsletter share ONE publish, compileAndPublish.
   const bar = read("src/arion/sites/SitePublishBar.tsx");
-  assert.match(bar, /await compileAndPublish\(ops, \{ siteId, env, site: prep\.site/);
+  assert.match(bar, /await compileAndPublishChecked\(ops, \{ siteId, env, site: prep\.site/);
   const one = read("src/arion/sites/sitePublish.ts");
   assert.match(one.slice(one.indexOf("export async function compileAndPublish")), /const addPosts = await postsStep\(ops, siteId\);/);
   const push = read("src/arion/sites/StagingControls.tsx");
