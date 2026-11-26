@@ -112,6 +112,30 @@ export const TOPIC: HelpTopic = {
     },
     // Newsletter from a post (approved by Brandon 17 Nov 2026; words read from src/arion/sites/PostsHub.tsx,
     // NewsletterPostBox.tsx, newsletterPost.ts, design/ui/DesignBuilderDoor.tsx and pages/spark/SparkNewsletterPage.tsx).
+    // 26 Nov 2026: Custom field in an email (design/widgets/offered.ts CUSTOM_FIELDS and customFieldEmailText,
+    // design/email/compileEmail.ts, design/ui/OfferedWidgetExtras.tsx).
+    {
+      heading: "Steps: put a contact's name or one of your details in an issue (the Custom field widget)",
+      asks: [
+        "custom field in a newsletter",
+        "add the first name to my newsletter",
+        "personalize my newsletter with a name",
+        "merge field widget in an email",
+        "put my phone number in every email",
+        "what if a contact has no first name",
+        "custom field in email studio",
+        "i'm having problems with a name not showing in my newsletter",
+      ],
+      steps: [
+        "In Newsletter Studio (or Email Studio), drag Custom field from the widgets on the left onto the issue and click it.",
+        "Pick the Field. A Contact field (first name, last name, full name, email, phone, company, city) is filled in for each person when the email is sent. A Business field (name, phone, email, address, city, website, owner's name, opening hours) is the same for everyone.",
+        "Words before it (optional) prints in front, for example Hi.",
+        "For a Contact field, fill in If a contact has none, say (for example there), so nobody gets a gap. The checks warn about a personal field with no fallback.",
+        "For a Business field, Value shows what your business details have; Fill from my business details reads it again. Opening hours and your business email are sent as the words in Value.",
+        "It is styled like text on the Style tab. View as shows it with sample values; Send me a test shows it with yours.",
+        "Troubleshooting: if a name shows blank in a test, the contact has no value for that field and If a contact has none, say is empty. Fill it in and send the test again.",
+      ],
+    },
     {
       heading: "Steps: newsletter posts on your Newsletters page",
       asks: [

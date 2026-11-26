@@ -31,7 +31,7 @@ import { socialChecks, type PlanItem } from "../social";
 import { effectCosts, weightReadout } from "../effects";
 import {
   addColumn, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
-  removeNode, setAmbient, setAnimation, setOption, setSlot, setTabsHold, setStyle, setTheme, setFrame, setSize,
+  removeNode, setAmbient, setAnimation, setOption, setSlot, setPanelsHold, setStyle, setTheme, setFrame, setSize,
   refreshAssetUrls, assetIdsOf, addSectionAt, canDrop, insertSections, insertWidgetAt, moveSectionTo,
   moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
   copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
@@ -60,6 +60,7 @@ import { barName, browserCopyId, keepInLibrary, listTemplates as listAccountTemp
 import { SiteSettingsPanel } from "./SiteSettingsPanel";
 import { siteBrandKit, socialLinksOf } from "../siteSettings";
 import { holdsWidgets, panelFor } from "../tabPanels";
+import { CustomFieldPicker, OfferedExtras } from "./OfferedWidgetExtras";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, editedPathValue, startEditing } from "./inlineEdit";
 import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
@@ -2118,21 +2119,30 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                       {!(w.type === "posts" && guideFor === w.id) && Object.keys(def.slots).length > 0 && (
                         <Group title="Content" testId="ds-content-slots">
                           {/* Tabs (G10): what each tab holds. Widgets: each tab is a Container (Elementor's Nested Tabs); words: rich text. */}
-                          {w.type === "tabs" && (
-                            <div data-testid="ds-tabs-hold" style={{ display: "grid", gap: 4 }}>
-                              <span style={label}>Each tab holds</span>
-                              <div role="group" aria-label="Each tab holds" style={{ display: "flex", gap: 4 }}>
-                                {([["widgets", "Widgets"], ["words", "Words only"]] as const).map(([v, l]) => {
+                          {(w.type === "tabs" || w.type === "carousel") && (() => {
+                            // The same switch for a Carousel's slides (Elementor's nested Carousel, 26 Nov 2026).
+                            const tabs = w.type === "tabs";
+                            const one = tabs ? "tab" : "slide";
+                            const tid = tabs ? "ds-tabs-hold" : "ds-slides-hold";
+                            return (
+                            <div data-testid={tid} style={{ display: "grid", gap: 4 }}>
+                              <span style={label}>Each {one} holds</span>
+                              <div role="group" aria-label={`Each ${one} holds`} style={{ display: "flex", gap: 4 }}>
+                                {([["widgets", "Widgets"], ["words", tabs ? "Words only" : "A picture and words"]] as const).map(([v, l]) => {
                                   const on = (v === "widgets") === holdsWidgets(w);
-                                  return <button key={v} type="button" aria-pressed={on} data-testid={`ds-tabs-hold-${v}`} style={{ ...smallBtn, flex: 1, ...(on ? { background: "#1E293B", color: "#fff", borderColor: "#1E293B" } : {}) }}
-                                    onClick={() => { if (on) return; const r = setTabsHold(site, page, w.id, v); commit(r.site); if (r.lost) setMessage(`${r.lost} widget${r.lost === 1 ? "" : "s"} in the tabs could not become words and ${r.lost === 1 ? "was" : "were"} taken out. Undo brings ${r.lost === 1 ? "it" : "them"} back.`); }}>{l}</button>;
+                                  return <button key={v} type="button" aria-pressed={on} data-testid={`${tid}-${v}`} style={{ ...smallBtn, flex: 1, ...(on ? { background: "#1E293B", color: "#fff", borderColor: "#1E293B" } : {}) }}
+                                    onClick={() => { if (on) return; const r = setPanelsHold(site, page, w.id, v); commit(r.site); if (r.lost) setMessage(`${r.lost} widget${r.lost === 1 ? "" : "s"} in the ${one}s could not become words and ${r.lost === 1 ? "was" : "were"} taken out. Undo brings ${r.lost === 1 ? "it" : "them"} back.`); }}>{l}</button>;
                                 })}
                               </div>
-                              <span style={{ fontSize: 11, color: "#64748B" }}>{holdsWidgets(w)
+                              <span style={{ fontSize: 11, color: "#64748B" }}>{tabs ? (holdsWidgets(w)
                                 ? "Each tab is a Container: click a tab's title on the page to show it, then drag widgets into it (or select it and click a widget on the left). Add, rename, move and remove tabs in the list below; a tab's widgets go with it."
-                                : "Each tab's panel is words. Widgets puts each tab's words in a Text widget inside its own Container, so you can add any widget to a tab."}</span>
+                                : "Each tab's panel is words. Widgets puts each tab's words in a Text widget inside its own Container, so you can add any widget to a tab.")
+                                : (holdsWidgets(w)
+                                ? "Each slide is a Container: drag widgets into a slide on the page (or select the slide and click a widget on the left). Add, name, move and remove slides in the list below; a slide's widgets go with it."
+                                : "Each slide is a picture, a title and words. Widgets turns each slide into a Container holding them, so you can add any widget to a slide.")}</span>
                             </div>
-                          )}
+                            );
+                          })()}
                           {/* A Proposal part's `kind` is what it IS (Totals, Signature), never a box to type in (18 Nov 2026: it showed "Kind: totals"). */}
                           {Object.entries(def.slots).filter(([k, sp]) => !(w.type === "proposal-block" && k === "kind") && slotShown(w, def, sp)).map(([k, raw]) => {
                             // The Posts block's Fill from is the Query picker (approved mockup 17 Nov 2026): in Query once it has a look, here before.
@@ -2140,14 +2150,25 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                               <PostsQueryPicker key={`${w.id}-query`} source={String(w.content.source ?? "")} options={{ ...(w.options ?? {}) }} data={props.postsGuide?.query ?? null}
                                 onChange={(src, o) => commit(Object.entries(o).reduce((s2, [ok, ov]) => setOption(s2, page, w.id, ok, ov), setSlot(site, page, w.id, "source", src)))} />
                             );
-                            // A tab that holds widgets has no words box of its own (its Container holds them).
-                            const spec = w.type === "tabs" && k === "items" && holdsWidgets(w) && raw.item ? { ...raw, item: Object.fromEntries(Object.entries(raw.item).filter(([f]) => f !== "body")) } : raw;
+                            // The Posts carousel fills from the same Query picker on a website; a landing page has no posts, so its cards are the author's own.
+                            if (w.type === "posts-carousel" && k === "source") return props.studio !== "landing" && props.postsGuide?.query ? (
+                              <PostsQueryPicker key={`${w.id}-query`} source={String(w.content.source ?? "")} options={{ ...(w.options ?? {}) }} data={props.postsGuide.query}
+                                onChange={(src, o) => commit(Object.entries(o).reduce((s2, [ok, ov]) => setOption(s2, page, w.id, ok, ov), setSlot(site, page, w.id, "source", src)))} />
+                            ) : null;
+                            // A Custom field's Field offers only what works here, and a pick brings the business's own value with it.
+                            if (w.type === "custom-field" && k === "field") return (
+                              <CustomFieldPicker key={`${w.id}-field`} w={w} mode={mode} onPick={(f, v) => commit(setSlot(setSlot(site, page, w.id, "field", f), page, w.id, "value", v))} />
+                            );
+                            // A tab that holds widgets has no words box of its own (its Container holds them); a slide that holds widgets keeps only its name.
+                            const spec = w.type === "tabs" && k === "items" && holdsWidgets(w) && raw.item ? { ...raw, item: Object.fromEntries(Object.entries(raw.item).filter(([f]) => f !== "body")) }
+                              : w.type === "carousel" && k === "slides" && holdsWidgets(w) && raw.item ? { ...raw, item: { title: { ...raw.item.title, label: "Slide name (for you; not shown)" } } } : raw;
                             return (
                             <SlotEditor key={`${w.id}-${k}`} name={`${w.id}-${k}`} spec={spec} value={w.content[k] ?? null} pickImage={pickImage} tags={isEmail}
                               onChange={(v: SlotValue) => commit(setSlot(site, page, w.id, k, v))}
                               assist={isEmail && props.textAssist ? (value, onChange, rich) => props.textAssist!({ kind: "text", value, rich, onChange }) : undefined} />
                             );
                           })}
+                          <OfferedExtras w={w} mode={mode} onSlot={(k, v) => commit(setSlot(site, page, w.id, k, v))} say={setMessage} />
                         </Group>
                       )}
                       {def.options && !(w.type === "posts" && guideFor === w.id) && (() => {

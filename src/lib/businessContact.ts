@@ -64,6 +64,49 @@ export function contactFromBasics(b: Record<string, unknown> | null | undefined)
   return { phone: s("primaryContactPhone"), address, hours: hoursLine((b?.businessHours ?? null) as BusinessHours | null) };
 }
 
+/**
+ * The business's own facts a Custom field prints (design/widgets/offered.ts CUSTOM_FIELDS), by the
+ * field's key, from the same borrowed basics: only the ones the profile really has (26 Nov 2026).
+ */
+export function factsFromBasics(b: Record<string, unknown> | null | undefined): Record<string, string> {
+  const s = (k: string) => { const v = b?.[k]; return typeof v === "string" && v.trim() ? v.trim() : null; };
+  const c = contactFromBasics(b);
+  const out: Record<string, string> = {};
+  const put = (key: string, v: string | null) => { if (v) out[key] = v; };
+  put("business.name", s("businessName"));
+  put("business.phone", c.phone);
+  put("business.email", s("primaryContactEmail") ?? s("supportEmail"));
+  put("business.address", c.address);
+  put("business.city", s("city"));
+  put("business.website", s("websiteUrl"));
+  put("business.hours", c.hours);
+  return out;
+}
+
+const factsCache = new Map<string, Promise<Record<string, string>>>();
+
+/** A reader for the active business's facts, asked only when somebody presses the button (one read per business). */
+export function useBusinessFactsReader(): () => Promise<Record<string, string>> {
+  const { activeTenantId } = useAppState();
+  const { getToken } = useAccessToken();
+  const tid = String(activeTenantId || "").toLowerCase();
+  return () => {
+    if (!tid) return Promise.resolve({});
+    let p = factsCache.get(tid);
+    if (!p) {
+      p = (async () => {
+        const t = await getToken();
+        const res = await getBusinessProfile({ baseUrl: import.meta.env.VITE_PLATFORM_API_BASE_URL, bearerToken: t.accessToken, tenantId: tid });
+        return factsFromBasics((res?.borrowed?.basics?.value ?? null) as Record<string, unknown> | null);
+      })();
+      // A failed read is asked again next time, never remembered as "no details".
+      p.catch(() => factsCache.delete(tid));
+      factsCache.set(tid, p);
+    }
+    return p;
+  };
+}
+
 const cache = new Map<string, Promise<BusinessContact>>();
 const EMPTY: BusinessContact = { phone: null, address: null, hours: null };
 

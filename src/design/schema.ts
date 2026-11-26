@@ -785,8 +785,11 @@ export function validateDoc(raw: unknown, knownTypes?: ReadonlySet<string>): Sch
         }
         if (w.children !== undefined) {
           // A Box holds widgets; a Tabs widget holds one Container per tab (G10).
-          if (w.type !== "group" && w.type !== "tabs") out.push({ path: `${wp}.children`, message: "only a Box (or a Tabs widget's panels) holds widgets." });
-          if (w.type === "tabs" && Array.isArray(w.children) && w.children.some((x: unknown) => !isObj(x) || x.type !== "group")) out.push({ path: `${wp}.children`, message: "a Tabs widget's panels are Containers." });
+          // The same for a Carousel whose slides hold widgets and for an Off-canvas's one panel (26 Nov 2026).
+          const panelled = w.type === "tabs" || w.type === "carousel" || w.type === "off-canvas";
+          if (w.type !== "group" && !panelled) out.push({ path: `${wp}.children`, message: "only a Box (or a Tabs widget's panels) holds widgets." });
+          if (panelled && Array.isArray(w.children) && w.children.some((x: unknown) => !isObj(x) || x.type !== "group")) out.push({ path: `${wp}.children`, message: w.type === "tabs" ? "a Tabs widget's panels are Containers." : w.type === "carousel" ? "a Carousel's slides are Containers." : "an Off-canvas's panel is a Container." });
+          if (w.type === "off-canvas" && Array.isArray(w.children) && w.children.length > 1) out.push({ path: `${wp}.children`, message: "an Off-canvas has one panel." });
           if (depth >= MAX_BOX_DEPTH) out.push({ path: `${wp}.children`, message: `boxes nest at most ${MAX_BOX_DEPTH} deep.` });
           (Array.isArray(w.children) ? w.children : []).forEach((x: unknown, i: number) => checkWidget(x, `${wp}.children[${i}]`, depth + 1));
         }

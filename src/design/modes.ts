@@ -46,6 +46,8 @@ export const MODES: Record<ModeId, ModeConfig> = {
       "form", "posts",
       // The Shop (step 6): shop and category page, product page, cart, donate. Sold through OLIVER.
       "shop-grid", "shop-product", "shop-cart", "donate",
+      // The offer file's widgets (26 Nov 2026): Off-canvas, Posts carousel (Loop Carousel), Product cards, Product line items, Custom field, Login.
+      "off-canvas", "posts-carousel", "product-cards", "product-line-items", "custom-field", "login",
       // Ported from the older Creative Studio (11 Nov 2026): shapes, a photo in a shape, a photo collage, charts.
       "shape", "frame", "photo-grid", "chart",
     ],
@@ -93,6 +95,8 @@ export const MODES: Record<ModeId, ModeConfig> = {
       // The Box is Elementor's Container: side by side it compiles to a table row (28 Oct 2026).
       "group", "heading", "text", "button", "buttons", "image", "site-logo", "divider", "spacer",
       "image-box", "icon-list", "testimonial", "counter", "rating", "progress-bar", "alert", "cta", "social-icons", "video", "email-footer",
+      // Custom field (the offer file's custom_field, 26 Nov 2026): one merge field, styled like text.
+      "custom-field",
     ],
     exports: ["email"],
   },

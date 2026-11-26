@@ -488,7 +488,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&n.classList
 };
 
 export const FORM: WidgetDef = {
-  type: "form", label: "Form", group: "Forms", modes: ["website"], elementor: ["form", "ia_form", "hostinger-contact-form", "login"],
+  type: "form", label: "Form", group: "Forms", modes: ["website"], elementor: ["form", "ia_form", "hostinger-contact-form"],
   cssNeeds: ["button"],
   hint: "Sends to your SPARK contacts. Spam is stopped by a hidden trap field and a time check (more on the server).",
   slots: {

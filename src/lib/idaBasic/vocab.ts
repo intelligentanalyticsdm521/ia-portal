@@ -120,6 +120,8 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "domain", kind: "object", area: "website", label: "your website's domain", words: ["domain", "domains", "domain name", "domain names", "website domain", "custom domain", "my own domain", "web address", "dns", "dns record", "dns records", "nameserver", "nameservers", "ssl", "certificate"] },
   { id: "sender", kind: "object", area: "email", label: "your sender", words: ["sender", "senders", "from address", "from name", "sending address", "reply to", "reply-to", "add sender", "default sender"] },
   { id: "textmsg", kind: "object", area: "texting", label: "texting", words: ["text message", "text messages", "sms", "texting", "texts", "phone number", "business number", "10dlc", "carrier registration"] },
+  // 26 Nov 2026: Website Studio's Off-canvas, Posts carousel, Product cards, Product line items, Custom field and Login widgets, and a Carousel's slides.
+  { id: "pagewidget", kind: "object", area: "pagewidgets", label: "a widget on your page", words: ["off-canvas", "off canvas", "offcanvas", "side panel", "slide out panel", "slide-out panel", "posts carousel", "loop carousel", "carousel slide", "carousel slides", "slide of my carousel", "my carousel", "product cards", "product card widget", "product line items", "line items widget", "add from my shop", "custom field widget", "fill from my business details", "login widget", "login box", "sign in box", "use my customer app"] },
   { id: "website", kind: "object", area: "website", label: "your website", words: ["website", "web site", "site", "web page", "webpage", "homepage", "home page", "my site", "webpage", "web pages", "website page", "website pages"] },
   { id: "landing", kind: "object", area: "website", label: "landing pages", words: ["landing page", "landing pages"] },
   { id: "header", kind: "object", area: "website", label: "headers and footers", words: ["header", "footer", "headers", "footers", "headers and footers", "menu bar"] },
@@ -275,7 +277,7 @@ const NETWORK_OBJECTS_LIST = ["linkedin", "facebook", "instagram", "tiktok", "yo
 /** When a question names several things, the one its area and answer follow: the most specific first. */
 export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
   "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "bank", "stripe", "quickbooks", "tax1099", "hestiaplan", "businessplan", "profitplan", "inclient", "consultantwork", "idalevel",
-  "coldsender", "leadjourney", "senderdomain", "mailbox", "domain", "myprofile", "bizprofile", "custsub", "idabill",
+  "pagewidget", "coldsender", "leadjourney", "senderdomain", "mailbox", "domain", "myprofile", "bizprofile", "custsub", "idabill",
   "idalog", "unsub", "conversation", "vendor", "deal", "redirect", "backup", "payroll", "timezone", "seo", "analytics", "tour",
   "webhook", "apiaccess", "qrcode", "survey", "referral", "anomaly", "customfield", "signature", "emailtemplate", "territory", "segment", "list", "signupform", "form", "task",
   "reschedule", "calendar", "writeoff", "lineitem", "coupon", "shipping", "servicecategory", "address", "location", "product",

@@ -91,6 +91,31 @@ export const TOPIC: HelpTopic = {
         "With nothing selected, the right panel shows This landing page: its live address and Copy embed code, to show the page inside a website we do not run.",
       ],
     },
+    // 26 Nov 2026: which of Website Studio's newer widgets a landing page has (design/studios.ts LANDING_WIDGETS,
+    // design/widgets/offered.ts; DesignBuilder hides the Posts carousel's Fill from on a landing page).
+    {
+      heading: "Steps: widgets a landing page can use: Off-canvas, Product cards, Product line items, Custom field, Login, Posts carousel",
+      asks: [
+        "widgets on a landing page",
+        "product cards on a landing page",
+        "price list on my landing page",
+        "countdown on a landing page",
+        "slide out panel on a landing page",
+        "customer login on a landing page",
+        "posts on a landing page",
+        "carousel on my landing page",
+        "i'm having problems finding a widget in landing page studio",
+      ],
+      steps: [
+        "Open the landing page in Landing Page Studio (press Edit on it). The widgets are on the left, as in Website Studio; a landing page has no site menu, breadcrumbs, blog posts list or shop pages.",
+        "Countdown, Carousel (its slides can hold widgets: Each slide holds, Widgets), Off-canvas, Product cards, Product line items, Custom field and Login work as they do on a website page. Their steps are in Build a web page in Website Studio.",
+        "Product cards and Product line items: type your own, or press Add from my shop to turn your shop's products into cards or lines.",
+        "Custom field: pick a Business field and press Fill from my business details; the landing page keeps the value it shows.",
+        "Login: press Use my customer app to point its button at your customer app's sign-in page. Until it has an address the box stays off the published page.",
+        "Posts carousel: a landing page has no posts of its own, so you add its cards yourself under Cards (+ Add a card: Title, Summary, Picture, Goes to, Category, Date). With no cards, the published page shows the Words when there are no posts.",
+        "Press Publish to put the changes on the internet.",
+      ],
+    },
     {
       heading: "Pages made before",
       asks: [
