@@ -19,6 +19,7 @@
 import type { IPublicClientApplication, AccountInfo } from "@azure/msal-browser";
 import { authScopes } from "../auth/msalConfig";
 import { acquireApiToken } from "./msalToken";
+import { readMostAsked, type MostAskedApp } from "./mostAskedApps";
 
 const OLIVER_API_BASE =
   (import.meta.env.VITE_OLIVER_API_BASE as string) ||
@@ -317,4 +318,28 @@ export async function listActiveActAsSessions(
     throw new Error(`Active act-as sessions lookup failed (${res.status}): ${text}`);
   }
   return (await res.json()) as ActiveSessionsResponse;
+}
+
+/**
+ * GET /super/integrations/most-asked: the IA admin "Most asked apps" list (founder only; the API
+ * refuses anyone else). Per app: how many businesses asked, Tell me presses, the newest ask and
+ * the newest notes. Never which business asked. Read by pages/admin/MostAskedAppsCard.tsx.
+ */
+export async function listMostAskedApps(
+  msal: IPublicClientApplication,
+  account: AccountInfo,
+  callerTenantId: string | null
+): Promise<MostAskedApp[]> {
+  const token = await getToken(msal, account);
+  const tenantId = (callerTenantId && callerTenantId.trim()) || getTenantId(token);
+  const res = await fetch(`${OLIVER_API_BASE}/super/integrations/most-asked`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "x-tenant-key": tenantId,
+      "Content-Type": "application/json",
+    },
+  });
+  if (!res.ok) throw new Error(`Founder most-asked failed (${res.status})`);
+  return readMostAsked(await res.json());
 }
