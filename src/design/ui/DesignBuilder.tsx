@@ -61,6 +61,7 @@ import { SiteSettingsPanel } from "./SiteSettingsPanel";
 import { siteBrandKit, socialLinksOf } from "../siteSettings";
 import { holdsWidgets, panelFor } from "../tabPanels";
 import { CustomFieldPicker, OfferedExtras } from "./OfferedWidgetExtras";
+import { STUDIO_OFFERED_WIDGETS } from "../offeredSwitch";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, editedPathValue, startEditing } from "./inlineEdit";
 import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
@@ -2119,7 +2120,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                       {!(w.type === "posts" && guideFor === w.id) && Object.keys(def.slots).length > 0 && (
                         <Group title="Content" testId="ds-content-slots">
                           {/* Tabs (G10): what each tab holds. Widgets: each tab is a Container (Elementor's Nested Tabs); words: rich text. */}
-                          {(w.type === "tabs" || w.type === "carousel") && (() => {
+                          {(w.type === "tabs" || (w.type === "carousel" && (STUDIO_OFFERED_WIDGETS || holdsWidgets(w)))) && (() => {
                             // The same switch for a Carousel's slides (Elementor's nested Carousel, 26 Nov 2026).
                             const tabs = w.type === "tabs";
                             const one = tabs ? "tab" : "slide";
