@@ -155,7 +155,7 @@ export function IntegrationsHubPage() {
   const shown = category === "all" ? found : found.filter((a) => a.category === category);
   const needsYou = rows.filter((r) => r.group === "needs_you");
 
-  const setTab = (t: Tab) => { const n = new URLSearchParams(params); if (t === "browse") n.delete("tab"); else n.set("tab", t); setParams(n, { replace: true }); };
+  const setTab = (t: Tab) => { setNotice(null); const n = new URLSearchParams(params); if (t === "browse") n.delete("tab"); else n.set("tab", t); setParams(n, { replace: true }); };
   const setCategory = (c: "all" | CategoryKey) => { const n = new URLSearchParams(params); if (c === "all") n.delete("category"); else n.set("category", c); setParams(n, { replace: true }); };
 
   async function tellMe(app: HubApp) {
