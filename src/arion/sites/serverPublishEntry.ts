@@ -15,3 +15,7 @@
 export { compileForPublish, withNotFoundDefault, withLocalMedia } from './sitePublish';
 export { withPostPages } from './postPages';
 export { normalizeSite } from '../../design/schema';
+// The shop the Shop, Product, Cart and Donate widgets sell from is a module value the Studio sets (design/shopContext);
+// a scheduled publish has no Studio, so arion-api sets it (lib/sitePublish/shopContext.js) before it compiles.
+// D-SCHEDULED-PUBLISH-HAS-NO-SHOP, 26 Nov 2026.
+export { setShopContext, resetShopContext } from '../../design/shopContext';
