@@ -170,8 +170,8 @@ export async function saveFlow(
   return toDetail(await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}`, { method: "PUT", body: patch }));
 }
 
-export async function validateFlow(params: FlowCallParams, flowId: string): Promise<ValidateResult> {
-  const o = unwrap(await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/validate`, { method: "POST", body: {} }));
+export async function validateFlow(params: FlowCallParams, flowId: string, definition?: FlowDefinition): Promise<ValidateResult> {
+  const o = unwrap(await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/validate`, { method: "POST", body: definition ? { definition } : {} }));
   return { errors: Array.isArray(o.errors) ? o.errors as ValidateResult["errors"] : [], warnings: Array.isArray(o.warnings) ? o.warnings as ValidateResult["warnings"] : [] };
 }
 

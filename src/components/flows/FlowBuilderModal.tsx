@@ -467,9 +467,9 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
       setBanner(checkBanner(lines.lines));
       return;
     }
-    if (dirty && !(await saveNow())) return;
+    // Check only checks: the unsaved draft goes to the server's validate and nothing is stored (Save is Save's job).
     await run("Checking", async () => {
-      const r = await flows.validate(flow.flow_id);
+      const r = await flows.validate(flow.flow_id, def);
       const lines = checkLines(r, def, index);
       setCheck(lines);
       setBanner(checkBanner(lines.lines));
@@ -735,7 +735,7 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
               </button>
             )}
             <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={busy || loading || !flow} onClick={() => { void runCheck(); }}
-              title={isChat ? "Check that every step is connected and has what it needs" : "Save, then check that every step is connected and has what it needs"}>
+              title={isChat ? "Check that every step is connected and has what it needs" : "Check that every step is connected and has what it needs"}>
               <ShieldCheck className="h-3.5 w-3.5" /> Check
             </button>
             <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={busy || loading || !flow || !dirty} onClick={() => { void saveNow(); }} title="Save the changes">

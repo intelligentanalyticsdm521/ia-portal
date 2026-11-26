@@ -121,7 +121,7 @@ test("a locked step cannot be added and says what the plan needs (P3)", () => {
 
 test("Check validates on the server, Switch on activates and lists the refusals, Pause pauses", () => {
   const code = tick(builder);
-  assert.match(code, /await flows\.validate\(flow\.flow_id\)/);
+  assert.match(code, /await flows\.validate\(flow\.flow_id, def\)/);
   assert.match(code, /await flows\.activate\(flow\.flow_id\)/);
   assert.match(code, /errorsFromBody\(err\.body\)/);
   assert.match(code, /await flows\.pause\(flow\.flow_id\)/);

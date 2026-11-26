@@ -23,7 +23,7 @@ export function useFlowsApi() {
   const create = useCallback(async (input: { name: string; tags: string[]; definition: FlowDefinition }) => api.createFlow(await params(), input), [params]);
   const get = useCallback(async (id: string) => api.getFlow(await params(), id), [params]);
   const save = useCallback(async (id: string, patch: Parameters<typeof api.saveFlow>[2]) => api.saveFlow(await params(), id, patch), [params]);
-  const validate = useCallback(async (id: string) => api.validateFlow(await params(), id), [params]);
+  const validate = useCallback(async (id: string, definition?: FlowDefinition) => api.validateFlow(await params(), id, definition), [params]);
   const activate = useCallback(async (id: string) => api.activateFlow(await params(), id), [params]);
   const pause = useCallback(async (id: string) => api.pauseFlow(await params(), id), [params]);
   const enroll = useCallback(async (id: string, keys: string[]) => api.enrollPeople(await params(), id, keys), [params]);
