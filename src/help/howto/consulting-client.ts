@@ -255,7 +255,7 @@ export const CONSULTING_ACCESS: HelpTopic = {
     { heading: "Steps", asks: ["who from my agency can work in my account", "how do I see who from my agency has access", "how do I stop my agency working in my account"], steps: [
       "Open Consulting → Access.",
       "The banner says whether your agency is managing consulting on your account, and names the people.",
-      "Everything your agency did in your account lists When, Who, What (in plain words) and the Detail.",
+      "Everything your agency did in your account lists When, Who, What (in plain words) and the Detail, and only what your agency did. What you changed yourself (turning managed consulting on or off) is listed apart, under What you changed, marked You.",
       "To stop it, press Turn off and remove their access. It asks Turn off managed consulting? first: Yes, turn it off removes their access at once; Keep it on changes nothing.",
       "To turn it back on, press Enable managed consulting.",
     ] },

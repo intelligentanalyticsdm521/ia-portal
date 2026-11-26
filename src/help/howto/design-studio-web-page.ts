@@ -271,10 +271,10 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Digital Presence → Website → Pages and press Edit on a page. Drag Posts carousel from the widgets on the left (under Site) onto the page and click it.",
         "With no posts yet, Website Studio shows cards marked Sample so you can see the look. A published page never shows a sample: it shows the Words when there are no posts.",
-        "On a website the cards fill from your published posts every time you publish. Fill from picks which posts: every post, one blog page, or chosen categories and tags.",
+        "On a website the cards fill from your published posts every time you publish. Fill from picks which posts: every post, one blog page, or chosen categories and tags. On a landing page there are no posts to fill from, so the Content tab says Cards (add the cards you want people to swipe through) and you press + Add a card for each one.",
         "On the Content tab: How many posts (up to 12), Cards in view (one card at a time on a phone), Arrows, Dots, Turn by itself every so many seconds, and under Card: Show the picture, Show the category, Show the summary, Show the date.",
         "On the Style tab, style the Cards, Titles, Summaries, Category chips, Dates, Arrows and Dots.",
-        "Visitors swipe or scroll the cards; the arrows and dots work with a mouse or a keyboard.",
+        "Visitors swipe or scroll the cards; the arrows and dots work with a mouse or a keyboard. With one card there are no arrows (nothing to turn to), and on a phone the arrows sit in a gutter beside the cards so they never cover the words.",
         "Troubleshooting: if the carousel is empty on your live website, check Digital Presence → Website → Posts has at least one Published post that matches Fill from, then press Publish now.",
       ],
     },

@@ -102,7 +102,7 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
     "Whether your agency manages consulting on your account, the names of the people who can work in it, and everything they did there, in plain words. Turn off and remove their access asks once before it does anything.", {
       onPage: [
         { title: "Who can work here", body: "The people with access, by name.", targetSelector: '[data-tour="consulting-access-banner"]' },
-        { title: "The log", body: "When, who, what they did, and the detail.", targetSelector: '[data-tour="consulting-access-log"]' },
+        { title: "The log", body: "When, who, what your agency did, and the detail. What you changed yourself is listed apart, under What you changed.", targetSelector: '[data-tour="consulting-access-log"]' },
       ],
       doIt: [
         { targetSelector: '[data-tour="consulting-access-banner"]', advance: "next", waitForMs: 6000, title: "Who has access", body: "The names here are who can work in your account. Press Next.", placement: "bottom" },
