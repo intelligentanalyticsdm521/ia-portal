@@ -19,3 +19,6 @@ export { normalizeSite } from '../../design/schema';
 // a scheduled publish has no Studio, so arion-api sets it (lib/sitePublish/shopContext.js) before it compiles.
 // D-SCHEDULED-PUBLISH-HAS-NO-SHOP, 26 Nov 2026.
 export { setShopContext, resetShopContext } from '../../design/shopContext';
+// Which widgets a publish leaves empty, and the sentences that say so: a scheduled publish records them the way the
+// Publish bar shows them (Gate B follow-up to N-PUBLISH-DROPS-UNKNOWN-WIDGETS-SILENTLY, 26 Nov 2026).
+export { unknownWidgets, publishWarningLines } from './unknownWidgets';
