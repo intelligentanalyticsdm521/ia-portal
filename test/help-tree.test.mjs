@@ -20,6 +20,7 @@
 // Tour button calling onStart(g, g, "explain") (the group's first step, not the
 // section's) turned GUARD 4 red; restored, green.
 // And forgeJourney.ts accent back to "#5A7A8A" turned the brand colors test red; restored, green.
+import { INTEGRATIONS_APP_PAGES, WORKFLOW_CONNECTED_APPS } from "../src/config/featureFlags.ts";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -150,7 +151,8 @@ describe("2. Lead Gen and Agents live in their walkthroughs", () => {
     assert.deepEqual(ida.sections.flatMap((s) => s.howTos.map((t) => t.id)), ["ask-ida", "strategic-business-plan", "ask-argus-do-it", "ida-website-changes", "ida-in-client-business", "approve-consultant-work"]);
     const argus = TREE.find((g) => g.label === "Automations");
     // 11 Nov 2026: the chat and Ask IDA to do it moved to Ask IDA's group.
-    assert.deepEqual(argus.sections.map((s) => s.label), ["Workflows", "Connections", "Insights"]);
+    // 26 Nov 2026 (Gate B): the Integrations sections are in the tree only when their screens are on (the app-pages and connected-apps switches; on under the test runner).
+    assert.deepEqual(argus.sections.map((s) => s.label), ["Workflows", "Connections", "Insights", ...(INTEGRATIONS_APP_PAGES ? ["Integrations: a page per app"] : []), ...(WORKFLOW_CONNECTED_APPS ? ["Integrations: apps inside a workflow"] : [])]);
     const settings = TREE.find((g) => g.label === "Settings");
     const agents = settings.sections.find((s) => s.label === "IDA");
     for (const p of ["What IDA may do", "Agents", "How IDA works for you", "Usage and limits", "What IDA did", "ARION - Social"]) assert.ok(agents.pages.includes(p), p);
