@@ -97,6 +97,7 @@ import { NARROW_MEDIA_QUERY } from "../../builder/responsive";
 import { PhoneGate } from "../../components/mobile/PhoneStop";
 import type { StopNoun } from "../../lib/phoneStop";
 import { openBuilder } from "../../builder/builderOpen";
+import { postsCarouselCardsLabel } from "../widgets/offered";
 import { DocumentFields, field, label, ListRowOpen, PagesForLinks, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
 import { BUILTIN_TAGS } from "../../builder/merge";
 import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports, framesOf, CanvasLayers, MultiPanel, CanvasPageStrip, CanvasPresent, CanvasPageGrid } from "./CanvasParts";
@@ -2171,6 +2172,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                             );
                             // A tab that holds widgets has no words box of its own (its Container holds them); a slide that holds widgets keeps only its name.
                             const spec = w.type === "tabs" && k === "items" && holdsWidgets(w) && raw.item ? { ...raw, item: Object.fromEntries(Object.entries(raw.item).filter(([f]) => f !== "body")) }
+                              : w.type === "posts-carousel" && k === "posts" ? { ...raw, label: postsCarouselCardsLabel(props.studio) }
                               : w.type === "carousel" && k === "slides" && holdsWidgets(w) && raw.item ? { ...raw, item: { title: { ...raw.item.title, label: "Slide name (for you; not shown)" } } } : raw;
                             return (
                             <SlotEditor key={`${w.id}-${k}`} name={`${w.id}-${k}`} spec={spec} value={w.content[k] ?? null} pickImage={pickImage} tags={isEmail}

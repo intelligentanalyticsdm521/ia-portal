@@ -133,6 +133,11 @@ p.addEventListener("click",function(e){var l=e.target.closest&&e.target.closest(
    Posts carousel (Loop Carousel)
    ══════════════════════════════════════════════════════════════════════════ */
 
+/** The Cards box's label: a website fills the cards from its posts; a landing page has no posts, so the cards are the author's own. */
+export function postsCarouselCardsLabel(studio?: string): string {
+  return studio === "landing" ? "Cards (add the cards you want people to swipe through)" : "Cards (a website fills these from your posts when it publishes)";
+}
+
 export const POSTS_CAROUSEL: WidgetDef = {
   type: "posts-carousel", label: "Posts carousel", group: "Posts", modes: WEB, elementor: ["loop-carousel"],
   // The swipe row is the Carousel's, a card is the Posts widget's own card.
@@ -177,7 +182,7 @@ export const POSTS_CAROUSEL: WidgetDef = {
     const on = (k: string) => opt(w, POSTS_CAROUSEL, k) !== false;
     const count = Math.max(1, Math.min(12, Math.round(Number(opt(w, POSTS_CAROUSEL, "count")) || 6)));
     const n = Math.max(1, Math.min(4, Math.round(Number(opt(w, POSTS_CAROUSEL, "perView")) || 3)));
-    const arrows = opt(w, POSTS_CAROUSEL, "arrows") === true;
+    let arrows = opt(w, POSTS_CAROUSEL, "arrows") === true;
     const dots = opt(w, POSTS_CAROUSEL, "dots") === true;
     const auto = Math.max(0, Math.min(30, Math.round(Number(opt(w, POSTS_CAROUSEL, "autoplay")) || 0)));
     let rows: Row[] = list(slot(w, POSTS_CAROUSEL, "posts")).slice(0, count);
@@ -192,6 +197,7 @@ export const POSTS_CAROUSEL: WidgetDef = {
       const words = str(slot(w, POSTS_CAROUSEL, "empty"));
       return words ? `<div${ctx.root("ds-pcar")}><p class="ds-pcar-empty">${esc(words)}</p></div>` : "";
     }
+    if (rows.length < 2) arrows = false; // nothing to turn to; with arrows a gutter keeps them beside the words
     if (n !== 3) ctx.rule(`--ds-car-n:${n}`);
     if (arrows || dots || auto > 0) ctx.use?.("nav");
     const cards = rows.map((r, i) => {
@@ -204,7 +210,7 @@ export const POSTS_CAROUSEL: WidgetDef = {
     }).join("");
     const nav = arrows ? `<button class="ds-car-nav ds-car-prev" type="button" aria-label="Previous posts">&lsaquo;</button><button class="ds-car-nav ds-car-next" type="button" aria-label="Next posts">&rsaquo;</button>` : "";
     const dotList = dots && rows.length > 1 ? `<ol class="ds-car-dots">${rows.map((_, i) => `<li><a href="#${w.id}-s${i + 1}" aria-label="Post ${i + 1}"${i === 0 ? ' aria-current="true"' : ""}></a></li>`).join("")}</ol>` : "";
-    return `<div${ctx.root(`ds-carw ds-pcar${sample ? " ds-sample" : ""}`)}${auto ? ` data-auto="${auto}"` : ""} role="region" aria-roledescription="carousel" aria-label="Posts"><ul class="ds-car" tabindex="0">${cards}</ul>${nav}${dotList}</div>`;
+    return `<div${ctx.root(`ds-carw ds-pcar${arrows ? " ds-navs" : ""}${sample ? " ds-sample" : ""}`)}${auto ? ` data-auto="${auto}"` : ""} role="region" aria-roledescription="carousel" aria-label="Posts"><ul class="ds-car" tabindex="0">${cards}</ul>${nav}${dotList}</div>`;
   },
 };
 

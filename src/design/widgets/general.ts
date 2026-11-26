@@ -586,7 +586,8 @@ export const CAROUSEL: WidgetDef = {
     gap: ".ds-car:where(.ds-cg){gap:var(--ds-car-g);grid-auto-columns:calc((100% - (var(--ds-car-n,3) - 1)*var(--ds-car-g))/var(--ds-car-n,3))}@media (max-width:767px){.ds-car:where(.ds-cg){grid-auto-columns:85%}}",
     nav: ".ds-carw{position:relative}.ds-carw .ds-car{scrollbar-width:none}.ds-carw:not(.ds-js) .ds-car-nav,.ds-carw:not(.ds-js) .ds-car-dots{display:none}"
       + ".ds-car-nav{position:absolute;top:40%;transform:translateY(-50%);width:2.5em;height:2.5em;border-radius:50%;border:0;background:var(--ds-surface);color:var(--ds-text);box-shadow:0 2px 10px rgba(0,0,0,.18);font:inherit;font-size:1.1rem;line-height:1;cursor:pointer;display:grid;place-items:center;z-index:2}.ds-car-prev{left:.4em}.ds-car-next{right:.4em}"
-      + ".ds-car-dots{display:flex;justify-content:center;gap:.5em;list-style:none;margin:.75em 0 0;padding:0}.ds-car-dots a{display:block;width:.65em;height:.65em;border-radius:50%;background:var(--ds-border)}.ds-car-dots a[aria-current]{background:var(--ds-action)}",
+      + ".ds-car-dots{display:flex;justify-content:center;gap:.5em;list-style:none;margin:.75em 0 0;padding:0}.ds-car-dots a{display:block;width:.65em;height:.65em;border-radius:50%;background:var(--ds-border)}.ds-car-dots a[aria-current]{background:var(--ds-action)}"
+      + "@media (max-width:767px){.ds-carw.ds-navs{padding-inline:3em}.ds-navs .ds-car-prev{left:.2em}.ds-navs .ds-car-next{right:.2em}}",
   },
   extraJs: {
     nav: {
@@ -610,7 +611,9 @@ if(t&&!matchMedia("(prefers-reduced-motion:reduce)").matches){w.addEventListener
   },
   render(w, ctx) {
     const n = Math.max(1, Math.min(5, Number(opt(w, CAROUSEL, "perView")) || 3));
-    const arrows = opt(w, CAROUSEL, "arrows") === true;
+    const rows = list(slot(w, CAROUSEL, "slides"));
+    // Nothing to turn to with one slide; with arrows the wrapper reserves a gutter at phone width so they sit beside the words.
+    const arrows = opt(w, CAROUSEL, "arrows") === true && rows.length > 1;
     const dots = opt(w, CAROUSEL, "dots") === true;
     const auto = Math.max(0, Math.min(30, Math.round(Number(opt(w, CAROUSEL, "autoplay")) || 0)));
     const gapRaw = Number(opt(w, CAROUSEL, "gap"));
@@ -620,7 +623,6 @@ if(t&&!matchMedia("(prefers-reduced-motion:reduce)").matches){w.addEventListener
     if (gap !== 16) { ctx.use?.("gap"); vars.push(`--ds-car-g:${gap}px`); }
     if (vars.length) ctx.rule(vars.join(";"));
     const wrap = arrows || dots || auto > 0;
-    const rows = list(slot(w, CAROUSEL, "slides"));
     const nested = holdsWidgets(w);
     const slides = rows.map((r, i) => {
       // A slide that holds widgets (Elementor's nested Carousel, 26 Nov 2026): its Container, drawn by the compiler.
@@ -636,7 +638,7 @@ if(t&&!matchMedia("(prefers-reduced-motion:reduce)").matches){w.addEventListener
     ctx.use?.("nav");
     const nav = arrows ? `<button class="ds-car-nav ds-car-prev" type="button" aria-label="Previous slide">&lsaquo;</button><button class="ds-car-nav ds-car-next" type="button" aria-label="Next slide">&rsaquo;</button>` : "";
     const dotList = dots && rows.length > 1 ? `<ol class="ds-car-dots">${rows.map((_, i) => `<li><a href="#${w.id}-s${i + 1}" aria-label="Slide ${i + 1}"${i === 0 ? ' aria-current="true"' : ""}></a></li>`).join("")}</ol>` : "";
-    return `<div${ctx.root("ds-carw")}${auto ? ` data-auto="${auto}"` : ""} role="region" aria-roledescription="carousel" aria-label="Carousel"><ul class="${listCls}" tabindex="0">${slides}</ul>${nav}${dotList}</div>`;
+    return `<div${ctx.root(arrows ? "ds-carw ds-navs" : "ds-carw")}${auto ? ` data-auto="${auto}"` : ""} role="region" aria-roledescription="carousel" aria-label="Carousel"><ul class="${listCls}" tabindex="0">${slides}</ul>${nav}${dotList}</div>`;
   },
 };
 

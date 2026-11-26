@@ -100,7 +100,7 @@ describe("item 20: Style parts and options for Gallery, Carousel, Accordion, Tab
     assert.match(plain.html, /<ul class="ds-car" aria-label="Carousel" tabindex="0"><li><img/);
     assert.equal(plain.js, "");
     const p = page(W("carousel", "k1", { options: { arrows: true, dots: true, autoplay: 5, gap: 24 }, content: { slides: [slide(1), slide(2)] } }));
-    assert.match(p.html, /<div class="ds-carw d-k1" data-auto="5" role="region" aria-roledescription="carousel" aria-label="Carousel"><ul class="ds-car ds-cg" tabindex="0"><li id="k1-s1">/);
+    assert.match(p.html, /<div class="ds-carw ds-navs d-k1" data-auto="5" role="region" aria-roledescription="carousel" aria-label="Carousel"><ul class="ds-car ds-cg" tabindex="0"><li id="k1-s1">/);
     assert.match(p.html, /<button class="ds-car-nav ds-car-prev" type="button" aria-label="Previous slide">/);
     assert.match(p.html, /<ol class="ds-car-dots"><li><a href="#k1-s1" aria-label="Slide 1" aria-current="true">/);
     assert.match(p.js, /ds-carw/);
