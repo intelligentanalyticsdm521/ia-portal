@@ -23,6 +23,7 @@ import { pictureHtml } from "./images";
 import { MAX_BOX_DEPTH, type Column, type DesignDoc, type DesignSite, type Section, type StyleSet, type ThemeRef, type WidgetNode } from "./schema";
 import { ambientCss, AMBIENT_KEYFRAMES, AURORA_HTML, SPIN_CLASS, type AmbientHost, animationCss, declarations, flexDeclarations, hideOnCss, hoverCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
 import { WIDGETS } from "./widgets";
+import { fillTocs } from "./widgets/ported";
 import { webFontLink, webFontsUsed } from "./fonts";
 import { settingsOf, siteBrandKit, siteRootCss, siteTailCss } from "./siteSettings";
 import { siteIconFiles, siteIconHead, siteIconOf, siteIconPreviewHead, type SiteFile, type SiteIcon } from "./siteIcon";
@@ -598,7 +599,7 @@ export class PageCompiler {
       `<style>${criticalCss}</style>`,
     ].filter(Boolean).join("");
     const tail = (cssFile ? `<link rel="stylesheet" href="${up}${cssFile}">` : "") + (jsFile ? `<script src="${up}${jsFile}" defer></script>` : "");
-    const html = `<!doctype html><html lang="${esc(lang)}"><head>${head}</head><body><a class="ds-skip" href="#main">Skip to content</a>${header}<main id="main">${before}${main}${updated}${after}</main>${footer}${tail}</body></html>`;
+    const html = `<!doctype html><html lang="${esc(lang)}"><head>${head}</head><body><a class="ds-skip" href="#main">Skip to content</a>${header}<main id="main">${fillTocs(`${before}${main}${updated}${after}`)}</main>${footer}${tail}</body></html>`;
 
     this.images = (html.match(/<img\b/g) || []).length;
     const weight: PageWeight = {

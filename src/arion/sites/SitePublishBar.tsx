@@ -10,7 +10,7 @@ import { useAppState } from '../../app/AppState';
 import { useBrandKit } from '../../brand/BrandKitProvider';
 import { loadBrandIcon } from '../../design/ui/useBrandIcon';
 import { useLumenApi } from '../../hooks/useLumenApi';
-import { compileAndPublish } from './sitePublish';
+import { compileAndPublishChecked, publishWarningLines } from './publishChecked';
 import { accountDesign } from './siteEnv';
 import { useSiteOps, type PublishEnv, type PublishResult } from './siteOpsApi';
 import type { DesignSite } from '../../design/schema';
@@ -58,8 +58,8 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
         return;
       }
       const prep = prepare ? await prepare(site) : { site };
-      // The posts, the public address and the files: one publish (sitePublish.compileAndPublish).
-      const r = await compileAndPublish(ops, { siteId, env, site: prep.site, kit, brandIcon: await loadBrandIcon(lumen.get, kit), origin, formAction: prep.formAction, extraPages: prep.extraPages, label });
+      // The posts, the public address and the files: one publish (publishChecked.compileAndPublishChecked).
+      const r = await compileAndPublishChecked(ops, { siteId, env, site: prep.site, kit, brandIcon: await loadBrandIcon(lumen.get, kit), origin, formAction: prep.formAction, extraPages: prep.extraPages, label });
       setResult(r);
       onPublished?.(r);
     } catch (e) {
@@ -69,6 +69,7 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
     }
   };
 
+  const warningLines = publishWarningLines(result?.warnings);
   const where = env === 'staging' ? 'staging' : 'your live website';
   return (
     <div data-testid={`site-publish-${env}`} data-tour="site-publish-bar" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', border: '1px solid var(--border-color, #E2E8F0)', borderRadius: 10, padding: '10px 14px', margin: '0 0 14px' }}>
@@ -76,9 +77,10 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
         <strong>{env === 'staging' ? 'Publish to staging' : 'Publish'}</strong>
         <div style={{ fontSize: 13, opacity: 0.8 }}>
           {result
-            ? <span data-testid="publish-result">Version {result.version} is live on {where}: {result.uploaded} file{result.uploaded === 1 ? '' : 's'} sent, {result.unchanged} unchanged{result.removed ? `, ${result.removed} removed` : ''}.{result.url ? <> <a href={result.url} target="_blank" rel="noreferrer">Open it</a></> : null}</span>
+            ? <span data-testid="publish-result">{warningLines.length ? 'Published with a problem. ' : ''}Version {result.version} is live on {where}: {result.uploaded} file{result.uploaded === 1 ? '' : 's'} sent, {result.unchanged} unchanged{result.removed ? `, ${result.removed} removed` : ''}.{result.url ? <> <a href={result.url} target="_blank" rel="noreferrer">Open it</a></> : null}</span>
             : `Sends your website (the pages built in Website Studio and your posts) to ${where}. Only the files that changed are sent.`}
         </div>
+        {warningLines.map((line) => <div key={line} role="alert" data-testid="publish-warning" style={{ fontSize: 13, color: '#B45309', marginTop: 4 }}>{line}</div>)}
         {result?.cdn?.note && <div role="status" data-testid="publish-cdn-note" style={{ fontSize: 13, color: '#B45309', marginTop: 4 }}>{result.cdn.note}</div>}
         {result?.search?.line && <div role="status" data-testid="publish-search-note" style={{ fontSize: 13, marginTop: 4, color: /not sent/i.test(result.search.line) ? '#B45309' : '#475569' }}>{result.search.line}</div>}
         {error && <div role="alert" style={{ fontSize: 13, color: '#B91C1C', marginTop: 4 }}>{error}</div>}

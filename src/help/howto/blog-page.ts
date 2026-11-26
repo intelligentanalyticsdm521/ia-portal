@@ -307,6 +307,26 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "Steps: fine-tune a list of posts",
+      asks: [
+        "skip the first posts in my list",
+        "leave out the newest post from my list",
+        "change the words when my blog has no posts",
+        "change the words on the page number arrows",
+        "move my page numbers to the right",
+        "rename the All tab on my blog",
+        "change the color of my post titles",
+        "make my post tabs go down the side",
+        "center the words in my post cards",
+      ],
+      text: [
+        "In Website Studio, click the posts, open All settings and pick a look first; these controls show once a look is picked.",
+        "Query > Skip the first leaves out that many posts from the start of the list, after the list is put in order (the offset). Query > Words when there are no posts replaces No posts yet on your website when the list is empty.",
+        "Pagination > Page numbers sit moves the page numbers left, center or right; the two Words boxes put your words on the newer and older links instead of the arrows.",
+        "Filter bar > Words on the first tab renames All; Tabs sit, Tabs run and Space between tabs lay the tabs out; Tab words color changes their color. Colors > Title words, Summary words and Author, date and read time color the words on the cards, and Card > Words line up sets left, center or right.",
+      ],
+    },
+    {
       heading: "Troubleshooting: the filter bar",
       asks: [
         "a tab on my blog shows only a few posts",

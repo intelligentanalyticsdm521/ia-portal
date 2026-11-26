@@ -370,6 +370,24 @@ describe("Table of contents", () => {
     const plain = bodyOf(build([{ ...PAGE[0], options: { fold: false } }, ...PAGE.slice(1)]));
     assert.ok(!plain.includes("<details"));
   });
+  test("the list is every heading the built page has (a Text widget's headings, a card's title), as the published page's script finds them", () => {
+    const W = [
+      { id: "toc", type: "table-of-contents", content: {}, options: { deepest: "h4" } },
+      { id: "h1", type: "heading", content: { text: "Our services" }, options: { level: "h2" } },
+      { id: "tx", type: "text", content: { body: "<h2>Pricing &amp; plans</h2><p>words</p><h3>Mowing\n   weekly</h3><h5>too deep</h5><h2> </h2>" } },
+      { id: "h2", type: "heading", content: { text: "Contact" }, options: { level: "h2" } },
+    ];
+    const b = bodyOf(build(W));
+    const nav = b.slice(b.indexOf("<nav"), b.indexOf("</nav>"));
+    assert.match(nav, /Our services.*Pricing &amp; plans.*<ol>.*Mowing weekly.*<\/ol>.*Contact/s);
+    assert.ok(!nav.includes("too deep"), "deeper than the level picked");
+    assert.ok(!b.includes("<!--ds-toc"), "the markers never reach the page");
+  });
+  test("the table of contents' own title is not listed in it", () => {
+    const b = bodyOf(build([{ id: "toc", type: "table-of-contents", content: { title: "On this page" }, options: { titleTag: "h2", fold: false } }, { id: "h1", type: "heading", content: { text: "Alpha" }, options: { level: "h2" } }]));
+    const list = b.slice(b.indexOf('<ol class="ds-toc-list">'), b.indexOf("</nav>"));
+    assert.ok(list.includes("Alpha") && !list.includes("On this page"));
+  });
   test("a page with no headings prints the words for it", () => {
     assert.ok(bodyOf(build([{ id: "toc", type: "table-of-contents", content: { empty: "Nothing to list yet." } }])).includes("Nothing to list yet."));
   });

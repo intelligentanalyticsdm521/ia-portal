@@ -20,7 +20,7 @@ import { isSvgLogo, type BusinessDetails } from '../../design/email/newsletterSt
 import { loadBrandIcon } from '../../design/ui/useBrandIcon';
 import { useSiteOps, type PostLanding, type SitePost, type SiteTerm } from './siteOpsApi';
 import { accountDesign } from './siteEnv';
-import { compileAndPublish } from './sitePublish';
+import { compileAndPublishChecked } from './publishChecked';
 import { useBuilderBusinessId } from './SitePublishBar';
 import {
   buildPostEmail, fromPostBody, postAssetIds, postBodyHtml, postHash, postInputOf, postUrl, publishedWords, readFromPost, type ForPost,
@@ -86,7 +86,7 @@ export function useNewsletterPost() {
   const publishWebsite = useCallback(async (siteId: string) => {
     const site = await accountDesign(ops, businessId, siteId, 'production');
     if (!site || !site.pages?.length) throw new Error('your website has no pages to publish yet (Website, Pages, Open Website Studio)');
-    return compileAndPublish(ops, { siteId, env: 'production', site, kit, brandIcon: await loadBrandIcon(lumen.get, kit), label: 'Publish with the newsletter' });
+    return compileAndPublishChecked(ops, { siteId, env: 'production', site, kit, brandIcon: await loadBrandIcon(lumen.get, kit), label: 'Publish with the newsletter' });
   }, [ops, businessId, kit, lumen]);
 
   /**

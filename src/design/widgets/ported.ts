@@ -344,6 +344,40 @@ export function tocEntries(doc: Pick<DesignDoc, "sections">, deepest: number): {
   return out;
 }
 
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+/** Plain text of a heading's inner HTML: tags off, entities decoded, white space collapsed (what the page's script reads as textContent). */
+function headingText(inner: string): string {
+  return inner.replace(/<[^>]*>/g, "").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+    if (e[0] === "#") { const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return Number.isFinite(n) && n > 0 ? String.fromCodePoint(n) : m; }
+    return ENTITIES[e.toLowerCase()] ?? m;
+  }).replace(/\s+/g, " ").trim();
+}
+
+/**
+ * The page's real h2-h6 (a Heading widget, a Text widget's own headings, a card's title: anything the page draws),
+ * in page order, for a Table of contents that can only know them once the page is built. Same rule as the published
+ * page's script (every heading in <main> that is not inside a Table of contents).
+ */
+export function headingsInHtml(html: string, deepest: number): { text: string; level: number }[] {
+  const bare = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<nav\b[^>]*\bds-toc\b[^>]*>[\s\S]*?<\/nav>/g, "");
+  const out: { text: string; level: number }[] = [];
+  for (const m of bare.matchAll(/<h([2-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi)) {
+    const text = headingText(m[2]);
+    if (text && Number(m[1]) <= deepest) out.push({ text, level: Number(m[1]) });
+  }
+  return out;
+}
+
+/** The compiler's last step on <main>: each Table of contents' list is made from the headings the built page really has (none found: the list it drew from the Heading widgets stays). The markers never leave. */
+export function fillTocs(main: string): string {
+  if (!main.includes("<!--ds-toc:")) return main;
+  return main.replace(/<!--ds-toc:(ol|ul)\|([01])\|(\d)-->([\s\S]*?)<!--\/ds-toc-->/g, (_m, tag: "ol" | "ul", nested: string, deep: string, drawn: string) => {
+    const rows = headingsInHtml(main, Number(deep));
+    return rows.length ? tocList(rows, tag, nested === "1") : drawn;
+  });
+}
+
 /** Nested lists: a deeper heading sits inside the one above it. */
 function tocList(rows: { text: string; level: number }[], tag: "ol" | "ul", nested: boolean, top = true): string {
   if (!rows.length) return "";
@@ -415,7 +449,9 @@ export const TABLE_OF_CONTENTS: WidgetDef = {
     const titleTag = /^h[2-6]$/.test(tt) ? tt : "div";
     const rows = tocEntries(ctx.doc, deep);
     const tags = Array.from({ length: deep - 1 }, (_, i) => `h${i + 2}`).join(",");
-    const body = rows.length ? tocList(rows, tag, nested) : `<p class="ds-toc-empty ds-toc-list">${esc(str(slot(w, TABLE_OF_CONTENTS, "empty")))}</p>`;
+    const list = rows.length ? tocList(rows, tag, nested) : `<p class="ds-toc-empty ds-toc-list">${esc(str(slot(w, TABLE_OF_CONTENTS, "empty")))}</p>`;
+    // The compiler swaps this list for every heading really on the page (fillTocs), the way the published page's own script does.
+    const body = `<!--ds-toc:${tag}|${nested ? 1 : 0}|${deep}-->${list}<!--/ds-toc-->`;
     const closed = fold ? TOC_CLOSED[String(opt(w, TABLE_OF_CONTENTS, "closedOn"))] ?? "" : "";
     const cls = `ds-toc${marker === "none" ? " ds-toc-plain" : ""}${isOn(w, TABLE_OF_CONTENTS, "wrap") ? "" : " ds-toc-nowrap"}`;
     const head = fold

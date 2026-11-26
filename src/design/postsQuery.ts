@@ -204,7 +204,7 @@ export const hashN = (s: string) => { let h = 0; for (let i = 0; i < s.length; i
 const KIND_OF_TYPE: Record<string, string> = { post: "blog", portfolio: "portfolio", newsletter: "newsletter", magazine: "blog", editorial: "blog" };
 
 /** The order and the slice the Query panel asks for (pure, for the tests). */
-export function queryPosts(all: PostCard[], q: { categories: string[]; orderby: string; order: string; postType?: string; scope?: PostScope }): PostCard[] {
+export function queryPosts(all: PostCard[], q: { categories: string[]; orderby: string; order: string; postType?: string; scope?: PostScope; offset?: number }): PostCard[] {
   const want = q.categories.map(slugish).filter(Boolean);
   const kind = KIND_OF_TYPE[q.postType ?? "any"];
   let out = all.filter((p) => (!want.length || p.categories.some((c) => want.includes(slugish(c)))) && (!kind || !p.kind || p.kind === kind) && (!q.scope || inScope(p.terms ?? [], q.scope)));
@@ -214,7 +214,9 @@ export function queryPosts(all: PostCard[], q: { categories: string[]; orderby: 
   else if (q.orderby === "comment_count") out.sort((a, b) => (b.views - a.views) * dir);
   else if (q.orderby === "modified") out.sort((a, b) => (b.modified || b.iso).localeCompare(a.modified || a.iso) * dir);
   else if (dir === -1) out.reverse(); // date / last changed: the posts arrive newest first
-  return out;
+  // Query > Skip the first (the older widgets' Offset): after the order is applied, so it skips the first of the list the owner sees.
+  const skip = Math.floor(Number(q.offset) || 0);
+  return skip > 0 ? out.slice(skip) : out;
 }
 
 /** Which post the Featured block holds, or null (the plugin's get_featured_post on the posts at hand). */
@@ -252,7 +254,7 @@ export function planBlogPages<T extends Record<string, SlotValue | undefined>>(r
   const byCard = new Map(cards.map((c, i) => [c, records[i]]));
   const cats = String(get("category_ids") || "").split(",").map((x) => x.trim()).filter(Boolean);
   const skin = (POSTS_SKINS as readonly string[]).includes(String(get("post_skin"))) ? String(get("post_skin")) : "signal";
-  const all = queryPosts(cards, { categories: cats, orderby: String(get("orderby")), order: String(get("order")), postType: String(get("post_type") || "any"), scope: scopeOf(options) });
+  const all = queryPosts(cards, { categories: cats, orderby: String(get("orderby")), order: String(get("order")), postType: String(get("post_type") || "any"), scope: scopeOf(options), offset: Number(get("query_offset")) || 0 });
   const featured = featuredOf(all, skin, on(get("show_featured")), String(get("featured_mode") || "recent"), String(get("featured_post_id") ?? ""));
   const rest = all.filter((p) => p !== featured);
   const per = Math.max(1, Math.min(48, Number(get("posts_per_page")) || 9));
