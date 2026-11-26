@@ -151,7 +151,7 @@ export function HeaderBar() {
             </div>
           ) : showOwnPicker ? (
             // Your businesses (approved 17 Nov 2026): the same place and width as the business picker.
-            <div className="min-w-0 max-md:max-w-[150px] max-desk:max-w-[220px]">
+            <div className="iadm-header-pill min-w-0 max-md:max-w-[150px] max-desk:max-w-[220px]">
               <OwnBusinessPicker />
             </div>
           ) : isStaff ? (
@@ -164,7 +164,7 @@ export function HeaderBar() {
             // Business groups (mockup MOCKUP_BUSINESS_GROUP_2026-11-11, approved 11 Nov 2026): the
             // business picker sits where the greeting was, beside the account menu. It shows the
             // greeting itself when there is nothing to pick (one business, no right to add one).
-            <div className="min-w-0 max-md:max-w-[150px] max-desk:max-w-[220px]">
+            <div className="iadm-header-pill min-w-0 max-md:max-w-[150px] max-desk:max-w-[220px]">
               <BusinessPicker
                 fallback={
                   <div className="hidden desk:block iadm-header-tenant" aria-label="Business greeting">

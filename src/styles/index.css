@@ -1020,6 +1020,11 @@ body {
   .iadm-header-right > * { order: 3; }
   .iadm-header-right > [data-phone-search] { order: 1; margin-left: auto; }
   .iadm-header-account { order: 2; }
+  /* The business pill takes what is left of the second row and truncates inside it. */
+  .iadm-header-right > .iadm-header-pill { flex: 1 1 0; max-width: none; display: flex; justify-content: flex-end; }
+  .iadm-header-pill > div { min-width: 0; max-width: 100%; }
+  .iadm-header-pill button { max-width: 100%; }
+  .iadm-header-pill button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Never a sideways page: anything wider scrolls inside its own box. */
   html, body { overflow-x: hidden; }
   /* Native inputs at 16px: iOS zooms the whole page into a smaller one. */

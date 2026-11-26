@@ -20,3 +20,8 @@ test("on a phone the header wraps and the business pill takes the second row", (
   assert.match(phone, /\.iadm-header-right\s*>\s*\*\s*\{[^}]*order:\s*3/);
   assert.match(phone, /\.iadm-header-account\s*\{[^}]*order:\s*2/);
 });
+test("the business pill takes the rest of the second row and truncates inside it", () => {
+  assert.equal((bar.match(/iadm-header-pill/g) || []).length, 2);
+  assert.match(phone, /\.iadm-header-right\s*>\s*\.iadm-header-pill\s*\{[^}]*flex:\s*1 1 0/);
+  assert.match(phone, /text-overflow:\s*ellipsis/);
+});
