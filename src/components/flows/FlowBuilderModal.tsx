@@ -519,7 +519,8 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
     if (stepLock(step).locked) return;
     if (step.step_key !== def.start.step_key) change(setStart(def, step.step_key, defaultConfig(step.form)));
     setPanel({ kind: "start" });
-    setTagOffer(isChat || isAppStep(step) ? null : tagToOffer(tags, step));
+    // An outside app has no Workflows menu of its own, so its step never offers one.
+    if (isAppStep(step)) setTagOffer(null); else setTagOffer(isChat ? null : tagToOffer(tags, step));
   }
 
   /** Any other tile: added where `target` says, then selected so its form is on the right. */
@@ -536,7 +537,8 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
     setPicker(false);
     if (r.detached) setBanner({ kind: "info", text: "An end has nothing after it, so what came after this spot is now under Not connected. Connect it or delete it." });
     // A chat workflow is not a flow in a product's menu, so it never asks to show elsewhere.
-    setTagOffer(isChat || isAppStep(step) ? null : tagToOffer(tags, step));
+    // An outside app has no Workflows menu of its own, so its step never offers one.
+    if (isAppStep(step)) setTagOffer(null); else setTagOffer(isChat ? null : tagToOffer(tags, step));
   }
 
   /** A preset (an old split tile): a Condition already filled in, added where `target` says. */
