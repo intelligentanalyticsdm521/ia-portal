@@ -89,11 +89,22 @@ export const BOOK_NOW: WidgetDef = {
   },
 };
 
-/** The first live booking page's own address, from OLIVER (oliver-api GET /booking/pages; lib/bookingLinks builds it). */
+/**
+ * "Use my booking page": the business's booking address, book.<host>/<business>/ (where a visitor picks the page,
+ * the service and the time), as the older Book Now linked it (arion-api brandContext bookingUrlFor). Read from the
+ * business's live booking pages (oliver-api GET /booking/pages; lib/bookingLinks spells each page's address as
+ * <base>/<business>/<page>). "" when the business has no live booking page.
+ */
 export function bookingAddress(pages: unknown): string {
   const list = Array.isArray(pages) ? pages : Array.isArray((pages as { data?: unknown } | null)?.data) ? (pages as { data: unknown[] }).data : [];
   const live = (list as { is_active?: boolean; is_main?: boolean; url?: string | null }[]).filter((p) => p && p.is_active !== false && /^https?:\/\//.test(String(p.url ?? "")));
-  return String((live.find((p) => p.is_main) ?? live[0])?.url ?? "");
+  const url = String((live.find((p) => p.is_main) ?? live[0])?.url ?? "");
+  if (!url) return "";
+  try {
+    const u = new URL(url);
+    const business = u.pathname.split("/").filter(Boolean)[0];
+    return business ? `${u.origin}/${business}/` : "";
+  } catch { return ""; }
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
