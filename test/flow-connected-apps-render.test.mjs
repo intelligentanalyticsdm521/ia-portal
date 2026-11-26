@@ -15,8 +15,9 @@
 //        QuickBooks (disabled with the reason while QuickBooks is not set up yet)
 //
 // MUTATIONS RUN (edit -> this file -> restore):
-//   B1 FlowBuilderModal: setCatalog(c.value) without withoutConnectedApps when the switch is off -> OFF "even when the server sends them" RED
-//   B2 StepsLibrary: drop `|| !r.pickable` from the app row's disabled                          -> ON "cannot be picked" RED
+//   B1 FlowBuilderModal: setCatalog(c.value) without withoutConnectedApps when the switch is off -> OFF "a workflow that somehow has a QuickBooks step" RED
+//      (the picker itself stays clean under B1: StepsLibrary leaves app rows out of the tiles and draws the apps only when asked)
+//   B2 StepsLibrary: drop `!r.pickable ||` from the app row's disabled                          -> ON "cannot be picked" RED
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { installDom, bundleForDom, MOUNT_SOURCE } from "./helpers/domBundle.mjs";

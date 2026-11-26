@@ -13,6 +13,9 @@
 // scripts/ida-basic-meaning-near.js into test/fixtures/ida-basic-meaning-near.json (same vectors,
 // corpus 5ac09e3b: three keys added, none changed). They are graded here as well so this file
 // fails on its own when the section is renamed.
+//
+// MUTATION RUN (edit -> this file -> restore):
+//   H1 argus-basics.ts: CONNECTED_APP_SECTIONS built with `true ?` instead of the switch -> "behind the same switch" and OFF RED
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
