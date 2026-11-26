@@ -180,7 +180,8 @@ describe("G10: Each tab holds Widgets or Words only (nothing lost)", () => {
 
 test("G10: the right panel and the canvas", () => {
   const b = fs.readFileSync(new URL("../src/design/ui/DesignBuilder.tsx", import.meta.url), "utf8");
-  for (const s of ["Each tab holds", '"Widgets"', '"Words only"', "setTabsHold(site, page, w.id, v)", "click a tab's title on the page to show it"]) assert.ok(b.includes(s), s);
+  // 26 Nov 2026: the same switch serves a Carousel's slides (Each slide holds), so the words are "Each {one} holds" with one = tab | slide, and the op is setPanelsHold.
+  for (const s of ['const one = tabs ? "tab" : "slide";', "Each {one} holds", '"Widgets"', '"Words only"', "setPanelsHold(site, page, w.id, v)", "click a tab's title on the page to show it"]) assert.ok(b.includes(s), s);
   assert.match(b, /showCanvasTab\(t, i\)/, "a click on a tab title shows that tab on the canvas");
   assert.match(b, /closest\("\[role=tabpanel\]\[hidden\]"\)/, "picking something in a hidden tab shows it");
   assert.match(b, /f !== "body"/, "a tab that holds widgets has no words box");

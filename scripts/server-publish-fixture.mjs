@@ -10,6 +10,20 @@ const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 export function parityInputs() {
   const site = iaSampleSite();
   site.pages[0].sections.push({ id: "latest", columns: [{ id: "latest-c1", widgets: [{ id: "lp", type: "posts", content: { posts: [], source: "latest" }, options: { count: 3 } }] }] });
+  // The offer file's widgets (26 Nov 2026): a Posts carousel publish fills, an Off-canvas and a Carousel whose slide holds
+  // widgets (their Containers), Product cards, Product line items, a Custom field and a Login.
+  site.pages[0].sections.push({ id: "offered", columns: [{ id: "offered-c1", widgets: [
+    { id: "opc", type: "posts-carousel", content: { posts: [], source: "latest" }, options: { count: 4, arrows: true, dots: true } },
+    { id: "ooc", type: "off-canvas", content: { label: "Open hours", title: "Hours" }, children: [{ id: "ooc-p", type: "group", content: {}, children: [{ id: "ooc-h", type: "heading", content: { text: "We are open" }, options: { level: "h3" } }] }] },
+    { id: "ocar", type: "carousel", content: { slides: [{ title: "One", panel: "ocar-1" }, { title: "Two", panel: "ocar-2" }] }, options: { arrows: true }, children: [
+      { id: "ocar-1", type: "group", content: {}, children: [{ id: "ocar-1-b", type: "button", content: { label: "Book", link: { href: "/contact/" } } }] },
+      { id: "ocar-2", type: "group", content: {}, children: [{ id: "ocar-2-t", type: "text", content: { body: "<p>Second slide</p>" } }] },
+    ] },
+    { id: "opr", type: "product-cards", content: { items: [{ title: "Weekly mowing", price: "$45", text: "Mow, trim, blow.", tags: "Lawn, Weekly", button: "Book", link: { href: "/contact/" } }] } },
+    { id: "oli", type: "product-line-items", content: { items: [{ name: "Weekly mowing", description: "April to October", qty: "28", price: "45" }, { name: "Custom work", qty: "1", price: "Call us" }] } },
+    { id: "ocf", type: "custom-field", content: { field: "business.phone", label: "Call", value: "(641) 555-0134" } },
+    { id: "olg", type: "login", content: { link: { href: "https://customer.example.org/sample/" } } },
+  ] }] });
   const landings = [
     { landingId: "L-BLOG", name: "Articles", slug: "articles", kind: "blog", intro: "Notes from the field.", look: null },
     { landingId: "L-NEWS", name: "Newsletters", slug: "intelligence-brief", kind: "newsletter", intro: null, look: null },

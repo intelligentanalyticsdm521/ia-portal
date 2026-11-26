@@ -38,6 +38,7 @@ import { linkOf, videoSelfHosted, youTubeId } from "../widgets/basic";
 import { WIDGETS } from "../widgets";
 import { MODES } from "../modes";
 import { UNSUBSCRIBE_TOKEN } from "./widgets";
+import { customFieldEmailText } from "../widgets/offered";
 
 export const EMAIL_WIDTH = 600;
 export const EMAIL_PAD_X = 32;
@@ -638,6 +639,15 @@ export class EmailCompiler {
         const pic = this.img({ src: `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`, alt: `Play the video: ${title}`, width: 480, height: 360 }, w.id, ctx, { link: watch, align: "center", annotate: false });
         this.say(`Watch the video: ${watch.href}`);
         return `<div${this.a(w.id)}>${pic}<p style="margin:-8px 0 16px;text-align:center;font-size:14px"><a href="${esc(watch.href)}" style="color:${ctx.ink.action};font-weight:700;text-decoration:none">&#9654; Watch the video</a></p></div>`;
+      }
+      case "custom-field": {
+        // Custom field (the offer file's custom_field, 26 Nov 2026): the merge tag LUMEN fills per recipient, styled like text.
+        const value = customFieldEmailText(c);
+        if (!value) return "";
+        const label = str(c.label).trim();
+        this.say(`${label ? `${label} ` : ""}${value}`);
+        this.say("");
+        return `<p style="${decl(["margin:0 0 16px", own])}"${this.a(w.id)}>${label ? `<strong>${esc(label)}</strong> ` : ""}${esc(value)}</p>`;
       }
       case "email-footer": {
         this.hasFooter = true;

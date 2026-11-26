@@ -557,7 +557,7 @@ export const GALLERY: WidgetDef = {
 
 export const CAROUSEL: WidgetDef = {
   type: "carousel", label: "Carousel", group: "Media", modes: WEB, elementor: ["image-carousel", "slides", "media-carousel", "testimonial-carousel", "nested-carousel"],
-  hint: "Swipe and scroll, built with CSS scroll-snap. Arrows, dots and turning by itself add a small script.",
+  hint: "Swipe and scroll, built with CSS scroll-snap. Arrows, dots and turning by itself add a small script. Each slide can hold a picture and words, or any widgets.",
   slots: {
     slides: {
       type: "list", label: "Slides",
@@ -621,7 +621,10 @@ if(t&&!matchMedia("(prefers-reduced-motion:reduce)").matches){w.addEventListener
     if (vars.length) ctx.rule(vars.join(";"));
     const wrap = arrows || dots || auto > 0;
     const rows = list(slot(w, CAROUSEL, "slides"));
+    const nested = holdsWidgets(w);
     const slides = rows.map((r, i) => {
+      // A slide that holds widgets (Elementor's nested Carousel, 26 Nov 2026): its Container, drawn by the compiler.
+      if (nested) { const p = panelFor(w, i); return `<li${wrap ? ` id="${w.id}-s${i + 1}"` : ""}>${p ? ctx.renderChildren([p], 1 / n) : ""}</li>`; }
       const img = asImage(r.image);
       const title = str(r.title);
       const body = str(r.body);

@@ -19,6 +19,7 @@ import { LOGO_WIDGETS } from "./logo";
 import { CANVAS_MORE_WIDGETS } from "./canvasMore";
 import { CANVAS_APP_WIDGETS } from "./canvasApps";
 import { DRAWING } from "./drawing";
+import { OFFERED_WIDGETS } from "./offered";
 
 const GROUPS: [string, WidgetDef[]][] = [
   ["basic", BASIC_WIDGETS],
@@ -44,6 +45,8 @@ const GROUPS: [string, WidgetDef[]][] = [
   ["canvasApps", CANVAS_APP_WIDGETS],
   // Canvas Studio's Drawing (pen, marker, highlighter, eraser; 16 Nov 2026).
   ["drawing", [DRAWING]],
+  // The offer file's widgets no panel drew: Off-canvas, Posts carousel, Product cards, Product line items, Custom field, Login (26 Nov 2026).
+  ["offered", OFFERED_WIDGETS],
 ];
 
 export const WIDGETS: Record<string, WidgetDef> = {};
