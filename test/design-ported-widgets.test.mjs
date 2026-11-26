@@ -163,14 +163,16 @@ describe("Book now: the Button twin that goes to the booking page", () => {
     // "#" is the Button's empty link: never published as a booking button.
     assert.ok(!bodyOf(build([{ id: "b", type: "book-now", content: { link: { href: "#" } } }])).includes("ds-btn"));
   });
-  test("Use my booking page: the main live booking page's own address, as OLIVER gives it; none when there is no live page", () => {
+  test("Use my booking page: the business's booking address (where a visitor picks the page and the time); none when there is no live page", () => {
     const pages = [
       { booking_page_id: "1", is_active: false, url: "https://book.example.test/summit-lawn/old" },
       { booking_page_id: "2", is_active: true, url: "https://book.example.test/summit-lawn/estimates" },
       { booking_page_id: "3", is_active: true, is_main: true, url: "https://book.example.test/summit-lawn/book" },
     ];
-    assert.equal(bookingAddress(pages), "https://book.example.test/summit-lawn/book");
-    assert.equal(bookingAddress({ data: pages.slice(0, 2) }), "https://book.example.test/summit-lawn/estimates");
+    assert.equal(bookingAddress(pages), "https://book.example.test/summit-lawn/");
+    assert.equal(bookingAddress({ data: pages.slice(0, 2) }), "https://book.example.test/summit-lawn/");
+    assert.equal(bookingAddress([{ is_active: true, url: "http://localhost:5407/summit-lawn/lawn-care" }]), "http://localhost:5407/summit-lawn/");
+    assert.equal(bookingAddress([{ is_active: true, url: "https://book.example.test/" }]), "", "an address with no business in it is not a booking address");
     assert.equal(bookingAddress([pages[0]]), "");
     assert.equal(bookingAddress([{ is_active: true, url: null }]), "");
     assert.equal(bookingAddress(null), "");
