@@ -136,3 +136,19 @@ export function readSwitch(value: unknown, fallback: boolean): boolean {
 }
 const viteEnv = ((import.meta as unknown as { env?: Record<string, unknown> }).env) || {};
 export const CONSULTING_CLIENT_V2: boolean = readSwitch(viteEnv.VITE_CONSULTING_CLIENT_V2, viteEnv.PROD !== true);
+
+// Integrations, the three LATER items of the approved redesign (scope
+// SCOPE_ARGUS_INTEGRATIONS_REDESIGN_2026-11-16, APPROVED 19 Nov 2026; mockup screens 2, 4, 5, 8):
+// a page per app for what Settings > Connected Accounts & Integrations holds (Google Analytics,
+// Search Console, Bing, Google Business Profile, Stripe, Lead intake), QuickBooks two-mode
+// connect with the Mode row, and health in the hub (last check, plain reasons, Reconnect straight
+// to the app's sign-in). ON: the hub's tiles and Connected rows open the new pages. OFF: everything
+// as it was (those apps open Settings > Connected Accounts; QuickBooks connects with no question).
+// Gate D (WORK_PROCESS section 9): the old Settings screen is untouched and reachable either way,
+// and the switch is OFF on a production build unless VITE_INTEGRATIONS_APP_PAGES=on is set
+// (.env.production says off), ON in DEV and in the node test runner (which has no import.meta.env).
+/** Pure: the switch from a settings bag (testable under node). */
+export function integrationsAppPagesFlag(env: Record<string, unknown> | undefined | null): boolean {
+  return readSwitch(env?.VITE_INTEGRATIONS_APP_PAGES, env?.PROD !== true);
+}
+export const INTEGRATIONS_APP_PAGES: boolean = integrationsAppPagesFlag(viteEnv);

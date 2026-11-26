@@ -78,7 +78,7 @@ function lsSetBool(key: string, v: boolean) {
 /*  Shared UI                                                          */
 /* ------------------------------------------------------------------ */
 
-function Toast({ message, onDone }: { message: string; onDone: () => void }) {
+export function Toast({ message, onDone }: { message: string; onDone: () => void }) {
   useEffect(() => {
     const t = setTimeout(onDone, 2500);
     return () => clearTimeout(t);
@@ -917,7 +917,7 @@ interface GooglePropertyModalProps {
   onRefreshProperties?: () => Promise<void> | void;
 }
 
-function GooglePropertyModal({ ga4Properties, gscSites, currentGa4PropertyId, loading, onSelect, onClose, tenantId, siteId, apiBaseUrl, getToken, onRefreshProperties }: GooglePropertyModalProps) {
+export function GooglePropertyModal({ ga4Properties, gscSites, currentGa4PropertyId, loading, onSelect, onClose, tenantId, siteId, apiBaseUrl, getToken, onRefreshProperties }: GooglePropertyModalProps) {
   const [selectedGa4, setSelectedGa4] = useState(currentGa4PropertyId || '');
   const [selectedGsc, setSelectedGsc] = useState('');
   const [provisioning, setProvisioning] = useState(false);
@@ -1062,7 +1062,11 @@ function GooglePropertyModal({ ga4Properties, gscSites, currentGa4PropertyId, lo
   );
 }
 
-export function ConnectedAccountsTab() {
+// 25 Nov 2026 (Gate D, scope SCOPE_ARGUS_INTEGRATIONS_REDESIGN_2026-11-16 section 4 table B): the Google
+// and Bing logic of this tab, word for word, as a hook. The tab below and the per-app pages under ARGUS >
+// Connections > Integrations (pages/argus/integrationAppPages.tsx) both call it, so there is one copy of
+// every API call, toast and confirm. The tab's screen is unchanged.
+export function useConnectedAccounts() {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1322,6 +1326,28 @@ export function ConnectedAccountsTab() {
   }, [siteId, activeTenantId, apiBaseUrl, getToken]);
 
   const bingConnected = !!bingStatus?.connected;
+
+  return {
+    activeTenantId, getToken, apiBaseUrl, toast, setToast, gaConnecting, gaConnected, siteId,
+    showPropertyModal, setShowPropertyModal, propertyModalLoading, ga4Properties, gscSites,
+    currentGa4PropertyId, currentGa4PropertyName, currentGa4MatchesDomain, currentGscSiteUrl, currentGscMatchesDomain, siteDomain,
+    openPropertySelector, handleGoogleConnect, handlePropertySelect,
+    bingStatus, bingAutoConnecting, bingAutoResult, bingAdvancedOpen, setBingAdvancedOpen,
+    bingKeyInput, setBingKeyInput, bingVerifying, bingResult,
+    handleBingAutoConnect, handleBingVerify, handleBingDisconnect, bingConnected,
+  };
+}
+
+export function ConnectedAccountsTab() {
+  const {
+    activeTenantId, getToken, apiBaseUrl, toast, setToast, gaConnecting, gaConnected, siteId,
+    showPropertyModal, setShowPropertyModal, propertyModalLoading, ga4Properties, gscSites,
+    currentGa4PropertyId, currentGa4PropertyName, currentGa4MatchesDomain, currentGscSiteUrl, currentGscMatchesDomain, siteDomain,
+    openPropertySelector, handleGoogleConnect, handlePropertySelect,
+    bingStatus, bingAutoConnecting, bingAutoResult, bingAdvancedOpen, setBingAdvancedOpen,
+    bingKeyInput, setBingKeyInput, bingVerifying, bingResult,
+    handleBingAutoConnect, handleBingVerify, handleBingDisconnect, bingConnected,
+  } = useConnectedAccounts();
 
   // GSC and GBP share the same Google OAuth token as Google Analytics, so their
   // connection state follows gaConnected and their Connect/Reconnect buttons trigger
@@ -1584,7 +1610,7 @@ export function ConnectedAccountsTab() {
 // This card keeps a per-site exclusion list: the plugin's gtag bootstrap asks
 // /visitor-flags per browser and disables GA4 for listed networks. "Exclude
 // my current network" needs zero copy-paste — the server sees the caller's IP.
-function InternalTrafficCard({ siteId }: { siteId: string | null }) {
+export function InternalTrafficCard({ siteId }: { siteId: string | null }) {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
   const apiBaseUrl = import.meta.env.VITE_ARION_API_BASE_URL as string;
@@ -1710,7 +1736,7 @@ function InternalTrafficCard({ siteId }: { siteId: string | null }) {
   );
 }
 
-function GbpIntegrationCard({ siteId, gaConnected, gaConnecting, onConnectGoogle }: {
+export function GbpIntegrationCard({ siteId, gaConnected, gaConnecting, onConnectGoogle }: {
   siteId: string | null;
   gaConnected: boolean;
   gaConnecting: boolean;
@@ -1967,7 +1993,8 @@ function GbpIntegrationCardFull({ siteId, gaConnected, gaConnecting, onConnectGo
 /*  OLIVER connections — Stripe Connect + Lead Intake                   */
 /* ------------------------------------------------------------------ */
 
-function OliverStripeConnectCard() {
+/** The Stripe card's logic (25 Nov 2026, Gate D): shared with Integrations > Stripe, one copy of the calls. */
+export function useOliverStripeConnect() {
   const { get, post, ready } = useOliverApi();
   const [st, setSt] = useState<{ connected: boolean; type?: string; stripeAccountId?: string; chargesEnabled?: boolean; payoutsEnabled?: boolean; readyToCharge?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1991,6 +2018,12 @@ function OliverStripeConnectCard() {
 
   const connected = !!st?.connected;
   const ready2 = !!st?.readyToCharge;
+
+  return { st, busy, err, connect, connected, ready2 };
+}
+
+function OliverStripeConnectCard() {
+  const { st, busy, err, connect, connected, ready2 } = useOliverStripeConnect();
 
   return (
     <div className="rounded-lg border bg-white p-4">
@@ -2017,10 +2050,11 @@ function OliverStripeConnectCard() {
   );
 }
 
-interface LeadIntake { intake_key: string; post_url: string; header_name: string }
+export interface LeadIntake { intake_key: string; post_url: string; header_name: string }
 
-function OliverLeadIntakeCard() {
-  const { get, post, ready } = useOliverApi();
+/** The Lead intake card's logic (25 Nov 2026, Gate D): shared with Integrations > Lead intake address. */
+export function useOliverLeadIntake() {
+  const { get, post } = useOliverApi();
   const [data, setData] = useState<LeadIntake | null>(null);
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -2039,6 +2073,12 @@ function OliverLeadIntakeCard() {
     catch { /* ignore */ }
     finally { setBusy(false); }
   }
+
+  return { data, shown, busy, load, rotate };
+}
+
+function OliverLeadIntakeCard() {
+  const { data, shown, busy, load, rotate } = useOliverLeadIntake();
 
   return (
     <div className="rounded-lg border bg-white p-4">

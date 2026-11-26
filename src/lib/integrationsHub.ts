@@ -51,6 +51,11 @@ export const HUB = Object.freeze({
   noneConnected: "Nothing is connected yet. Browse the apps and connect the ones your business uses.",
   importReport: "Import a report",
   phoneBanner: (name: string) => `${name} needs reconnecting.`,
+  lastCheckWaiting: "Checking...",
+  today: "Today",
+  continueSetup: "Continue setup",
+  reconnectFailed: "Reconnect could not start. Try again in a minute.",
+  popupBlocked: "Your browser blocked the sign-in window. Allow pop-ups for this site and press Reconnect again.",
   // Requests (screen 3)
   whatYouAsked: "What you asked for",
   askForApp: "Ask for an app",
@@ -272,10 +277,32 @@ const when = (iso: string | null | undefined): string | null => {
 };
 const join = (...parts: Array<string | null | undefined | false>) => parts.filter(Boolean).join(" · ");
 
+// -- reasons (scope 3.3): every reason is ONE plain sentence from here, never the app's own code ----------
+
+/** The sentence an amber row says when the app gave us no sentence of its own. */
+export const RECONNECT_WORDS = Object.freeze({
+  quickbooks: "QuickBooks stopped accepting IDA's access. OLIVER is not sending invoices or payments to QuickBooks until you reconnect.",
+  gusto: "Gusto stopped accepting IDA's access. New payroll runs will not reach STELLA until you reconnect on the Payroll page.",
+  social: (name: string, since: string | null) => `${name} stopped accepting IDA's access${since ? ` after ${since}` : ""} (the sign-in ran out, the password was changed or access was removed). Posts to ${name} will not go out until you reconnect.`,
+});
+
+/**
+ * A reason an owner can read, or the fallback. PURE. What an app or a server hands back is shown only
+ * when it reads as a sentence: anything shaped like a code (invalid_grant, ITEM_LOGIN_REQUIRED, "401
+ * Unauthorized", an address, a bracket of JSON, "Error: ...") is replaced by our own sentence.
+ */
+export function plainReason(raw: string | null | undefined, fallback: string): string {
+  const t = String(raw ?? "").trim();
+  if (!t || t.length > 300) return fallback;
+  const looksLikeCode = /[a-z0-9]_[a-z0-9]|[A-Z]{2,}[0-9_]|[{}<>\[\]=]|https?:|\b[1-5]\d\d\b|^error\b|\b(status code|token|oauth|grant|unauthorized|exception|stack|null|undefined)\b/i.test(t);
+  const isSentence = /^[A-Z]/.test(t) && /\s/.test(t) && /[.!?]$/.test(t);
+  return looksLikeCode || !isSentence ? fallback : t;
+}
+
 /** QuickBooks (oliver-api GET /accounting/qbo/status). PURE. */
 export function qboLive(s: QboStatus | null | undefined): LiveState | null {
   if (!s) return null;
-  if (s.connected && s.status === "needs_reconnect") return { state: "needs_reconnect", detail: join(s.realm_id ? `Company ${s.realm_id}` : null, "OLIVER"), why: s.last_error || "QuickBooks stopped accepting IDA's access. Reconnect to keep sending." };
+  if (s.connected && s.status === "needs_reconnect") return { state: "needs_reconnect", detail: join(s.realm_id ? `Company ${s.realm_id}` : null, "OLIVER"), why: plainReason(s.last_error, RECONNECT_WORDS.quickbooks) };
   if (s.connected) return { state: "connected", detail: join(s.realm_id ? `Company ${s.realm_id}` : null, s.last_sync_at ? `last sent ${when(s.last_sync_at)}` : "nothing sent yet", s.needs_attention ? `${s.needs_attention} need${s.needs_attention === 1 ? "s" : ""} attention` : null) };
   if (s.configured === false) return { state: "not_set_up", why: QUICKBOOKS_WHY };
   return { state: "not_connected" };
@@ -322,17 +349,40 @@ export function gustoLive(o: PayrollOverview | null | undefined): LiveState | nu
   if (!o) return null;
   const g = (o.connections || []).find((c) => c.provider === "gusto");
   if (!g) return null;
-  if (g.state === "needs_reconnect") return { state: "needs_reconnect", detail: join(g.company_name, "STELLA"), why: g.last_error || "Gusto stopped accepting IDA's access. Reconnect on the Payroll page." };
+  if (g.state === "needs_reconnect") return { state: "needs_reconnect", detail: join(g.company_name, "STELLA"), why: plainReason(g.last_error, RECONNECT_WORDS.gusto) };
   if (g.state === "connected") return { state: "connected", detail: join(g.company_name, "STELLA", g.last_sync_at ? `checked ${when(g.last_sync_at)}` : null) };
   if (!g.configured || g.state === "not_set_up") return { state: "not_set_up", why: g.not_set_up_reason || GUSTO_WHY };
   return { state: "not_connected" };
 }
 
-/** LinkedIn, Facebook, Instagram (platform-api GET /api/v1/social-oauth/connections). PURE. */
-export function socialLive(conns: SocialConnectionLike[] | null | undefined): { linkedin?: LiveState; facebook?: LiveState; instagram?: LiveState } {
+/** A social connection as platform-api lists it, with the two fields its health needs. */
+export type SocialHealthRow = SocialConnectionLike & { last_refreshed_at?: string | null; last_refresh_error?: string | null };
+const SOCIAL_NAMES = { linkedin: "LinkedIn", facebook: "Facebook", instagram: "Instagram" } as const;
+const day = (iso: string | null | undefined): string | null => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+};
+
+/**
+ * LinkedIn, Facebook, Instagram (platform-api GET /api/v1/social-oauth/connections). PURE.
+ * strict (the app-pages switch): LUMEN's own rule for a break (hc-lumen src/lib/myBrand/socialHealth.js,
+ * live 26 Nov 2026): a connection the daily refresh marked 'expired' with nothing connected in its place
+ * needs reconnecting; a Disconnect the owner pressed ('revoked') is not a break. The reason is our sentence.
+ */
+export function socialLive(conns: SocialHealthRow[] | null | undefined, opts: { strict?: boolean } = {}): { linkedin?: LiveState; facebook?: LiveState; instagram?: LiveState } {
   if (!conns) return {};
   const out: { linkedin?: LiveState; facebook?: LiveState; instagram?: LiveState } = {};
   for (const n of ["linkedin", "facebook", "instagram"] as const) {
+    if (opts.strict) {
+      const mine = conns.filter((c) => String(c.platform).toLowerCase() === n);
+      const active = mine.find((c) => c.status === "active");
+      const expired = mine.find((c) => c.status === "expired");
+      if (active) out[n] = { state: "connected", detail: join(active.display_name || (active.account_username ? `@${active.account_username}` : null), "My Brand") };
+      else if (expired) out[n] = { state: "needs_reconnect", detail: join(expired.display_name, "My Brand"), why: RECONNECT_WORDS.social(SOCIAL_NAMES[n], day(expired.last_refreshed_at)) };
+      else out[n] = { state: "not_connected" };
+      continue;
+    }
     const st = stateOf(n, conns);
     if (!st) continue;
     if (st.kind === "connected") out[n] = { state: "connected", detail: join(st.name, "My Brand") };
@@ -522,9 +572,216 @@ export interface AppPageContent {
   never: string[];
   usedBy: { label: string; value: string }[];
   plan: { label: string; value: string }[];
+  /** What the Activity part says for an app with no activity list yet. */
+  activityNone?: string;
 }
 
+/** The apps with a page of their own. QuickBooks has had one since 19 Nov; the rest sit behind the switch. */
+export const APP_PAGE_KEYS = Object.freeze(["quickbooks", "ga4", "search_console", "bing", "gbp", "stripe", "lead_intake"] as const);
+
+/** Does this app open its own page? PURE. appPagesOn = config/featureFlags INTEGRATIONS_APP_PAGES. */
+export function hasAppPage(key: string, appPagesOn: boolean): boolean {
+  return key === "quickbooks" || (appPagesOn && (APP_PAGE_KEYS as ReadonlyArray<string>).includes(key));
+}
+
+/**
+ * The catalog as the hub routes it. PURE. Switch on: the apps with a page open it from their tile and
+ * their Connected row. Switch off: the catalog as it is (they open Settings > Connected Accounts).
+ */
+export function routedApps(appPagesOn: boolean, apps: ReadonlyArray<HubApp> = APPS): ReadonlyArray<HubApp> {
+  if (!appPagesOn) return apps;
+  return apps.map((a) => (hasAppPage(a.key, true) ? { ...a, to: APP_PAGE_ROUTE(a.key) } : a));
+}
+
+/** The page's content, or undefined when the app has no page (the route then opens the screen that manages it). PURE. */
+export function pageContentFor(key: string, appPagesOn: boolean): AppPageContent | undefined {
+  return hasAppPage(key, appPagesOn) ? APP_PAGES[key] : undefined;
+}
+
+/** Phone width: the parts of a page become panes, one at a time, summary first. */
+export type PaneKey = "connection" | "does" | "used" | "activity" | "settings";
+export const PANES: ReadonlyArray<{ key: PaneKey; label: string }> = Object.freeze([
+  { key: "connection", label: "Connection" },
+  { key: "does", label: "What IDA does" },
+  { key: "used", label: "Used by" },
+  { key: "activity", label: "Activity" },
+  { key: "settings", label: "Settings" },
+]);
+
+// -- QuickBooks two-mode connect (mockup screen 5, scope 3.8): the mockup's words, exactly ---------------
+
+export type BooksMode = "keeps_books" | "moving_to_stella";
+export const QBO_MODE = Object.freeze({
+  title: "How do you use QuickBooks?",
+  keeps: {
+    label: "QuickBooks keeps my books",
+    body: "OLIVER sends your customers, invoices and payments to QuickBooks. Ask IDA can read your reports. STELLA's books stay off so nothing is booked twice.",
+  },
+  moving: {
+    label: "I'm moving my books to STELLA",
+    body: "IDA copies your chart of accounts, customers, vendors, items, open invoices and bills, and your balances on a date you pick. Then you can disconnect.",
+  },
+  cancel: "Cancel",
+  continue: "Continue to QuickBooks",
+  next: "Next you sign in to Intuit and pick your company. IDA asks for your accounting data only.",
+  // Your connection (screen 4)
+  modeRow: "Mode",
+  change: "Change",
+  save: "Save",
+  movingShort: "Moving to STELLA",
+  saved: (label: string) => `Saved: ${label}.`,
+  openMove: "Open Move from QuickBooks",
+  movingNote: "Move from QuickBooks copies your books into STELLA. OLIVER keeps sending to QuickBooks until you disconnect.",
+  connectedNow: "QuickBooks is connected.",
+  notConnectedNow: "QuickBooks did not connect. Press Connect QuickBooks to try again.",
+});
+
+/** The Mode row's words. PURE. A connection made before the choice sends to QuickBooks, which is the first mode. */
+export function qboModeLabel(mode: BooksMode | string | null | undefined): string {
+  return mode === "moving_to_stella" ? QBO_MODE.movingShort : QBO_MODE.keeps.label;
+}
+
+// -- health in the hub (mockup screens 2 and 8, scope 3.3) ----------------------------------------------
+
+/** The strip's last check cell: "Today 11:45 AM", or the day when it was not today. PURE. */
+export function lastCheckWords(at: Date | null | undefined, now: Date = new Date()): string {
+  if (!at || Number.isNaN(at.getTime())) return HUB.lastCheckWaiting;
+  const time = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const sameDay = at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate();
+  return `${sameDay ? HUB.today : at.toLocaleDateString("en-US", { month: "short", day: "numeric" })} ${time}`;
+}
+
+/** What Reconnect does for a row: straight to the app's own sign-in where there is one. */
+export type ReconnectPlan =
+  | { kind: "calendar"; provider: "microsoft365" | "google" }
+  | { kind: "social"; platform: "linkedin" | "facebook" | "instagram" }
+  | { kind: "quickbooks" }
+  | { kind: "google" }
+  | { kind: "stripe" }
+  | { kind: "page"; to: string };
+
+/**
+ * PURE. Calendars always went straight to the provider. With the switch on, so do social networks,
+ * QuickBooks, Google (Analytics and Search Console share one sign-in) and Stripe's own setup. A bank signs
+ * in again inside the bank's own window on Bank and card accounts, and Gusto on the Payroll page.
+ */
+export function reconnectPlan(row: Pick<ConnectedRow, "app" | "state">, appPagesOn: boolean): ReconnectPlan {
+  if (row.state.reconnectProvider) return { kind: "calendar", provider: row.state.reconnectProvider };
+  if (appPagesOn) {
+    const k = row.app.key;
+    if (k === "linkedin" || k === "facebook" || k === "instagram") return { kind: "social", platform: k };
+    if (k === "quickbooks") return { kind: "quickbooks" };
+    if (k === "ga4" || k === "search_console") return { kind: "google" };
+    if (k === "stripe") return { kind: "stripe" };
+  }
+  return { kind: "page", to: row.app.to };
+}
+
+/** The sign-in window a social network's Connect opens (the address Social Channels uses). PURE. */
+export function socialStartUrl(platformBase: string, platform: string, tenantId: string): string {
+  return `${platformBase}/social-oauth/${platform}/start?tenantId=${encodeURIComponent(tenantId)}`;
+}
+
+// -- Gate D, table B last row: where each way in to the old screen goes when it is retired ---------------
+
+/**
+ * Every file that links to Settings > Connected Accounts (/app/settings/integrations), and the hub page
+ * that takes over from it. The links are NOT switched yet: the old screen stays reachable from each of
+ * them until Brandon has walked both (WORK_PROCESS section 9); the parity test fails when a new way in
+ * appears with no destination here.
+ */
+const CONNECTED_TAB = `${HUB_ROUTE}?tab=connected`;
+export const ENTRY_POINTS: Readonly<Record<string, string>> = Object.freeze({
+  "src/components/AccountMenu.tsx": CONNECTED_TAB,
+  "src/pages/settings/SettingsRoutes.tsx": CONNECTED_TAB,
+  "src/lib/argusSettings.ts": CONNECTED_TAB,
+  "src/help/helpTerms.ts": CONNECTED_TAB,
+  "src/journeys/content/accountPages.ts": CONNECTED_TAB,
+  "src/help/howto/find-your-way-around.ts": CONNECTED_TAB,
+  "src/components/command/GetStartedCard.tsx": CONNECTED_TAB,
+  "src/arion/analytics/AnalyticsNotConnected.tsx": APP_PAGE_ROUTE("ga4"),
+  "src/help/howto/arion-basics.ts": APP_PAGE_ROUTE("ga4"),
+  "src/pages/arion/ArionOverviewPage.tsx": APP_PAGE_ROUTE("search_console"),
+  "src/pages/insights/ProductInsightsPages.tsx": APP_PAGE_ROUTE("ga4"),
+  "src/help/howto/google-business-profile.ts": APP_PAGE_ROUTE("gbp"),
+});
+
+/** The Activity part of an app that keeps no list yet says so in one sentence (activityNone). */
+const GOOGLE_NEVER = ["Your Google password", "Changing or deleting anything in the Google account you sign in with"];
+
 export const APP_PAGES: Readonly<Record<string, AppPageContent>> = Object.freeze({
+  // The six apps of Settings > Connected Accounts & Integrations (Gate D table B). What each reads and
+  // writes is the scope's own inventory (section 2), in plain words.
+  ga4: {
+    reads: [
+      "Your website traffic: visitors, pages, where they came from and what they did",
+      "The Google Analytics properties on the Google account you sign in with, so you can pick yours",
+    ],
+    writes: ["A new Google Analytics property, only when you press Create new GA4 + Search Console"],
+    never: GOOGLE_NEVER,
+    usedBy: [
+      { label: "ARION", value: "Website traffic reports" },
+      { label: "Insights", value: "Traffic and conversion trends" },
+    ],
+    plan: [{ label: "Reading your website traffic", value: "Included with ARION" }],
+    activityNone: "IDA reads Google Analytics when a report opens. There is no list of reads to show yet.",
+  },
+  search_console: {
+    reads: [
+      "What people searched on Google to find your website: the searches, clicks and position",
+      "The Search Console sites on the Google account you sign in with, so you can pick yours",
+    ],
+    writes: ["A new Search Console site, only when you press Create new GA4 + Search Console"],
+    never: GOOGLE_NEVER,
+    usedBy: [
+      { label: "ARION", value: "Search reports and rankings" },
+      { label: "Insights", value: "Search trend" },
+    ],
+    plan: [{ label: "Reading your Google search results", value: "Included with ARION" }],
+    activityNone: "IDA reads Search Console when a report opens. There is no list of reads to show yet.",
+  },
+  bing: {
+    reads: ["What people searched on Bing to find your website"],
+    writes: [
+      "Your website, added to Bing Webmaster Tools",
+      "One record on your domain that proves the website is yours, when IDA manages your domain",
+    ],
+    never: ["Your Microsoft password", "Any other record on your domain"],
+    usedBy: [{ label: "ARION", value: "Bing search reports" }],
+    plan: [{ label: "Reading your Bing search results", value: "Included with ARION" }],
+    activityNone: "IDA reads Bing when a report opens. There is no list of reads to show yet.",
+  },
+  gbp: {
+    reads: ["Your Google listing and its reviews"],
+    writes: ["Replies to reviews and posts on your listing, when you or your agents send them"],
+    never: ["Your Google password", "Deleting your listing or a review"],
+    usedBy: [
+      { label: "ARION", value: "Business Profile, reviews and posts" },
+      { label: "SPARK", value: "Review requests" },
+    ],
+    plan: [{ label: "Your Google listing and reviews", value: "Included with ARION" }],
+    activityNone: "Review replies and posts are listed on Business Profile. There is no list to show here yet.",
+  },
+  stripe: {
+    reads: ["Payments, refunds, fees and payouts on your Stripe account"],
+    writes: ["Card charges and refunds for the invoices and orders your customers pay"],
+    never: ["Your Stripe password", "Your bank sign-in"],
+    usedBy: [
+      { label: "OLIVER", value: "Card payments on invoices" },
+      { label: "STELLA", value: "Stripe money into your books" },
+      { label: "Shop", value: "Card payments on orders" },
+    ],
+    plan: [{ label: "Taking card payments", value: "Included with OLIVER" }],
+    activityNone: "Payments and payouts are listed under Plan & Pricing, Payments & payouts. There is no list to show here yet.",
+  },
+  lead_intake: {
+    reads: ["The leads a form or another system sends to your address"],
+    writes: ["Nothing outside IDA. Each lead becomes an OLIVER service request"],
+    never: ["Anything inside the form or system that sends the leads"],
+    usedBy: [{ label: "OLIVER", value: "Service requests from outside forms" }],
+    plan: [{ label: "Leads in from outside forms", value: "Included with OLIVER" }],
+    activityNone: "Leads that arrive show as OLIVER service requests. There is no list to show here yet.",
+  },
   quickbooks: {
     reads: [
       "Reports when you or Ask IDA ask: Profit and Loss, Balance Sheet, money owed to you, bills you owe",
@@ -578,4 +835,21 @@ export const APP_PAGE = Object.freeze({
   working: "Working",
   colWhen: "When", colWhat: "What", colResult: "Result",
   disconnectConfirm: "Disconnect QuickBooks? OLIVER stops sending to QuickBooks. Nothing already in QuickBooks changes.",
+  // The per-app pages (25 Nov 2026): the template's ninth part, and the words its rows share.
+  settings: "Settings",
+  connectedTo: "Connected to",
+  connectedWord: "Connected",
+  site: "Site",
+  account: "Account",
+  noSite: "Add your website in ARION first. This app connects to a website.",
+  googleSignIn: "Sign in with Google",
+  googleAgain: "Sign in with Google again to refresh access or switch accounts",
+  differentGoogle: "Use a different Google account",
+  sameGoogle: "Uses the same Google connection as Analytics",
+  bingDnsFailed: "IDA couldn't write the DNS record automatically. Click Connect again in a few minutes, or use the advanced option under Settings to paste your own Bing key.",
+  bingFailed: "Bing did not connect. Try again, or use the advanced option under Settings.",
+  bingKeyFailed: "Bing could not check that key. Try again in a minute.",
+  bingConnectedNoSettings: "Bing is connected. Disconnect it to use your own Bing account instead.",
+  stripeFinish: "Stripe needs a few more details before you can take card payments.",
+  leadIntakeOn: "On",
 });
