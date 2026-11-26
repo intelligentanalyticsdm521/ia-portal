@@ -821,8 +821,12 @@ export const TOPIC: HelpTopic = {
         "red box when i press connect",
         "move up to arion pro",
         "post a failed post again",
+        "i got an email that a post did not reach facebook",
+        "why did i get an email saying facebook needs reconnecting",
+        "will i be told when a social post fails",
       ],
       steps: [
+        "When a post does not go out, or a network's connection stops working, you are told once: one email to the account email, a phone alert if you have alerts on, and an amber notice on Home. It names the network and says what to do (reconnect, or open the post and post it again). It is sent once for each problem, never every day.",
         "Check the network's card in Social Channels (Digital Presence → Creative Studio → Social Hub, Social channels at the top; or ask IDA whether it is connected, naming your network, like \"is Instagram connected\", and press Open Social Channels under the answer). If it says Expired: reconnect, press Reconnect and sign in again. If it says Not connected, press Connect.",
         "If the card says Connected but posts still don't go out, press Disconnect on that card, press OK, then press Connect and sign in again as the admin of the page. This gives the network a fresh sign-in, and it fixes most posts that fail.",
         "On Digital Presence → Creative Studio → Social Hub, open a post that shows Failed and post it again on the networks it failed on. For LinkedIn, the account that signs in must be an admin of the company page; for Facebook and Instagram, the account must manage the Page.",
