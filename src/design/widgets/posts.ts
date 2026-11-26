@@ -165,17 +165,27 @@ export const POSTS_OPTIONS: Record<string, OptionSpec> = {
   query_include: { label: "Include", type: "text", default: "", section: "Query", showIf: when(), help: "Categories and tags, as category:<address> or tag:<address>, separated by commas. Empty means every post on the landing page." },
   query_exclude: { label: "Leave out", type: "text", default: "", section: "Query", showIf: when() },
   query_match: { label: "A post shows when it has", type: "select", choices: ch([["any", "Any of the included pieces"], ["all", "All of the included pieces"]]), default: "any", section: "Query", showIf: when() },
+  query_offset: { label: "Skip the first (posts)", type: "number", default: 0, min: 0, max: 500, section: "Query", showIf: when(), help: "Leaves out this many posts from the start of the list, after it is put in order." },
+  nothing_found_text: { label: "Words when there are no posts", type: "text", default: "", section: "Query", showIf: when(), help: "Shown on your website when the list is empty. Empty = No posts yet." },
   orderby: { label: "Order by", type: "select", choices: ch([["date", "Date"], ["modified", "Last changed"], ["title", "Title"], ["comment_count", "Most comments"], ["rand", "Mixed up"]]), default: "date", section: "Query", showIf: when() },
   order: { label: "Order", type: "select", choices: ch([["DESC", "Newest first"], ["ASC", "Oldest first"]]), default: "DESC", section: "Query", showIf: when() },
   /* Filter bar */
   filter_bar: { label: "Show the filter bar", type: "bool", default: true, section: "Filter bar", showIf: when(), help: "Category tabs over the posts. On your website each tab opens every post in its topic, page by page, and every page of the list keeps the bar. It shows only when two or more categories have posts; the preview uses sample categories until then." },
   filter_style: { label: "Tabs look", type: "select", choices: ch([["underline", "Underline"], ["pills", "Pills"]]), default: "underline", section: "Filter bar", showIf: when(isOn("filter_bar")) },
+  filter_all_label: { label: "Words on the first tab (shows everything)", type: "text", default: "All", section: "Filter bar", showIf: when(isOn("filter_bar")) },
+  filter_align: { label: "Tabs sit", type: "select", choices: ch([["start", "Left"], ["center", "Center"], ["end", "Right"], ["stretch", "Spread across"]]), default: "start", section: "Filter bar", showIf: when(isOn("filter_bar")) },
+  filter_direction: { label: "Tabs run", type: "select", choices: ch([["across", "Across"], ["down", "Down"]]), default: "across", section: "Filter bar", showIf: when(isOn("filter_bar")) },
+  filter_gap: { label: "Space between tabs (px)", type: "number", default: 0, min: 0, max: 80, section: "Filter bar", showIf: when(isOn("filter_bar")) },
+  filter_text_color: { label: "Tab words color (empty = the look's)", type: "color", default: "", section: "Filter bar", showIf: when(isOn("filter_bar")) },
   filter_max_tabs: { label: "Most tabs shown", type: "number", default: 6, min: 1, max: 20, section: "Filter bar", showIf: when(isOn("filter_bar")) },
   filter_more_label: { label: "Words on the button for the rest", type: "text", default: "More topics", section: "Filter bar", showIf: when(isOn("filter_bar")) },
   /* Colors */
   color_mode: { label: "Category colors", type: "select", choices: ch([["auto", "One color per category"], ["random", "Mixed"], ["single", "One color for all"]]), default: "auto", section: "Colors", showIf: when() },
   single_color: { label: "The one color", type: "color", default: "", section: "Colors", showIf: when(is("color_mode", "single")) },
   use_site_colors: { label: "Use my site's colors", type: "bool", default: false, section: "Colors", showIf: when(), help: "Your brand colors, only where they stay easy to read." },
+  title_color: { label: "Title words color (empty = the look's)", type: "color", default: "", section: "Colors", showIf: when() },
+  excerpt_color: { label: "Summary words color (empty = the look's)", type: "color", default: "", section: "Colors", showIf: when() },
+  meta_color: { label: "Author, date and read time color (empty = the look's)", type: "color", default: "", section: "Colors", showIf: when() },
   cat_color_1: { label: "Category color 1 (instead of the look's)", type: "color", default: "", section: "Colors", showIf: when() },
   cat_color_2: { label: "Category color 2", type: "color", default: "", section: "Colors", showIf: when() },
   cat_color_3: { label: "Category color 3", type: "color", default: "", section: "Colors", showIf: when() },
@@ -248,6 +258,9 @@ export const POSTS_OPTIONS: Record<string, OptionSpec> = {
   footer_cta_2_style: { label: "Button 2 look", type: "select", choices: ch(CTA_STYLES), default: "outline", section: "Footer call to action", showIf: when(isOn("show_footer_cta"), isNot("footer_cta_layout", "single")) },
   /* Pagination */
   pagination_type: { label: "More posts", type: "select", choices: ch([["none", "None"], ["numbers", "Page numbers"], ["load_more", "A Load more button"]]), default: "numbers", section: "Pagination", showIf: when() },
+  pagination_align: { label: "Page numbers sit", type: "select", choices: ch([["start", "Left"], ["center", "Center"], ["end", "Right"]]), default: "center", section: "Pagination", showIf: when() },
+  pagination_prev_label: { label: "Words on the newer-page link (empty = an arrow)", type: "text", default: "", section: "Pagination", showIf: when() },
+  pagination_next_label: { label: "Words on the older-page link (empty = an arrow)", type: "text", default: "", section: "Pagination", showIf: when() },
   archive_link: { label: "Link to all posts (address)", type: "text", default: "", section: "Pagination", showIf: when() },
   archive_label: { label: "Words on that link", type: "text", default: "View all articles", section: "Pagination", showIf: when() },
   /* Card */
@@ -255,6 +268,7 @@ export const POSTS_OPTIONS: Record<string, OptionSpec> = {
   card_shadow_box_shadow_type: { label: "My own shadow", type: "bool", default: false, section: "Card", showIf: when() },
   card_shadow_box_shadow: { label: "Shadow (across down blur spread color)", type: "text", default: "0 0 10 0 rgba(0,0,0,0.5)", section: "Card", showIf: when(isOn("card_shadow_box_shadow_type")) },
   card_shadow_box_shadow_position: { label: "Shadow sits", type: "select", choices: ch([[" ", "Outside"], ["inset", "Inside"]]), default: " ", section: "Card", showIf: when(isOn("card_shadow_box_shadow_type")) },
+  card_text_align: { label: "Words line up", type: "select", choices: ch([["", "The look's own"], ["left", "Left"], ["center", "Center"], ["right", "Right"]]), default: "", section: "Card", showIf: when() },
   card_padding: { label: "Space inside a card (px: one number, or top right bottom left)", type: "text", default: "", section: "Card", responsive: true, showIf: when() },
   /* Typography */
   ...typography("title", "Title", 14),
@@ -299,14 +313,14 @@ const BASE_CSS = `${P}{position:relative;color:var(--ia-text-primary);background
   + `${P} .ia-cat-badge{display:inline-block;width:auto;max-width:fit-content;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:3px 10px;border-radius:4px;line-height:1.4;color:#fff;background:rgba(255,255,255,.18)}`
   + `${P} .ia-card-hdr .ia-cat-badge,${P} .ia-feat-block-img .ia-cat-badge{position:absolute;bottom:10px;left:12px;z-index:2}${P} .has-image .ia-cat-badge{background:rgba(0,0,0,.45)}`
   + `${P} .ia-card-body{padding:var(--ia-pad,20px);flex:1;display:flex;flex-direction:column;gap:8px}`
-  + `${P} .ia-card-title,${P} .ia-feat-title{margin:0;color:var(--ia-text-primary);font-family:var(--ia-tt-family,inherit);font-size:var(--ia-tt-size,14px);font-weight:var(--ia-tt-weight,700);line-height:var(--ia-tt-lh,1.35);text-transform:var(--ia-tt-transform,none);font-style:var(--ia-tt-style,normal);text-decoration:var(--ia-tt-decoration,none);letter-spacing:var(--ia-tt-letter,normal);word-spacing:var(--ia-tt-word,normal)}`
-  + `${P} .ia-card-excerpt{margin:0;color:var(--ia-text-secondary);font-family:var(--ia-te-family,inherit);font-size:var(--ia-te-size,13px);font-weight:var(--ia-te-weight,400);line-height:var(--ia-te-lh,1.6);text-transform:var(--ia-te-transform,none);font-style:var(--ia-te-style,normal);text-decoration:var(--ia-te-decoration,none);letter-spacing:var(--ia-te-letter,normal);word-spacing:var(--ia-te-word,normal)}`
-  + `${P} .ia-card-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:auto;color:var(--ia-text-secondary);font-family:var(--ia-tm-family,inherit);font-size:var(--ia-tm-size,12px);font-weight:var(--ia-tm-weight,400);line-height:var(--ia-tm-lh,1.4);text-transform:var(--ia-tm-transform,none);font-style:var(--ia-tm-style,normal);text-decoration:var(--ia-tm-decoration,none);letter-spacing:var(--ia-tm-letter,normal);word-spacing:var(--ia-tm-word,normal)}`
+  + `${P} .ia-card-title,${P} .ia-feat-title{margin:0;color:var(--ia-tt-color,var(--ia-text-primary));font-family:var(--ia-tt-family,inherit);font-size:var(--ia-tt-size,14px);font-weight:var(--ia-tt-weight,700);line-height:var(--ia-tt-lh,1.35);text-transform:var(--ia-tt-transform,none);font-style:var(--ia-tt-style,normal);text-decoration:var(--ia-tt-decoration,none);letter-spacing:var(--ia-tt-letter,normal);word-spacing:var(--ia-tt-word,normal)}`
+  + `${P} .ia-card-excerpt{margin:0;color:var(--ia-te-color,var(--ia-text-secondary));font-family:var(--ia-te-family,inherit);font-size:var(--ia-te-size,13px);font-weight:var(--ia-te-weight,400);line-height:var(--ia-te-lh,1.6);text-transform:var(--ia-te-transform,none);font-style:var(--ia-te-style,normal);text-decoration:var(--ia-te-decoration,none);letter-spacing:var(--ia-te-letter,normal);word-spacing:var(--ia-te-word,normal)}`
+  + `${P} .ia-card-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:auto;color:var(--ia-tm-color,var(--ia-text-secondary));font-family:var(--ia-tm-family,inherit);font-size:var(--ia-tm-size,12px);font-weight:var(--ia-tm-weight,400);line-height:var(--ia-tm-lh,1.4);text-transform:var(--ia-tm-transform,none);font-style:var(--ia-tm-style,normal);text-decoration:var(--ia-tm-decoration,none);letter-spacing:var(--ia-tm-letter,normal);word-spacing:var(--ia-tm-word,normal)}`
   + `${P} .ia-card-tags{display:flex;flex-wrap:wrap;gap:6px}${P} .ia-card-tags span{font-size:11px;padding:2px 8px;border:1px solid var(--ia-border);border-radius:999px;color:var(--ia-text-secondary)}`
   + `${P} .ia-read-more{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--ia-accent);align-self:flex-start}`
   + `${P} .ia-sample{position:absolute;top:8px;right:8px;z-index:3;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:#FEF3C7;color:#92400E;border:1px dashed #D97706}`
   + `${P} .ia-section-divider{height:2px;background:var(--ia-accent);margin:0 0 24px;opacity:.3}${P} .ia-no-posts{color:var(--ia-text-secondary);padding:24px 0}`
-  + `${P} .ia-pagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px;margin-top:32px}${P} .ia-pagination a,${P} .ia-pagination span{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;padding:0 8px;font-size:13px;font-weight:500;border-radius:6px;border:1px solid var(--ia-border);color:var(--ia-text-primary)}${P} .ia-pagination .current{background:var(--ia-accent);color:#fff;border-color:transparent}`
+  + `${P} .ia-pagination{display:flex;justify-content:var(--ia-pg-justify,center);align-items:center;flex-wrap:wrap;gap:4px;margin-top:32px}${P} .ia-pagination a,${P} .ia-pagination span{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;padding:0 8px;font-size:13px;font-weight:500;border-radius:6px;border:1px solid var(--ia-border);color:var(--ia-text-primary)}${P} .ia-pagination .current{background:var(--ia-accent);color:#fff;border-color:transparent}`
   + `${P} .ia-load-more{display:block;margin:32px auto 0;padding:10px 32px;font:inherit;font-size:14px;font-weight:600;color:var(--ia-accent);background:transparent;border:2px solid var(--ia-accent);border-radius:6px;cursor:pointer}`
   + `${P} .ia-archive-link{text-align:center;margin-top:16px}${P} .ia-archive-link a{color:var(--ia-accent);font-weight:600;font-size:14px}`
   + `${P} .ia-feat-block{position:relative;display:grid;grid-template-columns:1.4fr 1fr;border-radius:12px;overflow:hidden;margin-bottom:28px;background:var(--ia-card)}${P} .ia-feat-block-img{position:relative;min-height:200px;overflow:hidden}${P} .ia-feat-block-img img{width:100%;height:100%;object-fit:cover;display:block}${P} .ia-feat-block-body{padding:24px;display:flex;flex-direction:column;gap:8px}`
@@ -315,7 +329,7 @@ const BASE_CSS = `${P}{position:relative;color:var(--ia-text-primary);background
 
 /** Each piece's and each look's own CSS, written only when used. */
 const PIECE_CSS: Record<string, string> = {
-  filter: `${P} .ia-filter-bar{display:flex;flex-wrap:wrap;margin-bottom:24px;position:relative}${P} .ia-filter-bar a,${P} .ia-filter-bar button{display:inline-block;font:inherit;font-size:13px;font-weight:500;padding:10px 16px;color:var(--ia-text-secondary);background:none;border:0;cursor:pointer}${P} .ia-filter-bar .active{color:var(--ia-filter-active)}`
+  filter: `${P} .ia-filter-bar{display:flex;flex-wrap:wrap;margin-bottom:24px;position:relative;justify-content:var(--ia-fb-justify,flex-start);flex-direction:var(--ia-fb-dir,row);gap:var(--ia-fb-gap,0)}${P} .ia-filter-bar a,${P} .ia-filter-bar button{display:inline-block;font:inherit;font-size:13px;font-weight:500;padding:10px 16px;color:var(--ia-fb-color,var(--ia-text-secondary));background:none;border:0;cursor:pointer}${P} .ia-filter-bar .active{color:var(--ia-filter-active)}`
     + `${P} .ia-filter-bar.underline{border-bottom:1px solid var(--ia-border)}${P} .ia-filter-bar.underline a{border-bottom:2px solid transparent;margin-bottom:-1px}${P} .ia-filter-bar.underline a.active{border-bottom-color:var(--ia-filter-active)}`
     + `${P} .ia-filter-bar.pills{gap:8px}${P} .ia-filter-bar.pills a{border:1px solid var(--ia-border);border-radius:9999px;padding:6px 18px}${P} .ia-filter-bar.pills a.active{background:var(--ia-filter-active);border-color:var(--ia-filter-active);color:#fff}`
     + `${P} .ia-filter-more{position:relative}${P} .ia-filter-more>button{border:1px solid var(--ia-border);border-radius:9999px}${P} .ia-filter-dropdown{display:none;position:absolute;top:100%;right:0;z-index:10;background:var(--ia-card);border:1px solid var(--ia-border);border-radius:8px;padding:8px;min-width:200px;box-shadow:0 4px 12px rgba(0,0,0,.1)}${P} .ia-filter-more.open .ia-filter-dropdown{display:block}${P} .ia-filter-dropdown a{display:block;padding:6px 10px}`
@@ -516,8 +530,8 @@ function filterBar(L: Look, posts: PostCard[], focus: string): string {
     ? (t: string) => `<a href="${esc(safeHref(hrefOf(t)))}"${links.active === t ? ` class="active" aria-current="page"` : ""}>${esc(t)}</a>`
     : (t: string) => `<a href="#" data-filter="${esc(slugish(t))}">${esc(t)}</a>`;
   const all = links
-    ? `<a href="${esc(safeHref(links.all))}"${links.active ? "" : ` class="active" aria-current="page"`}>All</a>`
-    : `<a href="#" class="active" data-filter="all">All</a>`;
+    ? `<a href="${esc(safeHref(links.all))}"${links.active ? "" : ` class="active" aria-current="page"`}>${esc(L.s("filter_all_label") || "All")}</a>`
+    : `<a href="#" class="active" data-filter="all">${esc(L.s("filter_all_label") || "All")}</a>`;
   const more = tabs.slice(max);
   return `<nav class="ia-filter-bar ${style}" aria-label="Show posts by category"${focusAttr(focus, "filter", off)}>${all}${tabs.slice(0, max).map(a).join("")}`
     + (more.length ? `<div class="ia-filter-more"><button type="button">${esc(L.s("filter_more_label") || "More topics")} &#9662;</button><div class="ia-filter-dropdown">${more.map(a).join("")}</div></div>` : "")
@@ -535,7 +549,7 @@ function pager(L: Look, pages: number, page: number, base: string, focus: string
       html = page < pages ? `<button type="button" class="ia-load-more" data-next="${esc(at(page + 1))}">Load more</button>` : "";
     } else {
       const nums = Array.from({ length: pages }, (_, i) => i + 1).map((n) => (n === page ? `<span class="current" aria-current="page">${n}</span>` : `<a href="${esc(at(n))}">${n}</a>`)).join("");
-      html = `<nav class="ia-pagination" aria-label="Pages of posts">${page > 1 ? `<a href="${esc(at(page - 1))}" aria-label="Newer">&larr;</a>` : ""}${nums}${page < pages ? `<a href="${esc(at(page + 1))}" aria-label="Older">&rarr;</a>` : ""}</nav>`;
+      html = `<nav class="ia-pagination" aria-label="Pages of posts">${page > 1 ? `<a href="${esc(at(page - 1))}" aria-label="Newer">${esc(L.s("pagination_prev_label")) || "&larr;"}</a>` : ""}${nums}${page < pages ? `<a href="${esc(at(page + 1))}" aria-label="Older">${esc(L.s("pagination_next_label")) || "&rarr;"}</a>` : ""}</nav>`;
     }
   }
   const link = L.s("archive_link");
@@ -753,6 +767,13 @@ function renderLooked(w: WidgetNode, ctx: RenderCtx): string {
   px("card_gap", "--ia-gap", 0, 120, 24);
   px("card_border_radius", "--ia-radius", 0, 60, 12);
   px("hero_min_height", "--ia-hero-h", 80, 1200, 280);
+  px("filter_gap", "--ia-fb-gap", 0, 80, 0);
+  for (const [k, v] of [["title_color", "--ia-tt-color"], ["excerpt_color", "--ia-te-color"], ["meta_color", "--ia-tm-color"], ["filter_text_color", "--ia-fb-color"]] as const) { const c = color(o(k)); if (c) vars.push(`${v}:${c}`); }
+  const FLEX = { start: "flex-start", center: "center", end: "flex-end", stretch: "space-between" } as const;
+  const fa = FLEX[s("filter_align") as keyof typeof FLEX]; if (fa && fa !== "flex-start") vars.push(`--ia-fb-justify:${fa}`);
+  if (s("filter_direction") === "down") vars.push("--ia-fb-dir:column");
+  const pg = FLEX[s("pagination_align") as keyof typeof FLEX]; if (pg && s("pagination_align") !== "center" && s("pagination_align") !== "stretch") vars.push(`--ia-pg-justify:${pg}`);
+  const ta = s("card_text_align"); if (["left", "center", "right"].includes(ta)) vars.push(`text-align:${ta}`);
   const pad = (v: unknown) => { const nums = String(v ?? "").trim().split(/[\s,]+/).filter(Boolean).map(Number); return nums.length && nums.every((n) => Number.isFinite(n) && n >= 0 && n <= 200) ? nums.slice(0, 4).map((n) => `${n}px`).join(" ") : ""; };
   const pos = s("image_position");
   if (pos && pos !== "center center" && /^(top|center|bottom) (left|center|right)$/.test(pos)) vars.push(`--ia-objpos:${pos}`);
@@ -787,7 +808,7 @@ function renderLooked(w: WidgetNode, ctx: RenderCtx): string {
   const perPage = Math.max(1, Math.min(48, Number(o("posts_per_page")) || 9));
   const cats = (s("category_ids") || "").split(",").map((x) => x.trim()).filter(Boolean);
   const sample = !real.length && !!ctx.preview;
-  const all = queryPosts(real.length ? real : sample ? samplePosts(Math.max(perPage, 6), guide?.categories?.length ? guide.categories : cats) : [], { categories: cats, orderby: s("orderby"), order: s("order"), postType: s("post_type") || "any", scope: real.length ? scopeOf({ query_include: o("query_include"), query_exclude: o("query_exclude"), query_match: o("query_match") }) : undefined });
+  const all = queryPosts(real.length ? real : sample ? samplePosts(Math.max(perPage, 6), guide?.categories?.length ? guide.categories : cats) : [], { categories: cats, orderby: s("orderby"), order: s("order"), postType: s("post_type") || "any", offset: Number(o("query_offset")) || 0, scope: real.length ? scopeOf({ query_include: o("query_include"), query_exclude: o("query_exclude"), query_match: o("query_match") }) : undefined });
   const knownCats: string[] = [];
   for (const p of all) for (const c of p.categories) if (c && !knownCats.includes(c)) knownCats.push(c);
   const L: Look = { w, ctx, o, b, s, skin, cats: knownCats, postType: s("post_type") || "any", colorMode: s("color_mode") || "auto", single: color(o("single_color")), titleTag: ["h2", "h3", "h4", "p"].includes(s("title_tag")) ? s("title_tag") : "h3" };
@@ -809,7 +830,7 @@ function renderLooked(w: WidgetNode, ctx: RenderCtx): string {
   const cols = Math.max(1, Math.min(4, Number(o("columns")) || 3));
 
   const pieces = hero(L, focus) + statsStrip(L, focus)
-    + (all.length || featured ? (focus === "cards" ? (body: string) => `<div data-ida-focus="cards">${body}</div>` : (body: string) => body)(skinBody(L, featured, shown, all, cols, pager(L, sample ? Math.max(2, pages) : pages, pageNo, base, focus), focus)) : `<p class="ia-no-posts">No posts yet.</p>`)
+    + (all.length || featured ? (focus === "cards" ? (body: string) => `<div data-ida-focus="cards">${body}</div>` : (body: string) => body)(skinBody(L, featured, shown, all, cols, pager(L, sample ? Math.max(2, pages) : pages, pageNo, base, focus), focus)) : `<p class="ia-no-posts">${esc(s("nothing_found_text") || "No posts yet.")}</p>`)
     + subscribeBar(L, focus) + footerCta(L, focus);
   ctx.use?.("base");
   if (sample) ctx.note("posts-sample", `${w.id}: Sample posts show in the Studio only; your real posts fill this when the site is published`);
