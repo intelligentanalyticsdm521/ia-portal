@@ -11,7 +11,7 @@
 // panes under the header, one at a time, Connection (the summary) first. Wider screens show every
 // part, as the mockup does. `panes` is the app-pages switch (config/featureFlags
 // INTEGRATIONS_APP_PAGES); off, the page is exactly the QuickBooks page of 19 Nov.
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { APP_PAGE, HUB_ROUTE, PANES, categoryChips, type AppPageContent, type HubApp, type PaneKey, type Tone } from "../../lib/integrationsHub";
 import { HUB_CSS } from "./hubStyles";
@@ -45,13 +45,16 @@ export function ConnectorPage({
   app, content, pill, headTail, headActions, notice, error, connectCard, usedBy, connection, attention, attentionCount = 0, activity, settings, panes, children,
 }: ConnectorPageProps) {
   const [pane, setPane] = useState<PaneKey>("connection");
+  // The shell keeps its scroll between pages: a tile far down the hub must still open this page at its top.
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => { top.current?.scrollIntoView({ block: "start" }); }, [app.key]);
   const category = categoryChips().find((c) => c.key === app.category)?.label || "";
   // On a phone only the picked pane shows (hubStyles .ih-paned); wider screens ignore the mark.
   const card = (key: PaneKey) => (panes ? `ih-card${pane === key ? " on" : ""}` : "ih-card");
   const mark = (key: PaneKey) => (panes ? key : undefined);
 
   return (
-    <div className={panes ? "ih ih-paned" : "ih"} data-integration-app={app.key}>
+    <div className={panes ? "ih ih-paned" : "ih"} data-integration-app={app.key} ref={top}>
       <style>{HUB_CSS}</style>
       <Link to={HUB_ROUTE} className="ih-back" data-tour="integration-app-back">{"←"} {APP_PAGE.back}</Link>
       <section className="ih-head" data-tour="integration-app-head">

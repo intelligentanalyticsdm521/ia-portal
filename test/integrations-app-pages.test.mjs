@@ -145,6 +145,9 @@ test("QuickBooks: Not set up yet (today) keeps Connect greyed out with the plain
   assert.match(APP_PAGE_SRC, /disabled=\{live\.state === "not_set_up" \|\| busy === "connect"\}[\s\S]{0,120}data-app-connect>\{APP_PAGE\.connectQuickBooks\}/);
   assert.match(APP_PAGE_SRC, /live\.state === "not_set_up" && <div className="ih-banner plain">\{APP_PAGE\.notSetUpBanner\}<\/div>/);
   assert.match(APP_PAGE_SRC, /data-app-tell>\{HUB\.tellMe\}/);
+  // 26 Nov 2026 (clicked on the review stack with QuickBooks set up): Tell me when it's ready belongs to
+  // Not set up yet only (mockup screen 4); a QuickBooks that can connect shows Connect alone.
+  assert.match(APP_PAGE_SRC, /live\.state === "not_set_up" && \(asked \? <Pill text=\{HUB\.youAsked\}/, "Tell me only while QuickBooks is not set up");
   assert.equal(qboLive({ configured: false, connected: false }).state, "not_set_up");
   assert.equal(qboLive({ configured: true, connected: false }).state, "not_connected", "the oliver API reports QuickBooks as set up: Connect is live");
 });
@@ -270,4 +273,12 @@ test("Gate B: a How To section for every new screen, taught only when the build 
 test("no screen text says tenant, and the new pages keep the hub's look", () => {
   for (const src of [TEMPLATE, APP_PAGE_SRC, APP_PAGES_SRC, HUB_PAGE]) assert.doesNotMatch(src, />[^<{]*\btenant\b/i);
   for (const src of [TEMPLATE, APP_PAGES_SRC]) assert.doesNotMatch(src, /[–—]/, "no long dashes");
+});
+
+// 26 Nov 2026 (clicked on the review stack): a tile far down the hub (Google Analytics) opened its page
+// scrolled 299 px down, title and Connect off screen: the shell keeps its scroll between pages.
+test("an app page opens at its top, whatever the hub was scrolled to", () => {
+  assert.match(TEMPLATE, /const top = useRef<HTMLDivElement>\(null\);/);
+  assert.match(TEMPLATE, /useEffect\(\(\) => \{ top\.current\?\.scrollIntoView\(\{ block: "start" \}\); \}, \[app\.key\]\);/);
+  assert.match(TEMPLATE, /data-integration-app=\{app\.key\} ref=\{top\}/);
 });

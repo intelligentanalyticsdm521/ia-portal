@@ -153,7 +153,7 @@ function QuickBooksPage({ app, content }: { app: HubApp; content: AppPageContent
           {live.state === "not_set_up" && <div className="ih-banner plain">{APP_PAGE.notSetUpBanner}</div>}
           <div className="ih-btns">
             <button type="button" className={`ih-btn${live.state === "not_set_up" ? " off" : " pri"}`} disabled={live.state === "not_set_up" || busy === "connect"} onClick={startConnect} data-app-connect>{APP_PAGE.connectQuickBooks}</button>
-            {asked ? <Pill text={HUB.youAsked} tone="argus" /> : <button type="button" className="ih-btn" disabled={busy === "tell" || !oliver.ready} onClick={() => void tellMe()} data-app-tell>{HUB.tellMe}</button>}
+            {live.state === "not_set_up" && (asked ? <Pill text={HUB.youAsked} tone="argus" /> : <button type="button" className="ih-btn" disabled={busy === "tell" || !oliver.ready} onClick={() => void tellMe()} data-app-tell>{HUB.tellMe}</button>)}
           </div>
         </div>
       )}
