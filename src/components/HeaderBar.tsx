@@ -105,7 +105,7 @@ export function HeaderBar() {
         </Link>
         </div>
 
-        <div className="flex min-w-0 items-center gap-3 max-desk:gap-2">
+        <div className="iadm-header-right flex min-w-0 items-center gap-3 max-desk:gap-2">
           {/* F-117 — search trigger */}
           <button
             type="button"
@@ -192,7 +192,7 @@ export function HeaderBar() {
             </div>
           )}
 
-          <AccountMenu userLabel={userLabel} userEmail={userEmail} onSignOut={() => logout()} />
+          <div className="iadm-header-account"><AccountMenu userLabel={userLabel} userEmail={userEmail} onSignOut={() => logout()} /></div>
         </div>
       </div>
 
