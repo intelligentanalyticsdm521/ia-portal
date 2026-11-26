@@ -761,7 +761,6 @@ export const TOPIC: HelpTopic = {
         "will i be told when a social post fails",
       ],
       text: [
-        "When a post does not go out, or a network's connection stops working, you are told once: one email to the account email, a phone alert if you have alerts on, and an amber notice on Home. It names the network and says what to do (reconnect, or open the post and post it again). It is sent once for each problem, never every day.",
         "On a WordPress website, Posts looks like WordPress's own list, and Add New Post makes a draft and opens it.",
         "Your website agent can write blog and social posts for you. They wait in Settings (the gear) → IDA → Agents, on the ARION card: Social Media (or Blog Posts), in Needs you, until you approve them.",
         "Every post uses your logo and colors from Settings (the gear) → ARION → Brand kit. To make the picture for a post, press Create this with Canvas Studio in the post builder; for a design you keep for later, press + New Canvas on Digital Presence → Creative Studio → Canvas Studio.",
@@ -829,7 +828,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Check the network's card in Social Channels (Digital Presence → Creative Studio → Social Hub, Social channels at the top; or ask IDA whether it is connected, naming your network, like \"is Instagram connected\", and press Open Social Channels under the answer). If it says Expired: reconnect, press Reconnect and sign in again. If it says Not connected, press Connect.",
         "If the card says Connected but posts still don't go out, press Disconnect on that card, press OK, then press Connect and sign in again as the admin of the page. This gives the network a fresh sign-in, and it fixes most posts that fail.",
-        "On Digital Presence → Creative Studio → Social Hub, open a post that shows Failed and post it again on the networks it failed on. For LinkedIn, the account that signs in must be an admin of the company page; for Facebook and Instagram, the account must manage the Page.",
+        "On Digital Presence → Creative Studio → Social Hub, open a post that shows Failed and post it again on the networks it failed on. For LinkedIn, the account that signs in must be an admin of the company page; for Facebook and Instagram, the account must manage the Page. You are told once when a post does not go out or a connection stops working: one email to the account email, a phone alert if you have alerts on, and an amber notice on Home that names the network and says what to do. It is sent once for each problem, never every day.",
         "If Connect shows a red box that says your plan connects 1 or 2 social networks, the sign-in is fine: it is your plan. LinkedIn comes with ARION Pro. Press the button in the red box (Move up to ARION Pro), pick the plan on Plan & Pricing, then press Connect on the LinkedIn card again.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
