@@ -440,7 +440,7 @@ export function SparkNewsletterPage() {
         </>
       }
       actions={
-        <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap" data-testid="newsletter-header">
+        <div className="flex flex-wrap items-center gap-2" data-testid="newsletter-header">
           <button onClick={() => { void openSettings(); }} className="spark-btn spark-btn-secondary whitespace-nowrap" title="Where it goes, the email list, the website category and tag, and reminders" data-testid="newsletter-settings-open" data-tour="newsletter-settings">
             Newsletter settings
           </button>
