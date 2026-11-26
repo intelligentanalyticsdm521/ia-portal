@@ -73,7 +73,7 @@ function ShopAdd({ w, lines, onSlot }: { w: WidgetNode; lines: boolean; onSlot: 
     setOpen(false);
   };
   return (
-    <div data-testid="ds-shop-picker" style={{ display: "grid", gap: 6, padding: 8, border: "1px solid #CBD5E1", borderRadius: 6, background: "#F8FAFC" }}>
+    <div data-testid="ds-shop-picker" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0, boxSizing: "border-box", gap: 6, padding: 8, border: "1px solid #CBD5E1", borderRadius: 6, background: "#F8FAFC" }}>
       <strong style={{ fontSize: 12 }}>Your shop's products</strong>
       {products.length === 0 ? (
         <span style={note} data-testid="ds-shop-none">No shop products found for this business. Type your {noun}s in the list, or add products under Digital Presence, then Website, then Shop, and open this page again.</span>
