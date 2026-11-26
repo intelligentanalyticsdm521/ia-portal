@@ -336,6 +336,14 @@ export function accessActionWords(action: string, summary?: string | null): stri
   }
 }
 
+/** The log is "Everything {agency} did": the owner's own actions (their toggles) are listed apart, as theirs. */
+export function splitAccessLog<T extends { user_email: string | null }>(entries: readonly T[], myEmail?: string | null): { agency: T[]; mine: T[] } {
+  const me = String(myEmail || "").trim().toLowerCase();
+  const agency: T[] = [], mine: T[] = [];
+  for (const x of entries) (me && String(x.user_email || "").trim().toLowerCase() === me ? mine : agency).push(x);
+  return { agency, mine };
+}
+
 /** The log's Detail: the summary unless it is the raw request line the What already says. */
 export function accessDetailWords(action: string, summary?: string | null): string {
   const s = String(summary || "").trim();

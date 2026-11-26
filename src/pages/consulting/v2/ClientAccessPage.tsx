@@ -17,7 +17,7 @@ import { useAppState } from "../../../app/AppState";
 import { getConsultingAccessLog, getConsultingManaged, setConsultingManaged, type ConsultingAccessEntry } from "../../../lib/platformApi";
 import { useAgencyName, fillAgency } from "../../../lib/agencyName";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
-import { accessActionWords, accessDetailWords, dayWords, namesWords, timeWords } from "../../../lib/consultingClient";
+import { accessActionWords, splitAccessLog, accessDetailWords, dayWords, namesWords, timeWords } from "../../../lib/consultingClient";
 import { PLATFORM_ACCENT } from "../../../config/productTheme";
 import { ErrorCard, Loading, PageHeading } from "../../../components/consulting/v2/ClientBits";
 
@@ -77,6 +77,7 @@ export function ClientAccessPage() {
   if (loading) return <Loading what="who can work in your account" />;
   if (error && !entries.length && !managed) return <ErrorCard what="who can work in your account" message={error} onRetry={() => { setLoading(true); void load(); }} />;
 
+  const { agency: agencyEntries, mine: myEntries } = splitAccessLog(entries, account?.username);
   const n = people.length || count;
   const firstNames = people.map((p) => p.split(" ")[0]);
 
@@ -129,7 +130,7 @@ export function ClientAccessPage() {
 
       <section className="rounded-xl border border-slate-200 bg-white p-3" data-tour="consulting-access-log" data-parity="C11.6">
         <h3 className="mb-2 text-sm font-bold text-slate-900">{fillAgency("Everything {agency} did in your account", agencyName)}</h3>
-        {entries.length === 0 ? (
+        {agencyEntries.length === 0 ? (
           <div className="py-4 text-center text-sm text-slate-500">{fillAgency("No access by {agency} recorded.", agencyName)}</div>
         ) : (
           <table className="w-full text-sm">
@@ -137,7 +138,7 @@ export function ClientAccessPage() {
               <tr><th className="py-1.5 pr-3">When</th><th className="py-1.5 pr-3">Who</th><th className="py-1.5 pr-3">What</th><th className="py-1.5">Detail</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {entries.map((e, i) => (
+              {agencyEntries.map((e, i) => (
                 <tr key={i} className="block py-1.5 md:table-row">
                   <td className="block whitespace-nowrap pr-3 text-xs text-slate-500 md:table-cell md:py-1.5">{whenWords(e.occurred_at)}</td>
                   <td className="block pr-3 text-slate-800 md:table-cell md:py-1.5">{e.user_name || e.user_email || "Someone from your agency"}</td>
@@ -147,6 +148,16 @@ export function ClientAccessPage() {
               ))}
             </tbody>
           </table>
+        )}
+        {myEntries.length > 0 && (
+          <div className="mt-3 border-t border-slate-100 pt-2" data-tour="consulting-access-mine">
+            <h4 className="mb-1 text-xs font-bold text-slate-700">What you changed</h4>
+            <ul className="space-y-0.5 text-xs text-slate-600">
+              {myEntries.map((e, i) => (
+                <li key={i}><span className="text-slate-500">{whenWords(e.occurred_at)}</span>{" · "}You: {accessActionWords(e.action, e.summary)}</li>
+              ))}
+            </ul>
+          </div>
         )}
       </section>
     </div>
