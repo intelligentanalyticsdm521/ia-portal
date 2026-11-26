@@ -518,6 +518,9 @@
     { "q": "what needs my approval in consulting", "intent": "data", "expect": "data:consulting" },
     { "q": "how do I set my payment terms to net 15", "intent": "howto", "expect": "invoices-getting-paid#steps-set-your-payment-terms-when-invoices-are-due" },
     { "q": "where do I change when my invoices are due", "intent": "howto", "expect": "invoices-getting-paid#steps-set-your-payment-terms-when-invoices-are-due" },
-    { "q": "when I schedule a job which lifecycle status does the customer move to", "intent": "howto", "expect": "spark-basics#steps-set-your-customer-lifecycle-lead-prospect-customer" }
+    { "q": "when I schedule a job which lifecycle status does the customer move to", "intent": "howto", "expect": "spark-basics#steps-set-your-customer-lifecycle-lead-prospect-customer" },
+    { "q": "how do I add QuickBooks to a workflow", "intent": "howto", "expect": "argus-basics#steps-add-a-connected-app-to-a-workflow" },
+    { "q": "how do I use an outside app as a step in a workflow", "intent": "howto", "expect": "argus-basics#steps-add-a-connected-app-to-a-workflow" },
+    { "q": "I'm having problems with a connected app step in my workflow", "intent": "troubleshoot", "expect": "trouble:workflows" }
   ]
 }
