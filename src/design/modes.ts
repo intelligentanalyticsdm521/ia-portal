@@ -8,6 +8,7 @@
 import type { ModeId, PageSize } from "./schema";
 import { WIDGETS } from "./widgets";
 import type { WidgetDef } from "./widgets/types";
+import { OFFERED_TILE_TYPES, STUDIO_OFFERED_WIDGETS } from "./offeredSwitch";
 
 export interface ModeConfig {
   id: ModeId;
@@ -103,8 +104,9 @@ export const MODES: Record<ModeId, ModeConfig> = {
 };
 
 /** The definitions a mode's panel offers right now (built ones only). */
-export function widgetsForMode(mode: ModeId): WidgetDef[] {
-  return MODES[mode].widgets.map((t) => WIDGETS[t]).filter((d): d is WidgetDef => !!d && d.modes.includes(mode));
+export function widgetsForMode(mode: ModeId, offered: boolean = STUDIO_OFFERED_WIDGETS): WidgetDef[] {
+  // The 26 Nov 2026 widgets are offered only while their switch is on (design/offeredSwitch.ts), as in studios.ts.
+  return MODES[mode].widgets.map((t) => WIDGETS[t]).filter((d): d is WidgetDef => !!d && d.modes.includes(mode) && (offered || !OFFERED_TILE_TYPES.has(d.type)));
 }
 
 /** Types a mode declares that no file defines yet: the later phases' work list. */

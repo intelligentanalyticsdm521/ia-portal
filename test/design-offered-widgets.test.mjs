@@ -25,6 +25,7 @@ import { publishedLandingHtml } from "../src/design/landing/fromLanding.ts";
 import { WIDGETS } from "../src/design/widgets/index.ts";
 import { widgetsForStudio } from "../src/design/studios.ts";
 import { offeredWidgetsFlag } from "../src/design/offeredSwitch.ts";
+import { widgetsForMode } from "../src/design/modes.ts";
 import { panelGroupOf, tierOf } from "../src/design/panel.ts";
 import { addWidget, canDrop, deleteNode, duplicateNode, findInSite, insertWidgetAt, setSlot, setPanelsHold } from "../src/design/editOps.ts";
 import { holdsWidgets, panelFor } from "../src/design/tabPanels.ts";
@@ -79,6 +80,9 @@ describe("the switch: the tiles wait for Brandon's yes on production", () => {
       for (const t of six) assert.ok(!off.includes(t), `${s}: ${t} is held back`);
       assert.deepEqual(on.filter((t) => !six.includes(t)), off, `${s}: the other tiles are the same`);
     }
+    // A builder opened without a studio reads its mode's own list: the same switch holds there.
+    for (const m of ["website", "email"]) for (const t of six) assert.ok(!widgetsForMode(m, false).map((d) => d.type).includes(t), `${m} mode: ${t} is held back`);
+    assert.ok(widgetsForMode("website", true).some((d) => d.type === "off-canvas"));
   });
   test("a production build is off unless told on; the dev server and the tests are on", () => {
     assert.equal(offeredWidgetsFlag({ PROD: true }), false);
