@@ -105,7 +105,8 @@ test("ARGUS -> Workflows -> All lists every flow (no tag) in the same builder (P
 
 test("the builder's steps come from the catalog route, never a list in the file", () => {
   const code = tick(builder);
-  assert.match(code, /flows\.catalog\(\)/);
+  // 25 Nov 2026: the builder also says whether it wants the outside apps (VITE_WORKFLOW_CONNECTED_APPS).
+  assert.match(code, /flows\.catalog\(\{ apps: WORKFLOW_CONNECTED_APPS \}\)/);
   assert.equal(/["'`]spark\.(send|add|remove|split|update|rescore|create|set)_[a-z_]+["'`]/.test(code), false, "no SPARK step key written in the builder");
   assert.equal(/JSON\.stringify\(/.test(code), false, "nothing is shown as JSON");
 });

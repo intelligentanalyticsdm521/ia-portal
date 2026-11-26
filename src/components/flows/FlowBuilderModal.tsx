@@ -79,7 +79,7 @@ import {
   insertNode, missingRequired, nodeExits, personKeysFor, removeNode, runStatusWords, runSubjectWords, setExit, setNodeConfig, setStart,
   stepLock, stepStatusWords, stepSummary, tagToOffer, timeWords, toFormValue, toGraph, valueWords, visibleFields, WEEKDAYS,
   defaultConfig,
-  type AbPairRow, type CampaignChoiceRow, type CatalogConnector, type CatalogStep, type FlowDefinition, type FlowNodeDef, type FlowRun, type FormField, type InsertAt,
+  type AbPairRow, type CampaignChoiceRow, type CatalogApp, type CatalogConnector, type CatalogStep, type FlowDefinition, type FlowNodeDef, type FlowRun, type FormField, type InsertAt,
 } from "../../lib/flowDefinition";
 import type { ApprovalPerson, FlowApproval, FlowDetail, FlowSummary } from "../../lib/flowsApi";
 import { groupLock, connectionValue, heldAtDecision } from "../../lib/flowDefinition";
@@ -101,6 +101,10 @@ import {
 } from "../../lib/flowLoops";
 import type { InboundConnection } from "../../lib/webhookConnections";
 import { inkOn, stepColor, stepIcon } from "./flowLook";
+import { WORKFLOW_CONNECTED_APPS } from "../../config/featureFlags";
+import {
+  LIBRARY_CHIPS, appGroups, appLogo, catalogForChip, connectionRow, isAppConnector, outputsLine, withoutConnectedApps, type LibraryChip,
+} from "../../lib/flowConnectedApps";
 import { TONE } from "../../config/productTheme";
 import { openBuilder } from "../../builder/builderOpen";
 import { PhoneStop } from "../mobile/PhoneStop";
@@ -304,7 +308,7 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
     (async () => {
       const [f, c, tz] = await Promise.allSettled([
         flows.get(flowId),
-        flows.catalog(),
+        flows.catalog({ apps: WORKFLOW_CONNECTED_APPS }),
         (async () => { const bp = await getBusinessProfile(await flows.params()); return { saved: bp.profile?.timeZone ?? null, fromAddress: bp.timeZoneFromAddress ?? null }; })(),
       ]);
       if (cancelled) return;
@@ -315,7 +319,7 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
       } else {
         setBanner({ kind: "error", text: `This workflow could not be loaded. ${apiErrorMessage(f.reason)}` });
       }
-      if (c.status === "fulfilled") { setCatalog(c.value); setCatalogError(null); }
+      if (c.status === "fulfilled") { setCatalog(WORKFLOW_CONNECTED_APPS ? c.value : withoutConnectedApps(c.value)); setCatalogError(null); }
       else setCatalogError(`The list of steps could not be loaded, so steps cannot be added. ${apiErrorMessage(c.reason)}`);
       setTimeZone(tz.status === "fulfilled" ? tz.value.saved : null);
       setAddressZone(tz.status === "fulfilled" ? tz.value.fromAddress : null);
@@ -627,6 +631,11 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
   // A flow has a trigger once its start step is one the catalog knows. With one, a + never offers
   // another trigger; without one, the Triggers group on the left is the way in.
   const hasTrigger = !!startStep;
+  /** A step's Connection row, "Check again": the step list is read again, so a connection made in the other tab shows. */
+  async function recheckApps() {
+    try { setCatalog(await flows.catalog({ apps: WORKFLOW_CONNECTED_APPS })); setCatalogError(null); }
+    catch (err) { setCatalogError(`The list of steps could not be loaded again. ${apiErrorMessage(err)}`); }
+  }
   /** A + pressed: the left pane asks what goes there. */
   function openPicker(at: InsertAt) { setInsertAt(at); setPicker(true); }
   /** Back to Steps: the pending + is dropped; the right pane stays as it was. */
@@ -635,7 +644,7 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
   // LEFT: one list, two modes. "steps" = the library (every group, adds where the header says);
   // "pick" = "What do you want to do?" for the + pressed, no triggers once the flow has one.
   const library = (
-    <StepsLibrary catalog={catalog} busy={busy || loading || !def} currentStart={def?.start.step_key}
+    <StepsLibrary catalog={catalog} busy={busy || loading || !def} currentStart={def?.start.step_key} apps={WORKFLOW_CONNECTED_APPS && !isChat}
       mode={picker && def ? "pick" : "steps"} hideTriggers={picker && hasTrigger} onBack={backToSteps}
       where={def && target ? insertWords(target, def, index) : ""} onPick={addStep} onPickTrigger={pickTrigger} onPreset={addPreset} />
   );
@@ -650,6 +659,7 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
       )}
       {panel.kind === "step" && selected && def && (
         <StepPanel key={selected.id} node={selected} def={def} index={index} lookups={lookups} zoneWords={zoneWords} noun={noun}
+          app={connectorOf(catalog, index.get(selected.step_key)?.connector_key || "")?.app} onRecheck={recheckApps}
           onClose={closePanel}
           onConfig={(cfg) => change(setNodeConfig(def, selected.id, cfg))}
           onReplace={(next) => change(next)}
@@ -912,17 +922,22 @@ function NodeCard({ node, pos, step, catalog, homeTag, selected, orphan, problem
   const lock = step ? stepLock(step) : null;
   const ring = problem === "error" ? `ring-2 ${TONE.bad.focus}` : problem === "warning" ? `ring-2 ${TONE.warn.focus}` : "";
   // A step another product owns carries that product's badge (an OLIVER task in a SPARK journey).
-  const cross = step && step.connector_key !== homeTag && step.connector_key !== "global" && step.connector_key !== "custom"
-    ? connectorOf(catalog, step.connector_key)?.display_name || null : null;
+  const connector = step ? connectorOf(catalog, step.connector_key) : undefined;
+  // An outside app's step (QuickBooks): the app's own lettermark is its mark, so it carries no product badge.
+  const logo = connector?.app ? appLogo(connector.app.key) : null;
+  const cross = step && !logo && step.connector_key !== homeTag && step.connector_key !== "global" && step.connector_key !== "custom"
+    ? connector?.display_name || null : null;
   return (
     <button type="button" onClick={onClick} data-flow-node={node.id} data-step-key={node.step_key}
       className={`absolute z-20 flex items-start gap-2 rounded-lg border-2 border-slate-200 bg-white px-3 py-2 text-left shadow-sm transition hover:shadow ${orphan ? "border-dashed" : ""} ${ring}`}
       style={{ left: pos.x, top: pos.y, width: NODE_W, height: NODE_H, borderColor: selected && color ? color : undefined }}
       title={step ? `${step.display_name}: ${summary}${producesWords(step, node.config) ? `\n${producesWords(step, node.config)}` : ""}` : "This step is not in the list any more"}
       data-flow-produces={producesWords(step, node.config) || undefined}>
-      <span className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${color ? inkOn(color) : "bg-slate-600 text-white"}`} style={color ? { background: color } : undefined}>
-        <Icon className="h-4 w-4" />
-      </span>
+      {logo ? <AppLogo logo={logo} size="lg" /> : (
+        <span className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${color ? inkOn(color) : "bg-slate-600 text-white"}`} style={color ? { background: color } : undefined}>
+          <Icon className="h-4 w-4" />
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1">
           <span className="block truncate text-sm font-semibold text-slate-900">{step?.display_name || "Unknown step"}</span>
@@ -934,6 +949,15 @@ function NodeCard({ node, pos, step, catalog, homeTag, selected, orphan, problem
         <span className={`block truncate text-xs ${lock?.locked ? TONE.warn.text : "text-slate-500"}`}>{lock?.locked ? lock.words : summary}</span>
       </span>
     </button>
+  );
+}
+
+/** An outside app's lettermark (the Integrations hub's logo: "qb" on QuickBooks green). */
+function AppLogo({ logo, size = "sm" }: { logo: { text: string; bg: string }; size?: "sm" | "lg" }) {
+  return (
+    <span aria-hidden="true" data-app-logo={logo.text}
+      className={`flex flex-shrink-0 items-center justify-center rounded-md font-bold ${inkOn(logo.bg)} ${size === "lg" ? "mt-0.5 h-8 w-8 text-xs" : "h-6 w-6 text-[10px]"}`}
+      style={{ background: logo.bg }}>{logo.text}</span>
   );
 }
 
@@ -955,21 +979,27 @@ function PanelHead({ title, onClose }: { title: ReactNode; onClose: () => void }
  * mode "pick" (a + was pressed, 20 Oct 2026): the same list headed "What do you
  * want to do?", where the pick lands, and Back to Steps.
  */
-function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigger, onPreset, mode = "steps", onBack, hideTriggers = false }: {
+function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigger, onPreset, mode = "steps", onBack, hideTriggers = false, apps = false }: {
   catalog: CatalogConnector[]; busy: boolean; currentStart: string | undefined; where: string;
   onPick: (s: CatalogStep) => void; onPickTrigger: (s: CatalogStep) => void; onPreset?: (s: CatalogStep) => void;
   mode?: "steps" | "pick"; onBack?: () => void; hideTriggers?: boolean;
+  /** Connected apps (25 Nov 2026, mockup screen 7): the chip row and the outside apps' groups. Off = the list exactly as it was. */
+  apps?: boolean;
 }) {
   const picking = mode === "pick";
   const [q, setQ] = useState("");
+  const [chip, setChip] = useState<LibraryChip>("all");
   const needle = q.trim().toLowerCase();
+  // The grouped tiles are IDA's own steps: the chip narrows them; an outside app's rows are never tiles.
+  const ida = (apps ? catalogForChip(catalog, chip) : catalog).filter((c) => !isAppConnector(c));
+  const appList = apps && (chip === "all" || chip === "apps") ? appGroups(catalog, q) : [];
   // The catalog's rows, never a list of this file's own; the chat's hidden rule row stays out, and so
   // does a row the catalog says cannot be added now (inactive, coming soon).
-  const tiles = catalog.flatMap((c) => c.steps.filter((s) => catalogOffers(s) && ((s.kind === "start" && !hideTriggers) || isAddable(s))).map((s) => ({ s, c })));
+  const tiles = ida.flatMap((c) => c.steps.filter((s) => catalogOffers(s) && ((s.kind === "start" && !hideTriggers) || isAddable(s))).map((s) => ({ s, c })));
   // The old split tiles a Condition replaced: offered under Conditions as a Condition already filled in.
   const condition = catalog.flatMap((c) => c.steps).find((s) => s.step_key === CONDITION_STEP);
   const presets = onPreset && condition && catalogOffers(condition)
-    ? catalog.flatMap((c) => conditionPresets(c.steps).map((s) => ({ s, c }))).filter(({ s, c }) => !needle || `${s.display_name} ${s.description} ${c.display_name}`.toLowerCase().includes(needle))
+    ? ida.flatMap((c) => conditionPresets(c.steps).map((s) => ({ s, c }))).filter(({ s, c }) => !needle || `${s.display_name} ${s.description} ${c.display_name}`.toLowerCase().includes(needle))
     : [];
   // The Condition and the Switch lead the Conditions group: every question is one of them now.
   const first = (s: CatalogStep) => (s.step_key === CONDITION_STEP ? 0 : s.step_key === SWITCH_STEP ? 1 : 2);
@@ -989,7 +1019,17 @@ function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigge
       </div>
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search steps" aria-label="Search steps"
         className="mb-3 w-full rounded border border-slate-300 px-2 py-1.5 text-sm focus:border-slate-500 focus:outline-none" />
-      {groups.length === 0 && <div className="text-xs text-slate-500">{catalog.length ? `No step matches "${q}".` : "The list of steps has not loaded."}</div>}
+      {apps && (
+        <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto whitespace-nowrap px-1 pb-1" role="tablist" aria-label="Which steps to list" data-library-chips>
+          {LIBRARY_CHIPS.map((c) => (
+            <button key={c.key} type="button" role="tab" aria-selected={chip === c.key} onClick={() => setChip(c.key)} data-library-chip={c.key} data-on={chip === c.key ? "1" : undefined}
+              className={`flex-shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${chip === c.key ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"}`}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {groups.length === 0 && appList.length === 0 && <div className="text-xs text-slate-500">{catalog.length ? (needle || !apps ? `No step matches "${q}".` : "Nothing here yet.") : "The list of steps has not loaded."}</div>}
       {groups.map(({ g, tiles: rows }) => {
         const groupLocked = groupLock(rows.map((r) => r.s));
         return (
@@ -1062,6 +1102,44 @@ function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigge
           </div>
         );
       })}
+      {appList.length > 0 && (
+        <div className="mb-3" data-library-group="apps">
+          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500" title="Apps outside IDA that a workflow can start from or act in.">Connected apps</div>
+          <div className="space-y-2">
+            {appList.map((g) => (
+              <div key={g.key} className="overflow-hidden rounded border border-slate-200" data-library-app={g.key}>
+                <div className="flex items-center gap-2 bg-slate-50 px-2 py-1.5" title={g.reason || undefined}>
+                  <AppLogo logo={g.logo} />
+                  <b className="min-w-0 flex-1 truncate text-sm text-slate-900">{g.name}</b>
+                  <span className="flex-shrink-0 text-[11px] text-slate-500" data-library-app-state>{g.state}</span>
+                </div>
+                {g.rows.map((r) => {
+                  const lock = stepLock(r.step);
+                  const isTrigger = r.tag === "start";
+                  const off = busy || !r.pickable || lock.locked || (isTrigger && hideTriggers);
+                  return (
+                    <button key={r.step.step_key} type="button" disabled={off} onClick={() => (isTrigger ? onPickTrigger(r.step) : onPick(r.step))}
+                      data-library-step={r.step.step_key} data-app-row={r.tag} data-locked={lock.locked ? "1" : undefined}
+                      title={r.why || lock.words || (isTrigger ? `${r.step.description} Click to put it on the Trigger card.` : `${r.step.description} Click to add it.`)}
+                      className="flex w-full items-start justify-between gap-2 border-t border-slate-200 bg-white px-2 py-1.5 text-left hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60">
+                      <span className="min-w-0 flex-1">
+                        <span className={`block text-sm text-slate-900 ${r.pickable ? "font-medium" : ""}`}>{r.words}</span>
+                        {r.why && <span className="block text-[11px] text-slate-500" data-app-row-why>{r.why}</span>}
+                        {r.pickable && lock.words && (
+                          <span className={`mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold ${lock.locked ? TONE.warn.text : "text-slate-500"}`}>
+                            {lock.locked && <Lock className="h-3 w-3" />}{lock.words}
+                          </span>
+                        )}
+                      </span>
+                      <span className="flex-shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-400" data-app-row-tag>{r.tag}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1480,8 +1558,10 @@ function FieldPicker({ options, value, label, onChange }: { field: FormField; op
   );
 }
 
-function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConfig, onOutcomes, onWire, onDelete, onReplace }: {
+function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConfig, onOutcomes, onWire, onDelete, onReplace, app, onRecheck }: {
   node: FlowNodeDef; def: FlowDefinition; index: Map<string, CatalogStep>; lookups: Lookups; zoneWords: string; noun: string;
+  /** The outside app this step runs in (QuickBooks), when it is one: the Connection row. */
+  app?: CatalogApp; onRecheck?: () => void | Promise<void>;
   onClose: () => void; onConfig: (cfg: Record<string, unknown>) => void; onOutcomes: (labels: string[], renamed?: Record<string, string>) => void;
   onWire: (exit: string, to: string | null) => void; onDelete: () => void; onReplace?: (def: FlowDefinition) => void;
 }) {
@@ -1502,6 +1582,8 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
   const exits = nodeExits(node, step);
   const Icon = stepIcon(node.step_key, step?.kind);
   const lock = step ? stepLock(step) : null;
+  const conn = step ? connectionRow(app) : null;
+  const produces = app ? outputsLine(step) : null;
   const optionLabel = (n: FlowNodeDef) => {
     const s = index.get(n.step_key);
     return `Step ${def.nodes.indexOf(n) + 1}: ${s?.display_name || "Unknown step"}`;
@@ -1512,6 +1594,24 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
       {!step && <p className="text-sm text-slate-600">This step is not in the list of steps any more, so it cannot run. Delete it and add one from the list.</p>}
       {step && <p className="text-xs text-slate-500">{step.description}</p>}
       {lock?.words && <p className={`text-xs font-semibold ${lock.locked ? TONE.warn.text : "text-slate-500"}`}>{lock.locked ? `${lock.words}. Until then a person who reaches this step leaves the ${noun} here.` : lock.words}</p>}
+      {step?.available === false && step.unavailable_reason && <p className={`text-xs font-semibold ${TONE.warn.text}`} data-flow-app-unavailable>{step.unavailable_reason}</p>}
+      {conn?.kind === "connected" && (
+        <div className="flex items-baseline justify-between gap-2 border-t border-slate-200 pt-3 text-xs" data-flow-connection="connected">
+          <span className="text-slate-500">{conn.label}</span>
+          <b className="text-right text-slate-900">{conn.words} · <a href={conn.to} target="_blank" rel="noreferrer" className="font-semibold text-slate-700 underline" data-flow-connection-change>{conn.change}</a></b>
+        </div>
+      )}
+      {conn?.kind === "connect" && (
+        <div className="space-y-1.5 border-t border-slate-200 pt-3" data-flow-connection="none">
+          <div className="flex flex-wrap items-center gap-2">
+            {conn.disabled
+              ? <button type="button" disabled className="spark-btn spark-btn-secondary spark-btn-sm" data-flow-connect>{conn.button}</button>
+              : <a href={conn.to} target="_blank" rel="noreferrer" className="spark-btn spark-btn-primary spark-btn-sm" data-flow-connect>{conn.button}</a>}
+            {!conn.disabled && onRecheck && <button type="button" onClick={() => void onRecheck()} className="text-xs font-semibold text-slate-600 underline" data-flow-connect-recheck>Check again</button>}
+          </div>
+          <p className="text-[11px] text-slate-600" data-flow-connect-note>{conn.note}</p>
+        </div>
+      )}
       {isCondition && <ConditionEditor node={node} def={def} index={index} onConfig={onConfig} />}
       {isSwitch && <SwitchEditor node={node} def={def} index={index} onConfig={onConfig} />}
       {isUntil && <ConditionEditor node={node} def={def} index={index} onConfig={onConfig} groups={untilGroups(def, node.id, index)} until />}
@@ -1557,6 +1657,7 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
           ))}
         </div>
       )}
+      {produces && <p className="text-[11px] text-slate-500" data-flow-outputs>{produces}</p>}
       {step?.kind === "action" && <p className="border-t border-slate-200 pt-3 text-[11px] text-slate-500" data-flow-retry-words>{STANDARD_RETRY_WORDS}</p>}
       {isEnd && <p className="text-[11px] text-slate-500" data-flow-one-end>Every workflow has one End. Every path that has nothing more added comes here.</p>}
       {insideName && <p className="text-[11px] text-slate-500" data-flow-inside={inside}>This step is inside {insideName}. A path here that stops goes back to {insideName}.</p>}

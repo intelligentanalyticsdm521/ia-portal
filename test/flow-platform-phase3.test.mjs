@@ -87,7 +87,9 @@ describe("(a) the palette: ARION, STELLA and Custom come from the catalog", () =
     // Phase 4 (15 Oct 2026): the library flattens the catalog's rows and groups them by what a step does.
     // A row the catalog says cannot be added now (inactive, coming soon) stays out (catalogOffers).
     // 19 Oct 2026: the + picker (the same library, over the canvas) leaves the triggers out (hideTriggers).
-    assert.match(builder, /catalog\.flatMap\(\(c\) => c\.steps\.filter\(\(s\) => catalogOffers\(s\) && \(\(s\.kind === "start" && !hideTriggers\) \|\| isAddable\(s\)\)\)/, "the library maps the catalog, never a list of its own");
+    // 25 Nov 2026: `ida` is the catalog without the outside apps (their rows are a list of their own, never tiles).
+    assert.match(builder, /const ida = \(apps \? catalogForChip\(catalog, chip\) : catalog\)\.filter\(\(c\) => !isAppConnector\(c\)\);/);
+    assert.match(builder, /ida\.flatMap\(\(c\) => c\.steps\.filter\(\(s\) => catalogOffers\(s\) && \(\(s\.kind === "start" && !hideTriggers\) \|\| isAddable\(s\)\)\)/, "the library maps the catalog, never a list of its own");
   });
 
   test("a locked group says the plan it needs; a group with something addable says nothing (M1)", () => {

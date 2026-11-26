@@ -96,6 +96,29 @@ export interface CatalogStep {
   outputs?: StepOutput[];
   /** An old tile a newer step replaced ("global.condition"): offered as a preset of that step. */
   replaced_by?: string | null;
+  /**
+   * An outside app's start or step only (25 Nov 2026, lib/flowConnectedApps.ts): true = it can be
+   * put in a workflow; false = listed as "Not set up yet" with unavailable_reason, never pickable.
+   * Absent on every step of IDA's own.
+   */
+  available?: boolean;
+  unavailable_reason?: string | null;
+}
+
+/** What a business's connection to an outside app is (platform-api lib/flows/catalogConnectedApps.js connectionState). */
+export type AppConnectionState = "connected" | "needs_reconnect" | "not_connected" | "not_set_up" | "coming" | "unknown";
+
+/** An outside app as a workflow connector (QuickBooks Online, Gusto, Xero): GET /me/flows/catalog?apps=1 only. */
+export interface CatalogApp {
+  /** The Integrations hub's key ("quickbooks"). */
+  key: string;
+  /** The name in a sentence ("QuickBooks": Connect QuickBooks). */
+  short_name: string;
+  status: "live" | "not_set_up" | "coming";
+  /** "Coming Q2 2027", "Not set up yet". */
+  status_words: string | null;
+  reason: string | null;
+  connection: { state: AppConnectionState; account_name: string | null };
 }
 
 export interface CatalogConnector {
@@ -104,6 +127,8 @@ export interface CatalogConnector {
   display_name: string;
   sort: number;
   steps: CatalogStep[];
+  /** Set when the connector is an outside app, never for IDA's own. */
+  app?: CatalogApp;
 }
 
 export interface FlowNodeDef {
@@ -408,6 +433,29 @@ function normalizeStep(s: Record<string, unknown>, connectorKey: string): Catalo
     addable: addableOf(s),
     outputs: parseOutputs(s.outputs ?? s.outputs_json),
     replaced_by: s.replaced_by ? String(s.replaced_by) : null,
+    ...(s.available === true || s.available === false ? { available: s.available, unavailable_reason: s.unavailable_reason ? String(s.unavailable_reason) : null } : {}),
+  };
+}
+
+const APP_STATUSES = ["live", "not_set_up", "coming"];
+const APP_STATES = ["connected", "needs_reconnect", "not_connected", "not_set_up", "coming", "unknown"];
+
+/** A connector's `app` block, read strictly: anything not shaped like one is not an app. */
+function normalizeApp(raw: unknown): CatalogApp | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const a = raw as Record<string, unknown>;
+  const key = String(a.key || "").trim();
+  if (!key) return undefined;
+  const status = APP_STATUSES.includes(String(a.status)) ? String(a.status) as CatalogApp["status"] : "not_set_up";
+  const c = (a.connection && typeof a.connection === "object" ? a.connection : {}) as Record<string, unknown>;
+  const state = APP_STATES.includes(String(c.state)) ? String(c.state) as AppConnectionState : "unknown";
+  return {
+    key,
+    short_name: String(a.short_name || key),
+    status,
+    status_words: a.status_words ? String(a.status_words) : null,
+    reason: a.reason ? String(a.reason) : null,
+    connection: { state, account_name: c.account_name ? String(c.account_name) : null },
   };
 }
 
@@ -430,6 +478,8 @@ export function normalizeCatalog(body: unknown): CatalogConnector[] {
         sort: Number(g.sort ?? 999),
         steps: [],
       };
+      const app = normalizeApp(g.app);
+      if (app) c.app = app;
       groups.set(key, c);
     }
     return c;
