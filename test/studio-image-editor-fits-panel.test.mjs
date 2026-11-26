@@ -13,3 +13,8 @@ test("the picture editor's Width and Height boxes can shrink inside a narrow pan
     assert.match(line, /minWidth: 0/, `${name} box has minWidth 0`);
   }
 });
+
+test("a panel section's grid column can shrink to the panel (Author box ran 24px past it: a select's own width held the column open)", () => {
+  const src = fs.readFileSync(new URL("../src/design/ui/StyleControls.tsx", import.meta.url), "utf8");
+  assert.match(src, /display: "grid", gridTemplateColumns: "minmax\(0, 1fr\)", gap: 10, padding: "4px 0 8px"/);
+});
