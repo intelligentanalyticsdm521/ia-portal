@@ -163,7 +163,7 @@ export const ARION_PAGES: PageContentMap = {
       },
       {
         title: "Publish",
-        body: "Sends your website, the pages built in Website Studio and your posts, to your live website, each page with its own header and footer, with its sitemap, robots.txt and llms.txt (a plain summary for AI tools). Nothing goes live until you press Publish now, and it says which version went out. A line under it says whether your sitemap went to Google and Bing and how many changed pages went to IndexNow, or what was not sent and why.",
+        body: "Sends your website, the pages built in Website Studio and your posts, to your live website, each page with its own header and footer, with its sitemap, robots.txt and llms.txt (a plain summary for AI tools). Nothing goes live until you press Publish now, and it says which version went out. A line under it says whether your sitemap went to Google and Bing and how many changed pages went to IndexNow, or what was not sent and why. If a page holds a widget this version of Website Studio cannot publish, the publish still goes ahead and says Published with a problem, naming the page and the widget, because that spot is empty on your live website.",
         targetSelector: '[data-tour="site-publish-bar"]',
         placement: "bottom",
       },

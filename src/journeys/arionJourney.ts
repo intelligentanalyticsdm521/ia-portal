@@ -23,6 +23,8 @@ import { MEGA_MENU_STEPS } from "./content/megaMenu";
 import { FREE_WEBSITE_STEPS } from "./content/freeWebsite";
 import { SOCIAL_PLAN_STEPS } from "./content/socialPlan";
 import { HANDOFF_STEPS } from "./content/handoffBatches";
+// The studios' new widgets (26 Nov 2026, Gate B): shown only when the build offers them (VITE_STUDIO_OFFERED_WIDGETS).
+import { STUDIO_WIDGET_STEPS } from "./content/studioWidgets";
 
 export const ARION_JOURNEY: Journey = {
   product: "arion",
@@ -33,5 +35,5 @@ export const ARION_JOURNEY: Journey = {
   tourTitle: "Digital Presence: Tour",
   interactiveTitle: "Digital Presence: Self Guided",
   oneLiner: "Every page of your digital presence, top to bottom",
-  steps: [...buildPageSteps("arion", ARION_PAGES), ...SITE_MIGRATION_STEPS, ...HEADERS_FOOTERS_STEPS, ...MEGA_MENU_STEPS, ...FREE_WEBSITE_STEPS, ...SOCIAL_PLAN_STEPS, ...HANDOFF_STEPS, ...WEBSITE_BUILD_STEPS, ...WEBSITE_TOUR_STEPS],
+  steps: [...buildPageSteps("arion", ARION_PAGES), ...SITE_MIGRATION_STEPS, ...HEADERS_FOOTERS_STEPS, ...MEGA_MENU_STEPS, ...FREE_WEBSITE_STEPS, ...SOCIAL_PLAN_STEPS, ...HANDOFF_STEPS, ...STUDIO_WIDGET_STEPS, ...WEBSITE_BUILD_STEPS, ...WEBSITE_TOUR_STEPS],
 };

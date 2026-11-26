@@ -7,6 +7,8 @@ import type { Journey } from "./types";
 import { PRODUCT_COLORS } from "../config/productTheme";
 import { buildPageSteps } from "./pageGuide";
 import { ARGUS_PAGES } from "./content/argusPages";
+// 26 Nov 2026 (Gate B): an app's own page, QuickBooks two ways, connected apps in a workflow; each only when its switch is on.
+import { INTEGRATIONS_LATER_STEPS } from "./content/integrationsLater";
 // 11 Nov 2026: "Ask IDA to do it" (argusDoJourney.ts, 6 Nov 2026) moved to Ask IDA's walkthrough
 // (askIdaJourney.ts) with the chat, which left this menu (approved Ask IDA mockup).
 
@@ -19,5 +21,5 @@ export const ARGUS_JOURNEY: Journey = {
   tourTitle: "Automations: Tour",
   interactiveTitle: "Automations: Self Guided",
   oneLiner: "Your agents, Workflows and Insights",
-  steps: buildPageSteps("argus", ARGUS_PAGES),
+  steps: [...buildPageSteps("argus", ARGUS_PAGES), ...INTEGRATIONS_LATER_STEPS],
 };

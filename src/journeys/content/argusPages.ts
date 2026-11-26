@@ -8,6 +8,7 @@ import { MANAGER_NAMES } from "../../lib/managerNames";
 // 25 Nov 2026: the Integrations stops teach the per-app pages and Reconnect straight to the sign-in only
 // when the build has them (the app-pages switch).
 import { INTEGRATIONS_APP_PAGES } from "../../config/featureFlags";
+import { HUB_HEALTH_STOP } from "./integrationsLater";
 
 export const ARGUS_PAGES: PageContentMap = {
   // The Insights row (its own section since 31 Oct 2026, SCOPE_ARGUS_NAVIGATION); on the Insights BI pages since 11 Nov 2026.
@@ -571,6 +572,7 @@ export const ARGUS_PAGES: PageContentMap = {
         placement: "top",
         whenMissing: "Pick the Payroll chip: the payroll apps are listed together.",
       },
+      ...(INTEGRATIONS_APP_PAGES ? [HUB_HEALTH_STOP] : []),
       {
         title: "Can't find your app?",
         body: "Press Ask for it, type the app's name and what you would use it for. We tell you when it's ready.",
