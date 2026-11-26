@@ -7,6 +7,8 @@
 import type { PageContentMap } from "../pageGuide";
 import { BRAND } from "../../config/brand";
 import { MANAGER_NAMES } from "../../lib/managerNames";
+// 26 Nov 2026 (Gate B): the new widgets are taught only where the build offers them.
+import { STUDIO_OFFERED_WIDGETS } from "../../design/offeredSwitch";
 
 /** Said by the new Referrals page's stops while its switch is off (16 Nov 2026, PLAN_IDA_WORK 6.4). */
 const REFERRALS_NOT_ON = "This part of Referrals shows once the new Referrals page is turned on for your business.";
@@ -404,6 +406,11 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: '[data-tour="newsletter-new-issue"]',
         placement: "bottom",
       },
+      ...(STUDIO_OFFERED_WIDGETS ? [{
+        title: "More widgets in Newsletter Studio",
+        body: "The widget list has Product cards (what you sell, with Add from my shop), Custom field (one detail, such as Contact: first name with words before and a fallback, filled in for each person who gets the email), Posts, Book now, Icon, Icon box, Price table, Price list and Raw HTML. Click a tile to add it; a Book now with no booking address stays out of the sent email.",
+        placement: "center" as const,
+      }] : []),
     ],
     doIt: [
       {
@@ -458,7 +465,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 3000,
         title: "Pick a template or start blank",
-        body: "Newsletter Studio opens on the same start screen every studio has: Start from an empty issue (this card), or pick a template and press Load: Monthly newsletter, the ready-made issues, your saved templates, or a past issue as a copy (Your templates). It opens in the Design Studio: widgets on the left, the issue in the middle, its settings on the right. Save draft keeps it a draft; Publish puts it in the schedule's queue. + Website post starts from a post on your website instead. To leave now, press Cancel: nothing was made.",
+        body: "Newsletter Studio opens on the same start screen every studio has: Start from an empty issue (this card), or pick a template and press Load: Monthly newsletter, the ready-made issues, your saved templates, or a past issue as a copy (Your templates). It opens in the Design Studio: widgets on the left, the issue in the middle, its settings on the right. Save draft keeps it a draft; Publish puts it in the schedule's queue. + Website post starts from a post on your website instead. To leave now, press Cancel: nothing was made." + (STUDIO_OFFERED_WIDGETS ? " Once an issue is open, Search widgets finds Custom field, Product cards, Posts, Book now, Icon, Icon box, Price table and Raw HTML; this practice does not open one." : ""),
         placement: "bottom",
       },
     ],
@@ -502,6 +509,11 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: '[data-tour="landing-new-page"]',
         placement: "bottom",
       },
+      ...(STUDIO_OFFERED_WIDGETS ? [{
+        title: "More widgets in Landing Page Studio",
+        body: "The widget list has Off-canvas, Posts carousel, Product cards, Product line items, Custom field and Login, and a Carousel's slides can hold widgets. Posts shows your posts on the page. From the older page builder: Book now, OLIVER invoice, Pay button, Text path, Table of contents, Facebook page and embed, Hotspot and Price list. Click a tile to add it; a widget with nothing in it yet stays off the published page.",
+        placement: "center" as const,
+      }] : []),
     ],
     doIt: [
       {
@@ -516,7 +528,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 6000,
         title: "Pick a template or start blank",
-        body: "After Create it and start building, Landing Page Studio opens here: click a template and press Load, or press Start from an empty page. In the studio, Save draft keeps it and Publish puts it live (it asks first). Press Next to finish.",
+        body: "After Create it and start building, Landing Page Studio opens here: click a template and press Load, or press Start from an empty page. In the studio, Save draft keeps it and Publish puts it live (it asks first). Press Next to finish." + (STUDIO_OFFERED_WIDGETS ? " In the studio, Search widgets finds Off-canvas, Posts, Product cards, Custom field and Login; this practice does not open it." : ""),
         placement: "top",
         whenMissing: "Type an address and a name, click Create it and start building, then press Next.",
       },
