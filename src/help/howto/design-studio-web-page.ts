@@ -129,6 +129,9 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: add a widget to a page and change, copy, move or delete it",
       asks: [
+        "duplicate something on my web page",
+        "copy a widget on my page",
+        "make a copy of a section or widget",
         "add a widget to my page",
         "add a button to a page",
         "add a heading or text to a page",
@@ -654,6 +657,9 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: save your work in Website Studio and close the builder",
       asks: [
+        "does saving change my live site",
+        "is my website live as soon as i save",
+        "does save publish my changes",
         "is my website saved",
         "does website studio save by itself",
         "save button in the builder",
