@@ -2150,6 +2150,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                             // The Posts block's Fill from is the Query picker (approved mockup 17 Nov 2026): in Query once it has a look, here before.
                             // A Pay button's price is picked from the shop (Pick from my shop, below), never typed.
                             if (w.type === "pay-button" && (k === "price" || k === "api")) return null;
+                            // An inbox draws no icon on a button, so Book now's Icon is not offered in an email (a control works where it is shown).
+                            if (w.type === "book-now" && k === "icon" && isEmail) return null;
                             // A landing page has no blog: its Posts are the cards its author adds in the list (26 Nov 2026 port).
                             if (w.type === "posts" && props.studio === "landing" && k === "source") return (
                               <span key={`${w.id}-landing-posts`} data-testid="ds-landing-posts-note" style={{ fontSize: 11, color: "#64748B" }}>A landing page stands on its own, so it has no posts of its own: add each card in the list above (title, summary, picture, address and category). The filter bar shows when the cards have two or more categories.</span>

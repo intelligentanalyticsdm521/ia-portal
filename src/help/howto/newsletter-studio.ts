@@ -136,6 +136,30 @@ export const TOPIC: HelpTopic = {
         "Troubleshooting: if a name shows blank in a test, the contact has no value for that field and If a contact has none, say is empty. Fill it in and send the test again.",
       ],
     },
+    // 26 Nov 2026: the older email builder's widgets ported into Email and Newsletter Studio (design/modes.ts MODES.email,
+    // design/email/compileEmail.ts, design/widgets/ported.ts).
+    {
+      heading: "Steps: icons, price tables, price lists, product cards, posts, Book now and your own HTML in an issue",
+      asks: [
+        "icon widget in a newsletter",
+        "price table in an email",
+        "price list in my newsletter",
+        "product cards in a newsletter",
+        "add my blog posts to a newsletter",
+        "book now button in my newsletter",
+        "paste my own html into an email",
+        "raw html widget in newsletter studio",
+      ],
+      steps: [
+        "In Newsletter Studio (or Email Studio), the widgets are on the left. Click one to add it to the issue, then click it on the issue to change it in the panel on the right.",
+        "Icon and Icon box: inboxes do not show drawn icons, so the icon is sent as a plain character in your action color. Pick it under Icon; an Icon box adds a Title, Text and a Link.",
+        "Price table: one plan as a card with Plan name, Price, Was, Per, What is included, a button and a Ribbon. Price list: a row per item with its Price on the right.",
+        "Product cards: type each card, or press Add from my shop. They sit two across and stack on a phone.",
+        "Posts: press + Add a story and fill in the Title, Summary, Picture, Address of the story and Date. Each story gets a Read more link. Nothing is sent until there is one story.",
+        "Book now: press Use my booking page. With no address the button is left out of the email.",
+        "Raw HTML: paste your own code. It goes in as typed, except scripts, frames and on-click code, which are taken out because an inbox must never run them. Look at it in View as before you send.",
+      ],
+    },
     {
       heading: "Steps: newsletter posts on your Newsletters page",
       asks: [

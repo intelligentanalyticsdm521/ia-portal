@@ -177,6 +177,7 @@ export const TOPIC: HelpTopic = {
         "Under How to use it, find Add to your website. Click Copy link to point a Book now button on your site at the page, or click Copy button code and paste it into your website (on WordPress, a Custom HTML block).",
         "To show the booking page inside your own site so customers never leave it, use the Booking Widget card: click Copy embed code and paste it where the page should appear.",
         "Customers can also scan the QR code shown with the link.",
+        "In Website Studio, Landing Page Studio and Newsletter Studio there is also a Book now widget: add it and press Use my booking page, and the button points at your booking address without copying anything.",
       ],
     },
     {

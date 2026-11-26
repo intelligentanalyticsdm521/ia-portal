@@ -841,5 +841,7 @@ const EMAIL_GLYPH: Record<string, string> = {
   gear: "&#9881;", users: "&#9786;", globe: "&#9737;", search: "&#8981;", menu: "&#9776;", chart: "&#9636;", x: "&#10005;", close: "&#10005;",
 };
 export function emailGlyph(name: string): string {
-  return EMAIL_GLYPH[name] ?? "&#9679;";
+  // &#65038; asks for the plain character: without it a phone draws some of these as a color emoji, which ignores the
+  // action color (clicked in Newsletter Studio 26 Nov 2026: the bolt came out orange).
+  return `${EMAIL_GLYPH[name] ?? "&#9679;"}&#65038;`;
 }
