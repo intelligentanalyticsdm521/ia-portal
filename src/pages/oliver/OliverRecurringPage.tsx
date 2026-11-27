@@ -446,7 +446,7 @@ export function OliverRecurringPage() {
       </div>
 
       {/* Renewal forecast + status mix — real charts */}
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16 }}>
+      <div className="split-2-1">
         <div className="card">
           <div className="card-hdr" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
             <div>

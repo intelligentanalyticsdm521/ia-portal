@@ -155,7 +155,7 @@ export function OliverWorkflowSettingsPage() {
             </div>
             {wfMsg && <span style={{ fontSize: 12, color: "#059669", fontWeight: 600 }}>{wfMsg}</span>}
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          <div className="two-col" style={{ gap: 16, marginBottom: 0 }}>
             <Field
               label="Can customers move or cancel a visit themselves?"
               hint={wf.effective_reschedule_mode && wf.effective_reschedule_mode !== wf.reschedule_mode
@@ -196,7 +196,7 @@ export function OliverWorkflowSettingsPage() {
               <div className="card-sub">What automatically happens when a customer completes a booking on your booking page.</div>
             </div>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          <div className="two-col" style={{ gap: 16, marginBottom: 0 }}>
             <Field label="Send branded confirmation email">
               <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
                 <input type="checkbox" checked={wf.booking_auto_send_confirmation}

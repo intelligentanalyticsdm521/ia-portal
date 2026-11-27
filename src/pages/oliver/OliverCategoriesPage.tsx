@@ -108,13 +108,13 @@ export function OliverCategoriesPage() {
                   <td>
                     <input type="text" defaultValue={c.name}
                       onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== c.name) save(c, { name: v }); }}
-                      style={{ width: "100%", borderRadius: 5, border: "1px solid #e2e8f0", padding: "5px 8px", fontSize: 13 }} />
+                      style={{ width: "100%", minWidth: 140, borderRadius: 5, border: "1px solid #e2e8f0", padding: "5px 8px", fontSize: 13 }} />
                   </td>
                   <td>
                     <input type="text" defaultValue={c.description ?? ""}
                       placeholder="—"
                       onBlur={(e) => { if (e.target.value !== (c.description ?? "")) save(c, { description: e.target.value || null }); }}
-                      style={{ width: "100%", borderRadius: 5, border: "1px solid #e2e8f0", padding: "5px 8px", fontSize: 13 }} />
+                      style={{ width: "100%", minWidth: 140, borderRadius: 5, border: "1px solid #e2e8f0", padding: "5px 8px", fontSize: 13 }} />
                   </td>
                   <td style={{ textAlign: "right", fontFamily: "monospace", color: "#5A7A8A" }}>{countFor[c.category_id] || 0}</td>
                   <td style={{ textAlign: "right" }}>
