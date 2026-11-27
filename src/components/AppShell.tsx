@@ -40,6 +40,7 @@ import { AgencyFooterLine } from "./agency/AgencyFooterLine";
 import { AGENCY_WORKSPACE_KEYS, AGENCY_EXTRA_NAV, AGENCY_HOME_ROUTE } from "../lib/agencyWorkspace";
 import { useLoadBusinessTimeZone } from "../hooks/useBusinessTimeZone";
 import { keepUnscrolled } from "../lib/shellScroll";
+import { CONSULTING_FOUNDER_ONLY } from "../lib/searchPageAllowed";
 
 // The accountant's nav filter (applyRoleNavFilter) and the rail target
 // (railRouteFor) live in navRoleFilter.ts — pure, so a node test runs the real
@@ -54,15 +55,7 @@ import { keepUnscrolled } from "../lib/shellScroll";
 // URL is gated by RequireFounderRoute, so clients clicking the link would
 // just bounce to /overview. Drop the nav row entirely to keep the SubNav
 // honest about what's reachable.
-const CONSULTING_FOUNDER_ONLY = new Set<string>([
-  "consulting_onboard_client",
-  "consulting_access_log",
-  "consulting_workspace",
-  "consulting_tenant_workspace",
-  "consulting_projects",
-  "consulting_documents",
-  "consulting_tickets",
-]);
+// The set itself lives in lib/searchPageAllowed.ts so the top bar Search applies the same rule.
 
 /** The Find leads menu row (SubNav SPARK > Leads); see applyConsultingNavFilter. */
 const FIND_LEADS_ROW = "spark_find_leads";
