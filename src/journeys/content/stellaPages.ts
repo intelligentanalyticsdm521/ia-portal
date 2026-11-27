@@ -547,7 +547,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Close a period",
         body:
-          "Press Close a period, set From and To (the first and last day of the month), add Notes on what you reviewed, then Close the period. Everything dated inside is locked; a correction afterward is an adjusting entry. Closed periods lists each one, and Reopen unlocks it.",
+          "Press Close a period, set From and To (the first and last day of the month), add Notes on what you reviewed, then Close the period. Everything dated inside is locked; a correction afterward is an adjusting entry. Periods lists each one, and Reopen unlocks it.",
       },
     ],
   },
