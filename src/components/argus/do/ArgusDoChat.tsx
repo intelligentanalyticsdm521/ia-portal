@@ -183,6 +183,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     }));
     return contentStateOf(months, tz, shown);
   };
+  // The help leads with IDA Basic's own sections (lib/idaHelpContext.ts, D-ASK-IDA-PANEL-MISSES-QUESTIONS-THE-BANK-PASSES, 27 Nov 2026).
   const ask = (text: string) => {
     const page = { path: pathname, ...(entry?.name ? { title: entry.name } : {}) };
     const help = helpExcerptsFor(text, HELP_INDEX);
