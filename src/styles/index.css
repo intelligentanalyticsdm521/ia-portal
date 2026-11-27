@@ -507,6 +507,14 @@ body {
   .arion-page .split-2-1 { grid-template-columns: 1fr; }
 }
 
+/* Phone width only (26 Nov 2026 pre-walk): Website > Pages and Posts tables scroll sideways inside their
+   card instead of being cut off, and the Hosting > Domain & DNS Add Record row wraps onto more lines. */
+@media (max-width: 640px) {
+  .arion-page .wpp-scroll { max-width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .arion-page .dns-form-row { flex-wrap: wrap; }
+  .arion-page .dns-form-row input { flex: 1 1 140px; min-width: 0; }
+}
+
 /* Responsive */
 @media (max-width: 980px) {
   .arion-page .stat-row { grid-template-columns: repeat(2, 1fr); }
