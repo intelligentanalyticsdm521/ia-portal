@@ -1420,7 +1420,7 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
 
   const list = (
     <div className={`flex min-h-0 flex-col rounded-[10px] border bg-white ${desk ? "" : "max-h-[50vh]"}`} style={{ borderColor: LINE }} data-tour="insights-report-list">
-      <input type="search" value={rq} onChange={(e) => setRq(e.target.value)} placeholder={`Find a report (${entries.length})`} aria-label="Find a report"
+      <input type="search" value={rq} onChange={(e) => setRq(e.target.value)} placeholder={`Find a report (${rowCats.length})`} aria-label="Find a report"
         className="m-2.5 h-[30px] rounded-[7px] border px-2.5 text-[12.5px]" style={{ borderColor: LINE }} data-bi-report-search />
       {chips.length > 1 && (
         <div className="mx-2.5 mb-2 flex flex-wrap gap-1.5" role="group" aria-label="Filter by category" data-tour="insights-report-categories" data-bi-categories>
