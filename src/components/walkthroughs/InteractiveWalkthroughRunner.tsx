@@ -18,7 +18,7 @@
 // box-shadow, tooltip beside target) but wires interaction listeners
 // instead of Next-button-only.
 
-import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, tourSections, TOUR_TARGET_OPEN_MS } from "../../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, tourSections, tourTargetOffScreen, TOUR_TARGET_OPEN_MS } from "../../lib/tourTarget";
 import { PLATFORM_BLUE, colorAsText, textOnColor } from "../../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -224,8 +224,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
 
       // Scroll into view if needed
       const rect = el.getBoundingClientRect();
-      const inViewport = rect.top >= 0 && rect.bottom <= window.innerHeight - 20;
-      if (!inViewport) {
+      if (tourTargetOffScreen(rect, scrollParentBox(el), window.innerHeight)) {
         el.scrollIntoView({ behavior: "smooth", block: "center" });
         setTimeout(() => {
           if (cancelled) return;
