@@ -215,7 +215,7 @@ export function validateSteps(steps: Step[]): StepValidationResult {
       case "call":
       case "task":
         if (cfg.task_id == null && !cfg.task_name) {
-          errors.push({ stepIndex: i, message: `Step ${i + 1} (task_call): need task_id or task_name.` });
+          errors.push({ stepIndex: i, message: `Step ${i + 1} (Call task): choose a task, or give its number or name.` });
         }
         break;
       case "goal":
@@ -585,18 +585,18 @@ export function StepConfigEditor({
                   {tk.step_count ? `: ${tk.step_count} step${tk.step_count === 1 ? "" : "s"}` : ""}
                 </option>
               ))}
-              <option value="__custom__">Custom task_id…</option>
+              <option value="__custom__">A task by its number…</option>
             </select>
             <div className="mt-1 text-[10px] text-slate-500">
               {sparkTasks.length
-                ? `Choose a saved task from this business or pick "Custom task_id" to reference one by id.`
-                : `No named tasks yet: create one in the IL admin or use "Custom task_id" to reference an existing row in lumen.spark_task.`}
+                ? `Choose a saved task from this business or pick "A task by its number" to use one by its number.`
+                : `No saved tasks yet: create one under Journeys > Tasks, or use "A task by its number".`}
             </div>
           </div>
           {taskIsCustom && (
             <>
               <div>
-                <label className={labelClass}>Custom task ID</label>
+                <label className={labelClass}>Task number</label>
                 <input
                   type="number"
                   className={inputClass}
@@ -609,7 +609,7 @@ export function StepConfigEditor({
                   placeholder="123"
                 />
                 <div className="mt-1 text-[10px] text-slate-500">
-                  References a row in lumen.spark_task by id. Use task name instead if you don't have the id.
+                  The number of a saved task. Use the task name instead if you do not have the number.
                 </div>
               </div>
               <div>

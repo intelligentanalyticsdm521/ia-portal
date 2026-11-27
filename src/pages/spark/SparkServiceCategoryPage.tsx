@@ -135,7 +135,7 @@ export function SparkServiceCategoryPage() {
 
         <div className="flex items-center justify-between mt-4 pt-3 border-t border-slate-100">
           <div className="text-[10px] text-slate-500">
-            Saves to <code className="font-mono">lumen.tenant_settings</code> · key <code className="font-mono">service_category</code>
+            Saved for your whole business.
           </div>
           <button
             onClick={save}
@@ -153,7 +153,7 @@ export function SparkServiceCategoryPage() {
       </div>
 
       <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
-        <strong>How this is used:</strong> Both SPARK and OLIVER {BRAND.platformShortName} Insights Trend pages fetch this setting on load, then look up the matching benchmark set from <code className="font-mono">arion.ia_insights_benchmark</code>. Each trend engine compares your actual numbers against the category-appropriate baseline (e.g. legal services tolerate longer session durations and higher conversion rates than home services).
+        <strong>How this is used:</strong> Both SPARK and OLIVER {BRAND.platformShortName} Insights Trend pages fetch this setting on load, then look up the matching set of industry benchmarks. Each trend engine compares your actual numbers against the category-appropriate baseline (e.g. legal services tolerate longer session durations and higher conversion rates than home services).
       </div>
     </SparkPageShell>
   );
