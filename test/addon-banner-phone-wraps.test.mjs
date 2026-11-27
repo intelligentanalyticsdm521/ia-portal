@@ -17,6 +17,8 @@ test("on a phone the add-on banner wraps and its words keep a readable width", (
   assert.match(phoneBlock, /@media \(max-width: 640px\)/);
   assert.match(phoneBlock, /\.arion-page \.addon-banner \{ flex-wrap: wrap; \}/);
   assert.match(phoneBlock, /\.arion-page \.addon-body \{ flex: 1 1 200px; min-width: 0; \}/);
+  // Once the price and button sit under the words they line up on the left with them.
+  assert.match(phoneBlock, /\.arion-page \.addon-right \{ text-align: left; \}/);
 });
 test("the computer layout is unchanged: one row", () => {
   // The base rules are top-level lines (no indent); the phone rules are indented inside the media block.
