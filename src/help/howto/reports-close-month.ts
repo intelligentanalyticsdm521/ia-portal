@@ -85,8 +85,8 @@ export const TOPIC: HelpTopic = {
         "Read the line at the top: it says whether your ledger balances. If it is out, STELLA refuses to close; check the trial balance first.",
         "Click Close a period.",
         "Set From and To to the first and last day of the month, and add Notes on what you reviewed.",
-        "Click Close the period. It shows as closed under Closed periods, with when it was closed.",
-        "To fix something in a closed month, post an adjusting entry on Ledger & Reporting → Ledger → Accounting → Journal Entries, or click Reopen on the month under Closed periods.",
+        "Click Close the period. It shows as closed under Periods, with when it was closed.",
+        "To fix something in a closed month, post an adjusting entry on Ledger & Reporting → Ledger → Accounting → Journal Entries, or click Reopen on the month under Periods.",
       ],
     },
     {
@@ -162,7 +162,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Period Close", route: "/app/services/stella_settings_period_close" },
       steps: [
         "Open Settings (the gear) → STELLA → Period Close (STELLA Standard and up).",
-        "Under Closed periods, find the month and click Reopen. Confirm: everything dated in it can be edited again, and the reopening is recorded in the audit log.",
+        "Under Periods, find the month and click Reopen. Confirm: everything dated in it can be edited again, and the reopening is recorded in the audit log.",
         "Fix what you came for, then close it again with Close a period.",
         "For a small correction you do not have to reopen: post an adjusting entry on Ledger & Reporting → Ledger → Accounting → Journal Entries, so the change stays visible.",
         "Closing a month only locks your books for those dates. Closing your whole account is different: that is done by removing your paid products on Account menu (top right) → Business settings → Plan & Pricing.",

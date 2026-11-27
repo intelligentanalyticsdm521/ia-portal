@@ -101,7 +101,7 @@ export function StellaPeriodClosePage() {
         </div>
       )}
 
-      <DbCard title="Closed periods">
+      <DbCard title="Periods">
         {!rows ? <DbLoading /> : (
           <DbTable
             columns={[
