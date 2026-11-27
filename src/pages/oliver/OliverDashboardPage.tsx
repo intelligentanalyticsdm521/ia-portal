@@ -94,7 +94,8 @@ interface ActivityEvent {
   id: string;
   description: string;
   type: string;
-  created_at: string;
+  timestamp?: string;
+  created_at?: string;
 }
 interface BillingOverview {
   revenue: number;
@@ -714,7 +715,7 @@ export function OliverDashboardPage() {
             <div key={e.id} className="hrow" style={{ display: "flex", alignItems: "center", gap: 9 }}>
               <StatusBadge status={e.type || "info"} />
               <div style={{ flex: 1, fontSize: 12, color: "#0B1C24" }}>{e.description}</div>
-              <div style={{ fontSize: 10, color: "#5A7A8A" }}>{fmtRelative(e.created_at)}</div>
+              <div style={{ fontSize: 10, color: "#5A7A8A" }}>{fmtRelative(e.timestamp ?? e.created_at)}</div>
             </div>
           ))
         )}
