@@ -176,6 +176,8 @@ export function StellaReportBuilderPage() {
             <DbButton
               key={f.key} variant="ghost" onClick={() => exportAs(f.key)} disabled={!config || exporting !== null}
               title={config ? `The rows behind this report, as ${f.label}` : "Pick a field first"}
+              // The Tour's "Take the data out" stop lights the first export button.
+              dataTour={f.key === EXPORT_FORMATS[0].key ? "report-export" : undefined}
             >
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <f.icon size={13} /> {exporting === f.key ? "Exporting…" : `Export to ${f.label}`}

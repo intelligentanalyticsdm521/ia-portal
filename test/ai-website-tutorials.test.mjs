@@ -24,6 +24,8 @@ function anchors() {
     const s = read(f);
     for (const m of s.matchAll(/data-(tour|testid)="([^"]+)"/g)) out.add(`[data-${m[1]}="${m[2]}"]`);
     if (/data-tour=\{`tab-\$\{t\.id\}`\}/.test(s)) for (const k of ["colors", "text", "header-footer"]) out.add(`[data-tour="tab-${k}"]`);
+    // A mark only one row carries: data-tour={<this is the first row> ? 'name' : undefined} (the first page in the list).
+    for (const m of s.matchAll(/data-tour=\{[^{}]*\? '([a-z0-9-]+)' : undefined\}/g)) out.add(`[data-tour="${m[1]}"]`);
   }
   return out;
 }
@@ -33,8 +35,11 @@ test("the Website Tour: five stops in the mockup's order, every place it points 
   assert.equal(WEBSITE_TOUR_STEPS.at(-1).route, "/app/services/arion_website_pages", "it ends on the Pages list");
   const have = anchors();
   const missing = [];
-  for (const s of WEBSITE_TOUR_STEPS) for (const t of [s.explain.targetSelector, ...(s.doIt || []).map((d) => d.targetSelector)]) if (t && !have.has(t)) missing.push(`${s.id}: ${t}`);
+  // A stop may name a first choice and a fallback ("a, b"): every one of them must be drawn.
+  for (const s of WEBSITE_TOUR_STEPS) for (const list of [s.explain.targetSelector, ...(s.doIt || []).map((d) => d.targetSelector)]) for (const t of (list || "").split(", ").filter(Boolean)) if (!have.has(t)) missing.push(`${s.id}: ${t}`);
   assert.deepEqual(missing, []);
+  // Step 1 is "your pages, their search score and speed" (the mockup's H): it lights the first page in the list.
+  assert.equal(WEBSITE_TOUR_STEPS[0].explain.targetSelector.split(", ")[0], '[data-tour="pages-first-page"]');
   assert.match(JSON.stringify(WEBSITE_TOUR_STEPS[0]), /This is your new website/);
 });
 

@@ -27,11 +27,17 @@ export function customReportsPages(home: CustomReportsHome): PageContentMap {
           title: "Data you can report on",
           body:
             "The button beside From lists every set of data STELLA publishes for reports, what each one holds and its fields. It is read-only: pick one to build from. Your data changes only on STELLA's own pages, never here.",
+          // The button itself (the stop lit nothing and its card sat over the button; sixth pre-walk pass, 27 Nov 2026).
+          targetSelector: '[data-tour="report-data-picker"]',
+          placement: "right",
         },
         {
           title: "Take the data out",
           body:
             "Export to Excel or CSV gives you the rows behind the preview as a spreadsheet. That is how you get your raw data: any report, any time.",
+          // Export to Excel, the first of the two buttons (the stop lit nothing; sixth pre-walk pass, 27 Nov 2026).
+          targetSelector: '[data-tour="report-export"]',
+          placement: "bottom",
         },
       ],
       doIt: [
