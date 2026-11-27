@@ -19,6 +19,9 @@ import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import { businessDayIso } from "../../lib/businessDates";
 
+// IadmModal's body has no padding of its own; each window pads its content (27 Nov 2026: these did not).
+const WINDOW_BODY: React.CSSProperties = { padding: "16px 20px" };
+
 interface Asset {
   equipment_id: string;
   name: string;
@@ -258,6 +261,7 @@ function AssetForm({ onClose, onSaved, post }: {
         </div>
       }
     >
+      <div style={WINDOW_BODY}>
       {err && <div style={{ padding: 10, marginBottom: 12, fontSize: 12, background: "#FEF2F2", color: "#991B1B", border: "1px solid #FECACA", borderRadius: 8 }}>{err}</div>}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
         <div style={{ gridColumn: "span 2" }}>
@@ -315,6 +319,7 @@ function AssetForm({ onClose, onSaved, post }: {
         depreciates this on a tax schedule instead, record it here for the register and keep filing
         from their figures; the monthly posting is a bookkeeping estimate, not a tax return.
       </div>
+      </div>
     </IadmModal>
   );
 }
@@ -328,6 +333,7 @@ function AssetDetailModal({ asset, onClose }: { asset: AssetDetail; onClose: () 
       size="info"
       footer={<div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}><IadmButton variant="ghost" onClick={onClose}>Close</IadmButton></div>}
     >
+      <div style={WINDOW_BODY}>
       <div style={{ display: "flex", gap: 20, marginBottom: 16 }}>
         <Fig label="Cost" value={asset.purchase_cost == null ? "—" : fmtMoney(asset.purchase_cost)} />
         <Fig label="Written off" value={fmtMoney(asset.accumulated_depreciation)} />
@@ -366,6 +372,7 @@ function AssetDetailModal({ asset, onClose }: { asset: AssetDetail; onClose: () 
           </div>
         </>
       )}
+      </div>
     </IadmModal>
   );
 }
