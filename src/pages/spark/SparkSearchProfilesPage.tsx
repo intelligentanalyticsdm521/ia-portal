@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
+import { toStringList } from "../../lib/profileList";
 
 interface SearchProfile {
   id: string;
@@ -85,8 +86,8 @@ export function SparkSearchProfilesPage({ embedded = false }: { embedded?: boole
               {profiles.map((p) => (
                 <tr key={p.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 font-medium text-slate-900">{p.name}</td>
-                  <td className="px-4 py-3 text-slate-600 text-xs">{p.cities.join(", ") || "—"}</td>
-                  <td className="px-4 py-3 text-slate-600 text-xs">{p.categories.join(", ") || "—"}</td>
+                  <td className="px-4 py-3 text-slate-600 text-xs">{toStringList(p.cities).join(", ") || "—"}</td>
+                  <td className="px-4 py-3 text-slate-600 text-xs">{toStringList(p.categories).join(", ") || "—"}</td>
                   <td className="px-4 py-3">
                     <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
                       {p.tier}
