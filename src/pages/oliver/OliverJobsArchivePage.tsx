@@ -16,6 +16,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { useOliverLocations } from "../../hooks/useOliverLocations";
 import { withLocation, rowLocationId, rowLocationName, locationNameOf } from "../../lib/oliverLocations";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
+import { fmtBoardMoney } from "../../lib/oliver/boardMoney";
 import {
   PageHeader, DataTable, EmptyState, StatusBadge, type Column,
 } from "../../components/oliver/ui";
@@ -55,7 +56,7 @@ const SUBSTATUS_PILLS = [
 ] as const;
 
 function fmtMoney(n?: number | null) {
-  return `$${Number(n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  return fmtBoardMoney(n);
 }
 
 function toDateInput(d: Date | null): string {
