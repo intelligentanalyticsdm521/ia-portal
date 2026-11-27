@@ -18,7 +18,7 @@
 // box-shadow, tooltip beside target) but wires interaction listeners
 // instead of Next-button-only.
 
-import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, tourSections, tourTargetOffScreen, TOUR_TARGET_OPEN_MS } from "../../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, tourSections, tourTargetOffScreen, TOUR_TARGET_OPEN_MS, clipToScroller, ringAfterTick } from "../../lib/tourTarget";
 import { PLATFORM_BLUE, colorAsText, textOnColor } from "../../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -96,6 +96,12 @@ function flowStart(flow: InteractiveFlow): number {
 export const STUCK_CARD_MS = 4000;
 export const STUCK_WORDS = "This step could not be shown";
 export const END_TOUR_LABEL = "End tour";
+
+/** The target's box, cut to what the window body it scrolls in shows (so a tall target's ring stays inside the window). */
+function measure(el: Element): DOMRect {
+  const c = clipToScroller(el.getBoundingClientRect(), scrollParentBox(el));
+  return c instanceof DOMRect ? c : new DOMRect(c.left, c.top, c.width, c.height);
+}
 
 function completedKey(id: string) { return `walkthrough:interactive:completed:${id}`; }
 export function isInteractiveCompleted(id: string): boolean {
@@ -228,12 +234,11 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
         el.scrollIntoView({ behavior: "smooth", block: "center" });
         setTimeout(() => {
           if (cancelled) return;
-          const r = el.getBoundingClientRect();
-          setTargetRect(r);
+          setTargetRect(measure(el));
           setReady(true);
         }, 350);
       } else {
-        setTargetRect(rect);
+        setTargetRect(measure(el));
         setReady(true);
       }
 
@@ -321,7 +326,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
     function onResize() {
       if (cancelled) return;
       const el = findTourTarget(step.targetSelector);
-      if (el) setTargetRect(el.getBoundingClientRect());
+      if (el) setTargetRect(measure(el));
     }
     window.addEventListener("resize", onResize);
     window.addEventListener("scroll", onResize, true);
@@ -332,11 +337,22 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
     // renders, everything below shifts down, and a one-shot rect leaves the
     // spotlight stranded where the element USED to be. Resize/scroll handlers
     // don't fire for that. Cheap poll; stops with the step.
+    // A target that has left the page (the step said "press Cancel" and the window closed) takes its
+    // ring with it after two missed ticks, so nothing else is lit in its place (27 Nov 2026).
+    let ring: { rect: DOMRect | null; misses: number } = { rect: null, misses: 0 };
+    let everSeen = false;
     const track = window.setInterval(() => {
       if (cancelled) return;
       const el = findTourTarget(step.targetSelector);
-      if (!el) return;
-      const r = el.getBoundingClientRect();
+      if (!el) {
+        if (!everSeen) return;
+        ring = ringAfterTick(ring, null);
+        if (!ring.rect) setTargetRect(null);
+        return;
+      }
+      everSeen = true;
+      const r = measure(el);
+      ring = ringAfterTick(ring, r);
       setTargetRect((prev) =>
         !prev || Math.abs(prev.top - r.top) > 1 || Math.abs(prev.left - r.left) > 1 ||
         Math.abs(prev.width - r.width) > 1 || Math.abs(prev.height - r.height) > 1 ? r : prev);

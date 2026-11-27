@@ -500,7 +500,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
       width="xl"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <span data-tour="oliver-worker-cancel"><Button variant="ghost" onClick={onClose}>Cancel</Button></span>
           <Button variant="primary" loading={busy} onClick={save}>{isNew ? "Add worker" : "Save"}</Button>
         </>
       }

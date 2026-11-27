@@ -110,3 +110,32 @@ export function scrollParentBox(el: Element): EdgeBox | null {
   }
   return null;
 }
+
+// ── The lit ring follows its target (page-by-page pre-walk, 27 Nov 2026) ─────
+// Self Guided steps that end with "press Cancel" close the window their target is in. The follow timer
+// skipped a missing target, so the ring stayed where the target USED to be and lit a random strip of
+// the page. One missed tick can be a re-render (React swapping the node), so the ring is dropped only
+// after RING_GONE_TICKS misses in a row.
+export const RING_GONE_TICKS = 2;
+export interface RingState<R> { rect: R | null; misses: number }
+/** The ring after one follow tick: `seen` is the target's box now, or null when it is not on the page. */
+export function ringAfterTick<R>(prev: RingState<R>, seen: R | null): RingState<R> {
+  if (seen) return { rect: seen, misses: 0 };
+  const misses = prev.misses + 1;
+  return misses >= RING_GONE_TICKS ? { rect: null, misses } : { rect: prev.rect, misses };
+}
+
+export interface RingBox { top: number; left: number; width: number; height: number; bottom: number; right: number }
+/**
+ * A target taller than the window body it scrolls in drew its ring over the window's title bar and its
+ * Save / Cancel row (Pay estimate > Adjust). The ring is cut to the part the scrolling parent shows.
+ * A target that fits, or one wholly scrolled out (the scroll-to rule's job), is returned as it is.
+ */
+export function clipToScroller<R extends RingBox>(target: R, scroller: EdgeBox | null): R | RingBox {
+  if (!scroller) return target;
+  const top = Math.max(target.top, scroller.top);
+  const bottom = Math.min(target.bottom, scroller.bottom);
+  if (bottom - top < 8) return target;
+  if (top === target.top && bottom === target.bottom) return target;
+  return { top, bottom, left: target.left, right: target.right, width: target.width, height: bottom - top };
+}
