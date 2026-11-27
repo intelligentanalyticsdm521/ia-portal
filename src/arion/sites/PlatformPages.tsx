@@ -48,6 +48,7 @@ export function PlatformPages({ siteId, env, domain, onEdit, reload = 0 }: { sit
   }
   return (
     <Card title="Pages" subtitle="Every page on your website. Edit one to open it in Website Studio. Each page is checked the way search engines and browsers will see it once it is published.">
+      <div className="wpp-scroll">
       <table className="data-table" data-testid="platform-pages">
         <thead><tr><th>Page</th><th>Address</th><th>Header / footer</th><th title="Our SEO check, out of 100">SEO</th><th>Speed</th><th><span className="wpp-sr">What to fix</span></th><th><span className="wpp-sr">Edit</span></th></tr></thead>
         <tbody>
@@ -85,6 +86,7 @@ export function PlatformPages({ siteId, env, domain, onEdit, reload = 0 }: { sit
           })}
         </tbody>
       </table>
+      </div>
     </Card>
   );
 }

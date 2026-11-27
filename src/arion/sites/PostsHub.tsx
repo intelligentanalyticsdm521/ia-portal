@@ -300,6 +300,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
         {shown.length === 0 ? (
           <p style={{ fontSize: 14 }}>{view === 'trash' ? 'The trash is empty.' : data?.posts.length ? 'No post matches.' : 'No posts yet.'}</p>
         ) : (
+          <div className="wpp-scroll">
           <table className="data-table wpp-table" data-testid="posts-table">
             <thead><tr><th>Title</th><th>Landing page</th><th>Categories</th><th>Status</th><th title="Our SEO check, out of 100">SEO</th><th>Date</th><th><span className="wpp-sr">Actions</span></th></tr></thead>
             <tbody>
@@ -335,6 +336,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
               })}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
 
