@@ -29,6 +29,11 @@ export const FALLBACK_GRACE_MS = 1500;
 export const FALLBACK_GRACE_AFTER_ROUTE_MS = 4000;
 /** How long the highlight keeps re-checking where its target is after a stop opens. */
 export const TARGET_FOLLOW_MS = 6000;
+/** A stop that has shown no card for this long could not be shown (its page was never reached). The
+ *  longest honest wait is the 4 s target search plus the 4 s grace after a page change. */
+export const TOUR_STUCK_MS = 9000;
+export const TOUR_STUCK_WORDS = "This stop could not be shown";
+export const TOUR_END_LABEL = "End tour";
 import { PLATFORM_BLUE, textOnColor } from "../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -108,6 +113,34 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
 
   const step = tour.steps[stepIdx];
 
+  // D-TOUR-DIMMED-NO-CARD (page-by-page pre-walk, fourth pass, 27 Nov 2026): a stop whose page is never
+  // reached (its address sends the person on to another page, so the tour goes back, and so on) left the
+  // screen dimmed with no card; Escape did nothing and only a reload got out (Help > Consulting > Tour on
+  // the client Consulting pages). Same answer as Self Guided (D-TOUR-NO-ESCAPE-WHEN-STUCK, 17 Nov): while
+  // no card shows, Escape ends the tour, and after a wait a small card says so with End tour. Ending this
+  // way is not finishing: the tour is not marked done. Once stuck, the tour stops sending the page back.
+  const [stuck, setStuck] = useState(false);
+  const readyRef = useRef(false);
+  readyRef.current = ready;
+  useEffect(() => {
+    setStuck(false);
+    if (!open) return;
+    const t = window.setTimeout(() => { if (!readyRef.current) setStuck(true); }, TOUR_STUCK_MS);
+    return () => clearTimeout(t);
+  }, [open, stepIdx, tour.id]);
+  const endStuck = () => { clearTourTarget(); onClose("skip"); };
+  useEffect(() => {
+    if (!open || ready) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      clearTourTarget();
+      onClose("skip");
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [open, ready, onClose]);
+
   // Infer a navigation target from `a[href='...']` selectors so steps that
   // highlight a nav item also navigate to that route — which makes the SubNav
   // auto-expand the right section, exposing the link to the spotlight.
@@ -120,11 +153,11 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   // When a step has a route, navigate first; the layout effect picks up the
   // target element once the new page mounts.
   useEffect(() => {
-    if (!open || !step) return;
+    if (!open || !step || stuck) return;
     if (inferredRoute && !atRoute(inferredRoute, location.pathname, location.search)) {
       navigate(inferredRoute);
     }
-  }, [open, step, inferredRoute, location.pathname, location.search, navigate]);
+  }, [open, step, inferredRoute, location.pathname, location.search, navigate, stuck]);
 
   // Find target element + measure. Re-measures on resize/scroll/route
   // change. Also re-measures after smooth-scroll so the spotlight tracks
@@ -366,6 +399,35 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   return (
     <div className="fixed inset-0 z-[9997]" role="dialog" aria-modal="true" aria-label={tour.title}>
       <div style={spotlightStyle} />
+      {!ready && stuck && (
+        <div
+          className="fixed z-[9999] rounded-xl bg-white shadow-2xl border-2"
+          style={{ left: `calc(50% - ${w / 2}px)`, top: "calc(50% - 60px)", width: w, borderColor: accent, pointerEvents: "auto" }}
+          data-tour-stuck
+        >
+          <div
+            className="flex items-center justify-between rounded-t-lg px-3 py-2"
+            style={{ background: accent, color: textOnColor(accent) }}
+          >
+            <span className="text-[10px] font-bold uppercase tracking-wider">
+              {tour.title} · {stepIdx + 1} of {tour.steps.length}
+            </span>
+          </div>
+          <div className="p-4">
+            <div className="text-sm font-bold text-slate-900">{TOUR_STUCK_WORDS}</div>
+          </div>
+          <div className="flex items-center justify-end border-t border-slate-100 px-3 py-2">
+            <button
+              onClick={endStuck}
+              className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold"
+              style={{ background: accent, color: textOnColor(accent) }}
+              data-tour-end
+            >
+              {TOUR_END_LABEL}
+            </button>
+          </div>
+        </div>
+      )}
       {ready && (
         <div
           className="fixed z-[9999] rounded-xl bg-white shadow-2xl border-2"
