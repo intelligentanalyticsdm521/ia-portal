@@ -522,6 +522,7 @@ body {
      its words into 141 px beside the price; the price and button drop under the words when they do not fit. */
   .arion-page .addon-banner { flex-wrap: wrap; }
   .arion-page .addon-body { flex: 1 1 200px; min-width: 0; }
+  .arion-page .addon-right { text-align: left; }
 }
 
 /* Responsive */
