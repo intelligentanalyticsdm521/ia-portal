@@ -5,6 +5,14 @@ import { useArionData } from '../../useArionData';
 import type { SeoCompetitorsResponse } from '../../../lib/arionApi';
 import { brandColor } from "../../../config/brand";
 
+/** What a read answers when it ended with nothing to show (it failed, or there is no website to ask about). */
+export const NOT_READ = { notRead: true } as const;
+
+/** Loading… shows only while the read runs: before its first answer, never after it has ended. */
+export function vsCompetitorsBusy(loading: boolean, read: unknown, error: unknown): boolean {
+  return loading || (read == null && !error);
+}
+
 /** How many competitors get a column (the ones holding the most of page one). */
 const COLUMNS = 4;
 
@@ -21,10 +29,16 @@ const tone = (p: number | null | undefined) => (p == null ? '#94A3B8' : p <= 3 ?
 export function SeoVsCompetitors() {
   const { activeSiteId, arionApi } = useArionContext();
   const [, setParams] = useSearchParams();
-  const { data, loading, error } = useArionData<SeoCompetitorsResponse | null>(
-    () => (activeSiteId ? arionApi.getSeoCompetitors(activeSiteId).catch(() => null) : Promise.resolve(null)),
+  // D-SEO-RANKINGS-LOADING-FOREVER (page-by-page pre-walk, fifth pass, 27 Nov 2026): a read that failed
+  // (403 while the SEO Tools add-on is off) or had no website to ask about came back as "no data", and
+  // "no data and no error" was shown as Loading… for good. A read that ended with nothing to show now
+  // answers NOT_READ, so Loading… shows only while the read is running (vsCompetitorsBusy).
+  const { data: read, loading, error } = useArionData<SeoCompetitorsResponse | typeof NOT_READ>(
+    () => (activeSiteId ? arionApi.getSeoCompetitors(activeSiteId).then((r) => r || NOT_READ).catch(() => NOT_READ) : Promise.resolve(NOT_READ)),
     [activeSiteId],
   );
+  const data = read && read !== NOT_READ ? (read as SeoCompetitorsResponse) : null;
+  const busy = vsCompetitorsBusy(loading, read, error);
   const openCompetitors = () => setParams((p) => { const n = new URLSearchParams(p); n.set('open', 'competitors'); return n; });
 
   const comps = (data?.competitors || []).slice().sort((a, b) => (b.shareOfTop10 ?? -1) - (a.shareOfTop10 ?? -1)).slice(0, COLUMNS);
@@ -47,7 +61,7 @@ export function SeoVsCompetitors() {
           Choose competitors
         </button>
       </div>
-      {(loading || (!data && !error)) && <div style={{ fontSize: 12, color: '#5A7A8A' }}>Loading…</div>}
+      {busy && <div style={{ fontSize: 12, color: '#5A7A8A' }}>Loading…</div>}
       {!loading && error && <div style={{ fontSize: 12, color: '#B42318' }}>{error}</div>}
       {!loading && !error && data && comps.length === 0 && (
         <div style={{ fontSize: 12, color: '#5A7A8A' }}>No competitors are tracked yet. Choose up to your plan's number and their places show beside yours after the next rank check.</div>
@@ -82,7 +96,7 @@ export function SeoVsCompetitors() {
               ))}
             </tbody>
           </table>
-          <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 6 }}>Places from our latest rank check;: means not in the results read.</div>
+          <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 6 }}>Places from our latest rank check. A dash means not in the results read.</div>
         </div>
       )}
     </section>
