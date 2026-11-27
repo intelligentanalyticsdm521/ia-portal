@@ -63,7 +63,7 @@ export const TOPIC: HelpTopic = {
         "is a small quick job worth taking",
       ],
       steps: [
-        `Open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. It opens on Report; What your jobs earn is under the findings.`,
+        `Open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. It opens on Report, on a short summary. Press Open the full report; What your jobs earn is under the findings there.`,
         "Read What IDA found: the kinds of job that earn the most and the least for every hour of work. Show the math for opens the one that earns least; See the plan opens your Strategic Business Plan on Ask IDA.",
         "Read the four cards: Money collected, Profit after everything, Hours of work, all in, and Profit per hour of work.",
         "Read Which jobs pay best for the work they take. Each row is a kind of job, ranked by Profit per hour of work, with its Jobs, Profit per job, Work per job, Calls and emails per job won and Margin after everything. A gray row says Too few to judge. Jobs with no service are left out of the ranking; How sure IDA is says how many there are.",
@@ -188,7 +188,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         `Open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. The tabs are Report, Strategy, Adjustments and Needs you.`,
-        "Report opens first: the findings from the last run, What your jobs earn under them, and how the quarter is going. Run again writes the reports again from one set of numbers.",
+        "Report opens first as a short summary. Press Open the full report for the findings from the last run, What your jobs earn under them, and how the quarter is going. Run again writes the reports again from one set of numbers.",
         "Strategy shows the strategy for the quarter and its version. Use Year and Quarter to look at last quarter, this quarter or next quarter. A draft has Approve the plan, Change something and Not now.",
         "Adjustments lists each change IDA proposes, with Was, Now and Why. Press Approve, Change something or Decline (with a note if you like). History under it shows what was decided this quarter.",
         "Needs you shows this week's card: Approve the week, or Approve, Change something or Skip on each line. It is always this week, so Year and Quarter do not apply there.",

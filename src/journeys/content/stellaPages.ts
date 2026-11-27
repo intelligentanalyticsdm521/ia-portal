@@ -49,7 +49,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Go to",
         body:
-          "One tile for each main part of STELLA, the Ledger, Bills, Assets, Budgets, Unit Economics, Reports and Settings, named exactly as they are in the menu on the left, and Custom reports, which open in FORGE (IDA Visual Analytics & Custom Reports). A plan badge names the plan the part comes with, the same badge the menu shows.",
+          "One tile for each main part of STELLA: Ledger, Bills, Assets, Budgets, Unit Economics, Reports and Settings, named as they are in the menu on the left. Your own reports are on Insights > Reports. A plan badge names the plan the part comes with, the same badge the menu shows.",
         targetSelector: '[data-tour="stella-dashboard-shortcuts"]',
         placement: "top",
       },
@@ -362,9 +362,9 @@ export const STELLA_PAGES: PageContentMap = {
   },
   stella_ledger_mileage_materials: {
     // P3 surface — tour explains it exists, no hands-on until capture lands.
-    title: "Mileage & Materials: coming in a later phase",
+    title: "Mileage & Materials: miles and job materials",
     body:
-      "Per-job mileage and material capture lands here in a later build phase. Until then, record material costs as ordinary expenses and tag them to a job: they'll count as direct job cost in Margins already.",
+      "Two tabs. Mileage lists your business trips: click Log a trip and enter the Date, Miles and Purpose. Materials lists what you bought for jobs: click Add materials and enter what you bought, the Quantity and the Unit cost.",
   },
 
   // ── Unit Economics ──────────────────────────────────────────────────────
@@ -399,7 +399,7 @@ export const STELLA_PAGES: PageContentMap = {
       "Every statement an accountant or lender asks for, generated live from your ledger, each as a full table: profit and loss, balance sheet, cash flow, what you're owed and owe, sales tax, 1099, the trial balance and the general ledger. Pick a report on the left, or pick one or more category chips (Financial statements, Money owed, Tax reports and the rest) to narrow the list; one month and one basis apply to all of them, and Export (CSV, Excel, PDF) and Print are at the top of each. On STELLA Free every one of them is yours.",
     onPage: [
       { title: "Every report, one click each", body: "The list on the left holds every statement, grouped by the question it answers. Search and sort the table; click a row for its detail.", targetSelector: '[data-tour="insights-report-list"]', placement: "right", whenMissing: "Pick a report from the list on the left." },
-      { title: "Pick categories", body: "The chips above the list group the reports: Financial statements, Money owed, Tax reports, Accountant & ledger and Budgets. Click one or more to show only those; All shows everything, and the number on each chip is how many reports it holds.", targetSelector: '[data-tour="insights-report-categories"]', placement: "right", whenMissing: "The category chips are above the list of reports on the left." },
+      { title: "Pick categories", body: "The chips above the list group the reports: Financial statements, Money owed, Tax reports, Accountant & ledger, Job profit, Budgets and Your own reports. Click one or more to show only those; All shows everything, and the number on each chip is how many reports it holds.", targetSelector: '[data-tour="insights-report-categories"]', placement: "right", whenMissing: "The category chips are above the list of reports on the left." },
       { title: "More reports", body: "At the bottom of the list: the Accountant pack (one workbook for your accountant), Budget vs actual, and your own custom reports, which live in FORGE as IDA Visual Analytics & Custom Reports.", targetSelector: '[data-tour="insights-more-reports"]', placement: "right", whenMissing: "More reports are at the bottom of the list on the left." },
     ],
     // Self Guided: look and download only; nothing in the books changes.
@@ -438,6 +438,7 @@ export const STELLA_PAGES: PageContentMap = {
     // Self Guided: open one job type and come back; nothing changes.
     doIt: [
       { targetSelector: '[data-plan-tab="report"]', advance: "click", title: "Open the Report", body: "Click Report.", placement: "bottom", whenMissing: `The ${MANAGER_NAMES.stella.plan} shows once it is switched on for your business.` },
+      { targetSelector: "[data-open-full]", advance: "click", title: "Open the full report", body: "Press Open the full report.", placement: "top", whenMissing: "The full report is already open." },
       { targetSelector: "[data-pp-type-link]", advance: "click", waitForMs: 8000, title: "Open one job type", body: "Click a kind of job in Which jobs pay best for the work they take. Read Where the money goes and Where the hours go.", placement: "right", whenMissing: "A kind of job shows here once it has enough finished jobs to be ranked." },
       { targetSelector: "[data-back-to-report]", advance: "click", waitForMs: 8000, title: "Back to the report", body: "Click Back to the report. Click Finish when you are done.", placement: "bottom" },
     ],
@@ -449,7 +450,7 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ue_allocations: {
     title: "Allocations: splitting shared costs fairly",
     body:
-      "Some costs don't belong to one job: insurance, the truck, your software. Allocation decides how those get spread across the work, so a job's true cost isn't just its materials. Pick a method (by revenue, by hours, evenly, and so on), run it, and the run history shows exactly what moved and when.",
+      "Some costs don't belong to one job: insurance, the truck, your software. Allocation decides how those get spread across the work, so a job's true cost isn't just its materials. Pick a method (Direct or Percentage of revenue work today; the others say Coming later), run it, and the run history shows exactly what moved and when.",
     onPage: [
       {
         title: "The method is a judgment, not a fact",
@@ -461,7 +462,7 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ue_reconciliation: {
     title: "Reconciliation: does the ledger agree with the rest of the platform?",
     body:
-      "Checks allocated costs back against the source systems: the jobs in OLIVER, the sends in SPARK, the sites in ARION. It answers one question: does what the books say match what actually happened? A difference here is a signal to look, not a number to edit.",
+      "Each month, the invoice income in your books beside what was collected on invoices in OLIVER, with the difference and OK or Drift. It answers one question: does what the books say match what actually happened? A difference here is a signal to look, not a number to edit.",
   },
   // Insights (one row under Dashboard from 23 Oct 2026; on the Insights BI pages, in Raspberry, since 11 Nov 2026;
   // the last group of the menu, Insights > Overview, like ARION, SPARK and OLIVER, since 16 Nov 2026).
@@ -558,7 +559,7 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ledger_receipts: {
     title: "Receipts: the paper trail for every expense",
     body:
-      "Snap or upload the receipt first, type the vendor, date, amount and tax, then Book it against the bank line. The file stays attached to the expense, which is what you want when your accountant asks.",
+      "Type the vendor, date, amount and tax, then snap or upload the receipt (it saves as soon as the file is picked), then Book it against the bank line. The file stays attached to the expense, which is what you want when your accountant asks.",
   },
   // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16 screen 4): read only here, the first
   // row of STELLA's Payroll section (Brandon 16 Nov 2026: "I'd add it's own section for this").
@@ -691,7 +692,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Bank Reconciliation",
         body:
-          "Open the Bank Reconciliation tab. Import a bank statement (CSV) takes the statement file your bank lets you download: choose the file, check the preview (Rows, Money in, Money out, Would import), then press Import. Nothing is written until you do, and the same file twice adds nothing. What the bank says then lists every bank line not yet explained in your books.",
+          "Open the Bank Reconciliation tab and click Start one (or open a reconciliation in the list). Inside it, Import a bank statement (CSV) takes the statement file your bank lets you download: choose the file, check the preview (Rows, Money in, Money out, Would import), then press Import. Nothing is written until you do, and the same file twice adds nothing. What the bank says then lists every bank line not yet explained in your books.",
         targetSelector: '[data-tour="stella-accounting-tabs"]',
         placement: "bottom",
       },

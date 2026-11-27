@@ -132,10 +132,10 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Bills", route: "/app/services/stella_bills" },
       steps: [
         "Open Ledger & Reporting → Bills, Assets & Budgets → Bills and click Record a bill.",
-        "Pick the Supplier (or add one), type Their bill number if it has one, the Bill date and the Due date. Add each line with What it is for (a Category), a Description and the amount, with the tax included.",
+        "Pick the Supplier (add a new one first under Ledger & Reporting → Ledger → Vendors & Customers), type Their bill number if it has one, the Bill date and the Due date. Add each line with What it is for (a Category), a Description and the amount, with the tax included.",
         "Add a Note if you want to remember anything, then save. The bill goes straight into your books as money you owe, and shows under Owed right now (and Overdue when it is past its due date).",
-        "When you pay it, open the bill and click Pay this bill. Enter the Amount, the date under Paid on, the account under From, and a Check / reference. The bill shows This bill is settled once it is paid in full.",
-        "A bill entered by mistake can be removed with Void this bill.",
+        "When you pay it, open the bill. Under Pay this bill, enter the Amount, the date under Paid on, the account under From, and a Check / reference, then click the Pay button, which shows the amount. The bill shows This bill is settled once it is paid in full.",
+        "A bill entered by mistake can be removed with Void this bill, which shows only on a bill with no payment on it.",
         "No bank connected yet? The Dashboard's glance cards have a Connect a bank account link that opens Settings (the gear) → STELLA → Bank and card accounts.",
       ],
     },
@@ -163,7 +163,7 @@ export const TOPIC: HelpTopic = {
         "Type What is it (for example 2024 F-250), pick the Kind (Vehicle, Machine, Tool or Other equipment), and add the Serial / VIN, the date Bought on and the date you Started using it.",
         "Type What it cost, what it will be Worth at the end and the Months you will use it.",
         "Under How did you pay for it? choose From the bank account, With a loan, or It is already in my books so nothing is posted twice.",
-        "Save. Each month a slice of the cost is written off for you. Use Bring depreciation up to to catch up to a date, and the asset's page shows Month by month what was posted.",
+        "Click Add it. Then use Bring depreciation up to and Post depreciation to write off each month's slice of the cost, and the asset's page shows Month by month what was posted.",
       ],
     },
     {
@@ -184,8 +184,8 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Budgets", route: "/app/services/stella_budgets" },
       steps: [
         "Open Ledger & Reporting → Bills, Assets & Budgets → Budgets (STELLA Standard and up) and click New budget.",
-        "Call it something (for example 2027 Plan) and pick the Year.",
-        "Open the budget and click Edit the numbers. In The numbers, type a figure per account per month (leave a cell blank where you have no plan), and click Save the numbers.",
+        "Call it something (for example 2027 Plan) and pick the Year, then click Create it.",
+        "Pick the budget in the drop-down at the top, then click Edit the numbers. In The numbers, type a figure per account per month (leave a cell blank where you have no plan), and click Save the numbers.",
         "The page then shows Planned to earn, Planned to spend and Planned profit beside what actually happened, account by account, with the Difference.",
       ],
     },
@@ -207,8 +207,8 @@ export const TOPIC: HelpTopic = {
       ],
       open: { label: "Open Receipts", route: "/app/services/stella_ledger_receipts" },
       steps: [
-        "Open Ledger & Reporting → Ledger → Receipts. Under Add a receipt, click Take a photo (on a phone it opens the camera) or Choose a file for a picture or a PDF.",
-        "Type the Vendor, Date, Total and Sales tax, pick a Category and add Notes. You type the details from the receipt; the file is stored and stays attached to the transaction.",
+        "Open Ledger & Reporting → Ledger → Receipts. Under Add a receipt, type the Vendor, Date, Total and Sales tax, pick a Category and add Notes.",
+        "Then click Take a photo (on a phone it opens the camera) or Choose a file for a picture or a PDF. The receipt is saved as soon as the file is picked, with the details you typed; the file is stored and stays attached to the transaction.",
         "The list under it shows each receipt's Status: needs details, ready (ready to book) or booked.",
         "A receipt is stored, and is not in your books until you book it: click Book it on its row. To fix one, click the pencil on its row (Edit this receipt).",
       ],
@@ -299,7 +299,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Ledger & Reporting → Ledger → Transactions and click the Tags tab. Click New tag, type a Name (for example Grant: Community Fund), pick a Color and save.",
         "On any transaction, click + Add a tag and pick one. To see where a tag is used, click See where. Take off removes it from a transaction, and Delete tag removes the tag itself.",
-        "When you filter the list by an account or a job, a chip shows it. Click Clear account filter or Clear job filter on the chip to see everything again.",
+        "When you filter the list by an account or a job, a chip shows it. Click the × on the chip to see everything again.",
       ],
     },
     {
@@ -354,7 +354,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Troubleshooting: bills, receipts and reconciling",
       steps: [
-        "A bill is in the wrong place: open Ledger & Reporting → Bills, Assets & Budgets → Bills, open it and click Void this bill, then record it again with the right Supplier and Category.",
+        "A bill is in the wrong place: open Ledger & Reporting → Bills, Assets & Budgets → Bills, open it and click Void this bill (only a bill with no payment on it has that button), then record it again with the right Supplier and Category.",
         "A receipt will not save: open Ledger & Reporting → Ledger → Receipts and check you chose a file. Receipts need a stored file, so if the page says it cannot be stored, open Ask IDA and send a ticket.",
         "A reconciliation will not reach a zero Difference: open Ledger & Reporting → Ledger → Accounting and check the Opening balance and Closing balance match your statement. Then look for a line cleared twice, or a bank line still in the Inbox.",
         "A journal entry will not save: it must show Balanced, with the two sides equal.",
@@ -586,7 +586,7 @@ export const TOPIC: HelpTopic = {
         "Open Ledger & Reporting → Ledger → Chart of Accounts. The page is titled Categories: it is the list your money is sorted into, and every report is built from it. (Edit categories at the top of the Inbox opens the same page.)",
         "A new business sees Set up your chart of accounts: click Create my chart of accounts for the standard set for a service business, then make it your own.",
         "To add one, click + Add account. Type the Code and the Name, pick the Type (Expense, Revenue, Asset, Liability or Equity), tick Tax deductible if it is, and click Add account.",
-        "To rename one, click Edit on its row, change the Name and click Save changes. The Type cannot be changed once it is used.",
+        "To rename one, click Edit on its row, change the Name and click Save changes. The Type of an existing account cannot be changed: deactivate it and add a new account with the right type.",
         "To hide one you do not use, click Deactivate on its row and confirm. It leaves the pickers, and everything already posted to it stays. Tick Show inactive to see it again, and Reactivate to bring it back. Nothing is ever deleted.",
         "The tabs (All, Revenue, Expenses, Assets, Liabilities, Equity) and the search box narrow the list, and a click on an account shows its transactions.",
         "When the list is right, click This list is right. It ticks Confirm your chart of accounts on the Dashboard.",
@@ -613,7 +613,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Bills", route: "/app/services/stella_bills" },
       steps: [
         "Open Ledger & Reporting → Bills, Assets & Budgets → Bills. The tabs are All, Owed, Overdue, Paid and Drafts, and the cards at the top show Owed right now and Overdue.",
-        "A bill cannot be edited or deleted once it is recorded. To remove one, open it and click Void this bill: the money you owed comes off your books. Then record it again if it was only wrong.",
+        "A bill cannot be edited or deleted once it is recorded. To remove one, open it and click Void this bill (it shows only on a bill with no payment on it): the money you owed comes off your books. Then record it again if it was only wrong.",
         "To take back a payment, open the bill and click undo beside the payment under Payments. The bill is owed again.",
         "A bill here is one a supplier sent you. An invoice you send a customer is in Invoicing & Administration → Billing → Invoices, and your own bill from us is on Account menu (top right) → Business settings → Plan & Pricing.",
       ],
@@ -639,7 +639,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Assets", route: "/app/services/stella_assets" },
       steps: [
         "Open Ledger & Reporting → Bills, Assets & Budgets → Assets (STELLA Standard and up). The cards show What it all cost, Written off so far and Worth on your books.",
-        "Under Bring depreciation up to, pick a date and click Post depreciation. It posts every month that is due and skips months already posted, so pressing it twice changes nothing. A closed month is refused and named.",
+        "Under Bring depreciation up to, pick a month and click Post depreciation. It posts every month that is due and skips months already posted, so pressing it twice changes nothing. A closed month is refused and named.",
         "Click an asset to see its Cost, Written off, Worth now and Months posted, and Month by month what was posted.",
         "There is no edit, delete or sold button on an asset today. If one was entered wrong or has been sold, ask your accountant for the adjusting entry and post it on Ledger & Reporting → Ledger → Accounting → Journal Entries.",
         "Assets here are things the business owns (a vehicle, a machine, a tool). Pictures and videos are in Digital Presence → Creative Studio → Media Studio.",
@@ -662,7 +662,7 @@ export const TOPIC: HelpTopic = {
       ],
       open: { label: "Open Budgets", route: "/app/services/stella_budgets" },
       steps: [
-        "Open Ledger & Reporting → Bills, Assets & Budgets → Budgets (STELLA Standard and up) and open the budget.",
+        "Open Ledger & Reporting → Bills, Assets & Budgets → Budgets (STELLA Standard and up) and pick the budget in the drop-down at the top.",
         "If it has no figures yet, click Edit the numbers, type them in The numbers and click Save the numbers.",
         "The page shows Planned to earn, Planned to spend and Planned profit beside what actually happened, and each account's Difference. A green difference is better than plan.",
         "A budget cannot be deleted today: change its numbers, or make another with New budget.",
@@ -798,7 +798,7 @@ export const TOPIC: HelpTopic = {
         "Under Reconciliations, click Start one (the Start a reconciliation box opens). Pick the Account, the Statement from and to dates, and type the Opening balance and the Closing balance from your statement. Click Start.",
         "Tick each line that cleared the bank. Statement movement, Cleared so far and Difference show at the top.",
         "When the Difference is zero, click Finish. STELLA will not let you finish one that does not balance. An unfinished one can be deleted; nothing in your ledger changes.",
-        "To let the page do the matching, use Import a bank statement (CSV) on the same tab, then Match automatically under What the bank says. A line marked not in your books has Book it (pick a Category and click Book and clear), and Unmatch undoes a match.",
+        "To let the page do the matching, open a reconciliation on the same tab, use Import a bank statement (CSV) inside it, then Match automatically under What the bank says. A line marked not in your books has Book it (pick a Category and click Book and clear), and Unmatch undoes a match.",
         "This checks your books against your bank. Ledger & Reporting → Unit Economics → Reconciliation is a different page: it compares the invoices collected in Invoicing & Administration with the income in your books.",
       ],
     },
@@ -845,7 +845,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Ledger & Reporting → Ledger → Accounting and click the Compliance Reminders tab (STELLA Standard and up).",
         "Click New reminder. Pick the Type, type What is it? (for example File LLC annual report) and the Due date, and click Add reminder.",
-        "The Open tab lists each one with its Time left. Mark done when it is filed, or Dismiss to hide it. On the Done and Dismissed tabs, Reopen brings one back.",
+        "The Open tab lists each one with its Time left. Click the check mark on its row when it is filed, or the X to hide it. On the Done and Dismissed tabs, Reopen brings one back.",
         "Reminders show on this page only. STELLA does not email them yet, so check the list.",
       ],
     },
@@ -998,9 +998,9 @@ export const TOPIC: HelpTopic = {
         "connect a bank account link on the dashboard",
       ],
       steps: [
-        "Open Ledger & Reporting → Dashboard. Under the setup steps, the cards show this month's Money in and Money out and Cash in the bank, and What needs you shows the Ledger inbox, Bills, Owed to you and Month-end close. Go to opens each main part.",
+        "Open Ledger & Reporting → Dashboard. At the top, the cards show this month's Money in, Money out and Cash in the bank. Under them are Finish setting up, then What needs you, which shows the Ledger inbox, Bills, Owed to you and Month-end close, then Go to, which opens each main part.",
         "Open Ledger & Reporting → Ledger → Overview for the month in more detail: Money in, Money out, Net and Owed to you, Cash flow: last 8 weeks, Expenses by account: this month, your Accounts with their balances, and Upcoming recurring.",
-        "The line across the top of the Overview says the one thing to do next, with a button such as Open inbox, Review reimbursements or Open reports.",
+        "The line under the four numbers on the Overview says the one thing to do next, with a button such as Open inbox, Review reimbursements or Open reports.",
         "Cash in the bank counts connected business bank accounts only. With no bank connected, the card has Connect a bank account, which opens Settings (the gear) → STELLA → Bank and card accounts.",
       ],
     },

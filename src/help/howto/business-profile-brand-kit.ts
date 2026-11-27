@@ -214,7 +214,7 @@ export const TOPIC: HelpTopic = {
         "What time zone is your business in is near the bottom. Pick it there. Every date your screens, emails and PDFs show is a day on that time zone.",
         "Three blocks are shown here but changed elsewhere, each with its link: your opening hours and your business name, address and contact details are edited on Business Profile, and your full voice profile on Brand Identity.",
         "Press Save at the bottom. Nothing is saved until you press it. It answers Saved with a version number, or Nothing had changed.",
-        "What changed, and when lists each saved version. Every agent reads this page before it works for you.",
+        "Press History at the bottom of the page: What changed, and when lists each saved version. Every agent reads this page before it works for you.",
       ],
     },
     {

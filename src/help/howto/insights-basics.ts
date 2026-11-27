@@ -79,7 +79,7 @@ export const TOPIC: HelpTopic = {
         "Open Automations → Insights → Insights.",
         "The Business Pulse is the first number: one score out of 100 for the whole business, with how much it moved since last month. Hover it for the detail.",
         "Read Doing well and Focus under the numbers, then Score by product: each bar is one product's score. Click a bar's arrow to open that product's own Insights.",
-        "Click the Trends tab at the top to see how each cross-product area is moving, and the Intelligence tab for Cross-Platform Intelligence, the reports that read across products.",
+        "Click the Trends tab at the top to see how each cross-product area is moving, and the Intelligence tab for Revenue Journey and Platform Connectivity & Data Quality.",
         "The page stays blank (Not enough data yet) until at least one product has a month of numbers. The links on the blank page open each product's Insights and say what fills it.",
       ],
     },
@@ -88,7 +88,7 @@ export const TOPIC: HelpTopic = {
       asks: ["where is my growth strategy", "where is the operations strategy page", "what are the strategy pages under insights", "digital brand strategy page", "financial strategy page", "year and quarter on a strategy page", "is a strategy page the same as my pricing plan", "one strategy for each product"],
       steps: [
         "Open the product's Insights group and click its strategy row: CRM & Marketing → Insights → Growth Strategy, Invoicing & Administration → Insights → Operations Strategy, Digital Presence → Insights → Digital Brand Strategy, or Ledger & Reporting → Insights → Financial Strategy.",
-        "Each page has four tabs: Report (how the strategy is working), Strategy (the plan for the quarter), Adjustments (changes IDA proposes, each with Was, Now and Why) and Needs you (this week's card).",
+        "Growth, Operations and Financial Strategy have four tabs: Report (how the strategy is working), Strategy (the plan for the quarter), Adjustments (changes IDA proposes, each with Was, Now and Why) and Needs you (this week's card). Digital Brand Strategy has six: Discover, Where you are, Your goal, Who does what, Track and Needs you.",
         "Use Year and Quarter at the top to look at another quarter. Talk it through with IDA opens the chat to write or change the plan.",
         "The strategy pages come with IDA Ultra. Without it the page says so and shows where to add it.",
         "These are IDA's plans for one part of the business. The one plan across all of them is the Strategic Business Plan: open Ask IDA at the top of the left rail and click Strategic Business Plan. The plan you pay us for is on Account menu (top right) → Business settings → Plan & Pricing.",

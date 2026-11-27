@@ -572,6 +572,6 @@ export const ARGUS_PAGES: PageContentMap = {
   argus_automations: {
     title: "Automations: everything that happens by itself",
     body:
-      "Every setting that makes something happen on its own, one per feature and grouped by product: review requests after a job, invoice reminders, lifecycle rules. Each row says whether it is on and links to the page where it is set.",
+      "Every setting that makes something happen on its own, one per feature and grouped by product: lead rules, payment reminders, the customer lifecycle. Each row says what it does and has Open, to the page where it is switched on or off.",
   },
 };

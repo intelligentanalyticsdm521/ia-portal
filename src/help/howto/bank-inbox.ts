@@ -323,7 +323,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Ledger & Reporting → Bills, Assets & Budgets → Bills, open the bill and use Pay this bill: the Amount, Paid on, the account under From and a Check / reference. That is how a bill is cleared. The Inbox has no Match to a bill button today.",
         "The Inbox only matches three things: a deposit to customer payments (Already in your books?), a transfer that paid you back (A reimbursement to you?) and a payroll service's debit (Match to payroll).",
-        "To check that the bank's lines and your books agree, open Ledger & Reporting → Ledger → Accounting → Bank Reconciliation, import the statement and press Match automatically. It pairs each statement line with a transaction of the same amount within three days, and leaves anything it is unsure of for you.",
+        "To check that the bank's lines and your books agree, open Ledger & Reporting → Ledger → Accounting → Bank Reconciliation, start or open a reconciliation, import the statement and press Match automatically. It pairs each statement line with a transaction of the same amount within three days, and leaves anything it is unsure of for you.",
       ],
     },
     {
