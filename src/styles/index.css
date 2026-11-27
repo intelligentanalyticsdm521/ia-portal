@@ -518,6 +518,10 @@ body {
      under the words when they do not fit beside it. */
   .arion-page .upsell-card { flex-wrap: wrap; }
   .arion-page .upsell-body { flex: 1 1 200px; min-width: 0; }
+  /* 27 Nov: the add-on banner ("SEO Tools: Add-on not active", Site Audit and the other ARION add-on pages) squeezed
+     its words into 141 px beside the price; the price and button drop under the words when they do not fit. */
+  .arion-page .addon-banner { flex-wrap: wrap; }
+  .arion-page .addon-body { flex: 1 1 200px; min-width: 0; }
 }
 
 /* Responsive */
