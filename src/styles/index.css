@@ -513,6 +513,11 @@ body {
   .arion-page .wpp-scroll { max-width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .arion-page .dns-form-row { flex-wrap: wrap; }
   .arion-page .dns-form-row input { flex: 1 1 140px; min-width: 0; }
+  /* 27 Nov 2026 pre-walk (fourth pass): the agency card's button kept its one line and squeezed the words
+     into a column about 90 px wide (Search Performance, Site Audit, AI Search, Backups). The button drops
+     under the words when they do not fit beside it. */
+  .arion-page .upsell-card { flex-wrap: wrap; }
+  .arion-page .upsell-body { flex: 1 1 200px; min-width: 0; }
 }
 
 /* Responsive */
