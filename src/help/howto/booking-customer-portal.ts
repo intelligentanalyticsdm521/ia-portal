@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "how do I add a category to my booking page",
   ],
   minutes: 5,
-  updated: "2026-11-16",
+  updated: "2026-11-26",
   sections: [
     {
       heading: "What they are",
@@ -112,7 +112,7 @@ export const TOPIC: HelpTopic = {
         "link my calendar to booking the first time",
       ],
       steps: [
-        "On Invoicing & Administration → Customers → Booking, find Calendar sync and click Connect Microsoft 365 or Connect Google Calendar. Sign in and allow it.",
+        "Open Invoicing & Administration → Customers → Booking and click Edit on one of your booking pages. In the window that opens, scroll down to Calendar sync and click Connect Microsoft 365 or Connect Google Calendar. Sign in and allow it. The connection is for your whole business, not only that page.",
         "From then on, times you are busy on that calendar are hidden from your booking pages. On Google, Choose calendars picks which of your calendars count as busy.",
         "To put your bookings and jobs on that calendar too, switch on Add bookings to my calendar under the connected calendar. It is off until you switch it on. The first time, you are sent to Microsoft or Google once more to allow it to add events; allow it and you come back with the switch on.",
         "With it on: a booking request shows as Requested on your calendar, and becomes the job when you confirm it. A booking or job moved or cancelled here moves or goes there within a few minutes.",
@@ -356,7 +356,7 @@ export const TOPIC: HelpTopic = {
         "what if no calendar is ticked",
       ],
       steps: [
-        "Open Invoicing & Administration → Customers → Booking and find the Calendar sync card.",
+        "Open Invoicing & Administration → Customers → Booking, click Edit on one of your booking pages and scroll down to the Calendar sync card.",
         "To disconnect, click Disconnect beside Google Calendar or Microsoft 365 and confirm. New bookings stop avoiding the times you are busy there.",
         "To keep it connected but stop your bookings being written to it, switch off Add bookings to my calendar. Events already on your calendar stay where they are.",
         "On Google, click Choose calendars and tick the calendars that count as busy, then save. With none ticked your main calendar is used.",

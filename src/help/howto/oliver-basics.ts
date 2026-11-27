@@ -37,7 +37,7 @@ export const TOPIC: HelpTopic = {
     "how much storage do I have",
   ],
   minutes: 7,
-  updated: "2026-11-25",
+  updated: "2026-11-26",
   sections: [
     {
       heading: "What OLIVER is",
@@ -187,9 +187,9 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Products & Services → Products & Services and click + Add service.",
         "Type the name, pick the Type (product or service) and a Category, and add a Description. The description shows to customers on invoices, quotes and the portal.",
-        "Tick Self-bookable by customers if they can book it online, Requires quote first if you always quote it, and Active (available to sell). For a scheduled service, set the Default job duration in minutes.",
+        "Click Additional details (optional) to open it: tick Self-bookable by customers if they can book it online and Requires quote first if you always quote it, and for a scheduled service set the Default job duration (minutes). Under it, leave Active (available to sell) ticked.",
         "Under Pricing, click + Add price. Pick the Billing cadence (One-time, Weekly, Bi-weekly, Monthly, Quarterly, Every 6 months, Annual or Custom), type the Amount, and a Label if you like. Add a Free trial days number for a subscription. The first price is the DEFAULT; use Make default on another to switch.",
-        "Click Save. A service needs at least one price before you can sell it.",
+        "Click Create product (when you change one later the button says Save changes). A service needs at least one price before you can sell it.",
         "If the list is missing something you already sell on Stripe, click Sync from Stripe to pull it in.",
       ],
     },
@@ -723,8 +723,8 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Invoicing & Administration → Dashboard.",
-        "The money row at the top: Active jobs, Revenue (paid), Outstanding (sent and not paid yet) and Overdue (past its due date).",
-        "Weekly Glance shows this week's jobs day by day. Open full calendar opens the Schedule.",
+        "The money row, under Weekly Glance: Active jobs, Revenue (paid), Outstanding (sent and not paid yet) and Overdue (past its due date).",
+        "Weekly Glance shows this week's jobs day by day. Open full calendar opens the month's calendar in a window on the Dashboard; the Schedule page itself is Invoicing & Administration → Jobs → Schedule.",
         "Upcoming jobs lists the scheduled, assigned or dispatched jobs for the next 14 days. New service requests lists what came in from your portal and is waiting for you; View all opens Service Requests.",
         "Customers in arrears lists the highest unpaid balances, overdue first. View reminders opens the Reminders page, where you chase them.",
         "Recent payments shows the last 10 payments, Upcoming subscriptions shows the renewals in the next 30 days, and Recent activity shows the latest changes; each has View all.",

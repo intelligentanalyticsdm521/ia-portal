@@ -191,7 +191,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "The six tiles",
         body:
-          "Quotes, Scheduled, In Progress, Job Completed, Job Closed and Cancelled, counted for the week in the bar above. Click a tile to open the List filtered to it; Kanban and List switch the view.",
+          "Quotes, Scheduled, In Progress, Job Completed, Job Closed and Canceled, counted for the week in the bar above. Click a tile to open the List filtered to it; Kanban and List switch the view.",
         targetSelector: '[data-tour="oliver-job-buckets"]',
         placement: "bottom",
       },
@@ -571,7 +571,7 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   oliver_crew_performance: {
     body:
-      "Per-worker scorecards: jobs completed, on-time rate, repeat-customer rate. Use it for coaching rather than league tables; the on-time number is usually a scheduling problem, not a person problem.",
+      "Per-worker numbers for the dates you pick: jobs assigned and completed, revenue, labor cost, profit, average job and completion rate. Use it for coaching rather than league tables; a low completion rate is usually a scheduling problem, not a person problem.",
   },
 
   // ── Workflow & Automations: dissolved 23 Oct 2026 ──────────────────────

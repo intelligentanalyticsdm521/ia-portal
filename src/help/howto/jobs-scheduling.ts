@@ -29,13 +29,13 @@ export const TOPIC: HelpTopic = {
     "how do I subscribe to the job calendar",
   ],
   minutes: 5,
-  updated: "2026-11-16",
+  updated: "2026-11-26",
   sections: [
     {
       heading: "What a job is",
       asks: ["what is a job", "what are the six tiles on the job board", "job completed vs job closed", "what does job closed mean", "what counts as one job", "which tile is a finished job in"],
       text: [
-        "A job is one piece of work for one customer: what, where, when and who. The Job Board shows every job in six tiles, Quotes, Scheduled, In Progress, Job Completed, Job Closed and Cancelled, as a Kanban board or a List. A finished job is what you invoice.",
+        "A job is one piece of work for one customer: what, where, when and who. The Job Board shows every job in six tiles, Quotes, Scheduled, In Progress, Job Completed, Job Closed and Canceled, as a Kanban board or a List. A finished job is what you invoice.",
       ],
     },
     {
@@ -623,7 +623,7 @@ export const TOPIC: HelpTopic = {
         "Dispatch is who does it: offer a scheduled job to a worker. Invoicing & Administration → Jobs → Dispatch.",
         "Reschedule Queue is requests from customers and workers to move a job, waiting for your yes or no. Invoicing & Administration → Jobs → Reschedule Queue.",
         "Booking is the public page where customers pick a time themselves. Invoicing & Administration → Customers → Booking. What they book waits on Invoicing & Administration → Customers → Service Requests.",
-        "Calendar sync has two parts. Calendar sync on the Booking page connects your Google or Microsoft 365 calendar so busy times are hidden and bookings are added to it. Calendar sync on a worker (Invoicing & Administration → Team → Workers) is a link that shows that worker's jobs in any calendar app.",
+        "Calendar sync has two parts. Calendar sync inside a booking page's edit window (Invoicing & Administration → Customers → Booking, then Edit) connects your Google or Microsoft 365 calendar so busy times are hidden and bookings are added to it. Calendar sync on a worker (Invoicing & Administration → Team → Workers) is a link that shows that worker's jobs in any calendar app.",
       ],
     },
   ],
