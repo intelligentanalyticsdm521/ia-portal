@@ -87,3 +87,26 @@ export function announceTourTarget(selector: string | undefined | null): boolean
   const ev = new CustomEvent<TourTargetDetail>(TOUR_TARGET_EVENT, { detail: { selector }, cancelable: true });
   try { return !window.dispatchEvent(ev); } catch { return false; }
 }
+
+// ── Is the target really on screen? ─────────────────────────────────────────
+// The Portal's pages scroll inside <main>, whose top edge sits under the app's top bar. A target can
+// be inside the window yet hidden above <main>'s top edge (the Year / Quarter row at 33-75 px under a
+// 72 px bar): the tour lit the top bar instead (Insights Tour stop 18, page-by-page pre-walk 27 Nov
+// 2026). So "on screen" means inside the window AND inside the nearest scrolling parent's box.
+export interface EdgeBox { top: number; bottom: number }
+
+/** True when the target is cut off by the window or by its scrolling parent, so the tour must scroll to it. */
+export function tourTargetOffScreen(target: EdgeBox, scroller: EdgeBox | null, windowHeight: number): boolean {
+  const top = Math.max(0, scroller ? scroller.top : 0);
+  const bottom = Math.min(windowHeight - 20, scroller ? scroller.bottom : windowHeight - 20);
+  return target.top < top || target.bottom > bottom;
+}
+
+/** The box of the nearest parent that scrolls up and down (null when the window itself scrolls). */
+export function scrollParentBox(el: Element): EdgeBox | null {
+  for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+    const oy = getComputedStyle(p).overflowY;
+    if ((oy === "auto" || oy === "scroll") && p.scrollHeight > p.clientHeight + 1) return p.getBoundingClientRect();
+  }
+  return null;
+}

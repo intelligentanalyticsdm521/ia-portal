@@ -21,7 +21,7 @@
 // nav-dump tours of derivedTours.ts are gone: every tour is a journey's steps
 // (src/journeys), reached from Help, Ask ARGUS, Explain this page and the
 // welcome walk-through.
-import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, tourSections, TOUR_TARGET_OPEN_MS } from "../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, tourSections, tourTargetOffScreen, TOUR_TARGET_OPEN_MS } from "../lib/tourTarget";
 
 /** How long a stop waits for its own target before lighting a fallback. */
 export const FALLBACK_GRACE_MS = 1500;
@@ -209,8 +209,8 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       const initialRect = el.getBoundingClientRect();
       setTargetRect(initialRect);
       // Scroll target into view if it's not visible enough.
-      const inViewport = initialRect.top >= 0 && initialRect.bottom <= window.innerHeight - 20;
-      if (!inViewport) {
+      // "Visible" counts the scrolling parent too: a target under the app's top bar is not on screen.
+      if (tourTargetOffScreen(initialRect, scrollParentBox(el), window.innerHeight)) {
         el.scrollIntoView({ behavior: "smooth", block: "center" });
         // Smooth scroll takes ~300-500ms; re-measure after to catch the
         // final position. Then one more re-measure ~600ms later as a safety
@@ -259,7 +259,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       if (!el) return;
       const r = el.getBoundingClientRect();
       setTargetRect(r);
-      const off = r.top < 0 || r.bottom > window.innerHeight - 20;
+      const off = tourTargetOffScreen(r, scrollParentBox(el), window.innerHeight);
       if (off && followScrolls < 3) { followScrolls += 1; el.scrollIntoView({ behavior: "smooth", block: "center" }); }
     }
     const followTimer = window.setInterval(followTick, 250);
