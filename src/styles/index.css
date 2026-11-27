@@ -501,6 +501,11 @@ body {
 /* Grid helpers */
 .arion-page .grid2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; }
 .arion-page .grid3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 14px; }
+/* Two cards, wide + narrow (Subscriptions: Renewal forecast + Subscription mix); one column on a phone. */
+.arion-page .split-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+@media (max-width: 640px) {
+  .arion-page .split-2-1 { grid-template-columns: 1fr; }
+}
 
 /* Responsive */
 @media (max-width: 980px) {
