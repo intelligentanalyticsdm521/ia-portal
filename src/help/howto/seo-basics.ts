@@ -131,7 +131,7 @@ export const TOPIC: HelpTopic = {
         "Open Digital Presence → SEO → Site Audit.",
         "The Issues tab lists what is holding your website back, like broken links, missing titles and redirect chains. Work the errors first.",
         "On a finding, Fix it changes what is safe to change for you, and Undo puts it back. Approve shows new words for you to accept. How to says what to do yourself.",
-        "The Indexing tab says which pages Google has kept and which Bing could not read. A page that is not indexed cannot be found in search.",
+        "The Indexing tab shows your sitemaps on Google and Bing, lets you check one page at a time with URL Inspection, and lists the pages Bing could not read. A page that is not indexed cannot be found in search.",
         "Competitor content gap lists services you sell that competitors have a page for and you do not. Each one is a page worth writing.",
         "Duplicate Content and Change Magnitude Distribution appear on the Site Audit and monitor charts. Read them as warnings: they are about copied text and how much of a page changed between checks.",
       ],
@@ -169,9 +169,9 @@ export const TOPIC: HelpTopic = {
         "i am out of competitor slots",
       ],
       steps: [
-        "Open Digital Presence → SEO → Keywords & Rankings. Competitor Tracking says how many competitor slots you have used (it depends on your tier).",
+        "Open Digital Presence → SEO → Keywords & Rankings and press Competitors at the top. In the window, Competitor Tracking says how many competitor slots you have used (it depends on your tier).",
         "Click + Add Competitor, type the competitor's website and add it. When all slots are used the button is grey: remove one first or move to a higher tier.",
-        "Click Choose competitors to pick which sites you compare yourself with. You and your competitors then shows your share of page one on each keyword.",
+        "Click Choose competitors to open the Competitors window, where you add the sites you compare yourself with. You and your competitors then shows your share of page one on each keyword.",
       ],
     },
     // 17 Nov 2026 (round 2): moved here from arion-basics "stop tracking a keyword or remove an AI Search prompt".
@@ -217,7 +217,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Digital Presence → SEO → AI Search. Without the SEO add-on it says Add-on not active.",
-        "To add a prompt, click Add a prompt and type a question a customer might ask an AI assistant into the New prompt box, then press Add prompt. The page lists each prompt with its latest check.",
+        "To add a prompt, press Prompts we ask at the top, type a question a customer might ask an AI assistant, then press Add prompt. The page lists each prompt with its latest check.",
         "To remove a prompt, press Prompts we ask. Under Prompts and their latest checks, press Remove on the prompt's row. Add a prompt, in the same window, adds one with Add prompt.",
       ],
     },

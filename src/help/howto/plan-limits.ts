@@ -124,7 +124,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Go to Digital Presence → Creative Studio → Media Studio and press Upload.",
-        "Pick a file and press Upload. If storage is full, the red box shows under the file.",
+        "Pick a file and press Upload asset. If storage is full, the red box shows under the file.",
         "Delete files you no longer need, or press Move up to ARION Pro (or the next plan) and come back to press Upload again.",
       ],
     },
