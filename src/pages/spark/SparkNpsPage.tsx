@@ -131,7 +131,7 @@ export function SparkNpsPage() {
           <label className="spark-field-label">Score ({form.score})</label>
           <input type="range" min={0} max={10} value={form.score} onChange={e => setForm({ ...form, score: Number(e.target.value) })} className="w-full" />
           <div className="flex justify-between text-[10px] text-slate-500 mt-1">
-            <span>0 detractor</span><span>7-8 passive</span><span>9-10 promoter</span>
+            <span>0-6 detractor</span><span>7-8 passive</span><span>9-10 promoter</span>
           </div>
         </div>
         <div className="spark-field">
