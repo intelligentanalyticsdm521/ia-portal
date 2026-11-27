@@ -13,6 +13,7 @@
 // EVERY NUMBER IS MASKED by the API, before it reaches this file. An inbox is
 // the screen most likely to end up in a screenshot.
 
+import { kindChipLabel } from "../../lib/conversationChips";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { useNavigate } from "react-router-dom";
@@ -226,8 +227,8 @@ export function SparkConversationsPage() {
           <FilterChipRow>
             {(["text", "chat", "call"] as Kind[]).map((k) => (
               <FilterChip key={k} active={kinds.includes(k)} onClick={() => toggleKind(k)}>
-                {k === "text" ? "Texts" : k === "chat" ? "Website chats" : "Calls & voicemails"}
-                {counts ? ` (${k === "text" ? counts.text : k === "chat" ? counts.chat : counts.call})` : ""}
+                {kindChipLabel(k === "text" ? "Texts" : k === "chat" ? "Website chats" : "Calls & voicemails",
+                  counts ? (k === "text" ? counts.text : k === "chat" ? counts.chat : counts.call) : null)}
               </FilterChip>
             ))}
             <FilterChip active={unreadOnly} onClick={() => setUnreadOnly((v) => !v)}>
