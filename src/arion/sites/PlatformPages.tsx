@@ -57,7 +57,8 @@ export function PlatformPages({ siteId, env, domain, onEdit, reload = 0 }: { sit
             const isOpen = open === r.path;
             return (
               <Fragment key={r.path}>
-                <tr data-testid="platform-page-row">
+                {/* The first page carries the Tour's mark for "Every page the AI built is listed here" (Your new website, step 1). */}
+                <tr data-testid="platform-page-row" data-tour={r.path === rows[0].path ? 'pages-first-page' : undefined}>
                   <td><strong>{r.title}</strong></td>
                   <td><code>{r.path}</code></td>
                   <td data-testid="page-header-footer" style={{ fontSize: 13 }}>{r.headerFooter}</td>

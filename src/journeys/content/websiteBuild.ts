@@ -113,7 +113,8 @@ export const WEBSITE_TOUR_STEPS: JourneyStep[] = [
     explain: {
       title: "Your website, step 1 of 5",
       body: "This is your new website. Every page the AI built is listed here, with its search score and speed. Let's open your pages so you can change any word or picture.",
-      targetSelector: '[data-tour="pages-new"]', placement: "bottom",
+      // The first page in the list (it lit the + New page button; sixth pre-walk pass, 27 Nov 2026). No page yet: the button.
+      targetSelector: '[data-tour="pages-first-page"], [data-tour="pages-new"]', placement: "bottom",
       whenMissing: "Your pages are listed on Digital Presence, Website, Pages.",
     },
     doIt: [
