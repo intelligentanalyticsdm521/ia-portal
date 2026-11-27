@@ -424,7 +424,7 @@ function MonthGrid({
   return (
     <>
       {/* Day-of-week header */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, marginBottom: 6 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, marginBottom: 6 }}>
         {DOW.map((d) => (
           <div key={d} style={{ textAlign: "center", fontSize: 10, fontWeight: 700, color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.5, padding: "4px 0" }}>
             {d}
@@ -432,7 +432,7 @@ function MonthGrid({
         ))}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4 }}>
         {calendarDays.map((day, idx) => {
           const isToday = isCurrentMonth && day === today.getDate();
           const key = day ? localDayKey(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day)) : "";
@@ -443,6 +443,7 @@ function MonthGrid({
               onClick={day ? () => onDayClick(currentMonth.getFullYear(), currentMonth.getMonth(), day) : undefined}
               style={{
                 minHeight: 92,
+                minWidth: 0,
                 borderRadius: 6,
                 background: day ? "#fff" : "transparent",
                 border: day ? `1px solid ${isToday ? "#1A7DB5" : "#E5E7EB"}` : "none",
