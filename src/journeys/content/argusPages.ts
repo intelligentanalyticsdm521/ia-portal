@@ -246,7 +246,7 @@ export const ARGUS_PAGES: PageContentMap = {
   ida_settings: {
     title: "What IDA may do: every agent's actions, Always, Ask first or Never",
     body:
-      "IDA is the AI you talk to; each product is an agent she calls. Settings > IDA has five rows: What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did. This one lists what each agent may do for IDA, each line Always, Ask first or Never.",
+      "IDA is the AI you talk to; each product is an agent she calls. Settings > IDA has five rows: What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did (six where Connect your AI is switched on for your business: it sits second). This one lists what each agent may do for IDA, each line Always, Ask first or Never.",
     onPage: [
       {
         title: "Five rows",
@@ -462,7 +462,7 @@ export const ARGUS_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "The IDA Learning switch",
-        body: "Switching it saves at once: Off means IDA never uses your business to learn and only the established AI providers write your content; On puts it back. This practice changes nothing: leave the switch as it is and press Next to finish.",
+        body: "Switching it saves at once: Off means IDA never uses your business to learn and only the established AI providers write your content; On puts it back. This practice changes nothing: leave the switch as it is and press Finish.",
         placement: "top",
       },
     ],
