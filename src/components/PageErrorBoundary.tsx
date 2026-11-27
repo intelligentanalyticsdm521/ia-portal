@@ -36,6 +36,24 @@ export class PageErrorBoundary extends Component<Props, State> {
     console.error(`[${scope}] uncaught render error`, error, info.componentStack);
   }
 
+  // A crash belongs to the page that crashed. When the person opens another page (the scope changes
+  // or the address changes) the box clears by itself, so they never need "Reload page" to leave it.
+  componentDidUpdate(prev: Props) {
+    if (this.state.error && prev.scope !== this.props.scope) this.setState({ error: null });
+  }
+
+  componentDidMount() {
+    window.addEventListener("popstate", this.onRoute);
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener("popstate", this.onRoute);
+  }
+
+  onRoute = () => {
+    if (this.state.error) this.setState({ error: null });
+  };
+
   reset = () => {
     this.setState({ error: null });
   };
