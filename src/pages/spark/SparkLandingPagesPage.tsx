@@ -253,7 +253,7 @@ export function SparkLandingPagesPage() {
         columns={[
           { key: "name", header: "Name", width: "wide",
             cell: p => (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2" data-tour="landing-page-row">
                 <FileText className="h-3.5 w-3.5 text-slate-400 flex-shrink-0" />
                 <span className="font-medium">{p.name}</span>
               </div>

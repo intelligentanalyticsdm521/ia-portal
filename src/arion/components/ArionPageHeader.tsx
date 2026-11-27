@@ -65,6 +65,9 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
               <span style={{ fontSize: 14, fontWeight: 500, color: '#9CA3AF' }}>No website yet</span>
             ) : sites && sites.length > 1 ? (
               <select
+                // The same mark as the one-website link below: the Tour's "The site you're working on" lit
+                // nothing for a business with more than one website (fifth pre-walk pass, 27 Nov 2026).
+                data-tour="site-domain"
                 value={activeSiteId || ''}
                 onChange={(e) => setSelectedSiteId(e.target.value)}
                 style={{

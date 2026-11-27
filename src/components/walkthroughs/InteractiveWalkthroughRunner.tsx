@@ -18,7 +18,7 @@
 // box-shadow, tooltip beside target) but wires interaction listeners
 // instead of Next-button-only.
 
-import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, tourSections, tourTargetOffScreen, TOUR_TARGET_OPEN_MS, clipToScroller, ringAfterTick } from "../../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, sideScrollParentBox, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, TOUR_TARGET_OPEN_MS, clipToScroller, ringAfterTick } from "../../lib/tourTarget";
 import { PLATFORM_BLUE, colorAsText, textOnColor } from "../../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -232,8 +232,10 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
 
       // Scroll into view if needed
       const rect = el.getBoundingClientRect();
-      if (tourTargetOffScreen(rect, scrollParentBox(el), window.innerHeight)) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const offUpDown = tourTargetOffScreen(rect, scrollParentBox(el), window.innerHeight);
+      const offSideways = tourTargetOffSideways(rect, sideScrollParentBox(el), window.innerWidth);
+      if (offUpDown || offSideways) {
+        el.scrollIntoView(tourScrollOptions(offUpDown, offSideways));
         setTimeout(() => {
           if (cancelled) return;
           setTargetRect(measure(el));
