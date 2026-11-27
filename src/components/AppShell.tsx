@@ -389,6 +389,10 @@ export function AppShell() {
   }, [rawSubNavConfig, activeProduct, roleInfo.allowedServiceKeys, effectiveIsFounder, leadgenAllowed, onClientConsultingSurface, agencyWorkspace]);
 
   const mainRef = useRef<HTMLElement>(null);
+  // 26 Nov 2026 pre-walk: <main> is the one scroller and React keeps it mounted between pages, so a page
+  // opened from the menu began wherever the last one was left (Plan & Pricing, scrolled down). A different
+  // page (a different path; a tab or filter in the address does not count) starts at the top.
+  useEffect(() => { if (mainRef.current) mainRef.current.scrollTop = 0; }, [location.pathname]);
   const isPhoneNav = navMode === "sheet";
   const isIconNav = navMode === "icons";
   // Closing the menu without choosing puts the rail back on the page you are on.
