@@ -42,7 +42,7 @@ export const hestiaKey = (path: string) => `forge_hestia_${path || "overview"}`;
 const listStops = (plural: string, singular: string) => [
   {
     title: `New ${singular}`,
-    body: `Adds a ${singular.toLowerCase()}. The form opens on top of this page; Create saves it, Cancel closes it with nothing saved. Import and Bulk add sit beside it for many at once.`,
+    body: `Adds ${/^[aeiou]/i.test(singular) ? "an" : "a"} ${singular.toLowerCase()}. The form opens on top of this page; Create saves it, Cancel closes it with nothing saved. Import and Bulk add sit beside it for many at once.`,
     targetSelector: T("forge-list-new"),
     placement: "bottom" as const,
   },
