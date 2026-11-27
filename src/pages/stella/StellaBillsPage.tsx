@@ -13,6 +13,7 @@
 // Everything money-shaped is the API's answer, never this page's arithmetic —
 // the total, the balance, the status and the aging all come back from
 // /ledger/bills and /ledger/ap-aging.
+import { billStillOwes } from "../../lib/billOwed";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Plus, AlertTriangle } from "lucide-react";
@@ -187,7 +188,7 @@ export function StellaBillsPage() {
     { key: "total", header: "Bill", align: "right", sortable: true, sortAccessor: (r) => Number(r.total), render: (r) => <span style={{ fontSize: 12, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(r.total)}</span> },
     {
       key: "balance_due", header: "Still owed", align: "right", sortable: true, sortAccessor: (r) => Number(r.balance_due),
-      render: (r) => <span style={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: Number(r.balance_due) > 0 ? "#0B1C24" : "#94A3B8" }}>{fmtMoney(r.balance_due)}</span>,
+      render: (r) => <span style={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: Number(r.balance_due) > 0 ? "#0B1C24" : "#94A3B8" }}>{billStillOwes(r) === null ? "--" : fmtMoney(r.balance_due)}</span>,
     },
     {
       key: "status", header: "Status", align: "center",
@@ -536,7 +537,7 @@ function BillDetailModal({
       <div style={{ display: "flex", gap: 16, marginBottom: 14 }}>
         <Fig label="Bill" value={fmtMoney(bill.total)} />
         <Fig label="Paid" value={fmtMoney(bill.amount_paid)} />
-        <Fig label="Still owed" value={fmtMoney(bill.balance_due)} strong />
+        {billStillOwes(bill) !== null && <Fig label="Still owed" value={fmtMoney(bill.balance_due)} strong />}
       </div>
 
       <div style={{ fontSize: 11, fontWeight: 700, color: "#0B1C24", marginBottom: 6 }}>What it is for</div>
