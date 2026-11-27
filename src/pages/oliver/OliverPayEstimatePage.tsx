@@ -213,7 +213,7 @@ function AdjustDrawer({ est, person, onClose, busy, api, act }: {
       ) : (
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button type="button" style={btn({ big: true, fill: true })} disabled={busy} onClick={save} data-tour="pay-estimate-save">Save</button>
-          <button type="button" style={btn({ big: true })} onClick={onClose}>Cancel</button>
+          <button type="button" style={btn({ big: true })} onClick={onClose} data-tour="pay-estimate-cancel">Cancel</button>
         </div>
       )}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,330px),1fr))", gap: 16, padding: MODAL_BODY_PAD }}>
