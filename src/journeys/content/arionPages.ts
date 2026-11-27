@@ -32,7 +32,9 @@ export const ARION_PAGES: PageContentMap = {
         // about to point a client at something they cannot see.
         title: "Where you actually change your website",
         body: "Everything you edit lives under Website. Pages is where you write and publish a page, Posts is your blog, Menus is what people click to get around, and Brand & Layout holds your colors, text styles, header and footer. You never sign in anywhere else: this is the whole of it.",
-        targetSelector: "a[href='/app/services/arion_website_pages']",
+        // The Website row of the menu (what the words name). It pointed at the Pages row, which is folded
+        // away inside Website on the Dashboard, so nothing was lit (fifth pre-walk pass, 27 Nov 2026).
+        targetSelector: '[data-subnav-header="website"]',
         placement: "right",
       },
       {

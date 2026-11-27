@@ -102,6 +102,36 @@ export function tourTargetOffScreen(target: EdgeBox, scroller: EdgeBox | null, w
   return target.top < top || target.bottom > bottom;
 }
 
+// D-TOUR-NO-RING-SIDEWAYS (page-by-page pre-walk, fifth pass, 27 Nov 2026): a target at the far end of a
+// table that scrolls sideways (the Lead Inbox row's ... button at x 1806 on a 1366 screen) was "on screen"
+// by the rule above, which reads top and bottom only, so the tour never scrolled to it and drew its ring
+// off the right edge: a stop with no ring (CRM & Marketing Tour, "Check fit reads a little more of their
+// website" and "A row's menu"). Left and right count too. A target wider than the room there is (a whole
+// table) is never "off sideways": scrolling could not bring it all in, and would only jiggle the page.
+export interface SideBox { left: number; right: number }
+
+/** True when the target is cut off on the left or right by the window or by its sideways-scrolling parent. */
+export function tourTargetOffSideways(target: SideBox, scroller: SideBox | null, windowWidth: number): boolean {
+  const left = Math.max(0, scroller ? scroller.left : 0);
+  const right = Math.min(windowWidth, scroller ? scroller.right : windowWidth);
+  if (target.right - target.left > right - left) return false;
+  return target.left < left || target.right > right;
+}
+
+/** How the tour scrolls to a target: only along the side it is cut off on. */
+export function tourScrollOptions(offUpDown: boolean, offSideways: boolean): ScrollIntoViewOptions {
+  return { behavior: "smooth", block: offUpDown ? "center" : "nearest", inline: offSideways ? "center" : "nearest" };
+}
+
+/** The box of the nearest parent that scrolls left and right (null when none does). */
+export function sideScrollParentBox(el: Element): SideBox | null {
+  for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+    const ox = getComputedStyle(p).overflowX;
+    if ((ox === "auto" || ox === "scroll") && p.scrollWidth > p.clientWidth + 1) return p.getBoundingClientRect();
+  }
+  return null;
+}
+
 /** The box of the nearest parent that scrolls up and down (null when the window itself scrolls). */
 export function scrollParentBox(el: Element): EdgeBox | null {
   for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {

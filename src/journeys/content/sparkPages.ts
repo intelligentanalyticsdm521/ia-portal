@@ -362,7 +362,8 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Status and Goes out",
         body:
           "Status is Draft (still being written), Published (approved and waiting in the schedule's queue) or Sent. Goes out shows the website time and the email time of the slot a published issue will take, Not published for a draft, or Sent with the date.",
-        targetSelector: '[data-tour="newsletter-row-menu"], [data-tour="newsletter-new-issue"]',
+        // The first issue's Status (it lit the row's ... button; fifth pre-walk pass, 27 Nov 2026).
+        targetSelector: '[data-tour="newsletter-status"], [data-tour="newsletter-row-menu"], [data-tour="newsletter-new-issue"]',
         placement: "left",
       },
       {
@@ -467,7 +468,8 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Your landing pages",
         body:
           "Each row is a page: its address, Draft or Published, its views and the forms sent on it. Click a row to open it in Landing Page Studio. A live one has a View link.",
-        targetSelector: '[data-tour="landing-new-page"]',
+        // The first page's row (it lit the + New page button; fifth pre-walk pass, 27 Nov 2026). No page yet: the button.
+        targetSelector: '[data-tour="landing-page-row"], [data-tour="landing-new-page"]',
         placement: "bottom",
       },
       {

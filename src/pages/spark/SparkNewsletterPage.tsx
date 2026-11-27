@@ -504,7 +504,7 @@ export function SparkNewsletterPage() {
             ),
           },
           { key: "status", header: "Status", width: "compact",
-            cell: n => <span className={`text-xs px-2 py-0.5 rounded ${STATUS_PILL[statusOf(n)]}`} data-testid="newsletter-status">{STATUS_WORDS[statusOf(n)]}</span>,
+            cell: n => <span className={`text-xs px-2 py-0.5 rounded ${STATUS_PILL[statusOf(n)]}`} data-testid="newsletter-status" data-tour="newsletter-status">{STATUS_WORDS[statusOf(n)]}</span>,
           },
           { key: "goes", header: "Goes out", width: "wide",
             cell: n => <span className="text-xs text-slate-700" data-testid="newsletter-goes-out">{goesOutWords(n, settings?.time_zone)}</span>,
