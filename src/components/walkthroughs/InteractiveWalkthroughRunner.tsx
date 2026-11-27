@@ -99,8 +99,10 @@ export const END_TOUR_LABEL = "End tour";
 
 /** The target's box, cut to what the window body it scrolls in shows (so a tall target's ring stays inside the window). */
 function measure(el: Element): DOMRect {
-  const c = clipToScroller(el.getBoundingClientRect(), scrollParentBox(el));
-  return c instanceof DOMRect ? c : new DOMRect(c.left, c.top, c.width, c.height);
+  const r = el.getBoundingClientRect();
+  const c = clipToScroller(r, scrollParentBox(el));
+  // No DOMRect constructor here: a plain box with the same fields is all the ring and the card read.
+  return (c === r ? r : { ...c, x: c.left, y: c.top, toJSON: () => c }) as DOMRect;
 }
 
 function completedKey(id: string) { return `walkthrough:interactive:completed:${id}`; }
