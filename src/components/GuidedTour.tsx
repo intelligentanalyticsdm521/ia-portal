@@ -433,7 +433,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
                 {step.whenMissing}
               </div>
             )}
-            {!targetRect && !step.whenMissing && step.placement !== "center" && (
+            {step.targetSelector && !targetRect && !step.whenMissing && step.placement !== "center" && (
               // Honest fallback: the thing this step describes isn't on screen.
               // Better to say so than to leave the user hunting for a
               // highlight that never appears.
