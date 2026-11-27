@@ -232,7 +232,7 @@ export function SparkTaskEditorModal({ open, onClose, taskId, onChanged }: Props
       return t === "task_call" || t === "call" || t === "task";
     });
     if (nested >= 0) {
-      setError(`Step ${nested + 1}: nested task_call is not allowed inside a task. Change the type or delete this step.`);
+      setError(`Step ${nested + 1}: a Call task step is not allowed inside a task. Change the type or delete this step.`);
       setTab("steps");
       return;
     }
@@ -309,7 +309,7 @@ export function SparkTaskEditorModal({ open, onClose, taskId, onChanged }: Props
       title={isEdit ? (name || "Task") : "New task"}
       subtitle={isEdit
         ? `${stepCount} step${stepCount === 1 ? "" : "s"}${isActive ? "" : " · inactive"}`
-        : "Reusable sub-automation invoked by task_call steps"}
+        : "A reusable set of steps that a Call task step can run"}
       size="info"
       footer={
         <>
@@ -386,7 +386,7 @@ export function SparkTaskEditorModal({ open, onClose, taskId, onChanged }: Props
                   placeholder="Welcome follow-up"
                 />
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  Shown in the F-CS.3 task_call dropdown when an IL rule step references this task.
+                  Shown in the Call task list when a rule step uses this task.
                 </p>
               </Field>
               <Field label="Description (optional)">
@@ -399,7 +399,7 @@ export function SparkTaskEditorModal({ open, onClose, taskId, onChanged }: Props
                   placeholder="Short note explaining what this task does."
                 />
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  Saved to lumen.spark_task.description (NVARCHAR 500). Surfaced in the task_call dropdown so admins remember what each task is for.
+                  Up to 500 characters. Shown in the Call task list so you remember what each task is for.
                 </p>
               </Field>
               {isEdit && (
