@@ -135,7 +135,7 @@ export const TOPIC: HelpTopic = {
         "where do the fit reasons come from",
       ],
       text: [
-        "On SPARK Pro each business lead with a website says whether it is a fit for what you sell: Strong fit, Maybe, Not a fit or Not checked. Every reason is a sentence or a link on the business's own website, never a guess. A free check runs on every new lead; homeowner leads get no verdict. The fit sits beside the score and does not change it.",
+        "On SPARK Pro each business lead with a website says whether it is a fit for what you sell: Strong fit, Maybe, Not a fit or Not checked. Every reason is a sentence or a link on the business's own website, never a guess. A free check runs on every new lead; homeowner leads get no verdict. The score counts the fit: a Strong fit adds 10 points and is never scored below Warm, Maybe and Not checked change nothing, and Not a fit is held at cold.",
       ],
       steps: [
         "Open CRM & Marketing → Leads → Lead Inbox. The Fit column sits right after Score; point at a pill for the reasons.",
@@ -191,11 +191,11 @@ export const TOPIC: HelpTopic = {
         "how long does a lead run take",
       ],
       steps: [
-        "A run shows no leads yet: lead runs take a few minutes. Open CRM & Marketing → Leads → Find leads to see it running; the leads then land in CRM & Marketing → Leads → Lead Inbox.",
+        "A run shows no leads yet: lead runs take a few minutes. The run's own page shows its Progress; you can also open CRM & Marketing → Leads → Lead Inbox → Billing, where each run has a row. The leads then land in the Lead Inbox.",
         "Fewer leads than you hoped: widen the area or the kinds of business, or check how many leads are left this month (ask IDA \"how many leads do I have left\").",
         "A row reads Locked: payment pending: the run has an unpaid invoice on the Billing tab. Paying it moves real money, so do that yourself.",
         "Cold emails are not going out to your new leads: open Settings (the gear) → SPARK → Senders. On the card Sending domain for Cold Emails the status must read Ready to send (a new domain takes time to set up) and Sends left today across your mailboxes must be above 0. Under it, in Set up your Lead Journey, each email must be Published and Your Lead Journey must be on.",
-        "The Sending domain for Cold Emails card has nothing to set up: it appears once your business has a Leads package. If it reads Something went wrong; we've been told, our team already has it and nothing was lost.",
+        "The Sending domain for Cold Emails card has nothing to set up: it appears once your business has a Leads package. If it reads This is taking longer than it should or Setup stopped, our team already has a support ticket for it (the card shows its number) and nothing was lost.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
@@ -255,7 +255,7 @@ export const TOPIC: HelpTopic = {
         "divide the map between my reps",
       ],
       steps: [
-        "Open CRM & Marketing → Leads → Lead Inbox and click the Territories tab, then New territory. Give it a Name, a note on its Criteria, the states, cities or area codes it covers, and an Owner. Switch it Active.",
+        "Open CRM & Marketing → Leads → Lead Inbox and click the Territories tab, then New territory. Give it a Name and a Description, the States, Cities, ZIP prefixes, Industries or Countries it covers, and who it is Assigned to (their email). Click Create. On its row, the Active button switches it on or off.",
         "Territories sits beside the Suppressed Domains and Saved searches tabs.",
       ],
     },
@@ -273,7 +273,7 @@ export const TOPIC: HelpTopic = {
         "why wont my text to a lead go out",
       ],
       steps: [
-        "To answer a lead, open it. Its chat panel has Send reply for email and Send text for a text message. Texts only go out once your phone number is approved.",
+        "To answer a lead, open it. On its Conversation tab, Send reply answers their website chat; Send text is for a text message. Texts only go out once your phone number is approved.",
       ],
     },
     // 17 Nov 2026 (question bank from the screens): SparkLeadInboxPage.tsx, SparkLeadModal.tsx, SavedSearchesList.tsx,
@@ -300,7 +300,7 @@ export const TOPIC: HelpTopic = {
         "actions on an open lead",
       ],
       steps: [
-        "Open CRM & Marketing → Leads → Lead Inbox and find the lead. Its menu (the dots at the right of the row) has every action; the same buttons are under Actions when you open the lead.",
+        "Open CRM & Marketing → Leads → Lead Inbox and find the lead. Its menu (the dots at the right of the row) has every action. Open the lead and the Actions tab has Move to contacts, Modify lifecycle, Suppress domain and Dismiss; the Call list is at the top of the window. Make a deal is on the row menu only.",
         "Move to contacts moves them from your Lead Inbox to your contacts, and their lifecycle status comes with them. Only a contact can get your campaigns and journeys. A row that already moved reads In your contacts.",
         "Make a deal starts a deal for this person on your Sales pipeline. They stay in your Lead Inbox.",
         "Add to call list puts a call to them on your Call list, due today. Modify lifecycle changes their lifecycle status only.",

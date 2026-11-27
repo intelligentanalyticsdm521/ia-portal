@@ -104,7 +104,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing. The SPARK card shows your plan: Free, or your features and volume (for example Pro, 25k volume), what each part costs and the total a month, and this month's emails, contacts and texts against what your plan includes.",
         "On Free the card also says where replies go (your own email address) and that the inbox and texting come with a paid plan. See paid plans opens your SPARK plan page.",
-        "Click Manage plan on the SPARK card. Live usage at the top shows this month's contacts, emails and texts; it resets on the 1st. Below it is the same picker as sign-up: Free, the slider and the three feature cards, with Your plan on the one you have.",
+        "Click Manage plan on the SPARK card. This month's usage at the top shows Emails sent, SMS sent, Contacts and Leads issued; it resets on the 1st. Below it is the same picker as sign-up: Free, the slider and the three feature cards, with Your plan on the one you have.",
         "Move the slider or pick other features: the total shows Your new price and what you pay now. Save change opens the payment page for a new plan, or changes your plan and prorates the difference on your next bill. The Tour and Self Guided point at all of these and stop before changing anything.",
         "To move to Free, click the Free card, then Move to Free. Your paid plan runs to the end of the period you paid for, then SPARK moves to Free. You keep all your contacts; past Free's amounts, new sends and imports wait until you are under them or move up again.",
         "Payment method & invoices on the card opens your card and every invoice we sent you.",
@@ -148,7 +148,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Forms", route: "/app/services/spark_forms" },
       steps: [
         "Open CRM & Marketing → Capture → Forms and click New form.",
-        "Type a Form name (for example Quote Request) and save. The visual builder opens on its own.",
+        "Type a Form name (for example Quote Request) and click Create + open builder. The visual builder opens on its own.",
         "Add and arrange the fields, then switch the form on. Each form has its own hosted page, and the row shows how many people filled it in and whether it is active.",
         "Everyone who fills it in becomes a contact, matched by email, so nobody is doubled. New people show in your Lead Inbox.",
         "To change a form later, click its row to open the builder again.",
@@ -160,10 +160,10 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open QR Codes", route: "/app/services/spark_qr_codes" },
       steps: [
         "Open CRM & Marketing → Capture → QR Codes.",
-        "For a web page, click New URL QR. Type a Label (for example Spring flyer) and the Target URL. For tracking, add the UTM parameters source, medium and campaign. Save it.",
+        "For a web page, click New URL QR. Type a Label (for example Spring flyer) and the Target URL. For tracking, add the UTM parameters source, medium and campaign. Click Create QR code.",
         "The code is dynamic: you can change where it points later without reprinting it, and every scan is counted.",
-        "For a business card, click Business card. The form is filled in from your account and business profile, so edit anything that is wrong. Click Reset to profile defaults to put your profile's details back.",
-        "Click View on a code to see it and copy its link. Click Edit to change it, or Delete to remove it.",
+        "For a business card, click Business card. The form is filled in from your account and business profile, so edit anything that is wrong. Click Reset (or Fill from my profile) to put your profile's details back.",
+        "Click View on a code to see it and download it as a PNG. A business card code also has Copy, for its link. Click Edit to change it, or Delete to remove it.",
       ],
     },
     {
@@ -172,9 +172,9 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open NPS", route: "/app/services/spark_nps" },
       steps: [
         "Open CRM & Marketing → Customer Success → NPS. It lists the answers you have: the score, its category (promoter, passive or detractor), the comment and the date.",
-        "To note an answer you got in person or by phone, click Record NPS response. Move the Score slider from 0 to 10, add a Comment, and click Submit. Leave the contact blank to record it as anonymous.",
+        "To note an answer you got in person or by phone, click Submit response. In the Record NPS response box, move the Score slider from 0 to 10, add a Comment, and click Submit. Leave the contact blank to record it as anonymous.",
         "To ask on a schedule, open CRM & Marketing → Customer Success → NPS Schedules and click New schedule.",
-        "Type a Name (for example Quarterly customer NPS), choose the Survey kind (NPS 0 to 10, or CSAT 1 to 5), the Cadence (One-time, Weekly, Monthly or Quarterly) and who gets it (all contacts, a list, a segment or a tag). Set the Next fire time and click Create schedule.",
+        "Type a Name (for example Quarterly customer NPS), choose the Survey kind (NPS 0 to 10, or CSAT 1 to 5), the Cadence (One-time, Weekly, Monthly or Quarterly) and who gets it (type the Audience type: all_contacts, list, segment or tag; for a list, segment or tag also type its Audience ID). Set the Next fire time and click Create.",
         "To send one right now (hover text: Send the survey right now), click Fire now on the schedule. Use the on/off switch to pause a schedule without losing it.",
         "People who score 9 or 10 are your best candidates to ask for a review.",
       ],
@@ -184,10 +184,10 @@ export const TOPIC: HelpTopic = {
       asks: ["how do I reward customers who send me people", "how do I track who referred whom", "how do I set up refer a friend", "new referral program button", "log a referral someone told me about", "referral leaderboard", "reward type discount gift card or custom","who sends me the most people", "referrer contact", "how many referral programs are active"],
       open: { label: "Open Referrals", route: "/app/services/spark_referrals" },
       steps: [
-        "Open CRM & Marketing → Customer Success → Referrals and click New referral program.",
-        "Type the Program name (for example Friends & Family), pick the Reward type (Discount, an account balance, Gift card or Custom) and describe the Reward value. Click Create program.",
+        "Open CRM & Marketing → Customer Success → Referrals and click New program.",
+        "Type the Program name (for example Friends & Family), pick the form the link opens, write the Thank-you for your customer, pick the Kind of thank-you (for example a Gift card) and click Create program.",
         "When a customer tells you who sent them, click Log a referral, pick the Program and the Referrer contact, add the referred person's email if you have it, then click Log referral.",
-        "The Programs, Active and Inactive counts and the Leaderboard show who sends you the most people.",
+        "The Referred this year, Became customers and Thank-yous to give tiles at the top show how your referrals are doing.",
       ],
     },
     {
@@ -208,9 +208,9 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open CRM & Marketing → Journeys → Tasks and click New task.",
         "On the Overview tab type a Name (for example Welcome follow-up) and an optional Description.",
-        "Open the Steps tab and click Add step. Each step is one of: Wait (delay), Send email, Send SMS, Add tag, Remove tag, Update field, Branch on score, Branch on email opened, Goal or Call task.",
+        "Open the Steps tab and click Add step. Each step is one of: Wait (delay), Send email, Send SMS, Add tag, Remove tag, Update field, Branch on score, Branch on email opened or Goal. A task cannot call another task.",
         "Select a step on the left to fill in its details on the right, and drag steps to reorder them.",
-        "Save. When you edit it later, tick Task is active to keep it running, or clear it to pause it.",
+        "Click Create task. When you edit it later, tick Task is active to keep it running, or clear it to pause it.",
       ],
     },
     {
@@ -247,7 +247,7 @@ export const TOPIC: HelpTopic = {
       asks: ["how do I edit my form", "how do I delete a form", "where is the link to my form", "add a field to a form", "make a field required", "where is the form builder", "visual form designer", "what field types can a form have", "add a dropdown or radio choice to my form", "add a hidden field", "change a field's label or help text", "grey hint inside a form box", "copy my form's hosted url", "qr code for my form", "open full-size svg", "turn a form off", "active switch on the forms page", "is there a delete button on a form", "put my form on my website", "how many submissions has my form had", "save form button"],
       open: { label: "Open Forms", route: "/app/services/spark_forms" },
       steps: [
-        "Open CRM & Marketing → Capture → Forms. Each row shows the form's hosted address, how many Submissions it has and whether it is Active.",
+        "Open CRM & Marketing → Capture → Forms. Each row shows the form's name, how many Submissions it has and its Active switch; Hosted opens its page in a new tab.",
         "Click a form's row to open the Form Builder. Form Builder has no menu row of its own: it always opens from a form.",
         "Under Add a field, click a field type: Text, Email, Phone, Textarea, Select, Checkbox, Radio, Date, Number or Hidden. Click a field in the live preview to set its Label, the grey hint inside the box, a Default value and Help text, and tick Required field if it must be filled in. Click Save form.",
         "To share the form, copy its hosted URL (Copy) and link to it or put it on your website. The QR code under it scans to the same address; Open full-size SVG gives you a copy for print.",
@@ -440,7 +440,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Settings (the gear) → SPARK → Service Category.",
         "Under Choose your industry category, click the row that fits the type of business you are (home services, legal, health or business to business): for example Plumbing, HVAC, Roofing, Lawn & Landscape, Dental Practice, Legal Services, Accounting, or Generic / Other.",
-        "The row you picked reads Currently saved. Pick another row to change it.",
+        "The row you picked stays highlighted until you click Save. Pick another row and click Save to change it.",
         "It decides which industry benchmarks your Insights compare you against, like a typical email open rate or lead win rate.",
         "This is your industry for benchmarks. The categories your services and crew skills use are in Settings (the gear) → OLIVER → Service Categories.",
       ],
@@ -463,7 +463,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Phone & texting", route: "/app/settings/phone-texting" },
       steps: [
         "Open Account menu (top right) → All settings → Phone & texting. It shows your numbers, what they are for, how many texts you have used, and who has asked you to stop.",
-        "A phone line is an add-on. With none yet, click Ask for a number. Nothing is charged today: we set it up first, and it appears on your next bill unless it is included on your plan.",
+        "With no number yet, click Ask for a number. If the card says A phone line is an add-on, add it to your plan first. Nothing is charged today: we set it up first, and it appears on your next bill unless it is included on your plan.",
         "An Operations number is used for appointment reminders, payment requests and portal notices. A Marketing number is used for campaigns and replies to people who text you first. A second number keeps the two apart.",
         "Calls are working. Texting is still with the carrier means the mobile carriers have not approved your number yet. Under What the carriers need from you, click Fill in the details (or Review the details).",
         "This month shows texts used of what your plan includes. A long message, or one with an emoji, counts as more than one text.",

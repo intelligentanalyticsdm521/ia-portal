@@ -505,7 +505,7 @@ export const SPARK_PAGES: PageContentMap = {
   // ── Workflow & Automations ──────────────────────────────────────────────
   spark_tasks: {
     body:
-      "Follow-ups assigned to a person with a due date, so \"someone should call them back\" becomes someone's job. The gap between a good CRM and a shelf-ware one is usually here.",
+      "A task is a short set of steps you save once and reuse. Make one here, then pick it in a Call task step. The gap between a good CRM and a shelf-ware one is usually here.",
   },
   spark_journey_builder: {
     body:
@@ -614,7 +614,7 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_audience_sync: {
     body:
-      "Pushes segments out to ad platforms so you're advertising to the right people. Useful once your segments are trustworthy; before that it just spends money faster.",
+      "Makes a hashed file of a group of your contacts that you upload to Google Ads or Meta yourself. Useful once your segments are trustworthy; before that it just spends money faster.",
   },
 
   // ── Leads (Lead Inbox, Find leads, Lead sources) and Sales (Deals,
@@ -664,7 +664,7 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: '[data-tour="lead-tab-inbox"]',
         advance: "next",
         title: "The Lead Inbox tab",
-        body: "Every new lead is a row here, scored hot, warm or cold with the reason. A row's menu has Move to contacts, Make a deal, Add to call list and Modify lifecycle. Tick several rows and the same buttons appear in a bar above the list.",
+        body: "Every new lead is a row here, scored hot, warm or cold with the reason. A row's menu has Move to contacts, Make a deal, Add to call list and Modify lifecycle. Tick several rows and a bar above the list offers Move to contacts, Modify lifecycle and Add to call list.",
         placement: "bottom",
       },
       {
@@ -772,7 +772,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "New search and Search profiles",
         body:
-          "New search is the lead search itself, with the live preview on the right. Search profiles keeps the searches you set up to run again. A search uses the leads you have and is never charged.",
+          "New search is the lead search itself, with the live preview on the right. To run a search again, open Lead Inbox, Saved Searches and click Run again. Search profiles keeps the profiles you set up. A search uses the leads you have and is never charged.",
         targetSelector: "[data-find-leads-tab], [data-leads-plan-card], [data-find-leads-refused], .spark-page",
         placement: "bottom",
       },
@@ -901,7 +901,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "New deal",
         body:
-          "New deal asks who it is for (someone from your Lead Inbox or your contacts, so nothing is typed twice), then the Deal name, Value, Close date, Win chance, Owner and the column it starts in. Make the deal puts it on the board.",
+          "New deal asks who it is for (someone from your Lead Inbox or your contacts, so nothing is typed twice), then the Deal, Value, Close date, Win chance, Owner and the Starting stage. Make the deal puts it on the board.",
         targetSelector: "[data-new-deal]",
         placement: "bottom",
       },
@@ -1003,7 +1003,7 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: "[data-create-deal]",
         advance: "next",
         title: "The rest, then Make the deal",
-        body: "Give it a Deal name, a Value and a Close date; Win chance and Owner are optional. Make the deal puts it on the board. For practice, press Cancel and nothing is made.",
+        body: "Give it a Deal (its name), a Value and a Close date; Win chance and Owner are optional. Make the deal puts it on the board. For practice, press Cancel and nothing is made.",
         placement: "top",
       },
       {
@@ -1183,7 +1183,7 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_nps_schedules: {
     body:
-      "When the survey goes out: after a job, quarterly, on a date. After a completed job is the highest-response moment, while the experience is still fresh.",
+      "When the survey goes out: once on a date, or every week, month or quarter. After a completed job is the highest-response moment, while the experience is still fresh.",
   },
   spark_reviews: {
     body:
@@ -1288,7 +1288,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_ia_insights_trends: {
     title: "Trends: how each area is moving",
     body:
-      "Trends fits on one screen: your Trend score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area (Contact Health, Lead Pipeline, Campaign Performance, Deliverability, and Automation & Retention) with its score and its last 12 months. Click an area's chart to open it. An area opens on one screen too: its numbers (click one for its 12-month trend, then Show it on the main chart), its own Doing well and Focus (See the trend opens the number behind each), and six charts, then its reports by section. Click a bar or a slice to filter the page to that item; Full table opens a report, Leads by Source for example, where you can search, sort, filter and export every row.",
+      "Trends fits on one screen: your Trends score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area (Contact Health, Lead Pipeline, Campaign Performance, Deliverability, and Automation & Retention) with its score and its last 12 months. Click an area's chart to open it. An area opens on one screen too: its numbers (click one for its 12-month trend, then Show it on the main chart), its own Doing well and Focus (See the trend opens the number behind each), and six charts, then its reports by section. Click a bar or a slice to filter the page to that item; Full table opens a report, Leads by Source for example, where you can search, sort, filter and export every row.",
     onPage: [
       { title: "Each area", body: "One small chart per area: its score, its main number over 12 months, and how many things are going well or need you. Click one to open the area.", targetSelector: "[data-tour=\"insights-first-visual\"]", placement: "bottom" },
       { title: "Doing well and Focus", body: "Across every Trends area, the biggest moves either way. Each opens What this means.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
@@ -1551,7 +1551,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_custom_fields: {
     title: "Custom Fields: the things we didn't think of",
     body:
-      "Every business tracks something the standard contact record doesn't have: policy renewal date, gate code, dog's name. Define it once here and it becomes a real field on every contact: filterable, segmentable, and usable as a merge tag in a campaign.",
+      "Every business tracks something the standard contact record doesn't have: policy renewal date, gate code, dog's name. Define it once here and tick where it shows: the customer card, or Merge field to use it as a tag in emails and documents.",
   },
   spark_customer_lifecycle: {
     title: "Customer lifecycle: Lead, Prospect, Customer",
@@ -1567,7 +1567,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "The rules that move people for you",
         body:
-          "A booking makes someone a Customer, a reply makes them a Prospect, and so on. Switch off any rule you'd rather do by hand; to change one person, open them and use Modify lifecycle.",
+          "A website form or a confirmed booking makes someone a Prospect, and an accepted quote or a started job makes them a Customer. Switch off any rule you'd rather do by hand; to change one person, open them and use Lifecycle.",
         targetSelector: "[data-lifecycle-rules]",
         placement: "top",
       },
@@ -1597,7 +1597,7 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_service_category: {
     body:
-      "Groups what you sell into categories, so reporting and campaign targeting can talk about 'plowing' or 'design work' rather than listing every individual service.",
+      "Pick the industry your business is in. It decides which industry benchmarks your Insights compare you with.",
   },
   spark_api_keys: {
     title: "API Keys: letting other software talk to yours",

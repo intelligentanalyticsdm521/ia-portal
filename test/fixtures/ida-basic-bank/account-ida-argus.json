@@ -920,6 +920,6 @@
     {"q":"where is going well and needs improving on my plan","intent":"whereis","expect":"strategic-business-plan#read-your-strategic-business-plan","page":"Ask IDA > Strategic Business Plan","split":"train","added":"22 Nov: the plan page broken down (summary, the plan as a document, Work on it with IDA), written from the built screens"},
     {"q":"open the full report of my business plan","intent":"howto","expect":"strategic-business-plan#read-your-strategic-business-plan","page":"Ask IDA > Strategic Business Plan","split":"train","added":"22 Nov: the plan page broken down (summary, the plan as a document, Work on it with IDA), written from the built screens"},
     {"q":"where is the payroll card on the integrations page","intent":"whereis","expect":"payroll-runs#choose-your-payroll-service","page":"Automations > Connections > Integrations","split":"train","added":"27 Nov: pre-walk corrections (docs/page-by-page-1207)"},
-    {"q":"what is on the intelligence tab in automations insights","intent":"whereis","expect":"argus-basics#where-to-find-your-connected-apps-and-the-cross-product-reports-in-automations","page":"Automations > Insights > Insights","split":"test","added":"27 Nov: pre-walk corrections (docs/page-by-page-1207)"}
+    {"q":"where are the cross product reports in automations","intent":"whereis","expect":"argus-basics#where-to-find-your-connected-apps-and-the-cross-product-reports-in-automations","page":"Automations > Insights > Insights","split":"test","added":"27 Nov: pre-walk corrections (docs/page-by-page-1207)"}
   ]
 }

@@ -260,7 +260,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Cold sending domain: a separate, new domain with its own sending mailboxes, used only for the first emails your Lead Journey sends to new leads. Set it up in Settings (the gear) → SPARK → Senders, on the card Sending domain for Cold Emails. You do not add any records for it.",
         "Email Sender Domain: your own business domain, proved with 4 DNS records, so your normal emails (campaigns, newsletters, journeys) show your name in the From line. Add and verify it in Account menu (top right) → Business settings → Email Sender Domain.",
-        "Your sending addresses: the From address a campaign goes out as, with its reply address and the name people see. Add one with Add sender in Settings (the gear) → SPARK → Senders, lower on the same page as the cold email card.",
+        "Your sending addresses: the From address a campaign goes out as, with its reply address and the name people see. Add one with Add sender, at the top right of Settings (the gear) → SPARK → Senders, above the cold email card; your sending addresses are listed below it.",
         "Website domain: the address people type to reach your website. It lives in Digital Presence → Hosting → Domain & DNS.",
         "Business mailboxes: real inboxes on your own domain, like info@ your domain, that you read mail in. Make them in Digital Presence → Hosting → Mailboxes. The sending mailboxes on the cold email card are not these: they only send your cold emails, and replies come to your inbox.",
         "Cold leads are something else again: leads nobody has touched for 90 days, cleared out in CRM & Marketing → Leads → Lead Inbox with Move cold leads.",
@@ -292,7 +292,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Settings (the gear) → SPARK → Senders and find the card Sending domain for Cold Emails. Its top right corner names your Leads plan and how many sending mailboxes it comes with.",
-        "Once it is set up, the card shows your sending domain's name with its status beside it; when setup is finished it reads Ready to send. Something went wrong; we've been told means our team already has it.",
+        "Once it is set up, the card shows your sending domain's name with its status beside it; when setup is finished it reads Ready to send. Setup stopped means our team has it and will contact you; nothing more was charged.",
         "Sends left today across your mailboxes is how many cold emails can still go out today, all your mailboxes added together.",
         "Under it, each sending mailbox has its own row: its address, and its day, for example Day 2 of warming up: 3 of 25 sent today. A mailbox that has finished warming up reads like 8 of 50 sent today. Paused means that mailbox is not sending.",
         "The warm-up runs by itself: a new mailbox sends 20 cold emails on its first day, then 5 more each day, up to 50 a day. The card has no switch to turn it off or speed it up.",

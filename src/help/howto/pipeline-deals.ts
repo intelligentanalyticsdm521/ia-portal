@@ -45,7 +45,7 @@ export const TOPIC: HelpTopic = {
         "Open CRM & Marketing → Sales → Deals. The page is called Deals.",
         "Click New deal.",
         "Under Who is this deal for?, search by name or email and click the person. They come from your Lead Inbox or your contacts, so nothing is typed twice.",
-        "Type the Deal name, the Value (USD) and the Close date.",
+        "Type the Deal (its name), the Value (USD) and the Close date.",
         "Win chance and Owner are optional; leave Win chance empty to use the column's own chance.",
         "Pick the column it starts in, and click Make the deal.",
       ],
@@ -118,7 +118,7 @@ export const TOPIC: HelpTopic = {
       asks: ["make a deal from a lead's row menu", "open deals open value and expected at the top of the board", "what does expected mean on the deals board", "won and lost totals on the board", "where do i read everything sales adds plan by plan"],
       text: [
         "From the Lead Inbox, a row's menu has Make a deal, which opens this page with that lead picked.",
-        "The top of the board shows Open deals, Open value, Expected (the forecast from each deal's value and win chance), Won and Lost.",
+        "The Forecast on top of Deals shows Open value, Expected this month, Expected next 90 days and Win rate, with won and expected value by close month.",
         "Everything Sales adds, plan by plan, and where each part is: read Sell with Sales in SPARK Pro and Business, or take its Tour or Self Guided walk (Help, under CRM & Marketing).",
       ],
     },

@@ -195,7 +195,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Settings (the gear) → SPARK → Signatures and click Add signature.",
         "Type a Name for it (for example Friendly closer) and the Body, your closing text. The Live preview shows it the way recipients will see it.",
-        "Save. Mark one as the Default to have it picked automatically. Any signature can be chosen from the Signature dropdown when you write a campaign.",
+        "Click Create signature. Mark one as the Default to have it picked automatically. Any signature can be chosen from the Signature dropdown when you write a campaign.",
         "To change or remove one, use Edit or Delete in its row (the Actions column).",
       ],
     },
@@ -218,8 +218,8 @@ export const TOPIC: HelpTopic = {
         "does the email already have my logo and colors",
       ],
       steps: [
-        "Open CRM & Marketing → Outreach → Campaigns and click + New campaign. Under Start your email, pick one of the layouts. Every one opens in your colors and fonts with your logo and footer already on it. Pick one, then change anything.",
-        "To add a button, click Add a call-to-action (the insert box is called SPARK · INSERT CTA). Type the button's words and where it goes, and insert it.",
+        "Open CRM & Marketing → Outreach → Campaigns and click + New campaign. Pick Email Basic, Email Studio or SMS. For a designed email, pick Email Studio and, under Start your email, pick one of the layouts. Every one opens in your colors and fonts with your logo and footer already on it. Pick one, then change anything.",
+        "To add a button in Email Basic, click CTA in the Body toolbar (the Add a call-to-action box opens). Type the button's words and where it goes, and insert it.",
         "To make words a link, select them and click the link button, then type the address. To take a link away again, select the words and click Remove link.",
         "To put something personal in the email, open the merge tag picker. Send date, under Campaign, fills in the date the campaign is sent. The other tags fill in the contact's own details.",
         "Send yourself a test before the real send, then see Create and send an email campaign for the rest.",
@@ -445,7 +445,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open CRM & Marketing → Outreach → Campaigns and click the campaign to open its window.",
-        "A campaign has no Delete button. To put one away, click Archive in the window's header: its status becomes Archived (put away) and it keeps its sends and numbers.",
+        "A draft can be deleted: open it and click Delete draft at the bottom left. A Ready or sent campaign has no Delete button; to put one away, click Archive in the window's header: its status becomes Archived (put away) and it keeps its sends and numbers.",
         "To bring it back, open the archived campaign and click Restore.",
         "Mark ready and Back to draft move a campaign between Ready and Draft. Edit opens it in the composer again.",
         "A campaign that was already sent cannot be unsent: an email cannot be taken back once it goes.",
