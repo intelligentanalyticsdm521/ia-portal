@@ -200,9 +200,11 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     }));
     return contentStateOf(months, tz, shown);
   };
-  const ask = (text: string) => {
+  // meaning: the meaning model's near sections already fetched for IDA Basic, so the help leads with IDA Basic's own
+  // sections (D-ASK-IDA-PANEL-MISSES-QUESTIONS-THE-BANK-PASSES, 27 Nov 2026).
+  const ask = (text: string, meaning: ReturnType<typeof semanticMap> = null) => {
     const page = { path: pathname, ...(entry?.name ? { title: entry.name } : {}) };
-    const help = helpExcerptsFor(text, HELP_INDEX);
+    const help = helpExcerptsFor(text, HELP_INDEX, meaning);
     setFreeBusy(true);
     void contentFor().catch(() => null).then((content) => {
       setFreeBusy(false);
@@ -250,7 +252,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
         store.addLocal([{ from: "you", text }, { from: "help", message: notOwnedMessage(missing, planPagePath(missing)) }]);
         return;
       }
-      ask(text);
+      ask(text, semanticMap(near));
       return;
     }
     const route = r.route;

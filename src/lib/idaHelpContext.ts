@@ -11,10 +11,18 @@
 // question. LUMEN puts them in the question as "Platform help" and answers from them
 // (services/argus/doer/loop.js contextLine).
 //
-// PURE: no React, no fetch. test/ask-ida-connect-channel.test.mjs.
+// IDA Basic's own sections go first (D-ASK-IDA-PANEL-MISSES-QUESTIONS-THE-BANK-PASSES, stage-1 pre-walk 27 Nov 2026):
+// the pieces used to come only from the help-index word search, a different and older finder than IDA Basic's engine.
+// "someone booked online where do i see it" carried no piece at all and the AI said it had no steps; "change the billing
+// date on a subscription" carried Plan & Pricing. Now the engine's answer (or its "Do you mean" options) and its next
+// best sections lead, with the meaning model's near sections when the panel has them, and the word search fills the rest.
+//
+// PURE: no React, no fetch. test/ask-ida-connect-channel.test.mjs, test/ask-ida-panel-path.test.mjs.
 
 import { searchHelp, tokenize, goodHit, type HelpEntry, type HelpIndex } from "./helpAnswer";
 import { topicById, pathWords } from "../help/topics";
+import { idaBasic, resolve, retrieve } from "./idaBasic/engine";
+import { buildCorpus, type SectionDoc } from "./idaBasic/corpus";
 
 export interface HelpExcerpt {
   /** "Blog and social posts: Steps: connect LinkedIn, Facebook or Instagram". */
@@ -51,22 +59,60 @@ function entryExcerpt(e: HelpEntry): HelpExcerpt {
   return { title: e.name, path: (e.path || []).join(" → "), text: clip([e.answer || "", steps].filter(Boolean).join("\n"), HELP_EXCERPT_CHARS) };
 }
 
-/** The help that fits a question, at most HELP_EXCERPTS_MAX pieces; [] when nothing fits. */
-export function helpExcerptsFor(question: string, index: HelpIndex): HelpExcerpt[] {
+/** One IDA Basic section as a piece: the same title, path and body bestSections gives for it. */
+function sectionExcerpt(d: SectionDoc): HelpExcerpt {
+  const body = [d.heading, ...(d.text || []), ...(d.steps || []).map((x, i) => `${i + 1}. ${x}`)].join("\n");
+  return { title: `${d.topicTitle}: ${d.heading}`, path: d.path, text: clip(body, HELP_EXCERPT_CHARS) };
+}
+
+/** How many of the pieces IDA Basic's engine leads with (the word search keeps at least one place). */
+export const ENGINE_LEAD_MAX = 2;
+
+/**
+ * IDA Basic's sections for the question, best first: its answer (and the section beside it), or the sections of its
+ * "Do you mean", or a troubleshooting section; then its next best by the same search. [] when it has none.
+ */
+function engineSections(q: string, meaning: ReadonlyMap<string, number> | null): { lead: SectionDoc[]; next: SectionDoc[] } {
+  try {
+    const corpus = buildCorpus();
+    const lead: SectionDoc[] = [];
+    const r = idaBasic(q, [], { corpus, meaning });
+    if (r.kind === "answer") { lead.push(r.doc); if (r.also) lead.push(r.also); }
+    else if (r.kind === "choose") lead.push(...r.options);
+    else if (r.kind === "trouble" && r.doc) lead.push(r.doc);
+    const next = retrieve(resolve(q, [], corpus), corpus, { limit: HELP_EXCERPTS_MAX, meaning }).map((h) => h.doc);
+    return { lead, next };
+  } catch {
+    return { lead: [], next: [] };
+  }
+}
+
+/**
+ * The help that fits a question, at most HELP_EXCERPTS_MAX pieces; [] when nothing fits. `meaning`: the meaning model's
+ * near sections the panel already fetched for IDA Basic (lib/idaBasic/serverCorpus.ts semanticMap), or null.
+ */
+export function helpExcerptsFor(question: string, index: HelpIndex, meaning: ReadonlyMap<string, number> | null = null): HelpExcerpt[] {
   const q = String(question || "").trim();
   if (!q) return [];
-  const { hits } = searchHelp(q, index, 4);
-  const qTokens = new Set(tokenize(q));
   const out: HelpExcerpt[] = [];
   const seen = new Set<string>();
+  const add = (p: HelpExcerpt) => {
+    if (out.length >= HELP_EXCERPTS_MAX || seen.has(p.title) || !p.text) return;
+    seen.add(p.title);
+    out.push(p);
+  };
+  const engine = engineSections(q, meaning);
+  for (const d of engine.lead.slice(0, ENGINE_LEAD_MAX)) add(sectionExcerpt(d));
+  // No answer and no "Do you mean" from the engine: its best section still leads (the word search can find nothing).
+  if (!engine.lead.length && engine.next.length) add(sectionExcerpt(engine.next[0]));
+  const { hits } = searchHelp(q, index, 4);
+  const qTokens = new Set(tokenize(q));
   for (const h of hits) {
     if (!goodHit(h) || out.length >= HELP_EXCERPTS_MAX) continue;
     const pieces = h.entry.kind === "topic" && h.entry.topic ? bestSections(h.entry.topic, qTokens, 2) : [entryExcerpt(h.entry)];
-    for (const p of pieces) {
-      if (out.length >= HELP_EXCERPTS_MAX || seen.has(p.title) || !p.text) continue;
-      seen.add(p.title);
-      out.push(p);
-    }
+    for (const p of pieces) add(p);
   }
+  // Places still free: the engine's next best sections.
+  for (const d of engine.next) add(sectionExcerpt(d));
   return out;
 }

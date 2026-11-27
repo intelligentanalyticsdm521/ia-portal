@@ -226,7 +226,7 @@ describe("4. not covered: IDA's AI answers, with the help that fits", () => {
     await api.ask("hello", { help: [] });
     assert.equal("help" in sent[1].body, false, "no help, no field");
     const chat = read("src/components/argus/do/ArgusDoChat.tsx");
-    assert.match(chat, /const page = \{ path: pathname, [^\n]*\};\n\s*const help = helpExcerptsFor\(text, HELP_INDEX\);[\s\S]{0,300}store\.ask\(api, text, page, help, /);
+    assert.match(chat, /const page = \{ path: pathname, [^\n]*\};\n\s*const help = helpExcerptsFor\(text, HELP_INDEX, meaning\);[\s\S]{0,300}store\.ask\(api, text, page, help, /);
   });
 });
 
