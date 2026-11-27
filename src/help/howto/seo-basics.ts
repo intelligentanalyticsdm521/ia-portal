@@ -171,7 +171,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Digital Presence → SEO → Keywords & Rankings. Competitor Tracking says how many competitor slots you have used (it depends on your tier).",
         "Click + Add Competitor, type the competitor's website and add it. When all slots are used the button is grey: remove one first or move to a higher tier.",
-        "Click Choose competitors to pick which sites you compare yourself with. You and your competitors then shows your share of page one on each keyword.",
+        "Click Choose competitors to pick which sites you compare yourself with. You and your competitors then shows your share of page one on each keyword. Without the SEO Tools add-on that list stays empty; the banner under it is where you switch the add-on on.",
       ],
     },
     // 17 Nov 2026 (round 2): moved here from arion-basics "stop tracking a keyword or remove an AI Search prompt".
