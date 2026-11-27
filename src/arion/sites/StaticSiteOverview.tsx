@@ -11,6 +11,7 @@
  *
  * The inquiries card (with this month's spam line) stays below, as on every site.
  */
+import { postCounts } from './postCounts';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '../components/Ui';
@@ -51,8 +52,7 @@ export function StaticSiteOverview({ siteId }: { siteId: string }) {
   const live = pub?.live?.production ?? null;
   const target = pub?.targets.find((t) => t.env === 'production') ?? null;
   const shown = (posts?.posts ?? []).filter((p) => !p.trashed);
-  const published = shown.filter((p) => p.status === 'published').length;
-  const drafts = shown.filter((p) => p.status === 'draft').length;
+  const { published, scheduled, drafts } = postCounts(shown);
   const pages = design?.pages?.length ?? null;
   const status = health?.status ?? null;
 
@@ -82,7 +82,7 @@ export function StaticSiteOverview({ siteId }: { siteId: string }) {
           <div style={tile} data-testid="overview-posts">
             <span style={label}>Posts</span>
             <span style={big}>{posts ? published : '--'}</span>
-            <span style={small}>{posts ? `published${drafts ? `, ${drafts} draft${drafts === 1 ? '' : 's'}` : ''}` : ''}</span>
+            <span style={small}>{posts ? `published${scheduled ? `, ${scheduled} scheduled` : ''}${drafts ? `, ${drafts} draft${drafts === 1 ? '' : 's'}` : ''}` : ''}</span>
           </div>
           <div style={tile} data-testid="overview-hosting">
             <span style={label}>Hosting</span>
