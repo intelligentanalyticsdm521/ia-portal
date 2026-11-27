@@ -23,6 +23,9 @@ import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import { localDayIso } from "../../lib/localDay";
 
+// IadmModal's body has no padding of its own; each window pads its content (27 Nov 2026: these did not).
+const WINDOW_BODY: React.CSSProperties = { padding: "16px 20px" };
+
 interface Bill {
   bill_id: string;
   bill_number: string | null;
@@ -365,6 +368,7 @@ function BillForm({
         </div>
       }
     >
+      <div style={WINDOW_BODY}>
       {err && (
         <div style={{ padding: 10, marginBottom: 12, fontSize: 12, background: "#FEF2F2", color: "#991B1B", border: "1px solid #FECACA", borderRadius: 8 }}>{err}</div>
       )}
@@ -456,6 +460,7 @@ function BillForm({
         <label style={label}>Note (optional)</label>
         <input value={memo} onChange={(e) => setMemo(e.target.value)} style={input} placeholder="Anything you want to remember about this bill" />
       </div>
+      </div>
     </IadmModal>
   );
 }
@@ -531,6 +536,7 @@ function BillDetailModal({
         </div>
       }
     >
+      <div style={WINDOW_BODY}>
       {err && (
         <div style={{ padding: 10, marginBottom: 12, fontSize: 12, background: "#FEF2F2", color: "#991B1B", border: "1px solid #FECACA", borderRadius: 8 }}>{err}</div>
       )}
@@ -622,6 +628,7 @@ function BillDetailModal({
           <AlertTriangle size={14} /> This bill was voided: it is not in your books.
         </div>
       ) : null}
+      </div>
     </IadmModal>
   );
 }
