@@ -28,6 +28,7 @@ import {
   IDA_BASIC, IDA_ADVANCED,
 } from "../src/lib/askIda.ts";
 import { planPagePath } from "../src/lib/productAccess.ts";
+import { sisterFile, LUMEN } from "./helpers/sisterRepo.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
@@ -172,10 +173,12 @@ describe("D. the sizes and the words", () => {
   });
   test("TOOL_PRODUCT is LUMEN's tool list, product for product (the twin, when a LUMEN checkout is beside this one)", (t) => {
     // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the LUMEN named like this repo (int-portal > int-lumen) is looked for first, so a review tree meets its own LUMEN.
-    const lumen = [path.basename(ROOT).replace(/portal$/i, "lumen"), "LUMEN-API", "ic-lumen"].map((d) => path.resolve(ROOT, "..", d, "src/services/argus/doer/tools.js")).find((f) => existsSync(f));
+    // 27 Nov 2026 (D-TESTS-RED-ON-MAIN-1127): the generic LUMEN-API tree here was 1,048 commits behind, so 'website_posts is a LUMEN tool' failed on a stale copy; test/helpers/sisterRepo.mjs now reads LUMEN's origin/main when no sister named like this repo exists.
+    const lumen = sisterFile(ROOT, LUMEN, ["LUMEN-API", "ic-lumen"], "src/services/argus/doer/tools.js");
     if (!lumen) { t.skip("no LUMEN checkout beside this one"); return; }
+    const social = sisterFile(ROOT, LUMEN, ["LUMEN-API", "ic-lumen"], "src/services/argus/doer/socialTools.js");
     // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): plan_content_month is defined in doer/socialTools.js (not tools.js), so the twin reads both files.
-    const src = [lumen, path.join(path.dirname(lumen), "socialTools.js")].filter((f) => existsSync(f)).map((f) => readFileSync(f, "utf8")).join("\n");
+    const src = [lumen, social].filter((f) => existsSync(f)).map((f) => readFileSync(f, "utf8")).join("\n");
     const theirs = {};
     let name = null;
     for (const line of src.split(/\r?\n/)) {

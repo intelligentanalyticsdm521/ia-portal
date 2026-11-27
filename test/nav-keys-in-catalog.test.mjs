@@ -21,6 +21,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { sisterFile, PLATFORM } from "./helpers/sisterRepo.mjs";
 
 import {
   featureState, isEntitled, isVisible, isRoutable, isHiddenFeature, isComingSoon,
@@ -48,8 +49,9 @@ const KEYS = new Set(FIXTURE_KEYS);
 // one comparison that needs it and says why.
 // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): was one fixed old checkout (platform-api-septa), which is behind main, so the comparison was red whatever
 // the code said. The platform-api named like this repo (int-portal > int-platform) is looked for first, then platform-api, the old name last.
-const SEED_PATH = [path.basename(ROOT).replace(/portal$/i, "platform"), "platform-api", "platform-api-septa"]
-  .map((d) => path.resolve(ROOT, "..", d, "db", "seed", "feature_catalog.json")).find((f) => existsSync(f)) || path.resolve(ROOT, "..", "platform-api", "db", "seed", "feature_catalog.json");
+// 27 Nov 2026 (D-TESTS-RED-ON-MAIN-1127): the fallback platform-api-septa tree is old (its seed is not main's) and the platform-api tree here has no db/seed, so the fixture and the walk tiers
+// were compared with a stale seed. test/helpers/sisterRepo.mjs reads platform-api's origin/main when no platform sister is named like this repo.
+const SEED_PATH = sisterFile(ROOT, PLATFORM, ["platform-api", "platform-api-septa"], "db/seed/feature_catalog.json") || path.resolve(ROOT, "..", "platform-api", "db", "seed", "feature_catalog.json");
 const SEED = existsSync(SEED_PATH) ? JSON.parse(readFileSync(SEED_PATH, "utf8")) : null;
 const SEED_ROWS = SEED ? (Array.isArray(SEED) ? SEED : SEED.features) : [];
 const SEED_BY_KEY = Object.fromEntries(SEED_ROWS.map((r) => [r.key, r]));
