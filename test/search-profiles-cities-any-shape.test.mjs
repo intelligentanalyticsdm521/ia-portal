@@ -25,3 +25,21 @@ test("the Search profiles page never calls .join on the raw value", () => {
   assert.match(src, /toStringList\(p\.cities\)/);
   assert.match(src, /toStringList\(p\.categories\)/);
 });
+
+// 27 Nov 2026, re-click on the review host after the crash fix: the Name column was empty (the list
+// endpoint sends profile_name, the page read name) and Categories read "[object Object]" (each category
+// is an object { name, custom, terms }). MUTATION-TESTED: labelOf returning String(v) -> red.
+import { profileName } from "../src/lib/profileList.ts";
+test("a category object shows its name, or its first search words when it is a custom one", () => {
+  const named = JSON.stringify([{ id: 3, name: "Real Estate Agents and Brokers", custom: false, terms: ["buyer agents"] }]);
+  assert.deepEqual(toStringList(named), ["Real Estate Agents and Brokers"]);
+  const custom = JSON.stringify([{ id: null, name: null, custom: true, terms: ["landscaping", "lawn care", "snow removal", "tree service"] }]);
+  assert.deepEqual(toStringList(custom), ["landscaping, lawn care, snow removal +1 more"]);
+  assert.ok(!toStringList(custom).join().includes("[object"));
+  assert.deepEqual(toStringList([{ name: null, terms: [] }]), []);
+});
+test("the profile name is read from profile_name, then name", () => {
+  assert.equal(profileName({ profile_name: "Options proof - WDM property managers" }), "Options proof - WDM property managers");
+  assert.equal(profileName({ name: "Old shape" }), "Old shape");
+  assert.equal(profileName({}), "");
+});
