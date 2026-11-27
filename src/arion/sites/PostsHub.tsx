@@ -15,6 +15,7 @@
  * (with their pictures) once. Nothing reaches the website until it is
  * published (the Publish bar here, or Website > Pages).
  */
+import { postCounts, isScheduledPost } from './postCounts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { IadmModal } from '../../components/IadmModal';
@@ -141,12 +142,12 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
   const termById = useMemo(() => new Map((data?.terms ?? []).map((t) => [String(t.termId).toLowerCase(), t])), [data]);
   const counts = useMemo(() => {
     const ps = data?.posts ?? [];
-    return { all: ps.filter((p) => !p.trashed).length, published: ps.filter((p) => !p.trashed && p.status === 'published').length, drafts: ps.filter((p) => !p.trashed && p.status === 'draft').length, trash: ps.filter((p) => p.trashed).length };
+    return postCounts(ps);
   }, [data]);
   const shown = useMemo(() => {
     const q = typed.trim().toLowerCase();
     return (data?.posts ?? []).filter((p) => (view === 'trash' ? p.trashed : !p.trashed)
-      && (view !== 'published' || p.status === 'published') && (view !== 'drafts' || p.status === 'draft')
+      && (view !== 'published' || (p.status === 'published' && !isScheduledPost(p))) && (view !== 'drafts' || p.status === 'draft')
       && (!landingFilter || String(p.landingId).toLowerCase() === landingFilter)
       && (!q || p.title.toLowerCase().includes(q)));
   }, [data, view, landingFilter, typed]);
