@@ -594,7 +594,7 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   oliver_workflow_settings: {
     body:
-      "The policy behind the automation: reschedule rules, no-show handling, notification timing, whether review requests go out after a job. Turn review requests on if you do nothing else here.",
+      "The rules behind your bookings, in three cards. Reschedule policy: whether customers can move or cancel a visit themselves, and how much notice they must give. After a booking is created: the confirmation email, whether an invoice is made, and whether a worker is assigned. Customer signup form: the fields a customer fills in to join your portal. Press Save workflow settings after a change.",
   },
 
   // ── Insights (the last group of the menu: Overview, Trends, Intelligence; Insights BI v2, 11 Nov 2026) ────────────────
@@ -738,7 +738,7 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   oliver_locations: {
     body:
-      "For businesses running from more than one place. Locations let scheduling, reporting and pricing differ per site instead of averaging everything into one blur.",
+      "For businesses running from more than one place. Each location has its own jobs, team, invoices and reports, and the Location picker at the top of the page switches between them.",
   },
   // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
   oliver_dispatch: {
