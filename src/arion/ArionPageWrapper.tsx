@@ -55,9 +55,16 @@ const MOVED_TITLES: Record<string, { section: string; page: string }> = {
   arion_publishing: { section: 'Settings', page: 'Publishing' },
   // Hosting > Mailboxes (16 Nov 2026): its key is the catalog's mailbox row, not arion_hosting_*.
   arion_mailboxes: { section: 'Hosting', page: 'Mailboxes' },
+  // Page-by-page pre-walk, fourth pass (27 Nov 2026): the bar read "ARION > service > area", "ARION > plugin >
+  // provisioning" and "Website Analytics > audience" (the key's own words, lower case). They say the menu's words.
+  arion_service_area: { section: 'Settings', page: 'Service Area' },
+  arion_plugin_provisioning: { section: 'Settings', page: 'Plugin Provisioning' },
+  arion_analytics_audience: { section: 'Website Analytics', page: 'Audience' },
+  arion_website_menus: { section: 'Website', page: 'Menus' },
+  arion_business_locations: { section: 'Business Profile', page: 'Locations' },
 };
 
-function deriveNames(pathname: string): { section: string; page: string } {
+export function deriveNames(pathname: string): { section: string; page: string } {
   // /app/services/arion_website_content → section=Website, page=Content
   const key = pathname.split('/').pop() || '';
   if (MOVED_TITLES[key]) return MOVED_TITLES[key];
