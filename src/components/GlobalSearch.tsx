@@ -16,6 +16,9 @@ import { LEADGEN_LOCKED_KEYS } from "../config/featureFlags";
 import { useLeadgenAccess } from "../hooks/useLeadgenAccess";
 import { useEnabledServices } from "../hooks/useEnabledServices";
 import type { FeatureMap } from "../lib/entitlements";
+import { searchPageAllowed } from "../lib/searchPageAllowed";
+import { isActingAsClient } from "../lib/actingAsClient";
+import { useAgencyWorkspace } from "../hooks/useAgencyWorkspace";
 // 1 Nov 2026 (Brandon: Help and Search are "literally the same thing"; "The search I should be
 // able to search and find the god damn walkthrough as well"): under the pages, the same tree
 // Help lists (help/helpTree.ts): the walkthroughs and their sections, each with Tour,
@@ -53,7 +56,7 @@ const SECTION_TO_SERVICE_KEY: Record<PortalService["section"], string | null> = 
   MY_BRAND: null,
 };
 
-function buildSearchableRoutes(_activeServices: Set<string>, leadgenAllowed: boolean, features: FeatureMap | null): SearchableRoute[] {
+function buildSearchableRoutes(_activeServices: Set<string>, leadgenAllowed: boolean, features: FeatureMap | null, who: { isFounder: boolean; agencyWorkspace: boolean }): SearchableRoute[] {
   // 2026-05-31 — F-127 fix: show ALL non-coming-soon routes regardless of
   // the tenant's active services. Earlier we filtered by active.services
   // but that returned only OLIVER for tenants whose session-verify hadn't
@@ -73,6 +76,8 @@ function buildSearchableRoutes(_activeServices: Set<string>, leadgenAllowed: boo
     // SPARK pack 1: the Lead Gen search pages are in the search box for the
     // businesses the server allows to run a search, and nobody else.
     .filter((s) => leadgenAllowed || !LEADGEN_LOCKED_KEYS.includes(s.key))
+    // 26 Nov 2026: only pages this person's own menu has (Consulting rows follow the menu's rule).
+    .filter((s) => searchPageAllowed(s.key, s.section, who))
     .map((s) => ({
       key: s.key,
       label: s.displayName,
@@ -100,7 +105,9 @@ function score(item: SearchableRoute, query: string): number {
 
 export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
-  const { active } = useAppState();
+  const { active, bootstrap, activeTenantId } = useAppState();
+  const isFounder = !!bootstrap?.user?.isFounder && !isActingAsClient(!!bootstrap?.user?.isFounder, activeTenantId, bootstrap?.homeTenantId);
+  const agencyWorkspace = useAgencyWorkspace().agencyTenantId !== null;
   const [query, setQuery] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(0);
 
@@ -121,8 +128,8 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   const leadgen = useLeadgenAccess();
   const { features } = useEnabledServices();
   const routes = useMemo(
-    () => buildSearchableRoutes(activeServices, leadgen.allowed === true, features),
-    [activeServices, leadgen.allowed, features],
+    () => buildSearchableRoutes(activeServices, leadgen.allowed === true, features, { isFounder, agencyWorkspace }),
+    [activeServices, leadgen.allowed, features, isFounder, agencyWorkspace],
   );
 
   const results = useMemo(() => {
