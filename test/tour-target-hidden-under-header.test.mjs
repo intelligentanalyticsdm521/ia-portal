@@ -31,3 +31,9 @@ test("the tour uses the one rule in both places it decides to scroll", () => {
   assert.doesNotMatch(src, /initialRect\.top >= 0 && initialRect\.bottom <= window\.innerHeight - 20/);
   assert.doesNotMatch(src, /r\.top < 0 \|\| r\.bottom > window\.innerHeight - 20/);
 });
+test("Self Guided uses the same rule (a step's target clipped inside a window is scrolled to)", () => {
+  // Billing Self Guided steps 7 and 8 drew their box under the Create a proposal window (pre-walk 27 Nov 2026).
+  const src = readFileSync(new URL("../src/components/walkthroughs/InteractiveWalkthroughRunner.tsx", import.meta.url), "utf8");
+  assert.match(src, /tourTargetOffScreen\(rect, scrollParentBox\(el\), window\.innerHeight\)/);
+  assert.doesNotMatch(src, /rect\.top >= 0 && rect\.bottom <= window\.innerHeight - 20/);
+});
