@@ -104,6 +104,10 @@ export function StellaShell({
  */
 function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transactionId?: string) => void }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // On a phone the header's actions wrap under the title at the LEFT, so the
+  // menu opens from the button's left edge; anchored right it ran off the
+  // screen (D-STELLA-RECORD-MENU-OFF-SCREEN, 28 Nov 2026).
+  const { isPhone } = useBreakpoint();
   const [modal, setModal] = useState<"inflow" | "outflow" | null>(null);
   // Import a statement (19 Oct 2026): a bank file straight into the Inbox.
   const [importing, setImporting] = useState(false);
@@ -179,7 +183,7 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
             style={{
               position: "absolute",
               top: "calc(100% + 6px)",
-              right: 0,
+              ...(isPhone ? { left: 0 } : { right: 0 }),
               zIndex: 901,
               width: 210,
               background: "#fff",

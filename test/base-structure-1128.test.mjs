@@ -211,3 +211,13 @@ test("Gate B: the Campaigns Tour, Self Guided and How To say what the page now s
   assert.ok(!how.includes("A campaign has no Delete button."), "the old line said there was no delete at all");
   assert.ok(existsSync(path.join(ROOT, "src/help/helpIndex.json")));
 });
+
+// D-STELLA-RECORD-MENU-OFF-SCREEN (found on the 28 Nov click-through at 390 wide):
+// the + Record menu was anchored right of a button that sits at the left on a
+// phone, so Record income / Record expense / Import a statement opened off screen.
+test("STELLA + Record: on a phone the menu opens from the button's left edge", () => {
+  const s = strip(read("src/pages/stella/StellaShell.tsx"));
+  const menu = s.slice(s.indexOf("function RecordSplitButton"));
+  assert.match(menu, /const \{ isPhone \} = useBreakpoint\(\);/);
+  assert.match(menu, /\.\.\.\(isPhone \? \{ left: 0 \} : \{ right: 0 \}\)/);
+});
