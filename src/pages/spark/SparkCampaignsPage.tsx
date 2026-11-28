@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HandoffHomeBar } from "../../components/myBrand/HandoffHomeBar";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
@@ -26,7 +26,7 @@ import {
   CAMPAIGN_STATUS_PILLS, CAMPAIGN_CHANNEL_PILLS, CAMPAIGN_PAGE_SIZE, LIFECYCLE_ORDER,
   campaignStatusCounts, filterCampaigns, lastSentSortValue, noCampaignsTitle, type CampaignStatusFilter,
 } from "../../lib/campaignListView";
-import { pageSlice } from "../../lib/paging";
+import { pageSlice, pinFirst } from "../../lib/paging";
 import type { Lifecycle } from "../../lib/campaignWindow";
 import type { RowNumbers } from "../../lib/campaignListRow";
 
@@ -186,6 +186,15 @@ export function SparkCampaignsPage() {
   });
   const counts = campaignStatusCounts(channelRows);
   const shownRows = filterCampaigns(channelRows, status, search);
+  // A draft made from the SMS tab as Email Basic (or the other way round) lives
+  // on the other channel: the list moves there once, so the new row is on screen.
+  const madeChannel = justCreatedId != null ? campaigns.find((c) => c.id === justCreatedId)?.type : undefined;
+  const shownFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (justCreatedId == null || !madeChannel || shownFor.current === justCreatedId) return;
+    shownFor.current = justCreatedId;
+    if (madeChannel !== tab) setTab(madeChannel);
+  }, [justCreatedId, madeChannel, tab]);
 
   // v7.2 — Embedded campaign performance chart. Fetcher closes over the
   // current tab (email vs sms) so toggling the tab refreshes the chart.
@@ -297,7 +306,11 @@ export function SparkCampaignsPage() {
     },
   ];
   // Sort every matching campaign, THEN cut the page: a header click sorts the whole list.
-  const sortedRows = sortRows(shownRows, columns, sort);
+  // The draft just made comes first on page 1, whatever the sort (found on the
+  // 28 Nov click-through: a new draft sorts after the sent campaigns, so with
+  // pages of 25 it landed on page 2 and the Self Guided step "There it is: open
+  // it back up" had no row to light; D-CAMPAIGNS-NEW-DRAFT-OFF-PAGE-1).
+  const sortedRows = pinFirst(sortRows(shownRows, columns, sort), (c) => c.id === justCreatedId);
   const pageRows = pageSlice(sortedRows, page, CAMPAIGN_PAGE_SIZE);
 
   const newCampaign = () => { setEditCampaignId(null); setComposerOpen(true); };
@@ -414,7 +427,13 @@ export function SparkCampaignsPage() {
           // Remember the new draft's id so its row carries the walkthrough
           // hook. Deleting it clears the mark (the row is gone), and editing
           // an existing draft passes its own id, which is harmless.
-          if (id) setJustCreatedId(id);
+          if (id) {
+            setJustCreatedId(id);
+            // Nothing may hide it: every status, no search, page 1, its own channel.
+            setStatus("all");
+            setSearch("");
+            setPage(1);
+          }
           setComposerOpen(false);
           setEditCampaignId(null);
           load();
