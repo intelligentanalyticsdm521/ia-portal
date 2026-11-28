@@ -61,7 +61,8 @@ interface Props {
   leading?: ReactNode;
   /** A (?) beside the subtitle that explains the page. */
   help?: ReactNode;
-  /** Read-only things left of the actions (SPARK's usage meters). */
+  /** Read-only things under the subtitle (SPARK's usage meters), so the
+   *  actions keep the right-hand side with the primary right-most. */
   meta?: ReactNode;
   /** Extra class on the actions group (STELLA's stella-no-print). */
   actionsClassName?: string;
@@ -106,19 +107,17 @@ export function PageHeader({ title, subtitle, actions, product = "oliver", eyebr
             {help && <SparkTooltip content={help} maxWidth={320} side="bottom" />}
           </div>
         )}
+        {meta && <div data-page-meta style={{ marginTop: 8, maxWidth: "100%", minWidth: 0 }}>{meta}</div>}
       </div>
-      {(meta || actions) && (
+      {actions && (
         <div
           className={actionsClassName}
           data-page-actions
           style={{
             display: "flex", gap: 8, flexWrap: "wrap",
             ...(look.actionsAlign ? { alignItems: look.actionsAlign } : null),
-            // SPARK's meters are wide: they wrap inside the header, never past it.
-            ...(meta ? { maxWidth: "100%", minWidth: 0 } : null),
           }}
         >
-          {meta}
           {actions}
         </div>
       )}

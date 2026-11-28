@@ -91,6 +91,10 @@ test("BASE-1: one PageHeader with a product; OLIVER's and STELLA's looks are wha
   assert.match(h, /fontSize: 18, fontWeight: 700, color: "#0B1C24", marginTop: 2/, "18 px title");
   assert.match(h, /fontSize: 11, color: "#5A7A8A", marginTop: 2/, "11 px subtitle");
   assert.match(h, /padding: compact \? "12px 14px" : "14px 18px", marginBottom: compact \? 12 : 16/);
+  // Found on the 28 Nov click-through: with the meters beside the buttons, SPARK's five
+  // meters filled the right-hand side and + New campaign dropped to its own row on the left.
+  assert.ok(h.indexOf("{meta && <div data-page-meta") < h.indexOf("{actions && ("), "the meters sit under the subtitle; the actions keep the right");
+  assert.ok(!/\{meta\}\s*\{actions\}/.test(h), "never in the actions row");
   const stella = strip(read("src/pages/stella/StellaShell.tsx"));
   assert.match(stella, /<PageHeader\s*product="stella"\s*eyebrow=\{eyebrow\}/, "StellaShell draws it");
   assert.ok(stella.includes('actionsClassName="stella-no-print"'), "the controls still stay off a printed P&L");
