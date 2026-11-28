@@ -50,6 +50,8 @@ export interface ConfirmAsk {
   product?: IadmModalProduct;
   /** The eyebrow above the title. Defaults to "Just checking". */
   eyebrow?: string;
+  /** A walkthrough hook on the yes button (a Self Guided step that clicks it). */
+  confirmTour?: string;
 }
 
 export interface ConfirmDialogProps {
@@ -86,6 +88,7 @@ export function ConfirmDialog({ ask, product, onClose, z, busy }: ConfirmDialogP
             product={ask.product || product}
             disabled={busy}
             title={ask.confirmLabel}
+            data-tour={ask.confirmTour}
             onClick={() => { const go = ask.onConfirm; onClose(); go(); }}
           >
             {busy ? "Working…" : ask.confirmLabel}

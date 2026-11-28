@@ -93,10 +93,17 @@ test("every piece of shell carries the marker", () => {
 });
 
 test("the statement page's own control row is marked too", () => {
+  // 28 Nov 2026 (BASE-1): the shell draws the shared PageHeader, which puts the
+  // class on its actions row.
   assert.match(
     STELLA_SHELL,
-    /<div className="stella-no-print" style=\{\{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" \}\}>/,
+    /actionsClassName="stella-no-print"/,
     "the month picker, basis toggle, Export and Record are controls, not statement",
+  );
+  assert.match(
+    readFileSync(new URL("../src/components/oliver/ui/PageHeader.tsx", import.meta.url), "utf8"),
+    /<div\s*className=\{actionsClassName\}\s*data-page-actions/,
+    "the header puts that class on the controls row",
   );
 });
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { isTierGateError, type TierGateError } from "../../hooks/useOliverApi";
 import { OliverUpgradeGate } from "../OliverUpgradeGate";
 import { SparkTooltip } from "./SparkTooltip";
@@ -10,6 +10,11 @@ import { NewLeadsBanner, NewLeadsToast } from "./NewLeadsBanner";
 // Item 5.6 (MOCKUP_EMAIL_SENDING_LIMITS screen 2): while the send guard holds this
 // business's marketing, every SPARK page says so under its header. Mounted here once.
 import { SendingPausedBanner } from "./SendingPausedBanner";
+// The base structure (design decisions 28 Nov 2026, BASE-1 and BASE-8): the
+// shared page header and the one loading and error state OLIVER and STELLA
+// draw too.
+import { PageHeader } from "../oliver/ui/PageHeader";
+import { PageLoading, PageError } from "../oliver/ui/PageState";
 
 interface SparkPageShellProps {
   title: string;
@@ -36,6 +41,14 @@ interface SparkPageShellProps {
    *  header and no lead banners, the title as a section heading. ARION
    *  navigation, 22 Oct 2026 (Brand kit, Social Studio, now Social Hub). */
   embedded?: boolean;
+  /** "base" = the base list page (design decisions 28 Nov 2026): the page sits
+   *  in the same frame as OLIVER Invoices (.arion-page), under the shared
+   *  PageHeader with the SPARK eyebrow, the usage meters and the actions on its
+   *  right, not sticky. SPARK Campaigns is the first page on it; the rest keep
+   *  the SPARK card frame until each one is moved and walked. */
+  frame?: "base";
+  /** Base frame only: above the header (the page's report links, as Invoices has them). */
+  above?: ReactNode;
 }
 
 /**
@@ -52,8 +65,47 @@ interface SparkPageShellProps {
  * Use this instead of OliverPageWrapper on all interactive SPARK pages.
  */
 export function SparkPageShell({
-  title, subtitle, help, leading, actions, stats, filters, children, error, loading, embedded,
+  title, subtitle, help, leading, actions, stats, filters, children, error, loading, embedded, frame, above,
 }: SparkPageShellProps) {
+  if (frame === "base" && !embedded) {
+    const header = (
+      <PageHeader
+        product="spark"
+        title={title}
+        subtitle={subtitle}
+        help={help}
+        leading={leading}
+        meta={isTierGateError(error) ? undefined : <UsageChip />}
+        actions={isTierGateError(error) ? undefined : actions}
+      />
+    );
+    if (isTierGateError(error)) {
+      return (
+        <div className="arion-page" data-page-frame="base">
+          {header}
+          <OliverUpgradeGate
+            needs={(error as TierGateError).needs}
+            tierRequired={(error as TierGateError).tierRequired}
+            currentTier={(error as TierGateError).currentTier}
+            featureName={title}
+          />
+        </div>
+      );
+    }
+    return (
+      <div className="arion-page" data-page-frame="base">
+        <NewLeadsBanner />
+        <NewLeadsToast />
+        {above}
+        {header}
+        <SendingPausedBanner />
+        {stats}
+        {filters}
+        {loading ? <PageLoading /> : error ? <PageError error={error} /> : children}
+      </div>
+    );
+  }
+
   if (embedded) {
     // 12 Nov 2026 (ARGUS > Connections > Webhooks holds SPARK's Webhooks pages as tabs): the
     // embedded form keeps the (?) explanation and the plan card a refused call shows, so a page
@@ -87,13 +139,8 @@ export function SparkPageShell({
         </div>
         {stats && <div className="spark-stat-strip-wrap">{stats}</div>}
         {filters && <div className="spark-filter-row">{filters}</div>}
-        {loading && <LoadingWithTimeout />}
-        {error && !loading ? (
-          <div className="spark-error">
-            <div className="font-medium">Something went wrong loading this part of the page.</div>
-            <div className="text-xs mt-1 text-rose-700">{error instanceof Error ? error.message : String(error)}</div>
-          </div>
-        ) : null}
+        {loading && <PageLoading />}
+        {error && !loading ? <PageError error={error} title="Something went wrong loading this part of the page." reload={false} /> : null}
         {!loading && !error ? children : null}
       </section>
     );
@@ -124,56 +171,10 @@ export function SparkPageShell({
       {stats && <div className="spark-stat-strip-wrap">{stats}</div>}
       {filters && <div className="spark-filter-row">{filters}</div>}
       <div className="spark-page-body">
-        {loading && <LoadingWithTimeout />}
-        {error && !loading ? (
-          <div className="spark-error">
-            <div className="font-medium">Something went wrong loading this page.</div>
-            <div className="text-xs mt-1 text-rose-700">
-              {error instanceof Error ? error.message : String(error)}
-            </div>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="spark-btn spark-btn-secondary spark-btn-sm mt-3"
-            >
-              Reload page
-            </button>
-          </div>
-        ) : null}
+        {loading && <PageLoading />}
+        {error && !loading ? <PageError error={error} /> : null}
         {!loading && !error ? children : null}
       </div>
-    </div>
-  );
-}
-
-/**
- * Loading indicator that flips to a "still loading?" message after 8s.
- * Prevents the "stuck on loading" UX where users see a spinner forever
- * with no way to recover.
- */
-function LoadingWithTimeout() {
-  const [stalled, setStalled] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setStalled(true), 8000);
-    return () => clearTimeout(t);
-  }, []);
-  return (
-    <div className="spark-loading">
-      {stalled ? (
-        <div>
-          <div>Still loading…</div>
-          <div className="text-[11px] text-slate-400 mt-1">If this hangs, try reloading the page.</div>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="spark-btn spark-btn-secondary spark-btn-sm mt-3"
-          >
-            Reload
-          </button>
-        </div>
-      ) : (
-        <span>Loading…</span>
-      )}
     </div>
   );
 }
