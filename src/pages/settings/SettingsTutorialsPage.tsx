@@ -67,7 +67,7 @@ export default function SettingsTutorialsPage() {
           and nobody else in your business is affected.
         </p>
         <p className="mt-2 text-sm text-slate-600">
-          To take a Tour or do it Self Guided, press Help (the ? at the top of every page).
+          To take a Tour or do it Self Guided, press Help (the ? at the top of every page; on a phone, Menu, then Help).
         </p>
       </section>
 
