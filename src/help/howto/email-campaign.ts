@@ -8,6 +8,9 @@ import type { HelpTopic } from "./types";
 // and src/lib/campaignWindow.ts (Totals, Sends, What went out, Revisions, the
 // status buttons), 31 Oct 2026. 16 Nov 2026: Send now's send-limit refusal (Schedule for
 // tomorrow, Pick a smaller list) and the paused note (MOCKUP_EMAIL_SENDING_LIMITS_2026-11-10).
+// 28 Nov 2026 (base structure, BASE-2/4/5/6/7): + New campaign and Templates in the
+// header, the All / Draft / Ready / Archived pills with counts, search, sort by Name,
+// Status or Last sent, pages of 25; Delete draft asks in a Just checking window.
 export const TOPIC: HelpTopic = {
   id: "email-campaign",
   group: "spark",
@@ -36,7 +39,7 @@ export const TOPIC: HelpTopic = {
     "how do I add a signature to my emails",
   ],
   minutes: 5,
-  updated: "2026-11-16",
+  updated: "2026-11-28",
   sections: [
     {
       heading: "What a campaign is",
@@ -126,6 +129,30 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "Find a campaign: pills, search, sort and pages",
+      asks: [
+        "find a campaign",
+        "search my campaigns",
+        "show only draft campaigns",
+        "show only ready campaigns",
+        "see archived campaigns",
+        "where are my sms campaigns",
+        "sort campaigns by last sent",
+        "sort campaigns by name",
+        "see more campaigns next page",
+        "how many draft campaigns do i have",
+      ],
+      steps: [
+        "Open CRM & Marketing → Outreach → Campaigns.",
+        "Click Email or SMS to pick the channel.",
+        "Click All, Draft, Ready or Archived to see only those; each shows how many it has.",
+        "Type part of a name or subject in the search box on the right.",
+        "Click Name, Status or Last sent at the top of the list to sort by it; click again to turn the order round, a third time to go back.",
+        "Past 25 campaigns the list goes onto pages: use Previous and Next under it.",
+        "On a phone each campaign is a card; tap it to open it, and More shows the rest of its numbers.",
+      ],
+    },
+    {
       heading: "After it goes",
       asks: [
         "where are my campaign results",
@@ -147,7 +174,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "The list shows Sent to, Open rate, Click rate and Last sent. A campaign that went out reads Ready, never Draft.",
         "Open the campaign to see its window: Totals adds up every send (sent, delivered, bounced, opened, clicked, replied, unsubscribed); Sends lists each send, newest first, and opening one shows its people; What went out keeps the exact copy each send used; Revisions lists every save.",
-        "The window's header has Edit (back to the composer) and the status buttons: Mark ready, Back to draft, Archive, and Restore on an archived one. Used by names any journey that sends the campaign.",
+        "The window's header shows the status; its foot has Edit (back to the composer) and the status buttons: Mark ready, Back to draft, Archive, and Restore on an archived one. Used by names any journey that sends the campaign.",
       ],
     },
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
@@ -445,7 +472,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open CRM & Marketing → Outreach → Campaigns and click the campaign to open its window.",
-        "A campaign has no Delete button. To put one away, click Archive in the window's header: its status becomes Archived (put away) and it keeps its sends and numbers.",
+        "Only a draft can be deleted: open it, click Delete draft at the bottom left, and a Just checking window asks first (Keep it, or Delete draft; there is no bin to get it back from). A campaign that went out has no Delete. To put one away, click Archive at the foot of its window: its status becomes Archived (put away) and it keeps its sends and numbers.",
         "To bring it back, open the archived campaign and click Restore.",
         "Mark ready and Back to draft move a campaign between Ready and Draft. Edit opens it in the composer again.",
         "A campaign that was already sent cannot be unsent: an email cannot be taken back once it goes.",

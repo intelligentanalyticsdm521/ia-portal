@@ -53,8 +53,9 @@ test("the list columns: Used by names the journeys; click rate by the open rate'
 
 test("the page: Name · Status · Used by · Sent to · Open rate · Click rate · Last sent; a Ready campaign opens its window", () => {
   const page = read("src/pages/spark/SparkCampaignsPage.tsx");
-  // A header may carry more classes (the phone hides Sent to and Last sent with max-md:hidden).
-  const heads = [...page.matchAll(/<th className="px-4 py-3(?: [^"]*)?">([^<]+)<\/th>/g)].map((m) => m[1]);
+  // 28 Nov 2026 (base structure, BASE-4): the list is the shared DataTable, so its
+  // columns are read from the column list (all seven kept, phone cards included).
+  const heads = [...page.matchAll(/key: "[a-zA-Z]+", header: "([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(heads, ["Name", "Status", "Used by", "Sent to", "Open rate", "Click rate", "Last sent"]);
   assert.match(page, /lifecycleOf\(/, "the status cell reads Draft / Ready / Archived");
   assert.match(page, /usedByText\(c\.journeys\)/);

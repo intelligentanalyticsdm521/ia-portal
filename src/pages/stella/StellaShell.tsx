@@ -19,6 +19,11 @@ import { RecordTransactionModal } from "./RecordTransactionModal";
 import { ImportStatementModal } from "./ImportStatementModal";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
+// BASE-1 and BASE-8 (design decisions 28 Nov 2026): the shared page header
+// (product="stella" draws exactly the header this shell drew before) and the
+// one loading and error state OLIVER and SPARK draw too.
+import { PageHeader } from "../../components/oliver/ui/PageHeader";
+import { PageLoading, PageError } from "../../components/oliver/ui/PageState";
 
 // The palette and the money formatter live in a LEAF module (stellaTheme.ts)
 // and are re-exported here so every existing `from "./StellaShell"` import
@@ -63,52 +68,28 @@ export function StellaShell({
   const { isPhone } = useBreakpoint();
   return (
     <div style={{ maxWidth: 1100, margin: "0 auto", padding: isPhone ? "4px 12px" : "8px 4px" }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 10,
-          background: "#fff",
-          border: `1px solid ${STELLA_PETAL}`,
-          borderRadius: 10,
-          padding: isPhone ? "12px 14px" : "14px 18px",
-          marginBottom: isPhone ? 12 : 16,
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: eyebrow?.color ?? STELLA_RASPBERRY, letterSpacing: 0.4 }}>{eyebrow?.label ?? "STELLA"}</div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: "#0B1C24", marginTop: 2 }}>{title}</div>
-          {subtitle && <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2 }}>{subtitle}</div>}
-        </div>
-        {(actions || showRecord) && (
-          // PRE-WALK 1b, walk row S2 — this row is CONTROLS (the month picker,
-          // the basis toggle, Export, Record), not statement. A printed P&L
-          // already says its month and its basis in its own words, so none of
-          // it belongs on the paper.
-          <div className="stella-no-print" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      <PageHeader
+        product="stella"
+        eyebrow={eyebrow}
+        title={title}
+        subtitle={subtitle}
+        // PRE-WALK 1b, walk row S2 — this row is CONTROLS (the month picker,
+        // the basis toggle, Export, Record), not statement. A printed P&L
+        // already says its month and its basis in its own words, so none of
+        // it belongs on the paper.
+        actionsClassName="stella-no-print"
+        actions={(actions || showRecord) ? (
+          <>
             {actions}
             {showRecord && <RecordSplitButton onRecorded={onRecorded} />}
-          </div>
-        )}
-      </div>
+          </>
+        ) : undefined}
+      />
 
       {error ? (
-        <div
-          style={{
-            padding: 12,
-            fontSize: 12,
-            background: "#FEF2F2",
-            color: "#991B1B",
-            border: "1px solid #FECACA",
-            borderRadius: 8,
-          }}
-        >
-          {error instanceof Error ? error.message : "Something went wrong loading this page."}
-        </div>
+        <PageError error={error} />
       ) : loading ? (
-        <div style={{ padding: 24, fontSize: 13, color: "#5A7A8A" }}>Loading…</div>
+        <PageLoading />
       ) : (
         children
       )}
