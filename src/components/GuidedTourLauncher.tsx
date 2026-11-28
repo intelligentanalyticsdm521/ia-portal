@@ -24,6 +24,7 @@ import {
   type InteractiveFlow,
 } from "./walkthroughs/InteractiveWalkthroughRunner";
 import { launchJourneyStep, onWalkthroughLaunch, type LaunchRequest } from "./walkthroughs/walkthroughLaunchBus";
+import { onOpenHelpMenu } from "./walkthroughs/helpMenuBus";
 import { ALL_JOURNEYS, journeyToInteractive, journeyToTour, type Journey } from "../journeys";
 import { topicAccent, topicSelfGuided, topicTour } from "../journeys/helpTopics";
 import { topicById, topicStartStep } from "../help/topics";
@@ -43,6 +44,10 @@ function HelpMenu() {
   const ref = useRef<HTMLDivElement>(null);
   const tree = useHelpTree();
   const mark = useMarkTour();
+
+  // PBP-37: the phone Menu's Help row opens this same dropdown (a phone's top bar has no ?).
+  // On the next tick, so the tap that asked for it is not read as a click outside the panel.
+  useEffect(() => onOpenHelpMenu(() => { window.setTimeout(() => setOpen(true), 0); }), []);
 
   useEffect(() => {
     if (!open) return;
