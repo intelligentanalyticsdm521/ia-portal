@@ -20,3 +20,10 @@ export function pageSlice<T>(rows: T[], page: number, perPage: number): T[] {
   const p = Math.min(Math.max(1, page), lastPage(rows.length, perPage));
   return rows.slice((p - 1) * perPage, p * perPage);
 }
+
+/** The rows with the first one that matches moved to the front (a record just made), the rest in order. */
+export function pinFirst<T>(rows: T[], isPinned: (row: T) => boolean): T[] {
+  const i = rows.findIndex(isPinned);
+  if (i <= 0) return rows;
+  return [rows[i], ...rows.slice(0, i), ...rows.slice(i + 1)];
+}

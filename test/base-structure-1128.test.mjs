@@ -70,7 +70,7 @@ test("BASE-7: Campaigns sorts by Name, Status and Last sent; the whole list is s
   for (const k of ['key: "name", header: "Name", sortable: true', 'key: "status", header: "Status", sortable: true', 'key: "lastSent", header: "Last sent", sortable: true']) {
     assert.ok(page.includes(k), k);
   }
-  assert.ok(page.includes("const sortedRows = sortRows(shownRows, columns, sort);"), "the page sorts every matching campaign");
+  assert.ok(page.includes("const sortedRows = pinFirst(sortRows(shownRows, columns, sort),"), "the page sorts every matching campaign");
   assert.ok(page.indexOf("sortRows(shownRows, columns, sort)") < page.indexOf("pageSlice(sortedRows, page, CAMPAIGN_PAGE_SIZE)"), "sort, then cut the page");
   assert.match(page, /sort=\{sort\}\s*onSortChange=\{setSort\}/, "the table draws the arrows the page holds");
   assert.equal(CAMPAIGN_PAGE_SIZE, 25);
@@ -168,7 +168,7 @@ const FEATURES = [
   ["A draft opens the composer; Ready / Archived open the campaign window", /if \(c\.life === "draft"\) \{ setEditCampaignId\(c\.id\); setComposerOpen\(true\); \}\s*else setWindowId\(c\.id\);/],
   ["Row hover words", /"Open to edit \+ send" : "Open to see its sends, what went out and its revisions"/],
   ["The draft just made carries the Self Guided hook", /"data-tour": c\.status === "draft" && c\.id === justCreatedId \? "campaign-open" : undefined/],
-  ["Composer: closing reloads; a new draft is remembered", /onCreated=\{\(id\) => \{[\s\S]*?if \(id\) setJustCreatedId\(id\);[\s\S]*?load\(\);/],
+  ["Composer: closing reloads; a new draft is remembered", /onCreated=\{\(id\) => \{[\s\S]*?setJustCreatedId\(id\);[\s\S]*?load\(\);/],
   ["Campaign window with Edit and status moves reloading the list", /<SparkCampaignWindow[\s\S]*?onEdit=\{\(id\) => \{ setWindowId\(null\); setEditCampaignId\(id\); setComposerOpen\(true\); \}\}[\s\S]*?onChanged=\{load\}/],
   ["Loading, error and the plan card come from the shell", /error=\{error\}\s*loading=\{loading\}/],
   ["Empty channel: a card with + New campaign", /channelRows\.length === 0 \? \(\s*<EmptyState/],
@@ -224,4 +224,17 @@ test("STELLA + Record: on a phone the menu opens from the button's left edge", (
   const menu = s.slice(s.indexOf("function RecordSplitButton"));
   assert.match(menu, /const \{ isPhone \} = useBreakpoint\(\);/);
   assert.match(menu, /\.\.\.\(isPhone \? \{ left: 0 \} : \{ right: 0 \}\)/);
+});
+
+// D-CAMPAIGNS-NEW-DRAFT-OFF-PAGE-1 (found on the 28 Nov click-through): a new draft
+// sorts after the sent campaigns, so with pages of 25 it was on page 2 and the Self
+// Guided step that clicks it had nothing to light.
+test("a draft just made is first on page 1, with every status, no search and its own channel", async () => {
+  const { pinFirst } = await import("../src/lib/paging.ts");
+  assert.deepEqual(pinFirst([1, 2, 3, 4], (n) => n === 3), [3, 1, 2, 4]);
+  assert.deepEqual(pinFirst([1, 2], (n) => n === 9), [1, 2], "nothing made: the order stands");
+  const page = strip(read(PAGE));
+  assert.match(page, /const sortedRows = pinFirst\(sortRows\(shownRows, columns, sort\), \(c\) => c\.id === justCreatedId\);/);
+  assert.match(page, /setJustCreatedId\(id\);\s*setStatus\("all"\);\s*setSearch\(""\);\s*setPage\(1\);/);
+  assert.match(page, /if \(madeChannel !== tab\) setTab\(madeChannel\);/);
 });
