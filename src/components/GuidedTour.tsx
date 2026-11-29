@@ -212,7 +212,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       const elapsed = performance.now() - start;
       if (!el) {
         // Lazy-loaded chunks can take a moment; keep trying up to 4s.
-        if (elapsed < targetSearchMs(step.targetSelector, window.innerWidth)) {
+        if (elapsed < targetSearchMs(step.targetSelector, window.innerWidth, window.innerHeight)) {
           raf = window.setTimeout(measure, 16);
           return;
         }
