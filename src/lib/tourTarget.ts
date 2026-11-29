@@ -1,3 +1,4 @@
+import { navModeFor } from "./breakpoints";
 // tourTarget.ts — the element a tour or Self Guided step points at.
 //
 // A step's targetSelector may list fallbacks: '[data-tour="a"], [data-tour="b"]'
@@ -182,6 +183,13 @@ export const PHONE_MENU_ROW_SEARCH_MS = 500;
 export function isMenuRowSelector(selector: string | undefined): boolean {
   return !!selector && /^\s*a\[href=|data-tour="(left-rail|sub-nav|settings-gear)"|data-subnav-group=/.test(selector);
 }
-export function targetSearchMs(selector: string | undefined, viewportWidth: number): number {
-  return viewportWidth <= 767 && isMenuRowSelector(selector) ? PHONE_MENU_ROW_SEARCH_MS : TARGET_SEARCH_MS;
+/** 29 Nov 2026: the menu is folded away on a phone (sheet) AND on a portrait tablet (icons): a menu-row stop there shows its card
+ *  at once (the click pass saw 3+ s of dim at 768x1024). Only the full menu waits the normal time. */
+export function targetSearchMs(selector: string | undefined, viewportWidth: number, viewportHeight = 800): number {
+  if (!isMenuRowSelector(selector)) return TARGET_SEARCH_MS;
+  const mode = navModeFor(viewportWidth, viewportHeight);
+  if (mode === "sheet") return PHONE_MENU_ROW_SEARCH_MS;
+  // A portrait tablet keeps its left rail; only the menu beside it is folded.
+  if (mode === "icons" && !/left-rail/.test(selector || "")) return PHONE_MENU_ROW_SEARCH_MS;
+  return TARGET_SEARCH_MS;
 }
