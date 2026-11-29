@@ -8,6 +8,7 @@ import { useAppState } from '../../app/AppState';
 import { ArionApiError, getArionOverview, type OverviewResponse } from '../../lib/arionApi';
 import { ArionCard, ArionServiceLayout, EmptyPanel } from './ArionServiceLayout';
 import { useArionSites } from './useArionSites';
+import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { Sparkline } from '../../components/iainsights/Sparkline';
 import { SetupHints, visibleHints, type SetupHint } from '../../components/SetupHints';
 import { ARION_DASH_SUBTITLE, arionDashTabs, pickArionDashTab, type ArionDashTab } from '../../lib/arionDashboard';
@@ -177,6 +178,7 @@ export function ArionOverviewPage({ service, status }: Props) {
   const [params, setParams] = useSearchParams();
   const tab: ArionDashTab = pickArionDashTab(params.get('tab'));
   const tabs = arionDashTabs(toDo);
+  const { isPhone } = useBreakpoint();
   const openTab = (next: ArionDashTab) => {
     const p = new URLSearchParams(params);
     if (next === 'overview') p.delete('tab'); else p.set('tab', next);
@@ -216,7 +218,7 @@ export function ArionOverviewPage({ service, status }: Props) {
                 className={`ptab${tab === t.key ? ' active' : ''}`}
                 onClick={() => openTab(t.key)}
               >
-                {t.label}
+                {isPhone ? t.phoneLabel : t.label}
               </button>
             ))}
           </div>

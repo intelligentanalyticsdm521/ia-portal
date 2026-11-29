@@ -50,6 +50,7 @@ describe("RR-a4 ARION dashboard: four tabs, one site picker, plain words", () =>
   test("a4.2: Overview, Search, Hosting, Connections; Connections counts what is left; ?tab= picks, unknown is Overview", () => {
     assert.deepEqual(arionDashTabs(0).map((t) => t.label), ["Overview", "Search", "Hosting", "Connections"]);
     assert.deepEqual(arionDashTabs(2).map((t) => t.label), ["Overview", "Search", "Hosting", "Connections (2 to do)"]);
+    assert.deepEqual(arionDashTabs(2).map((t) => t.phoneLabel), ["Overview", "Search", "Hosting", "Connections (2)"], "a phone's labels fit one row");
     assert.equal(pickArionDashTab(null), "overview");
     assert.equal(pickArionDashTab("hosting"), "hosting");
     assert.equal(pickArionDashTab("money"), "overview");
