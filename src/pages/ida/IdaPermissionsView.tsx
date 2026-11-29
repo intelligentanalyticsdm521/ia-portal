@@ -183,7 +183,7 @@ function ProductBlock({ block, open, onToggle, onSave, readOnly }: { block: IdaP
                 <th scope="col" className="py-1.5 pl-3.5 pr-3">Area</th>
                 <th scope="col" className="py-1.5 pr-3">What IDA can do</th>
                 <th scope="col" className="py-1.5 pr-3">Allowed</th>
-                <th scope="col" className="py-1.5">Limit</th>
+                <th scope="col" className="py-1.5" data-limit-head>Limit</th>
                 <th scope="col" className="py-1.5 pl-3 pr-3" data-in-client-head>{IN_CLIENT_HEAD}</th>
               </tr>
             </thead>

@@ -287,7 +287,8 @@ export const ARGUS_PAGES: PageContentMap = {
       {
         title: "One list per agent",
         body: "Every product first (answers, drafts, switching on an agent's job), then ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS. Each heading says how many things IDA can do there, how many are on Always, and how many are coming. Press a heading to open it.",
-        targetSelector: '[data-tour="ida-permissions"]',
+        // PBP-32 (28 Nov 2026): it lit the whole list, taller than the screen, so no ring showed. It lights one agent's heading.
+        targetSelector: '[data-ida-product-toggle="arion"], [data-ida-product-toggle]',
         placement: "top",
       },
       {
@@ -300,7 +301,8 @@ export const ARGUS_PAGES: PageContentMap = {
       {
         title: "A limit for anything that can't be undone",
         body: "Sending invoices, proposals, payment reminders, inquiry replies and campaigns can be Always only with a limit in the Limit column: the most per invoice or proposal (in dollars), the most per day, or the most people per send. Anything bigger still asks you. Type it and press Save.",
-        targetSelector: '[data-tour="ida-permissions"]',
+        // PBP-32 (28 Nov 2026): it lit the whole list (no ring on screen). It lights the Limit column's heading.
+        targetSelector: '[data-limit-head]',
         placement: "top",
       },
       {
