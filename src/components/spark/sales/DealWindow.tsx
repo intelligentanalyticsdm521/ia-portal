@@ -37,7 +37,15 @@ export function DealWindow({ deal, stages, stageName, winChance, owner, signal, 
   const menu = dealMenuGroups(gates).flatMap((g) => g.actions);
   // Won comes first among the rest, so it shows beside the accent (the other close step is one click away).
   const rest = menu.filter((k) => k !== next.action).sort((x, y) => (x === "won" ? -1 : y === "won" ? 1 : 0));
-  const actions: RecordAction[] = [
+  // A closed deal (Won or Lost, opened from the List) has nothing left to do but read it: History, and
+  // its proposal when it has one. It had no buttons at all before 28 Nov 2026 (found clicking 29 Nov: a
+  // Lost deal's window offered "Next step: Make a proposal").
+  const closed = deal.status !== "open";
+  const closedActions: RecordAction[] = [
+    { key: "history", label: dealActionLabel("history", deal), tone: "accent", onClick: run("history"), tour: "deal-window-history" },
+    ...(deal.proposal_id ? [{ key: "proposal", label: dealActionLabel("proposal", deal), onClick: run("proposal"), tour: "deal-window-proposal" }] : []),
+  ];
+  const openActions: RecordAction[] = [
     { key: next.action, label: next.label, tone: "accent", onClick: run(next.action), title: next.why, tour: "deal-window-next" },
     ...rest.map((k): RecordAction => ({
       key: k,
@@ -68,8 +76,8 @@ export function DealWindow({ deal, stages, stageName, winChance, owner, signal, 
       footer={
         <RecordWindowFooter
           product="spark"
-          actions={actions}
-          note={
+          actions={closed ? closedActions : openActions}
+          note={closed ? undefined : (
             <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
               {DEAL_WORDS.moveTo}
               <select
@@ -82,7 +90,7 @@ export function DealWindow({ deal, stages, stageName, winChance, owner, signal, 
                 {stages.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </label>
-          }
+          )}
         />
       }
     >
@@ -106,7 +114,9 @@ export function DealWindow({ deal, stages, stageName, winChance, owner, signal, 
           {!signal?.quote && <p className="mt-1 text-sm text-slate-700">{deal.proposal_id ? "A proposal is on this deal." : "No proposal yet."}</p>}
         </div>
         <div className="mt-4 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700" data-deal-window-next>
-          <span className="font-semibold">{DEAL_WORDS.nextStep}: {next.label}.</span> {next.why}
+          {closed
+            ? <span>This deal is {deal.status === "won" ? "won" : "lost"}. History shows everything that happened on it.</span>
+            : <><span className="font-semibold">{DEAL_WORDS.nextStep}: {next.label}.</span> {next.why}</>}
         </div>
       </div>
     </IadmModal>
