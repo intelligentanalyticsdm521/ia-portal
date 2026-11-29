@@ -1,5 +1,5 @@
-// D-PHONE390-S4 (29 Nov 2026): CRM & Marketing pages at 390 wide. One test per defect.
-// Run: node --import ./scripts/test-ts-loader.mjs --test --test-force-exit test/s4-phone-1129.test.mjs
+// D-PHONE390-S4 and D-S4-IDA-* (29 Nov 2026): CRM & Marketing pages at 390 wide, and Ask IDA on those pages. One test per defect.
+// Run: node --import ./scripts/test-ts-loader.mjs --test --test-force-exit test/s4-phone-ida-1129.test.mjs
 //
 // Structure copied from test/phone390-fixes-1129.test.mjs: a list on a phone is DataTable's cards and a long list
 // pages ten at a time with the shared Pager; a tablet or a computer (>= 768) keeps what it had.
@@ -151,4 +151,80 @@ test("Gate B: the How To lines exist", () => {
     ["src/help/howto/contacts-companies.ts", "uses the full width"],
   ];
   for (const [f, w] of lines) assert.ok(read(f).includes(w), `${f}: ${w}`);
+});
+
+// ── Ask IDA on the CRM & Marketing pages (D-S4-IDA-*, 29 Nov 2026) ────────────────────────────────────────────────
+// Cause: only the Insights pages sent what the owner sees (ON_SCREEN_PAGES), so on NPS, Referrals, Proposals, Call list,
+// Conversations, Tasks or Deals IDA's AI had nothing of the page ("I can't see the list from here"), no piece carried the
+// page's own Open (Overview, Trends, Intelligence, Service Category had none; NPS got Open Reviews), and the How Tos had no
+// section for the owners' own words (segments by booking, a form on a website, what the Dashboard shows).
+// MUTATION CHECKS (by hand): ON_SCREEN_PAGES back to the Insights-only pattern -> "every page sends its screen" red;
+// the piece's open line removed -> "Open by its on-screen name" red; the Segments asks removed -> the segments row red.
+import { onScreenExcerpt, pageTextOf, withOnScreen, helpExcerptsFor, ON_SCREEN_TITLE, HELP_EXCERPTS_MAX } from "../src/lib/idaHelpContext.ts";
+import { buildCorpus } from "../src/lib/idaBasic/corpus.ts";
+
+const HELP_INDEX = JSON.parse(read("src/help/helpIndex.json"));
+const S = (k) => `/app/services/${k}`;
+
+test("IDA: every page sends its screen with what the page is for and its Open by its on-screen name", () => {
+  for (const [k, name] of [["spark_nps", "NPS"], ["spark_referrals", "Referrals"], ["spark_sales_quote_tracking", "Proposals"], ["spark_call_list", "Call list"], ["spark_conversations", "Conversations"], ["spark_tasks", "Tasks"], ["spark_deals", "Deals"], ["spark_ia_insights_health", "Insights Overview"], ["spark_ia_insights_trends", "Trends"], ["spark_ia_insights_intelligence", "Intelligence"], ["spark_service_category", "Service Category"], ["spark_overview", "Dashboard"]]) {
+    const p = onScreenExcerpt(`${S(k)}?tab=x`, name, "NPS Score\n\n42\nPromoters 3", "What the page is for.");
+    assert.equal(p.title, ON_SCREEN_TITLE, k);
+    assert.deepEqual(p.open, { label: `Open ${name}`, href: S(k) }, k);
+    assert.match(p.text, new RegExp(`^${name} is for: What the page is for\.\nNPS Score\n42`), k);
+  }
+  // The Ask IDA page itself is the chat, not a page to read; nothing off the app.
+  assert.equal(onScreenExcerpt(S("argus_chat"), "Ask IDA", "chat words"), null);
+  assert.equal(onScreenExcerpt("/login", "x", "words"), null);
+  assert.equal(onScreenExcerpt(S("spark_nps"), "NPS", "   "), null);
+  // The screen rides on top of the help pieces, never taking one of their places.
+  const help = [1, 2, 3, 4].map((n) => ({ title: `h${n}`, path: "", text: "t" }));
+  assert.equal(withOnScreen(help, onScreenExcerpt(S("spark_nps"), "NPS", "x")).length, HELP_EXCERPTS_MAX + 1);
+  assert.equal(withOnScreen(help, null).length, HELP_EXCERPTS_MAX);
+});
+
+test("IDA: the page's words leave the menus out", () => {
+  const main = { innerText: "CRM & Marketing\nContacts\nNPS\nNPS Score\n42", querySelectorAll: () => [{ innerText: "CRM & Marketing\nContacts\nNPS" }] };
+  assert.equal(pageTextOf(main).trim(), "NPS Score\n42");
+  assert.equal(pageTextOf(null), "");
+  // The chat reads the page through it, with the page's write-up.
+  const chat = read("src/components/argus/do/ArgusDoChat.tsx");
+  assert.match(chat, /onScreenExcerpt\(pathname, entry\?\.name \?\? null, [^\n]*pageTextOf\(document\.querySelector\("main"\)[^\n]*entry\?\.answer \?\? null\)/);
+});
+
+test("IDA: the owners' questions lead with the page's own section (the register's words, on the page asked)", () => {
+  const corpus = buildCorpus();
+  const titleOf = (id) => { const d = corpus.docs.find((x) => x.id === id); assert.ok(d, id); return `${d.topicTitle}: ${d.heading}`; };
+  const rows = [
+    ["spark_overview", "what is on the SPARK dashboard", "spark-basics#what-the-crm-marketing-dashboard-shows", "Open Dashboard"],
+    ["spark_nps", "how are my customers rating us", "spark-basics#steps-ask-customers-how-you-did-nps-surveys", "Open NPS"],
+    ["spark_leadgen_new", "how do I find new leads near me", "first-lead-run#start-a-lead-run", "Open Find leads"],
+    ["spark_conversations", "has anyone replied to my messages", "spark-basics#steps-read-and-answer-conversations", "Open Conversations"],
+    ["spark_segments", "how do I group customers who have not booked this year", "contacts-companies#steps-make-a-segment-that-fills-itself-or-delete-one", "Open Segments"],
+    ["spark_forms", "how do I put a contact form on my website", "spark-basics#steps-put-a-contact-form-on-your-website", "Open Forms"],
+  ];
+  for (const [k, q, id, open] of rows) {
+    const h = helpExcerptsFor(q, HELP_INDEX, null, S(k));
+    assert.equal(h[0].title, titleOf(id), `${k}: ${q}`);
+    assert.equal(h[0].open?.label, open, `${k}: ${q}`);
+  }
+  // Companies: what they are is among the pieces (with the page's own Open on the screen piece).
+  assert.ok(helpExcerptsFor("what are companies for", HELP_INDEX, null, S("spark_accounts")).some((p) => p.title === titleOf("contacts-companies#what-they-are")));
+});
+
+test("IDA: the How To says what the screens say", () => {
+  const sb = read("src/help/howto/spark-basics.ts");
+  // The form builder's own labels and the website editor's publish button.
+  assert.match(sb, /type a URL slug \(optional, for example contact-us\), click Save form, then click Copy beside Hosted form URL/);
+  assert.match(read("src/pages/spark/SparkFormBuilderPage.tsx"), /URL slug \(optional\)[\s\S]*Hosted form URL \(no JS \/ public\)[\s\S]*Direct submit URL/);
+  assert.match(read("src/arion/sites/SitePublishBar.tsx"), /'Publish now'/);
+  // NPS: the summary's labels.
+  assert.match(read("src/pages/spark/SparkNpsPage.tsx"), /label: "NPS Score"[\s\S]*label: "Promoters"[\s\S]*label: "Passives"[\s\S]*label: "Detractors"/);
+  // Segments: no booking-date rule exists, Last activity is the record's last change.
+  const rules = read("src/components/spark/SegmentRuleBuilder.tsx");
+  assert.doesNotMatch(rules, /key: "[a-z_]*book[a-z_]*"/);
+  assert.match(rules, /key: "last_seen_days", label: "Last activity \(days ago\)"/);
+  assert.match(read("src/help/howto/contacts-companies.ts"), /There is no rule for the date of a booking/);
+  // The Dashboard's parts, in the page's order.
+  assert.match(read("src/pages/spark/SparkOverviewPage.tsx"), /title="SPARK Overview"[\s\S]*<EngagementAlertCallout[\s\S]*<SuggestionsCard[\s\S]*<SparkSetupChecklist[\s\S]*<SetupHints/);
 });
