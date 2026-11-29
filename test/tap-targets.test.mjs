@@ -81,8 +81,15 @@ test("every Lead Inbox filter chip goes through FilterChip", () => {
   assert.ok(imp, "SparkLeadInboxPage no longer imports from components/spark/FilterChip");
   const names = imp[1].split(",").map((n) => n.trim());
   assert.ok(names.includes("FilterChip"), `FilterChip is not imported (got ${names.join(", ")})`);
-  assert.ok(names.includes("FilterChipRow"), `FilterChipRow is not imported (got ${names.join(", ")})`);
-  assert.match(code, /<FilterChipRow>/);
+  // Wave 5 (28 Nov 2026, RR-k1.1): the only chips on the page are the shared FilterBar's pills; every other
+  // chip moved behind "Filters", into a panel opened on purpose, where each group WRAPS under its name (one
+  // column on a phone) instead of scrolling sideways in a FilterChipRow strip (29 Nov click-through at 390).
+  // What must still hold: the chips are FilterChip (the 40px phone tap target) and none is written inline.
+  const panel = code.slice(code.indexOf("data-lead-filters-panel"), code.indexOf("{LEAD_INBOX_WORDS.clearAll}"));
+  assert.ok(panel.length > 0, "the Filters panel is on the page");
+  assert.ok((panel.match(/<FilterChip\b/g) || []).length >= 4, "the panel's chips are FilterChip");
+  assert.match(panel, /className="flex min-w-0 flex-1 flex-wrap items-center gap-2"/, "each group wraps inside the panel");
+  assert.doesNotMatch(panel, /overflow-x-auto/, "no sideways strip inside the panel");
   // Five sites used to carry the same Tailwind string. A sixth copy appearing
   // is a sixth thing to raise the next time somebody measures a phone.
   const inlineChips = [...code.matchAll(/rounded-full px-3 py-1 text-xs font-semibold/g)];
