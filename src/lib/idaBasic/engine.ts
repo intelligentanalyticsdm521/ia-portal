@@ -366,6 +366,10 @@ export const TUNE_DEFAULT = Object.freeze({
   // their rarity over all the words of both), added to the word score. Fitted on the half of the tuned split the
   // document writers never saw: rank 1 79.5% -> 80.8%.
   ask: 5,
+  // 29 Nov 2026 (D-ASKIDA-RECONCILE-IMPORT-GOT-INBOX-IMPORT): a section's label inside the question (labelInQuestion) counts less when the
+  // question carries a word of its own that the section never says ("import a bank statement" inside "... to reconcile": the Inbox import
+  // never says reconcile). 1.8 -> this. Set equal to labelInQuestion to turn it off.
+  labelPartial: 1.2,
   // The meaning model on LUMEN (MEANING below): its nearness, 0..1 on the question's own scale, times SEMANTIC_SCALE.
   meaning: 1,
   // A section of a product line the business does not have yields to one of a line it has that does the same job and
@@ -577,7 +581,11 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
     const lab = labelOf(d);
     if (lab === exactLabel) { s *= T.label; why.push("label"); }
     // The question says the section's job in its words ("how do I switch business"): a strong sign.
-    else if (lab.includes(" ") && rawLine.includes(` ${lab} `)) { s *= T.labelInQuestion; why.push("label-in-question"); }
+    else if (lab.includes(" ") && rawLine.includes(` ${lab} `)) {
+      const inLabel = new Set(tokens(lab));
+      const unsaid = [...qWords].filter((t) => !inLabel.has(t) && !d.tf.get(t)).length;
+      s *= unsaid ? T.labelPartial : T.labelInQuestion; why.push(unsaid ? "label-in-question:partial" : "label-in-question");
+    }
     hits.push({ doc: d, score: s, why, ask: askBest });
   }
   if (opts.owns) yieldToOwned(hits, q, opts.owns);

@@ -74,6 +74,10 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Reconcile against a statement",
       asks: [
+        "import a bank statement to reconcile",
+        "upload my bank statement to reconcile",
+        "import a statement so I can reconcile the month",
+        "bring a statement into a reconciliation",
         "what the bank says list how do I fill it",
         "choose a csv on reconciliation",
         "import a bank statement csv card",
