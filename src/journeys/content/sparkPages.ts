@@ -336,9 +336,11 @@ export const SPARK_PAGES: PageContentMap = {
         // campaign. If the save failed there's no marked row and the runner
         // stops instead of guessing.
         // tr or, on a phone, the row's card (28 Nov 2026: the list is the shared table).
+        // 8 s: reading every page of campaigns after the save can take longer than
+        // 2.5 s, and the step said it could not find the new row while it was on its way.
         targetSelector: '[data-tour="campaign-open"]',
         advance: "click",
-        waitForMs: 2500,
+        waitForMs: 8000,
         title: "There it is: open it back up",
         body: "Your new draft is highlighted in the list. Click it to go back in: everything stays editable right up until you send.",
         placement: "bottom",
