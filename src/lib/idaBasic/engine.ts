@@ -467,7 +467,29 @@ function yieldToOwned(hits: Hit[], q: Resolved, owns: Owns): void {
 }
 
 /** BM25F over the sections (words, concepts and word pairs), the meaning layer, then the entity matches. */
-export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { intent?: BasicIntent; limit?: number; meaning?: ReadonlyMap<string, number> | null; owns?: Owns | null } = {}): Hit[] {
+/**
+ * The page the owner is on (D-PBP-S5-INSIGHTS-ANSWER, 29 Nov 2026). Asked on Digital Presence > Insights > Overview,
+ * "why is my insights page blank" got STELLA's reports troubleshooting (Cash or Accrual basis, the Ledger Inbox) and
+ * Open STELLA Insights: nothing in IDA Basic knew which page the chat was open on. A section about the page on screen
+ * (its own Open page, else its How To's) scores HERE_BOOST times more. Only when the chat says where it is: the question
+ * banks name no page and grade exactly as before. 1.5: enough for a word-for-word ask of the page's own section to lead
+ * the ask a second How To shares (insights-basics' blank-page steps 20.2 against its Business Pulse steps 20.8), well
+ * under the 2x and more a section that names the job asked gets, so a question about another page still goes there.
+ */
+export const HERE_BOOST = 1.5;
+let hereBoost = HERE_BOOST;
+/** For the mutation test: the page boost at another factor (1 = off). */
+export function setHereBoost(f: number | null): void { hereBoost = f ?? HERE_BOOST; }
+const routeOnly = (r: string | null | undefined) => String(r || "").split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase();
+/** Is this section about the page at `here` (a pathname)? PURE. */
+export function isHere(d: Pick<SectionDoc, "open" | "topicRoute">, here: string | null | undefined): boolean {
+  const h = routeOnly(here);
+  if (!h) return false;
+  const own = routeOnly(d.open?.route || d.topicRoute);
+  return !!own && own === h;
+}
+
+export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { intent?: BasicIntent; limit?: number; meaning?: ReadonlyMap<string, number> | null; owns?: Owns | null; here?: string | null } = {}): Hit[] {
   const N = corpus.docs.length;
   const idf = (t: string) => { const n = corpus.df.get(t) || 0; return Math.log(1 + (N - n + 0.5) / (n + 0.5)); };
   // The resolved subject joins the words (a follow-up's "it" is LinkedIn).
@@ -586,6 +608,8 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
       const unsaid = [...qWords].filter((t) => !inLabel.has(t) && !d.tf.get(t)).length;
       s *= unsaid ? T.labelPartial : T.labelInQuestion; why.push(unsaid ? "label-in-question:partial" : "label-in-question");
     }
+    // The page the owner is on (HERE_BOOST).
+    if (opts.here && hereBoost !== 1 && isHere(d, opts.here)) { s *= hereBoost; why.push("here"); }
     hits.push({ doc: d, score: s, why, ask: askBest });
   }
   if (opts.owns) yieldToOwned(hits, q, opts.owns);
@@ -731,6 +755,8 @@ export interface DecideOptions {
   meaning?: ReadonlyMap<string, number> | null;
   /** The product lines the business has (lib/ownedLines.ts); null = not known, every section ranks as before. */
   owns?: Owns | null;
+  /** The page the chat is open on (a pathname); null = not known, every section ranks as before (HERE_BOOST). */
+  here?: string | null;
 }
 
 /**
@@ -783,14 +809,17 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     // A problem whose fix is ONE section ("it wont let me deactivate the default location", "an invoice didnt make it to
     // QuickBooks"): that section's steps, not the area's general "what to try" (DECIDE_DEFAULT.troubleSection).
     if (D.troubleSection > 0 && !GENERIC_MALFUNCTION.test(t)) {
-      const how = retrieve(q, corpus, { intent: "howto", limit: 4, meaning: o.meaning, owns: o.owns ?? null }).filter((h) => h.doc.kind !== "trouble");
+      const how = retrieve(q, corpus, { intent: "howto", limit: 4, meaning: o.meaning, owns: o.owns ?? null, here: o.here ?? null }).filter((h) => h.doc.kind !== "trouble");
       const one = how[0];
-      if (one && one.score >= D.troubleSection && one.ask >= D.troubleAsk && (!how[1] || how[1].score <= one.score * D.troubleMargin)) {
+      // On the page the section is about, a question that IS one of its asks word for word needs no score bar
+      // (D-PBP-S5-INSIGHTS-ANSWER: "why is my insights page blank" on Insights > Overview scored 30.3 there, the bar 30).
+      const pageAsk = !!one && one.why.includes("here") && one.why.includes("ask");
+      if (one && (one.score >= D.troubleSection || pageAsk) && one.ask >= D.troubleAsk && (!how[1] || how[1].score <= one.score * D.troubleMargin)) {
         const meta0: BasicMeta = { objects: remember(q, one.doc), action: q.actions[0] ?? null, section: one.doc.id };
         return answerOf(one.doc, q, meta0, how[1] ? 1 - how[1].score / one.score : 1, how[1]?.doc || null);
       }
     }
-    const hits = retrieve(q, corpus, { intent: "troubleshoot", limit: 5, meaning: o.meaning, owns: o.owns ?? null });
+    const hits = retrieve(q, corpus, { intent: "troubleshoot", limit: 5, meaning: o.meaning, owns: o.owns ?? null, here: o.here ?? null });
     const area = areaOf(q, hits[0]?.doc.kind === "trouble" ? hits[0].doc : null);
     const doc = corpus.byId.get(AREAS[area]?.section || "") || null;
     const of = doc?.steps.length || 0;
@@ -802,7 +831,7 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     };
   }
 
-  const hits = retrieve(q, corpus, { intent: it.intent, limit: 8, meaning: o.meaning, owns: o.owns ?? null });
+  const hits = retrieve(q, corpus, { intent: it.intent, limit: 8, meaning: o.meaning, owns: o.owns ?? null, here: o.here ?? null });
   const top = hits[0];
   // The runner-up: another job, and never a troubleshooting section (those are reached by saying something is wrong;
   // "Do you mean change a post's category, or troubleshooting post categories?" is not a question to ask a how-to).
@@ -852,7 +881,11 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
   // transaction" is the audit log's ask; "change a transaction" only shares its words): the writer of the documents
   // already said whose question this is, so it is not a "Do you mean". (18 Nov 2026: sixteen new bank rows moved the
   // word weights a hair and this very question tipped from 93.9% to 94.0%, into a "Do you mean" between the two.)
-  const askedOnlyOfTop = !!(D.askAnswers && top.why.includes("ask") && second && !second.why.includes("ask"));
+  // ...unless the runner-up is the page the owner is on and the top is not (D-PBP-S5-LOCATIONS-IDA, 29 Nov 2026: on Business
+  // Profile > Locations, "how do I add a second location" is OLIVER's branches word for word AND this page's Google
+  // locations): then it is a real "Do you mean", which names both.
+  const pageRunnerUp = !!(second && second.why.includes("here") && !top.why.includes("here"));
+  const askedOnlyOfTop = !!(D.askAnswers && top.why.includes("ask") && second && !second.why.includes("ask") && !pageRunnerUp);
   // Two sections that score within CLOSE of each other: ask which (DECIDE_DEFAULT says why 0.94, and why two
   // sections of one How To count). Never on a follow-up, and never when the question said a section's own label.
   const genuinelyTwo = second && (D.sameTopic || second.doc.topicId !== top.doc.topicId)

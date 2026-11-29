@@ -160,11 +160,11 @@ export function ManagerPlanPage({ m }: { m: ManagerDef }) {
           <nav aria-label="Breadcrumb" className="truncate text-[11.5px] text-slate-500">
             <span>{crumbs}</span><span className="mx-1.5 text-slate-300">›</span><b className="font-semibold text-slate-700">{m.plan}</b>
           </nav>
-          <h1 className="m-0 mt-px truncate text-[19px] font-semibold leading-6 tracking-tight text-slate-900">
-            {m.plan}<em className="ml-2.5 text-[12.5px] font-normal not-italic text-slate-500">{PLAN_QUESTION}</em>
+          <h1 className="m-0 mt-px text-[19px] font-semibold leading-6 tracking-tight text-slate-900 sm:truncate">
+            {m.plan}<em className="block text-[12.5px] font-normal not-italic text-slate-500 sm:ml-2.5 sm:inline">{PLAN_QUESTION}</em>
           </h1>
         </div>
-        <div role="tablist" aria-label={m.plan} data-tour="manager-plan-tabs" className="flex flex-shrink-0 gap-0.5 rounded-[9px] border bg-white p-[3px]" style={{ borderColor: LINE }}>
+        <div role="tablist" aria-label={m.plan} data-tour="manager-plan-tabs" className="flex max-w-full flex-shrink-0 flex-wrap gap-0.5 rounded-[9px] border bg-white p-[3px]" style={{ borderColor: LINE }}>
           {(flow ? FLOW_TABS : PLAN_TABS).map((t) => {
             const on = flow ? flowTab === t.key : tab === t.key;
             const count = t.key === "adjustments" || t.key === "track" ? adjWaiting : t.key === "needs-you" ? waiting : 0;
@@ -180,7 +180,7 @@ export function ManagerPlanPage({ m }: { m: ManagerDef }) {
       </div>
 
       {data?.enabled && data.choices && tab !== "needs-you" && (
-        <div className="flex h-[42px] items-center gap-3 overflow-x-auto rounded-[10px] border bg-white px-2.5" style={{ borderColor: LINE }} data-tour="manager-plan-slicers">
+        <div className="flex min-h-[42px] flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] border bg-white px-2.5 py-1" style={{ borderColor: LINE }} data-tour="manager-plan-slicers">
           <div className="flex items-center gap-1.5"><span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Year</span>
             {years.map((y) => <button key={y} type="button" aria-pressed={sel?.year === y} onClick={() => { const o = data.choices!.options.find((x) => x.year === y && x.enabled); if (o) go({ year: String(o.year), quarter: String(o.quarter) }); }} className="rounded-md border px-2 text-[12px]" style={{ borderColor: LINE, fontWeight: sel?.year === y ? 600 : 400 }}>{y}</button>)}
           </div>
@@ -194,7 +194,7 @@ export function ManagerPlanPage({ m }: { m: ManagerDef }) {
               </button>
             ))}
           </div>
-          {q && <span className="whitespace-nowrap text-[12px]" style={{ color: MUTED }} data-quarter-line>{quarterLine(q, { weekOf: data.plan?.approved?.weekOfQuarter ?? null, version: data.plan?.approved?.version ?? data.plan?.active?.version ?? null })}</span>}
+          {q && <span className="text-[12px] sm:whitespace-nowrap" style={{ color: MUTED }} data-quarter-line>{quarterLine(q, { weekOf: data.plan?.approved?.weekOfQuarter ?? null, version: data.plan?.approved?.version ?? data.plan?.active?.version ?? null })}</span>}
         </div>
       )}
 

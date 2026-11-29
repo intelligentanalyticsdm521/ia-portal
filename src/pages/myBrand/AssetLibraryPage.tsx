@@ -23,6 +23,7 @@ import {
 import { useMsal } from "@azure/msal-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
+import { StorageLimitsChip } from "../../components/myBrand/StorageLimitsChip";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { useClientTenantIdOverride } from "../../lib/tenantContext";
 import { uploadBrandAsset } from "../../lib/mediaUploadTransport";
@@ -308,6 +309,8 @@ export function AssetLibraryPage() {
   return (
     <SparkPageShell
       title="Media Studio"
+      // Media Studio's own limit, the storage it keeps, never SPARK's meters (D-PBP-S5-MEDIA-METERS).
+      meters={<StorageLimitsChip />}
       subtitle="Your logo and icons, and every picture in one place: images, templates, logos, palettes, fonts."
       help="+ New Media makes a logo, icon or banner: Blank Media at the size you pick, or Start from a Template (logo starters made from your business name). Templates shows them all with a picture of each. Filter the library by kind, search by name or tag, then open any asset to send it to social, download, or delete it. Click Upload to add your own JPG, PNG, WEBP, or SVG pictures (up to 10 MB) or MP4, MOV, or WEBM videos for reels (up to 500 MB, or your plan's limit), drag-drop inside the upload window. Files count toward your plan's storage."
       actions={

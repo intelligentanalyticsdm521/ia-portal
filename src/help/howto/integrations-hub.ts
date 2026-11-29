@@ -59,7 +59,7 @@ const APP_PAGE_SECTIONS: HowToSection[] = [
     open: HUB_CONNECTED,
     asks: ["google business profile page in integrations", "connect google business profile in integrations", "select business for my google listing", "disconnect google business profile in integrations", "i'm having problems with google business profile in integrations"],
     steps: [
-      "Open Automations → Connections → Integrations, find Google Business Profile under Reviews and local and click Connect (or Open).",
+      "Open Automations → Connections → Integrations, find Google Business Profile under Reviews and local and click Connect (or Open). The usual place to connect it is Digital Presence → Business Profile → Overview, Connect Google (the How To Connect your Google Business Profile); this page holds the same connection.",
       "Your connection holds the same card as before: click Connect to sign in with Google, then Select Business to choose which Google listing this website shows.",
       "Reconnect signs in with Google again, which is how you switch Google accounts. Disconnect asks you to confirm first.",
       "No listing found: click Show all, or click Create my Business Profile to make a listing you own.",

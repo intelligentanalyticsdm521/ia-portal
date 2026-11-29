@@ -14,6 +14,7 @@ import {
   formatDelta,
 } from '../../analytics/chartConfig';
 import { Card, ConsultingUpsell } from '../../components/Ui';
+import { AnalyticsNotConnected } from '../../analytics/AnalyticsNotConnected';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 
@@ -36,32 +37,8 @@ export function AnalyticsTraffic() {
 
   const { data, loading } = useAnalyticsData(activeSiteId, period, compare);
 
-  /* ── Not connected ── */
-  if (data?.connected === false) {
-    return (
-      <div style={{ padding: '48px 16px', textAlign: 'center' }}>
-        <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: '#0B1C24' }}>Connect Google Analytics</div>
-        <p style={{ fontSize: 13, color: '#5A7A8A', marginBottom: 20, maxWidth: 420, margin: '0 auto 20px' }}>
-          Link your GA4 property to see traffic sources, device breakdown, and landing pages.
-        </p>
-        <a
-          href="/app/settings"
-          style={{
-            display: 'inline-block',
-            padding: '8px 24px',
-            fontSize: 13,
-            fontWeight: 500,
-            background: ARION_COLORS.sky,
-            color: '#fff',
-            borderRadius: 6,
-            textDecoration: 'none',
-          }}
-        >
-          Go to Settings
-        </a>
-      </div>
-    );
-  }
+  /* ── Not connected: the shared card with this page's own sentence (D-PBP-S5-ANALYTICS-CONNECT) ── */
+  if (data?.connected === false) return <AnalyticsNotConnected page="traffic" />;
 
   /* ── Loading ── */
   if (loading || !data) {

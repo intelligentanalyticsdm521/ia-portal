@@ -8,7 +8,6 @@ import { connectGoogle, getGoogleProperties, selectGoogleProperties, listArionSi
 import { apiErrorMessage } from '../../lib/apiErrorMessage';
 import { useOliverApi } from '../../hooks/useOliverApi';
 import { PlatformTeamAccess } from './PlatformTeamAccess';
-import { LogoPicker } from '../../components/oliver/LogoPicker';
 import { PhoneInput } from '../../components/PhoneInput';
 // F-106 — Plan & Pricing hub (SubscriptionBillingTab)
 import { ProductPlanStatus } from '../../components/ProductPlanStatus';
@@ -312,10 +311,8 @@ export function OrganizationTab() {
         city: draft.city ?? '',
         stateProvince: draft.stateProvince ?? '',
         postalCode: draft.postalCode ?? '',
-        logoUrl: draft.logoUrl ?? '',
-        brandColor: draft.brandColor ?? '',
-        brandColorSecondary: draft.brandColorSecondary ?? '',
-        brandColorAccent: draft.brandColorAccent ?? '',
+        // Logo and brand colors are not sent: Brand Identity is their one writer (D-PBP-S5-BIZPROFILE-DUP), and a
+        // Business Profile save must never put back the colors it loaded over a newer Brand Identity change.
         billingEmail: draft.billingEmail ?? '',
         supportEmail: draft.supportEmail ?? '',
         // Only send businessHours when the user has actually edited them
@@ -414,26 +411,24 @@ export function OrganizationTab() {
         />
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">Logo</label>
-        <LogoPicker value={draft.logoUrl ?? null} onChange={(u) => set({ logoUrl: u })} api={{ get, post }} website={draft.website} />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-gray-700">Brand Colors</label>
-        <p className="mt-0.5 text-xs text-gray-500">Used across invoices, quotes, portals, and other products. Primary &amp; secondary always apply; accent is optional (portal highlights).</p>
-        <div className="mt-2 space-y-2">
-          {([
-            ['Primary', 'brandColor', '#1A3A4A', false],
-            ['Secondary', 'brandColorSecondary', '#FEC82C', false],
-            ['Accent', 'brandColorAccent', '#1A7DB5', true],
-          ] as [string, 'brandColor' | 'brandColorSecondary' | 'brandColorAccent', string, boolean][]).map(([label, key, fb, opt]) => (
-            <div key={key} className="flex items-center gap-3">
-              <span className="w-24 text-sm text-gray-700">{label}{opt && <span className="text-gray-400"> (opt)</span>}</span>
-              <input type="color" value={draft[key] || fb} onChange={(e) => set({ [key]: e.target.value } as Partial<OrgProfile>)} className="h-9 w-12 cursor-pointer rounded border border-gray-300" />
-              <input type="text" value={draft[key] || ''} onChange={(e) => set({ [key]: e.target.value } as Partial<OrgProfile>)} className="w-40 rounded-md border border-gray-300 px-3 py-2 text-sm font-mono" placeholder={fb} />
-            </div>
-          ))}
+      {/* ONE home for the logo and the brand colors (D-PBP-S5-BIZPROFILE-DUP, 29 Nov 2026; memory one home per
+          feature): Brand Identity is the brand kit's one writer (BrandIdentityPage, also Settings > ARION > Brand kit).
+          This page shows them and links there, the way Your business shows what it borrows (YourBusinessPage Borrowed). */}
+      <div className="rounded-md border border-gray-200 bg-gray-50 p-3" data-testid="business-profile-brand-borrowed" data-tour="business-profile-brand">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-gray-700">Logo and brand colors</span>
+          <Link to="/app/settings/brand-identity" className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 underline hover:text-gray-900">
+            Edit on Brand Identity
+          </Link>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-700">
+          {draft.logoUrl
+            ? <img src={draft.logoUrl} alt="Your logo" className="h-10 w-auto max-w-[120px] rounded border border-gray-200 bg-white object-contain p-1" />
+            : <span>No logo yet.</span>}
+          {(['brandColor', 'brandColorSecondary', 'brandColorAccent'] as const).map((key) => draft[key]
+            ? <span key={key} title={draft[key] || ''} className="inline-block h-6 w-6 rounded border border-gray-300" style={{ background: draft[key] || undefined }} />
+            : null)}
+          <span className="basis-full">Your logo and colors are kept in Brand Identity and used on invoices, quotes, portals, emails and your website.</span>
         </div>
       </div>
 
