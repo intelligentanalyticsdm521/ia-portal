@@ -302,7 +302,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Cold sending domain: a separate, new domain with its own sending mailboxes, used only for the first emails your Lead Journey sends to new leads. Set it up in Settings (the gear) → SPARK → Senders, on the card Sending domain for Cold Emails. You do not add any records for it.",
         "Email Sender Domain: your own business domain, proved with 4 DNS records, so your normal emails (campaigns, newsletters, journeys) show your name in the From line. Add and verify it in Account menu (top right) → Business settings → Email Sender Domain.",
-        "Your sending addresses: the From address a campaign goes out as, with its reply address and the name people see. Add one with Add sender in Settings (the gear) → SPARK → Senders, lower on the same page as the cold email card.",
+        "Your sending addresses: the From address a campaign goes out as, with its reply address and the name people see. Add one with Add sender, at the top right of Settings (the gear) → SPARK → Senders, above the cold email card; your sending addresses are listed below it.",
         "Website domain: the address people type to reach your website. It lives in Digital Presence → Hosting → Domain & DNS.",
         "Business mailboxes: real inboxes on your own domain, like info@ your domain, that you read mail in. Make them in Digital Presence → Hosting → Mailboxes. The sending mailboxes on the cold email card are not these: they only send your cold emails, and replies come to your inbox.",
         "Cold leads are something else again: leads nobody has touched for 90 days, cleared out in CRM & Marketing → Leads → Lead Inbox with Move cold leads.",

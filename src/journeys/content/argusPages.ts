@@ -532,7 +532,7 @@ export const ARGUS_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "The IDA Learning switch",
-        body: "Switching it saves at once: Off means IDA never uses your business to learn and only the established AI providers write your content; On puts it back. This practice changes nothing: leave the switch as it is and press Next to finish.",
+        body: "Switching it saves at once: Off means IDA never uses your business to learn and only the established AI providers write your content; On puts it back. This practice changes nothing: leave the switch as it is and press Finish.",
         placement: "top",
       },
     ],
@@ -711,6 +711,6 @@ export const ARGUS_PAGES: PageContentMap = {
   argus_automations: {
     title: "Automations: everything that happens by itself",
     body:
-      "Every setting that makes something happen on its own, one per feature and grouped by product: review requests after a job, invoice reminders, lifecycle rules. Each row says whether it is on and links to the page where it is set.",
+      "Every setting that makes something happen on its own, one per feature and grouped by product: lead rules, payment reminders, the customer lifecycle. Each row says what it does and has Open, to the page where it is switched on or off.",
   },
 };

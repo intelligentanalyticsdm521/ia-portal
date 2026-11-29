@@ -187,9 +187,9 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Products & Services → Products & Services and click + Add service.",
         "Type the name, pick the Type (product or service) and a Category, and add a Description. The description shows to customers on invoices, quotes and the portal.",
-        "Tick Self-bookable by customers if they can book it online, Requires quote first if you always quote it, and Active (available to sell). For a scheduled service, set the Default job duration in minutes.",
+        "Click Additional details (optional) to open it: tick Self-bookable by customers if they can book it online and Requires quote first if you always quote it, and for a scheduled service set the Default job duration (minutes). Under it, leave Active (available to sell) ticked.",
         "Under Pricing, click + Add price. Pick the Billing cadence (One-time, Weekly, Bi-weekly, Monthly, Quarterly, Every 6 months, Annual or Custom), type the Amount, and a Label if you like. Add a Free trial days number for a subscription. The first price is the DEFAULT; use Make default on another to switch.",
-        "Click Save. A service needs at least one price before you can sell it.",
+        "Click Create product (when you change one later the button says Save changes). A service needs at least one price before you can sell it.",
         "If the list is missing something you already sell on Stripe, click Sync from Stripe to pull it in.",
       ],
     },
@@ -885,6 +885,21 @@ export const TOPIC: HelpTopic = {
         "A worker is a person on your crew who does jobs and uses the crew app. Open Invoicing & Administration → Team → Workers and click + Add worker.",
         "A team member is a person with a sign-in to this Portal (office staff, your accountant). Open Account menu (top right) → Business settings → Team Members and press Invite teammate.",
         "Team Access (Settings (the gear) → OLIVER → Team Access) only chooses whether a team member is an Admin or an Accountant inside OLIVER.",
+      ],
+    },
+    // DRAFT 25 Nov 2026 (page-by-page review of 7 Dec, projects/PAGE_BY_PAGE_2026-12-07.md): words read from the page's code; not merged until Brandon's yes.
+    {
+      heading: "Steps: open the Full reports buttons at the top of a page (Invoicing & Administration)",
+      open: { label: "Open Invoices", route: "/app/services/oliver_invoices" },
+      asks: ["what are the full reports buttons at the top of the page", "who to chase button on invoices", "receivables aging button", "proposal funnel button", "what wins work report", "quotes by service button", "what you sell report", "jobs by status button on the job board", "booked ahead report", "ran clean vs not report", "top customers button on contacts", "crew and costs button", "recurring revenue and recurring contracts buttons", "discount usage button on coupons", "why is there no full reports row on my page", "I'm having problems opening a report from the top of a page"],
+      steps: [
+        "Many pages have a row called Full reports under their title: the reports about what that page holds.",
+        "Invoicing & Administration → Billing → Invoices has Who to chase and Receivables aging. Invoicing & Administration → Billing → Quotes & Proposals has Proposal funnel, Quotes by service, What you sell and What wins work. Invoicing & Administration → Billing → Subscriptions has Recurring revenue and Recurring contracts.",
+        "Invoicing & Administration → Jobs → Job Board has Jobs by status, Jobs by service, Booked ahead and Ran clean vs not. Invoicing & Administration → Jobs → Schedule has Booked ahead and Ran clean vs not.",
+        "Invoicing & Administration → Customers → Contacts has Top customers. Invoicing & Administration → Products & Services → Products & Services has What you sell and Revenue by service, and Invoicing & Administration → Products & Services → Coupons has Discount usage.",
+        "Invoicing & Administration → Team → Workers and Invoicing & Administration → Team → Performance each have Crew and costs.",
+        "Each button opens that report in a window, with the related reports as tabs across its top. A button only shows once its report has data, and the whole Full reports row is hidden while none do.",
+        "Every report is also listed on Invoicing & Administration → Insights → Overview, under All reports.",
       ],
     },
   ],

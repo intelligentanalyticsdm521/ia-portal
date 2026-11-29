@@ -146,7 +146,7 @@ export const TOPIC: HelpTopic = {
       asks: ["how do I send data to another program", "how do I stop a webhook", "how do I check a webhook went through", "new webhook", "event subscriptions tab", "where should we send it", "what should we tell it about", "copy the signing secret for a webhook i send", "x-iadm-signature header", "send test button on a webhook", "webhook deliveries page", "delete a webhook for good", "bin button switch it off for good", "turn off a webhook but keep it", "notify my other software when something happens in my crm", "webhook address must start with https", "use in a flow on an event subscription"],
       steps: [
         "Open Automations → Connections → Webhooks. The Event subscriptions tab is for sending.",
-        "Click to add one, give it a Name (for example Accounts package) so you can tell it apart later, type the full web address (it must start with https) under Where should we send it?, and tick What should we tell it about?. Save.",
+        "Click to add one, give it a Name (for example Accounts package) so you can tell it apart later, type the full web address (it must start with https) under Where should we send it?, and tick What should we tell it about?. Then click Create webhook.",
         "Copy the signing secret now: it is shown once and cannot be seen again. The receiving system uses it to check a message really came from you (the signature is in the X-IADM-Signature header).",
         "Click Send test to check it works. Each row also has Use in a flow, to make a journey whose step sends to that address, Edit, and Turn on or Turn off.",
         "The Webhook deliveries page lists every try: When, What happened, the Answer, the number of Tries and the Problem. Use it when something did not arrive.",
@@ -158,7 +158,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Webhooks", route: "/app/services/argus/webhooks" },
       asks: ["how do I get data from zapier", "how do I make a url another program can call", "how do I catch form data from another tool", "get leads from zapier into my crm", "new inbound webhook", "inbound webhooks tab", "create receiver button", "field mapping for what i receive", "create merge contact action", "fire automation event", "log only action", "apply tags to contacts that come in", "event trigger name", "webhook ready box url and signing secret", "receiver says live or off", "send typeform or stripe leads into my contacts", "start a workflow when a form is submitted somewhere else"],
       steps: [
-        "Open Automations → Connections → Webhooks and open the Inbound webhooks tab, then click to add one. The box is called New inbound webhook.",
+        "Open Automations → Connections → Webhooks scroll to Inbound webhooks and click New receiver. The box is called New inbound webhook.",
         "Give it a Name (for example Stripe checkout completed) and what it receives. Pick the Action: Create / merge contact, Fire automation event, or Log only (to inspect what arrives).",
         "For Create / merge contact, fill in the Field mapping so each field in what you receive lands in the right contact field (the mapping uses paths such as $.email). You can also Apply tags, comma-separated.",
         "For Fire automation event, type an Event trigger name (for example form.submitted) so a workflow can start on it.",
@@ -170,6 +170,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: make an API key",
       asks: ["how do I connect zapier to my account", "how do I get a key for my developer", "how do I cancel a key I leaked", "revoke an api key", "create api key button", "api key scopes", "set an api key to expire", "can i see an api key again later", "i lost my api key", "api key prefix", "which api keys are in use", "last used on an api key", "where are api keys", "your new api key is ready", "is it safe to email an api key"],
       steps: [
+        "Settings (the gear) → SPARK → API Keys is switched off for businesses today, so the menu does not list it. To connect another tool today, use Automations → Connections → Webhooks, or open Ask IDA, click the I'm stuck button and send the support ticket, saying what you need it for. The next steps are for a business whose menu does show it.",
         "Open Settings (the gear) → SPARK → API Keys and click Create API key.",
         "Type a Name for what will use it (for example Zapier integration), pick its Scopes (what it may do), and optionally the days until it Expires. Leave the days blank for no expiry.",
         "Click Create key. The key shows once under Your new API key is ready. Copy it, store it somewhere safe, and click I've saved it, hide this. IDA keeps only its Prefix afterwards.",
@@ -193,7 +194,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "A webhook did not arrive: open Automations → Connections → Webhooks and open the deliveries. Look at the row. The Answer and Problem columns say what the other system replied. Fix the address or the other system and click Send test again.",
         "The other system says the signature is wrong: it must use the signing secret shown when you created the webhook, and check the X-IADM-Signature header over the raw body. If you lost the secret, make a new webhook.",
-        "An inbound receiver shows No events received yet: copy its URL again from Automations → Connections → Webhooks (Inbound webhooks tab) and check it matches what the other system calls. Check it is Live, not Off.",
+        "An inbound receiver shows No events received yet: copy its URL again from Automations → Connections → Webhooks (the Inbound webhooks box) and check it matches what the other system calls. Check it is Live, not Off.",
         "An API key stopped working: open Settings (the gear) → SPARK → API Keys and check its Status and Expires. A revoked or expired key cannot be turned back on: click Create API key, then replace it where it was used.",
         "Still wrong? Open Ask IDA, click the I'm stuck button and send the support ticket. It carries what you tried.",
       ],
@@ -216,7 +217,7 @@ export const TOPIC: HelpTopic = {
       asks: ["where are my integrations", "where are my connected apps", "where do I see my connected apps", "where is the report across all my products", "cross-platform intelligence tab", "acquisition performance report", "marketing effectiveness report", "reputation impact report", "channel performance report", "customer lifetime value report", "business health trajectory", "integrations page in automations"],
       steps: [
         "The apps and accounts you have connected: open Automations → Connections → Integrations and click Connected. Browse lists every app IDA connects to, with what is coming; Requests is where you ask for one.",
-        "Reports that look across all your products: open Automations → Insights → Insights. From there the Cross-Platform Intelligence tab has six reports: Acquisition Performance, Marketing Effectiveness, Reputation Impact, Channel Performance, Customer Lifetime Value and Business Health Trajectory.",
+        "Reports that look across all your products: open Automations → Insights → Insights. From there the Intelligence tab has two areas, Revenue Journey and Platform Connectivity & Data Quality, and All reports lists every report as a full table.",
       ],
     },
     // 17 Nov 2026 (the question bank written from the screens). Words read from src/components/flows/FlowsList.tsx
@@ -268,7 +269,7 @@ export const TOPIC: HelpTopic = {
         "Open Automations → Connections → Webhook connections. It has two lists: Incoming and Outgoing.",
         "Incoming (another system calls you): press New incoming connection, type a Name like the system that will call it, and press Make the address. Copy the address and the secret, give them to the other system, then press I saved it. A workflow that starts with A web address receives a call runs for each call.",
         "Outgoing (a workflow calls them): press New outgoing connection, type a Name and Their web address, and press Save the address. A workflow reaches it with the step Call a webhook, signed so they know it is you.",
-        "On a connection's row, Use in a flow makes a workflow that uses it, Switch off turns calls away until you Switch on again, Make a new secret replaces the secret (the old one stops working at once) and Delete removes it after Yes, delete it.",
+        "On a connection's row, Use in a flow makes a workflow that uses it, Switch off turns calls away until you Switch on again, New secret replaces the secret (the old one stops working at once) and Delete removes it after Yes, delete it.",
         "Webhook connections come with the ARGUS Business plan. To tell another system about something that happened in your CRM instead, use Automations → Connections → Webhooks.",
       ],
     },
@@ -277,7 +278,7 @@ export const TOPIC: HelpTopic = {
       asks: ["connected accounts or integrations", "where do I connect an outside app", "is connect your ai the same as integrations", "what is on the integrations page", "quickbooks an outside website and more says coming", "what is an api key for", "what are webhooks for", "integrations cards", "is payroll under integrations"],
       steps: [
         "Connected Accounts is where your business signs in to Google (Analytics, Search Console, Business Profile), Bing and the payment provider: Account menu (top right) → Business settings → Connected Accounts.",
-        "Integrations is the one page that points to every kind of connection: Automations → Connections → Integrations. Its cards are Connected Accounts, Webhook connections, Webhooks, Payroll, and QuickBooks, an outside website and more (coming).",
+        "Integrations is the one page that points to every kind of connection: Automations → Connections → Integrations. It has three tabs: Browse lists every app by category (search or pick a chip), Connected shows what you have connected, and Requests is where you ask for an app.",
         "Connect your AI adds IDA to your own AI app as a connector: Settings (the gear) → IDA → Connect your AI.",
         "Webhooks are web addresses for systems to talk to each other with no sign-in: Automations → Connections → Webhooks to tell another system when something happens, and Automations → Connections → Webhook connections for a workflow.",
         "An API key lets a developer or another tool read and write your CRM: Settings (the gear) → SPARK → API Keys.",
@@ -294,7 +295,7 @@ export const TOPIC: HelpTopic = {
         "QuickBooks Online: Settings (the gear) → OLIVER → Business Setup, on the Accounting: QuickBooks Online card. Connect QuickBooks, then Sync now, Reconnect QuickBooks when it asks, and Disconnect. It sends customers, invoices, payments and refunds one way, to QuickBooks. Until the connection is offered for your account the card says QuickBooks is not set up yet and the button is gray.",
         "Moving your books over from QuickBooks is a different thing, with no connection: Ledger & Reporting → Ledger → Accounting, Move from QuickBooks.",
         "Your bank and cards: Settings (the gear) → STELLA → Bank and card accounts. Connect a bank or card, Sync now and Disconnect.",
-        "Payroll (Gusto): Automations → Connections → Integrations, the Gusto tile in Payroll, opens the Payroll page. Connect Gusto, Reconnect Gusto and Disconnect are on that page.",
+        "Payroll (Gusto): Automations → Connections → Integrations, the Gusto tile in Payroll opens the Payroll page. Connect Gusto, Reconnect Gusto and Disconnect are on that page.",
         "Your calendar (Microsoft 365 or Google Calendar): Invoicing & Administration → Customers → Booking, the Calendar sync button.",
         "Email: your sending domain is Account menu (top right) → Business settings → Email Sender Domain, your sender addresses are Settings (the gear) → SPARK → Senders, and business mailboxes are Digital Presence → Hosting → Mailboxes.",
         "A WordPress website: Settings (the gear) → ARION → Plugin Provisioning.",

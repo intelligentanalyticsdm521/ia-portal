@@ -104,7 +104,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing. The SPARK card shows your plan: Free, or your features and volume (for example Pro, 25k volume), what each part costs and the total a month, and this month's emails, contacts and texts against what your plan includes.",
         "On Free the card also says where replies go (your own email address) and that the inbox and texting come with a paid plan. See paid plans opens your SPARK plan page.",
-        "Click Manage plan on the SPARK card. Live usage at the top shows this month's contacts, emails and texts; it resets on the 1st. Below it is the same picker as sign-up: Free, the slider and the three feature cards, with Your plan on the one you have.",
+        "Click Manage plan on the SPARK card. This month's usage at the top shows Emails sent, SMS sent, Contacts and Leads issued; it resets on the 1st. Below it is the same picker as sign-up: Free, the slider and the three feature cards, with Your plan on the one you have.",
         "Move the slider or pick other features: the total shows Your new price and what you pay now. Save change opens the payment page for a new plan, or changes your plan and prorates the difference on your next bill. The Tour and Self Guided point at all of these and stop before changing anything.",
         "To move to Free, click the Free card, then Move to Free. Your paid plan runs to the end of the period you paid for, then SPARK moves to Free. You keep all your contacts; past Free's amounts, new sends and imports wait until you are under them or move up again.",
         "Payment method & invoices on the card opens your card and every invoice we sent you.",
@@ -148,7 +148,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Forms", route: "/app/services/spark_forms" },
       steps: [
         "Open CRM & Marketing → Capture → Forms and click New form.",
-        "Type a Form name (for example Quote Request) and save. The visual builder opens on its own.",
+        "Type a Form name (for example Quote Request) and click Create + open builder. The visual builder opens on its own.",
         "Add and arrange the fields, then switch the form on. Each form has its own hosted page, and the row shows how many people filled it in and whether it is active.",
         "Everyone who fills it in becomes a contact, matched by email, so nobody is doubled. New people show in your Lead Inbox.",
         "To change a form later, click its row to open the builder again.",
@@ -160,10 +160,10 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open QR Codes", route: "/app/services/spark_qr_codes" },
       steps: [
         "Open CRM & Marketing → Capture → QR Codes.",
-        "For a web page, click New URL QR. Type a Label (for example Spring flyer) and the Target URL. For tracking, add the UTM parameters source, medium and campaign. Save it.",
+        "For a web page, click New URL QR. Type a Label (for example Spring flyer) and the Target URL. For tracking, add the UTM parameters source, medium and campaign. Click Create QR code.",
         "The code is dynamic: you can change where it points later without reprinting it, and every scan is counted.",
-        "For a business card, click Business card. The form is filled in from your account and business profile, so edit anything that is wrong. Click Reset to profile defaults to put your profile's details back.",
-        "Click View on a code to see it and copy its link. Click Edit to change it, or Delete to remove it.",
+        "For a business card, click Business card. The form is filled in from your account and business profile, so edit anything that is wrong. Click Reset (or Fill from my profile) to put your profile's details back.",
+        "Click View on a code to see it and download it as a PNG. A business card code also has Copy, for its link. Click Edit to change it, or Delete to remove it.",
       ],
     },
     {
@@ -172,9 +172,9 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open NPS", route: "/app/services/spark_nps" },
       steps: [
         "Open CRM & Marketing → Customer Success → NPS. It lists the answers you have: the score, its category (promoter, passive or detractor), the comment and the date.",
-        "To note an answer you got in person or by phone, click Record NPS response. Move the Score slider from 0 to 10, add a Comment, and click Submit. Leave the contact blank to record it as anonymous.",
+        "To note an answer you got in person or by phone, click Submit response. In the Record NPS response box, move the Score slider from 0 to 10, add a Comment, and click Submit. Leave the contact blank to record it as anonymous.",
         "To ask on a schedule, open CRM & Marketing → Customer Success → NPS Schedules and click New schedule.",
-        "Type a Name (for example Quarterly customer NPS), choose the Survey kind (NPS 0 to 10, or CSAT 1 to 5), the Cadence (One-time, Weekly, Monthly or Quarterly) and who gets it (all contacts, a list, a segment or a tag). Set the Next fire time and click Create schedule.",
+        "Type a Name (for example Quarterly customer NPS), choose the Survey kind (NPS 0 to 10, or CSAT 1 to 5), the Cadence (One-time, Weekly, Monthly or Quarterly) and who gets it (type the Audience type: all_contacts, list, segment or tag; for a list, segment or tag also type its Audience ID). Set the Next fire time and click Create.",
         "To send one right now (hover text: Send the survey right now), click Fire now on the schedule. Use the on/off switch to pause a schedule without losing it.",
         "People who score 9 or 10 are your best candidates to ask for a review.",
       ],
@@ -184,10 +184,10 @@ export const TOPIC: HelpTopic = {
       asks: ["how do I reward customers who send me people", "how do I track who referred whom", "how do I set up refer a friend", "new referral program button", "log a referral someone told me about", "referral leaderboard", "reward type discount gift card or custom","who sends me the most people", "referrer contact", "how many referral programs are active"],
       open: { label: "Open Referrals", route: "/app/services/spark_referrals" },
       steps: [
-        "Open CRM & Marketing → Customer Success → Referrals and click New referral program.",
-        "Type the Program name (for example Friends & Family), pick the Reward type (Discount, an account balance, Gift card or Custom) and describe the Reward value. Click Create program.",
+        "Open CRM & Marketing → Customer Success → Referrals and click New program.",
+        "Type the Program name (for example Friends & Family), pick the form the link opens, write the Thank-you for your customer, pick the Kind of thank-you (for example a Gift card) and click Create program.",
         "When a customer tells you who sent them, click Log a referral, pick the Program and the Referrer contact, add the referred person's email if you have it, then click Log referral.",
-        "The Programs, Active and Inactive counts and the Leaderboard show who sends you the most people.",
+        "The Referred this year, Became customers and Thank-yous to give tiles at the top show how your referrals are doing.",
       ],
     },
     {
@@ -208,9 +208,9 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open CRM & Marketing → Journeys → Tasks and click New task.",
         "On the Overview tab type a Name (for example Welcome follow-up) and an optional Description.",
-        "Open the Steps tab and click Add step. Each step is one of: Wait (delay), Send email, Send SMS, Add tag, Remove tag, Update field, Branch on score, Branch on email opened, Goal or Call task.",
+        "Open the Steps tab and click Add step. Each step is one of: Wait (delay), Send email, Send SMS, Add tag, Remove tag, Update field, Branch on score, Branch on email opened or Goal. A task cannot call another task.",
         "Select a step on the left to fill in its details on the right, and drag steps to reorder them.",
-        "Save. When you edit it later, tick Task is active to keep it running, or clear it to pause it.",
+        "Click Create task. When you edit it later, tick Task is active to keep it running, or clear it to pause it.",
       ],
     },
     {
@@ -247,7 +247,7 @@ export const TOPIC: HelpTopic = {
       asks: ["how do I edit my form", "how do I delete a form", "where is the link to my form", "add a field to a form", "make a field required", "where is the form builder", "visual form designer", "what field types can a form have", "add a dropdown or radio choice to my form", "add a hidden field", "change a field's label or help text", "grey hint inside a form box", "copy my form's hosted url", "qr code for my form", "open full-size svg", "turn a form off", "active switch on the forms page", "is there a delete button on a form", "put my form on my website", "how many submissions has my form had", "save form button"],
       open: { label: "Open Forms", route: "/app/services/spark_forms" },
       steps: [
-        "Open CRM & Marketing → Capture → Forms. Each row shows the form's hosted address, how many Submissions it has and whether it is Active.",
+        "Open CRM & Marketing → Capture → Forms. Each row shows the form's name, how many Submissions it has and its Active switch; Hosted opens its page in a new tab.",
         "Click a form's row to open the Form Builder. Form Builder has no menu row of its own: it always opens from a form.",
         "Under Add a field, click a field type: Text, Email, Phone, Textarea, Select, Checkbox, Radio, Date, Number or Hidden. Click a field in the live preview to set its Label, the grey hint inside the box, a Default value and Help text, and tick Required field if it must be filled in. Click Save form.",
         "To share the form, copy its hosted URL (Copy) and link to it or put it on your website. The QR code under it scans to the same address; Open full-size SVG gives you a copy for print.",
@@ -387,6 +387,8 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: set quiet hours so texts do not go out at night",
       asks: ["how do I stop texts at night", "where are quiet hours", "what happens to a text sent during quiet hours", "where do I set quiet hours for texts", "enable quiet hours checkbox", "queued or rejected","no texts after 9 at night", "quiet hours timezone", "start hour and end hour", "is a held text delivered later", "right now says a text would be allowed", "24-hour window clock", "block late night sms to customers"],
       steps: [
+        "Quiet hours for texts are set on Account menu (top right) → All settings → Phone & texting, under Quiet hours: On, From, Until and Time zone, then Save. That one setting covers every text sent for you.",
+        "Settings (the gear) → SPARK → Quiet Hours is switched off for businesses today, so the menu does not list it. Use Phone & texting instead. The next steps are for a business whose menu does show it.",
         "Open Settings (the gear) → SPARK → Quiet Hours.",
         "Tick Enable quiet hours, pick the Timezone, and set the Start hour and the End hour of the window when texts must not go out.",
         "Under During quiet hours, blocked sends are, pick Queued (held until the window ends, then delivered automatically) or Rejected (the send is refused and not tried again).",
@@ -399,6 +401,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: keep a secret for an integration (Business Secrets)",
       asks: ["where do I store an api token", "how do I delete a secret", "what is the secrets vault", "delete a secret", "new secret button", "save secret", "rules for a secret's name", "keep an auth token from a texting service", "reveal a secret's value", "when was a secret last used", "what breaks if i delete a secret","store a password for an outside service", "where are business secrets"],
       steps: [
+        "Settings (the gear) → SPARK → Business Secrets is switched off for businesses today, so the menu does not list it. If an integration of yours needs a token kept, open Ask IDA, click the I'm stuck button and send the support ticket, saying what you need it for. The next steps are for a business whose menu does show it.",
         "Open Settings (the gear) → SPARK → Business Secrets. The page is called Secrets vault: it stores tokens for outside services that your integrations use.",
         "Click New secret. Type a Name (lowercase letters, digits and underscores, starting with a letter, for example twilio_auth_token), a Description and the Value, and click Save secret.",
         "The list shows each secret's Name, Description, Last used and Created. Revealing a value asks first and is logged.",
@@ -410,6 +413,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: put visitor tracking on your website (Tracking Pixels)",
       asks: ["how do I install the tracking code", "how do I see who visited my site", "where is my tracking snippet", "where do I put the tracking snippet on my site", "tracking pixel for my website", "install snippet copy button", "use the tracking url with google tag manager", "paste the line before the closing body tag", "recent tracked events is empty", "refresh recent tracked events", "does visitor tracking set a cookie", "track which contacts visit my site", "test tracking with my own email", "what does em= do in a page address", "visitor tracking page"],
       steps: [
+        "Settings (the gear) → SPARK → Tracking Pixels is switched off for businesses today, so the menu does not list it. Your website visits are on Digital Presence → Website Analytics → Overview once Google Analytics is connected. For anything more, open Ask IDA, click the I'm stuck button and send the support ticket, saying what you need it for. The next steps are for a business whose menu does show it.",
         "Open Settings (the gear) → SPARK → Tracking Pixels. The page is called Visitor tracking.",
         "Under Install snippet, click Copy and paste the line into your website just before the closing body tag. Or copy the address under Or use this URL with Google Tag Manager.",
         "It sets a first-party cookie so repeat visits join up, matches a visit to a contact's email when they arrive from one of your campaign links, and records the visit for scoring.",
@@ -421,6 +425,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: share your content calendar or bring in an outside calendar (Calendar Sync)",
       asks: ["how do I see my marketing calendar in google calendar", "how do I add holidays to my content calendar", "how do I stop sharing my calendar link", "create a share link for my calendar", "subscribe to my content calendar in outlook", "add an external ical feed", "add a holiday calendar feed", "sync every minutes on a feed", "sync now button on a feed", "my calendar feed shows error", "deactivate a share link", "deactivate a feed", "who can see my calendar share link", "do imported events stay if i deactivate the feed", "where is calendar sync for marketing"],
       steps: [
+        "Settings (the gear) → SPARK → Calendar Sync is switched off for businesses today, so the menu does not list it. Your jobs and bookings sync from Invoicing & Administration → Customers → Booking, the Calendar sync button. For the marketing calendar, open Ask IDA, click the I'm stuck button and send the support ticket, saying what you need it for. The next steps are for a business whose menu does show it.",
         "Open Settings (the gear) → SPARK → Calendar Sync.",
         "To see your content calendar in Google Calendar or Outlook: under Create a share link, type a label and click Create, then Copy the link and subscribe to it in your calendar app. Anyone with the link can subscribe, so treat it like a password.",
         "To bring events in: under Add an external iCal feed, type a label (for example Holidays), paste the feed's address, set Sync every (minutes) and click Add. Sync now fetches it at once; each feed shows OK or Error.",
@@ -435,7 +440,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Settings (the gear) → SPARK → Service Category.",
         "Under Choose your industry category, click the row that fits the type of business you are (home services, legal, health or business to business): for example Plumbing, HVAC, Roofing, Lawn & Landscape, Dental Practice, Legal Services, Accounting, or Generic / Other.",
-        "The row you picked reads Currently saved. Pick another row to change it.",
+        "The row you picked stays highlighted until you click Save. Pick another row and click Save to change it.",
         "It decides which industry benchmarks your Insights compare you against, like a typical email open rate or lead win rate.",
         "This is your industry for benchmarks. The categories your services and crew skills use are in Settings (the gear) → OLIVER → Service Categories.",
       ],
@@ -444,6 +449,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: back up your SPARK setup, or put one back (Config Backup)",
       asks: ["how do I export my crm settings", "how do I restore a backup of my setup", "does the backup include my contacts", "where do I back up my crm settings", "download configuration backup", "run import on a backup file", "click to choose a backup file", "what is inside the backup file", "will importing a backup overwrite my settings", "check backup contents before importing", "save my dashboards reports and templates to a file", "configuration backup page", "does import replace what i already have"],
       steps: [
+        "Settings (the gear) → SPARK → Config Backup is switched off for businesses today, so the menu does not list it. A copy of everything in your account is Account menu (top right) → Data & Privacy. For a backup of only your CRM setup, open Ask IDA, click the I'm stuck button and send the support ticket, saying what you need it for. The next steps are for a business whose menu does show it.",
         "Open Settings (the gear) → SPARK → Config Backup. The page is called Configuration Backup.",
         "Under Export, click Download configuration backup. One file downloads with your dashboards, reports, custom fields, saved searches, workflow triggers, anomaly rules, templates, quiet hours and rate-limit settings.",
         "Your contacts and their activity are NOT in it. For contacts, use Export on CRM & Marketing → CRM → Contacts.",
@@ -457,7 +463,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Phone & texting", route: "/app/settings/phone-texting" },
       steps: [
         "Open Account menu (top right) → All settings → Phone & texting. It shows your numbers, what they are for, how many texts you have used, and who has asked you to stop.",
-        "A phone line is an add-on. With none yet, click Ask for a number. Nothing is charged today: we set it up first, and it appears on your next bill unless it is included on your plan.",
+        "With no number yet, click Ask for a number. If the card says A phone line is an add-on, add it to your plan first. Nothing is charged today: we set it up first, and it appears on your next bill unless it is included on your plan.",
         "An Operations number is used for appointment reminders, payment requests and portal notices. A Marketing number is used for campaigns and replies to people who text you first. A second number keeps the two apart.",
         "Calls are working. Texting is still with the carrier means the mobile carriers have not approved your number yet. Under What the carriers need from you, click Fill in the details (or Review the details).",
         "This month shows texts used of what your plan includes. A long message, or one with an emoji, counts as more than one text.",
@@ -490,6 +496,20 @@ export const TOPIC: HelpTopic = {
         "Under Writing the reply, Draft the reply for me writes a short answer from what you told us about your business, and Attach a quote from my price list adds one when what they asked for matches your catalog. How you want it to sound sets the tone.",
         "Under Sending without you, Let small quotes send themselves and Send by itself up to set a limit. Anything above it waits for you, and so does anything that reads like a complaint, a refund or a legal matter.",
         "If it says The Responder paused itself, click Switch it back on.",
+      ],
+    },
+    // DRAFT 25 Nov 2026 (page-by-page review of 7 Dec, projects/PAGE_BY_PAGE_2026-12-07.md): words read from the page's code; not merged until Brandon's yes.
+    {
+      heading: "Steps: open the Full reports buttons at the top of a page (CRM & Marketing)",
+      open: { label: "Open Contacts", route: "/app/services/spark_contacts" },
+      asks: ["what are the full reports buttons on my contacts page", "list health button", "tag usage report", "engagement scores button", "by lifecycle status report", "campaign results button", "best send times report", "bounces by domain button", "form performance button", "segment sizes button", "account health button on companies", "why is there no full reports row on my crm page", "I'm having problems opening a report from the top of a crm page"],
+      steps: [
+        "Many pages have a row called Full reports under their title: the reports about what that page holds.",
+        "CRM & Marketing → CRM → Contacts has List health, By source, By lifecycle status, Segments, Tag usage and Engagement scores. CRM & Marketing → CRM → Companies has Account health, and CRM & Marketing → CRM → Segments has Segment sizes.",
+        "CRM & Marketing → Outreach → Campaigns has Campaign results, Best send times and Bounces by domain.",
+        "CRM & Marketing → Capture → Forms has Form performance.",
+        "Each button opens that report in a window, with the related reports as tabs across its top. A button only shows once its report has data, and the whole Full reports row is hidden while none do.",
+        "Every report is also listed on CRM & Marketing → Insights → Overview, under All reports.",
       ],
     },
   ],

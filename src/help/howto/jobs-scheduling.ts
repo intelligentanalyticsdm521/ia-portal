@@ -35,7 +35,7 @@ export const TOPIC: HelpTopic = {
       heading: "What a job is",
       asks: ["what is a job", "what are the six tiles on the job board", "job completed vs job closed", "what does job closed mean", "what counts as one job", "which tile is a finished job in"],
       text: [
-        "A job is one piece of work for one customer: what, where, when and who. The Job Board shows every job in six tiles, Quotes, Scheduled, In Progress, Job Completed, Job Closed and Cancelled, as a Kanban board or a List. A finished job is what you invoice.",
+        "A job is one piece of work for one customer: what, where, when and who. The Job Board shows every job in six tiles, Quotes, Scheduled, In Progress, Job Completed, Job Closed and Canceled, as a Kanban board or a List. A finished job is what you invoice.",
       ],
     },
     {
