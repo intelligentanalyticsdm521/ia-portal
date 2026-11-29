@@ -136,6 +136,7 @@ test("Ask IDA, stage 6: each question answers with the page's own section and it
     ["can I tell another system when a new contact is added", "argus-basics#steps-tell-another-system-when-something-happens-webhook", "/app/services/argus/webhooks"],
     ["where do I tell you what my business does and who I work for", "business-profile-brand-kit#steps-fill-in-your-business-what-your-agents-know-and-set-your-time-zone", "/app/settings/your-business"],
     ["I want to close my account", "choose-your-plans#steps-close-your-account", "/app/settings/close-account"],
+    ["how do I build my own custom report", "custom-reports#build-and-save-a-report", null],
   ];
   for (const [q, id, route] of cases) {
     const doc = section(q);
@@ -145,4 +146,10 @@ test("Ask IDA, stage 6: each question answers with the page's own section and it
   const open = (topicId, heading) => HELP_TOPICS.find((t) => t.id === topicId).sections.find((s) => s.heading === heading)?.open?.route;
   assert.equal(open("choose-your-plans", "Steps: close your account"), "/app/settings/close-account");
   assert.equal(open("argus-basics", "Steps: see which workflows are waiting for you (Needs you)"), "/app/services/argus_workflows?tab=needs-you");
+});
+
+test("D-PBP-S6-VISANALYTICS: the custom reports How To says the real way in (STELLA's Reports link), not a software picker entry no business has", () => {
+  const what = HELP_TOPICS.find((t) => t.id === "custom-reports").sections.find((s) => s.heading === "What it is").text.join(" ");
+  assert.doesNotMatch(what, /pick it in the software picker/);
+  assert.match(what, /Ledger & Reporting → Insights → Reports, then at the foot of the report list press Your own reports, dashboards and schedules/);
 });

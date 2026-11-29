@@ -34,13 +34,16 @@ export const TOPIC: HelpTopic = {
     "how do I remove a report from a dashboard",
   ],
   minutes: 4,
-  updated: "2026-11-16",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What it is",
       asks: ["what is ida visual analytics and custom reports", "is custom reporting part of forge now", "did my saved reports move with it", "custom software in the menu what is it", "do I keep my old dashboards and schedules"],
       text: [
-        `${VISUAL_ANALYTICS_NAME} is where you build reports of your own from your books. It used to be STELLA's Custom Reporting; since 16 Nov 2026 it is part of FORGE (Custom Software in the menu), with the same screens and the same saved reports. It is its own software: pick it in the software picker at the top of the Custom Software menu, and HESTIA's menu never lists it.`,
+        `${VISUAL_ANALYTICS_NAME} is where you build reports of your own from your books. It used to be STELLA's Custom Reporting; since 16 Nov 2026 it is part of FORGE (Custom Software in the menu), with the same screens and the same saved reports. It is its own software, and HESTIA's menu never lists it.`,
+        // D-PBP-S6-VISANALYTICS (29 Nov 2026): no business has it in the Custom Software picker while it is coming soon
+        // (SubNav.tsx lists it only for a business that owns visual_analytics); the way in is STELLA's Reports link.
+        "To open it: Ledger & Reporting → Insights → Reports, then at the foot of the report list press Your own reports, dashboards and schedules: IDA Visual Analytics & Custom Reports in FORGE. Custom Software then shows its menu: Report Library, Report Builder, Dashboards, Scheduled Reports and Exports. While it is coming soon it is not in the Custom Software software picker.",
         "It is coming soon. A business that had saved a report, a dashboard or a schedule keeps using them; everyone else sees a Coming soon page with a link to the accounting reports, which stay in STELLA under Insights, Reports.",
       ],
     },
@@ -61,6 +64,8 @@ export const TOPIC: HelpTopic = {
         "the preview says how many rows it found",
         "put a report in a folder",
         "turn my numbers into a chart",
+        "how do I build my own custom report",
+        "make a custom report of my own",
       ],
       steps: [
         `Open ${customReportsPathText("Report Builder")}.`,

@@ -882,6 +882,8 @@
     {"q":"i cant find void this bill on a bill i already paid","intent":"troubleshoot","expect":"stella-basics#steps-void-a-bill-take-back-a-bill-payment-and-see-what-you-owe","page":"Ledger & Reporting > Bills, Assets & Budgets > Bills","split":"test","added":"27 Nov: pre-walk corrections (docs/page-by-page-1207)"},
     {"q":"how do i import a bank statement to reconcile","intent":"howto","expect":"import-statement#reconcile-against-a-statement","page":"Ledger & Reporting > Month end > Reconcile","split":"test","added":"29 Nov: Ask IDA misses (fix/ask-ida-misses-1129)"},
     {"q":"how do i load my bank statement into a reconciliation","intent":"howto","expect":"import-statement#reconcile-against-a-statement","page":"Ledger & Reporting > Month end > Reconcile","split":"train","added":"29 Nov: Ask IDA misses (fix/ask-ida-misses-1129)"},
-    {"q":"where do i import a statement to reconcile my books","intent":"howto","expect":"import-statement#reconcile-against-a-statement","page":"Ledger & Reporting > Month end > Reconcile","split":"train","added":"29 Nov: Ask IDA misses (fix/ask-ida-misses-1129)"}
+    {"q":"where do i import a statement to reconcile my books","intent":"howto","expect":"import-statement#reconcile-against-a-statement","page":"Ledger & Reporting > Month end > Reconcile","split":"train","added":"29 Nov: Ask IDA misses (fix/ask-ida-misses-1129)"},
+    {"q":"how do I build my own custom report","intent":"howto","expect":"custom-reports#build-and-save-a-report","page":"Custom Software > IDA Visual Analytics & Custom Reports > Report Builder","split":"test","added":"29 Nov: pre-walk S6 (fix/pbp-s6-1129)"},
+    {"q":"make a custom report of my own","intent":"howto","expect":"custom-reports#build-and-save-a-report","page":"Custom Software > IDA Visual Analytics & Custom Reports > Report Builder","split":"train","added":"29 Nov: pre-walk S6 (fix/pbp-s6-1129)"}
   ]
 }
