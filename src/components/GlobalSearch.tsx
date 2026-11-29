@@ -17,6 +17,10 @@ import { useLeadgenAccess } from "../hooks/useLeadgenAccess";
 import { useEnabledServices } from "../hooks/useEnabledServices";
 import type { FeatureMap } from "../lib/entitlements";
 import { searchPageAllowed } from "../lib/searchPageAllowed";
+import { pathsByKey, searchRowWhere } from "../lib/searchRowWhere";
+import { brandHelpText } from "../help/brandHelpWords";
+import { BRAND } from "../config/brand";
+import type { HelpIndex } from "../lib/helpAnswer";
 import { isActingAsClient } from "../lib/actingAsClient";
 import { useAgencyWorkspace } from "../hooks/useAgencyWorkspace";
 // 1 Nov 2026 (Brandon: Help and Search are "literally the same thing"; "The search I should be
@@ -111,6 +115,21 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   const agencyWorkspace = useAgencyWorkspace().agencyTenantId !== null;
   const [query, setQuery] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(0);
+  // Where each page is in the menu (help/helpIndex.json), read once when Search first opens: the row's second line.
+  const [paths, setPaths] = useState<Map<string, string[]>>(() => new Map());
+  useEffect(() => {
+    if (!open || paths.size > 0) return;
+    let live = true;
+    import("../help/helpIndex.json").then((m) => {
+      if (!live) return;
+      const idx = (m.default ?? m) as unknown as HelpIndex;
+      const found = pathsByKey(idx.entries as unknown as Array<{ id: string; path?: string[] | null }>);
+      // In the brand of the page's address ("IA Insights" reads "IDA Insights" on the IDA address).
+      for (const [k, p] of found) found.set(k, p.map((x) => brandHelpText(x, BRAND.platformShortName)));
+      setPaths(found);
+    }).catch(() => { /* the row then reads its menu group */ });
+    return () => { live = false; };
+  }, [open, paths.size]);
 
   // Section-level filter: any product the tenant has an active subscription
   // for shows ALL its routes (not just the coarse keys that enabledServices
@@ -240,7 +259,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
               />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium text-slate-900 truncate">{r.label}</div>
-                <div className="text-[11px] text-slate-500 truncate">{r.product} · {r.route}</div>
+                <div className="text-[11px] text-slate-500 truncate">{searchRowWhere(r.key, r.product, paths)}</div>
               </div>
               <kbd className="text-[10px] text-slate-400 font-mono">↵</kbd>
             </button>
