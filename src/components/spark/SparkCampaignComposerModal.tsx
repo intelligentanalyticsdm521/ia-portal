@@ -161,6 +161,8 @@ interface Props {
   onClose: () => void;
   /** Called after a successful create so the parent can refresh + (optionally) open the draft. */
   onCreated?: (campaignId: number) => void;
+  /** A draft was deleted: the list can drop its row at once instead of showing it until it reads again. */
+  onDeleted?: (campaignId: number) => void;
   /**
    * When set, the modal opens in EDIT mode: skips the channel picker, fetches
    * GET /campaigns/:id, prefills the form, and saves with PUT instead of
@@ -186,7 +188,7 @@ interface Props {
   presetListId?: number | null;
 }
 
-export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampaignId = null, contactId = null, presetListId = null }: Props) {
+export function SparkCampaignComposerModal({ open, onClose, onCreated, onDeleted, editCampaignId = null, contactId = null, presetListId = null }: Props) {
   const { get, post, put, del, ready } = useSparkApi() as {
     get: <T>(p: string) => Promise<T>;
     post: <T>(p: string, body?: unknown) => Promise<T>;
@@ -743,6 +745,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     try {
       await del(`/api/v1/campaigns/${effectiveCampaignId}`);
       setDeleteConfirmOpen(false);
+      onDeleted?.(effectiveCampaignId);
       onCreated?.(effectiveCampaignId); // parent reloads the list
       onClose();
     } catch (err) {

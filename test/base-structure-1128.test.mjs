@@ -208,6 +208,7 @@ test("Gate B: the Campaigns Tour, Self Guided and How To say what the page now s
   assert.ok(camp.includes("targetSelector: '[data-tour=\"campaign-status-pills\"], [data-tour=\"new-campaign\"]'"));
   assert.ok(camp.includes("targetSelector: '[data-tour=\"campaign-open\"]'"), "the reopen step finds a row or a phone card");
   assert.ok(!camp.includes("tr[data-tour=\"campaign-open\"]"));
+  assert.match(camp, /targetSelector: '\[data-tour="campaign-open"\]',\s*advance: "click",\s*waitForMs: 8000,/, "the reopen step waits for the list to read the new draft");
   assert.ok(camp.includes("A Just checking window asks first."));
   const how = read("src/help/howto/email-campaign.ts");
   assert.ok(how.includes('heading: "Find a campaign: pills, search, sort and pages"'));
@@ -244,4 +245,9 @@ test("Campaigns: Loading replaces the list on the first read only; the pill coun
   assert.match(page, /loading=\{loading && !loadedOnce\}/);
   assert.match(page, /setLoading\(false\);\s*setLoadedOnce\(true\);/);
   assert.match(page, /const counts = campaignStatusCounts\(filterCampaigns\(channelRows, "all", search\)\);/);
+});
+
+test("Campaigns: a deleted draft's row goes at once", () => {
+  assert.match(read(PAGE), /onDeleted=\{\(id\) => setCampaigns\(\(prev\) => prev\.filter\(\(c\) => c\.id !== id\)\)\}/);
+  assert.match(read("src/components/spark/SparkCampaignComposerModal.tsx"), /setDeleteConfirmOpen\(false\);\s*onDeleted\?\.\(effectiveCampaignId\);/);
 });

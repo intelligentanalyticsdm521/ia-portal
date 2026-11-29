@@ -445,6 +445,9 @@ export function SparkCampaignsPage() {
           setEditCampaignId(null);
           load();
         }}
+        // Deleted: its row goes at once (the list kept it on screen until it had
+        // read every page again, 28 Nov 2026 click-through).
+        onDeleted={(id) => setCampaigns((prev) => prev.filter((c) => c.id !== id))}
         editCampaignId={editCampaignId}
       />
 
