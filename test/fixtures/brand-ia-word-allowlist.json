@@ -19,11 +19,6 @@
     "group": "d",
     "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
   },
-  "src/arion/pages/website/PerformanceImages.tsx": {
-    "count": 1,
-    "group": "d",
-    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
-  },
   "src/arion/pages/website/SecurityVulnerabilities.tsx": {
     "count": 1,
     "group": "d",
