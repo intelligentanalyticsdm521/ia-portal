@@ -534,6 +534,6 @@ export function SearchIndexing() {
  */
 export function fastIndexingWords(hasKey: boolean, active: boolean): { label: string; body: string } {
   if (active) return { label: 'Active', body: 'Whenever you click Request re-indexing on a URL, it will also notify Bing, Yandex, Seznam, and Naver instantly via the IndexNow protocol.' };
-  if (hasKey) return { label: 'Not checked yet', body: 'Your Fast Indexing key is in place but has not been checked yet. Press Re-verify to check it, or Disable to turn Fast Indexing off.' };
+  if (hasKey) return { label: 'Not verified yet', body: 'Your Fast Indexing key is in place but has not passed its check yet. Press Re-verify to check it again, or Disable to turn Fast Indexing off.' };
   return { label: 'Coming soon', body: 'Tell Bing, Yandex, Seznam, and Naver about new or changed pages instantly instead of waiting for their next crawl. This turns on with the next IA Plugin release.' };
 }

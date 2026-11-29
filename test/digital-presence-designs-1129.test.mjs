@@ -320,7 +320,7 @@ describe("the five small ones", () => {
     const s = read("src/arion/pages/search/SearchIndexing.tsx");
     const fn = new Function(`${s.slice(s.indexOf("export function fastIndexingWords")).replace("export function", "function").replace(/: boolean/g, "").replace(/\): \{ label: string; body: string \}/, ")")}; return fastIndexingWords;`)();
     assert.equal(fn(false, false).label, "Coming soon");
-    assert.equal(fn(true, false).label, "Not checked yet", "Re-verify and Disable work, so not Coming soon");
+    assert.equal(fn(true, false).label, "Not verified yet", "Re-verify and Disable work, so not Coming soon (clicked 29 Nov: a failed check left it unverified, not unchecked)");
     assert.equal(fn(true, true).label, "Active");
     assert.doesNotMatch(s, />\s*Enable Fast Indexing\s*</, "the disabled Enable button went behind the label");
     for (const k of ["handleVerifyFastIndexing", "handleDisableFastIndexing", "Show details (advanced)"]) assert.ok(s.includes(k), k);
