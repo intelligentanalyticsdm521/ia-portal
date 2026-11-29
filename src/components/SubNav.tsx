@@ -18,6 +18,8 @@ import {
   type VisibilityRules,
 } from "./navVisibility";
 import { useAppState } from "../app/AppState";
+import { useCrewAppPick } from "../hooks/useCrewAppPick";
+import { rowShownForCrewApp } from "../lib/crewAppPick";
 import { useEffectiveTenantId } from "../lib/tenantContext";
 import { useArgusDoEnabled } from "../hooks/useArgusDo";
 import { useConnectAiSwitch } from "../hooks/useConnectYourAi";
@@ -1637,6 +1639,9 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
   // Connect your AI: its row shows only where the rollout switch is on (off by default); without the IDA
   // usage plan the page itself says what is needed (16 Nov 2026, Brandon: an IDA usage plan, not a tier).
   const connectAiOn = useConnectAiSwitch(config === SETTINGS_NAV ? businessId : null).rollout === true;
+  // PBP-3 (28 Nov 2026): Coverage is the Staffing crew app's screen, so its row shows only when Staffing
+  // is the picked crew app version (asked once, on the OLIVER menu only; lib/crewAppPick).
+  const crewApp = useCrewAppPick(config === OLIVER_NAV ? businessId : null);
   /* HESTIA Phase 3 (D4): an organisation that renamed a record type sees its
      own word in the nav ("Participants", not "Clients"). Read only on the
      FORGE nav and only for an organisation that owns a build, so no other
@@ -1721,6 +1726,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
         .filter((it) => !it.merged && !isHiddenFeature(it.key, visCtx))
         .filter((it) => !it.argusDo || argusDoOn)
         .filter((it) => !it.connectAi || connectAiOn)
+        .filter((it) => productKey !== "oliver" || rowShownForCrewApp(it.key, crewApp))
         // An opt-in row (Intake, Board review) the plan does not have is SHOWN, locked: it cannot be switched on.
         .filter((it) => productKey !== "forge" || optInRowShown(it.key, forgePlan, optInShown(it.key, optInOn)))
         .map((it) => (productKey === "forge" ? { ...it, label: forgeNames.navLabel(it.key, it.label) } : it))

@@ -24,7 +24,7 @@ export function OverviewPage() {
       <section className="iadm-card">
         <div className="iadm-card-body flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold">Command Center</h1>
+            <h1 className="text-2xl font-semibold">Home</h1>
             <p className="mt-1 text-sm text-gray-600">
               {greetingFor(new Date().getHours())}. Here's what's happening at{" "}
               <span className="font-medium">{active?.tenant?.tenantFullName || active?.tenant?.tenantName || "your business"}</span>.

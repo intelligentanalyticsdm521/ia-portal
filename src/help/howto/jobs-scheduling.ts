@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "how do I subscribe to the job calendar",
   ],
   minutes: 5,
-  updated: "2026-11-17",
+  updated: "2026-11-28",
   sections: [
     {
       heading: "What a job is",
@@ -225,7 +225,7 @@ export const TOPIC: HelpTopic = {
         "new start time",
       ],
       steps: [
-        "Open Invoicing & Administration → Jobs → Reschedule Queue (the page is titled Reschedule Requests). When a customer or a worker asks to move a scheduled job, the request lands here for you.",
+        "Open Invoicing & Administration → Jobs → Reschedule Queue. When a customer or a worker asks to move a scheduled job, the request lands here for you.",
         "Approve it to move the job, or click Decline. Declining asks Decline and keep the original time? and you click Yes, decline (or Keep to go back).",
         "To move a job yourself, open the job or service request, click Reschedule, pick the New start time and click Send new time. The customer gets the new time.",
       ],
@@ -479,6 +479,8 @@ export const TOPIC: HelpTopic = {
         "schedule page",
         "what is needs scheduling",
         "needs scheduling list",
+        "why is a completed job not in needs scheduling",
+        "i'm having problems with paid jobs in needs scheduling",
         "why did my job land at 9am",
         "job set for 9:00 am",
         "see just today on the schedule",
@@ -493,7 +495,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Invoicing & Administration → Jobs → Schedule. It shows your jobs and the times customers booked from your booking pages, with counts for Today, Upcoming (60d), Jobs and Booking requests.",
-        "Jobs with no date wait under Needs scheduling. On a computer, drag one onto a day. On a phone, pick a day for it under Schedule for.",
+        "Work not done yet that has no date waits under Needs scheduling: an Inquiry, a Quoted job, or a Scheduled, Assigned or Dispatched job with no date. Finished work (Completed, Invoiced, Paid) and cancelled jobs are never on it. On a computer, drag one onto a day. On a phone, pick a day for it under Schedule for.",
         "A job dropped on a day is set for 9:00 AM. Open the job to change the time or assign a worker. Moving a job that already has a time keeps its time of day and its length.",
         "Click a job to open it. Click a Booking request to confirm it on Service Requests.",
         "Click a day to open it hour by hour. Pick How long?, click a free time and click Add job at that time to make a new job there.",
@@ -620,7 +622,7 @@ export const TOPIC: HelpTopic = {
         "compare my employees and contractors",
       ],
       steps: [
-        "Open Invoicing & Administration → Team → Performance. The page is titled Team Performance.",
+        "Open Invoicing & Administration → Team → Performance.",
         "The cards show Team revenue (paid invoices in the range), Labor cost, Profit and Top by revenue.",
         "The table shows each person's Assigned and Completed jobs, Revenue, Labor cost and Profit. Filter with All, Employees and Contractors, or search by name.",
         "With more than one location, By location shows the same numbers for each location.",
@@ -671,7 +673,7 @@ export const TOPIC: HelpTopic = {
         "Dispatch is who does it: offer a scheduled job to a worker. Invoicing & Administration → Jobs → Dispatch.",
         "Reschedule Queue is requests from customers and workers to move a job, waiting for your yes or no. Invoicing & Administration → Jobs → Reschedule Queue.",
         "Booking is the public page where customers pick a time themselves. Invoicing & Administration → Customers → Booking. What they book waits on Invoicing & Administration → Customers → Service Requests.",
-        "Calendar sync has two parts. Calendar sync on the Booking page connects your Google or Microsoft 365 calendar so busy times are hidden and bookings are added to it. Calendar sync on a worker (Invoicing & Administration → Team → Workers) is a link that shows that worker's jobs in any calendar app.",
+        "Calendar sync has two parts. Calendar sync on the Booking page (the button top right) connects your Google or Microsoft 365 calendar so busy times are hidden and bookings are added to it. Calendar sync on a worker (Invoicing & Administration → Team → Workers) is a link that shows that worker's jobs in any calendar app.",
       ],
     },
   ],

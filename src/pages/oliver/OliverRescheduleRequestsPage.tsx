@@ -203,9 +203,9 @@ export function OliverRescheduleRequestsPage() {
   ];
 
   return (
-    <OliverPageWrapper title="Reschedule Requests" subtitle="Customer & worker time-change requests" error={error} loading={loading && !requests.length}>
+    <OliverPageWrapper title="Reschedule Queue" subtitle="Customer & worker time-change requests" error={error} loading={loading && !requests.length}>
       <PageHeader
-        title="Reschedule Requests"
+        title="Reschedule Queue"
         subtitle="Approve or decline customer / worker requests to move a scheduled job."
       />
 

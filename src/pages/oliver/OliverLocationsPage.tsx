@@ -148,14 +148,17 @@ export function OliverLocationsPage() {
     { key: "phone", header: "Phone", render: (l) => <span style={{ fontSize: 12, color: "#0B1C24" }}>{l.phone || "—"}</span> },
     { key: "timezone", header: "Timezone", render: (l) => <span style={{ fontSize: 11, color: "#5A7A8A", fontFamily: "monospace" }}>{l.timezone || "—"}</span> },
     {
-      key: "jobs", header: "Jobs (open / total)", align: "right", sortable: true, sortAccessor: (l) => l.open_jobs || 0,
+      // PBP-10 (28 Nov 2026): "open" here meant not paid or cancelled yet (the count that stops a
+      // location closing), not the Dashboard's Active jobs, so it says what it counts.
+      // PBP-18: on a phone card the numbers keep their column names.
+      key: "jobs", header: "Not closed / Total", phone: "line", align: "right", sortable: true, sortAccessor: (l) => l.open_jobs || 0,
       render: (l) => (
         <span style={{ fontFamily: "monospace", fontSize: 12 }}>
           {l.open_jobs ?? 0}<span style={{ color: "#5A7A8A" }}> / {l.total_jobs ?? 0}</span>
         </span>
       ),
     },
-    { key: "workers", header: "Workers", align: "right", sortable: true, sortAccessor: (l) => l.workers || 0, render: (l) => <span style={{ fontFamily: "monospace", fontSize: 12 }}>{l.workers ?? 0}</span> },
+    { key: "workers", header: "Workers", phone: "line", align: "right", sortable: true, sortAccessor: (l) => l.workers || 0, render: (l) => <span style={{ fontFamily: "monospace", fontSize: 12 }}>{l.workers ?? 0}</span> },
     {
       key: "actions", header: "", align: "right",
       render: (l) => {

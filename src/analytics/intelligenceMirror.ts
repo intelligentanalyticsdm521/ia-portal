@@ -17,7 +17,7 @@
 // data (we hold monthly). Both stay in the STELLA/new-data docs as unlocks.
 
 import type { MetricsPayload } from "./arionDashboards";
-import type { DashboardScore, SectionScore, DataPointScore } from "./scoring";
+import type { DashboardScore, SectionScore, DataPointScore, ValueFormat } from "./scoring";
 import { clamp } from "./scoring";
 import { linearForecast, detectAnomaly, weightedImpact, type Forecast } from "./intelligence";
 import type { DetailPayload, DetailReport, DetailItem } from "./detail";
@@ -31,6 +31,9 @@ export interface MirrorDashCfg { key: string; label: string; question: string; s
 export interface MirrorDetailMap { from: string; id: string; section: string; label: string; kind: ModelKind }
 export interface MirrorConfig {
   labels: Record<string, string>;
+  /** How a metric's number is written when it is not a plain count (PBP-11, 28 Nov 2026: OLIVER's
+   *  money read "7,909" with no dollar sign). Missing = "number", as before. */
+  formats?: Record<string, ValueFormat>;
   dashboards: MirrorDashCfg[];
   detail?: MirrorDetailMap[];
   /** Report ids taken AS-IS from payload.detail into the Intelligence detail
@@ -49,14 +52,14 @@ function forecastScore(f: Forecast | null, higherIsBetter: boolean): number {
   return clamp(Math.round(base + (good ? confAdj : -confAdj)));
 }
 
-function buildDp(kind: ModelKind, k: string, label: string, series: Array<number | null>, hib: boolean): DataPointScore {
+function buildDp(kind: ModelKind, k: string, label: string, series: Array<number | null>, hib: boolean, format: ValueFormat = "number"): DataPointScore {
   if (kind === "forecast") {
     const f = linearForecast(series, 3);
     const proj = f ? f.projected[2] : null;
     const cur = series.filter((v): v is number => v != null).slice(-1)[0] ?? null;
     const score = forecastScore(f, hib);
     return {
-      key: k, label, format: "number", visual: "line",
+      key: k, label, format, visual: "line",
       what: f ? `Projected to ${f.direction === "flat" ? "hold near" : "reach"} ${proj != null ? Math.round(proj).toLocaleString() : "—"} in 3 months · ${f.confidence} confidence (r²=${f.r2.toFixed(2)})` : "Not enough history to forecast.",
       series, current: proj, priorMonth: cur,
       movementPct: f && cur ? ((proj! - cur) / Math.abs(cur || 1)) * 100 : null,
@@ -68,7 +71,7 @@ function buildDp(kind: ModelKind, k: string, label: string, series: Array<number
     const sev = a ? Math.abs(a.z) : 0;
     const score = clamp(Math.round(100 - Math.min(100, sev * 25)));
     return {
-      key: k, label, format: "number", visual: "line",
+      key: k, label, format, visual: "line",
       what: a && a.isAnomaly ? `${Math.abs(a.z).toFixed(1)}σ ${a.direction} normal (${Math.round(a.current).toLocaleString()} vs typical ${Math.round(a.baseline).toLocaleString()})` : "Within its normal range.",
       series, current: a?.current ?? null, priorMonth: a?.baseline ?? null,
       movementPct: a ? ((a.current - a.baseline) / Math.abs(a.baseline || 1)) * 100 : null,
@@ -81,7 +84,7 @@ function buildDp(kind: ModelKind, k: string, label: string, series: Array<number
   const mom = ((cur - base) / Math.abs(base)) * 100;
   const score = clamp(Math.round(60 + mom * 0.8));
   return {
-    key: k, label, format: "number", visual: "line",
+    key: k, label, format, visual: "line",
     what: mom >= 0 ? "Gaining on real volume: momentum to protect." : "Slipping on high volume: the biggest lever to recover.",
     series, current: cur, priorMonth: null,
     movementPct: mom, movementScore: score, levelScore: null, levelKind: null,
@@ -168,7 +171,7 @@ export function buildIntelligenceMirror(
 
   const dashboards: DashboardScore[] = cfg.dashboards.map((dc) => {
     const sections = dc.sections.map((sc) =>
-      section(sc.key, sc.label, sc.metrics.filter((m) => has(m.k)).map((m) => buildDp(sc.kind, m.k, lbl(m.k), M[m.k], m.hib !== false))));
+      section(sc.key, sc.label, sc.metrics.filter((m) => has(m.k)).map((m) => buildDp(sc.kind, m.k, lbl(m.k), M[m.k], m.hib !== false, cfg.formats?.[m.k]))));
     const measured = sections.filter((s) => s.score != null);
     const score = measured.length ? clamp(Math.round(measured.reduce((s, x) => s + x.score!, 0) / measured.length)) : null;
     const mom = measured.filter((s) => s.movementPct != null);
@@ -315,6 +318,8 @@ export const OLIVER_MIRROR: MirrorConfig = {
     crew_utilization: "Crew Utilization", reschedule_rate: "Reschedule Rate", repeat_rate: "Repeat Rate",
     booked_ahead_days: "Booked-Ahead Days", idle_capacity: "Idle Capacity",
   },
+  // PBP-11 (28 Nov 2026): money reads as money.
+  formats: { revenue_collected: "currency", recurring_revenue: "currency", outstanding_ar: "currency" },
   dashboards: [
     { key: "demand_forecast", label: "Demand Forecast", question: "How much work is coming, and can you staff it?", sections: [
       { key: "job_forecast", label: "Job Volume Forecast", kind: "forecast", metrics: [{ k: "jobs_completed" }, { k: "jobs_scheduled" }, { k: "booked_ahead_days" }] },

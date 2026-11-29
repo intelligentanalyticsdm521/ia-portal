@@ -40,12 +40,18 @@ function dismiss(id: string) {
   try { localStorage.setItem(`hint:dismissed:${id}`, "1"); } catch { /* ignore */ }
 }
 
-export function SetupHints({ hints }: { hints: SetupHint[] }) {
+/** The hints that show: wanted by the data and not dismissed in this browser. The OLIVER
+ *  Dashboard counts them for its "Set up (n)" tab (RR-o1.3, 28 Nov 2026). */
+export function visibleHints(hints: SetupHint[]): SetupHint[] {
+  return hints.filter((h) => h.show && !isDismissed(h.id));
+}
+
+export function SetupHints({ hints, onDismiss }: { hints: SetupHint[]; onDismiss?: (id: string) => void }) {
   // Tick state — re-render when an individual hint is dismissed.
   const [tick, setTick] = useState(0);
 
   // Re-evaluate dismissed status on each render (rare component; cheap).
-  const visible = hints.filter((h) => h.show && !isDismissed(h.id));
+  const visible = visibleHints(hints);
 
   // Hooks must run unconditionally — placed before any early return.
   useEffect(() => { /* re-render trigger on tick change */ }, [tick]);
@@ -70,7 +76,7 @@ export function SetupHints({ hints }: { hints: SetupHint[] }) {
             >
               <button
                 type="button"
-                onClick={() => { dismiss(h.id); setTick((n) => n + 1); }}
+                onClick={() => { dismiss(h.id); setTick((n) => n + 1); onDismiss?.(h.id); }}
                 className="absolute top-1.5 right-1.5 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                 aria-label="Dismiss hint"
                 title="Dismiss"

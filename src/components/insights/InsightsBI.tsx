@@ -39,7 +39,7 @@ import {
   activeFilters, areaAddress, areaDataPoints, areaDimensions, areaKpis, areaReportGroups, areaReportCount,
   areaVisuals, backFromArea, biHref, catalogueAddress, catalogueReport, compareFits, findBIArea, findDataPoint, findReport,
   fmtValue, groupAddress, groupInsights, groupVisuals, insightHeadline, insightKpi, insightMeaning, insightReport, insightTarget,
-  kpiAgainst, kpiChange, kpiOf, levelOf, modelSeriesLength, overviewAddress, overviewKpiKeys, overviewVisuals, panelInsights, projectionOf,
+  kpiAgainst, kpiChange, kpiOf, levelOf, modelDeltaShort, NEAR_ZERO_PCT, modelSeriesLength, overviewAddress, overviewKpiKeys, overviewVisuals, panelInsights, projectionOf,
   areaBlankLabel, recordsPage, reportAddress, reportHeadline, reportName, reportRows, reportTotal, sectionOfReport, sectionReport, sharesHomeKey, tabLinks, trailingGap, unusualMonths,
   kpiValueWords, windowSentence,
   type ActiveFilter, type AreaInsights, type BIAddress, type BIInsight, type BIProduct, type Dimension, type Kpi,
@@ -103,7 +103,7 @@ const pctText = (p: number | null | undefined) => (p == null || !isFinite(p) ? "
  */
 function deltaText(k: Kpi): string {
   if (k.changePct == null) return "";
-  if (k.area?.group === "intelligence") return pctText(k.changePct);
+  if (k.area?.group === "intelligence") return modelDeltaShort(k.changePct);
   return kpiChange(k).short;
 }
 
@@ -313,7 +313,7 @@ function TrendPopup({ k, a, P, named, note, onClose, actions }: {
   const good = k.good == null ? INK : k.good ? DELTA_COLORS.up : DELTA_COLORS.down;
   const sentence = intel ? null : windowSentence(k, a);
   const boxes: Array<[string, string, string]> = intel
-    ? [["Now", fmtValue(k.value, k.format), INK], ["The model reads", k.changePct == null ? "n/a" : `${k.changePct >= 0 ? "+" : "-"}${pctText(k.changePct)}`, good], ["Against", kpiAgainst(k, a).replace(/^vs /, ""), INK]]
+    ? [["Now", fmtValue(k.value, k.format), INK], ["The model reads", k.changePct == null ? "n/a" : k.changePct >= NEAR_ZERO_PCT ? "up from near zero" : `${k.changePct >= 0 ? "+" : "-"}${pctText(k.changePct)}`, good], ["Against", kpiAgainst(k, a).replace(/^vs /, ""), INK]]
     : [[a.range === 1 ? "Latest month" : `${RANGE_LABEL[a.range]}, a month`, fmtValue(k.value, k.format), INK], [COMPARE_LABEL[a.compare], k.prior == null ? "n/a" : fmtValue(k.prior, k.format), INK], ["Change", ch.short ? `${ch.up ? "+" : ch.up === false ? "-" : ""}${ch.short}` : "n/a", good]];
   return (
     <Popup label="Trend" wide onClose={onClose} title={<><span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">{intel ? "12 months and the next 3" : "12-month trend"}{k.area ? ` · ${k.area.label}` : ""}</span>{k.label}</>}>
@@ -586,7 +586,7 @@ function kpiNote(ctx: Ctx, k: Kpi | null, who = ctx.m.name): { text: string; ton
   if (k.area?.group === "intelligence") {
     const ch = k.changePct;
     if (ch == null) return { text: `${who}: no model reading for ${k.label.toLowerCase()} yet.`, tone: "none" };
-    return { text: `${who}: ${k.label} is ${ch >= 0 ? "heading the right way" : "heading the wrong way"}, ${pctText(ch)} ${kpiAgainst(k, ctx.a)}.`, tone: ch >= 0 ? "good" : "bad" };
+    return { text: `${who}: ${k.label} is ${ch >= 0 ? "heading the right way" : "heading the wrong way"}, ${ch >= NEAR_ZERO_PCT ? "up from near zero" : `${pctText(ch)} ${kpiAgainst(k, ctx.a)}`}.`, tone: ch >= 0 ? "good" : "bad" };
   }
   const note = productNote({ who, label: k.label, changePct: k.changePct, higherIsBetter: k.higherIsBetter, against: AGAINST[ctx.a.compare], format: k.format, points: k.points, from: k.prior, to: k.value });
   // The move in the same words as the card and Doing well / Focus (kpiChange), so one number reads one way everywhere.

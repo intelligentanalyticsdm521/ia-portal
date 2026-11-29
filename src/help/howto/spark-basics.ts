@@ -42,7 +42,7 @@ export const TOPIC: HelpTopic = {
     "how do I move to spark free",
   ],
   minutes: 7,
-  updated: "2026-11-16",
+  updated: "2026-11-28",
   sections: [
     {
       heading: "What it is",
@@ -425,7 +425,7 @@ export const TOPIC: HelpTopic = {
         "To see your content calendar in Google Calendar or Outlook: under Create a share link, type a label and click Create, then Copy the link and subscribe to it in your calendar app. Anyone with the link can subscribe, so treat it like a password.",
         "To bring events in: under Add an external iCal feed, type a label (for example Holidays), paste the feed's address, set Sync every (minutes) and click Add. Sync now fetches it at once; each feed shows OK or Error.",
         "Deactivate on a share stops everyone who uses that link getting updates. Deactivate on a feed stops new syncs; events already brought in stay.",
-        "This is the marketing content calendar. Your jobs and bookings are synced from Invoicing & Administration → Customers → Booking, under Calendar sync.",
+        "This is the marketing content calendar. Your jobs and bookings are synced from Invoicing & Administration → Customers → Booking, the Calendar sync button.",
       ],
     },
     {

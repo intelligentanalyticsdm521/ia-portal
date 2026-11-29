@@ -227,13 +227,13 @@ export function OliverServiceCatalogPage() {
   ];
 
   return (
-    <OliverPageWrapper title="Service Catalog" subtitle="Business-defined services" error={error} loading={loading}>
+    <OliverPageWrapper title="Products & Services" subtitle="Business-defined services" error={error} loading={loading}>
       <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
         { id: 'oliver_service_catalog', label: 'What you sell' },
         { id: 'oliver_revenue_by_service', label: 'Revenue by service' },
       ]} />
       <PageHeader
-        title="Service Catalog"
+        title="Products & Services"
         subtitle="What your business sells: services, products, subscriptions, coupons, shipping. Mirrors your Stripe account."
         actions={
           <>

@@ -22,7 +22,9 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_dashboard: {
     title: "Today, at a glance",
     body:
-      "Jobs happening now, money outstanding, and anything waiting on you. Open this first each morning; the rest of the menu is where you go once this screen tells you something needs attention.",
+      "Jobs happening now, money outstanding, and anything waiting on you. Open this first each morning: three numbers and Do today on top, and tabs for the rest, so nothing is a long scroll.",
+    // 28 Nov 2026 (RR-o1.1 to o1.3): the page moved under tabs. Today, This week, Money, Activity and
+    // Set up (n); the numbers and Do today stay on top.
     onPage: [
       {
         title: "How OLIVER fits together",
@@ -30,31 +32,94 @@ export const OLIVER_PAGES: PageContentMap = {
           "Work moves in one line: a customer, then a quote, then a job, then an invoice, then paid. Contacts holds the customer. Quotes & Proposals prices the work. The Job Board runs it. Invoices bills it. Payments shows the money that came in. The next stops walk that line, page by page.",
       },
       {
-        title: "The money row",
+        title: "The three numbers",
         body:
-          "Active jobs, Revenue (paid), Outstanding and Overdue. Outstanding is invoices sent and not paid yet; Overdue is the part past its due date, and it is the first thing to chase.",
-        targetSelector: '[data-tour="oliver-dashboard-money"]',
-        placement: "top",
+          "Customers owe you is every invoice sent and not paid yet, the same total as Billing, Invoices. Late is the part past its due date, the first thing to chase. Today is the jobs on today's schedule and when the first one starts.",
+        targetSelector: '[data-tour="oliver-dashboard-numbers"]',
+        placement: "bottom",
+      },
+      {
+        title: "Do today",
+        body:
+          "What needs you, from those numbers: customers to remind, new service requests, invoices still a draft. Each button opens the page where you do it; nothing is sent from here.",
+        targetSelector: '[data-tour="oliver-dashboard-do-today"]',
+        placement: "bottom",
+      },
+      {
+        title: "The tabs",
+        body:
+          "Today opens first: the day's headline, today's schedule and new service requests. This week has the Weekly Glance and upcoming jobs. Money has the Insights strip, the four money tiles, who owes you, recent payments and renewals. Activity has what happened and your workflows. Set up counts what is left to set up and goes away when it is done.",
+        targetSelector: '[data-tour="oliver-dashboard-tabs"]',
+        placement: "bottom",
+      },
+      {
+        title: "Trend score",
+        body:
+          "The chip at the top opens Invoicing & Administration Insights. The Money tab has the full strip: the score's sparkline, Open Insights and Open ARGUS.",
+        targetSelector: '[data-tour="oliver-dashboard-trend-chip"]',
+        placement: "bottom",
       },
       {
         title: "Before the first invoice: payments",
         body:
-          "Until card payments are set up, a card here says Set up payments to start invoicing, with Set one up for me or I already have a Stripe account. Either button opens Stripe's own pages, where your business and bank details go. Your money goes from your customers to your bank, never through us.",
+          "Until card payments are set up, the Set up tab holds a card that says Set up payments to start invoicing, with Set one up for me or I already have a Stripe account. Either button opens Stripe's own pages, where your business and bank details go. Your money goes from your customers to your bank, never through us.",
+        targetSelector: '[data-tour="oliver-dashboard-tab-setup"]',
+        placement: "bottom",
+        whenMissing: "Payments are set up, so there is no Set up tab: everything in it is done.",
       },
       {
         // Move from QuickBooks Q1 (approved 18 Nov 2026): the same line as STELLA's Finish setting up.
         title: "Moving from QuickBooks?",
         body:
-          "Until something has come over from QuickBooks, this line opens Move from QuickBooks: your customers, products and open invoices (and, with Ledger & Reporting, your vendors, unpaid bills and balances) in one go, with a check that the totals match.",
-        targetSelector: '[data-tour="move-qbo-line"]',
+          "Until something has come over from QuickBooks, the Set up tab has a line that opens Move from QuickBooks: your customers, products and open invoices (and, with Ledger & Reporting, your vendors, unpaid bills and balances) in one go, with a check that the totals match.",
+        targetSelector: '[data-tour="oliver-dashboard-tab-setup"]',
         placement: "bottom",
-        whenMissing: "Moving from QuickBooks? Once something has come over, the line is gone; Move from QuickBooks is under Ledger & Reporting, Ledger, Accounting, or Contacts, Import. Press Next.",
+        whenMissing: "Moving from QuickBooks? Once something has come over, the line is gone; Move from QuickBooks is under Ledger & Reporting, Ledger, Accounting, or Contacts, Import.",
       },
       {
         title: "Workflows for your office",
-        body: "\"When this happens, do that\": a booking is confirmed, a job is finished, an invoice is paid, and the next steps run on their own. They are built in the one Workflow Builder, and this opens it showing OLIVER's, with OLIVER's ready-made ones (the booking and invoice emails, the quote follow-up, the overdue invoice reminders, the review request). Switch each on or off, open History to see what it sent, and change a message's wording in its step.",
-        targetSelector: '[data-tour="oliver-dashboard-workflows"]',
+        body: "On the Activity tab. \"When this happens, do that\": a booking is confirmed, a job is finished, an invoice is paid, and the next steps run on their own. It opens the one Workflow Builder showing OLIVER's, with the ready-made ones (the booking and invoice emails, the quote follow-up, the overdue reminders, the review request).",
+        targetSelector: '[data-tour="oliver-dashboard-tab-activity"]',
+        placement: "bottom",
+      },
+    ],
+    // Self Guided (28 Nov 2026): look through the tabs. Read only: it opens tabs and nothing else.
+    doIt: [
+      {
+        targetSelector: '[data-tour="oliver-dashboard-numbers"]',
+        advance: "next",
+        title: "The three numbers",
+        body: "Customers owe you, Late and Today. Customers owe you is the same total as Billing, Invoices. Click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="oliver-dashboard-tab-week"]',
+        advance: "click",
+        title: "This week",
+        body: "Click This week: the Weekly Glance (click a day for the calendar, a job to open it) and upcoming jobs. A booking still waiting for your yes says booking request.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="oliver-dashboard-tab-money"]',
+        advance: "click",
+        title: "Money",
+        body: "Click Money: the Insights strip with Open Insights and Open ARGUS, the four money tiles, who owes you, recent payments and renewals.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="oliver-dashboard-money"]',
+        advance: "next",
+        waitForMs: 1500,
+        title: "The four tiles",
+        body: "Active jobs, Revenue (paid), Outstanding and Overdue. Click Next.",
         placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="oliver-dashboard-tab-today"]',
+        advance: "click",
+        title: "Back to Today",
+        body: "Click Today: this is the tab the Dashboard opens on. Then click Finish.",
+        placement: "bottom",
       },
     ],
   },
@@ -77,7 +142,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "+ New customer: a person or a business",
         body:
-          "+ New customer opens one drawer, the same one SPARK uses. Who is this?: Individual (a person, one address) or Business (a company or property, one or several locations). A business gets its main contact, its office phone and Billing email, a billing address, and a card per location, each with its own contact when someone else runs it. Before saving it checks your records and asks; it never joins two records by itself.",
+          "+ New customer opens one drawer, the same one SPARK uses. Who is this?: Individual (a person, one address; their email starts as Personal) or Business (a company or property, one or several locations; the main contact's email starts as Work). A business gets its main contact, its office phone and Billing email, a billing address, and a card per location, each with its own contact when someone else runs it. Before saving it checks your records and asks; it never joins two records by itself.",
         targetSelector: 'button[data-tour="new-customer"]',
         placement: "bottom",
       },
@@ -123,7 +188,7 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: 'input[data-tour="customer-email"]',
         advance: "input",
         title: "Email",
-        body: "This is where quotes, invoices and payment links would go for a real customer. Nothing is sent to this address by creating the record; use your own address for practice.",
+        body: "This is where quotes, invoices and payment links would go for a real customer. A person's email starts labeled Personal (a business's main contact starts as Work). Nothing is sent to this address by creating the record; use your own address for practice.",
         placement: "right",
       },
       {
@@ -138,7 +203,7 @@ export const OLIVER_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 2500,
         title: "Saved: Done",
-        body: "The drawer says Saved. and lists what was made. Click Done. The record is in the list; click it to open the customer's window with their jobs, quotes and invoices. Use this Test customer for the quote and job practice that comes next.",
+        body: "The drawer says Saved. and lists what was made. Under What next?, Quote them opens a new quote for this customer and Schedule a job opens a new job for them. For practice, click Done. The record is in the list; click it to open the customer's window with their jobs, quotes and invoices. Use this Test customer for the quote and job practice that comes next.",
         placement: "top",
       },
     ],
@@ -167,9 +232,9 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Calendar sync",
         body:
-          "Connect Microsoft 365 or Google Calendar and the times you are busy there are hidden from your booking pages. Once connected, Add bookings to my calendar (off until you switch it on) puts every booking and job on that calendar too: moved or cancelled here, it moves or goes there; moved there, it moves here when the new time is free, and goes back if it is not. The first time you switch it on you are asked to allow it to add events.",
-        targetSelector: '[data-tour="oliver-booking-calendar-sync"]',
-        placement: "top",
+          "Calendar sync (top right) opens its own window: it is for your whole business, every page and your schedule. Connect Microsoft 365 or Google Calendar and the times you are busy there are hidden from your booking pages. Once connected, Add bookings to my calendar (off until you switch it on) puts every booking and job on that calendar too: moved or cancelled here, it moves or goes there; moved there, it moves here when the new time is free, and goes back if it is not. The first time you switch it on you are asked to allow it to add events.",
+        targetSelector: '[data-tour="oliver-booking-calendar-sync-open"]',
+        placement: "bottom",
       },
     ],
     // Click-and-look: opens the editor, types a title, leaves on Cancel. Nothing
@@ -190,20 +255,35 @@ export const OLIVER_PAGES: PageContentMap = {
         body: "Type a title customers will see, like Book a free estimate. Press Enter or click Next.",
         placement: "right",
       },
-      // Calendar sync is INSIDE the editor, so it is shown while the editor is open; the step that closes
-      // the editor is last (it came third and step 4 then found nothing: pre-walk 27 Nov 2026).
+      // PBP-6 (28 Nov 2026): Calendar sync has its own window on the Booking page; the editor keeps a link.
       {
-        targetSelector: '[data-tour="oliver-booking-calendar-sync"]',
+        targetSelector: '[data-tour="oliver-booking-editor-calendar-link"]',
         advance: "next",
         title: "Your own calendar",
-        body: "Further down this editor, Calendar sync connects Microsoft 365 or Google Calendar so busy times are hidden from your pages. On a connected calendar, Add bookings to my calendar puts bookings and jobs there too and brings back moves you make there. For practice, look but leave it as it is. Click Next.",
+        body: "Further down this editor, Open Calendar sync opens the Calendar sync window, the same one as the Calendar sync button on the Booking page: it is for your whole business, not just this page. Click Next.",
         placement: "top",
       },
       {
         targetSelector: '[data-tour="oliver-booking-close"]',
         advance: "next",
         title: "The rest, then stop",
-        body: "The editor also holds the services, your questions, whether the price shows, your hours and the branding, with a live preview. Publish booking page puts it live with its link, website button, embed code and QR code. For practice, press Cancel and choose to close without saving. Then click Finish.",
+        body: "The editor also holds the services, your questions, whether the price shows, your hours and the branding, with a live preview. Publish booking page puts it live with its link, website button, embed code and QR code. For practice, press Cancel and choose to close without saving. Then click Next.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="oliver-booking-calendar-sync-open"]',
+        advance: "click",
+        waitForMs: 2500,
+        title: "Calendar sync",
+        body: "Click Calendar sync, top right on the Booking page.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="oliver-booking-calendar-sync"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Connect your calendar",
+        body: "Microsoft 365 and Google Calendar each have a row: Connect, and once connected Add bookings to my calendar puts bookings and jobs there too and brings back moves you make there. For practice, look but leave it as it is; press Done to close the window, then click Finish.",
         placement: "top",
       },
     ],
@@ -305,7 +385,7 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   oliver_coupons: {
     body:
-      "Discount codes that sync to Stripe. Handy for seasonal offers and win-back campaigns; each one tracks its own redemptions so you can tell whether a promotion actually paid.",
+      "Discount codes for your invoices and quotes; customers can also type one when they pay online (the Online checkout column says which codes work there). Handy for seasonal offers and win-back campaigns; each one tracks its own redemptions so you can tell whether a promotion actually paid.",
     readOnly: true,
     readOnlyNote: "Read-only in this walkthrough: coupons affect real billing.",
   },
@@ -499,9 +579,9 @@ export const OLIVER_PAGES: PageContentMap = {
     readOnlyNote: "Read-only: subscriptions charge real cards on a schedule.",
   },
   oliver_payments: {
-    title: "Payments: every charge, in one place",
+    title: "Payments: every payment, in one place",
     body:
-      "The last step of the flow: the money that came in. Every charge and refund through your Stripe account, with Net collected, Gross, Refunded and Average. If invoices go out but nothing lands here, check your Stripe connection under Settings (the gear), OLIVER, Business Setup. Card payment on the invoice turns \"I'll mail a check\" into money today.",
+      "The last step of the flow: the money that came in. Every payment and refund, however it was paid (card payments, and the checks, cash and wires you record), with Net collected, Gross, Refunded and Average. If invoices go out but nothing lands here, check your Stripe connection under Settings (the gear), OLIVER, Business Setup. Card payment on the invoice turns \"I'll mail a check\" into money today.",
     onPage: [
       {
         title: "+ Record payment",
@@ -521,7 +601,7 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   oliver_templates: {
     body:
-      "The Template Library: branded templates for your invoices, quotes, proposals and recurring bills, and which documents use each one. These are the pages your customers actually hold, so make them look like you.",
+      "Document Design: branded templates for your invoices, quotes, proposals and recurring bills, and which documents use each one. These are the pages your customers actually hold, so make them look like you.",
   },
 
   // ── Team ────────────────────────────────────────────────────────────────

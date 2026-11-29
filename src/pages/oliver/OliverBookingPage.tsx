@@ -54,7 +54,7 @@ import { PageHeader, Button } from "../../components/oliver/ui";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { CalendarSyncCard } from "./CalendarSyncCard";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
-import { Copy, ExternalLink, Calendar as CalendarIcon, Link2, Globe, Pencil, Mail, MessageSquare } from "lucide-react";
+import { Copy, ExternalLink, Calendar as CalendarIcon, Link2, Globe, Pencil, Mail, MessageSquare, RefreshCw } from "lucide-react";
 import { BRAND } from "../../config/brand";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -361,7 +361,17 @@ function useCopied() {
 // The library — one card per booking page
 // ─────────────────────────────────────────────────────────────────────────────
 export function OliverBookingPage() {
-  const { get, post, patch, del } = useOliverApi();
+  const { get, post, patch, put, del } = useOliverApi();
+  // PBP-6 (28 Nov 2026): Calendar sync connects the WHOLE business's calendar, so it is a header
+  // button on this page that opens the standard window (it was found only inside one booking page's
+  // editor, section 8 of 9). The editor keeps a link to the same window. useMemo'd so the card's
+  // load effect does not re-fire on every render.
+  const calendarApi = useMemo(() => ({ get, post, put, del }), [get, post, put, del]);
+  // The calendar sign-in comes back to this page with ?calendar=connected|error: open the window so
+  // its outcome line shows (the card reads and clears the address itself).
+  const [calendarOpen, setCalendarOpen] = useState<boolean>(() => {
+    try { return new URLSearchParams(window.location.search).has("calendar"); } catch { return false; }
+  });
   const gate = useFeatureGate();
   const linkLocked = gate.locked(BOOKING_LINK_FEATURE);
   const linkNeeds = gate.needs(BOOKING_LINK_FEATURE);
@@ -548,11 +558,18 @@ export function OliverBookingPage() {
       <PageHeader
         title="Booking"
         subtitle="Your public booking pages: branded to you, served by OLIVER. Customers don't need an account to book."
-        actions={canCreate ? (
-          <Button variant="primary" data-tour="oliver-booking-create" onClick={() => { setNotice(null); setEditing({ pageId: null }); }}>
-            + Create new
-          </Button>
-        ) : undefined}
+        actions={
+          <>
+            <Button variant="secondary" data-tour="oliver-booking-calendar-sync-open" onClick={() => setCalendarOpen(true)}>
+              Calendar sync
+            </Button>
+            {canCreate && (
+              <Button variant="primary" data-tour="oliver-booking-create" onClick={() => { setNotice(null); setEditing({ pageId: null }); }}>
+                + Create new
+              </Button>
+            )}
+          </>
+        }
       />
 
       {countSentence && (
@@ -640,7 +657,30 @@ export function OliverBookingPage() {
           linkNeeds={linkNeeds}
           onClose={() => setEditing(null)}
           onSaved={() => { void load(true); }}
+          onOpenCalendarSync={() => setCalendarOpen(true)}
         />
+      )}
+
+      {calendarOpen && (
+        <IadmModal
+          open
+          onClose={() => setCalendarOpen(false)}
+          product="oliver"
+          eyebrow="OLIVER · BOOKING"
+          title="Calendar sync"
+          subtitle="For your whole business: every booking page and your schedule"
+          size="info"
+          footer={
+            <button type="button" onClick={() => setCalendarOpen(false)} data-tour="oliver-booking-calendar-sync-done"
+                    className="rounded-md bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700">
+              Done
+            </button>
+          }
+        >
+          <div className="p-4 sm:p-5" data-calendar-sync-window>
+            <CalendarSyncCard api={calendarApi} />
+          </div>
+        </IadmModal>
       )}
 
       {waitingOff && (
@@ -804,8 +844,10 @@ function BookingPageCard({
 // The editor — every section it always had, one booking page at a time
 // ─────────────────────────────────────────────────────────────────────────────
 function BookingPageEditor({
-  pageId, takenSlugs, orgSettings, offerings, categories, onCategoryAdded, linkLocked = false, linkNeeds = "Pro", onClose, onSaved,
+  pageId, takenSlugs, orgSettings, offerings, categories, onCategoryAdded, linkLocked = false, linkNeeds = "Pro", onClose, onSaved, onOpenCalendarSync,
 }: {
+  /** PBP-6: opens the page's Calendar sync window on top of this editor. */
+  onOpenCalendarSync: () => void;
   pageId: string | null;
   /** The plan leaves out the public link (Pro and up): the link, button, embed and QR are not offered. */
   linkLocked?: boolean;
@@ -818,11 +860,7 @@ function BookingPageEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { get, post, patch, put, del } = useOliverApi();
-  // useMemo'd, per the data-fetching convention: a fresh object literal every
-  // render would re-fire CalendarSyncCard's load effect on every keystroke in
-  // the form above it.
-  const calendarApi = useMemo(() => ({ get, post, put, del }), [get, post, put, del]);
+  const { get, post, patch } = useOliverApi();
 
   // The page being edited. null until a new page is published; then the id the
   // API gave it, so the link, embed code and QR appear without closing.
@@ -2112,8 +2150,17 @@ function BookingPageEditor({
                 </div>
               </SectionCard>
 
-              {/* ─── Section: Calendar sync (Microsoft 365 + Google) ────────── */}
-              <CalendarSyncCard api={calendarApi} />
+              {/* ─── Section: Calendar sync, a link to the page's window (PBP-6) ── */}
+              <SectionCard
+                icon={<RefreshCw className="h-4 w-4" />}
+                title="Calendar sync"
+                subtitle="Connects your whole business's calendar, not just this page, so it has its own window on the Booking page."
+              >
+                <button type="button" onClick={onOpenCalendarSync} data-tour="oliver-booking-editor-calendar-link"
+                        className="text-sm font-semibold text-amber-700 underline hover:text-amber-900">
+                  Open Calendar sync
+                </button>
+              </SectionCard>
 
               {/* ─── Section: Preview ───────────────────────────────────────── */}
               {bookingUrl && bookingPage && (
