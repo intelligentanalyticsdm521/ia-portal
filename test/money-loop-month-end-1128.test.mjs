@@ -161,7 +161,7 @@ describe("RR-s4.2: Periods you closed", () => {
 
   test("Reopen asks in the app's own box, with Keep it closed", () => {
     assert.deepEqual(reopenAsk({ period_start: "2026-09-01T00:00:00.000Z", period_end: "2026-09-30T00:00:00.000Z" }),
-      { title: "Reopen September?", body: "Everything in it becomes editable again. This is recorded.", confirmLabel: "Yes, reopen it", cancelLabel: "Keep it closed" });
+      { title: "Reopen September 2026?", body: "Everything in it becomes editable again. This is recorded.", confirmLabel: "Yes, reopen it", cancelLabel: "Keep it closed" });
   });
 
   test("no browser boxes on the Period Close screen", () => {
