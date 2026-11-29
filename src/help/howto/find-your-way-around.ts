@@ -346,7 +346,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Press Search in the header at the top of any page, or press Ctrl and K together (Command and K on a Mac). On a narrow screen it is the magnifying glass.",
         "The box asks Where do you want to go? Type a page or a walkthrough, for example Contacts, cold email or agents.",
-        "Use the up and down arrows and press Enter to open the page.",
+        "Under each page's name a gray line says where it is in the menu, for example Digital Presence > Creative Studio > Social Hub. A page with no menu row of its own shows the menu group it belongs to. Use the up and down arrows and press Enter to open the page.",
         "Under Walkthroughs each result has Tour, Self Guided and Read it.",
         "It finds pages and walkthroughs. It does not look through your contacts, invoices or other records: open that list, or ask IDA.",
       ],
