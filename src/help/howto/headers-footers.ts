@@ -37,7 +37,7 @@ export const TOPIC: HelpTopic = {
     "how does my menu look on a phone",
   ],
   minutes: 8,
-  updated: "2026-11-15",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What they are",
@@ -225,6 +225,9 @@ export const TOPIC: HelpTopic = {
         "yes delete",
         "what happens to pages when i delete their header",
         "main header and main footer",
+        "keep the changes to main header",
+        "put it back as it was",
+        "last changed moved but i changed nothing",
         "list of my headers and footers",
         "turn off the chat bubble on my website",
         "show the chat to us button on my website",
@@ -232,7 +235,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Digital Presence → Website → Brand & Layout and press Headers & footers. The list shows every header and footer with its Name, Type, Shows on and Last changed, with Edit and Where it shows on each row. A website built before this list has Main header and Main footer, shown on the entire site.",
         "The chat bubble switch is under the list: Show the chat to us button on my website.",
-        "To change what is on one (the logo, the menu, the phone number, the footer's links), press Edit on its row. It opens in Website Studio: click anything and change it on the right. Press Back when you are done.",
+        "To change what is on one (the logo, the menu, the phone number, the footer's links), press Edit on its row. It opens in Website Studio: click anything and change it on the right. It saves with your website as you work. Press Back when you are done: if you changed it, Back asks Keep the changes to Main header? with Keep the changes, Put it back as it was (the header exactly as you opened it) and Keep editing. Last changed only moves when something really changed; a change you undid leaves it as it was.",
         "To change which pages it shows on, press Where it shows on its row, change the rules (Show on or Not on, and a place such as Entire site or Chosen pages) and press Save.",
         "To give one page a different header, either add a Show on rule for Chosen pages to that header, or open the page's own settings (New page, Header and Footer) and pick it there; No header means none.",
         "To delete one, press Delete on its row, then Yes, delete. Pages that had chosen it go back to the rules.",

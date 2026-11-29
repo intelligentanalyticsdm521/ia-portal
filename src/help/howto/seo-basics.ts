@@ -39,7 +39,7 @@ export const TOPIC: HelpTopic = {
     "what is duplicate content",
   ],
   minutes: 5,
-  updated: "2026-11-16",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What SEO is here",
@@ -125,13 +125,15 @@ export const TOPIC: HelpTopic = {
         "what does duplicate content mean",
         "change magnitude distribution",
         "the indexing tab",
+        "fast indexing says not verified yet",
+        "what does re-verify do",
         "which seo errors do i fix first",
       ],
       steps: [
         "Open Digital Presence → SEO → Site Audit.",
         "The Issues tab lists what is holding your website back, like broken links, missing titles and redirect chains. Work the errors first.",
         "On a finding, Fix it changes what is safe to change for you, and Undo puts it back. Approve shows new words for you to accept. How to says what to do yourself.",
-        "The Indexing tab says which pages Google has kept and which Bing could not read. A page that is not indexed cannot be found in search.",
+        "The Indexing tab says which pages Google has kept and which Bing could not read. A page that is not indexed cannot be found in search. Its Fast Indexing card says where it stands: Active (Bing and the others hear about a changed page at once), Not verified yet (the key is in place: Re-verify checks it again, Disable turns it off) or Coming soon (it turns on with the next IA Plugin release, so there is nothing to press yet).",
         "Competitor content gap lists services you sell that competitors have a page for and you do not. Each one is a page worth writing.",
         "Duplicate Content and Change Magnitude Distribution appear on the Site Audit and monitor charts. Read them as warnings: they are about copied text and how much of a page changed between checks.",
       ],
@@ -171,7 +173,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Digital Presence → SEO → Keywords & Rankings. Competitor Tracking says how many competitor slots you have used (it depends on your tier).",
         "Click + Add Competitor, type the competitor's website and add it. When all slots are used the button is grey: remove one first or move to a higher tier.",
-        "Click Choose competitors to pick which sites you compare yourself with. You and your competitors then shows your share of page one on each keyword. Without the SEO Tools add-on that list stays empty; the banner under it is where you switch the add-on on.",
+        "Click Choose competitors to pick which sites you compare yourself with. You and your competitors then shows your share of page one on each keyword. Without the SEO Tools add-on the box says Competitor places show once SEO Tools is on; the banner under it is where you switch the add-on on.",
       ],
     },
     // 17 Nov 2026 (round 2): moved here from arion-basics "stop tracking a keyword or remove an AI Search prompt".

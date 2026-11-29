@@ -17,7 +17,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_dashboard: {
     title: "Your website at a glance",
     body:
-      "Start here. This is the one screen that tells you whether your site is healthy, being found, and getting visitors: without opening anything else. Everything below in the menu is the detail behind one of these numbers.",
+      "Start here: how your website and listings are doing. Pick the website in the bar at the top. Four tabs: Overview (your Trend Score and Visits, Users, Search clicks, Avg position), Search (the Console and SEO cards), Hosting (the Hosting card and how many sites you have) and Connections (what is left to connect, counted in the tab's name, and the six connections). Everything below in the menu is the detail behind one of these numbers.",
     onPage: [
       {
         title: "The site you're working on",
@@ -38,8 +38,15 @@ export const ARION_PAGES: PageContentMap = {
         placement: "right",
       },
       {
+        // RR-a4.2 (28 Nov 2026): four tabs switch the pane.
+        title: "Four tabs",
+        body: "Overview, Search, Hosting and Connections. Connections (2 to do) says how many connections are left; it reads Connections once there are none.",
+        targetSelector: '[data-tour="arion-dashboard-tabs"]',
+        placement: "bottom",
+      },
+      {
         title: "Your scores, one click away",
-        body: "ARION " + BRAND.platformShortName + " Insights at a glance: your ARION Trend Score and what it is made of. Open Insights goes to your scores and every report; ARGUS opens the Business Pulse across all your products.",
+        body: "On Overview: ARION " + BRAND.platformShortName + " Insights at a glance, your ARION Trend Score and what it is made of. Open Insights goes to your scores and every report; ARGUS opens the Business Pulse across all your products.",
         targetSelector: '[data-tour="arion-insights-glance"]',
         placement: "bottom",
       },
@@ -65,7 +72,15 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 6000,
         title: "How your website is doing",
-        body: "Your ARION Trend Score. Below it are your visitors, search clicks and the Hosting, Console and SEO cards. Website Analytics in the menu has the detail on your traffic.",
+        body: "Your ARION Trend Score, then Visits, Users, Search clicks and Avg position. Search holds the Console and SEO cards, Hosting the Hosting card, Connections what is left to connect. Website Analytics in the menu has the detail on your traffic.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="arion-dashboard-tab-connections"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Open Connections",
+        body: "Press Connections. It shows what is left to connect (each with its button) and the six connections.",
         placement: "bottom",
       },
       {
@@ -858,9 +873,9 @@ export const ARION_PAGES: PageContentMap = {
     ],
   },
   my_brand_calendar: {
-    title: "Social Hub: the calendar, then every post",
+    title: "Social Hub: your posts across every channel",
     body:
-      "Social Hub's tabs: Calendar, Drafts (next week's posts and reels from your Social plan, waiting for your OK), Plan (your Social plan), Posts and results, and Approvals. Plan with IDA talks your social media through with IDA. What's scheduled and what's already gone out, across your connected channels. + New post opens the post builder: where it goes, the words, a picture (made right there with Create this with Canvas Studio), then Publish now or Schedule for later. Below the calendar is every post with how it did, and the Google Business posts. Click a post on the calendar to reschedule or cancel it. Social Hub is on every ARION plan: Free posts to 1 network, 10 posts a month; Standard schedules Facebook and Instagram up to 30 days ahead; Pro adds LinkedIn and 90 days.",
+      "Social Hub's tabs: Calendar (what's scheduled and what's gone out, as a month or a week, or a list), Drafts (next week's posts and reels from your Social plan, waiting for your OK), Posts and results (the list with its status, platform and search filter, then every post with how it did, and the Google Business posts) and Plan (your Social plan). The header shows this page's own limits: social networks connected and posts this month, against your plan's numbers, with View plan. Approvals, with how many wait, opens the approval queue. + New post opens the post builder: where it goes, the words, a picture (made right there with Create this with Canvas Studio), then Publish now or Schedule for later. Click a post to open its window: Cancel post (it asks first), Reschedule, Edit in composer. Social Hub opens on a phone too; the editors (Canvas Studio) ask for a tablet or computer. Social Hub is on every ARION plan: Free posts to 1 network, 10 posts a month; Standard schedules Facebook and Instagram up to 30 days ahead; Pro adds LinkedIn and 90 days.",
     onPage: [
       {
         title: "New post",
@@ -876,10 +891,25 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        title: "Drafts and Plan",
-        body: "Drafts is next week's posts and reels, written by IDA from your plan and drawn by Canvas Studio, each waiting for Approve (or Approve the week). Plan is your Social plan, the same document as ARION - Social's Playbook. Posts and results is the list under the calendar.",
+        title: "The tabs",
+        body: "Calendar, Drafts, Posts and results, Plan. Drafts is next week's posts and reels from your plan, each waiting for Approve. Posts and results is the list with its filters, then how each post did. Plan is your Social plan.",
         targetSelector: '[data-tour="social-hub-tabs"]',
         placement: "bottom",
+      },
+      {
+        // RR-a5.3 (28 Nov 2026): Approvals is a header button with its count.
+        title: "Approvals",
+        body: "Approvals opens the approval queue, with how many wait in brackets: posts and other work waiting for someone's OK.",
+        targetSelector: '[data-tour="social-approvals"]',
+        placement: "bottom",
+      },
+      {
+        // RR-a5.1 / PBP-54 (28 Nov 2026): the page's own limits, not SPARK's.
+        title: "Your networks and posts",
+        body: "Networks is how many social networks you have connected; Posts this month counts the posts made since the 1st. Each shows your plan's number beside it when it has one. View plan opens Plan & Pricing at ARION.",
+        targetSelector: '[data-usage-strip="social"]',
+        placement: "bottom",
+        whenMissing: "Your networks and posts show at the top once they can be read.",
       },
       {
         // 11 Nov 2026 (Brandon): the picture is made from inside the post, so this stop has no button on the page to point at.

@@ -41,7 +41,7 @@ export const TOPIC: HelpTopic = {
     "change the tag on a post",
   ],
   minutes: 7,
-  updated: "2026-11-17",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What your blog page is",
@@ -59,6 +59,25 @@ export const TOPIC: HelpTopic = {
         "Every post lives on a blog page: a page of your website that lists your posts (a blog, a newsletter or a portfolio). Every ARION plan has 1 blog page; Pro has 3 and Business 5.",
         "The blog page is a normal page of your website, built in Website Studio. On it is a Posts widget that draws your posts in one of 13 looks (Signal, Spotlight, Dispatch, Stream, Sidebar, Showcase, Atlas, Horizon, Archive, Edition, Editorial, Magazine and Broadsheet), each light or dark and Simple, Classic or Bold.",
         "Each post's own page wears the blog's look: the steps back to the blog at the top, its categories, date, author and read time, the post, its tags, buttons to share it, who wrote it, more posts beside it and three more under it.",
+      ],
+    },
+    {
+      // RR-a2.1 (28 Nov 2026): the first post in one click; the 4-step guide stays as Let me choose the look.
+      heading: "Steps: make your blog page in one click",
+      asks: [
+        "make my blog page for me",
+        "your posts need a blog page",
+        "make it and start my post",
+        "quickest way to start a blog",
+        "first blog post",
+        "skip the blog page guide",
+      ],
+      open: { label: "Open Posts", route: "/app/services/arion_website_posts" },
+      steps: [
+        "Open Digital Presence → Website → Posts and press + New post. With no blog page yet, a box says Your posts need a blog page.",
+        "Press Make it and start my post. IDA makes the page Blog at /blog/ in your website's colors and fonts, with its suggestion for each of the eight features (the same as Use all my suggestions in the guide), puts it in your menu, and opens + New post on it.",
+        "Write your post as usual. To change the blog page's look later, open Website → Pages, Edit on Blog, select the posts on the page and press Set up with IDA.",
+        "Not now closes the box; Let me choose the look (4 steps) opens the guide below instead.",
       ],
     },
     {
@@ -84,16 +103,16 @@ export const TOPIC: HelpTopic = {
         "back to your post",
       ],
       steps: [
-        "Open Digital Presence → Website → Posts and press + New post. With no blog page yet, a box says Create your blog page first.",
-        "Press Create your blog page. Website Studio opens on a new page called Blog with the Posts widget on it, and IDA's guide in the panel on the right. Until you have posts, the page shows Sample cards so you can see the look, with titles about the services on your website; they never go on your website.",
+        "Open Digital Presence → Website → Posts and press + New post. With no blog page yet, a box says Your posts need a blog page.",
+        "Press Let me choose the look (4 steps). Website Studio opens on a new page called Blog with the Posts widget on it, and IDA's guide in the panel on the right. Until you have posts, the page shows Sample cards so you can see the look, with titles about the services on your website; they never go on your website.",
         "Basics: pick what it lists (Blog posts, Newsletter issues or Portfolio items), its Name (the page's heading and its name in your menu) and its Address. Press Next: the look.",
         "Look: click through the 13 looks; each one is your real page. IDA marks the one it suggests for your business and says why. Pick Light or Dark, and Simple, Classic or Bold. Use my brand colors and fonts puts your colors on it where they stay easy to read. Some looks turn on their usual extras (Archive the Subscribe bar, Horizon the Stats strip, Editorial and Broadsheet the Subscribe bar and Call to action) and IDA says so: press Keep it or Turn it off. Pick another look and extras you did not keep go back off.",
         "Features: IDA takes you through eight, one at a time, in the order they sit on the page: Heading band, Featured post, Filter bar, Post cards, Page numbers, Subscribe bar, Stats strip and Call to action. The one IDA is talking about has a purple outline on the page, and one that is off shows faded. Each has IDA's suggestion and why; press Turn it on or Skip. Its main settings show under it once it is on. Use all my suggestions sets all eight in one click.",
         "In Heading band, Write my heading gives three headings to pick from. It is the only part of the guide that uses AI, and the button says so; everything else IDA says is free.",
         "In Filter bar, add your categories (Add from your services makes one for each service on your website) and tags. Each category becomes a tab once it has posts. The bar shows only when two or more categories have posts; until then the preview shows sample categories so you can see it.",
         "In Subscribe bar, pick the SPARK list sign-ups go to, or press Make a \"Blog subscribers\" list.",
-        "Review: the whole page and a list of what is on and off, each with Change. Press Create blog page. The page gets its address, joins your menu, and your categories and tags are made.",
-        "Press Back to your post. + New post opens on your new blog page, and its categories and tags are offered under Category and Tags, one click each.",
+        "Review: the whole page and a list of what is on and off, each with Change; Back returns to the last feature. Press Create blog page. The page gets its address, joins your menu, and your categories and tags are made.",
+        "Press Back to your post (or Back at the top left of Website Studio). + New post opens on your new blog page, and its categories and tags are offered under Category and Tags, one click each. Back before the blog page is made returns you to the Your posts need a blog page box.",
         "Publish now on Digital Presence → Website → Posts (or Pages) puts the blog page on your live website.",
       ],
     },

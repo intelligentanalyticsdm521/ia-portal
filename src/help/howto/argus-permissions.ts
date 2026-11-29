@@ -63,7 +63,7 @@ export const TOPIC: HelpTopic = {
         "Open Settings (the gear) → IDA → What IDA may do.",
         "Each heading is one agent, with how many things IDA can do there, how many are on Always, and how many are coming. Every product is first; press ARION, SPARK, OLIVER, STELLA, FORGE or ARGUS to open it. The table has Area, What IDA can do, Allowed, Limit and When a consultant's IDA works in your business.",
         "Each line says Default, or when it was set and by whom.",
-        "In Allowed, press Always, Ask first or Never. The line saves straight away and says Saved.",
+        "In Allowed, press Always, Ask first or Never. The line saves straight away and says Saved. On a phone each line is a card with the same parts: what IDA can do, Area, Allowed, Limit and When a consultant's IDA works in your business.",
         "Sending invoices, proposals, payment reminders, inquiry replies and campaigns can be Always only with a limit in the Limit column: the most per invoice or per proposal (in dollars), the most per day, or the most people per send. If you press Always before the limit is set, the line says so and the box is ready: type the limit and press Save. Anything bigger than the limit still asks you.",
         "If a line can't be saved (you are not an admin, or the limit is missing), it says why and keeps what you had.",
       ],
@@ -119,7 +119,7 @@ export const TOPIC: HelpTopic = {
       asks: ["what did ida do", "where is ida's history", "who allowed ida to send that", "where is what ida did", "see a log of ida actions", "ida activity log", "record of everything ida has done", "when what ida did and allowed by columns", "what does undone mean on what ida did", "nothing yet on what ida did", "last 50 things ida did", "take back something listed in what ida did"],
       steps: [
         "Open Settings (the gear) → IDA → What IDA did.",
-        "The table has When, What IDA did and Allowed by: the last 50 pieces of work IDA did for your business, each with the product it was in and what allowed it.",
+        "The table has When, What IDA did and Allowed by: the last 50 pieces of work IDA did for your business, each with the product it was in and what allowed it. On a phone each one is a card: what IDA did, then When and Allowed by.",
         "Work that was taken back says Undone, and work that could not be done says Not done.",
         "Empty? It says Nothing yet. When IDA does work for you, it shows here with what allowed it.",
         "To take one back while it still can be, open the chat it happened in and press Undo on its card. What each agent's job did is on that job's History tab.",

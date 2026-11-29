@@ -57,7 +57,7 @@ export const TOPIC: HelpTopic = {
     "add a header or a footer",
   ],
   minutes: 8,
-  updated: "2026-11-16",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What Website Studio is",
@@ -691,7 +691,28 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Digital Presence → Website → Pages and press Edit on the page. Website Studio opens on it.",
         "Click an empty part of the page and the right side shows This page with Page name, Address (every link to the page follows a change when you leave the box), Search title, Search description, Share picture and Show this page in search engines. The checks on Digital Presence → Website → Pages read them. They are the same fields you set on the New page screen.",
-        "With nothing selected, the right side is the page's own settings: Page (title, search description, page address, social share picture, hide from search engines, Structured data (what this page is, for search engines) and Show when this page was last updated, and Picture words, which lists each widget whose picture has no words for search engines and screen readers), Style (page background, content width) and Advanced (canonical address, language).",
+        "With nothing selected, the right side is the page's own settings: Page (title, search description, page address, social share picture, hide from search engines, Structured data (what this page is, for search engines) and Show when this page was last updated, and Picture words, which lists each widget whose picture has no words for search engines and screen readers), Style (page background, content width) and Advanced (canonical address, language, and Page speed details).",
+      ],
+    },
+    {
+      // RR-a1.1 and RR-a1.3 (28 Nov 2026): plain words in the top bar; the numbers one click deeper.
+      heading: "Steps: see how fast a page loads (Loads fast, Page speed details)",
+      asks: [
+        "how fast does my page load",
+        "loads fast",
+        "getting heavy",
+        "slow to load",
+        "page speed details",
+        "page weight",
+        "how big is my page",
+        "why is my page slow",
+        "green amber red chip in the top bar",
+      ],
+      steps: [
+        "Open a page in Website Studio. The top bar shows how fast it loads: Loads fast (green: fast on a phone), Getting heavy (amber) or Slow to load (red). Point at it for the size before pictures.",
+        "For the numbers, click an empty part of the page, open the Advanced tab on the right and press Page speed details: Page (HTML), CSS (and how much is inline for the first screen), Script, Total before pictures, Requests before pictures, Pictures, and what embeds load later.",
+        "Effects and their speed cost and Brand checks stay on the Page tab: each effect says what it can add to the first screen and how to make it lighter.",
+        "Document Studio (proposals and documents) still shows its size in numbers in the top bar.",
       ],
     },
     {

@@ -41,7 +41,7 @@ export const TOPIC: HelpTopic = {
     "is there a free arion plan",
   ],
   minutes: 6,
-  updated: "2026-11-16",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What ARION is",
@@ -71,12 +71,14 @@ export const TOPIC: HelpTopic = {
         "what is on the digital presence home screen",
         "dashboard shows the wrong website",
         "open insights button on the dashboard",
+        "overview search hosting connections tabs",
+        "what is left to connect on my website",
+        "where is the active site picker",
       ],
       text: [
-        "At the top: the website you are working on, with its address and when it last changed. If you have more than one website, switch here first; every page in Digital Presence then shows that one.",
-        "Getting started cards appear while something is not connected yet, like Google Search Console or your Google Business Profile. Each has its own button.",
-        "ARION " + BRAND.platformShortName + " Insights at a glance: your ARION Trend Score. Open Insights goes to your scores and reports; ARGUS opens the Business Pulse across all your products.",
-        "Then your visitors (Users, Sessions), search (Search Clicks, Impressions, CTR, Avg Position), and the Integrations, Hosting, Console and SEO cards. Last is Workflows for your website: steps that run on their own when a form is sent, a review comes in or a page is published.",
+        "At the top: the website you are working on, with its address and when it last changed. If you have more than one website, switch here first (the one picker, in this bar); every page in Digital Presence then shows that one. Under it, the Dashboard's own line: How your website and listings are doing.",
+        "Four tabs. Overview: ARION " + BRAND.platformShortName + " Insights at a glance (your ARION Trend Score; Open Insights goes to your scores and reports, ARGUS opens the Business Pulse across all your products), then Visits, Users, Search clicks and Avg position.",
+        "Search: the Console card (Clicks, Impressions, CTR, Average position) and the SEO card (Package, Visibility, Audit score, tracked keywords, competitors and models). Hosting: the Hosting card and how many sites you have. Connections: what is left to connect, each card with its own button (the tab says how many, Connections (2 to do)), and the six connections. Last, under the tabs, is Workflows for your website: steps that run on their own when a form is sent, a review comes in or a page is published.",
       ],
     },
     {
@@ -349,7 +351,7 @@ export const TOPIC: HelpTopic = {
         "Where visitors come from: open Digital Presence → Website Analytics → Traffic. It shows sources, channels, referrals and how it is trending.",
         "Who your visitors are: open Digital Presence → Website Analytics → Audience. New and returning visitors, the browsers they use, and the hours and days they come.",
         "What they read: open Digital Presence → Website Analytics → Content. Your top pages by views and engagement, and which landing pages work.",
-        "What they do: open Digital Presence → Website Analytics → Conversions. Form submissions, engagement and conversion tracking.",
+        "What they do: open Digital Presence → Website Analytics → Conversions. Engaged sessions, pages per session and the engagement numbers. Form submissions are not counted on this page yet; a form your website sends lands in CRM & Marketing as a lead.",
         "Pages that say Connect Google need your Google account connected first: click Connect Google on that page and sign in, or see the steps for connecting Google Analytics, Search Console and Bing.",
         "How fast the site feels is Digital Presence → Website Analytics → Site speed, and how your Google listing is doing is Digital Presence → Business Profile → Performance; each has its own steps.",
       ],
