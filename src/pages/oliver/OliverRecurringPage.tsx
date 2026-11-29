@@ -381,13 +381,13 @@ export function OliverRecurringPage() {
   ];
 
   return (
-    <OliverPageWrapper title="Recurring & Subscriptions" subtitle="Manage Stripe subscriptions and recurring job templates" error={error} loading={loading}>
+    <OliverPageWrapper title="Subscriptions" subtitle="Manage Stripe subscriptions and recurring job templates" error={error} loading={loading}>
       <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
         { id: 'oliver_subscription_health', label: 'Recurring revenue' },
         { id: 'oliver_recurring_contracts', label: 'Recurring contracts' },
       ]} />
       <PageHeader
-        title="Recurring & Subscriptions"
+        title="Subscriptions"
         subtitle="Sync, monitor, and cancel customer subscriptions backed by Stripe"
         actions={
           <div style={{ display: "flex", gap: 8 }}>
