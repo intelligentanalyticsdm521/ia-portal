@@ -15,7 +15,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ALL_JOURNEYS, journeyToTour } from "../src/journeys/index.ts";
+import { ALL_JOURNEYS, journeyToTour, journeyToInteractive } from "../src/journeys/index.ts";
 import { tourNoRingNote, NOT_ON_SCREEN_WORDS } from "../src/components/GuidedTour.tsx";
 import { coverCost, overlapArea, placeTooltip, TARGET_HEAD_PX } from "../src/components/walkthroughs/placeTooltip.ts";
 import { clipToScroller, scrollForRoom, splitSelectorList, tallerThanRoom, tourScrollOptions, tourTargetOffScreen } from "../src/lib/tourTarget.ts";
@@ -59,8 +59,8 @@ test("2. tourNoRingNote: own words on a fallback or with no ring, the isn't-visi
 test("3. each stop lights what its words name (first choice), and the hook is on its screen", () => {
   const first = (s) => splitSelectorList(s.targetSelector)[0];
   const want = [
-    [crm, "A person's window: calls and lifecycle status", ".spark-table-row"],
-    [crm, "A company's page", ".spark-table-row"],
+    [crm, "A person's window: calls and lifecycle status", '.spark-table-row:has([data-tour="contact-row-menu"], [data-tour="contact-menu"]) > td:first-child'],
+    [crm, "A company's page", ".spark-table-row > td:first-child"],
     [crm, "Write with AI", "[data-ai-write]"],
     [crm, "More widgets in Newsletter Studio", '[data-tour="ds-widgets"]'],
     [crm, "More widgets in Landing Page Studio", '[data-tour="ds-widgets"]'],
@@ -80,7 +80,7 @@ test("3. each stop lights what its words name (first choice), and the hook is on
     [crm, "Come back any time", '[data-tour="header-help"]'],
     [crm, "Sales: the Sales section of the menu", '[data-subnav-group="spark_sales"]'],
     [crm, "When your marketing email is paused", '[data-tour="sending-paused-banner"]'],
-    [crm, "A send bigger than what is left today", "[data-campaign-row]"],
+    [crm, "A send bigger than what is left today", '[data-tour="campaign-send-now"]'],
     [consulting, "Files we sent you", '[data-tour="consulting-page-heading"]'],
     [consulting, "Forms to fill in", '[data-tour="consulting-home-form"]'],
     [consulting, "Who can work in your account", '[data-tour="consulting-access-banner"]'],
@@ -162,4 +162,51 @@ test("7. the Tour makes room once, then lights the ring it cut, under the top ba
   assert.match(src, /setTargetRect\(clipToScroller\(r, sc\)\);/, "the follow timer cuts the ring too");
   assert.match(src, /avoid,\n\s*minTop,\n\s*\}\)/, "the card is placed under the top bar");
   assert.match(src, /el\.scrollIntoView\(tourScrollOptions\(offUpDown, offSideways, tallerThanRoom\(r, sc, window\.innerHeight\)\)\);/);
+});
+
+// ── Round 2 (29 Nov 2026, same click pass): Ledger & Reporting Tour and Deals Self Guided at 768 x 1024 ──────────────
+test("8. Ledger & Reporting: rows and buttons, not the whole table; tabs and New rule, not a centred card", async () => {
+  const ledger = journeyToTour(J("stella")).steps;
+  const first = (s) => splitSelectorList(s.targetSelector)[0];
+  assert.equal(first(byTitle(ledger, "A line that is already in your books")), '[data-tour="stella-inbox-match"]');
+  assert.match(byTitle(ledger, "A line that is already in your books").whenMissing, /no row shows Match/);
+  assert.equal(first(byTitle(ledger, "Open a row: details and Match")), ".tbl tbody tr > td:first-child");
+  for (const t of ["A line that is already in your books", "Open a row: details and Match"]) assert.doesNotMatch(byTitle(ledger, t).targetSelector, /^\.tbl$/, t);
+  assert.equal(byTitle(ledger, "Document Library").targetSelector, '[data-tour="stella-accounting-tabs-documents"]');
+  assert.equal(byTitle(ledger, "Compliance Reminders").targetSelector, '[data-tour="stella-accounting-tabs-compliance"]');
+  assert.equal(byTitle(ledger, "The method is a judgment, not a fact").targetSelector, '[data-tour="stella-alloc-new-rule"]');
+  // The tabs carry the hook StellaTabs writes (`${dataTour}-${t.key}`), with role="tab" so the Tour presses them.
+  const shell = read("src/pages/stella/StellaShell.tsx");
+  assert.match(shell, /data-tour=\{dataTour \? `\$\{dataTour\}-\$\{t\.key\}` : undefined\}/);
+  assert.match(read("src/pages/stella/accounting/AccountingPage.tsx"), /\{ key: "documents", label: "Document Library" \}[\s\S]*\{ key: "compliance", label: "Compliance Reminders" \}[\s\S]*dataTour="stella-accounting-tabs"/);
+  assert.match(read("src/pages/stella/StellaUnitEconomicsPages.tsx"), /data-tour="stella-alloc-new-rule"/);
+  assert.match(read("src/pages/stella/StellaLedgerInboxPage.tsx"), /data-tour="stella-inbox-match"/);
+  // More reports: the heading AND its rows are the stop's target, so the card is placed clear of the rows.
+  assert.match(read("src/components/insights/InsightsBI.tsx"), /<div key="more" data-tour="insights-more-reports">\n\s*<h5[^>]*>More reports<\/h5>\n\s*\{shownExtras\.map/);
+  // No Ledger stop is a centred card with nothing to say.
+  assert.deepEqual(ledger.filter((s) => centred(s) && !s.whenMissing).map((s) => s.title), []);
+});
+
+test("9. Self Guided: a step on the same page with words for a missing control shows them at once, not after a 10 s dim", async () => {
+  const { selfNoteAfterMs, SELF_EARLY_NOTE_MS } = await import("../src/components/walkthroughs/InteractiveWalkthroughRunner.tsx");
+  assert.equal(selfNoteAfterMs({ waitForMs: 10000, whenMissing: "The facts show once the property has loaded." }), SELF_EARLY_NOTE_MS);
+  assert.equal(selfNoteAfterMs({ whenMissing: "x" }), SELF_EARLY_NOTE_MS);
+  assert.equal(selfNoteAfterMs({ waitForMs: 3000, whenMissing: "No button", route: "/app/services/spark_sales_property_measure" }), 3000, "a step that opens a page keeps its wait");
+  assert.equal(selfNoteAfterMs({ waitForMs: 6000 }), 6000, "no words of its own: the full wait");
+  assert.match(read("src/components/walkthroughs/InteractiveWalkthroughRunner.tsx"), /const maxWait = selfNoteAfterMs\(step\);/);
+  // The Property Maps steps the click pass saw dim (Attach to, county facts, shapes) all have words now.
+  const flow = journeyToInteractive(J("spark"), "spark.spark_deals", "section");
+  for (const t of ["Attach to", "Step 3. The county's facts", "Keep, draw and price the shapes"]) {
+    const s = flow.steps.find((x) => x.title === t);
+    assert.ok(s?.whenMissing, t);
+    assert.equal(selfNoteAfterMs(s), SELF_EARLY_NOTE_MS, t);
+  }
+});
+
+test("10. re-click follow-ups: Send now first on 191, a person's NAME on stop 8, and the room re-made when the page grows above", () => {
+  assert.equal(splitSelectorList(byTitle(crm, "A send bigger than what is left today").targetSelector)[0], '[data-tour="campaign-send-now"]');
+  assert.match(read("src/components/spark/SparkCampaignComposerModal.tsx"), /data-tour="campaign-send-now"/);
+  assert.match(byTitle(crm, "A person's window: calls and lifecycle status").targetSelector, /:has\(\[data-tour="contact-row-menu"\], \[data-tour="contact-menu"\]\) > td:first-child/);
+  const src = read("src/components/GuidedTour.tsx");
+  assert.match(src, /else if \(mayScroll && roomScrolled && sc && followScrolls < 3 && scrollForRoom\(r, sc\)\)/);
 });

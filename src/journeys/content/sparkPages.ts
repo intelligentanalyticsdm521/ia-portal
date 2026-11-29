@@ -77,8 +77,9 @@ export const SPARK_PAGES: PageContentMap = {
         title: "A person's window: calls and lifecycle status",
         body:
           "Click a person to open their window. Under Call list, Add to call list puts them on your calls for today; if they are already on it you see the call and the five outcome buttons. Their lifecycle status, tags and notes are there too, so the whole picture is one click away.",
-        // D-TOUR768-CRM-STOP8 (29 Nov 2026): lights a person's row, the thing the words say to click.
-        targetSelector: ".spark-table-row, [data-card-row]",
+        // D-TOUR768-CRM-STOP8 (29 Nov 2026): lights a PERSON's name (the list shows companies first; a person's row has the
+        // person ... menu), the thing the words say to click; the name cell, so a table scrolled sideways comes back to it.
+        targetSelector: '.spark-table-row:has([data-tour="contact-row-menu"], [data-tour="contact-menu"]) > td:first-child, .spark-table-row > td:first-child, [data-card-row]',
         placement: "bottom",
         whenMissing: "No people here yet. Once you add one, click their row to open their window.",
       },
@@ -207,8 +208,8 @@ export const SPARK_PAGES: PageContentMap = {
         title: "A company's page",
         body:
           "Click a company to open its page: Edit and Delete at the top, its numbers, roles (Add person makes a new contact there on the spot), locations, notes, activity, and Everyone at this company. Delete lists the people first and offers Delete the company and its people, or Company only; everything comes back from the trash for 30 days.",
-        // D-TOUR768-CRM-STOP13 (29 Nov 2026): lights a company's row.
-        targetSelector: ".spark-table-row, [data-card-row]",
+        // D-TOUR768-CRM-STOP13 (29 Nov 2026): lights a company's name, the thing the words say to click.
+        targetSelector: ".spark-table-row > td:first-child, [data-card-row]",
         placement: "bottom",
         whenMissing: "No companies here yet. Once you add one, click its row to open its page.",
       },
@@ -1364,6 +1365,7 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Attach to",
         body: "Pick a Contact or customer, a Deal and a Proposal if this map is for them. All optional: the map is saved either way and shows on each one you pick. Press Next.",
         placement: "left",
+        whenMissing: "Attach to shows once a property is found and picked (Step 1). Press Next.",
       },
       {
         targetSelector: "[data-county-facts], [data-shape-list]",

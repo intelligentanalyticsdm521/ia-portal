@@ -57,7 +57,7 @@ export const SENDING_LIMITS_STEPS: JourneyStep[] = [
       title: "A send bigger than what is left today",
       body: "When you click Send now on a campaign bigger than what can still go out today (or this hour), nothing is sent and the campaign says how many emails the send is and how many can still go out. Schedule for tomorrow opens Schedule with tomorrow at this time filled in; Pick a smaller list takes you to Recipients (list) to choose fewer people now.",
       // D-TOUR768-CRM-STOP191 (29 Nov 2026): a campaign's row (Send now is inside it), saying when the sentence shows.
-      targetSelector: '[data-campaign-row], [data-tour="new-campaign"]',
+      targetSelector: '[data-tour="campaign-send-now"], [data-campaign-row], [data-tour="new-campaign"]',
       placement: "bottom",
       whenMissing: "This sentence shows inside a campaign, beside Send now, and only when the send is bigger than what is left today. A campaign's row opens it.",
     },

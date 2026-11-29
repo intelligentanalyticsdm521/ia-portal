@@ -1459,11 +1459,17 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
               : <Link key={`${e.area.group}:${e.report.id}`} to={hrefOf(e)} data-bi-list={e.report.id} className="block rounded-md px-2 py-[5px] text-[12.5px] text-slate-800 hover:bg-slate-50">{reportName(e.report)}</Link>);
           }
           if (shownExtras.length && !words.length) {
-            out.push(<h5 key="more" className="mx-1.5 mb-0.5 mt-3 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500" data-tour="insights-more-reports">More reports</h5>);
-            for (const x of shownExtras) {
-              const to = x.href || biHref({ ...a, report: `more:${x.id}`, item: undefined });
-              out.push(<Link key={`x${x.id}`} to={to} className="block rounded-md px-2 py-[5px] text-[12.5px] text-slate-800 hover:bg-slate-50" style={extraOpen?.id === x.id ? { background: ACCENT_TINT, color: ACCENT, fontWeight: 600 } : undefined} data-bi-more={x.id}>{x.label}{x.href ? " ›" : ""}</Link>);
-            }
+            // D-TOUR768-LEDGER-STOP88 (29 Nov 2026): the Tour's More reports stop lights the heading AND its rows (the
+            // Accountant pack, Budget vs actual, your own reports), so the card is placed clear of them, not just of the heading.
+            out.push(
+              <div key="more" data-tour="insights-more-reports">
+                <h5 className="mx-1.5 mb-0.5 mt-3 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">More reports</h5>
+                {shownExtras.map((x) => {
+                  const to = x.href || biHref({ ...a, report: `more:${x.id}`, item: undefined });
+                  return <Link key={`x${x.id}`} to={to} className="block rounded-md px-2 py-[5px] text-[12.5px] text-slate-800 hover:bg-slate-50" style={extraOpen?.id === x.id ? { background: ACCENT_TINT, color: ACCENT, fontWeight: 600 } : undefined} data-bi-more={x.id}>{x.label}{x.href ? " ›" : ""}</Link>;
+                })}
+              </div>,
+            );
           }
           if (!shownEntries.length && !(shownExtras.length && !words.length)) out.push(<p key="none" className="mx-2 text-xs text-slate-500">No report matches.</p>);
           return out;

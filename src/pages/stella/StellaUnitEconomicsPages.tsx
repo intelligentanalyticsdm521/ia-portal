@@ -484,7 +484,7 @@ export function StellaAllocationsPage() {
       {tab === "rules" ? (
         <>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
-            <Button variant="primary" style={{ background: STELLA_RASPBERRY }} onClick={() => setNewRuleOpen(true)}>
+            <Button variant="primary" style={{ background: STELLA_RASPBERRY }} onClick={() => setNewRuleOpen(true)} data-tour="stella-alloc-new-rule">
               + New rule
             </Button>
           </div>
