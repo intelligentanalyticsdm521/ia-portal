@@ -14,7 +14,7 @@ test("every status reads as plain words with a next step", () => {
     assert.ok(!/[a-z]+_[a-z]+/.test(w), `${s}: no raw status in "${w}"`);
     assert.ok(/tell us|try again/i.test(w), `${s}: says what to do`);
   }
-  assert.match(pluginStatusWords("not_installed"), /not on your website yet/);
+  assert.match(pluginStatusWords("not_installed"), /not installed yet/);
 });
 
 test("the Media banner uses the words, not the raw status", () => {
