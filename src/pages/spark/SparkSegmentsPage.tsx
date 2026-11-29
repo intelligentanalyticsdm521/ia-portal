@@ -96,11 +96,19 @@ function describeFilters(raw?: string): string {
     .join(join);
 }
 
+/** "Total contacts in segments": each contact once (the API's count); an older API's answer shows a dash, never a sum. PURE. */
+export function segmentTotal(inAny: number | null | undefined, segments: Array<{ contact_count: number | null }>): string {
+  if (typeof inAny === "number") return inAny.toLocaleString();
+  return segments.length ? "-" : "0";
+}
+
 export function SparkSegmentsPage() {
   const insightsPayload = useProductInsightsPayload('spark').payload;
   // put/del are needed to edit and delete segments from the builder.
   const { get, post, put, del, ready } = useSparkApi();
   const [segments, setSegments] = useState<Segment[]>([]);
+  // Each contact once, whatever segments they are in (GET /segments meta.contacts_in_any).
+  const [inAnySegment, setInAnySegment] = useState<number | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -120,8 +128,9 @@ export function SparkSegmentsPage() {
     if (!ready) return;
     setLoading(true); setError(null);
     try {
-      const r = await get<{ data: Segment[] }>("/api/v1/segments");
+      const r = await get<{ data: Segment[]; meta?: { contacts_in_any?: number } }>("/api/v1/segments");
       setSegments(r.data || []);
+      setInAnySegment(typeof r.meta?.contacts_in_any === "number" ? r.meta.contacts_in_any : null);
     } catch (err) { setError(err); } finally { setLoading(false); }
   }, [get, ready]);
   useEffect(() => { load(); }, [load]);
@@ -212,7 +221,9 @@ export function SparkSegmentsPage() {
     setDrawerOpen(true);
   }
 
-  const totalContacts = segments.reduce((s, x) => s + (x.contact_count ?? 0), 0);
+  // D-PBP-S4-SEGMENTS (29 Nov 2026): this added the segments up, so six segments that each held everyone read
+  // 954 for a business of 158. A person in three segments is one person.
+  const totalContacts = segmentTotal(inAnySegment, segments);
 
   return (
     <SparkPageShell
@@ -236,7 +247,7 @@ export function SparkSegmentsPage() {
       stats={
         <SparkStatStrip stats={[
           { label: "Total segments", value: segments.length, icon: Filter },
-          { label: "Total contacts in segments", value: totalContacts.toLocaleString(), icon: Users, accent: "blue" },
+          { label: "Total contacts in segments", value: totalContacts, icon: Users, accent: "blue" },
         ]} />
       }
       loading={loading}

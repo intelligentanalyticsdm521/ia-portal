@@ -13,6 +13,18 @@ interface Preview {
   sample: { email: string; first_name: string | null; last_name: string | null }[];
 }
 
+/** The segments worth listing beside All contacts: those with at least one rule (a rule-less one IS All contacts). PURE. */
+export function segmentsWithRules<S extends { filters: string | object | null }>(segments: S[]): S[] {
+  return segments.filter((s) => {
+    let f: any = s.filters;
+    if (typeof f === "string") { try { f = JSON.parse(f || "{}"); } catch { return true; } }
+    if (!f || typeof f !== "object") return false;
+    if (Array.isArray(f.rules) && f.rules.length) return true;
+    // The older saved shape (all / any / none / custom) counts when any of it is filled in.
+    return ["all", "any", "none", "custom"].some((k) => Array.isArray(f[k]) && f[k].length > 0);
+  });
+}
+
 export function SparkAudienceSyncPage() {
   const { get, ready } = useSparkApi();
   const [segments, setSegments] = useState<Segment[]>([]);
@@ -106,7 +118,9 @@ export function SparkAudienceSyncPage() {
               <div className="text-sm font-semibold">All contacts</div>
               <div className="text-xs text-slate-500">Every non-deleted contact in your business</div>
             </button>
-            {segments.map(s => (
+            {/* D-PBP-S4-AUDSYNC (29 Nov 2026): a segment with no rules holds every contact, so it was a second
+                "All contacts" row. All contacts above is that choice; only segments with rules are listed. */}
+            {segmentsWithRules(segments).map(s => (
               <button key={s.id} onClick={() => loadPreview(s.id)} disabled={previewing}
                 className={`w-full text-left p-3 rounded border ${selected === s.id ? "border-[#EF6C33] bg-[#FFF6F0]" : "border-slate-200"} disabled:opacity-50`}>
                 <div className="text-sm font-semibold">{s.name}</div>
