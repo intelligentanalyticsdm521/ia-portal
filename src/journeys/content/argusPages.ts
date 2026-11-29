@@ -506,6 +506,8 @@ export const ARGUS_PAGES: PageContentMap = {
   // Settings > IDA > How IDA works for you (12 Nov 2026: its own row; was a tab).
   ida_about: {
     title: "How IDA works for you: your plan, how she talks, what she sees",
+    // PBP-32 (28 Nov 2026): the menu stop's card sat on the card it describes (Settings > IDA stops 21 and 23).
+    keepClear: '[data-ida-about]',
     body:
       "Your IDA plan: IDA Basic on every plan (answers, guides and drafts, free) and IDA Advanced (IDA does the work and uses your AI usage). How IDA talks: in your business's voice, from your Brand kit. What IDA can see: every product you have, never bank details or passwords. Under it is the IDA Learning switch.",
     onPage: [
@@ -537,6 +539,8 @@ export const ARGUS_PAGES: PageContentMap = {
   // Settings > IDA > Usage and limits (12 Nov 2026: its own row; was a tab).
   ida_usage: {
     title: "Usage and limits: this month's AI usage",
+    // PBP-32 (28 Nov 2026): the menu stop's card sat on the card it describes (Settings > IDA stops 21 and 23).
+    keepClear: '[data-ida-usage]',
     body:
       "This month's AI usage, as a meter. IDA Basic answers are free and do not count. When this month's usage is used up, IDA stops and asks: work waits until the month starts again or you add a boost. Nothing is charged automatically.",
     onPage: [
