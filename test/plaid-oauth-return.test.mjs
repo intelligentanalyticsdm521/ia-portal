@@ -173,7 +173,8 @@ describe("StellaBankPage uses the rule", () => {
     // an owner. The button stays disabled and the line names the way in.
     assert.doesNotMatch(bankPage, /Plaid keys pending|Sandbox keys|readiness pack|not configured on this environment|Opening Plaid Link/);
     assert.match(bankPage, /<Button variant="primary" disabled title=\{NOT_SWITCHED_ON_TITLE\}>\s*Connect a bank or card\s*<\/Button>/);
-    assert.match(bankPage, /\{PLAID_SENTENCES\.notSwitchedOn\}/);
+    // 29 Nov 2026 (D-PBP-S3-BANK-UI): with accounts already connected the line says they stay connected.
+    assert.match(bankPage, /\{items\.length > 0 \? PLAID_SENTENCES\.notSwitchedOnHasAccounts : PLAID_SENTENCES\.notSwitchedOn\}/);
     assert.match(bankPage, /const NOT_SWITCHED_ON_TITLE = "Bank connections aren't switched on here yet";/);
   });
 });
