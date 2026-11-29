@@ -70,6 +70,8 @@ export interface JourneyStep {
    * Explain this page still shows it; a Tour that is started ON it starts with it.
    */
   foldInTour?: boolean;
+  /** Set by journeys/businessRules.ts on a page this business's plan locks: the plan that has it ("HESTIA Pro"). */
+  lockedNeeds?: string;
   /** TOUR mode — the consultant explaining. */
   explain: {
     title: string;

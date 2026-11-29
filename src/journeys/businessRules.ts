@@ -76,6 +76,11 @@ export function lockSentence(needs: string): string {
   return `This page is not in your plan: it comes with ${needs}.`;
 }
 
+/** Why Self Guided is off for a part the plan locks: the Tour's lock words, said of the part. */
+export function selfLockedReason(needs: string): string {
+  return `This part is not in your plan: it comes with ${needs}.`;
+}
+
 /** One step as this business is shown it, or null when the whole step is left out. */
 export function stepForBusiness(step: JourneyStep, b: HelpBusiness): JourneyStep | null {
   if (cut(step, b) || !hasNeeds(step.needs, b)) return null;
@@ -84,7 +89,7 @@ export function stepForBusiness(step: JourneyStep, b: HelpBusiness): JourneyStep
     // The menu-row stop alone. HESTIA's copy already says which plan has the page and what the lock looks like.
     const says = /not in your plan/i.test(step.explain.body);
     const { onPage: _onPage, doIt: _doIt, ...rest } = step;
-    return { ...rest, explain: { ...step.explain, body: says ? step.explain.body : `${step.explain.body} ${lockSentence(locked)}` } };
+    return { ...rest, lockedNeeds: locked, explain: { ...step.explain, body: says ? step.explain.body : `${step.explain.body} ${lockSentence(locked)}` } };
   }
   const onPage = step.onPage?.filter((o) => hasNeeds(o.needs, b));
   const doIt = step.doIt?.filter((d) => hasNeeds(d.needs, b));

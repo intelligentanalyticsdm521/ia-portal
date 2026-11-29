@@ -30,11 +30,17 @@ import { PRODUCTS } from "../components/IconRail";
 import { ALL_JOURNEYS, START_JOURNEY } from "../journeys";
 import { journeyToTour, type Journey, type JourneyProduct, type JourneyStep } from "../journeys/types";
 import { HELP_TOPICS, type HelpTopic } from "./topics";
+import { selfLockedReason } from "../journeys/businessRules";
 
 /** A walkthrough's two ways in: the step its Tour opens on, and its Self Guided (null: no hands-on steps). */
 export interface HelpWalk {
   tourStepId: string;
   selfStepId: string | null;
+  /**
+   * Why there is no Self Guided, when the reason is the plan: every page of it is locked (journeys/
+   * businessRules.ts). Help says this instead of "no hands-on steps yet" (28 Nov 2026).
+   */
+  selfLocked?: string;
 }
 
 export interface HelpTreeSection extends HelpWalk {
@@ -74,7 +80,9 @@ export function railGroups(): Array<{ key: JourneyProduct; label: string; taglin
 }
 
 function walkOf(steps: JourneyStep[]): HelpWalk {
-  return { tourStepId: steps[0].id, selfStepId: steps.find((s) => (s.doIt?.length ?? 0) > 0)?.id ?? null };
+  const selfStepId = steps.find((s) => (s.doIt?.length ?? 0) > 0)?.id ?? null;
+  const locked = selfStepId ? undefined : steps.find((s) => s.lockedNeeds)?.lockedNeeds;
+  return { tourStepId: steps[0].id, selfStepId, ...(locked ? { selfLocked: selfLockedReason(locked) } : {}) };
 }
 
 /** Where a How To sits: the group and section its menu path names, else where its Tour starts. */

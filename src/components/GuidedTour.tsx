@@ -21,7 +21,7 @@
 // nav-dump tours of derivedTours.ts are gone: every tour is a journey's steps
 // (src/journeys), reached from Help, Ask ARGUS, Explain this page and the
 // welcome walk-through.
-import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, sideScrollParentBox, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, TOUR_TARGET_OPEN_MS } from "../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, sideScrollParentBox, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, TOUR_TARGET_OPEN_MS, targetSearchMs } from "../lib/tourTarget";
 
 /** How long a stop waits for its own target before lighting a fallback. */
 export const FALLBACK_GRACE_MS = 1500;
@@ -212,7 +212,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       const elapsed = performance.now() - start;
       if (!el) {
         // Lazy-loaded chunks can take a moment; keep trying up to 4s.
-        if (elapsed < 4000) {
+        if (elapsed < targetSearchMs(step.targetSelector, window.innerWidth)) {
           raf = window.setTimeout(measure, 16);
           return;
         }

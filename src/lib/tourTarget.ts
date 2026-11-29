@@ -169,3 +169,19 @@ export function clipToScroller<R extends RingBox>(target: R, scroller: EdgeBox |
   if (top === target.top && bottom === target.bottom) return target;
   return { top, bottom, left: target.left, right: target.right, width: target.width, height: bottom - top };
 }
+
+/**
+ * How long a Tour stop looks for its target before it shows its card with the "isn't visible" line.
+ * 4 s on a computer (a lazy page may still be loading). On a phone (up to 767 wide, config/breakpoints.json)
+ * a stop that lights a MENU ROW can never find it: the rail and the menus are behind Menu. It used to dim
+ * the screen for the full 4 s on every page's first stop; it now shows its card almost at once, with the
+ * engine's own "isn't visible" line (28 Nov 2026). What a phone Tour should light instead is a design item.
+ */
+export const TARGET_SEARCH_MS = 4000;
+export const PHONE_MENU_ROW_SEARCH_MS = 500;
+export function isMenuRowSelector(selector: string | undefined): boolean {
+  return !!selector && /^\s*a\[href=|data-tour="(left-rail|sub-nav|settings-gear)"|data-subnav-group=/.test(selector);
+}
+export function targetSearchMs(selector: string | undefined, viewportWidth: number): number {
+  return viewportWidth <= 767 && isMenuRowSelector(selector) ? PHONE_MENU_ROW_SEARCH_MS : TARGET_SEARCH_MS;
+}

@@ -38,6 +38,10 @@ export type HelpLaunchMode = "explain" | "doIt";
 
 /** Why a Self Guided is off. */
 export const NO_SELF = "This part has no hands-on steps yet. The Tour shows it.";
+/** Why a walk has no Self Guided: the plan's lock when that is the reason, else NO_SELF. */
+export function noSelfReason(walk: Pick<HelpWalk, "selfLocked">): string {
+  return walk.selfLocked || NO_SELF;
+}
 
 export interface TourDates {
   last_taken_at: string | null;
@@ -172,7 +176,7 @@ export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, lo
                     />
                     <TourCell
                       title="Self Guided"
-                      subtitle={g.selfStepId ? g.journey.oneLiner : NO_SELF}
+                      subtitle={g.selfStepId ? g.journey.oneLiner : noSelfReason(g)}
                       icon={<MousePointer2 className="h-3.5 w-3.5" />}
                       kind="self"
                       dates={walked}
@@ -201,9 +205,9 @@ export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, lo
                             type="button"
                             onClick={() => s.selfStepId && onStart(g, s, "doIt")}
                             disabled={!s.selfStepId}
-                            title={s.selfStepId ? undefined : NO_SELF}
+                            title={s.selfStepId ? undefined : noSelfReason(s)}
                             className={`${ROW_BTN} ${SELF_BTN}`}
-                            aria-label={s.selfStepId ? `Self Guided: ${s.label}` : `Self Guided: ${s.label}. ${NO_SELF}`}
+                            aria-label={s.selfStepId ? `Self Guided: ${s.label}` : `Self Guided: ${s.label}. ${noSelfReason(s)}`}
                             data-help-start={s.selfStepId ? `${s.selfStepId}:doIt` : undefined}
                           >
                             <MousePointer2 className="h-3 w-3" /> Self Guided
