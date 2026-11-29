@@ -11,7 +11,7 @@
 //   b. once the control appears, the note comes down, the control is lit and the step waits for the click
 //
 // MUTATION-TESTED 28 Nov 2026: the `if (el && gaveUp) { findAndWire(); return; }` line taken out -> test 1 red;
-// the fallback grace taken out -> test 2 red; `key={stepIdx}` taken off the ring -> test 3 red. Restored, green.
+// the fallback grace taken out -> test 2 red; the ring's key back to one element for both states -> test 3 red. Restored, green.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -79,8 +79,10 @@ test("2. only a fallback is on the page: the step waits for its own target befor
 
 test("3. a new step draws a new ring, and the Tour draws no ring while a stop is looking (source)", () => {
   const self = read("src/components/walkthroughs/InteractiveWalkthroughRunner.tsx");
-  assert.match(self, /<div key=\{stepIdx\} style=\{spotlightStyle\} data-walk-ring=/);
+  // The ring and the plain dim are two elements: one element switched between `inset: 0` and top/left lost its
+  // top and left (seen on the review host, Settings > IDA stop 3: the ring sat at the corner of the screen).
+  assert.match(self, /<div key=\{`\$\{stepIdx\}:\$\{targetRect \? "ring" : "dim"\}`\} style=\{spotlightStyle\} data-walk-ring=/);
   const tour = read("src/components/GuidedTour.tsx");
-  assert.match(tour, /<div key=\{stepIdx\} style=\{spotlightStyle\} \/>/);
+  assert.match(tour, /<div key=\{`\$\{stepIdx\}:\$\{ready && targetRect \? "ring" : "dim"\}`\} style=\{spotlightStyle\} data-tour-ring=/);
   assert.match(tour, /const spotlightStyle: React\.CSSProperties = ready && targetRect \? \{/);
 });
