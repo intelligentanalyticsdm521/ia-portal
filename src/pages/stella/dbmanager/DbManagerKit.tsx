@@ -184,8 +184,11 @@ export function renderCell(value: unknown, type?: string): ReactNode {
     }
     case "int":
       return <span style={{ fontVariantNumeric: "tabular-nums" }}>{Number(value).toLocaleString()}</span>;
-    case "date":
-      return String(value).slice(0, 10);
+    case "date": {
+      // D-PBP-S3-MILEAGE-UI (29 Nov 2026): the day as every other STELLA page prints it (11/19/2026), never 2026-11-19.
+      const [y, mo, day] = String(value).slice(0, 10).split("-").map(Number);
+      return y && mo && day ? new Date(y, mo - 1, day).toLocaleDateString() : String(value).slice(0, 10);
+    }
     case "datetime": {
       const d = new Date(String(value));
       return isNaN(d.getTime()) ? String(value) : d.toLocaleString();

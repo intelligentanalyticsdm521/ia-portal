@@ -419,7 +419,9 @@ export function OliverDashboardPage() {
     overdueCount: billing?.overdue_count ?? 0,
     overdueAmount: billing?.overdue ?? 0,
     oldestDaysLate: arrears.reduce((m, a) => Math.max(m, Number(a.max_days_late || 0)), 0),
-    openRequests: ops?.open_requests?.length ?? today?.open_requests ?? 0,
+    // D-PBP-S2-HOME-UI (29 Nov): the count, never the length of the 10-row preview list, so the
+    // Dashboard, Home and Service Requests say the same number (was 5 / 12 / 13).
+    openRequests: today?.open_requests ?? ops?.open_requests?.length ?? 0,
     draftInvoices: billing?.draft_count ?? 0,
   });
 

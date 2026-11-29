@@ -555,6 +555,25 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      // D-PBP-S1-SUBS-IDA (29 Nov 2026): asked on Subscriptions, "how do i set up a monthly maintenance plan" got only the
+      // recurring job steps (Job Board) and never + New subscription on the page it was asked from.
+      heading: "Steps: set up a monthly maintenance plan (a subscription, a recurring job, or both)",
+      open: { label: "Open Subscriptions", route: "/app/services/oliver_recurring" },
+      asks: [
+        "how do i set up a monthly maintenance plan",
+        "maintenance plan for a customer",
+        "should i use a subscription or a recurring job",
+        "bill monthly and schedule the visits",
+        "monthly lawn care plan",
+      ],
+      steps: [
+        "Open Invoicing & Administration → Billing → Subscriptions.",
+        "To bill the customer every month: click + New subscription, pick the customer and the recurring price, and click Create subscription. This charges them each cycle; it does not put visits on the schedule.",
+        "To put the visits on the schedule: open the Recurring jobs tab on the same page, or make a job that repeats from Invoicing & Administration → Jobs → Job Board.",
+        "To do both: open the subscription and click Link a template, so each billing cycle makes the job too.",
+      ],
+    },
+    {
       heading: "Steps: pause, skip, change or cancel a customer's subscription",
       open: { label: "Open Subscriptions", route: "/app/services/oliver_recurring" },
       asks: [

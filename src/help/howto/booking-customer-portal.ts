@@ -387,6 +387,10 @@ export const TOPIC: HelpTopic = {
         "open portal in a new tab",
         "how do my workers install the crew app",
         "is there an app for my customers",
+        // D-PBP-S1-PORTALS-IDA (29 Nov 2026): asked on this page it got "Do you mean add a Book now button ...".
+        "how do i put my booking page on a phone",
+        "put the booking page on my phone",
+        "booking page on a phone home screen",
       ],
       steps: [
         "Open Invoicing & Administration → Customers → Customer & Crew Portals and scroll to Your apps. If it says Publish a portal first, finish Edit portal on a portal card.",

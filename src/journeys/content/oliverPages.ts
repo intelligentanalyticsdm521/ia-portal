@@ -377,11 +377,11 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   oliver_categories: {
     body:
-      "How your services group together for customers on the booking page. Sensible grouping is the difference between a booking page people scan and one they abandon.",
+      "One list of categories (for example Maintenance or Service call): it groups your products & services on quotes, invoices, the booking page and the customer portal, and the workers you tag with a category are the ones Skill match assigns those jobs to. Products & Services > Categories and Settings > OLIVER > Service Categories edit the same list.",
   },
   oliver_service_categories: {
     body:
-      "Skill groupings for your crew: which workers can do which type of work. This is what lets scheduling suggest the right person instead of you remembering who's qualified.",
+      "One list of categories (for example Maintenance or Service call): it groups your products & services on quotes, invoices, the booking page and the customer portal, and the workers you tag with a category are the ones Skill match assigns those jobs to. Products & Services > Categories and Settings > OLIVER > Service Categories edit the same list. Tag each worker with the categories they cover, so scheduling suggests the right person.",
   },
   oliver_coupons: {
     body:
@@ -1013,6 +1013,14 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="oliver-portal-cards"]',
         placement: "bottom",
       },
+      // D-PBP-S1-PORTALS-HOWTO (29 Nov 2026): the page's Your apps section had no stop.
+      {
+        title: "Your apps",
+        body:
+          "The addresses you hand out: Customer app, Crew app and, where your plan has it, Booking page, each with its QR code, Copy link, Open and Share. Under them: how someone puts one on their phone (iPhone: Safari, Share, Add to Home Screen; Android: Chrome, Install app or Add to home screen).",
+        targetSelector: '[data-tour="oliver-portal-your-apps"]',
+        placement: "top",
+      },
     ],
   },
   oliver_workflow_settings: {
@@ -1145,6 +1153,17 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: "[data-payment-terms]",
         placement: "top",
         whenMissing: "Payment terms is under Invoice template, further down this page.",
+      },
+      // D-PBP-S1-BUSINESSSETUP-HOWTO (29 Nov 2026): the page's QuickBooks and Business profile cards had no stop.
+      {
+        title: "Accounting: QuickBooks Online",
+        body:
+          "For a business whose accountant stays on QuickBooks: it sends your customers, invoices, payments and refunds to QuickBooks, one way, and What gets sent to QuickBooks? lists exactly what. Until it is switched on for your account the card says Not available yet and Connect QuickBooks is gray. Moving your books OFF QuickBooks is a different job: Ledger & Reporting > Ledger > Accounting > Move from QuickBooks.",
+      },
+      {
+        title: "Business profile",
+        body:
+          "Your logo (Upload, From website or Paste URL), accent color, address and contact details. Every quote, invoice and proposal is built from them.",
       },
       {
         title: "Fill this before you send anything",

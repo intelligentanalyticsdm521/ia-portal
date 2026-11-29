@@ -203,10 +203,10 @@ export function OliverRescheduleRequestsPage() {
   ];
 
   return (
-    <OliverPageWrapper title="Reschedule Queue" subtitle="Customer & worker time-change requests" error={error} loading={loading && !requests.length}>
+    <OliverPageWrapper title="Reschedule Queue" subtitle="Customer time-change requests" error={error} loading={loading && !requests.length}>
       <PageHeader
         title="Reschedule Queue"
-        subtitle="Approve or decline customer / worker requests to move a scheduled job."
+        subtitle="Approve or decline customers' requests, from their customer portal, to move a scheduled job."
       />
 
       {flash && <div style={{ padding: 10, marginBottom: 12, fontSize: 12, background: "#F0FDF4", color: "#15803D", border: "1px solid #BBF7D0", borderRadius: 6 }}>{flash}</div>}
@@ -224,7 +224,7 @@ export function OliverRescheduleRequestsPage() {
       {!requests.length && !loading && filter === "all" ? (
         <EmptyState
           title="No reschedule requests"
-          description="When a customer or worker requests to move a job, it'll appear here for approval."
+          description="When a customer asks to move a job from their customer portal, it'll appear here for approval."
         />
       ) : (
         <>

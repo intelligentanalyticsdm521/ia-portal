@@ -232,8 +232,8 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Products & Services → Categories (or click Manage categories on the Products & Services page).",
         "Under Add a category, type a name (for example Cleaning or Tax Prep), pick a color, and click Add category.",
-        "Categories only help you group and browse. Services can also stay uncategorized.",
-        "Crew skills have their own list: open Settings (the gear) → OLIVER → Service Categories, type a Service category such as Plumbing, and click Add category. It is used to tag workers and to assign jobs automatically.",
+        "Categories group what you sell on quotes, invoices, the booking page and the customer portal. Services can also stay uncategorized.",
+        "It is one list: Settings (the gear) → OLIVER → Service Categories shows the same categories, with an icon and an order. Tag a worker with the categories they cover (Invoicing & Administration → Team → Workers, open the worker), and Skill match assigns those jobs to them.",
       ],
     },
     {
@@ -521,9 +521,9 @@ export const TOPIC: HelpTopic = {
         "is this the same as the categories on my bank lines",
       ],
       steps: [
-        "There are two lists. Product categories group what you sell, on Invoicing & Administration → Products & Services → Categories. Service categories are crew skills, on Settings (the gear) → OLIVER → Service Categories.",
-        "A product category: open Invoicing & Administration → Products & Services → Categories. Click in a row to change its color, Name or Description. Click Delete on its row to remove it; the products and services in it are not deleted, they become uncategorized.",
-        "A service category: open Settings (the gear) → OLIVER → Service Categories. Change the Color, Name, Description, Icon or Order in its row. Click Delete to remove it: workers tagged with it lose that tag, and existing jobs are not changed.",
+        "It is one list on two pages: Invoicing & Administration → Products & Services → Categories and Settings (the gear) → OLIVER → Service Categories show the same categories. They group what you sell, and the workers tagged with a category are the ones Skill match assigns its jobs to.",
+        "On Invoicing & Administration → Products & Services → Categories: click in a row to change its color, Name or Description. Click Delete on its row to remove it; the products and services in it are not deleted, they become uncategorized.",
+        "On Settings (the gear) → OLIVER → Service Categories: change the Color, Name, Description, Icon or Order in its row. Click Delete to remove it: workers tagged with it lose that tag, and existing jobs are not changed.",
         "To tag a worker with a service category, open Invoicing & Administration → Team → Workers, open the worker and tick it under Service categories, then save. The Skill match way of assigning jobs uses those tags.",
         "Neither list is the categories on your bank lines (those are in Ledger & Reporting) or the categories on website posts (those are in Digital Presence → Website → Posts).",
       ],

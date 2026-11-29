@@ -34,6 +34,7 @@ import { ConfirmDialog, type ConfirmAsk } from "../../../components/ConfirmDialo
 import {
   MONTH_END_WORDS, MONTH_END_VIEW, monthEndRoute, startAccounts, startWindow, usDate as usDay, DELETE_RECONCILIATION_ASK, type MonthEndData,
 } from "./monthEndWords";
+import { Pager } from "../../../components/oliver/ui";
 import { StellaShell, StellaTabs, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { BankStatementImport } from "./BankStatementImport";
@@ -125,9 +126,20 @@ function AccountingTabsPage() {
 
 // ── Journal entries ─────────────────────────────────────────────────────────
 
+/**
+ * D-PBP-S3-ACCOUNTING-PHONE (29 Nov 2026): the Journal tab drew all 50 entries with their lines at once, about
+ * 12 screens on a phone. JOURNAL_PAGE_SIZE at a time with the shared Pager (BASE-6), the day as owners read it. PURE.
+ */
+export const JOURNAL_PAGE_SIZE = 10;
+export function journalDay(d: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ""));
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString() : String(d || "").slice(0, 10);
+}
+
 function JournalTab() {
   const api = useStellaApi();
   const [entries, setEntries] = useState<JEntry[] | null>(null);
+  const [page, setPage] = useState(1);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [error, setError] = useState<unknown>(null);
   const [notice, showNotice] = useNotice();
@@ -189,17 +201,17 @@ function JournalTab() {
           <DbEmpty title="No entries yet" reason="Record a transaction, or press “Rebuild from register”." />
         ) : (
           <div style={{ display: "grid", gap: 10 }}>
-            {entries.map((e) => (
+            {entries.slice((page - 1) * JOURNAL_PAGE_SIZE, page * JOURNAL_PAGE_SIZE).map((e) => (
               <div key={e.journal_entry_id} style={{ border: `1px solid ${STELLA_PETAL}`, borderRadius: 8, padding: 12 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 8 }}>
                   <span style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24" }}>
-                    {String(e.entry_date).slice(0, 10)}
+                    {journalDay(String(e.entry_date))}
                   </span>
                   <Pill tone={e.source === "manual" || e.source === "adjusting" ? "warn" : "neutral"}>{e.source}</Pill>
                   <Pill tone={e.basis === "accrual" ? "brand" : "neutral"}>{e.basis}</Pill>
                   {e.is_adjusting && <Pill tone="warn">adjusting</Pill>}
                   {e.period_locked && <Pill tone="bad">locked</Pill>}
-                  <span style={{ flex: 1, fontSize: 12, color: "#5A7A8A" }}>{e.memo || ""}</span>
+                  <span style={{ flex: "1 1 160px", minWidth: 0, fontSize: 12, color: "#5A7A8A" }}>{e.memo || ""}</span>
                   <span style={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(e.total_debit)}</span>
                   {(e.source === "manual" || e.source === "adjusting") && !e.period_locked && (
                     <DbButton variant="danger" onClick={() => remove(e)} disabled={busy}><Trash2 size={12} /></DbButton>
@@ -223,6 +235,8 @@ function JournalTab() {
                 </table>
               </div>
             ))}
+            <Pager page={page} total={entries.length} perPage={JOURNAL_PAGE_SIZE} onPage={setPage}
+              prevTitle="The newer entries" nextTitle="The older entries" testId="journal-pager" />
           </div>
         )}
       </DbCard>

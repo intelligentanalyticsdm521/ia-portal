@@ -500,6 +500,27 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      // D-PBP-S3-TRANSACTIONS-IDA (29 Nov 2026): "how do i see only the expenses i paid personally" asked on Transactions got
+      // "Do you mean pay yourself back, or record by hand?"; the pills above the list are the answer.
+      heading: "Steps: see only what you paid personally (the Reimbursable and Personal pills)",
+      open: { label: "Open Transactions", route: "/app/services/stella_ledger_transactions" },
+      asks: [
+        "how do i see only the expenses i paid personally",
+        "show only the expenses i paid with my own card",
+        "filter transactions to personal",
+        "reimbursable pill",
+        "personal pill",
+        "see what the business owes me",
+        "see the charges i took out of my books",
+      ],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Transactions.",
+        "Above the list, click the Reimbursable pill: it shows only the expenses you paid personally that the business still owes you back, and the pill shows how much is owed.",
+        "Click the Personal pill to see the charges you marked personal and took out of your business books.",
+        "Click All to see every line again.",
+      ],
+    },
+    {
       heading: "Steps: set up a recurring transaction (rent, software, insurance)",
       asks: [
         "how do I make a recurring expense",

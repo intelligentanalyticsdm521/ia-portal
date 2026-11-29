@@ -17,7 +17,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
-import { DataTable, EmptyState, FilterBar, type Column } from "../../components/oliver/ui";
+import { DataTable, EmptyState, FilterBar, Pager, type Column } from "../../components/oliver/ui";
+
+/**
+ * D-PBP-S3-VENDORS-PHONE (29 Nov 2026): the list was every vendor and customer at once, about 25 screens on a phone.
+ * Pages of VENDORS_PAGE_SIZE with the shared Pager (BASE-6, as Invoices and the Lead Inbox), and one card per row on a
+ * phone (DataTable's phone card: the name as its title, the type as its status, W-9 / 1099 / TIN as lines). PURE.
+ */
+export const VENDORS_PAGE_SIZE = 25;
+export function pageOf<T>(rows: readonly T[], page: number, size = VENDORS_PAGE_SIZE): T[] {
+  const last = Math.max(1, Math.ceil(rows.length / size));
+  const p = Math.min(Math.max(1, page), last);
+  return rows.slice((p - 1) * size, p * size);
+}
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 
@@ -78,6 +90,7 @@ export function StellaVendorsPage() {
   const [error, setError] = useState<unknown>(null);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [showCreate, setShowCreate] = useState(false);
   const [detail, setDetail] = useState<Counterparty | null>(null);
 
@@ -105,11 +118,15 @@ export function StellaVendorsPage() {
     if (q) out = out.filter((r) => (r.display_name || "").toLowerCase().includes(q) || (r.email || "").toLowerCase().includes(q));
     return out;
   }, [rows, filter, search]);
+  // A new filter or search starts at the first page.
+  useEffect(() => { setPage(1); }, [filter, search]);
+  const shown = useMemo(() => pageOf(filtered, page), [filtered, page]);
 
   const columns: Column<Counterparty>[] = [
     {
       key: "display_name",
       header: "Name",
+      phone: "title",
       sortable: true,
       sortAccessor: (r) => (r.display_name || "").toLowerCase(),
       render: (r) => (
@@ -122,11 +139,13 @@ export function StellaVendorsPage() {
     {
       key: "type",
       header: "Type",
+      phone: "status",
       render: (r) => <TypePill type={r.type} />,
     },
     {
       key: "w9_on_file",
       header: "W-9",
+      phone: "line",
       align: "center",
       render: (r) =>
         r.w9_on_file ? (
@@ -138,6 +157,7 @@ export function StellaVendorsPage() {
     {
       key: "is_1099",
       header: "1099",
+      phone: "line",
       align: "center",
       render: (r) =>
         r.is_1099 ? (
@@ -151,6 +171,7 @@ export function StellaVendorsPage() {
     {
       key: "tin",
       header: "TIN",
+      phone: "line",
       render: (r) => <span style={{ fontSize: 11, color: "#5A7A8A", fontVariantNumeric: "tabular-nums" }}>{r.tin ? `•••••${String(r.tin).slice(-4)}` : "—"}</span>,
     },
   ];
@@ -201,12 +222,14 @@ export function StellaVendorsPage() {
             searchPlaceholder="Search by name or email…"
           />
           <DataTable
-            rows={filtered}
+            rows={shown}
             columns={columns}
             rowKey={(r) => r.counterparty_id}
             onRowClick={(r) => setDetail(r)}
             emptyMessage="No counterparties match these filters."
           />
+          <Pager page={page} total={filtered.length} perPage={VENDORS_PAGE_SIZE} onPage={setPage}
+            prevTitle="The vendors and customers before these" nextTitle="The next vendors and customers" testId="vendors-pager" />
         </>
       )}
 

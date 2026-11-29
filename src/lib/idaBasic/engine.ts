@@ -755,8 +755,30 @@ export interface DecideOptions {
   meaning?: ReadonlyMap<string, number> | null;
   /** The product lines the business has (lib/ownedLines.ts); null = not known, every section ranks as before. */
   owns?: Owns | null;
-  /** The page the chat is open on (a pathname); null = not known, every section ranks as before (HERE_BOOST). */
+  /**
+   * The page the chat is open on (a pathname); null = not known, every section ranks as before (HERE_BOOST).
+   * D-PBP-S1-DISPATCH-IDA and six more (29 Nov 2026): asked on Dispatch, "how do i offer a job to a worker" is Dispatch's
+   * section, not "Do you mean offer, or assign?": of a "Do you mean"'s options, the ONE about this page is the answer
+   * (pagePick), and a section about this page that scores within PAGE_BAND of the top one answers in its place.
+   */
   here?: string | null;
+}
+
+/** How close to the top section a section about the page you are on must score to answer in its place. */
+export const PAGE_BAND = 0.8;
+const pagePath = (r: string | null | undefined) => String(r || "").split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase();
+/** Is this section about the page the question was asked on (isHere), never the Ask IDA page itself or Home? */
+export function onPage(doc: Pick<SectionDoc, "open" | "topicRoute">, here: string | null | undefined): boolean {
+  const h = pagePath(here);
+  if (!h || h === "/app" || /\/argus_chat$/.test(h)) return false;
+  return isHere(doc, here);
+}
+/** Of the options, the one about this page (its own open page first, then its topic's); null when none or several. */
+export function pagePick(options: readonly SectionDoc[], here: string | null | undefined): SectionDoc | null {
+  const mine = options.filter((d) => onPage(d, here));
+  if (mine.length === 1) return mine[0];
+  const own = mine.filter((d) => d.open && pagePath(d.open.route) === pagePath(here));
+  return own.length === 1 ? own[0] : null;
 }
 
 /**
@@ -865,6 +887,8 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     // sections in the How To files that named it, so "contacts" offered the agency pages), then any others.
     const about = (d: SectionDoc) => d.kind === "steps" && d.objects.some((x) => q.objects.includes(x));
     const known = q.objects.length ? [...new Set([...hits.map((h) => h.doc).filter(about), ...corpus.docs.filter(about)])].slice(0, 4) : [];
+    const pickedHere = known.length >= 2 ? pagePick(known, o.here) : null;
+    if (pickedHere) return answerOf(pickedHere, q, { ...meta, section: pickedHere.id }, 0.3);
     if (known.length >= 2) {
       const name = CONCEPT_BY_ID.get(q.objects[0])?.label || q.objects[0];
       return { kind: "choose", options: known, text: `What would you like to do with ${name}?`, suggestions: known.map((d) => d.label), meta, confidence: 0 };
@@ -911,11 +935,28 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     const third = hits.slice(1).find((h) => h !== second && h.doc.kind !== "trouble" && !sameJob(h.doc, top.doc) && !sameJob(h.doc, second.doc)
       && h.score >= top.score * band && h.score >= D.minScore && (explains || top.doc.kind !== "steps" || (h.doc.kind === "steps" && !/^which\b/i.test(h.doc.heading))));
     const options = third ? [top.doc, second.doc, third.doc] : [top.doc, second.doc];
+    // Asked on the page one of them is about: that one is the answer (o.here, 29 Nov 2026).
+    // ...except S5's deliberate "both" (pageRunnerUp: the top is another page's job asked word for word, the runner-up is
+    // this page's): that "Do you mean" names both on purpose (D-PBP-S5-LOCATIONS-IDA).
+    const here = pageRunnerUp && top.why.includes("ask") ? null : pagePick(options, o.here);
+    if (here) return answerOf(here, q, meta, confidence, options.find((d) => d !== here) || null);
+    // Every option is about this page (one How To, one page: Connect your AI's connect, choose who may connect, disconnect):
+    // asked on that page, the best of them is the answer and the next one rides along as "also" (D-PBP-S2-AGENTS-IDA,
+    // 29 Nov 2026: "how do i connect my claude app to ida" on Connect your AI asked back).
+    if (o.here && !(pageRunnerUp && top.why.includes("ask")) && options.every((d) => onPage(d, o.here))) {
+      return answerOf(top.doc, q, meta, confidence, second.doc);
+    }
     const text = third
       // Semicolons: a label can hold a comma ("see your AI and agent usage, and get more ...").
       ? `Do you mean one of these: ${lower(top.doc.label)}; ${lower(second.doc.label)}; or ${lower(third.doc.label)}?`
       : `Do you mean ${lower(top.doc.label)}, or ${lower(second.doc.label)}?`;
     return { kind: "choose", options, text, suggestions: options.map((d) => d.label), meta, confidence };
+  }
+  // A section about the page the question was asked on, close to the top one, answers in its place (o.here): asked on
+  // Service Requests, "where do i see new service requests" is that page, not the Dashboard's Do today list.
+  if (o.here && !onPage(top.doc, o.here) && !top.why.includes("label") && !top.why.includes("label-in-question")) {
+    const near = hits.slice(1).find((h) => onPage(h.doc, o.here) && h.doc.kind !== "trouble" && h.score >= top.score * PAGE_BAND && h.score >= D.minScore);
+    if (near) return answerOf(near.doc, q, { ...meta, section: near.doc.id }, confidence, top.doc);
   }
   return answerOf(top.doc, q, meta, confidence, second?.doc || null);
 }

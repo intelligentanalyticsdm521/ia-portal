@@ -260,7 +260,8 @@ export function journeyToTour(journey: Journey, fromStepId?: string, scope?: Run
     const steps = scopedSteps(journey.steps, fromStepId, scope);
     return {
       id: scopedRunId(journey.tourId, steps, scope),
-      title: journey.tourTitle,
+      // Explain this page names the page (D-PBP-S2-HOME-TOUR, 29 Nov 2026: Home's read "Settings: Tour"); a section keeps the group's.
+      title: scope === "page" && steps[0]?.label ? `${steps[0].label}: Tour` : journey.tourTitle,
       accent: journey.accent,
       // A page's own Tour is that page, folded or not; a section's Tour leaves the folded steps out.
       steps: stepsToTourSteps(scope === "page" ? steps : tourSteps(steps, fromStepId)),

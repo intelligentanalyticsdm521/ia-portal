@@ -688,7 +688,9 @@ describe("the Inbox page", () => {
 
   test("the words around the Inbox say 'category' too: the Categories page, the Dashboard tile, setup", () => {
     const coaPage = code(read("pages/stella/StellaCoaPage.tsx"));
-    assert.match(coaPage, /title="Categories"/);
+    // D-PBP-S3-COA-NAME (29 Nov 2026): the page is named as the menu names it (Chart of Accounts); its rows are categories.
+    assert.match(coaPage, /title="Chart of Accounts"/);
+    assert.match(coaPage, /The categories your money is sorted into/);
     assert.doesNotMatch(coaPage, /Your seeded, customizable/);
     const dash = read("pages/stella/stellaDashboard.ts");
     assert.match(dash, /Give each one a category and it leaves the queue\./);

@@ -7,7 +7,7 @@ export const TOPIC: HelpTopic = {
   title: "Run your financial reports and close the month",
   short: "Reports and closing the month",
   answer:
-    "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in {path}: one screen with your key numbers and what your statements say, and every report as a full table with Export and Print. Closing a month, which locks it once it's right, is on the gear under STELLA, Period Close.",
+    "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in {path}: one screen with your key numbers and what your statements say, and every report as a full table with Export and Print. Closing a month, which locks it once it's right, is under Ledger & Reporting, Month end (Close the month); the gear's STELLA, Period Close only points there.",
   learn: "To learn how to read them and close a month:",
   path: ["Ledger & Reporting", "Insights", "Overview"],
   open: { label: "Open STELLA Insights", route: "/app/services/stella_ia_insights_trends" },
@@ -101,7 +101,7 @@ export const TOPIC: HelpTopic = {
         "are reports included on stella free",
       ],
       text: [
-        "Close months in order, oldest first. The STELLA Dashboard's Month-end close tile says whether last month is closed. Older months are listed on Period Close.",
+        "Close months in order, oldest first. The STELLA Dashboard's Month-end close tile says whether last month is closed. Older months are listed under Ledger & Reporting → Month end → Close the month (Settings (the gear) → STELLA → Period Close is now only a button that opens it).",
         "You can also ask IDA, for example Close October's books. IDA checks the month is ready first, then shows a card: it closes the month only when you press Allow once, it asks every time (there is no Always for closing a month), and Undo reopens it.",
         "Period Close, Journal Entries and Insights Overview and Trends are STELLA Standard and up. On STELLA Free every report above is included: open Ledger & Reporting → Insights → Reports, where each statement opens as a full table with its Export and Print. Period Close shows the Not in your plan card, and the Month-end close tile says Comes with STELLA Standard.",
         `Custom reports of your own moved out of STELLA on 16 Nov 2026: they are under ${customReportsPathText("Report Builder")}, coming soon (a business that had saved one keeps using it there).`,

@@ -386,7 +386,7 @@ export const STELLA_PAGES: PageContentMap = {
     ],
   },
   stella_ledger_coa: {
-    title: "Categories: the list every report is built from",
+    title: "Chart of Accounts: the categories every report is built from",
     body:
       "The buckets your money is sorted into, pre-seeded for a service business so you're not designing an accounting system from scratch. Every categorize action and every report line traces back to one of these accounts.",
     onPage: [
@@ -814,7 +814,8 @@ export const STELLA_PAGES: PageContentMap = {
         // The automatic way (approved 19 Nov 2026): shown once Connect QuickBooks is switched on.
         title: "Two ways in: connect, or upload files",
         body:
-          "Connect QuickBooks (recommended): you sign in on Intuit's page and pick your company, and IDA reads it for you, no exports. It reads only, changes nothing in QuickBooks, and nothing comes over until you press Bring it all in. Then What we read lists each part with its count, and Check them opens the same check as the files. Upload files is today's way: nine reports, dropped here.",
+          // D-PBP-S3-ACCOUNTING-HOWTO (29 Nov 2026): the tab offers Upload files only until Connect QuickBooks is switched on; lead with today's way.
+          "Upload files is today's way: nine reports, dropped here. Connect QuickBooks shows beside it once it is switched on for your business: you sign in on Intuit's page and pick your company, and IDA reads it for you, no exports. It reads only, changes nothing in QuickBooks, and nothing comes over until you press Bring it all in.",
         targetSelector: '[data-tour="move-qbo-ways"]',
         route: MOVE_TAB,
         placement: "bottom",

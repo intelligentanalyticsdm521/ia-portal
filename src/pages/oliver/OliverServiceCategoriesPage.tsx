@@ -101,7 +101,7 @@ export function OliverServiceCategoriesPage() {
     <OliverPageWrapper title="Service Categories" subtitle="Crew skill taxonomy" error={error} loading={loading}>
       <PageHeader
         title="Service Categories"
-        subtitle="Define the service categories your business covers (Plumbing, Electrical, Cleaning, Pet grooming, etc.). Then tag workers with the categories they cover: used by auto-assignment and the customer's preferred-crew picker."
+        subtitle="The categories your business covers (for example Maintenance or Service call). The same list as Products & Services > Categories: it groups what you sell, and the workers you tag with a category are the ones auto-assignment and the customer's preferred-crew picker use."
       />
 
       <div className="card">

@@ -168,7 +168,7 @@ export function OliverPortalsHubPage() {
           install instructions a business owner actually has to give somebody.
           Below the two portal cards because it is about handing the apps OUT,
           not about configuring them. */}
-      <div className="mb-4">
+      <div className="mb-4" data-tour="oliver-portal-your-apps">
         <AppLinksCard slug={customer.subdomain_slug || crew.subdomain_slug} />
       </div>
 

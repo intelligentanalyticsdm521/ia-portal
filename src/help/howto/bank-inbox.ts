@@ -71,6 +71,9 @@ export const TOPIC: HelpTopic = {
       asks: [
         "categorize a transaction from my bank",
         "pick a category for a bank line",
+        // D-PBP-S3-INBOX-IDA (29 Nov 2026): asked on the Inbox it got "Do you mean many at once, or clear the Inbox?".
+        "how do i categorize a bank line",
+        "categorize one bank line",
         "quick categorize",
         "what we think column",
         "categorize button",

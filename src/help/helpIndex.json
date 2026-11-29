@@ -5132,7 +5132,7 @@
    ],
    "synonyms": [
     "categories",
-    "Categories: the list every report is built from"
+    "Chart of Accounts: the categories every report is built from"
    ],
    "feature": {
     "key": "stella_ledger_coa",
@@ -8092,13 +8092,13 @@
     "AI and agent usage"
    ],
    "route": "/app/settings/usage-plan",
-   "answer": "How much of this month's AI and agent usage you have used, what each agent used, boosts and bigger usage plans, and switching agents on.",
+   "answer": "How much of this month's AI and agent usage you have used, what each agent used, boosts and bigger usage plans, and which agents your plan includes (their switches are on Settings > IDA > Agents).",
    "asks": [
     "how much ai have I used",
     "my usage meter",
     "am I out of usage",
     "add more usage",
-    "switch an agent on"
+    "which agents are included"
    ],
    "synonyms": [
     "usage",
@@ -11198,7 +11198,7 @@
     "Overview"
    ],
    "route": "/app/services/stella_ia_insights_trends",
-   "answer": "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in Ledger & Reporting → Insights → Overview: one screen with your key numbers and what your statements say, and every report as a full table with Export and Print. Closing a month, which locks it once it's right, is on the gear under STELLA, Period Close.",
+   "answer": "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in Ledger & Reporting → Insights → Overview: one screen with your key numbers and what your statements say, and every report as a full table with Export and Print. Closing a month, which locks it once it's right, is under Ledger & Reporting, Month end (Close the month); the gear's STELLA, Period Close only points there.",
    "asks": [
     "how do I run a profit and loss report",
     "how do I close the month",
