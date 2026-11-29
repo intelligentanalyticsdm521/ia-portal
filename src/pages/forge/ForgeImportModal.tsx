@@ -229,7 +229,7 @@ export function ForgeImportModal({
             </label>
             <p className="text-slate-600">
               <span className="font-medium text-slate-900">Want the exact template?</span>{' '}
-              Close this and press Export CSV: the file that comes out has the headings this
+              Close this and press More, then Export CSV: the file that comes out has the headings this
               expects. Keep its <span className="font-medium">{cfg.singular} id</span> column and
               re-importing will UPDATE those records instead of adding copies of them.
             </p>

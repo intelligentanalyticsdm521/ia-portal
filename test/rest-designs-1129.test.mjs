@@ -80,6 +80,14 @@ describe("PBP-57 HESTIA list headers: + New right-most, the three grey buttons i
     ["Title and subtitle from the list's config", "kept", () => has(LIST, "title={cfg.title}") && has(LIST, "subtitle={cfg.subtitle}")],
   ];
   for (const [what, now, check] of HEADER_PARITY) test(`Gate D, HESTIA list header: ${what} -> ${now}`, () => assert.ok(check(), what));
+  test("click fix (29 Nov, 390 wide): More near the left edge opens its menu on its left edge, never off the screen", () => {
+    const m = read("src/components/HeaderMoreMenu.tsx");
+    assert.match(m, /setAlignLeft\(!!r && r\.right - MENU_MIN_WIDTH < 8\);/);
+    assert.match(m, /\.\.\.\(alignLeft \? \{ left: 0 \} : \{ right: 0 \}\)/);
+  });
+  test("click fix (29 Nov): the Import window points at More for the template file", () => {
+    assert.ok(has("src/pages/forge/ForgeImportModal.tsx", "Close this and press More, then Export CSV"));
+  });
   test("Gate B: the list Tour's New stop says More holds the three (no new stop: the Tour stays as long) and the How To says where they went", () => {
     const funders = FORGE_JOURNEY.steps.find((s) => s.id === "forge.forge_hestia_funders");
     const stop = funders.onPage.find((o) => o.title === "New Funder");

@@ -31,6 +31,6 @@ export const CONSULTING_JOURNEY: Journey = {
   interactiveId: "journey_consulting_interactive_v1",
   tourTitle: "Consulting: Tour",
   interactiveTitle: "Consulting: Self Guided",
-  oneLiner: "Your work with your agency; for agencies, your clients' work",
+  oneLiner: "Projects, requests and files, page by page",
   steps: [...CONSULTING_CLIENT_STEPS, ...buildPageSteps("consulting", CONSULTING_PAGES), ...AGENCY_PLATFORM_STEPS.map(forAgency)],
 };

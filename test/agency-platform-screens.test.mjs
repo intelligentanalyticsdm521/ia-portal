@@ -175,6 +175,7 @@ test("Gate B: the How To, the Tour and the Self Guided are registered and point 
   for (const id of TOPIC.tour) assert.ok(ids.has(id), id);
   for (const id of TOPIC.selfGuided) assert.ok(AGENCY_PLATFORM_STEPS.find((s) => s.id === id)?.doIt?.length, `${id} has practice steps`);
   assert.match(read("src/help/topics.ts"), /teamRolesAgency, agencyPlatform,/);
-  assert.match(read("src/journeys/consultingJourney.ts"), /\.\.\.AGENCY_PLATFORM_STEPS\]/);
+  // PBP-38 + PBP6-5 (29 Nov 2026): the agency stops carry the agency audience (forAgency).
+  assert.match(read("src/journeys/consultingJourney.ts"), /\.\.\.AGENCY_PLATFORM_STEPS\.map\(forAgency\)\]/);
   assert.match(read("src/help/helpIndex.json"), /"agency-platform"/);
 });
