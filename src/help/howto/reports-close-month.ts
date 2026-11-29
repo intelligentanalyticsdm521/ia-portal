@@ -11,7 +11,7 @@ export const TOPIC: HelpTopic = {
   learn: "To learn how to read them and close a month:",
   path: ["Ledger & Reporting", "Insights", "Overview"],
   open: { label: "Open STELLA Insights", route: "/app/services/stella_ia_insights_trends" },
-  tour: ["stella.stella_ia_insights_trends", "settings.stella_settings_period_close"],
+  tour: ["stella.stella_ia_insights_trends", "stella.stella_month_end_reconcile", "stella.stella_month_end_close"],
   selfGuided: ["stella.stella_ia_insights_trends"],
   asks: [
     "how do I run a profit and loss report",
@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "ask IDA to close the month",
   ],
   minutes: 5,
-  updated: "2026-11-18",
+  updated: "2026-11-28",
   sections: [
     {
       heading: "What they are",
@@ -78,10 +78,10 @@ export const TOPIC: HelpTopic = {
         "where do I see closed periods",
         "freeze a month after I reported it",
       ],
-      open: { label: "Open Period Close", route: "/app/services/stella_settings_period_close" },
+      open: { label: "Open Close the month", route: "/app/services/stella_ledger_accounting?view=month_end&step=close" },
       steps: [
         "First clear the month's lines on Ledger & Reporting → Ledger → Inbox, and check the reports above.",
-        "Open Settings (the gear) → STELLA → Period Close.",
+        "Open Ledger & Reporting → Month end → Close the month. Month end is three steps in order: 1 Review, 2 Reconcile, 3 Close.",
         "Read the line at the top: it says whether your ledger balances. If it is out, STELLA refuses to close; check the trial balance first.",
         "Click Close a period.",
         "Set From and To to the first and last day of the month, and add Notes on what you reviewed.",
@@ -159,9 +159,9 @@ export const TOPIC: HelpTopic = {
         "do I have to reopen for a small correction",
         "closing a month versus closing my account",
       ],
-      open: { label: "Open Period Close", route: "/app/services/stella_settings_period_close" },
+      open: { label: "Open Close the month", route: "/app/services/stella_ledger_accounting?view=month_end&step=close" },
       steps: [
-        "Open Settings (the gear) → STELLA → Period Close (STELLA Standard and up).",
+        "Open Ledger & Reporting → Month end → Close the month (STELLA Standard and up).",
         "Under Periods, find the month and click Reopen. Confirm: everything dated in it can be edited again, and the reopening is recorded in the audit log.",
         "Fix what you came for, then close it again with Close a period.",
         "For a small correction you do not have to reopen: post an adjusting entry on Ledger & Reporting → Ledger → Accounting → Journal Entries, so the change stays visible.",
@@ -260,6 +260,23 @@ export const TOPIC: HelpTopic = {
         "Set the Month it ends on. It shows what you collected for each place you file to.",
         "Export it as CSV, Excel or PDF, or Print it, to file from.",
         "The rates themselves, and which services are taxable, are on Settings (the gear) → STELLA → Sales tax. STELLA gives you the figure; you file the return yourself or with your accountant.",
+      ],
+    },
+    {
+      heading: "Month end: review, reconcile, close",
+      asks: ["where is month end", "how do I close the month", "where is bank reconciliation now", "reopen a closed month", "I'm having problems with closing the month"],
+      open: { label: "Open Month end", route: "/app/services/stella_ledger_accounting?view=month_end" },
+      text: [
+        "The two jobs every month ends with are in one place: Ledger & Reporting → Month end. The old doors still work: Ledger & Reporting → Ledger → Accounting → Bank Reconciliation and Settings (the gear) → STELLA → Period Close each open it.",
+      ],
+      steps: [
+        "Open Ledger & Reporting → Month end → Reconcile. The tabs read 1 Review, 2 Reconcile and 3 Close with the month's name, and each says what is left.",
+        "1 Review says how many bank lines from the month still need a category. Click Open the Inbox to clear them.",
+        "2 Reconcile lists your bank and card accounts with the day each is reconciled through. Click Reconcile with the month's name on an account.",
+        "Start a reconciliation opens with that account picked and the statement dates set to the day after the last reconciliation, through that month's last day. Bank and card accounts are listed first; Show other accounts lists the rest. Type the Closing balance from your statement and click Start.",
+        "Tick each line that is on the statement. Finish unlocks when the Difference is zero.",
+        "3 Close: click Close a period, check From and To, add Notes, and click Close the period. Periods you closed lists them under Closed; the ones you unlocked are under Reopened.",
+        "To change something in a closed month, click Reopen on its row and then Yes, reopen it. It is recorded.",
       ],
     },
   ],

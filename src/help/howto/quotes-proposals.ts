@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "how do I add a line to a quote",
   ],
   minutes: 5,
-  updated: "2026-11-19",
+  updated: "2026-11-28",
   sections: [
     {
       heading: "What quotes and proposals are",
@@ -65,7 +65,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Invoicing & Administration → Billing → Quotes & Proposals and click Create a quote.",
-        "Keep Quote a customer and pick the customer, or click From an existing job and pick the job.",
+        "Keep Quote a customer and type in the Customer box: a name, an email, a company or an address. Pick them from the results, or click + New customer to add one and come back with them picked. A customer with several locations asks which one. Or click From an existing job and pick the job.",
         "Optional: pick a saved quote under Start from template (optional).",
         "Set Valid until (optional).",
         "Add lines: pick a service under Add from your service catalog (optional), or type a Description, Qty and Unit price.",

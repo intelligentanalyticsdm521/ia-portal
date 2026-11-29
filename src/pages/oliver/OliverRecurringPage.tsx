@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { CustomerLocationPicker, type CustomerLocationSelection } from "../../components/customers/CustomerLocationPicker";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import {
@@ -629,6 +630,8 @@ function SubscriptionDrawer({ mode, subId, api, onClose, onSaved }: {
   const [offerings, setOfferings] = useState<CatalogOffering[]>([]);
   const [coupons, setCoupons] = useState<CouponLite[]>([]);
   const [contactId, setContactId] = useState("");
+  // RR-o2.1 (28 Nov 2026): the same customer search box as New invoice, in place of a plain list.
+  const [picked, setPicked] = useState<CustomerLocationSelection>({ customer: null, locationIds: [] });
   const [lines, setLines] = useState<NewLine[]>([]);
   const [trialDays, setTrialDays] = useState("");
   const [taxRate, setTaxRate] = useState(""); // % applied to the subscription
@@ -801,15 +804,25 @@ function SubscriptionDrawer({ mode, subId, api, onClose, onSaved }: {
       {mode === "new" ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div>
-            <Lbl>Customer</Lbl>
-            <select style={inS} value={contactId} onChange={(e) => setContactId(e.target.value)}>
-              <option value="">Select a customer</option>
-              {contacts.map((c) => (
-                <option key={c.contact_id} value={c.contact_id}>
-                  {c.company_name || `${c.first_name ?? ""} ${c.last_name ?? ""}`.trim() || c.email}
-                </option>
-              ))}
-            </select>
+            <div data-tour="oliver-subscription-customer">
+              <CustomerLocationPicker
+                value={picked}
+                createDoor="oliver-customer-search"
+                scope="oliver"
+                customerOnly
+                showSummary={false}
+                onChange={(next) => {
+                  setPicked(next);
+                  // The plan is still written against the OLIVER contact; the picker decides which one.
+                  setContactId(next.customer?.oliverContactId || "");
+                }}
+              />
+            </div>
+            {picked.customer && !contactId && (
+              <div style={{ fontSize: 11, color: "#92400E", marginTop: 4 }}>
+                {picked.customer.name} is not an invoicing customer yet. Add them under Customers first, then start the plan.
+              </div>
+            )}
           </div>
           <div>
             <Lbl>Add recurring item (from catalog)</Lbl>

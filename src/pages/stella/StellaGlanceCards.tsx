@@ -12,6 +12,7 @@
  */
 import { Link } from "react-router-dom";
 import { fmtMoney, STELLA_RASPBERRY, STELLA_PETAL } from "./stellaTheme";
+import type { CustomersOweCard } from "./stellaDashboard";
 
 export interface GlanceAccount {
   name?: string | null;
@@ -61,14 +62,18 @@ const link: React.CSSProperties = {
  * empty Cash card says how bank data comes in on Free (a statement import) instead of
  * "Connect a bank account".
  */
-export function StellaGlanceCards({ overview, bankSyncLocked = false }: { overview: GlanceOverview | null; bankSyncLocked?: boolean }) {
+export function StellaGlanceCards({ overview, bankSyncLocked = false, customersOwe = null }: {
+  overview: GlanceOverview | null; bankSyncLocked?: boolean;
+  /** RR-s1.1 (28 Nov 2026): what customers owe, the same total as Billing > Invoices; null hides the card. */
+  customersOwe?: CustomersOweCard | null;
+}) {
   if (!overview) return null;
   const income = Number(overview.income) || 0;
   const expenses = Number(overview.expenses) || 0;
   const net = overview.net != null ? Number(overview.net) : income - expenses;
   const cash = businessCash(overview.accounts);
   return (
-    <div data-stella-glance style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", marginBottom: 16 }}>
+    <div data-stella-glance data-tour="stella-dashboard-glance" style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", marginBottom: 16 }}>
       <section style={card} aria-label="Profit and loss this month">
         <div style={label}>Profit &amp; Loss · {monthLabel(overview.month)}</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
@@ -114,6 +119,18 @@ export function StellaGlanceCards({ overview, bankSyncLocked = false }: { overvi
           </>
         )}
       </section>
+      {customersOwe && (
+        <section style={card} aria-label="Customers owe you" data-tour="stella-dashboard-customers-owe" data-glance-customers-owe>
+          <div style={label}>Customers owe you</div>
+          <div style={{ fontSize: 26, fontWeight: 800, color: "#0B1C24", marginTop: 6, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(customersOwe.owed)}</div>
+          <div style={{ fontSize: 12, color: "#5A7A8A" }}>
+            {customersOwe.late > 0
+              ? <><span style={{ color: "#B91C1C", fontWeight: 700 }}>{fmtMoney(customersOwe.late)} late</span> on {customersOwe.lateCount} invoice{customersOwe.lateCount === 1 ? "" : "s"}</>
+              : customersOwe.owed > 0 ? "Nothing is late" : "Every invoice is paid"}
+          </div>
+          <Link to={customersOwe.route} style={link}>{customersOwe.linkLabel} →</Link>
+        </section>
+      )}
     </div>
   );
 }

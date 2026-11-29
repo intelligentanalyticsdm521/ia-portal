@@ -1022,6 +1022,18 @@ const STELLA_NAV: SubNavConfig = {
       ],
     },
     {
+      // Month end (28 Nov 2026, RR-s2.1): the two jobs every month ends with were in two places (Ledger >
+      // Accounting, tab 4 of 7, and Settings > STELLA > Period Close). A group of their own, because
+      // Ledger is at its 8-row cap. Both rows are the one Month end page, opened on its step. It is a view
+      // of the Accounting page's own address (?view=month_end), so it is the same catalog page with the
+      // same plan answer: no new page key, and reconciliation stays on every STELLA plan.
+      label: "Month end", icon: CreditCard, collapsible: true, sectionId: "stella_month_end",
+      items: [
+        { key: "stella_ledger_accounting", id: "stella_month_end_reconcile", label: "Reconcile", route: "/app/services/stella_ledger_accounting?view=month_end&step=reconcile" },
+        { key: "stella_ledger_accounting", id: "stella_month_end_close", label: "Close the month", route: "/app/services/stella_ledger_accounting?view=month_end&step=close" },
+      ],
+    },
+    {
       // STELLA pack 2 — a group of its own rather than a ninth item in Ledger:
       // the Ledger group is at the 8-item cap, and these three are read as a
       // set (what you owe · what you own · what you planned).
@@ -1447,6 +1459,12 @@ function getDefaultSection(path: string, search = ""): string | null {
   // Settings > IDA; the plain address is Settings > ARGUS.
   if (path === "/app/services/argus_settings") {
     return new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("view") === "ida" ? "settings_ida" : "settings_argus";
+  }
+  // 28 Nov 2026 (RR-s2.1): one address, two STELLA groups. ?view=month_end is Month end; the plain
+  // address is Ledger > Accounting.
+  if (path === "/app/services/stella_ledger_accounting"
+      && new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("view") === "month_end") {
+    return "stella_month_end";
   }
   // Exact nav route wins — this is the authoritative answer whenever the
   // path IS a nav destination. The legacy chain below still handles retired

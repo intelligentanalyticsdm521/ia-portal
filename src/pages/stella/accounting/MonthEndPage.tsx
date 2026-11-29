@@ -1,0 +1,102 @@
+// MonthEndPage — STELLA > Month end (RR-s2.1 to s2.3; 28 Nov 2026).
+//
+// The two jobs every month ends with were in two different places (Ledger > Accounting, tab 4 of 7, and
+// Settings > STELLA > Period Close) and neither said what comes first. They are one page now, in a menu
+// group of their own, as three tabs that switch the pane: 1 Review, 2 Reconcile, 3 Close.
+//
+// Nothing was rewritten: pane 2 is the Bank Reconciliation screen that was the Accounting tab
+// (ReconcileTab, every control kept) under a list of your bank and card accounts; pane 3 is the Period
+// Close screen that was under Settings (PeriodCloseBody, every control kept). Both old doors open here.
+//
+// GET /ledger/month-end (oliver-api lib/stellaMonthEnd.js) says what is left for the period. It reports;
+// it never stops a close: warning or refusing on open items is Brandon's call (s4.1) and is not built.
+import { useCallback, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { CheckCircle2 } from "lucide-react";
+import { StellaShell, StellaTabs, STELLA_RASPBERRY, STELLA_PETAL } from "../StellaShell";
+import { useStellaApi } from "../../../hooks/useStellaApi";
+import { PlanWall } from "../../../components/PlanWall";
+import { ReconcileTab } from "./AccountingPage";
+import { PeriodCloseBody } from "./PeriodClosePage";
+import {
+  MONTH_END_WORDS as W, monthEndTabs, monthEndStepFrom, reviewWords, accountLine, periodName,
+  type MonthEndData,
+} from "./monthEndWords";
+
+const card: React.CSSProperties = { background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "16px 18px", marginBottom: 16 };
+const accent: React.CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 36, padding: "7px 13px", fontSize: 12, fontWeight: 600, borderRadius: 6, border: `1px solid ${STELLA_RASPBERRY}`, background: STELLA_RASPBERRY, color: "#fff", cursor: "pointer", textDecoration: "none" };
+
+export function StellaMonthEndPage() {
+  const api = useStellaApi();
+  const [params, setParams] = useSearchParams();
+  const step = monthEndStepFrom(params.get("step"));
+  const [data, setData] = useState<MonthEndData | null>(null);
+  const [startFor, setStartFor] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    if (!api.ready) return;
+    api.get<MonthEndData>("/ledger/month-end").then(setData).catch(() => setData(null));
+  }, [api]);
+  useEffect(() => { load(); }, [load]);
+
+  const setStep = (key: string) => { const next = new URLSearchParams(params); next.set("step", key); setParams(next, { replace: true }); };
+  const bank = (data?.accounts || []).filter((a) => a.is_bank_or_card);
+  const review = data ? reviewWords(data) : null;
+
+  return (
+    <StellaShell title={W.title} subtitle={W.subtitle(data)}>
+      <StellaTabs tabs={monthEndTabs(data)} active={step} onChange={setStep} dataTour="stella-month-end-steps" />
+
+      {step === "review" && (
+        <div data-tour="stella-month-end-review" style={card}>
+          {!review ? <div style={{ fontSize: 12, color: "#5A7A8A" }}>Loading{"…"}</div> : (
+            <>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>
+                {review.clear && <CheckCircle2 size={16} color="#047857" />} {review.lead}
+              </div>
+              <div style={{ fontSize: 12, color: "#5A7A8A", margin: "6px 0 12px", lineHeight: 1.5 }}>{review.detail}</div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {!review.clear && <Link to="/app/services/stella_ledger_inbox" data-tour="stella-month-end-open-inbox" style={accent}>Open the Inbox</Link>}
+                <button type="button" onClick={() => setStep("reconcile")} style={{ ...accent, background: "#fff", color: STELLA_RASPBERRY }}>Next: Reconcile</button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {step === "reconcile" && (
+        <>
+          {data && bank.length > 0 && (
+            <div data-tour="stella-month-end-accounts" style={card}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24", marginBottom: 8 }}>Your bank and card accounts, for {periodName(data.period)}</div>
+              {bank.map((a) => {
+                const line = accountLine(a, data.period);
+                return (
+                  <div key={a.coa_account_id} data-account={a.code || a.name}
+                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: "9px 0", borderTop: `1px solid ${STELLA_PETAL}` }}>
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#0B1C24" }}>{a.code ? `${a.code} · ` : ""}{a.name}</span>
+                      <span style={{ display: "block", fontSize: 11, color: "#5A7A8A" }}>{line.detail}</span>
+                    </span>
+                    {line.button
+                      ? <button type="button" data-tour="stella-month-end-reconcile-go" onClick={() => setStartFor(a.coa_account_id)} style={accent}>{line.button}</button>
+                      : <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, color: "#047857" }}><CheckCircle2 size={13} /> Done</span>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <ReconcileTab monthEnd={data} startFor={startFor} onStartHandled={() => setStartFor(null)} onChanged={load} />
+        </>
+      )}
+
+      {step === "close" && (
+        <PlanWall serviceKey="stella_settings_period_close">
+          <PeriodCloseBody onChanged={load} />
+        </PlanWall>
+      )}
+    </StellaShell>
+  );
+}
+
+export default StellaMonthEndPage;

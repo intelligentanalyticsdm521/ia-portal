@@ -730,7 +730,8 @@ describe("the detail window", () => {
 
   test("Personal is offered on the row's rule (can_mark_personal), not on 'is it an expense'", () => {
     assert.match(m, /const personalAllowed = canMarkPersonal\(\{/);
-    assert.match(m, /\{personalAllowed && \(/);
+    // 28 Nov 2026: the footer is the standard one (RecordWindowFooter); Personal is an action on the same rule.
+    assert.match(m, /!isVoid && !isPersonal && personalAllowed && \{ key: "personal"/);
     assert.doesNotMatch(m, /\{isExpense && \(\s*<button[^>]*onClick=\{markPersonal\}/);
   });
 

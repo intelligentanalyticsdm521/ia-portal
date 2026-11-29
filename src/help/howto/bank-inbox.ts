@@ -26,7 +26,7 @@ export const TOPIC: HelpTopic = {
     "my personal card for business",
   ],
   minutes: 6,
-  updated: "2026-11-16",
+  updated: "2026-11-28",
   sections: [
     {
       heading: "What it is",
@@ -323,7 +323,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Ledger & Reporting → Bills, Assets & Budgets → Bills, open the bill and use Pay this bill: the Amount, Paid on, the account under From and a Check / reference. That is how a bill is cleared. The Inbox has no Match to a bill button today.",
         "The Inbox only matches three things: a deposit to customer payments (Already in your books?), a transfer that paid you back (A reimbursement to you?) and a payroll service's debit (Match to payroll).",
-        "To check that the bank's lines and your books agree, open Ledger & Reporting → Ledger → Accounting → Bank Reconciliation, import the statement and press Match automatically. It pairs each statement line with a transaction of the same amount within three days, and leaves anything it is unsure of for you.",
+        "To check that the bank's lines and your books agree, open Ledger & Reporting → Month end → Reconcile, open the reconciliation, import the statement and press Match automatically. It pairs each statement line with a transaction of the same amount within three days, and leaves anything it is unsure of for you.",
       ],
     },
     {
@@ -394,6 +394,50 @@ export const TOPIC: HelpTopic = {
         "Each payment stays in your books at the full amount, Stripe's fee is booked to Bank & Merchant Fees, and when the payout reaches your bank the deposit line is matched to those payments by itself.",
         "Payouts waiting for their bank line lists payouts Stripe has sent that your bank feed has not shown yet.",
         "To connect Stripe itself, open Settings (the gear) → OLIVER → Business Setup and use Connect Stripe under Payments: Stripe Connect. How often Stripe pays out to your bank is on Account menu (top right) → Business settings → Plan & Pricing, under Payments & payouts.",
+      ],
+    },
+    {
+      heading: "A bank line that is already in your books",
+      asks: [
+        "the bank line is a bill I already paid",
+        "how do I match a bank line to a bill payment",
+        "match a bank line to a receipt",
+        "I'm having problems with a check showing twice in my expenses",
+        "pay a bill from a bank line",
+      ],
+      open: { label: "Open the Inbox", route: "/app/services/stella_ledger_inbox" },
+      text: [
+        "A bank line for a bill you already paid in STELLA, or for a receipt you already booked, is the bank's copy of money that is in your books. Give it a category and the cost is counted twice. Match it, and it is counted once.",
+      ],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Inbox. When STELLA is sure, What we think reads Already in your books, with the bill payment or the receipt, and the row's button reads Match.",
+        "Click Match (or click the row). The line's window opens with the box Already in your books? and the best match shown at once, with the reasons: Same amount, Check number matches, Name matches, Same day.",
+        "Click Match to the bill payment, or Match to the receipt. The line leaves the Inbox and the cost stays counted once, from the bill or the receipt.",
+        "Not the right one? Click See other matches. It lists Paid a bill you recorded?, Pay an open bill with this line?, Is this a receipt you booked? and A reimbursement to you?",
+        "To pay an open bill straight from the line, click Pay this bill, or the button that pays part of the bill when the line is less than the bill owes. STELLA records the bill payment on the line's date and matches it.",
+        "The bank took a little more (a wire fee)? Tick the payment and click Match and book the fee. Up to 10% more is booked as a bank fee. The bank took less? Click Change the payment to the bank's amount and match.",
+        "Changed your mind? Open the line under Ledger & Reporting → Ledger → Transactions and click Undo match. The line goes back to the Inbox. A payment you recorded in Bills is untouched; a payment the match itself recorded is removed and the bill is open again.",
+      ],
+    },
+    {
+      heading: "A payment to your card, or a move between your own accounts",
+      asks: ["card payment is not an expense", "mark a bank line as a transfer", "transfer between my accounts", "I'm having problems with my card payment counted as a cost"],
+      open: { label: "Open the Inbox", route: "/app/services/stella_ledger_inbox" },
+      steps: [
+        "Open Ledger & Reporting → Ledger → Inbox. A line like CARD PAYMENT THANK YOU reads A payment to your card, not a cost. A move between your accounts reads A move between your own accounts, not a cost.",
+        "Click Mark as a transfer. A card payment is booked to Credit Card Payable; a move is booked to your other cash account. Nothing is added to your expenses.",
+        "When STELLA cannot tell which account the money moved to, Mark as a transfer opens the line so you pick the account yourself.",
+        "Approve suggestions never books one of these as a cost.",
+      ],
+    },
+    {
+      heading: "What STELLA learned",
+      asks: ["see the rules stella learned", "forget a category rule", "stop suggesting the wrong category", "I'm having problems with the wrong category being suggested"],
+      open: { label: "Open the Inbox", route: "/app/services/stella_ledger_inbox" },
+      steps: [
+        "Open Ledger & Reporting → Ledger → Inbox and click What STELLA learned, beside Edit categories.",
+        "The window lists every rule made from your own answers, one row each: what it matches (the bank's words and the amount range), the category, and how many times you chose it.",
+        "Click Forget on a rule, then Yes, forget it. STELLA stops suggesting it. Lines you already categorized stay as they are, and the rule is learned again the next time you choose that category.",
       ],
     },
   ],

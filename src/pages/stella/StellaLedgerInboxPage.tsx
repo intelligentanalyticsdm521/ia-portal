@@ -39,6 +39,9 @@ import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { TransactionDetailModal, type DetailTxn } from "./TransactionDetailModal";
 import type { CoaAccount } from "./RecordTransactionModal";
 import { CategoryNote, InboxBulkBar } from "./InboxBulkBar";
+import { INBOX_MATCH_BUTTON, INBOX_MATCH_TITLE } from "./matchMoneyOutWords";
+import { LearnedRulesWindow } from "./LearnedRulesWindow";
+import { learnedLinkLabel, transferButtonTitle, transferDoneWords, type TransferHint } from "./learnedRulesWords";
 import { STELLA_SETUP_ROUTES } from "./stellaSetupSteps";
 import {
   INBOX_PAGE_SIZE, EMPTY_SELECTION, MONEY_IN_PERSONAL_RULE,
@@ -73,6 +76,10 @@ interface InboxItem {
   // rows like this one before. A suggestion, never an answer: nothing is
   // applied until somebody presses Categorize, because setting the category is
   // what puts the line in the books.
+  /** G1 (28 Nov 2026): this money-out bank line is surely already in the books (a bill payment, a receipt). */
+  match_hint?: { kind: "bill_payment" | "receipt" | "pay_bill"; label: string } | null;
+  /** RR-s6.2 (28 Nov 2026): a payment to a card, or a move between own accounts: never offered an expense. */
+  transfer_hint?: TransferHint | null;
   suggestion?: {
     /** A learned Personal rule (19 Oct 2026): approve marks the line personal. */
     personal?: boolean;
@@ -464,6 +471,32 @@ export function StellaLedgerInboxPage() {
     });
   }
 
+  // RR-s6.2: one press books a transfer to the account the money moved to (never an expense). When
+  // STELLA cannot tell which account, the press opens the line so the owner picks.
+  async function markTransfer(r: InboxItem) {
+    const hint = r.transfer_hint;
+    if (!hint) return;
+    if (!hint.coa_account_id) { setDetail(r); return; }
+    setBusy(r.transaction_id);
+    try {
+      await patch(`/ledger/transactions/${r.transaction_id}`, { coa_account_id: hint.coa_account_id, status: "categorized" });
+      dropRow(r.transaction_id);
+      setNotice({ tone: "ok", text: `${transferDoneWords(r.description, hint)} ${leftLine(total - 1)}` });
+    } catch (e) {
+      setNotice({ tone: "problem", text: sentenceOf(e, "That line couldn't be marked as a transfer. Please try again.") });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // RR-s6.3: "What STELLA learned", the standard window, opened from a link beside Edit categories.
+  const [learnedOpen, setLearnedOpen] = useState(false);
+  const [learnedCount, setLearnedCount] = useState<number | null>(null);
+  const loadLearnedCount = useCallback(() => {
+    get<unknown[]>("/ledger/learned-rules").then((rows) => setLearnedCount(Array.isArray(rows) ? rows.length : null)).catch(() => setLearnedCount(null));
+  }, [get]);
+  useEffect(() => { if (ready) loadLearnedCount(); }, [ready, loadLearnedCount]);
+
   async function categorize(r: InboxItem) {
     const coaAccountId = picks[r.transaction_id];
     if (!coaAccountId) return;
@@ -624,7 +657,11 @@ export function StellaLedgerInboxPage() {
       key: "suggestion",
       header: "What we think",
       render: (r) =>
-        r.suggestion ? (
+        r.match_hint ? (
+          <span data-tour="stella-inbox-match-hint" style={{ fontSize: 11, fontWeight: 600, color: STELLA_RASPBERRY, lineHeight: 1.35 }}>{r.match_hint.label}</span>
+        ) : r.transfer_hint ? (
+          <span data-tour="stella-inbox-transfer-hint" style={{ fontSize: 11, fontWeight: 600, color: "#0B1C24", lineHeight: 1.35 }}>{r.transfer_hint.label}</span>
+        ) : r.suggestion ? (
           <span
             title={suggestionTitle(r.suggestion)}
             style={{ display: "inline-flex", flexDirection: "column", gap: 1 }}
@@ -654,6 +691,32 @@ export function StellaLedgerInboxPage() {
       render: (r) => {
         if (r.status !== "needs_categorization") {
           return <span style={{ fontSize: 11, color: "#94A3B8" }}>Open to review</span>;
+        }
+        // G1 decision 6: a line that is already in the books offers Match (it opens the line's window,
+        // where the Match box shows the answer), never a category: a category would count it twice.
+        if (r.match_hint) {
+          return (
+            <div style={{ display: "flex", justifyContent: isPhone ? "stretch" : "flex-end" }} onClick={(e) => e.stopPropagation()}>
+              <Button data-tour="stella-inbox-match" variant="secondary" size="sm" title={INBOX_MATCH_TITLE}
+                style={isPhone ? { minHeight: 44, width: "100%", justifyContent: "center", fontSize: 14 } : undefined}
+                onClick={() => setDetail(r)}>
+                {INBOX_MATCH_BUTTON}
+              </Button>
+            </div>
+          );
+        }
+        // RR-s6.2: a transfer offers "Mark as a transfer" in place of a category. Open the line for
+        // anything else (Personal, Void and the category picker are all in its window).
+        if (r.transfer_hint) {
+          return (
+            <div style={{ display: "flex", justifyContent: isPhone ? "stretch" : "flex-end" }} onClick={(e) => e.stopPropagation()}>
+              <Button data-tour="stella-inbox-transfer" variant="secondary" size="sm" title={transferButtonTitle(r.transfer_hint)}
+                style={isPhone ? { minHeight: 44, width: "100%", justifyContent: "center", fontSize: 14 } : undefined}
+                disabled={busy === r.transaction_id} onClick={() => void markTransfer(r)}>
+                {busy === r.transaction_id ? "Saving\u2026" : r.transfer_hint.button}
+              </Button>
+            </div>
+          );
         }
         const personalOk = canMarkPersonal(r);
         return (
@@ -816,6 +879,10 @@ export function StellaLedgerInboxPage() {
             <Link to={STELLA_SETUP_ROUTES.coa} style={{ fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY }}>
               Edit categories
             </Link>
+            <button type="button" data-tour="stella-inbox-learned" onClick={() => setLearnedOpen(true)}
+              style={{ background: "none", border: "none", padding: 0, minHeight: 24, fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY, cursor: "pointer" }}>
+              {learnedLinkLabel(learnedCount)}
+            </button>
             {!selecting && (
               <Button data-tour="stella-inbox-approve" variant="secondary" size="sm" onClick={approveAll} disabled={approving || approveTargets(filtered).length === 0} loading={approving}>
                 {approving ? "Approving…" : approveLabel(approveTargets(filtered).length, filter === "all" && !search.trim())}
@@ -889,6 +956,7 @@ export function StellaLedgerInboxPage() {
         </>
       )}
 
+      {learnedOpen && <LearnedRulesWindow onClose={() => { setLearnedOpen(false); loadLearnedCount(); }} onChanged={() => { void load(Math.max(INBOX_PAGE_SIZE, rows.length)); }} />}
       {detail && (
         <TransactionDetailModal
           txn={toDetailTxn(detail)}

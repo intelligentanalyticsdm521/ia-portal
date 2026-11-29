@@ -32,6 +32,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
+import { useOliverApi } from "../../hooks/useOliverApi";
 import { useOliverRole } from "../../hooks/useOliverRole";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
@@ -41,8 +42,8 @@ import { useFeatureGate } from "../../hooks/useFeatureGate";
 import type { StellaSetupStep } from "./stellaSetupSteps";
 import { browserStorage, loadStellaSetup } from "./stellaSetupLoad";
 import {
-  STELLA_ACCESS_SENTENCES, accessFromFailures, lastMonthBookCount, lastMonthRange, localDateString, stellaNeedsYou,
-  type ApAgingInput, type DashboardAccess, type NeedTile, type OverviewInput, type PeriodInput,
+  STELLA_ACCESS_SENTENCES, accessFromFailures, lastMonthBookCount, lastMonthRange, localDateString, stellaNeedsYou, customersOweCard,
+  type CustomersOweCard, type InvoiceSummaryInput, type ApAgingInput, type DashboardAccess, type NeedTile, type OverviewInput, type PeriodInput,
 } from "./stellaDashboard";
 
 export const STELLA_DASHBOARD_READS = {
@@ -58,6 +59,9 @@ type Paged = { pagination?: { total?: number } };
 
 export function StellaDashboardPage() {
   const { get, getFull, ready } = useStellaApi();
+  // RR-s1.1: the one total Billing > Invoices shows (OLIVER's /invoices/summary), read here too.
+  const oliver = useOliverApi();
+  const [customersOwe, setCustomersOwe] = useState<CustomersOweCard | null>(null);
   const { roleInfo } = useOliverRole();
   const featureGate = useFeatureGate();
   // STELLA Free (13 Nov 2026): what the plan leaves out, read once the answer is in (undecided opens).
@@ -102,6 +106,8 @@ export function StellaDashboardPage() {
       get<{ move_id: string } | null>(R.move).catch(() => undefined),
     ]);
     setMoveDone(move === undefined ? null : !!move);
+    // Never a failure the page reports: no OLIVER, or no invoices, simply means no card.
+    oliver.get<InvoiceSummaryInput>("/invoices/summary").then((s) => setCustomersOwe(customersOweCard(s))).catch(() => setCustomersOwe(null));
     // Nothing answered at all: the service is down, not deployed here, or
     // refusing this business / this person for good.
     const none = !overview && !apAging && !periods && !lastMonth && !setup.plaidStatus && setup.bookedCount === null;
@@ -123,7 +129,7 @@ export function StellaDashboardPage() {
       })
     );
     setLoading(false);
-  }, [get, getFull, businessId, bankSyncLocked, closeLockedNeeds]);
+  }, [get, getFull, businessId, bankSyncLocked, closeLockedNeeds, oliver.get]);
 
   useEffect(() => {
     if (ready) reload();
@@ -132,7 +138,7 @@ export function StellaDashboardPage() {
   return (
     <StellaShell
       title="Dashboard"
-      subtitle="Across STELLA: what's left to set up, what needs you, and a way into each part."
+      subtitle="Your books this month, and what needs you."
       showRecord
       onRecorded={() => { reload(); }}
       loading={loading && !needs}
@@ -159,7 +165,7 @@ export function StellaDashboardPage() {
         </div>
       ) : needs ? (
         <>
-        <StellaGlanceCards overview={glance} bankSyncLocked={bankSyncLocked} />
+        <StellaGlanceCards overview={glance} bankSyncLocked={bankSyncLocked} customersOwe={roleInfo.allowedServiceKeys ? null : customersOwe} />
         <StellaDashboardView setupSteps={setupSteps} needs={needs} allowedServiceKeys={roleInfo.allowedServiceKeys} features={featureGate.features} showMoveLine={moveDone === false} />
         </>
       ) : null}

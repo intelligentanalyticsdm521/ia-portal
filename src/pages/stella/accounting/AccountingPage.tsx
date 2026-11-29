@@ -28,11 +28,16 @@
 // books start. It is a journal entry like the others, which is why it lives here
 // rather than in a nav slot of its own.
 import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Trash2, Check } from "lucide-react";
+import { ConfirmDialog, type ConfirmAsk } from "../../../components/ConfirmDialog";
+import {
+  MONTH_END_WORDS, MONTH_END_VIEW, monthEndRoute, startAccounts, startWindow, usDate as usDay, DELETE_RECONCILIATION_ASK, type MonthEndData,
+} from "./monthEndWords";
 import { StellaShell, StellaTabs, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { BankStatementImport } from "./BankStatementImport";
+import { StellaMonthEndPage } from "./MonthEndPage";
 import { OpeningBalances } from "./OpeningBalances";
 import { MoveFromQuickBooks } from "./MoveFromQuickBooks";
 import { DocumentLibrary } from "./DocumentLibrary";
@@ -63,7 +68,14 @@ export const ACCOUNTING_TAB_FEATURES = {
   compliance: "stella_ledger_compliance",
 } as const;
 
+// 28 Nov 2026 (RR-s2.1): ?view=month_end is STELLA > Month end (MonthEndPage); the plain address is
+// Ledger > Accounting, as before.
 export function StellaAccountingPage() {
+  const [params] = useSearchParams();
+  return params.get("view") === MONTH_END_VIEW ? <StellaMonthEndPage /> : <AccountingTabsPage />;
+}
+
+function AccountingTabsPage() {
   const [params] = useSearchParams();
   const asked = params.get("tab") || "";
   const [tab, setTab] = useState(ACCOUNTING_TABS.includes(asked) ? asked : "journal");
@@ -77,7 +89,7 @@ export function StellaAccountingPage() {
   return (
     <StellaShell
       title="Accounting"
-      subtitle="The bookkeeper's drawer: opening balances, journal entries, bank reconciliation, a record of who changed what, your documents and the dates you can't miss."
+      subtitle={MONTH_END_WORDS.accountingSubtitle}
     >
       <StellaTabs
         tabs={[
@@ -95,7 +107,15 @@ export function StellaAccountingPage() {
       {tab === "move" && <MoveFromQuickBooks scope="full" />}
       {tab === "opening" && <OpeningBalances />}
       {tab === "journal" && <PlanWall serviceKey={ACCOUNTING_TAB_FEATURES.journal}><JournalTab /></PlanWall>}
-      {tab === "reconcile" && <ReconcileTab />}
+      {/* RR-s2.2 (28 Nov 2026): the old door stays, as a link that opens the new page. */}
+      {tab === "reconcile" && (
+        <div data-tour="stella-accounting-reconcile-moved" style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "18px 20px" }}>
+          <div style={{ fontSize: 13, color: "#0B1C24", marginBottom: 12 }}>{MONTH_END_WORDS.movedReconcile.text}</div>
+          <Link to={monthEndRoute("reconcile")} style={{ display: "inline-flex", alignItems: "center", minHeight: 36, padding: "7px 13px", fontSize: 12, fontWeight: 600, borderRadius: 6, background: STELLA_RASPBERRY, color: "#fff", textDecoration: "none" }}>
+            {MONTH_END_WORDS.movedReconcile.button}
+          </Link>
+        </div>
+      )}
       {tab === "audit" && <PlanWall serviceKey={ACCOUNTING_TAB_FEATURES.audit}><AuditTab /></PlanWall>}
       {tab === "documents" && <PlanWall serviceKey="stella_ledger_documents"><DocumentLibrary /></PlanWall>}
       {tab === "compliance" && <PlanWall serviceKey="stella_ledger_compliance"><ComplianceReminders /></PlanWall>}
@@ -341,8 +361,23 @@ type RecDetail = Rec & {
   summary: { statement_movement: number; cleared_total: number; difference: number; reconciled: boolean; cleared_count: number; total_count: number };
 };
 
-function ReconcileTab() {
+// Exported 28 Nov 2026 (RR-s2.1): the same screen, drawn by STELLA > Month end > Reconcile. Its props are
+// all optional, so it works alone exactly as it did.
+export function ReconcileTab({ monthEnd = null, startFor = null, onStartHandled, onChanged }: {
+  /** GET /ledger/month-end, when the page above has already read it. */
+  monthEnd?: MonthEndData | null;
+  /** Open Start a reconciliation on this account ("Reconcile October" on the list above). */
+  startFor?: string | null;
+  onStartHandled?: () => void;
+  /** A reconciliation was started, finished or deleted: the page above reads its numbers again. */
+  onChanged?: () => void;
+} = {}) {
   const api = useStellaApi();
+  const [ask, setAsk] = useState<ConfirmAsk | null>(null);
+  const [showOthers, setShowOthers] = useState(false);
+  // Read here when nobody passed it, so the account list and the dates are right on any door.
+  const [ownMonthEnd, setOwnMonthEnd] = useState<MonthEndData | null>(null);
+  const me = monthEnd || ownMonthEnd;
   const [list, setList] = useState<Rec[] | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   // Every account, not just the bank/card ones: booking a statement line the
@@ -371,6 +406,25 @@ function ReconcileTab() {
       .catch(setError);
   }, [api]);
 
+  useEffect(() => {
+    if (!api.ready || monthEnd) return;
+    api.get<MonthEndData>("/ledger/month-end").then(setOwnMonthEnd).catch(() => setOwnMonthEnd(null));
+  }, [api, monthEnd]);
+
+  // RR-s3.3: picking the account sets the statement dates to the day after its last reconciliation,
+  // through that month's last day. The opening balance is NOT filled (s3.1 waits on Brandon).
+  function pickAccount(id: string) {
+    const w = startWindow(id, me);
+    setForm((f) => ({ ...f, coa_account_id: id, ...(w ? { statement_start: w.start, statement_end: w.end } : {}) }));
+  }
+  useEffect(() => {
+    if (!startFor) return;
+    const running = (list || []).find((r) => String(r.coa_account_id).toUpperCase() === String(startFor).toUpperCase() && r.status !== "completed");
+    if (running) setOpen(running.bank_reconciliation_id); else { pickAccount(startFor); setCreating(true); }
+    onStartHandled?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startFor]);
+
   const loadDetail = useCallback(() => {
     if (!api.ready || !open) { setDetail(null); return; }
     api.get<RecDetail>(`/ledger/reconciliations/${open}`).then(setDetail).catch(setError);
@@ -386,7 +440,7 @@ function ReconcileTab() {
         opening_balance: Number(form.opening_balance) || 0,
         closing_balance: Number(form.closing_balance),
       });
-      setCreating(false); setOpen(r.bank_reconciliation_id); load();
+      setCreating(false); setOpen(r.bank_reconciliation_id); load(); onChanged?.();
     } catch (e) { setError(e); } finally { setBusy(false); }
   }
 
@@ -398,10 +452,13 @@ function ReconcileTab() {
     } catch (e) { setError(e); }
   }
 
-  async function abandon(r: Rec) {
-    if (!window.confirm("Delete this reconciliation? Nothing in your ledger changes: only this worksheet goes.")) return;
+  // RR-s3.3: asked in the app's own box, never the browser's.
+  function abandon(r: Rec) {
+    setAsk({ ...DELETE_RECONCILIATION_ASK, onConfirm: () => void runAbandon(r) });
+  }
+  async function runAbandon(r: Rec) {
     setBusy(true); setError(null);
-    try { await api.del(`/ledger/reconciliations/${r.bank_reconciliation_id}`); showNotice("Reconciliation removed."); load(); }
+    try { await api.del(`/ledger/reconciliations/${r.bank_reconciliation_id}`); showNotice("Reconciliation removed."); load(); onChanged?.(); }
     catch (e) { setError(e); } finally { setBusy(false); }
   }
 
@@ -411,7 +468,7 @@ function ReconcileTab() {
     try {
       const r = await api.post<{ cleared_items: number }>(`/ledger/reconciliations/${open}/complete`, {});
       showNotice(`Reconciled: ${r.cleared_items} item${r.cleared_items === 1 ? "" : "s"} marked cleared.`);
-      loadDetail(); load();
+      loadDetail(); load(); onChanged?.();
     } catch (e) {
       const d = (e as { details?: string })?.details;
       setError(d ? { message: d } : e);
@@ -512,10 +569,27 @@ function ReconcileTab() {
         <DbModal title="Start a reconciliation" onClose={() => setCreating(false)} width={460}>
           <div style={{ display: "grid", gap: 12 }}>
             <DbField label="Account">
-              <DbSelect value={form.coa_account_id} onChange={(e) => setForm({ ...form, coa_account_id: e.target.value })}>
+              {/* RR-s3.2: bank and card accounts first; every other asset and liability account is one
+                  press away, so none is lost. */}
+              <DbSelect data-tour="stella-reconcile-account" value={form.coa_account_id} onChange={(e) => pickAccount(e.target.value)}>
                 <option value="">pick a bank or card account</option>
-                {accounts.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} · {a.name}</option>)}
+                {startAccounts(accounts, me, showOthers).map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} · {a.name}</option>)}
               </DbSelect>
+              {me && startAccounts(accounts, me, false).length < accounts.length && (
+                <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 4 }}>
+                  {showOthers ? "" : `${MONTH_END_WORDS.bankOnlyHint} `}
+                  <button type="button" data-tour="stella-reconcile-show-others" onClick={() => setShowOthers((v) => !v)}
+                    style={{ background: "none", border: "none", padding: 0, fontSize: 11, fontWeight: 600, color: STELLA_RASPBERRY, cursor: "pointer", textDecoration: "underline", minHeight: 24 }}>
+                    {showOthers ? MONTH_END_WORDS.hideOthers : MONTH_END_WORDS.showOthers}
+                  </button>
+                </div>
+              )}
+              {(() => {
+                const a = me?.accounts.find((x) => String(x.coa_account_id).toUpperCase() === String(form.coa_account_id).toUpperCase());
+                return a?.reconciled_through
+                  ? <div data-tour="stella-reconcile-dates-hint" style={{ fontSize: 11, color: "#5A7A8A", marginTop: 4 }}>Last reconciled through {usDay(a.reconciled_through)}. The dates below start the day after.</div>
+                  : null;
+              })()}
             </DbField>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <DbField label="Statement from"><DbInput type="date" value={form.statement_start} onChange={(e) => setForm({ ...form, statement_start: e.target.value })} /></DbField>
@@ -536,6 +610,7 @@ function ReconcileTab() {
           </div>
         </DbModal>
       )}
+      <ConfirmDialog ask={ask} product="stella" onClose={() => setAsk(null)} z={1100} />
     </>
   );
 }
