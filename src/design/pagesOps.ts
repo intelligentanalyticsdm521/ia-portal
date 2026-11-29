@@ -8,6 +8,7 @@ import type { DesignDoc, DesignSite, SlotValue } from "./schema";
 import { pagePathOf } from "./compile";
 import { copySection } from "./editOps";
 import { mapChrome } from "./siteParts";
+import { NAV_MENU } from "./widgets/site";
 
 /** An address made from a page's name, not used by another page. */
 export function slugFor(site: DesignSite, title: string, except = -1): string {
@@ -68,12 +69,85 @@ export function duplicatePage(site: DesignSite, index: number): { site: DesignSi
   return { site: { ...site, pages }, index: index + 1 };
 }
 
-/** Delete a page (never the last one). When the home page goes, the next page becomes home at "/". */
+/** The page address a link points at, for comparing: no ?query, no #part, no end slash ("/blog/#faq" is "/blog"). Empty when it is not an address on this site. */
+function addressOf(href: unknown): string {
+  if (typeof href !== "string" || !href.startsWith("/") || href.startsWith("//")) return "";
+  return href.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+}
+
+type Row = Record<string, unknown>;
+const isRow = (v: unknown): v is Row => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** One list of menu links without the rows that go to `address`; a link that opened a list keeps what is under it. */
+function dropRows(rows: unknown[], address: string, hit: { n: number }): unknown[] {
+  const out: unknown[] = [];
+  for (const r of rows) {
+    if (!isRow(r)) { out.push(r); continue; }
+    // Lists inside the row (Under it, a mega menu's groups and links) first.
+    const inner: Row = {};
+    for (const [k, v] of Object.entries(r)) inner[k] = Array.isArray(v) ? dropRows(v, address, hit) : v;
+    const goes = isRow(inner.link) && addressOf(inner.link.href) === address;
+    if (!goes) { out.push(inner); continue; }
+    hit.n++;
+    const kids = Array.isArray(inner.children) ? inner.children : [];
+    const others = Object.entries(inner).some(([k, v]) => k !== "children" && Array.isArray(v) && v.length > 0);
+    if (kids.length) out.push(...kids);
+    else if (others) { const { link: _gone, ...rest } = inner; out.push(rest); }
+  }
+  return out;
+}
+
+/** A Menu with no list of its own shows the standard three links (Home, About, Contact). */
+function menuItemsOf(w: DesignSite["header"][number]["columns"][number]["widgets"][number]): unknown[] | null {
+  if (Array.isArray(w.content?.items)) return w.content.items as unknown[];
+  return w.type === "nav-menu" ? (NAV_MENU.slots.items.default as unknown[] | undefined) ?? [] : null;
+}
+
+/**
+ * The site without every menu link to the page at `address`: the Menus and link
+ * lists in every header and footer (old and new), and the Menus on pages.
+ * `n` is how many links went.
+ */
+function withoutLinksTo(site: DesignSite, address: string): { site: DesignSite; n: number } {
+  const hit = { n: 0 };
+  type Ws = DesignDoc["sections"][number]["columns"][number]["widgets"];
+  const walk = (ws: Ws, onlyMenus: boolean): Ws => ws.map((w) => {
+    const kids = w.children ? { children: walk(w.children, onlyMenus) } : {};
+    if (onlyMenus && w.type !== "nav-menu") return { ...w, ...kids };
+    let content = w.content;
+    for (const k of new Set([...Object.keys(w.content ?? {}), ...(w.type === "nav-menu" ? ["items"] : [])])) {
+      const rows = k === "items" ? menuItemsOf(w) : (w.content as Record<string, unknown>)[k];
+      if (!Array.isArray(rows)) continue;
+      const before = hit.n;
+      const next = dropRows(rows, address, hit);
+      if (hit.n !== before) content = { ...content, [k]: next } as typeof content;
+    }
+    return { ...w, ...kids, ...(content !== w.content ? { content } : {}) };
+  });
+  const sections = (onlyMenus: boolean) => (list: DesignDoc["sections"]) => list.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, widgets: walk(c.widgets, onlyMenus) })) }));
+  const chrome = mapChrome(site, sections(false));
+  return { site: { ...chrome, pages: site.pages.map((p) => ({ ...p, sections: sections(true)(p.sections) })) }, n: hit.n };
+}
+
+/** How many menu links (menus, headers, footers) go to the page at `index`, and so go when it is deleted. The home page's "/" stays: the next page takes it. */
+export function menuLinksTo(site: DesignSite, index: number): number {
+  const p = site.pages[index];
+  if (!p || index === 0) return 0;
+  return withoutLinksTo(site, addressOf(pagePathOf(p, index))).n;
+}
+
+/**
+ * Delete a page (never the last one) and every menu link to it, so the published
+ * site has no dead links. When the home page goes, the next page becomes home at "/".
+ */
 export function deletePage(site: DesignSite, index: number): DesignSite {
   if (site.pages.length <= 1 || !site.pages[index]) return site;
-  const pages = site.pages.filter((_, i) => i !== index);
-  if (index === 0) return setHomePage({ ...site, pages: [{ ...pages[0] }, ...pages.slice(1)] }, 0, pagePathOf(site.pages[1], 1));
-  return { ...site, pages };
+  if (index === 0) {
+    const pages = site.pages.filter((_, i) => i !== index);
+    return setHomePage({ ...site, pages: [{ ...pages[0] }, ...pages.slice(1)] }, 0, pagePathOf(site.pages[1], 1));
+  }
+  const gone = withoutLinksTo(site, addressOf(pagePathOf(site.pages[index], index))).site;
+  return { ...gone, pages: gone.pages.filter((_, i) => i !== index) };
 }
 
 /** Move a page up or down the list; the home page stays first (Set as home moves it). */
