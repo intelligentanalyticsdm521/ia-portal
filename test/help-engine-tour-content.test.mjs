@@ -129,7 +129,7 @@ test("4. PBP-41: a group's Tour stays in its group; the ten role stops are one",
   const one = settings.filter((s) => s.title === "Every other role works the same way");
   assert.equal(one.length, 1, "one stop speaks for them");
   assert.equal(one[0].route, "/app/services/argus_settings?view=ida&tab=agents");
-  assert.equal(one[0].targetSelector, '[data-tour="ida-agents"]');
+  assert.equal(one[0].targetSelector, '[data-ida-agent="arion"], [data-tour="ida-agents"]', "one agent's card (the whole area is taller than the screen)");
   assert.ok(settings.some((s) => s.title === "ARION - Social") && settings.some((s) => s.title === "ARGUS - Research"), "the roles with words of their own keep their stop");
   const roleSteps = J("settings").steps.filter((x) => roles.includes(x.label));
   assert.equal(roleSteps.length, 10);
