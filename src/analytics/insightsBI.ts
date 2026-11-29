@@ -779,6 +779,9 @@ const MODEL_AGAINST: Record<string, string> = { forecast: "in 3 months", anomaly
  */
 export const NEAR_ZERO_PCT = 1000;
 
+/** A short "this month" name where "<label> this month" does not fit a tile (found clicking at 1366, 28 Nov). */
+export const MONTH_LABELS: Readonly<Record<string, string>> = Object.freeze({ revenue_collected: "Collected this month" });
+
 /** An Intelligence tile's change, short: "52%", or "from near zero". */
 export function modelDeltaShort(changePct: number | null | undefined): string {
   if (changePct == null || !isFinite(changePct)) return "";
@@ -816,7 +819,7 @@ export function kpiOf(area: AreaModel, section: AreaSectionModel | null, dp: Dat
     const ch = dp.movementPct;
     // PBP-11: an opportunity tile is THIS month against its 3-month average, so it says so; beside the
     // forecast tile of the same number ("Revenue Collected ... in 3 months") two tiles had one name.
-    const label = section && mirrorKindOf(section.key) === "opportunity" ? `${common.label} this month` : common.label;
+    const label = section && mirrorKindOf(section.key) === "opportunity" ? MONTH_LABELS[dp.key] || `${common.label} this month` : common.label;
     return { ...common, label, value: dp.current, prior: null, changePct: ch, points: null, good: ch == null ? null : ch >= 0 };
   }
   const w = windowRead(dp.series, a.range, a.compare);

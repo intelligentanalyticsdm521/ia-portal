@@ -41,7 +41,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Do today",
         body:
-          "What needs you, from those numbers: customers to remind, new service requests, invoices still a draft. Each button opens the page where you do it; nothing is sent from here.",
+          "What needs you, from those numbers: late invoices to remind customers about, new service requests, invoices still a draft. Each button opens the page where you do it; nothing is sent from here.",
         targetSelector: '[data-tour="oliver-dashboard-do-today"]',
         placement: "bottom",
       },

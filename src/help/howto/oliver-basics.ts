@@ -779,7 +779,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Dashboard.",
         "The three numbers at the top: Customers owe you (every invoice sent and not paid yet, the same total as Invoicing & Administration → Billing → Invoices), Late (the part past its due date) and Today (the jobs on today's schedule and when the first one starts).",
-        "Do today lists what needs you: customers to remind (Send reminders opens Reminders), new service requests (Review opens Service Requests) and invoices still a draft (Send invoice opens Invoices). Nothing is sent from the Dashboard itself.",
+        "Do today lists what needs you: late invoices to remind customers about (Send reminders opens Reminders), new service requests (Review opens Service Requests) and invoices still a draft (Send invoice opens Invoices). Nothing is sent from the Dashboard itself.",
         "The tabs under them switch what shows. Today opens first: the day's headline, Today's schedule and New service requests (View all opens Service Requests).",
         "This week: Weekly Glance shows the next 7 days day by day (a booking still waiting for your yes says booking request; click a day for the calendar, a job to open it), and Upcoming jobs lists the scheduled, assigned or dispatched jobs for the next 14 days.",
         "Money: the Insights strip (Trend Score with its sparkline, Open Insights, Open ARGUS), the four tiles Active jobs, Revenue (paid), Outstanding and Overdue, Customers in arrears (View reminders opens the Reminders page, where you chase them), Recent payments and Upcoming subscriptions (the renewals in the next 30 days); each list has View all.",
