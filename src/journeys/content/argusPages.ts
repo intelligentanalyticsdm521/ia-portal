@@ -156,7 +156,8 @@ export const ARGUS_PAGES: PageContentMap = {
         // PBP-41 (28 Nov 2026): the one stop for the ten role stops that followed (see argus_agent_arion).
         title: "Every other role works the same way",
         body: "Each agent's card on Agents lists its roles: ARION's Blog, Reviews and SEO, SPARK's Bulk Marketing, and OLIVER's Customer Outreach, Scheduling and Virtual Assistant. Each opens a page like this one: the banner card, then Needs you, Plan, History, Playbook, Learnings and Settings. Every new role starts off, set to Ask me first.",
-        targetSelector: '[data-tour="ida-agents"]',
+        // Clicked 28 Nov 2026: the whole Agents area is taller than the screen, so no ring showed; one agent's card is lit.
+        targetSelector: '[data-ida-agent="arion"], [data-tour="ida-agents"]',
         route: "/app/services/argus_settings?view=ida&tab=agents",
         placement: "top",
       },
@@ -487,7 +488,8 @@ export const ARGUS_PAGES: PageContentMap = {
       {
         title: "One card per agent",
         body: "Each card has the agent's name and color, what it does, whether it is switched on, how many jobs it has and how many are on, then its jobs: each with its status and, when something waits for you, its Needs you count. FORGE works in the custom software built for your business; ARGUS runs your automations and connections.",
-        targetSelector: '[data-tour="ida-agents"]',
+        // Clicked 28 Nov 2026: the whole Agents area is taller than the screen, so no ring showed; one agent's card is lit.
+        targetSelector: '[data-ida-agent="arion"], [data-tour="ida-agents"]',
         placement: "top",
       },
     ],
