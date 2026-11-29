@@ -82,6 +82,9 @@ export const TOPIC: HelpTopic = {
         "work through new bank lines one by one",
         "open an inbox line to fix the date or add a memo",
         "a line is waiting for a category",
+        "the inbox shows 100 lines at a time",
+        "next and previous at the bottom of the inbox",
+        "where did show more go in the inbox",
       ],
       steps: [
         "Open Ledger & Reporting → Ledger → Inbox.",
@@ -94,6 +97,7 @@ export const TOPIC: HelpTopic = {
         "A deposit that is customer payments already in your books (OLIVER payments land by themselves): open it, under Already in your books? click Find the payments, tick them and click Match, so the income is counted once.",
         "A transfer that paid you back for business costs on your personal card: open it, under A reimbursement to you? click Find the lines, tick them and click Match. Undo match puts it back.",
         "A payroll service's debit (its net pay or taxes): open it; when it reads This looks like your payroll paid (a date), click Match to payroll so it clears Payroll Liabilities and the wages count once (Not this hides it).",
+        "The Inbox shows 100 lines a page. Previous and Next at the foot of the list turn the pages (it reads like 1-100 of 305); the count above the list is the whole Inbox. The search box and the pills look at the page you are on.",
         "Keep going until the Inbox says Inbox zero.",
       ],
     },
@@ -256,7 +260,7 @@ export const TOPIC: HelpTopic = {
         "Press Personal on the line. It comes out of your business books and every report, and the note at the top has Undo to put it straight back in the Inbox.",
         "For many lines, press Bulk assign, tick them, and press Mark personal. Money-in lines are left as they are.",
         "For a line that is already categorized, open Ledger & Reporting → Ledger → Transactions, click the line and press This is a personal expense.",
-        "To bring one back later, open Ledger & Reporting → Ledger → Transactions, click the Personal chip above the list to show the lines you took out, click the line and press Add back to business books.",
+        "To bring one back later, open Ledger & Reporting → Ledger → Transactions, click the Personal pill above the list to show the lines you took out (All shows every line again), click the line and press Add back to business books.",
       ],
     },
     {
@@ -278,8 +282,8 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Ledger & Reporting → Ledger → Inbox.",
         "To accept every guess in the What we think column in one press, click Approve all suggestions.",
-        "To give many lines one category, click Bulk assign. Tick the lines, or click a line and shift-click another to pick everything between. The bar says how many are selected.",
-        "Pick the category in the bar and press Assign to this category (it names how many). Clear unticks everything and Done leaves bulk mode.",
+        "To give many lines one category, click Bulk assign. A blue bar opens above the list, as on Invoices. Tick the lines, or click a line and shift-click another to pick everything between. The bar says how many are selected; Select all N shown ticks the whole page.",
+        "Pick the category in the bar and press Assign to this category (it names how many). Mark personal is beside it. Clear unticks everything and Done leaves bulk mode.",
         "If some lines did not go through, the bar says how many and why, with Try again.",
       ],
     },

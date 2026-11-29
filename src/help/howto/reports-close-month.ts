@@ -264,10 +264,10 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Month end: where review and reconcile live",
-      asks: ["where is month end", "where is bank reconciliation now", "reopen a closed month", "I'm having problems with closing the month"],
+      asks: ["where is month end", "where is bank reconciliation now", "reopen a closed month", "I'm having problems with closing the month", "what does the month end heading open"],
       open: { label: "Open Month end", route: "/app/services/stella_ledger_accounting?view=month_end" },
       text: [
-        "The two jobs every month ends with are in one place: Ledger & Reporting → Month end. The old doors still work: Ledger & Reporting → Ledger → Accounting → Bank Reconciliation and Settings (the gear) → STELLA → Period Close each open it.",
+        "The two jobs every month ends with are in one place: Ledger & Reporting → Month end. Clicking the Month end heading opens the page on 1 Review and shows its two rows, Reconcile and Close the month. The old doors still work: Ledger & Reporting → Ledger → Accounting → Bank Reconciliation and Settings (the gear) → STELLA → Period Close each open it.",
       ],
       steps: [
         "Open Ledger & Reporting → Month end → Reconcile. The tabs read 1 Review, 2 Reconcile and 3 Close with the month's name, and each says what is left.",
@@ -276,7 +276,7 @@ export const TOPIC: HelpTopic = {
         "Start a reconciliation opens with that account picked and the statement dates set to the day after the last reconciliation, through that month's last day. Bank and card accounts are listed first; Show other accounts lists the rest. Type the Closing balance from your statement and click Start.",
         "Tick each line that is on the statement. Finish unlocks when the Difference is zero.",
         "3 Close: click Close a period, check From and To, add Notes, and click Close the period. Periods you closed lists them under Closed; the ones you unlocked are under Reopened.",
-        "To change something in a closed month, click Reopen on its row and then Yes, reopen it. It is recorded.",
+        "To change something in a closed month, click Reopen on its row. The question names the month and year (Reopen July 2001?); click Yes, reopen it, or Keep it closed. It is recorded.",
       ],
     },
   ],
