@@ -708,7 +708,11 @@ interface DrawerProps {
   };
 }
 
-export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: DrawerProps) {
+/** The "Recorded ..." line for an invoice whose window is open, kept across the list's reload. */
+const PAID_NOTES = new Map<string, string>();
+
+export function InvoiceDetailDrawer({ invoiceId, onClose: closeWindow, onChanged, api }: DrawerProps) {
+  const onClose = () => { PAID_NOTES.delete(invoiceId); closeWindow(); };
   const { instance } = useMsal();
   // useActiveAccount, NOT useMsal().accounts[0]: under VITE_DEV_AUTH=1 there
   // is no MSAL session, so accounts[0] is undefined and every `if (!account)`
@@ -721,7 +725,10 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
   const [refundOpen, setRefundOpen] = useState(false);
   const [ask, setAsk] = useState<ConfirmAsk | null>(null);
   const [payOpen, setPayOpen] = useState(false);
-  const [paidNote, setPaidNote] = useState<string | null>(null);
+  // The note outlives the list's reload, which remounts this window (found clicking, 28 Nov 2026: the
+  // "Recorded ... (#3104)" line never showed).
+  const [paidNote, setPaidNoteState] = useState<string | null>(() => PAID_NOTES.get(invoiceId) || null);
+  const setPaidNote = (msg: string | null) => { if (msg) PAID_NOTES.set(invoiceId, msg); else PAID_NOTES.delete(invoiceId); setPaidNoteState(msg); };
   const [editing, setEditing] = useState(false);
   const [editItems, setEditItems] = useState<Array<{ description: string; quantity: number; unit_price: number; is_tax: boolean }>>([]);
   const [editDueDate, setEditDueDate] = useState<string>("");
