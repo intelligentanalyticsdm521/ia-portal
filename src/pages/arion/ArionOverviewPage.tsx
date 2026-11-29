@@ -191,7 +191,10 @@ export function ArionOverviewPage({ service, status }: Props) {
       status={status}
       sites={sites}
       subtitle={ARION_DASH_SUBTITLE}
-      loading={loadingSites || loading}
+      // A tab press changes the address, and the site list reads again on every address change
+      // (useArionContext): only the first read blanks the page, so a tab never flashes Loading or jumps
+      // to the top (clicked 29 Nov).
+      loading={(loadingSites && sites.length === 0) || loading}
       error={sitesError || error}
     >
       {/* My Brand this-week call-out — the deleted My Brand Overview's
