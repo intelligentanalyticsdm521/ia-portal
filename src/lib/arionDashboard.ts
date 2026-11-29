@@ -26,9 +26,14 @@ const TABS: ReadonlyArray<{ key: ArionDashTab; label: string }> = Object.freeze(
   { key: "connections", label: "Connections" },
 ]);
 
-/** The tabs, Connections counting what is left to connect ("Connections (2 to do)"). PURE. */
-export function arionDashTabs(toDo: number): Array<{ key: ArionDashTab; label: string }> {
-  return TABS.map((t) => (t.key === "connections" && toDo > 0 ? { ...t, label: `Connections (${toDo} to do)` } : { ...t }));
+/**
+ * The tabs, Connections counting what is left to connect ("Connections (2 to do)"; on a phone
+ * "Connections (2)" so the four fit one row at 390, as the OLIVER Dashboard's phone labels do). PURE.
+ */
+export function arionDashTabs(toDo: number): Array<{ key: ArionDashTab; label: string; phoneLabel: string }> {
+  return TABS.map((t) => (t.key === "connections" && toDo > 0
+    ? { ...t, label: `Connections (${toDo} to do)`, phoneLabel: `Connections (${toDo})` }
+    : { ...t, phoneLabel: t.label }));
 }
 
 /** The tab for `?tab=`: Overview when it is missing or unknown. PURE. */
