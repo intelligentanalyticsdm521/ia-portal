@@ -164,7 +164,7 @@ describe("tile — Owed to you (GET /ledger/overview owedToYou)", () => {
   test("money owed needs you and links to the open reimbursements", () => {
     const t = owedTile({ owedToYou: 45.5 });
     assert.equal(t.state, "needs_you");
-    assert.equal(t.headline, `You're owed ${fmtMoney(45.5)}`);
+    assert.equal(t.headline, `The business owes you ${fmtMoney(45.5)}`); // RR-s1.2, 28 Nov 2026
     assert.equal(t.route, "/app/services/stella_ledger_transactions?reimbursable=open");
   });
   test("nothing owed is clear; unreadable is 'couldn't check'", () => {
@@ -229,7 +229,7 @@ describe("tile — Month-end close (GET /ledger/periods + last month's transacti
 test("the four tiles, in order, each one plain sentence with a link and no code words", () => {
   const tiles = stellaNeedsYou({ overview: { inboxCount: 2, owedToYou: 10 }, apAging: { bills: [] }, periods: [], lastMonthCount: 3, today: TODAY });
   assert.deepEqual(tiles.map((t) => t.key), ["inbox", "bills", "owed", "close"]);
-  assert.deepEqual(tiles.map((t) => t.title), ["Ledger inbox", "Bills", "Owed to you", "Month-end close"]);
+  assert.deepEqual(tiles.map((t) => t.title), ["Ledger inbox", "Bills", "You paid out of pocket", "Month-end close"]);
   for (const t of tiles) {
     assert.match(t.detail, /[.]$/, `${t.key}: a sentence`);
     assert.match(t.route, /^\/app\/services\/stella_/);
