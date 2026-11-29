@@ -630,7 +630,7 @@ export const TOPIC: HelpTopic = {
         "Open Digital Presence → Hosting → Backups. There is no Back up now button: backups are made for you.",
         "A website published from Website Studio says How it is kept: Every publish, kept whole, with Versions kept and the Newest one. To put an earlier one back, open Digital Presence → Website → Staging and press Restore beside it under Publish history.",
         "A WordPress website says How it is kept: Your host's backup, with the day of the Last backup (or Not confirmed until your host tells us). Putting one of those back is done for you: ask IDA, press Open a support ticket under its answer, and say the day you want.",
-        "This is your website only. A backup of your CRM setup is Settings (the gear) → SPARK → Config Backup, and a copy of all your data is Account menu (top right) → Data & Privacy.",
+        "This is your website only. A copy of all your data is Account menu (top right) → Data & Privacy (a backup of only your CRM setup is not offered today).",
       ],
     },
     {

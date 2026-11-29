@@ -710,16 +710,16 @@ export function SparkContactsPage() {
               <Building2 className="h-3.5 w-3.5" /> Companies
             </button>
           </div>
-          <button onClick={handleExport} className="spark-btn spark-btn-secondary" disabled={!rows.length}>
+          <button data-tour="contact-export" onClick={handleExport} className="spark-btn spark-btn-secondary" disabled={!rows.length}>
             <Download className="h-3.5 w-3.5" /> Export
           </button>
           <button data-tour="contact-import" onClick={() => setDrawer("import")} className="spark-btn spark-btn-secondary">
             <Upload className="h-3.5 w-3.5" /> Import
           </button>
-          <button onClick={() => setTagsOpen(true)} className="spark-btn spark-btn-secondary">
+          <button data-tour="contact-tags" onClick={() => setTagsOpen(true)} className="spark-btn spark-btn-secondary">
             <TagIcon className="h-3.5 w-3.5" /> Tags
           </button>
-          <button onClick={() => setQuickAdd(true)} className="spark-btn spark-btn-secondary">
+          <button data-tour="contact-bulk-add" onClick={() => setQuickAdd(true)} className="spark-btn spark-btn-secondary">
             <Rows3 className="h-3.5 w-3.5" /> Bulk add
           </button>
           <button data-tour="new-contact" onClick={() => setDrawer("add")} className="spark-btn spark-btn-accent">

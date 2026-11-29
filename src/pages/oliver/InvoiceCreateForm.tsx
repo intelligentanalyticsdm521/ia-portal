@@ -268,7 +268,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
     } catch (e) {
       const msg = (e as Error).message || "";
       if (msg.includes("stripe_not_connected") || msg.includes("412")) {
-        setError("Your Stripe account isn't connected yet. Go to Organization Settings → Connected Accounts → Stripe to finish setup.");
+        setError("Your Stripe account isn't connected yet. Go to Account menu (top right) → All settings → Connected Accounts & Integrations → Stripe to finish setup.");
       } else {
         setError(`Create failed: ${msg}`);
       }

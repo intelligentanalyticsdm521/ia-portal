@@ -23,6 +23,7 @@ export function LeadGenTermsLink({ className = "" }: { className?: string }) {
       rel="noopener noreferrer"
       className={`inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 underline-offset-2 hover:underline ${className}`}
       title="How leads are sourced, what you may do with them, and your outreach obligations (opens on our website)"
+      data-tour="lead-use-terms"
     >
       <ScrollText className="h-3.5 w-3.5" /> Lead Use Terms
     </a>

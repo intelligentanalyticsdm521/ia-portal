@@ -169,6 +169,7 @@ export function SparkListsPage() {
           rowActions={l => (
             <button
               onClick={() => setComposeListId(l.id)}
+              data-tour="list-row-send"
               className="spark-btn spark-btn-sm spark-btn-secondary"
               disabled={l.contact_count === 0}
               title={l.contact_count === 0 ? "Add contacts first" : "Send a campaign to this list"}

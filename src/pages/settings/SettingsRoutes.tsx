@@ -282,7 +282,8 @@ export function SettingsHubPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <section className="rounded-lg border bg-white p-5">
-        <h1 className="text-2xl font-semibold">Settings</h1>
+        {/* Named as the Account menu row that opens it (D-PBP-S6-ASKIDA-ALLSETTINGS, 29 Nov 2026). */}
+        <h1 className="text-2xl font-semibold">All settings</h1>
         <p className="mt-1 text-sm text-gray-500">
           Manage your business profile, integrations, billing, and per-product config. Open any tile to edit.
         </p>
@@ -309,7 +310,7 @@ export function SettingsHubPage() {
       <p className="text-center text-xs text-gray-400">
         Prefer the old tabbed layout?{' '}
         <Link to="/app/settings/all" className="underline hover:text-gray-600">
-          Open the full settings page
+          Open Full settings
         </Link>
       </p>
     </div>

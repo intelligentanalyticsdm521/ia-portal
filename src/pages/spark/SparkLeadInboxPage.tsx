@@ -354,7 +354,7 @@ export function SparkLeadInboxPage({ initialTab }: Props = {}) {
               lead. Somebody texting "hi", or opening the chat bubble and typing
               before they say what they want, never appears in this inbox — and
               until Conversations existed they appeared nowhere at all. */}
-          <Button variant="secondary" onClick={() => navigate("/app/services/spark_conversations")} title="Texts, chats and calls that have not become a lead" data-lead-conversations="">
+          <Button variant="secondary" onClick={() => navigate("/app/services/spark_conversations")} title="Texts, chats and calls that have not become a lead" data-tour="lead-conversations" data-lead-conversations="">
             {LEAD_INBOX_WORDS.conversations}
           </Button>
           <Button variant="secondary" onClick={() => setSettingsTab("suppressed")} title="Suppressed Domains, Territories and Billing" data-tour="lead-settings" data-lead-settings="">
@@ -1356,6 +1356,7 @@ function LeadInboxTab() {
               onClick={onExport}
               disabled={exporting || !leads.length}
               title={!leads.length ? "Nothing to export yet: there are no leads matching these filters." : exporting ? "Building your file…" : "Download these leads as a spreadsheet (CSV), with the filters applied."}
+              data-tour="lead-export"
               data-lead-export=""
             >
               <Download className="h-3.5 w-3.5" /> {exporting ? "Exporting…" : "Export"}

@@ -2287,7 +2287,8 @@ export function TenantSettings() {
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       {/* Page header */}
       <section className="rounded-lg border bg-white p-5">
-        <h1 className="text-2xl font-semibold">Organization Settings</h1>
+        {/* D-PBP-S6-ASKIDA-ALLSETTINGS (29 Nov 2026): named as the link on All settings that opens it, and as Ask IDA names it. */}
+        <h1 className="text-2xl font-semibold">Full settings</h1>
         <p className="mt-1 text-sm text-gray-500">Manage your organization, team, integrations, and compliance.</p>
       </section>
 
