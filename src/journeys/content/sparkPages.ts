@@ -228,7 +228,7 @@ export const SPARK_PAGES: PageContentMap = {
         // 28 Nov 2026 (base structure): the header is the one every list page has.
         title: "+ New campaign, top right",
         body:
-          "+ New campaign starts one: Email Basic (a quick text email), Email Studio (a designed, branded email) or SMS. Templates, beside it, opens your saved layouts. They sit where + Create invoice sits on Invoices.",
+          "+ New campaign starts one: Email Basic (a quick text email), Email Studio (a designed, branded email) or SMS. Templates, the button beside it, opens your saved email layouts.",
         targetSelector: '[data-tour="new-campaign"]',
         placement: "bottom",
       },
@@ -1138,6 +1138,8 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Who is this deal for?",
         body: "Type a name or email to find someone from your Lead Inbox or your contacts. The line under each name (email or phone, town, the day added) tells two people with one name apart. Click one, then press Next.",
         placement: "right",
+        // D-DEALS-SG-NAMES-COVERED (29 Nov 2026): the card sat on the list of people it asks you to click.
+        keepClear: "[data-person-results]",
       },
       {
         targetSelector: '[data-tour="deal-owner"], [data-create-deal]',
@@ -1147,10 +1149,12 @@ export const SPARK_PAGES: PageContentMap = {
         placement: "top",
       },
       {
-        targetSelector: "[data-create-deal]",
-        advance: "next",
+        // D-DEALS-SG-STEP4-AFTER-CANCEL (29 Nov 2026): pressing Cancel, as the words ask, left the step showing with no
+        // target until Next. Cancel (or Make the deal) now moves the walk on.
+        targetSelector: "[data-deal-cancel], [data-create-deal]",
+        advance: "click",
         title: "The rest, then Make the deal",
-        body: "Give it a Deal name, a Value and a Close date; Win chance is optional. Make the deal puts it on the board. For practice, press Cancel and nothing is made.",
+        body: "Give it a Deal name, a Value and a Close date; Win chance is optional. Make the deal puts it on the board. For practice, press Cancel: nothing is made and the walk goes on.",
         placement: "top",
       },
       {
@@ -1176,7 +1180,8 @@ export const SPARK_PAGES: PageContentMap = {
         placement: "right",
       },
       {
-        targetSelector: '[data-tour="deal-window-next"], [data-tour="deal-window-title"]',
+        // D-DEALS-SG-STEP8-RING-ONE-BUTTON (29 Nov 2026): the words name the whole foot of the window; the ring lit one button.
+        targetSelector: '[role="dialog"] [data-record-footer], [data-tour="deal-window-next"], [data-tour="deal-window-title"]',
         advance: "next",
         waitForMs: 2000,
         title: "What you can do with this deal",

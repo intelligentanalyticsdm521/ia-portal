@@ -63,8 +63,11 @@ export function SocialPlanTab({ businessName, onOpenDrafts }: { businessName?: s
       {!data && !error && <p className="text-xs text-slate-500" role="status">Reading your Social plan...</p>}
       {data && !doc && (
         <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700" data-social-plan-empty>
-          <p className="font-semibold text-slate-900">No Social plan yet.</p>
-          <p className="mt-1 text-xs">Talk it through with IDA: who your posts are for, what social should do, the series, reels and posts. IDA saves it here only when you say so.</p>
+          {/* D-TOUR-DP-STOP113-SOCIAL-PLAN-CONTRADICTS (29 Nov 2026): "No Social plan yet." sat above this month's topic list
+              ("December 2026: 2 of 2 written so far"). They are two things: the Social plan is the standing document; the month's
+              topics, below, are planned month by month. The words now say which one is missing. */}
+          <p className="font-semibold text-slate-900">Your Social plan is not written yet.</p>
+          <p className="mt-1 text-xs">It is the standing plan IDA reads before every draft: who your posts are for, what social should do, the series, reels and posts. The month's topics below are a separate list, planned month by month. Talk the plan through with IDA; IDA saves it here only when you say so.</p>
           <button type="button" onClick={() => openAskArgus({ newChat: true, message: PLAN_SOCIAL_START })} className="mt-3 inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }} data-social-plan-start>
             <MessageSquare className="h-3.5 w-3.5" aria-hidden />{PLAN_WITH_IDA}
           </button>

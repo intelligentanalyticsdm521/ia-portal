@@ -12,7 +12,7 @@ test("a stop that found only a fallback keeps polling for its own target", () =>
   const m = SRC.match(/if \(!isFirstChoice\(step\.targetSelector, el\) && arrivedOnPage && elapsed < \(stepRouteChanged \? FALLBACK_GRACE_AFTER_ROUTE_MS : FALLBACK_GRACE_MS\)\) \{\s*raf = window\.setTimeout\(measure, \d+\);\s*return;\s*\}/);
   assert.ok(m, "the fallback grace check is in measure()");
   const at = SRC.indexOf(m[0]);
-  assert.ok(at < SRC.indexOf("const initialRect = el.getBoundingClientRect();"), "it runs before the rect is captured");
+  assert.ok(at < SRC.indexOf("settle(el.getBoundingClientRect(), performance.now());"), "it runs before the rect is captured (29 Nov 2026: the card waits for the target to settle)");
 });
 
 test("the grace period is long enough for the Senders boxes and short enough not to stall", () => {

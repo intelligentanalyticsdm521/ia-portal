@@ -65,7 +65,7 @@ export function StellaDashboardView({
     <>
       <StellaTabs tabs={dashboardTabs(tiles)} active={tab} onChange={setTab} dataTour="stella-dashboard-tabs" />
 
-      <div data-pane="setup" hidden={tab !== "setup"}>
+      <div data-pane="setup" hidden={tab !== "setup"} data-tour="stella-dashboard-setup">
         <StellaFinishSetup steps={steps} title="Finish setting up" moveLine={showMoveLine && !allowedServiceKeys} />
         {(!steps || steps.length === 0) && <div style={{ ...card, fontSize: 12, color: "#5A7A8A" }}>There is nothing to set up here.</div>}
       </div>

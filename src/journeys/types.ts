@@ -26,6 +26,7 @@
 // isn't something you *do*), so the interactive walkthrough covers the
 // doable subset. That's intentional, not a gap.
 import type { TourDef, TourStep } from "../components/GuidedTour";
+import { tourCardWords } from "../lib/tourWords";
 import type {
   InteractiveFlow,
   InteractiveStep,
@@ -178,7 +179,8 @@ export function stepsToTourSteps(steps: JourneyStep[]): TourStep[] {
   return steps.flatMap((s): TourStep[] => [
     {
       title: s.explain.title,
-      body: s.explain.body,
+      // A Tour card is a few sentences; the How To keeps the rest (tourCardWords, 29 Nov 2026).
+      body: tourCardWords(s.explain.body),
       sectionLabel: s.sectionLabel,
       targetSelector: s.explain.targetSelector,
       placement: s.explain.placement,
@@ -189,7 +191,7 @@ export function stepsToTourSteps(steps: JourneyStep[]): TourStep[] {
     },
     ...(s.onPage || []).filter((o) => !o.howToOnly).map((o): TourStep => ({
       title: o.title,
-      body: o.body,
+      body: tourCardWords(o.body),
       sectionLabel: s.sectionLabel,
       targetSelector: o.targetSelector,
       placement: o.placement,

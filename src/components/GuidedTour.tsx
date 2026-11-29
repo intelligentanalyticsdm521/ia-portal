@@ -21,7 +21,7 @@
 // nav-dump tours of derivedTours.ts are gone: every tour is a journey's steps
 // (src/journeys), reached from Help, Ask ARGUS, Explain this page and the
 // welcome walk-through.
-import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, sideScrollParentBox, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, TOUR_TARGET_OPEN_MS, targetSearchMs } from "../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, findTourTarget, isClosedTab, isFirstChoice, scrollParentBox, sideScrollParentBox, SETTLE_GAP_MS, SETTLE_MAX_MS, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, tourTargetSettled, TOUR_TARGET_OPEN_MS, targetSearchMs } from "../lib/tourTarget";
 
 /** How long a stop waits for its own target before lighting a fallback. */
 export const FALLBACK_GRACE_MS = 1500;
@@ -188,7 +188,6 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     // would freeze mid-measure and never render its tooltip. setTimeout is
     // throttled when hidden but still fires, so the tour survives a tab switch.
     let raf = 0;
-    let reMeasureTimer = 0;
     const start = performance.now();
     const minWait = step.waitMs ?? (step.route ? 400 : 0);
     // Did this stop bring the tour to a new page (or is it the first stop shown)?
@@ -248,35 +247,51 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
         raf = window.setTimeout(measure, 50);
         return;
       }
-      const initialRect = el.getBoundingClientRect();
-      setTargetRect(initialRect);
-      // Scroll target into view if it's not visible enough.
-      // "Visible" counts the scrolling parent too: a target under the app's top bar is not on screen.
-      // Left and right count too (D-TOUR-NO-RING-SIDEWAYS): a target at the far end of a wide table.
-      const offUpDown = tourTargetOffScreen(initialRect, scrollParentBox(el), window.innerHeight);
-      const offSideways = tourTargetOffSideways(initialRect, sideScrollParentBox(el), window.innerWidth);
-      if (offUpDown || offSideways) {
-        el.scrollIntoView(tourScrollOptions(offUpDown, offSideways));
-        // Smooth scroll takes ~300-500ms; re-measure after to catch the
-        // final position. Then one more re-measure ~600ms later as a safety
-        // net for slower browsers.
-        reMeasureTimer = window.setTimeout(() => {
-          if (cancelled) return;
-          const r = captureRect();
-          if (r) setTargetRect(r);
-          reMeasureTimer = window.setTimeout(() => {
-            if (cancelled) return;
-            const r2 = captureRect();
-            if (r2) setTargetRect(r2);
-          }, 600);
-        }, 350);
+      // A stop on a tab that is not open presses it, so the pane its words describe is on screen
+      // (isClosedTab; D-TOUR-DP-STOP21-104-TAB-NOT-SWITCHED, D-TOUR-LEDGER-TABLET-TAB-STOPS, 29 Nov 2026).
+      if (!tabPressed && isClosedTab(el)) {
+        tabPressed = true;
+        el.click();
+        raf = window.setTimeout(measure, TOUR_TARGET_OPEN_MS);
+        return;
       }
-      setReady(true);
+      bringIntoView(el);
+      settle(el.getBoundingClientRect(), performance.now());
     }
+    // Scroll target into view if it's not visible enough, at once (tourScrollOptions).
+    // "Visible" counts the scrolling parent too: a target under the app's top bar is not on screen.
+    // Left and right count too (D-TOUR-NO-RING-SIDEWAYS): a target at the far end of a wide table.
+    let scrolls = 0;
+    function bringIntoView(el: HTMLElement) {
+      const r = el.getBoundingClientRect();
+      const offUpDown = tourTargetOffScreen(r, scrollParentBox(el), window.innerHeight);
+      const offSideways = tourTargetOffSideways(r, sideScrollParentBox(el), window.innerWidth);
+      if ((offUpDown || offSideways) && scrolls < 3) { scrolls += 1; el.scrollIntoView(tourScrollOptions(offUpDown, offSideways)); }
+    }
+    // The card and ring are drawn once the target has stopped moving (a window still opening, a page still
+    // laying out): until then the page stays dimmed with no card, so Next is never pressed on a card that is
+    // about to jump (tourTargetSettled; D-TOUR-DP-STOP15-RING-LATE, D-TOUR-TABLET-RING-SETTLE-SLOW).
+    function settle(prev: DOMRect, since: number) {
+      raf = window.setTimeout(() => {
+        if (cancelled) return;
+        const el = step.targetSelector ? findTourTarget(step.targetSelector) : null;
+        if (!el) { measure(); return; }
+        bringIntoView(el);
+        const now = el.getBoundingClientRect();
+        if (tourTargetSettled(prev, now) || performance.now() - since > SETTLE_MAX_MS) {
+          setTargetRect(now);
+          setReady(true);
+          return;
+        }
+        settle(now, since);
+      }, SETTLE_GAP_MS);
+    }
+    let tabPressed = false;
     // Tell the page which stop is next: a box that keeps it folded away (the Lead Journey's
     // step rows) opens it, and the stop is measured once that has drawn (Brandon's Lead Gen
     // walk 2 Nov 2026, steps 8-9: the stop lit the box but never opened the step).
-    const opened = step.placement !== "center" && announceTourTarget(step.targetSelector);
+    // A stop with nothing to light is said too (as no target), so a menu opened for the stop before folds away.
+    const opened = step.placement === "center" ? announceTourTarget(null) : announceTourTarget(step.targetSelector);
     if (opened) raf = window.setTimeout(measure, TOUR_TARGET_OPEN_MS);
     else measure();
 
@@ -326,7 +341,6 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     return () => {
       cancelled = true;
       clearTimeout(raf);
-      clearTimeout(reMeasureTimer);
       clearInterval(followTimer);
       clearTimeout(followStop);
       layoutObserver?.disconnect();
