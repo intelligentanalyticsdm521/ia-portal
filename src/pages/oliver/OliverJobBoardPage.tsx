@@ -4,7 +4,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import {
   PageHeader, FilterBar, DataTable, DetailDrawer, EmptyState, Button,
-  StatusBadge, type Column,
+  StatusBadge, type Column, Pager, usePhonePaging,
 } from "../../components/oliver/ui";
 import { CustomerModal } from "../../components/oliver/customer/CustomerModal";
 import { NewEntityLauncher } from "../../components/oliver/customer/NewEntityLauncher";
@@ -133,6 +133,9 @@ function fmtDate(d?: string | null) {
   if (!d) return "—";
   return new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
+
+/** The List's first order: the newest scheduled first. */
+const LIST_SORT = { key: "scheduled", direction: "desc" } as const;
 
 export function OliverJobBoardPage() {
   // Reports covering THIS function (Brandon 2026-08-14). Above any early
@@ -405,6 +408,10 @@ export function OliverJobBoardPage() {
     } satisfies Column<Job>] : []),
   ];
 
+  // D-PHONE390-JOBBOARD (29 Nov 2026): at 390 the list was about 11.9 screens (the jobs with no date show in every
+  // week, 30 of them). A phone pages it, ten cards a page, with the shared Pager; a computer keeps the whole list.
+  const phonePage = usePhonePaging(filtered, columns, LIST_SORT, `${bucketFilter}|${closedSubstatus}|${search}|${weekStart}|${allDates}`);
+
   return (
     <OliverPageWrapper title="Job Board" subtitle="Active and recent jobs" error={error} loading={loading && !loadedOnce}>
       <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
@@ -553,13 +560,15 @@ export function OliverJobBoardPage() {
               that whole story anyway … The filters aren't the main thing
               here"). Kanban's "All types" select still splits recurring. */}
           <DataTable
-            rows={filtered}
+            rows={phonePage.rows}
+            {...phonePage.tableSort}
             emptyMessage={allDates ? "No jobs match these filters." : `No jobs ${scopeText} match these filters. Try Previous week, Next week or All dates.`}
             columns={columns}
             rowKey={(j) => j.id}
             onRowClick={(j) => setDetailId(j.id)}
-            initialSort={{ key: "scheduled", direction: "desc" }}
+            initialSort={LIST_SORT}
           />
+          {phonePage.isPhone && <Pager {...phonePage.pager} prevTitle="The jobs before these" nextTitle="The next jobs" testId="job-board-pager" />}
         </>
       ) : (
         <KanbanView

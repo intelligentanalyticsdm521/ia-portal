@@ -50,6 +50,7 @@ import { brandColor } from "../../config/brand";
 import { IDA_NAME } from "../../lib/askIda";
 import { bandDotColor } from "./insightsParts";
 import { DeepReportView } from "./DeepReportView";
+import { DataTable, type Column } from "../oliver/ui/DataTable";
 import { useIntelligenceLock } from "./InsightsPage";
 import { BarList, Bullet, Columns, Donut, Funnel, LineChart, Measured, Movers, Spark, type BarItem, type LineSeries } from "./biCharts";
 
@@ -1362,6 +1363,17 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
             </select>
           )}
           {hasSeries && <Seg label="Date range" value={a.range} onPick={(r) => navigate(biHref({ ...a, range: r }), { replace: true })} options={RANGES.map((r) => ({ v: r, label: RANGE_SHORT[r] }))} />}
+          {mode === "phone" && view === "table" && (
+            // A phone has no column headers to click, so the same sort is a picker (D-PHONE390-STELLAREPORTS).
+            <select value={srt ? `${srt.k}|${srt.dir}` : ""} aria-label="Sort the rows" data-bi-table-sort
+              onChange={(e) => { const [k, d] = e.target.value.split("|"); setSort(k ? { k: k as SortKey, dir: (Number(d) === 1 ? 1 : -1) } : null); }}
+              className="h-[36px] rounded-[7px] border bg-white px-2 text-[12.5px]" style={{ borderColor: LINE }}>
+              {head.flatMap((h) => (h.num
+                ? [{ v: `${h.k}|-1`, l: `${h.label}: high to low` }, { v: `${h.k}|1`, l: `${h.label}: low to high` }]
+                : [{ v: `${h.k}|1`, l: `${h.label}: A to Z` }, { v: `${h.k}|-1`, l: `${h.label}: Z to A` }]))
+                .map((o) => <option key={o.v} value={o.v}>Sort: {o.l}</option>)}
+            </select>
+          )}
           {filters.length > 0 && <span className="rounded-full px-2.5 py-0.5 text-[11.5px]" style={{ background: ACCENT_TINT, color: ACCENT }}>Filtered to {filters.map((f) => f.value).join(" and ")}</span>}
           <span className="ml-auto whitespace-nowrap text-[12px] text-slate-600"><b>{shown.length}</b> of {rows.length} rows{hasSeries ? " · click a column to sort" : ""}</span>
           <div role="group" aria-label="View" className="flex h-[30px] overflow-hidden rounded-[7px] border" style={{ borderColor: LINE }}>
@@ -1388,6 +1400,20 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
         )}
         {view === "analysis" ? (
           <div className="min-h-0 flex-1 overflow-y-auto p-3" data-bi-analysis>{deep ? <DeepReportView deep={deep} /> : <p className="text-sm text-slate-500">This report has no further analysis.</p>}</div>
+        ) : mode === "phone" ? (
+          // D-PHONE390-STELLAREPORTS (29 Nov 2026): at 390 the report table was 1574px in a 364px box and only the
+          // first column and one number showed. A phone gets the base structure's DataTable cards: one card per row
+          // with its number, its change and every other column as a line (the months behind More), and a tap opens
+          // the row's detail as a row click does. A tablet or a computer keeps the table.
+          <div data-tour="insights-report-table" data-bi-table={report.id} data-bi-phone-cards>
+            <DataTable rows={shown} rowKey={(r) => r.name} onRowClick={(r) => navigate(biHref({ ...a, item: r.name }), { replace: true })}
+              rowAttrs={(r) => ({ "data-bi-row": r.name })}
+              columns={head.map((h): Column<ReportRow> => ({
+                key: h.k, header: h.k.startsWith("m:") ? mon.long[Number(h.k.slice(2))] : h.label,
+                phone: h.k === "name" ? "title" : h.k === "cur" ? "amount" : h.k === "changePct" ? "status" : "line",
+                render: (r) => { const c = cell(r, h); return h.k === "changePct" ? (c.text ? <span className="text-[13px]" style={{ color: c.color }}>Change {c.text}</span> : null) : <span style={{ color: c.color }}>{c.text}</span>; },
+              }))} emptyMessage="No rows match." />
+          </div>
         ) : (
           <div className={`min-h-0 overflow-auto ${desk ? "flex-1" : "max-h-[70vh]"}`} data-tour="insights-report-table">
             <table className="w-full border-separate border-spacing-0 text-[12.5px]" data-bi-table={report.id}>

@@ -22,6 +22,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { TONE } from "../../config/productTheme";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { DataTable, type Column } from "../../components/oliver/ui";
 import {
   ADDRESS_TITLE, APP_STEPS, CONNECTED_HEADS, CONNECTED_TITLE, COPIED_WORDS, COPY_WORDS, DISCONNECT_FAILED_WORDS, DISCONNECT_NOTE,
   DISCONNECT_WORDS, LIST_FAILED_WORDS, NONE_CONNECTED_WORDS, NO_ADDRESS_WORDS, OFF_WORDS, PERMISSIONS_ROUTE, RULES_AFTER, RULES_BEFORE,
@@ -88,6 +90,10 @@ export function ConnectYourAiView({ sw, api, platformName, copy, now }: ConnectY
   const [policy, setPolicy] = useState<{ whoMayConnect: WhoMayConnect; canChange: boolean } | null>(null);
   const [policyNote, setPolicyNote] = useState<string | null>(null);
   const [policyBusy, setPolicyBusy] = useState(false);
+  // D-PHONE390-IDACONNECT (29 Nov 2026): at 390 the connected apps table (min-width 560px) sat in a 312px box and
+  // Connected, Last used and Disconnect were off the right edge. A phone gets the base structure's DataTable cards
+  // (one card per connected app, the same six things); a tablet or a computer keeps the table.
+  const { isPhone } = useBreakpoint();
 
   const load = useCallback(async () => {
     try { setRows(await api.list()); setFailed(false); } catch { setRows([]); setFailed(true); }
@@ -167,6 +173,21 @@ export function ConnectYourAiView({ sw, api, platformName, copy, now }: ConnectY
           <p className="text-xs text-slate-500" role="status">Loading...</p>
         ) : rows.length === 0 && !failed ? (
           <p className="text-xs text-slate-600" data-connect-ai-none>{NONE_CONNECTED_WORDS}</p>
+        ) : rows.length > 0 && isPhone ? (
+          <div data-connect-ai-cards>
+            <DataTable rows={rows} rowKey={(r) => r.id} rowAttrs={(r) => ({ "data-connect-ai-row": r.id })} columns={[
+              { key: "app", header: CONNECTED_HEADS[0], phone: "title", render: (r) => r.app },
+              { key: "person", header: CONNECTED_HEADS[1], phone: "status", render: (r) => <span className="text-[13px] font-normal text-slate-600">{r.person}</span> },
+              { key: "can", header: CONNECTED_HEADS[2], render: (r) => <span data-connect-ai-can>{r.can}</span> },
+              { key: "connected", header: CONNECTED_HEADS[3], render: (r) => dayWords(r.connectedAt) },
+              { key: "lastUsed", header: CONNECTED_HEADS[4], render: (r) => lastUsedWords(r.lastUsedAt, now) },
+              { key: "disconnect", header: DISCONNECT_WORDS, phone: "full", render: (r) => (r.canDisconnect ? (
+                <button type="button" className={`${BTN} min-h-[44px] px-3.5 text-rose-700`} disabled={busy !== null} onClick={() => void disconnect(r.id)} data-connect-ai-disconnect={r.id} aria-label={`${DISCONNECT_WORDS} ${r.app} (${r.person})`}>
+                  {busy === r.id ? "Disconnecting..." : DISCONNECT_WORDS}
+                </button>
+              ) : null) },
+            ] satisfies Column<ConnectedApp>[]} />
+          </div>
         ) : rows.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] border-collapse text-[12.5px]">

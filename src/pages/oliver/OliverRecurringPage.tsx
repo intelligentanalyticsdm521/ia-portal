@@ -4,7 +4,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import {
   PageHeader, FilterBar, DataTable, EmptyState,
-  StatusBadge, Button, DetailDrawer, TimeRangeSelector, rangeForPreset, type Column,
+  StatusBadge, Button, DetailDrawer, TimeRangeSelector, rangeForPreset, type Column, Pager, usePhonePaging,
 } from "../../components/oliver/ui";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, Legend,
@@ -88,6 +88,9 @@ function fmtDate(d?: string) {
   if (!d) return "—";
   return new Date(d).toLocaleDateString();
 }
+
+/** The Subscriptions list's first order: by customer. */
+const SUBS_SORT = { key: "customer", direction: "asc" } as const;
 
 export function OliverRecurringPage() {
   // Reports covering THIS function (Brandon 2026-08-14). Above any early
@@ -380,6 +383,11 @@ export function OliverRecurringPage() {
     { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
   ];
 
+
+  // D-PHONE390-SUBSCRIPTIONS (29 Nov 2026): at 390 the page ran to about 8.9 screens. A phone pages each list, ten
+  // cards a page, with the shared Pager; a computer keeps the whole list.
+  const subsPage = usePhonePaging(filteredSubs, subColumns, SUBS_SORT, `${filter}|${search}`);
+  const recPage = usePhonePaging(recurring, recColumns, null);
   return (
     <OliverPageWrapper title="Subscriptions" subtitle="Manage Stripe subscriptions and recurring job templates" error={error} loading={loading}>
       <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
@@ -536,13 +544,15 @@ export function OliverRecurringPage() {
               searchPlaceholder="Search service, customer, or email…"
             />
             <DataTable
-              rows={filteredSubs}
+              rows={subsPage.rows}
+              {...subsPage.tableSort}
               columns={subColumns}
               rowKey={(s) => s.id}
               onRowClick={(s) => setOpenModalId(s.id)}
-              initialSort={{ key: "customer", direction: "asc" }}
+              initialSort={SUBS_SORT}
               emptyMessage="No subscriptions match these filters."
             />
+            {subsPage.isPhone && <Pager {...subsPage.pager} prevTitle="The subscriptions before these" nextTitle="The next subscriptions" testId="subscriptions-pager" />}
           </>
         )
       )}
@@ -554,12 +564,16 @@ export function OliverRecurringPage() {
             description="Create job templates that automatically generate jobs on a schedule (weekly lawn care, monthly maintenance, quarterly checkups)."
           />
         ) : (
-          <DataTable
-            rows={recurring}
-            columns={recColumns}
-            rowKey={(r) => r.id}
-            emptyMessage="No recurring templates."
-          />
+          <>
+            <DataTable
+              rows={recPage.rows}
+              {...recPage.tableSort}
+              columns={recColumns}
+              rowKey={(r) => r.id}
+              emptyMessage="No recurring templates."
+            />
+            {recPage.isPhone && <Pager {...recPage.pager} prevTitle="The recurring jobs before these" nextTitle="The next recurring jobs" testId="recurring-pager" />}
+          </>
         )
       )}
     </OliverPageWrapper>

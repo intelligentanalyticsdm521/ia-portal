@@ -104,13 +104,14 @@ function MileageTab() {
         </div>
         {!rows ? <DbLoading /> : (
           <DbTable
+            phoneCards
             columns={[
               { key: "trip_date", label: "Date", type: "date" },
-              { key: "miles", label: "Miles", type: "decimal" },
-              { key: "purpose", label: "Purpose" },
+              { key: "miles", label: "Miles", type: "decimal", phone: "line" },
+              { key: "purpose", label: "Purpose", phone: "title" },
               { key: "deduction_rate", label: "Rate" },
-              { key: "deduction_amount", label: "Deduction", type: "decimal" },
-              { key: "action", label: "" },
+              { key: "deduction_amount", label: "Deduction", type: "decimal", phone: "amount" },
+              { key: "action", label: "", phone: "full" },
             ]}
             rows={rows.map((m) => ({
               ...m,
@@ -208,14 +209,15 @@ function MaterialsTab() {
         </div>
         {!rows ? <DbLoading /> : (
           <DbTable
+            phoneCards
             columns={[
               { key: "log_date", label: "Date", type: "date" },
-              { key: "description", label: "What" },
-              { key: "supplier_name", label: "Supplier" },
-              { key: "quantity", label: "Qty", type: "decimal" },
-              { key: "unit_cost", label: "Unit", type: "decimal" },
-              { key: "total_cost", label: "Total", type: "decimal" },
-              { key: "action", label: "" },
+              { key: "description", label: "What", phone: "title" },
+              { key: "supplier_name", label: "Supplier", phone: "status" },
+              { key: "quantity", label: "Qty", type: "decimal", phone: "line" },
+              { key: "unit_cost", label: "Unit", type: "decimal", phone: "line" },
+              { key: "total_cost", label: "Total", type: "decimal", phone: "amount" },
+              { key: "action", label: "", phone: "full" },
             ]}
             rows={rows.map((m) => ({
               ...m,

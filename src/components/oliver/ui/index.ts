@@ -11,6 +11,7 @@ export { DetailDrawer } from "./DetailDrawer";
 export { EmptyState } from "./EmptyState";
 export { Button } from "./Button";
 export { Pager } from "./Pager";
+export { usePhonePaging, phonePageRows, PHONE_PAGE_SIZE } from "./usePhonePaging";
 export { BulkBar } from "./BulkBar";
 export { PageLoading, PageError, errorDetail, STALL_AFTER_MS } from "./PageState";
 export { TimeRangeSelector, rangeForPreset, type TimeRange, type RangePreset } from "./TimeRangeSelector";
