@@ -17,7 +17,7 @@ import { localDayIso } from "../../../lib/localDay";
 /** A mileage rate as money ($0.70), never a bare 0.7 (D-PBP-S3-MILEAGE-UI, 29 Nov 2026). PURE. */
 export function fmtRate(v: number | string | null | undefined): string {
   const n = Number(v);
-  return Number.isFinite(n) ? `$${n.toFixed(2)}` : "—";
+  return Number.isFinite(n) ? `$${n.toFixed(2)}` : "not set";
 }
 
 type Mileage = {
