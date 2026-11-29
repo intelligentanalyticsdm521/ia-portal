@@ -76,6 +76,19 @@ export function linearForecast(series: Array<number | null>, horizon = 3): Forec
   return { slope, intercept, r2, current, projected, bandLow, bandHigh, confidence, direction };
 }
 
+/**
+ * A projection kept inside what the number can be (PBP-26, 29 Nov 2026): a straight line run three
+ * months on can pass zero, and SPARK Intelligence showed an open rate of -34.5. Every number the
+ * models project is a count, an amount, a rate or a time, none below zero, and a rate is at most 100.
+ * The fit (slope, r², direction, confidence) is unchanged; only the projected values and their band are held.
+ */
+export function clampForecast(f: Forecast | null, format?: string): Forecast | null {
+  if (!f) return f;
+  const hi = format === "percent" ? 100 : Infinity;
+  const hold = (v: number) => Math.max(0, Math.min(hi, v));
+  return { ...f, projected: f.projected.map(hold), bandLow: f.bandLow.map(hold), bandHigh: f.bandHigh.map(hold) };
+}
+
 export interface Anomaly {
   z: number;                // standard deviations from baseline
   isAnomaly: boolean;       // |z| >= 2
