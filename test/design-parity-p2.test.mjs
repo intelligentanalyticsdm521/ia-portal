@@ -464,6 +464,39 @@ describe("item 25: the Pages manager and the search checklist", () => {
     assert.equal(lone.pages.length, 1);
   });
 
+  test("delete: every menu link to the page goes too (header, footer, parts, a Menu on a page); buttons and other pages' links are left alone", () => {
+    const b = base();
+    const withMore = normalizeSite({ ...b,
+      header: [{ id: "hd", columns: [{ id: "hd-c", widgets: [{ ...menu, id: "m1", content: { items: [...menu.content.items, { label: "More", link: { href: "/more/" }, children: [{ label: "About us", link: { href: "/about/#team" } }, { label: "Prices again", link: { href: "/prices" } }] }] } }] }] }],
+      footer: [{ id: "ft", columns: [{ id: "ft-c", widgets: [{ id: "m2", type: "nav-menu", content: { items: [{ label: "About", link: { href: "/about" } }, { label: "Site", link: { href: "https://example.com/about/" } }] } }] }] }],
+      pages: [b.pages[0], b.pages[1], { ...b.pages[2], sections: [{ id: "ps", columns: [{ id: "pc", widgets: [{ id: "m3", type: "nav-menu", content: { items: [{ label: "About", link: { href: "/about/" } }] } }] }] }] }] });
+    assert.equal(pg.menuLinksTo(withMore, 1), 4, "header 2 (menu + under More), footer 1, page menu 1");
+    const s = pg.deletePage(withMore, 1);
+    const out = JSON.stringify(s);
+    assert.equal(s.pages.length, 2);
+    assert.ok(!/"href":"\/about[/#"]/.test(out.replace(/"id":"btn"[\s\S]*?\}\}\}/, "")), "no menu link to /about/ is left: " + out.match(/"href":"[^"]*"/g));
+    assert.ok(out.includes("https://example.com/about/"), "an outside link with the same words is not touched");
+    assert.ok(out.includes('"/prices/"') || out.includes('"/prices"'), "links to other pages stay");
+    assert.ok(out.includes("Prices again"), "the other link under More stays");
+    assert.equal(pg.menuLinksTo(withMore, 0), 0, "the home page's / stays: the next page takes it");
+  });
+
+  test("delete: a link that opens a list keeps the links under it; a Menu with no list of its own loses its standard link", () => {
+    const b = base();
+    const open = normalizeSite({ ...b, header: [{ id: "hd", columns: [{ id: "hd-c", widgets: [{ id: "mk", type: "nav-menu", content: { items: [{ label: "Company", link: { href: "/about/" }, children: [{ label: "Team", link: { href: "/team/" } }] }] } }, { id: "md", type: "nav-menu", content: {} }] }] }] });
+    const s = pg.deletePage(open, 1);
+    const items = s.header[0].columns[0].widgets[0].content.items;
+    assert.deepEqual(items.map((i) => i.label), ["Team"]);
+    const std = s.header[0].columns[0].widgets[1].content.items;
+    assert.ok(Array.isArray(std) && !std.some((i) => i.link.href === "/about/") && std.some((i) => i.link.href === "/contact/"), "the standard list is kept, minus About");
+  });
+
+  test("delete dialog: asks with the number of menu links that will go", () => {
+    const d = read("src/design/ui/PagesDialog.tsx");
+    assert.match(d, /menuLinksTo\(site, i\)/);
+    assert.match(d, /data-testid="ds-pages-delete-ask"[\s\S]*menu link\$\{n === 1 \? "" : "s"\} will be removed too/);
+  });
+
   test("move up and down; the home page stays first", () => {
     const s = pg.movePage(base(), 2, -1);
     assert.deepEqual(s.pages.map((x) => x.id), ["home", "prices", "about"]);
