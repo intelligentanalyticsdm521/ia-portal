@@ -124,6 +124,10 @@ export function TransactionDetailModal({
   const [coaAccountId, setCoaAccountId] = useState(txn.coa_account_id || "");
   const [jobId, setJobId] = useState(txn.job_id || "");
   const [memo, setMemo] = useState(txn.memo || "");
+  // The memo as the books hold it. A match or an undo rewrites it on the server, so it moves with them;
+  // "unsaved changes" means what the owner typed, never what a match wrote (D-MATCH-CLOSE-ASKS-UNSAVED,
+  // found clicking 29 Nov 2026: Pay this bill, then Close, asked "Leave with unsaved changes?").
+  const [bookMemo, setBookMemo] = useState(txn.memo || "");
   const [postedDate, setPostedDate] = useState(() => (txn.posted_date ? String(txn.posted_date).slice(0, 10) : ""));
   const [isReimbursable, setIsReimbursable] = useState(!!txn.is_reimbursable);
   const [reimbursedAt, setReimbursedAt] = useState<string | null>(txn.reimbursed_at || null);
@@ -213,7 +217,7 @@ export function TransactionDetailModal({
   const dirty =
     coaAccountId !== (txn.coa_account_id || "") ||
     jobId !== (txn.job_id || "") ||
-    memo !== (txn.memo || "") ||
+    memo !== bookMemo ||
     postedDate !== (txn.posted_date ? String(txn.posted_date).slice(0, 10) : "") ||
     isReimbursable !== !!txn.is_reimbursable ||
     splitDirty;
@@ -403,7 +407,8 @@ export function TransactionDetailModal({
         get<{ status?: string; memo?: string | null }>(`/ledger/transactions/${txn.transaction_id}`).then((t) => {
         if (t?.status) setStatus(t.status);
         // The memo a match wrote comes and goes with it; one the owner is typing is left alone.
-        setMemo((cur) => (cur === (txn.memo || "") || cur.startsWith("The bank's copy of ") ? (t?.memo || "") : cur));
+        setMemo((cur) => (cur === bookMemo || cur.startsWith("The bank's copy of ") ? (t?.memo || "") : cur));
+        setBookMemo(t?.memo || "");
       }).catch(() => {});
       }}
     />

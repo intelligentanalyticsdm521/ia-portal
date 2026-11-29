@@ -219,3 +219,19 @@ describe("Reopen names the month and the year", () => {
     assert.equal(reopenAsk({ period_start: "2001-07-01", period_end: "2001-07-31" }).cancelLabel, "Keep it closed");
   });
 });
+
+/* ── Found clicking: Match, then Close, asked about unsaved changes ──────── */
+
+// D-MATCH-CLOSE-ASKS-UNSAVED (29 Nov 2026, review line only): Inbox > PRAIRIE MULCH DEPOT W1B-A > Match >
+// Pay this bill ($187.43) > Close asked "Leave with unsaved changes?". The match wrote the memo on the
+// server and the window took it as the owner's typing. MUTATION CHECK: dirty compares memo to txn.memo again
+// -> this test RED.
+describe("a match never leaves the line window 'unsaved'", () => {
+  const m = read("pages/stella/TransactionDetailModal.tsx");
+  test("unsaved means what the owner typed: the memo a match writes moves the baseline with it", () => {
+    assert.match(m, /const \[bookMemo, setBookMemo\] = useState\(txn\.memo \|\| ""\);/);
+    assert.match(m, /memo !== bookMemo \|\|/);
+    assert.doesNotMatch(m, /memo !== \(txn\.memo \|\| ""\)/);
+    assert.match(m, /setMemo\(\(cur\) => \(cur === bookMemo \|\| cur\.startsWith\("The bank's copy of "\) \? \(t\?\.memo \|\| ""\) : cur\)\);\s*setBookMemo\(t\?\.memo \|\| ""\);/);
+  });
+});
