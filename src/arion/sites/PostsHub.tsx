@@ -178,8 +178,15 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       // The guide's Back to your post: out of the Studio, straight into + New post on the blog page just made.
       onBackToPost={target?.kind === 'page' && backToPost ? () => { setParams(closeStudio(params), { replace: false }); void load().then(() => setSetup(true)); } : null}
       // RR-a2.3 (28 Nov 2026): Back returns to where you came from. From + New post's blog page guide that is
-      // your post (+ New post on the blog page), the same place Back to your post goes; else the Posts list.
-      onClose={() => { setParams(closeStudio(params), { replace: false }); if (target?.kind === 'page' && backToPost) void load().then(() => setSetup(true)); else void load(); }}
+      // your post (+ New post on the blog page, the same place Back to your post goes) once the blog page is made,
+      // or the "Your posts need a blog page" question again while it is not (clicked 29 Nov: + New post with no
+      // blog page had nowhere to put the post); from anywhere else, the Posts list.
+      onClose={() => {
+        setParams(closeStudio(params), { replace: false });
+        if (target?.kind === 'page' && backToPost) {
+          void ops.postsState(siteId).then((s) => { setData(s); if (s.landings.length) setSetup(true); else setNeedLanding(true); }, () => { void load(); });
+        } else void load();
+      }}
       onEditPart={(k, id) => setParams(openStudio(params, { kind: k, id }, target), { replace: false })} />
   );
   /**

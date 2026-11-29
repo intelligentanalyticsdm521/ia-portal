@@ -236,7 +236,7 @@ describe("RR-a2 Posts: the first post in one click, More, Back", () => {
     assert.match(head, /\{landings\.length > 0 && \(\n\s+<HeaderMoreMenu/);
   });
   test("a2.3: Back from the guide returns to your post; the Review step has a Back", () => {
-    assert.match(read(POSTS), /if \(target\?\.kind === 'page' && backToPost\) void load\(\)\.then\(\(\) => setSetup\(true\)\); else void load\(\);/);
+    assert.match(read(POSTS), /if \(target\?\.kind === 'page' && backToPost\) \{\n\s+void ops\.postsState\(siteId\)\.then\(\(s\) => \{ setData\(s\); if \(s\.landings\.length\) setSetup\(true\); else setNeedLanding\(true\); \}/, "your post once the blog page is made, else the question again");
     assert.match(read(GUIDE), /data-testid="guide-review-back" onClick=\{\(\) => \{ setFi\(FEATURES\.length - 1\); setStep\("features"\); \}\}>Back</);
   });
   const POSTS_PARITY = [
