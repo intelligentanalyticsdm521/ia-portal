@@ -627,7 +627,7 @@ export function SparkDealsPage() {
         subtitle={SALES_WORDS.pickPersonHelp}
         footer={
           <>
-            <button onClick={() => setDrawerOpen(false)} className="spark-btn spark-btn-secondary">Cancel</button>
+            <button onClick={() => setDrawerOpen(false)} className="spark-btn spark-btn-secondary" data-deal-cancel>Cancel</button>
             <button onClick={() => void createDeal()} disabled={!person} className="spark-btn spark-btn-primary" data-create-deal>Make the deal</button>
           </>
         }
@@ -645,7 +645,7 @@ export function SparkDealsPage() {
           ) : (
             <>
               <input className="spark-field-input" value={peopleSearch} onChange={(e) => setPeopleSearch(e.target.value)} placeholder="Search by name or email" autoFocus data-tour="deal-person-search" />
-              <div className="mt-1 max-h-56 overflow-y-auto rounded-md border border-slate-100">
+              <div className="mt-1 max-h-56 overflow-y-auto rounded-md border border-slate-100" data-person-results>
                 {people.length === 0 ? (
                   <div className="px-3 py-2 text-xs text-slate-500">{SALES_WORDS.noPeople}</div>
                 ) : people.map((p) => (

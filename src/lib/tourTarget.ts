@@ -26,12 +26,31 @@ export function splitSelectorList(list: string): string[] {
   return out;
 }
 
-/** The first selector in the list, in the order written, that is on the page. */
+/**
+ * Is the element drawn? A pane kept in the page but hidden (the Ledger Dashboard's Set up and Go to panes,
+ * `hidden`) matched its selector, so the tour lit a 0 x 0 ring in the corner of the screen (tablet click pass
+ * 29 Nov 2026, D-TOUR-LEDGER-TABLET-TAB-STOPS). Hidden means inside a `hidden` element or under display: none.
+ * A stand-in node in a test (no closest) counts as drawn.
+ */
+export function isDrawn(el: Element): boolean {
+  if (typeof (el as Element).closest !== "function") return true;
+  if (el.closest("[hidden]")) return false;
+  if (typeof getComputedStyle !== "function") return true;
+  for (let p: Element | null = el; p && p !== document.documentElement; p = p.parentElement) {
+    try { if (getComputedStyle(p).display === "none") return false; } catch { return true; }
+  }
+  return true;
+}
+
+/** The first selector in the list, in the order written, that is DRAWN on the page (a hidden match is passed over). */
 export function findTourTarget(list: string, root: ParentNode = document): HTMLElement | null {
   for (const sel of splitSelectorList(list)) {
     try {
-      const el = root.querySelector(sel) as HTMLElement | null;
-      if (el) return el;
+      const all: Element[] = typeof (root as ParentNode).querySelectorAll === "function"
+        ? Array.from(root.querySelectorAll(sel))
+        : [root.querySelector(sel)].filter((x): x is Element => !!x);
+      const shown = all.find(isDrawn);
+      if (shown) return shown as HTMLElement;
     } catch {
       // A selector the browser cannot parse is skipped, never thrown into the tour.
     }
@@ -79,11 +98,24 @@ export const TOUR_TARGET_OPEN_MS = 60;
  */
 let currentSelector: string | null = null;
 export function currentTourTarget(): string | null { return currentSelector; }
-export function clearTourTarget(): void { currentSelector = null; }
+
+/**
+ * Said on window at EVERY stop (its selector, or null for a stop with nothing to light) and when a tour or
+ * Self Guided ends (null). Not cancelable: it only tells the app shell that the stop moved on, so a menu it
+ * opened for a menu-row stop folds away again (D-TOUR-TABLET-MENU-ROW-NO-RING, 29 Nov 2026).
+ */
+export const TOUR_STOP_EVENT = "ia:tour-stop";
+function sayStop(selector: string | null): void {
+  if (typeof window === "undefined" || typeof CustomEvent === "undefined") return;
+  try { window.dispatchEvent(new CustomEvent<TourTargetDetail | { selector: null }>(TOUR_STOP_EVENT, { detail: { selector } as TourTargetDetail })); } catch { /* never thrown into the tour */ }
+}
+/** A closed or ended tour is on no stop (said, so a menu opened for it folds away). */
+export function clearTourTarget(): void { currentSelector = null; sayStop(null); }
 
 /** Tells the page which stop is next; true when something on the page opened for it. */
 export function announceTourTarget(selector: string | undefined | null): boolean {
   currentSelector = selector || null;
+  sayStop(selector || null);
   if (!selector || typeof window === "undefined" || typeof CustomEvent === "undefined") return false;
   const ev = new CustomEvent<TourTargetDetail>(TOUR_TARGET_EVENT, { detail: { selector }, cancelable: true });
   try { return !window.dispatchEvent(ev); } catch { return false; }
@@ -119,9 +151,57 @@ export function tourTargetOffSideways(target: SideBox, scroller: SideBox | null,
   return target.left < left || target.right > right;
 }
 
-/** How the tour scrolls to a target: only along the side it is cut off on. */
+/**
+ * How the tour scrolls to a target: only along the side it is cut off on, and AT ONCE.
+ * D-TOUR-DP-STOP15-RING-LATE (click pass 29 Nov 2026): a smooth scroll ran while the card and ring were
+ * already drawn at the target's old place, so for seconds the ring sat on the wrong spot and a Next pressed
+ * there landed on the card's old place and did nothing (Digital Presence stops 5, 15, 77, 85, 97). The page
+ * now jumps to the target and the card is drawn only once the target has stopped moving (tourTargetSettled).
+ */
 export function tourScrollOptions(offUpDown: boolean, offSideways: boolean): ScrollIntoViewOptions {
-  return { behavior: "smooth", block: offUpDown ? "center" : "nearest", inline: offSideways ? "center" : "nearest" };
+  return { behavior: "instant" as ScrollBehavior, block: offUpDown ? "center" : "nearest", inline: offSideways ? "center" : "nearest" };
+}
+
+// ── The card waits for its target to stop moving (29 Nov 2026) ─────────────────────────────────────────────
+// D-TOUR-TABLET-RING-SETTLE-SLOW: a target inside a window that is still opening (the New deal window zooms in)
+// or a page still scrolling was measured mid-move, so the ring was drawn as an empty white box beside the real
+// field for seconds and the card was placed for that box. A stop now shows its card and ring only once two reads
+// SETTLE_GAP_MS apart agree, and never later than SETTLE_MAX_MS after it found its target.
+export const SETTLE_GAP_MS = 50;
+export const SETTLE_MAX_MS = 1500;
+export interface PlainBox { top: number; left: number; width: number; height: number }
+/** Have two reads of the target's box stayed put (within a pixel)? */
+export function tourTargetSettled(prev: PlainBox | null, now: PlainBox | null): boolean {
+  if (!prev || !now) return false;
+  return Math.abs(prev.top - now.top) <= 1 && Math.abs(prev.left - now.left) <= 1
+    && Math.abs(prev.width - now.width) <= 1 && Math.abs(prev.height - now.height) <= 1;
+}
+
+// ── A stop on a tab opens the tab (29 Nov 2026) ──────────────────────────────────────────────────────────────
+// D-TOUR-DP-STOP21-104-TAB-NOT-SWITCHED and D-TOUR-LEDGER-TABLET-TAB-STOPS: the ring sat on a tab (Headers &
+// footers; Set up, Go to) while the page still showed another tab's pane, so the words described a list that was
+// not on screen. A Tour stop whose target is a tab that is not open presses it (a tab only switches the pane; it
+// never saves or sends). A tab with a lock (not in the plan) is left alone. Self Guided never presses for you.
+export interface TabLike { getAttribute(name: string): string | null; querySelector?(sel: string): unknown }
+export function isClosedTab(el: TabLike | null): boolean {
+  if (!el) return false;
+  if (el.getAttribute("role") !== "tab") return false;
+  if (el.getAttribute("aria-selected") !== "false") return false;
+  if (el.getAttribute("aria-disabled") === "true") return false;
+  if (el.getAttribute("title") === "Not in your plan") return false;
+  return true;
+}
+
+// ── A menu-row stop on a portrait tablet opens the menu (29 Nov 2026) ───────────────────────────────────────
+// D-TOUR-TABLET-MENU-ROW-NO-RING: at 768 x 1024 the left rail shows icons only and a product's menu is folded
+// away until its icon is pressed, so every menu-row stop showed "This one isn't visible on your screen right now"
+// while its words described the menu. The app shell now opens the menu beside the rail for such a stop (it listens
+// for TOUR_TARGET_EVENT) and folds it away at the next stop that is not a menu row (TOUR_STOP_EVENT).
+/** Does this stop light a row of a product's menu (the part folded away beside an icon rail), not the rail itself? */
+export function opensFoldedMenu(selector: string | null | undefined, navMode: "sheet" | "icons" | "full"): boolean {
+  if (navMode !== "icons" || !selector) return false;
+  if (/left-rail|settings-gear/.test(selector)) return false;
+  return isMenuRowSelector(selector) || /data-subnav-header=/.test(selector);
 }
 
 /** The box of the nearest parent that scrolls left and right (null when none does). */

@@ -14,7 +14,7 @@ const RUN = readFileSync(new URL("../src/components/walkthroughs/InteractiveWalk
 test("announcing a stop remembers it, and it can be cleared", () => {
   assert.match(TT, /export function announceTourTarget\([^)]*\): boolean \{\n  currentSelector = selector \|\| null;/);
   assert.match(TT, /export function currentTourTarget\(\): string \| null \{ return currentSelector; \}/);
-  assert.match(TT, /export function clearTourTarget\(\): void \{ currentSelector = null; \}/);
+  assert.match(TT, /export function clearTourTarget\(\): void \{ currentSelector = null; sayStop\(null\); \}/); // 29 Nov 2026: and says so (a menu opened for a stop folds away)
 });
 
 test("the Lead Journey box opens the running stop's row once its steps load", () => {

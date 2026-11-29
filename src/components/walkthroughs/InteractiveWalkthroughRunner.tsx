@@ -18,7 +18,7 @@
 // box-shadow, tooltip beside target) but wires interaction listeners
 // instead of Next-button-only.
 
-import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, sideScrollParentBox, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, TOUR_TARGET_OPEN_MS, clipToScroller, ringAfterTick } from "../../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, sideScrollParentBox, SETTLE_GAP_MS, SETTLE_MAX_MS, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, tourTargetSettled, TOUR_TARGET_OPEN_MS, clipToScroller, ringAfterTick } from "../../lib/tourTarget";
 import { PLATFORM_BLUE, colorAsText, textOnColor } from "../../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -210,6 +210,19 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
 
     // N-HELP-RING-SETTLE: the search gave up ("I can't find that control") and the listener was never wired.
     let gaveUp = false;
+    // Brings the target on screen, a few times at most in the step's first seconds (the person's own scrolling
+    // is never fought after that). D-DEALS-SG-STEP7-TARGET-BELOW-FOLD (29 Nov 2026): the forecast opened by the
+    // step before finished loading AFTER "Open a deal" was shown and pushed the first deal card to the bottom
+    // edge; the step only scrolled once, when it was shown, so the card stayed under the fold.
+    let scrolls = 0;
+    const scrollUntil = performance.now() + 6000;
+    function bringIntoView(el: Element) {
+      if (scrolls >= 3 || performance.now() > scrollUntil) return;
+      const rect = el.getBoundingClientRect();
+      const offUpDown = tourTargetOffScreen(rect, scrollParentBox(el), window.innerHeight);
+      const offSideways = tourTargetOffSideways(rect, sideScrollParentBox(el), window.innerWidth);
+      if (offUpDown || offSideways) { scrolls += 1; el.scrollIntoView(tourScrollOptions(offUpDown, offSideways)); }
+    }
     function findAndWire() {
       if (cancelled) return;
       const el = findTourTarget(step.targetSelector);
@@ -255,21 +268,27 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
       setNotFound(false);
       setFallbackOnly(!isFirstChoice(step.targetSelector, el));
 
-      // Scroll into view if needed
-      const rect = el.getBoundingClientRect();
-      const offUpDown = tourTargetOffScreen(rect, scrollParentBox(el), window.innerHeight);
-      const offSideways = tourTargetOffSideways(rect, sideScrollParentBox(el), window.innerWidth);
-      if (offUpDown || offSideways) {
-        el.scrollIntoView(tourScrollOptions(offUpDown, offSideways));
-        setTimeout(() => {
+      // Scroll into view if needed (at once), then show the card only once the target has stopped moving:
+      // the New deal window zooms in, and the ring was drawn as an empty white box at the field's
+      // half-grown place for seconds (D-TOUR-TABLET-RING-SETTLE-SLOW, Deals Self Guided steps 2 and 10, 29 Nov 2026).
+      bringIntoView(el);
+      const since = performance.now();
+      const settle = (prev: DOMRect) => {
+        raf = window.setTimeout(() => {
           if (cancelled) return;
-          setTargetRect(measure(el));
-          setReady(true);
-        }, 350);
-      } else {
-        setTargetRect(measure(el));
-        setReady(true);
-      }
+          const now_el = findTourTarget(step.targetSelector);
+          if (!now_el) { setReady(true); return; } // gone while settling: the track below lights it if it comes back
+          bringIntoView(now_el);
+          const now = measure(now_el);
+          if (tourTargetSettled(prev, now) || performance.now() - since > SETTLE_MAX_MS) {
+            setTargetRect(now);
+            setReady(true);
+            return;
+          }
+          settle(now);
+        }, SETTLE_GAP_MS);
+      };
+      settle(measure(el));
 
       // Wire the advance listener.
       //
@@ -391,6 +410,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
         return;
       }
       everSeen = true;
+      bringIntoView(el);
       const r = measure(el);
       ring = ringAfterTick(ring, r);
       setTargetRect((prev) =>

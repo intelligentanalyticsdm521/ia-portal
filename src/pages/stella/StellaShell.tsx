@@ -245,13 +245,17 @@ export function StellaTabs({
   dataTour?: string;
 }) {
   return (
-    <div data-tour={dataTour} style={{ display: "flex", gap: 4, marginBottom: 14, borderBottom: `1px solid ${STELLA_PETAL}` }}>
+    <div data-tour={dataTour} role="tablist" style={{ display: "flex", gap: 4, marginBottom: 14, borderBottom: `1px solid ${STELLA_PETAL}` }}>
       {tabs.map((t) => {
         const isActive = t.key === active;
         return (
           <button
             key={t.key}
             onClick={() => onChange(t.key)}
+            // A tab says it is one (29 Nov 2026): a Tour stop on a closed tab opens it (lib/tourTarget isClosedTab).
+            type="button"
+            role="tab"
+            aria-selected={isActive}
             // Each tab its own tour hook, "<strip>-<key>" (18 Nov 2026: the Self Guided for Move
             // from QuickBooks clicks the tab itself).
             data-tour={dataTour ? `${dataTour}-${t.key}` : undefined}

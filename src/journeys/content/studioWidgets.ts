@@ -20,6 +20,9 @@ import { STUDIO_OFFERED_WIDGETS } from "../../design/offeredSwitch";
 
 const PAGES = "/app/services/arion_website_pages";
 const SECTION = "New widgets in Website Studio";
+// D-TOUR-DP-WIDGET-STOPS-NO-RING (click pass 29 Nov 2026): the Tour showed a centred card with no ring for every widget,
+// on Website > Pages, where none of them is. The Tour now has the two section stops, each lighting Edit (Website Studio,
+// where the widgets live); each widget's words are How To words (howToOnly) and the other studios' stop is folded.
 
 export const STUDIO_WIDGETS_FIRST_STEP = "arion.studiowidgets_offered";
 
@@ -32,40 +35,48 @@ export function studioWidgetSteps(on: boolean): JourneyStep[] {
       keywords: ["off canvas", "off-canvas panel", "posts carousel", "product cards", "product line items", "custom field", "login widget", "new widgets in website studio", "carousel slides hold widgets", "each slide holds"],
       explain: {
         title: "New widgets in Website Studio",
-        body: "Website Studio's widget list has six more: Off-canvas, Posts carousel, Product cards, Product line items, Custom field and Login. Edit on any page opens it; click a tile to add it, then change it on the right. A Carousel can hold widgets in each slide, too.",
-        placement: "center",
+        body: "These live in Website Studio: Edit on any page opens it. Its widget list has six more: Off-canvas, Posts carousel, Product cards, Product line items, Custom field and Login; click a tile to add it, then change it on the right. A Carousel can hold widgets in each slide, too. The How To describes each one.",
+        targetSelector: '[data-tour="pages-row-edit"]',
+        placement: "bottom",
+        whenMissing: "Each page's row on Digital Presence, Website, Pages has Edit, which opens Website Studio.",
       },
       onPage: [
         {
           title: "Off-canvas",
           body: "A button that opens a panel sliding in from the right or the left. The panel is a Container: put any widgets in it. In the Studio the panel is drawn open under the button, with a note that it stays hidden on your live page until a visitor presses the button. On the right: Button words, Panel name, Opens from, Panel width and Button look.",
           placement: "center",
+          howToOnly: true,
         },
         {
           title: "Posts carousel",
           body: "Your published posts as cards that visitors swipe through. Fill from picks which posts, and How many posts, Cards in view, Arrows and Dots set how it moves. In the Studio the cards are marked Sample; a published page shows your real posts.",
           placement: "center",
+          howToOnly: true,
         },
         {
           title: "Product cards and Product line items",
           body: "Product cards shows what you sell as cards, each with a picture, a name, a price, words and a button. Product line items lists priced lines like a quote, with Item, Qty, Price and Amount and a Total worked out for you. Add from my shop fills either one from your shop's products; with no shop products it says so.",
           placement: "center",
+          howToOnly: true,
         },
         {
           title: "Custom field and Login",
           body: "Custom field prints one detail of your business, like your phone, email, address or opening hours: pick the Field and its Value fills from your Business Profile. Login is a Sign in box: Use my customer app fills in your customer app's sign-in address, and your website never takes a password itself.",
           placement: "center",
+          howToOnly: true,
         },
         {
           title: "A Carousel that holds widgets",
           body: "On a Carousel's Content tab, Each slide holds is A picture and words or Widgets. Widgets makes every slide a Container, and the picture, title and words become an Image, a Heading and a Text widget inside it, so nothing is lost. A picture and words turns it back, and Undo brings anything taken out.",
           placement: "center",
+          howToOnly: true,
         },
         {
           title: "Edit opens it",
           body: "Edit on a page opens it in Website Studio. Nothing reaches your website until you press Publish now.",
           targetSelector: '[data-tour="pages-row-edit"]', placement: "bottom",
           whenMissing: "Each page's row on Digital Presence, Website, Pages has Edit.",
+          howToOnly: true,
         },
       ],
       doIt: [
@@ -82,28 +93,34 @@ export function studioWidgetSteps(on: boolean): JourneyStep[] {
       explain: {
         title: "Widgets from the older page builder",
         body: "The widgets of the older WordPress page builder are in Website Studio now, so nothing you could do there needs the old screen. Book now, OLIVER invoice and Pay button connect to your booking page, your customer app and your shop. Text path, Table of contents, Facebook page, Facebook embed, Hotspot and Price list show things. Sitemap, Author box and Post navigation are for your pages and posts.",
-        placement: "center",
+        targetSelector: '[data-tour="pages-row-edit"]',
+        placement: "bottom",
+        whenMissing: "Each page's row on Digital Presence, Website, Pages has Edit, which opens Website Studio.",
       },
       onPage: [
         {
           title: "Book now, OLIVER invoice and Pay button",
           body: "Book now is a button to your OLIVER booking page: Use my booking page fills in its address. OLIVER invoice is a card that sends a customer to see and pay their invoice in your customer app, with a Book again button. Pay button sells one product of your shop: Pick from my shop fills in the name and the price, and the buyer is always charged your shop's own price. Each stays off your live page until it has what it needs, and says so in the Studio.",
           placement: "center",
+          howToOnly: true,
         },
         {
           title: "Text path, Table of contents, Hotspot and Price list",
           body: "Text path sets words along a Wave, Arc, Circle, Line, Oval or Spiral. Table of contents lists the page's own headings, each line jumping to its heading. Hotspot puts points on a picture, each opening words when pressed, pointed at or always. Price list is items with a name, a price and the line between them.",
           placement: "center",
+          howToOnly: true,
         },
         {
           title: "Facebook page and Facebook embed",
           body: "Facebook page shows a public page's Timeline, Events or Messages from its address; Facebook embed shows one public post, video or comment. Both must be addresses on facebook.com, and Facebook draws them, so visitors see what is there now.",
           placement: "center",
+          howToOnly: true,
         },
         {
           title: "Sitemap, Author box and Post navigation",
           body: "Sitemap lists every page of your site as links, in the columns you set. Author box shows a picture, a name and a few words about someone. Post navigation shows the post before and the post after. Author box and Post navigation show what you type; they do not yet read the author or the neighbours of a post by themselves.",
           placement: "center",
+          howToOnly: true,
         },
       ],
       doIt: [
@@ -115,6 +132,7 @@ export function studioWidgetSteps(on: boolean): JourneyStep[] {
     },
     {
       id: "arion.studiowidgets_elsewhere", label: "In Landing Page Studio, Newsletter Studio and email", sectionLabel: SECTION, route: PAGES,
+      foldInTour: true,
       keywords: ["posts on a landing page", "widgets in a newsletter", "icon box in an email", "raw html in an email", "price table in a newsletter", "book now in an email"],
       explain: {
         title: "In Landing Page Studio, Newsletter Studio and email",

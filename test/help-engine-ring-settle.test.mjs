@@ -53,6 +53,7 @@ test("1. the control appears after the can't-find card: the note comes down and 
   assert.match(v.host.textContent, /Click the highlighted element to continue/);
   await ui.act(async () => { late.dispatchEvent(new window.MouseEvent("click", { bubbles: true })); });
   await wait(400);
+  await wait(300); // 29 Nov 2026: the next card waits for its target to settle (SETTLE_GAP_MS), after the step has drawn
   assert.match(v.host.textContent, /2 of 2/, "the click was heard");
   v.unmount();
 });

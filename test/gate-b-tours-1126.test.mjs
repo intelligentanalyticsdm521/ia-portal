@@ -91,7 +91,10 @@ test("Studio widgets Self Guided: it only looks. No step clicks a widget tile, a
     if (s.doIt) assert.equal(s.doIt.at(-1).targetSelector, '[data-tour="ds-back"]');
   }
   const tour = journeyToTour(ARION_JOURNEY, STUDIO_WIDGETS_FIRST_STEP, "section");
-  assert.ok(tour.steps.length >= 10, `${tour.steps.length} Tour stops in the section`);
+  // 29 Nov 2026 (D-TOUR-DP-WIDGET-STOPS-NO-RING): the section's Tour lights Edit, where the widgets live; each widget's
+  // words moved to the How To (howToOnly), so no stop is a centred card on a page that does not show it.
+  assert.ok(tour.steps.length >= 2, `${tour.steps.length} Tour stops in the section`);
+  for (const s of tour.steps) assert.equal(s.targetSelector, '[data-tour="pages-row-edit"]', s.title);
   const walk = journeyToInteractive(ARION_JOURNEY, STUDIO_WIDGETS_FIRST_STEP, "section");
   assert.equal(walk.steps.length, 9);
   assert.ok(walk.steps.every((s) => s.sectionLabel === "New widgets in Website Studio"));

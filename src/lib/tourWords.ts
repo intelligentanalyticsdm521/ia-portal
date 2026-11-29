@@ -34,3 +34,34 @@ export function buttonWords(text: string | undefined, isLast: boolean): string |
 export function stepButtonLabel(isLast: boolean): "Finish" | "Next" {
   return isLast ? "Finish" : "Next";
 }
+
+// ── A Tour card is a few sentences (D-TOUR-DP-WALL-OF-TEXT, click pass 29 Nov 2026) ──────────────────────────
+// PBP-5 (28 Nov 2026) said a Tour card is two or three sentences and the rest lives in the How To (`more`), but
+// the rule lived only in the copy: Digital Presence stops 11, 16, 68, 71, 73, 79 and 86 still carried 150-280
+// words, filled the card to the bottom of the screen and covered the left rail. The engine now holds it: a Tour
+// card shows whole sentences up to TOUR_CARD_WORDS words (always at least the first sentence); the How To, which
+// reads the journey's own words (help/helpDocs fullWords), keeps every word.
+export const TOUR_CARD_WORDS = 60;
+
+/** Splits words into sentences: a full stop, ! or ? (with a closing quote or bracket) before a space and a capital, a digit, a quote, "(" or "+". */
+export function sentencesOf(text: string): string[] {
+  return text.trim().split(/(?<=[.!?]["')\u201d]?)\s+(?=[A-Z0-9"'(+\u201c])/).filter(Boolean);
+}
+
+export function wordCount(text: string): number {
+  return text.trim() ? text.trim().split(/\s+/).length : 0;
+}
+
+/** What a Tour card shows of a stop's words: whole sentences up to `max` words (the first sentence always). */
+export function tourCardWords(body: string, max: number = TOUR_CARD_WORDS): string {
+  if (wordCount(body) <= max) return body;
+  const out: string[] = [];
+  let n = 0;
+  for (const s of sentencesOf(body)) {
+    const w = wordCount(s);
+    if (out.length && n + w > max) break;
+    out.push(s);
+    n += w;
+  }
+  return out.join(" ");
+}

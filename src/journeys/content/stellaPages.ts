@@ -35,46 +35,57 @@ export const STELLA_PAGES: PageContentMap = {
         targetSelector: '[data-tour="stella-dashboard-tabs"]',
         placement: "bottom",
       },
+      // 29 Nov 2026 (D-TOUR-LEDGER-TABLET-TAB-STOPS): the Dashboard's panes are tabs (RR-s1.3), so each stop opens the tab it
+      // is about (?tab=) and lights the pane's own content, Needs you first as the page opens on it. The stops lit the Set up
+      // and Go to tab buttons while the page still showed Needs you.
+      {
+        title: "What needs you",
+        body:
+          "Four answers in one row: transactions waiting in the Ledger inbox, bills overdue or due this week, what the business owes you for costs you paid out of pocket, and whether last month is closed. Each tile says plainly whether it needs you, it's clear, or we couldn't check it, and clicking it opens the page that sorts it out.",
+        route: "/app/services/stella_dashboard?tab=needs",
+        targetSelector: '[data-tour="stella-dashboard-needs"]',
+        placement: "top",
+      },
       {
         title: "Finish setting up",
         body:
           "Six steps that check themselves off from your own books: Connect your bank and card, Mark your personal card, Confirm your chart of accounts, Set your sales-tax rate, Review your first statement, and Give your accountant access. Each row takes you straight to the page where it's done, and the card folds away once all six are finished. Moving from QuickBooks? The line on top opens Move from QuickBooks, which brings your customers, vendors, products, open invoices, unpaid bills and balances over in one go.",
-        targetSelector: '[data-tour="stella-dashboard-tabs-setup"]',
+        route: "/app/services/stella_dashboard?tab=setup",
+        targetSelector: '[data-tour="stella-dashboard-setup"]',
         placement: "bottom",
       },
       {
         title: "On STELLA Free: import first",
         body:
           "STELLA Free (no card, no cost) keeps real books, and your bank data comes in by importing a statement. So on Free the first setup step is Import a statement: download a statement from your bank and use + Record > Import a statement. There is no Mark your personal card step until a bank is connected. The practice in Self Guided starts with exactly that import.",
-        targetSelector: '[data-tour="stella-dashboard-tabs-setup"]',
+        route: "/app/services/stella_dashboard?tab=setup",
+        targetSelector: '[data-tour="stella-dashboard-setup"]',
         placement: "bottom",
-      },
-      {
-        title: "Locked pages, explained once",
-        body:
-          "On STELLA Free, the parts that come with STELLA Standard and up stay in the menu with a small lock (Requires STELLA Standard): automatic bank sync, recurring and journal entries, the Audit Log, Period Close, Assets, Budgets, Unit Economics, Insights Overview and Trends, and Compliance Reminders. Open one and you see the real page grayed out with a Not in your plan card, View plans and Ask a question. Every standard report stays yours: Insights > Reports opens them.",
-        targetSelector: '[data-tour="stella-dashboard-tabs-goto"]',
-        placement: "top",
-      },
-      {
-        title: "What needs you",
-        body:
-          "Four answers in one row: transactions waiting in the Ledger inbox, bills overdue or due this week, what the business owes you for costs you paid out of pocket, and whether last month is closed. Each tile says plainly whether it needs you, it's clear, or we couldn't check it, and clicking it opens the page that sorts it out.",
-        targetSelector: '[data-tour="stella-dashboard-needs"]',
-        placement: "top",
       },
       {
         title: "Go to",
         body:
           "One tile for each main part of STELLA, the Ledger, Bills, Assets, Budgets, Unit Economics, Reports and Settings, named exactly as they are in the menu on the left, and Custom reports, which open in FORGE (IDA Visual Analytics & Custom Reports). A plan badge names the plan the part comes with, the same badge the menu shows.",
-        targetSelector: '[data-tour="stella-dashboard-tabs-goto"]',
+        route: "/app/services/stella_dashboard?tab=goto",
+        targetSelector: '[data-tour="stella-dashboard-shortcuts"]',
+        placement: "top",
+      },
+      {
+        title: "Locked pages, explained once",
+        body:
+          "On STELLA Free, a part that comes with a higher plan carries that plan's badge on its Go to tile, and a small lock in the menu. Open one and you see the real page grayed out with a Not in your plan card. Every standard report stays yours under Insights > Reports.",
+        more:
+          "The parts with the lock (Requires STELLA Standard): automatic bank sync, recurring and journal entries, the Audit Log, Period Close, Assets, Budgets, Unit Economics, Insights Overview and Trends, and Compliance Reminders. Open one and you see the real page grayed out with a Not in your plan card, View plans and Ask a question. Every standard report stays yours: Insights > Reports opens them.",
+        route: "/app/services/stella_dashboard?tab=goto",
+        targetSelector: '[data-tour="stella-dashboard-shortcuts"]',
         placement: "top",
       },
       {
         title: "Workflows for your books",
         body:
           "Steps that run on their own when an expense is booked, a month is closed or a scheduled report is due, like emailing your accountant the month's reports. They are built in the one Workflow Builder, and this opens it showing STELLA's.",
-        targetSelector: '[data-tour="stella-dashboard-tabs-goto"]',
+        route: "/app/services/stella_dashboard?tab=goto",
+        targetSelector: '[data-tour="stella-dashboard-workflows"], [data-tour="stella-dashboard-shortcuts"]',
         placement: "top",
       },
     ],
@@ -755,7 +766,9 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ledger_accounting: {
     title: "Accounting: moving from QuickBooks, journal entries and reconciling",
     body:
-      "Tools your bookkeeper uses: Move from QuickBooks, Opening Balances, Journal Entries, Audit Log, Document Library and Compliance Reminders. Bank Reconciliation is still a tab here; it opens Month end, where reconciling and closing the month now live. Journal entries cover what a bank line can't explain, and every change records who made it. The page opens on Journal Entries. On STELLA Free, Move from QuickBooks, Opening Balances and Bank Reconciliation are yours; Journal Entries and the Audit Log come with STELLA Standard (their tabs show Not in your plan), so there the page opens on Opening Balances.",
+      "Tools your bookkeeper uses, one tab each, from Move from QuickBooks to Compliance Reminders. The page opens on Journal Entries. On STELLA Free, Move from QuickBooks, Opening Balances and Bank Reconciliation are yours; Journal Entries and the Audit Log come with STELLA Standard (their tabs show Not in your plan), so there the page opens on Opening Balances.",
+    more:
+      "The tabs: Move from QuickBooks, Opening Balances, Journal Entries, Audit Log, Document Library and Compliance Reminders. Bank Reconciliation is still a tab here; it opens Month end, where reconciling and closing the month now live. Journal entries cover what a bank line can't explain, and every change records who made it.",
     // PBP-41 (28 Nov 2026): these eight stops open the Move from QuickBooks tab (route: MOVE_TAB). They used
     // to describe it while the page showed Journal Entries, each with a "Press Next" note.
     onPage: [

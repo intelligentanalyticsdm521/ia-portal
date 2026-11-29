@@ -34,6 +34,7 @@ import { clientMenuRows, useClientNav } from "./consulting/v2/clientConsultingNa
 import { WalkthroughPanel } from "./walkthroughs/WalkthroughPanel";
 import { PageHelpButton } from "./PageHelpButton";
 import { openHelpMenu, PHONE_HELP_ROW } from "./walkthroughs/helpMenuBus";
+import { opensFoldedMenu, TOUR_STOP_EVENT, TOUR_TARGET_EVENT, type TourTargetDetail } from "../lib/tourTarget";
 import { AutomaticWarningProvider } from "./ida/AutomaticWarning";
 import { IdaLearningNotice } from "./ida/IdaLearningNotice";
 import { agencyOrNeutral, useAgencyName } from "../lib/agencyName";
@@ -247,10 +248,35 @@ export function AppShell() {
   // ALSO closes the drawer on a real route change — but the IconRail mobile
   // handler below skips navigation when a target product has a SubNav, so
   // tapping IconRail doesn't trigger this. Only leaf navigation does.
+  // D-TOUR-TABLET-MENU-ROW-NO-RING (29 Nov 2026): a Tour stop on a menu row opens the menu beside the icon rail
+  // (portrait tablet), and the stop after it that is not a menu row folds it away. While a stop holds it open,
+  // the page change the stop made does not close it.
+  const menuForTour = useRef(false);
+  const navModeRef = useRef(navMode);
+  navModeRef.current = navMode;
+  useEffect(() => {
+    function onTarget(e: Event) {
+      const sel = (e as CustomEvent<TourTargetDetail>).detail?.selector;
+      if (!opensFoldedMenu(sel, navModeRef.current)) return;
+      menuForTour.current = true;
+      setMobileNavOpen(true);
+      e.preventDefault(); // the tour measures once the menu has drawn
+    }
+    function onStop(e: Event) {
+      const sel = (e as CustomEvent<{ selector: string | null }>).detail?.selector ?? null;
+      if (opensFoldedMenu(sel, navModeRef.current)) return;
+      if (!menuForTour.current) return;
+      menuForTour.current = false;
+      setMobileNavOpen(false);
+    }
+    window.addEventListener(TOUR_TARGET_EVENT, onTarget);
+    window.addEventListener(TOUR_STOP_EVENT, onStop);
+    return () => { window.removeEventListener(TOUR_TARGET_EVENT, onTarget); window.removeEventListener(TOUR_STOP_EVENT, onStop); };
+  }, []);
   useEffect(() => {
     const p = deriveProduct(location.pathname);
     setActiveProduct(p);
-    setMobileNavOpen(false);
+    if (!menuForTour.current) setMobileNavOpen(false);
     setQuickAddOpen(false);
     setReportsOpen(false);
     if (TAB_PRODUCTS.has(p)) {
@@ -397,11 +423,12 @@ export function AppShell() {
   // A menu row whose address differs only after the "?" is a page change too (Month end > Reconcile vs
   // Close the month, Settings > IDA's rows): the phone Menu closes on it as on any other row
   // (D-PHONE-MENU-STAYS-OPEN-SAME-PATH, found at 390 on 29 Nov 2026: the sheet stayed over the page).
-  useEffect(() => { setMobileNavOpen(false); }, [location.search]);
+  useEffect(() => { if (!menuForTour.current) setMobileNavOpen(false); }, [location.search]);
   const isPhoneNav = navMode === "sheet";
   const isIconNav = navMode === "icons";
   // Closing the menu without choosing puts the rail back on the page you are on.
   const closeNav = useCallback(() => {
+    menuForTour.current = false;
     setMobileNavOpen(false);
     setActiveProduct(deriveProduct(location.pathname));
   }, [location.pathname]);
