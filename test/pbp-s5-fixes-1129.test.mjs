@@ -158,6 +158,10 @@ test("D-PBP-S5-MEDIA-METERS / BRANDKIT-METERS / CANVAS-HEADER: each header shows
   assert.deepEqual([m.label, m.used, m.limit], [STORAGE_LABEL, 1.5, 10]);
   assert.match(m.hover, /1\.5 GB of the 10 GB your plan keeps/);
   assert.equal(storageMeter({ data: {} }), null, "not read: no meter, never a made-up 0");
+  // The DEV Summit library on :5173 (41,563,530 bytes) read "0 / 200": under 1 GB it keeps two decimals and says MB.
+  const small = storageMeter({ data: { usedBytes: 41563530, limitGb: 200 } });
+  assert.equal(small.used, 0.04);
+  assert.match(small.hover, /^39\.6 MB of the 200 GB/);
   assert.equal(storageMeter(null), null);
   assert.equal(storageMeter({ data: { usedBytes: 0, limitGb: null } }).limit, null);
   assert.match(read("src/pages/myBrand/AssetLibraryPage.tsx"), /meters=\{<StorageLimitsChip \/>\}/);
