@@ -177,7 +177,7 @@ export const ARION_PAGES: PageContentMap = {
       },
       {
         title: "Edit a page",
-        body: "Edit opens that page in Website Studio, and only that page. Its header and footer show greyed at the top and bottom because they are shared: Edit header and Edit footer open them in their own Studio. Ask IDA, in its top bar, writes words or makes a picture for the page. Back returns to this list. On a WordPress website not built in Website Studio yet, a page's name opens it in the same Website Studio: Sections at the top of the widgets, This page on the right (Preview on your website, Page settings, Ask IDA to change this page), Save draft and Publish. In the Studio: Tabs hold widgets (click a tab's title on the page, then drop widgets into it); a Heading can Highlight some of its words in a gradient or a color; a background can be a Radial gradient with Glows over it; Advanced, Motion effects has an Ambient effect (Shimmer, Glow pulse, Float, Gradient drift or Border shine, Subtle or Bold) that keeps playing; Site settings has Brand kit for this site, for a website that is a second brand; and a header stays in one row on a phone with the section's On a phone set to Keep them in one row, while a button's Also show it in the phone menu keeps a hidden Log in reachable.",
+        body: "Edit opens that page in Website Studio, and only that page. Its header and footer show greyed at the top and bottom because they are shared: Edit header and Edit footer open them in their own Studio. Ask IDA, in its top bar, writes words or makes a picture for the page. Back returns to this list. Pages, next to the Page box, lists every page: Rename, Duplicate, Move up, Move down, Set as home and Delete, which asks first and says how many menu links go with the page (for example, Its 2 menu links will be removed too). On a WordPress website not built in Website Studio yet, a page's name opens it in the same Website Studio: Sections at the top of the widgets, This page on the right (Preview on your website, Page settings, Ask IDA to change this page), Save draft and Publish. In the Studio: Tabs hold widgets (click a tab's title on the page, then drop widgets into it); a Heading can Highlight some of its words in a gradient or a color; a background can be a Radial gradient with Glows over it; Advanced, Motion effects has an Ambient effect (Shimmer, Glow pulse, Float, Gradient drift or Border shine, Subtle or Bold) that keeps playing; Site settings has Brand kit for this site, for a website that is a second brand; and a header stays in one row on a phone with the section's On a phone set to Keep them in one row, while a button's Also show it in the phone menu keeps a hidden Log in reachable.",
         targetSelector: '[data-tour="pages-row-edit"]',
         placement: "left",
       },
@@ -269,6 +269,14 @@ export const ARION_PAGES: PageContentMap = {
         waitForMs: 6000,
         title: "Ask IDA",
         body: "Ask IDA, in the top bar, writes words or makes a picture for you: say what you want, then Write words (pick one of the options; it replaces the words in the selected heading or text, or adds a new Heading) or Make a picture (it goes into the selected Image, or a new Image, and is kept in your library). It uses your AI and agent usage, and it waits until your plan is checked. This practice does not open it: press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-pages-open"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Pages, and deleting one",
+        body: "Pages lists every page of your website with Rename, Duplicate, Move up, Move down, Set as home and Delete. Delete asks first and says how many menu links go with the page (for example, Its 2 menu links will be removed too): every link to it in your menus, headers and footers is taken out, so your website has no dead links. This practice does not open it: press Next.",
         placement: "bottom",
       },
       {

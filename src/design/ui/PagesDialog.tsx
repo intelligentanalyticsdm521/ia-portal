@@ -6,7 +6,7 @@
 import { useState } from "react";
 import type { DesignSite } from "../schema";
 import { pagePathOf } from "../compile";
-import { deletePage, duplicatePage, movePage, renamePage, setHomePage } from "../pagesOps";
+import { deletePage, duplicatePage, menuLinksTo, movePage, renamePage, setHomePage } from "../pagesOps";
 import { field, smallBtn } from "./SlotEditors";
 
 export function PagesDialog({ site, current, onChange, onOpen, onClose }: {
@@ -51,6 +51,10 @@ export function PagesDialog({ site, current, onChange, onOpen, onClose }: {
                 {b("Move up", () => onChange(movePage(site, i, -1), i - 1), { disabled: i <= 1, title: i === 1 ? "The home page stays first: use Set as home" : "Move up" })}
                 {b("Move down", () => onChange(movePage(site, i, 1), i + 1), { disabled: i === 0 || i >= site.pages.length - 1 })}
                 {i > 0 && b("Set as home", () => onChange(setHomePage(site, i), 0), { testId: "ds-pages-home" })}
+                {site.pages.length > 1 && asking === i && (() => {
+                  const n = menuLinksTo(site, i);
+                  return <span data-testid="ds-pages-delete-ask" style={{ flexBasis: "100%", fontSize: 12, color: "#B91C1C" }}>Delete this page?{n > 0 ? ` Its ${n} menu link${n === 1 ? "" : "s"} will be removed too.` : ""}</span>;
+                })()}
                 {site.pages.length > 1 && (asking === i
                   ? <>{b("Yes, delete it", () => { setAsking(null); onChange(deletePage(site, i), Math.max(0, Math.min(current > i ? current - 1 : current, site.pages.length - 2))); }, { danger: true, testId: "ds-pages-delete-yes" })}{b("Keep it", () => setAsking(null))}</>
                   : b("Delete", () => setAsking(i), { danger: true, testId: "ds-pages-delete" }))}

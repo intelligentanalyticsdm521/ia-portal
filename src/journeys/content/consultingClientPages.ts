@@ -125,7 +125,7 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
         { title: "The log", body: "When, who, what your agency did, and the detail. What you changed yourself is listed apart, under What you changed.", targetSelector: '[data-tour="consulting-access-log"]' },
       ],
       doIt: [
-        { targetSelector: '[data-tour="consulting-access-banner"]', advance: "next", waitForMs: 6000, title: "Who has access", body: "The names here are who can work in your account. Press Next.", placement: "bottom" },
+        { targetSelector: '[data-tour="consulting-access-banner"]', advance: "next", waitForMs: 6000, title: "Who has access", body: "This says who can work in your account. While managed consulting is on, the people from your agency who can are listed here by name. While it is off, no names are listed and this says it is off. Press Next.", placement: "bottom" },
         { targetSelector: '[data-tour="consulting-access-turn-off"]', advance: "next", waitForMs: 4000, title: "Turning it off is your step", body: "Turn off and remove their access asks Turn off managed consulting? first. Yes, turn it off removes their access at once; Keep it on changes nothing. Press Next to finish.", placement: "bottom", whenMissing: "Managed consulting is off, so there is no access to turn off. While it is on, Turn off and remove their access is here and asks Turn off managed consulting? first." },
       ],
     }, CLIENT_SECTION, { target: '[data-tour="consulting-access-banner"]', keepClear: ACCESS_KEEP_CLEAR }),

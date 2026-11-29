@@ -1543,7 +1543,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
           <option value="new">+ New page…</option>
         </select>}
-        {!isEmail && !isCanvas && mode === "website" && !props.part && !props.post && !studio.onePage && <button type="button" style={smallBtn} data-testid="ds-pages-open" title="Rename, duplicate, delete, reorder and set the home page" onClick={() => setPagesOpen(true)}>Pages</button>}
+        {!isEmail && !isCanvas && mode === "website" && !props.part && !props.post && !studio.onePage && <button type="button" style={smallBtn} data-testid="ds-pages-open" data-tour="ds-pages-open" title="Rename, duplicate, delete, reorder and set the home page" onClick={() => setPagesOpen(true)}>Pages</button>}
         {isEmail && (
           <>
             <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>View as

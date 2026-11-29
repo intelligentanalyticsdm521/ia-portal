@@ -270,3 +270,13 @@ describe("PBP-34 Search and Help list a FORGE software's walkthrough only when t
     assert.equal(buildHelpTree(ALL_JOURNEYS).flatMap((g) => g.sections.flatMap((s) => s.howTos)).length, buildHelpTree().flatMap((g) => g.sections.flatMap((s) => s.howTos)).length);
   });
 });
+
+describe("D-PREWALK-CONSULTING-SG14-WORDS: the Access Self Guided step reads right with managed consulting on and off", () => {
+  test("it names the names only while it is on, and says no names are listed while it is off", () => {
+    const access = CONSULTING_CLIENT_V2_STEPS.find((s) => s.id === "settings.consulting_client_access");
+    const step = access.doIt.find((d) => d.targetSelector === '[data-tour="consulting-access-banner"]');
+    assert.match(step.body, /While managed consulting is on[^.]*listed here by name/);
+    assert.match(step.body, /While it is off, no names are listed/);
+    assert.doesNotMatch(step.body, /The names here are/);
+  });
+});
