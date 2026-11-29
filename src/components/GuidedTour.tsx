@@ -27,7 +27,7 @@ import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scr
 export const FALLBACK_GRACE_MS = 1500;
 /** A stop that opened another page waits longer: that page still has to load its data. */
 export const FALLBACK_GRACE_AFTER_ROUTE_MS = 4000;
-/** How long the highlight keeps re-checking where its target is after a stop opens. */
+/** How long a stop may bring its target back into view by itself after it opens (the ring follows the target for as long as the stop is open). */
 export const TARGET_FOLLOW_MS = 6000;
 /** A stop that has shown no card for this long could not be shown (its page was never reached). The
  *  longest honest wait is the 4 s target search plus the 4 s grace after a page change. */
@@ -299,7 +299,12 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     // While following, a target that the page pushed off screen (a row above it
     // opened) is brought back into view, a few times at most; a person's own
     // scrolling is never fought (this runs on the timer, not on scroll).
+    // 28 Nov 2026 (N-HELP-RING-SETTLE): the ring follows its target for as long as the stop is open, as Self
+    // Guided's does. It used to stop after TARGET_FOLLOW_MS, so a page that finished moving later (a slow
+    // load, a long smooth scroll, a tab in the background) left an empty ring where the target had been.
+    // Only the scrolling into view is still limited to the first seconds and to three tries.
     let followScrolls = 0;
+    let mayScroll = true;
     function followTick() {
       if (cancelled) return;
       readAvoid();
@@ -310,10 +315,10 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       setTargetRect(r);
       const off = tourTargetOffScreen(r, scrollParentBox(el), window.innerHeight);
       const offSide = tourTargetOffSideways(r, sideScrollParentBox(el), window.innerWidth);
-      if ((off || offSide) && followScrolls < 3) { followScrolls += 1; el.scrollIntoView(tourScrollOptions(off, offSide)); }
+      if (mayScroll && (off || offSide) && followScrolls < 3) { followScrolls += 1; el.scrollIntoView(tourScrollOptions(off, offSide)); }
     }
     const followTimer = window.setInterval(followTick, 250);
-    const followStop = window.setTimeout(() => clearInterval(followTimer), TARGET_FOLLOW_MS);
+    const followStop = window.setTimeout(() => { mayScroll = false; }, TARGET_FOLLOW_MS);
     return () => {
       cancelled = true;
       clearTimeout(raf);

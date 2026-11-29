@@ -86,3 +86,11 @@ test("3. a new step draws a new ring, and the Tour draws no ring while a stop is
   assert.match(tour, /<div key=\{`\$\{stepIdx\}:\$\{ready && targetRect \? "ring" : "dim"\}`\} style=\{spotlightStyle\} data-tour-ring=/);
   assert.match(tour, /const spotlightStyle: React\.CSSProperties = ready && targetRect \? \{/);
 });
+
+test("4. the Tour's ring follows its target for as long as the stop is open (only scrolling into view is limited to the first seconds)", () => {
+  const tour = read("src/components/GuidedTour.tsx");
+  assert.match(tour, /const followStop = window\.setTimeout\(\(\) => \{ mayScroll = false; \}, TARGET_FOLLOW_MS\);/);
+  assert.doesNotMatch(tour, /setTimeout\(\(\) => clearInterval\(followTimer\), TARGET_FOLLOW_MS\)/, "the follow is not switched off after six seconds");
+  assert.match(tour, /if \(mayScroll && \(off \|\| offSide\) && followScrolls < 3\)/);
+  assert.match(tour, /clearInterval\(followTimer\);/, "it stops with the stop");
+});
