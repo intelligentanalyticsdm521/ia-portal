@@ -61,14 +61,14 @@ test("MUTATION guard: When they become an OLIVER customer starts on When they mo
 
 test("MUTATION guard: the Lead Inbox shows each lead's stage (a column and a filter that asks the server) and offers Move to contacts and Set the stage on a row and on the picked rows", () => {
   const src = read("src/pages/spark/SparkLeadInboxPage.tsx");
-  assert.match(src, /<th className="px-4 py-3">Lifecycle status<\/th>/);
+  assert.match(src, /\{ key: "stage", header: "Lifecycle status", render: \(l\) => <StageChip lead=\{asStageLead\(l\)\} \/> \}/);
   assert.match(src, /<StageChip lead=\{asStageLead\(l\)\} \/>/);
   assert.match(src, /if \(stageFilter !== "all"\) qs\.set\("stage", stageFilter\);/, "the stage chips filter the whole inbox, on the server");
   assert.match(src, /meta\.stage_counts\[st\]/, "each chip says how many");
   assert.match(src, /"Move to contacts"/);
   assert.match(src, /Modify lifecycle/);
   assert.doesNotMatch(src, /Promote to contact/, "the old button is gone");
-  assert.match(src, /data-lead-bulk-bar/);
+  assert.match(src, /<BulkBar count=\{picked\.size\}/, "the one bulk bar (BASE-16)");
   assert.match(src, /onClick=\{\(\) => void startMove\(pickedLeads\)\}/, "bulk Move to contacts");
   assert.match(src, /onClick=\{\(\) => startSetStage\(pickedLeads\)\}/, "bulk Set the stage");
   assert.match(src, /if \(asksProspectFirst\(targets\)\) \{ setMoveFor\(targets\); return; \}/, "a Lead is asked first");

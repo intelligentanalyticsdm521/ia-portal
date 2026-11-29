@@ -34,6 +34,10 @@ import {
 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { IadmModal } from "../IadmModal";
+// The standard record window's footer and question (design decisions 28 Nov 2026, BASE-10/11/14; the
+// lead window follows the same rule as the Invoices, Ledger and Campaigns windows).
+import { RecordWindowFooter } from "../RecordWindowFooter";
+import { ConfirmDialog, type ConfirmAsk } from "../ConfirmDialog";
 import { rowSourceAndChannel } from "../../lib/leadSource";
 import { friendlyApiError } from "../../lib/leadgenBilling";
 // 2 Oct 2026 — why it scored what it scored, in one line under the score.
@@ -289,9 +293,19 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
     await load();
   });
 
+  const [ask, setAsk] = useState<ConfirmAsk | null>(null);
   const suppress = () => {
     if (!lead) return;
-    if (!confirm(`Suppress ${lead.domain}? Future searches will skip this business.`)) return;
+    setAsk({
+      title: `Suppress ${lead.domain || name}?`,
+      body: "Future searches will skip this business, and nothing is sent to it.",
+      confirmLabel: "Yes, suppress it",
+      onConfirm: () => suppressNow(),
+      confirmTour: "lead-window-suppress-confirm",
+    });
+  };
+  const suppressNow = () => {
+    if (!lead) return;
     void run("suppress", async () => {
       await post(`/api/v1/leads/${leadId}/suppress`, { scope: "domain", reason: "Suppressed from the lead card" });
       onRemoved?.(lead.id);
@@ -355,6 +369,18 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
       ) : undefined}
       headerActions={scoreBadge}
       size="info"
+      footer={lead ? (
+        <RecordWindowFooter
+          product="spark"
+          actions={[
+            { key: "move", label: busy === "promote" ? "Moving…" : lead.contact_id ? "Move more people" : "Move to contacts", tone: "accent", disabled: !!busy || locked, onClick: () => promote(selected.size ? [...selected] : null, true), title: "Moves them from your Lead Inbox to your contacts, with their lifecycle status", tour: "lead-window-move" },
+            { key: "lifecycle", label: "Modify lifecycle", onClick: () => setTab("actions"), title: "Where they are in your customer lifecycle", tour: "lead-window-lifecycle" },
+            { key: "suppress", label: busy === "suppress" ? "Suppressing…" : "Suppress domain", tone: "danger", disabled: !!busy, onClick: suppress, title: "Blocks this business from every future search and every outbound send", tour: "lead-window-suppress" },
+            { key: "dismiss", label: busy === "dismiss" ? "Dismissing…" : "Dismiss", tone: "danger", disabled: !!busy, onClick: dismiss, title: "Takes it out of your inbox without blocking the business", tour: "lead-window-dismiss" },
+            spamSubmissionId && websiteSpam.ready ? { key: "spam", label: LEAD_SPAM_TITLE, tone: "danger", inMore: true, disabled: !!busy, onClick: markSpam, tour: "lead-window-spam" } : null,
+          ]}
+        />
+      ) : undefined}
     >
       <div className="flex h-full flex-col">
         {/* PHONE PASS 2026-09-06: `overflow-x-auto`. At 375px this strip is 501px
@@ -849,6 +875,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
           )}
         </div>
       </div>
+      <ConfirmDialog ask={ask} product="spark" onClose={() => setAsk(null)} z={70} />
       {lead && (
         <MoveToContactsDialog
           open={!!moveAsk}
