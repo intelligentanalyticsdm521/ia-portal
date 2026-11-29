@@ -165,7 +165,11 @@ export function PropertyMapEditor({ preset, startMeasureId, startProposal, onBac
         </div>
       </div>
 
-      <div className="grid gap-3" style={{ gridTemplateColumns: "minmax(0, 3fr) minmax(300px, 2fr)" }}>
+      {/* One row if it fits, else one column (SPARK builder's phone note, 29 Nov 2026: at 390 the 300 px Attach to
+          column left Step 1 a 40 px sliver). Two columns once the page column is 720 px wide (a container query, so
+          a docked Ask IDA counts too); one column below it. */}
+      <div className="[container-type:inline-size]">
+      <div className="grid gap-3 grid-cols-1 [@container(min-width:720px)]:grid-cols-[minmax(0,3fr)_minmax(300px,2fr)]" data-map-grid>
         <section className={card} data-map-step="1">
           <div className={heading}>{PW.step1}</div>
           <AddressStep w={w} />
@@ -242,6 +246,7 @@ export function PropertyMapEditor({ preset, startMeasureId, startProposal, onBac
           {preview && <img src={preview} alt={`Measured map of ${w.place?.label || "the property"}`} className="mt-2 max-w-full rounded border border-slate-200" data-map-picture-preview />}
           <p className="mt-2 text-[11px] text-slate-500" data-lookups-line>{lookupsLine(w.lookups)}</p>
         </section>
+      </div>
       </div>
 
       {choosing && (
