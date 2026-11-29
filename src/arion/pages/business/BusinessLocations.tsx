@@ -122,7 +122,9 @@ export function BusinessLocations() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <a
               className="abtn abtn-sky"
-              href="/app/settings/tenant#connected-accounts"
+              // D-PBP-S5-BIZPROFILE-CONNECT hotfix (29 Nov 2026): /app/settings/tenant is no page (it bounced to
+              // Home); Connect Google is on Business Profile > Overview.
+              href="/app/services/arion_business_overview"
               style={{ textDecoration: 'none', display: 'inline-block' }}
             >
               Connect Google Business Profile
