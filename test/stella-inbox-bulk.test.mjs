@@ -19,7 +19,7 @@
 //   • the answer is said in one line from the per-row messages; rows Personal
 //     does not apply to are counted, never dropped silently
 //   • never a dead control: no categories / failed read → words + a link
-//   • the header count is pagination.total, 100 loaded at a time, "Show N more"
+//   • the header count is pagination.total, 100 a page with the shared Pager (29 Nov 2026; was "Show N more")
 //   • single Personal is immediate with Undo; Undo PATCHes the old status back
 //   • bulk Personal asks once, in the page, naming the count — no browser box
 //   • "category", not "account", on the Inbox
@@ -44,7 +44,7 @@
 //   · chunkIds — back to 200 a request                              → "the page sends 50 at a time …" RED
 //   · assignSplit — assign a mixed pick to everything               → "a mixed pick assigned to an expense category …" RED
 //   · refusalGroups — group by sentence again                       → "two closed months are ONE reason …" RED
-//   · showMoreOutcome — append an empty page                        → "Show more that adds nothing reloads …" RED
+//   · pageAfterRead — always keep the read (29 Nov 2026)             → "a page emptied by a batch shows the last page …" RED
 //   · shownNote — say nothing for a pill                            → "a pill filter says how many it hides …" RED
 //   · undoPersonalBody — send the reimbursable flag again           → "Undo sends the status, and nothing else" RED
 //   · modal — confirm( back in markPersonal                         → "the detail window marks personal at once …" RED
@@ -61,7 +61,7 @@ import {
   canMarkPersonal, plainReason, answerLost, personalSplit, assignSplit, assignSkipRule,
   clickRow, selectAllShown, allShownSelected, selectedShown,
   bulkBody, chunkIds, mergeAnswers, succeededIds, sendBulk, refusalGroups, bulkResultSentence, monthList,
-  bulkPersonalQuestion, queueLine, moreToLoad, readInboxEnvelope, mergePage, showMoreOutcome, shownNote,
+  bulkPersonalQuestion, queueLine, readInboxEnvelope, pageAfterRead, shownNote,
   undoPersonalBody, categoryProblem,
 } from "../src/pages/stella/inboxBulk.ts";
 import { InboxBulkBar, CategoryNote } from "../src/pages/stella/InboxBulkBar.tsx";
@@ -420,11 +420,6 @@ describe("the whole queue", () => {
     assert.equal(queueLine(0, 0), "");
   });
 
-  test("Show more offers the next page, or what is left of it", () => {
-    assert.equal(moreToLoad(305, 100), 100);
-    assert.equal(moreToLoad(305, 300), 5);
-    assert.equal(moreToLoad(12, 12), 0);
-  });
 
   test("the total comes from pagination.total, not from the rows sent", () => {
     const env = { data: [out("a"), out("b")], pagination: { total: 305, limit: 100, offset: 0 } };
@@ -436,34 +431,22 @@ describe("the whole queue", () => {
     assert.deepEqual(readInboxEnvelope(null), { rows: [], total: 0 });
   });
 
-  test("a page appended skips any row already loaded", () => {
-    const merged = mergePage([out("a"), out("b")], [out("b"), out("c")]);
-    assert.deepEqual(merged.map((r) => r.transaction_id), ["a", "b", "c"]);
-  });
-
-  test("Show more that adds nothing reloads from the top — new lines at the top are never lost", () => {
-    // A bank sync put 3 lines at the top: offset 2 now returns rows already shown.
-    const loaded = [out("a"), out("b")];
-    assert.deepEqual(showMoreOutcome(loaded, { rows: [out("a"), out("b")], total: 7 }), { kind: "reload" });
-    const grew = showMoreOutcome(loaded, { rows: [out("b"), out("c")], total: 7 });
-    assert.equal(grew.kind, "append");
-    assert.deepEqual(grew.rows.map((r) => r.transaction_id), ["a", "b", "c"]);
-    assert.equal(grew.total, 7);
-  });
-
-  test("past the end, the count never drops below what is on screen", () => {
-    const loaded = [out("a"), out("b"), out("c")];
-    const past = showMoreOutcome(loaded, { rows: [], total: 0 });
-    assert.deepEqual(past, { kind: "append", rows: loaded, total: 3 }, "an empty page past the end must not wipe the count");
+  test("a page emptied by a batch shows the last page there still is; otherwise the read stands", () => {
+    // Page 4 of 305 (301-305) cleared by a batch: 300 left, so page 3 is the last page.
+    assert.equal(pageAfterRead(4, { rows: [], total: 300 }), 3);
+    assert.equal(pageAfterRead(4, { rows: [out("a")], total: 301 }), null, "a page with lines on it is shown");
+    assert.equal(pageAfterRead(1, { rows: [], total: 0 }), null, "page 1 empty is Inbox zero, not a step back");
+    assert.equal(pageAfterRead(3, { rows: [], total: 0 }), 1, "everything cleared: back to page 1");
+    assert.equal(pageAfterRead(2, { rows: [], total: 150 }), null, "the queue moved under us but page 2 exists: keep it");
   });
 
   test("a pill filter says how many it hides from what is loaded, like the search does", () => {
-    assert.equal(shownNote({ search: "", filterLabel: "Flagged", shown: 3, loaded: 100, more: 100 }),
-      "3 of the 100 shown are flagged: Show more below to see the rest");
-    assert.equal(shownNote({ search: "", filterLabel: "Flagged", shown: 1, loaded: 12, more: 0 }), "1 of the 12 shown is flagged");
-    assert.equal(shownNote({ search: "coffee", filterLabel: null, shown: 4, loaded: 100, more: 100 }),
-      "4 of the 100 shown match: Show more below to search the rest");
-    assert.equal(shownNote({ search: "  ", filterLabel: null, shown: 100, loaded: 100, more: 5 }), "", "nothing hidden, nothing said");
+    assert.equal(shownNote({ search: "", filterLabel: "Flagged", shown: 3, loaded: 100, otherPages: true }),
+      "3 of the 100 shown are flagged: this page only; Previous and Next show the others");
+    assert.equal(shownNote({ search: "", filterLabel: "Flagged", shown: 1, loaded: 12, otherPages: false }), "1 of the 12 shown is flagged");
+    assert.equal(shownNote({ search: "coffee", filterLabel: null, shown: 4, loaded: 100, otherPages: true }),
+      "4 of the 100 shown match: this page only; Previous and Next show the others");
+    assert.equal(shownNote({ search: "  ", filterLabel: null, shown: 100, loaded: 100, otherPages: true }), "", "nothing hidden, nothing said");
   });
 });
 
@@ -565,7 +548,7 @@ describe("the bulk bar", () => {
 
   test("44 picked, 2 of them money in: the counts on the buttons are the real ones", () => {
     const html = bar({ selectedCount: 44, categoryPicked: true, personalEligible: 42, personalSkipped: 2 });
-    assert.ok(html.includes("44 selected"));
+    assert.ok(html.includes("<strong>44</strong> selected"));
     assert.ok(html.includes("Assign 44 to this category"));
     assert.ok(html.includes("Mark 42 personal"));
     assert.ok(html.includes("2 money-in lines will be left as they are."));
@@ -606,7 +589,7 @@ describe("the bulk bar", () => {
     assert.ok(bar({ selectedCount: 120, categoryPicked: true, busy: "categorize", progress: { sent: 100, total: 120 } }).includes("Assigning… 100 of 120"));
   });
 
-  test("the answer is said inside the sticky bar", () => {
+  test("the answer is said inside the bar", () => {
     const html = bar({ selectedCount: 0, result: h("span", null, "Marked 42 personal.") });
     assert.ok(/data-bulk-result="1"[^>]*>.*Marked 42 personal\./.test(html));
     assert.ok(!bar({}).includes("data-bulk-result"));
@@ -621,8 +604,9 @@ describe("the Inbox page", () => {
   test("reads the queue kept whole, 100 at a time, and shows the real total", () => {
     assert.match(c, /getFull<unknown>\(`\/ledger\/inbox\?limit=\$\{INBOX_PAGE_SIZE\}&offset=\$\{offset\}`\)/);
     assert.match(c, /\{queueLine\(total, rows\.length\)\}/);
-    assert.match(c, /`Show \$\{more\} more`/);
-    assert.match(c, /const page = await inboxPage\(rows\.length\);/);
+    assert.match(c, /<Pager page=\{page\} total=\{total\} perPage=\{INBOX_PAGE_SIZE\} onPage=\{\(p\) => void loadPage\(p\)\}/);
+    assert.match(c, /let got = await inboxPage\(\(p - 1\) \* INBOX_PAGE_SIZE\);/);
+    assert.doesNotMatch(c, /Show \$\{more\} more/);
   });
 
   test("bulk goes through sendBulk with the picked category only, counted on the bar", () => {
@@ -634,20 +618,19 @@ describe("the Inbox page", () => {
     assert.match(c, /const datesById = new Map\(targets\.map\(\(r\) => \[r\.transaction_id, r\.posted_date\]\)\);/);
   });
 
-  test("Show more goes through showMoreOutcome, and reloads when a page adds nothing", () => {
-    const fn = c.slice(c.indexOf("async function showMore("), c.indexOf("function dropRow("));
-    assert.match(fn, /const next = showMoreOutcome\(rows, page\);/);
-    assert.match(fn, /if \(next\.kind === "reload"\) \{\s*await load\(rows\.length \+ INBOX_PAGE_SIZE\);/);
-    assert.match(fn, /setTotal\(next\.total\);/);
-    assert.doesNotMatch(fn, /setTotal\(page\.total\)/);
+  test("a page emptied by a batch goes through pageAfterRead to the last page there still is", () => {
+    const fn = c.slice(c.indexOf("const loadPage = useCallback("), c.indexOf("if (ready) loadPage(1);"));
+    assert.match(fn, /const back = pageAfterRead\(p, got\);/);
+    assert.match(fn, /setTotal\(Math\.max\(got\.total, got\.rows\.length\)\);/);
+    assert.match(fn, /setPage\(p\);/);
   });
 
   test("the search box and the pills both say what they hide", () => {
-    assert.match(c, /const note = shownNote\(\{ search, filterLabel, shown: filtered\.length, loaded: rows\.length, more \}\);/);
+    assert.match(c, /const note = shownNote\(\{ search, filterLabel, shown: filtered\.length, loaded: rows\.length, otherPages: total > rows\.length \}\);/);
     assert.match(c, /\{note && \(/);
   });
 
-  test("in selection mode the answer is said in the sticky bar, not above the table", () => {
+  test("in selection mode the answer is said in the bar, not above the table", () => {
     assert.match(c, /result=\{noticeBox\}/);
     assert.match(c, /\{noticeBox && !selecting && /);
     assert.match(c, /progress=\{bulkProgress\}/);
@@ -660,7 +643,7 @@ describe("the Inbox page", () => {
   });
 
   test("the detail window gets the row's Personal rule", () => {
-    const fn = c.slice(c.indexOf("function toDetailTxn("), c.indexOf("const more = moreToLoad("));
+    const fn = c.slice(c.indexOf("function toDetailTxn("), c.indexOf("const bulkDirection ="));
     assert.match(fn, /direction: r\.direction,/);
     assert.match(fn, /can_mark_personal: r\.can_mark_personal,/);
   });
@@ -668,7 +651,7 @@ describe("the Inbox page", () => {
   test("after a batch the list reloads and selection mode stays on", () => {
     const fn = c.slice(c.indexOf("async function runBulk("), c.indexOf("function toggle("));
     assert.match(fn, /setSel\(EMPTY_SELECTION\);/);
-    assert.match(fn, /await load\(Math\.max\(INBOX_PAGE_SIZE, rows\.length\)\);/);
+    assert.match(fn, /await loadPage\(page\);/);
     assert.doesNotMatch(fn, /setSelecting\(false\)/);
   });
 
