@@ -192,8 +192,9 @@ describe("tile — Month-end close (GET /ledger/periods + last month's transacti
     const t = closeTile([], 4, TODAY);
     assert.equal(t.state, "needs_you");
     assert.equal(t.headline, "September 2026 isn't closed yet");
-    assert.equal(t.route, "/app/services/stella_settings_period_close");
-    assert.equal(t.linkLabel, "Settings → Period Close");
+    // 28 Nov 2026 (RR-s2.1): closing a month lives under Month end.
+    assert.equal(t.route, "/app/services/stella_ledger_accounting?view=month_end&step=close");
+    assert.equal(t.linkLabel, "Month end → Close the month");
   });
   test("last month open with nothing recorded is clear — nothing to close", () => {
     const t = closeTile([], 0, TODAY);
@@ -365,7 +366,7 @@ describe("StellaDashboardView — the order on the page", () => {
     assert.match(html, /data-need="bills" data-state="unknown"/);
     assert.match(html, /Couldn&#x27;t check right now|Couldn't check right now/);
     assert.match(html, /September 2026 isn(&#x27;|')t closed yet/);
-    assert.ok(html.includes('href="/app/services/stella_settings_period_close"'));
+    assert.ok(html.includes('href="/app/services/stella_ledger_accounting?view=month_end&amp;step=close"'));
     assert.match(html, /2 of 4 need a look/);
   });
 

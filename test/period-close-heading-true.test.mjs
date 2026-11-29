@@ -10,7 +10,10 @@ import { readFileSync } from "node:fs";
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 test("the table that lists open and closed periods is headed Periods", () => {
   const src = read("src/pages/stella/accounting/PeriodClosePage.tsx");
-  assert.match(src, /<DbCard title="Periods">/);
+  // 28 Nov 2026 (RR-s4.2, his decision): the heading is "Periods you closed", and it is true now because the
+  // reopened (open) ones sit behind their own Reopened pill instead of in the same list.
+  assert.match(src, /<DbCard title=\{MONTH_END_WORDS\.periodsTitle\}>/);
+  assert.match(src, /rows=\{periodsFor\(rows, filter\)\.map\(/, "the list shows one kind at a time");
   assert.doesNotMatch(src, /Closed periods/);
   assert.match(src, /p\.status === "closed" \? <Pill tone="good">closed<\/Pill> : <Pill tone="warn">open<\/Pill>/, "the table does hold both");
 });

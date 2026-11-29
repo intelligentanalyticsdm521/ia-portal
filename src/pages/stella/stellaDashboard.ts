@@ -98,7 +98,8 @@ export const STELLA_DASHBOARD_ROUTES = {
   billsOverdue: "/app/services/stella_bills?filter=overdue",
   billsOwed: "/app/services/stella_bills?filter=open",
   owed: "/app/services/stella_ledger_transactions?reimbursable=open",
-  periodClose: "/app/services/stella_settings_period_close",
+  // 28 Nov 2026 (RR-s2.1): closing a month lives under Month end.
+  periodClose: "/app/services/stella_ledger_accounting?view=month_end&step=close",
 } as const;
 
 /** Days ahead that count as "due this week". */
@@ -324,10 +325,10 @@ export function closeTile(periods: PeriodInput[] | null, lastMonthCount: number 
     key: "close" as const,
     title: "Month-end close",
     route: STELLA_DASHBOARD_ROUTES.periodClose,
-    linkLabel: "Settings → Period Close",
+    linkLabel: "Month end → Close the month",
   };
   if (!Array.isArray(periods)) {
-    return { ...base, state: "unknown", headline: COULD_NOT_CHECK, detail: "Your closed months didn't load: open Period Close to see them." };
+    return { ...base, state: "unknown", headline: COULD_NOT_CHECK, detail: "Your closed months didn't load: open Month end to see them." };
   }
   if (monthClosed(periods, lm.start, lm.end)) {
     return { ...base, state: "clear", headline: `${lm.label} is closed`, detail: "Nothing dated in it can change unless you reopen it." };
@@ -352,7 +353,7 @@ export function closeLockedTile(needs: string): NeedTile {
     key: "close",
     title: "Month-end close",
     route: STELLA_DASHBOARD_ROUTES.periodClose,
-    linkLabel: "Settings > Period Close",
+    linkLabel: "Month end > Close the month",
     state: "locked",
     headline: `Comes with ${needs}`,
     detail: "Period Close locks a finished month so your reports stop moving.",
