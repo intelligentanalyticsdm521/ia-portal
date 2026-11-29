@@ -165,6 +165,21 @@ describe("RR-a5 + PBP-54 Social Hub: its own limits, real tabs, Approvals with i
     ["Phone: Open this on a tablet or computer", "opens on a phone (PBP-27); the list opens first on a phone", () => phoneStopForPage("my_brand_calendar") === null && has(HUB, 'setView(hasCalendar && !isPhone ? "calendar" : "list")')],
   ];
   for (const [what, now, check] of HUB_PARITY) test(`Gate D, Social Hub: ${what} -> ${now}`, () => assert.ok(check(), what));
+  test("a post's window follows the record-window rule (as Invoices): danger left asks first, one accent, status in the header", () => {
+    const hub = read(HUB);
+    const win = hub.slice(hub.indexOf("function PostDetailModal("), hub.indexOf("export function postWindowTitle"));
+    assert.match(win, /product="arion"\n\s+eyebrow="ARION · SOCIAL POST"/);
+    assert.match(win, /title=\{postWindowTitle\(post\.body\)\}/);
+    assert.match(win, /subtitle=\{`\$\{statusWord\} · \$\{formatWhen\(post\)\}`\}/);
+    assert.match(win, /headerActions=\{<span data-social-post-status/);
+    assert.match(win, /<RecordWindowFooter\n\s+product="arion"/);
+    assert.match(win, /key: "cancel-post", label: "Cancel post", tone: "danger"[\s\S]{0,300}onClick: \(\) => setAsk\(\{/, "Cancel post asks first");
+    assert.match(win, /isScheduled && \{ key: "reschedule", label: "Reschedule", tone: "accent"/);
+    assert.match(win, /\{ key: "edit", label: "Edit in composer", tone: isScheduled \? "ghost" : "accent"/, "a draft's next step is Edit in composer");
+    assert.match(win, /<ConfirmDialog ask=\{ask\} product="arion"/);
+    assert.match(win, /<AskArgusButton context=/, "Ask about this post kept");
+    assert.ok(win.includes('type="datetime-local"'), "Reschedule to: kept");
+  });
 });
 
 // ── RR-a2: Website > Posts ─────────────────────────────────────────────────────────────────────────
