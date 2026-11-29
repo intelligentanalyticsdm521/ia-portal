@@ -248,7 +248,9 @@ export function PeopleTable({ side, people, actions, readOnly, payHidden }: {
           <span style={faint}>{side === "employee" ? PAY_WORDS.employeesNote : PAY_WORDS.contractorsNote}</span>
         </div>
         {mine.length === 0 && <div style={{ ...faint, padding: "8px 0" }}>No {side === "employee" ? "employees" : "contractors"} have hours in this pay period.</div>}
-        <div style={{ display: "grid", gap: 8 }}>
+        {/* minmax(0, 1fr): an opened hours block scrolls inside its card; it pushed the card past the
+            screen's edge (found clicking at 390, 28 Nov). */}
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 }}>
           {mine.map((p) => {
             const isOpen = !!open[p.worker_id];
             const line = (label: string, value: ReactNode) => (
@@ -257,7 +259,7 @@ export function PeopleTable({ side, people, actions, readOnly, payHidden }: {
               </div>
             );
             return (
-              <div key={p.worker_id} data-pay-card={p.worker_id} style={{ border: `1px solid ${PE.line}`, borderRadius: 10, padding: "10px 12px", background: isOpen ? "#F8FBFF" : "#fff" }}>
+              <div key={p.worker_id} data-pay-card={p.worker_id} style={{ minWidth: 0, border: `1px solid ${PE.line}`, borderRadius: 10, padding: "10px 12px", background: isOpen ? "#F8FBFF" : "#fff" }}>
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 15, fontWeight: 700, color: PE.ink, overflowWrap: "anywhere" }}>{p.name}</div>

@@ -264,6 +264,7 @@ test("PBP-19 + GATE D: on a phone each person is a card, Estimated pay right aft
     assert.ok(phone.includes(w), `the card keeps ${w}`);
   }
   assert.ok(p.includes("function LinesBody(") && p.includes("<LinesBody p={p} a={a} hide={hide} />"), "the table row and the card share the hours block");
+  assert.ok(phone.includes('gridTemplateColumns: "minmax(0, 1fr)"') && phone.includes("style={{ minWidth: 0, border:"), "an opened hours block scrolls inside its card, never past the screen");
 });
 
 // ══ PBP-6: Calendar sync ════════════════════════════════════════════════════════════════════════
