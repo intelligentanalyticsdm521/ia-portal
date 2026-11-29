@@ -577,7 +577,7 @@ export const ARGUS_PAGES: PageContentMap = {
   forge_integrations: {
     title: "Integrations: every app your business uses",
     body:
-      "One hub for your outside apps, with three tabs. Browse lists every app by category with its logo: Connected or Open for the ones working today, Not set up yet while IDA finishes an app's approval, and Coming with the quarter for the rest, each with Tell me when it's ready. Connected shows every connection your business has and its health. Requests is where you ask for an app we don't have yet.",
+      "One hub for your outside apps, with three tabs. Browse opens on Your apps (what you have connected, plus Accounting), with a chip for each category and All, and lists each app with its logo: Connected or Open for the ones working today, Not set up yet while IDA finishes an app's approval, and Coming with the quarter for the rest, each with Tell me when it's ready. Connected shows every connection your business has and its health. Requests is where you ask for an app we don't have yet.",
     onPage: [
       {
         title: "Browse, Connected, Requests",
