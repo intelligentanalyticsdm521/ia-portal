@@ -131,7 +131,7 @@ test("B: the short row's one line of change, from the finding's own numbers only
 
 test("C: a fixed set of headline numbers per strategy, and the plan's own five", () => {
   assert.deepEqual(HEADLINES.oliver.map((h) => h.label), ["Finished jobs", "Billed for finished jobs", "Gross profit on finished jobs", "Gross margin on finished jobs", "Money past due"]);
-  assert.deepEqual(HEADLINES.spark.map((h) => h.label), ["New customers, all sources", "Paid by new customers", "Deals won", "Cost per new customer"]);
+  assert.deepEqual(HEADLINES.spark.map((h) => h.label), ["New customers, all sources", "Paid by new customers", "Win rate", "Cost per new customer"]);
   assert.deepEqual(HEADLINES.arion.map((h) => h.label), ["Form leads from your website", "Leads from your Google profile", "Leads from social", "Google reviews", "Average stars"]);
   assert.deepEqual(HEADLINES.stella.map((h) => h.label), ["All revenue in the books", "All expenses in the books", "Net profit in the books", "All jobs: earnings per hour of all the work"]);
   const cards = headlineCards(HEADLINES.oliver, RUN);

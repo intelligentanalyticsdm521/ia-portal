@@ -53,6 +53,8 @@ test("D-PBP-S4-DEALS-WINRATE: Pipelines' Won and Lost are the deals' own status,
   assert.deepEqual([t.openCount, t.wonCount, t.lostCount], [14, 15, 1], "the DEV Summit pipeline: 14 open, 15 won, 1 lost (Deals: 94%)");
   assert.equal(Math.round(t.openValue), 13761);
   assert.deepEqual([pipelineTotals(funnel, stages, null).wonCount, pipelineTotals(funnel, stages, null).lostCount], [0, 0]);
+  // The Strategic Business Plan's SPARK headline is the same number by the same name (LUMEN sheet.js metric "Win rate").
+  assert.ok(read("src/lib/reportLayout.ts").includes('{ label: "Win rate", key: "spark.close_rate" }'));
 });
 
 test("D-PBP-S5-PAGES-PHONE: Website > Pages on a phone is the base structure's DataTable cards with What to fix and Edit on each card", () => {
