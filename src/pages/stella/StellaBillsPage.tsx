@@ -524,6 +524,15 @@ function BillDetailModal({
       onConfirm: () => { void undoPayment(p.bill_payment_id); },
     });
   }
+  // Voiding a bill takes it off what you owe (its ledger entry is removed; the bill stays on record as void), so it asks first, naming the bill (28 Nov 2026: it did not ask).
+  function askVoidBill() {
+    setConfirmAsk({
+      title: "Void this bill?",
+      body: `Void bill ${bill.bill_number || "(no number)"} from ${bill.vendor_name || "this supplier"} for ${fmtMoney(bill.total)}? It stays on record as void and no longer counts as owed.`,
+      confirmLabel: "Yes, void it",
+      onConfirm: () => { void voidBill(); },
+    });
+  }
   async function undoPayment(id: string) {
     setBusy(true); setErr(null);
     try {
@@ -547,7 +556,7 @@ function BillDetailModal({
       footer={
         <div style={{ display: "flex", justifyContent: "space-between", width: "100%", alignItems: "center" }}>
           {bill.status !== "void" && Number(bill.amount_paid) === 0 ? (
-            <IadmButton variant="ghost" onClick={voidBill} disabled={busy}>Void this bill</IadmButton>
+            <IadmButton variant="ghost" onClick={askVoidBill} disabled={busy}>Void this bill</IadmButton>
           ) : <span />}
           <IadmButton variant="ghost" onClick={onClose}>Close</IadmButton>
         </div>
