@@ -13,11 +13,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
-import { EmptyState } from "../../components/oliver/ui";
+import { DataTable, EmptyState, type Column } from "../../components/oliver/ui";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 
-interface TaxRate {
+export interface TaxRate {
   tax_rate_id: string;
   name: string;
   jurisdiction: string;
@@ -113,42 +114,7 @@ export function StellaSalesTaxPage() {
           description="Add the rate you charge and the place you file it to. Most service businesses have one; a business selling across a county line may have two."
         />
       ) : (
-        <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, overflow: "hidden", marginBottom: 24 }}>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr style={{ background: "#F8FAFC" }}>
-                <th style={{ textAlign: "left", padding: "8px 14px", fontSize: 10, color: "#5A7A8A" }}>Rate</th>
-                <th style={{ textAlign: "left", padding: "8px 14px", fontSize: 10, color: "#5A7A8A" }}>You file it to</th>
-                <th style={{ textAlign: "right", padding: "8px 14px", fontSize: 10, color: "#5A7A8A" }}>Percent</th>
-                <th style={{ textAlign: "left", padding: "8px 14px", fontSize: 10, color: "#5A7A8A" }}>How often</th>
-                <th style={{ textAlign: "right", padding: "8px 14px", fontSize: 10, color: "#5A7A8A" }}>Used on</th>
-                <th style={{ textAlign: "right", padding: "8px 14px", fontSize: 10, color: "#5A7A8A" }} />
-              </tr>
-            </thead>
-            <tbody>
-              {rates.map((r) => (
-                <tr key={r.tax_rate_id} style={{ borderTop: "1px solid #F1F5F9", opacity: r.is_active ? 1 : 0.55 }}>
-                  <td style={{ padding: "9px 14px", fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>
-                    {r.name}
-                    {!r.is_active && <span style={{ marginLeft: 8, fontSize: 10, color: "#94A3B8" }}>switched off</span>}
-                  </td>
-                  <td style={{ padding: "9px 14px", fontSize: 12, color: "#334155" }}>{r.jurisdiction}</td>
-                  <td style={{ padding: "9px 14px", fontSize: 12, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{Number(r.rate_percent).toFixed(3).replace(/0+$/, "").replace(/\.$/, "")}%</td>
-                  <td style={{ padding: "9px 14px", fontSize: 12, color: "#5A7A8A" }}>{r.filing_frequency || "—"}</td>
-                  <td style={{ padding: "9px 14px", fontSize: 12, textAlign: "right", color: "#5A7A8A" }}>{r.used_on_invoices} invoice(s)</td>
-                  <td style={{ padding: "9px 14px", textAlign: "right", whiteSpace: "nowrap" }}>
-                    <button onClick={() => toggleRate(r)} style={{ fontSize: 11, color: STELLA_RASPBERRY, background: "none", border: "none", cursor: "pointer", marginRight: 10 }}>
-                      {r.is_active ? "switch off" : "switch on"}
-                    </button>
-                    {r.used_on_invoices === 0 && (
-                      <button onClick={() => removeRate(r)} style={{ fontSize: 11, color: "#94A3B8", background: "none", border: "none", cursor: "pointer" }}>remove</button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <SalesTaxRates rates={rates} onToggle={toggleRate} onRemove={removeRate} />
       )}
 
       <div style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24", marginBottom: 4 }}>What you charge tax on</div>
@@ -176,6 +142,87 @@ export function StellaSalesTaxPage() {
 
       {showAdd && <RateForm post={post} onClose={() => setShowAdd(false)} onSaved={(msg) => { setShowAdd(false); setNotice(msg); reload(); }} />}
     </StellaShell>
+  );
+}
+
+/** A rate's percent as typed (7.5%, 7.25%, 8%). */
+export function percentWords(p: number): string {
+  return `${Number(p).toFixed(3).replace(/0+$/, "").replace(/\.$/, "")}%`;
+}
+
+/**
+ * The Rates list. D-PHONE390-SALESTAX (29 Nov 2026): at 390 the table was 483px wide in a 364px box that clips
+ * (overflow hidden, no scroll), so a row's "switch off" and "remove" sat off the screen and could not be reached.
+ * A phone gets the base structure's DataTable cards (one card per rate: the rate, its percent, switched off, You
+ * file it to, How often, Used on, and both buttons at the card's foot); a tablet or a computer keeps this table
+ * exactly as it was.
+ */
+export function SalesTaxRates({ rates, onToggle, onRemove }: {
+  rates: TaxRate[]; onToggle: (r: TaxRate) => void; onRemove: (r: TaxRate) => void;
+}) {
+  const { isPhone } = useBreakpoint();
+  const toggleLabel = (r: TaxRate) => (r.is_active ? "switch off" : "switch on");
+  if (isPhone) {
+    const tap = { minHeight: 44, padding: "0 14px", fontSize: 13, fontWeight: 600, borderRadius: 8, background: "#fff", cursor: "pointer" } as const;
+    const columns: Column<TaxRate>[] = [
+      { key: "name", header: "Rate", phone: "title", render: (r) => <span data-sales-tax-rate={r.tax_rate_id}>{r.name}</span> },
+      { key: "rate_percent", header: "Percent", phone: "amount", align: "right", render: (r) => percentWords(r.rate_percent) },
+      { key: "active", header: "Switched off", phone: "status", render: (r) => (r.is_active ? null : <span style={{ fontSize: 12, color: "#94A3B8" }}>switched off</span>) },
+      { key: "jurisdiction", header: "You file it to", render: (r) => r.jurisdiction },
+      { key: "filing_frequency", header: "How often", render: (r) => r.filing_frequency || "—" },
+      { key: "used_on_invoices", header: "Used on", render: (r) => `${r.used_on_invoices} invoice(s)` },
+      { key: "actions", header: "", phone: "full", render: (r) => (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }} data-sales-tax-controls>
+          <button type="button" onClick={() => onToggle(r)} style={{ ...tap, color: STELLA_RASPBERRY, border: `1px solid ${STELLA_RASPBERRY}` }}>{toggleLabel(r)}</button>
+          {r.used_on_invoices === 0 && (
+            <button type="button" onClick={() => onRemove(r)} style={{ ...tap, color: "#475569", border: "1px solid #CBD5E1" }}>remove</button>
+          )}
+        </div>
+      ) },
+    ];
+    return (
+      <div style={{ marginBottom: 24 }} data-sales-tax-rates="cards">
+        <DataTable rows={rates} columns={columns} rowKey={(r) => r.tax_rate_id} />
+      </div>
+    );
+  }
+  return (
+        <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, overflow: "hidden", marginBottom: 24 }} data-sales-tax-rates="table">
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr style={{ background: "#F8FAFC" }}>
+                <th style={{ textAlign: "left", padding: "8px 14px", fontSize: 10, color: "#5A7A8A" }}>Rate</th>
+                <th style={{ textAlign: "left", padding: "8px 14px", fontSize: 10, color: "#5A7A8A" }}>You file it to</th>
+                <th style={{ textAlign: "right", padding: "8px 14px", fontSize: 10, color: "#5A7A8A" }}>Percent</th>
+                <th style={{ textAlign: "left", padding: "8px 14px", fontSize: 10, color: "#5A7A8A" }}>How often</th>
+                <th style={{ textAlign: "right", padding: "8px 14px", fontSize: 10, color: "#5A7A8A" }}>Used on</th>
+                <th style={{ textAlign: "right", padding: "8px 14px", fontSize: 10, color: "#5A7A8A" }} />
+              </tr>
+            </thead>
+            <tbody>
+              {rates.map((r) => (
+                <tr key={r.tax_rate_id} style={{ borderTop: "1px solid #F1F5F9", opacity: r.is_active ? 1 : 0.55 }}>
+                  <td style={{ padding: "9px 14px", fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>
+                    {r.name}
+                    {!r.is_active && <span style={{ marginLeft: 8, fontSize: 10, color: "#94A3B8" }}>switched off</span>}
+                  </td>
+                  <td style={{ padding: "9px 14px", fontSize: 12, color: "#334155" }}>{r.jurisdiction}</td>
+                  <td style={{ padding: "9px 14px", fontSize: 12, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{percentWords(r.rate_percent)}</td>
+                  <td style={{ padding: "9px 14px", fontSize: 12, color: "#5A7A8A" }}>{r.filing_frequency || "—"}</td>
+                  <td style={{ padding: "9px 14px", fontSize: 12, textAlign: "right", color: "#5A7A8A" }}>{r.used_on_invoices} invoice(s)</td>
+                  <td style={{ padding: "9px 14px", textAlign: "right", whiteSpace: "nowrap" }}>
+                    <button onClick={() => onToggle(r)} style={{ fontSize: 11, color: STELLA_RASPBERRY, background: "none", border: "none", cursor: "pointer", marginRight: 10 }}>
+                      {toggleLabel(r)}
+                    </button>
+                    {r.used_on_invoices === 0 && (
+                      <button onClick={() => onRemove(r)} style={{ fontSize: 11, color: "#94A3B8", background: "none", border: "none", cursor: "pointer" }}>remove</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
   );
 }
 
