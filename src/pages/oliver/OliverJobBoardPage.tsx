@@ -211,15 +211,18 @@ export function OliverJobBoardPage() {
     subject?: { kind: "company" | "person"; id: string } | null;
   } | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
-  // ?for_customer=<OLIVER customer id>: the new customer form's "Schedule a job" (RR-o3.2, 28 Nov
-  // 2026) opens that customer's new-job panel, the same panel "+ New job" reaches after its picker.
+  // ?for_customer=<OLIVER customer id>: the new customer form's "Schedule a job" and "Quote them"
+  // (RR-o3.2, 28 Nov 2026) open that customer's new-job (or new-quote) panel, the same panel "+ New job" reaches after its picker.
   // Read once and cleared, so Back does not open it again.
   useEffect(() => {
     const id = searchParams.get("for_customer");
     if (!id) return;
-    if (/^[0-9a-f-]{36}$/i.test(id)) setPendingNew({ customerId: id, kind: "job", subject: null });
+    // &create=quote opens the window at New quote instead (the form's "Quote them").
+    const kind = searchParams.get("create") === "quote" ? "quote" : "job";
+    if (/^[0-9a-f-]{36}$/i.test(id)) setPendingNew({ customerId: id, kind, subject: null });
     const next = new URLSearchParams(searchParams);
     next.delete("for_customer");
+    next.delete("create");
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
   // The page-wide "Loading…" is for the FIRST load only. OliverPageWrapper
