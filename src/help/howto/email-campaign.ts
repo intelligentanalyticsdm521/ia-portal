@@ -507,7 +507,7 @@ export const TOPIC: HelpTopic = {
         "Sender domain auth checks a domain's records: type your domain (yourdomain.com) and run the check. Status reads Ready or Needs setup, and each record reads Found or Not published. View records to publish opens the records to add.",
         "Suppressed addresses lists every address that is never emailed, with the Reason and the date. Hard bounces, spam complaints and unsubscribes are added by themselves.",
         "To let an address get email again, click Release on its row and confirm. Only release an address you know is good and a person who asked to hear from you.",
-        "This list is about email addresses. Blocking a company from your lead searches is a different list: Suppressed Domains in CRM & Marketing → Leads → Lead Inbox.",
+        "This list is about email addresses. Blocking a company from your lead searches is a different list: Suppressed Domains in CRM & Marketing → Leads → Lead Inbox → Lead settings.",
       ],
     },
   ],

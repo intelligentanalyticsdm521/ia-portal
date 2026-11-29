@@ -20,7 +20,7 @@ export const TOPIC: HelpTopic = {
   title: "Sell with Sales in SPARK Pro and Business",
   short: "Sales in SPARK Pro and Business",
   answer:
-    "Sales is the Sales section of the menu: Deals, Pipelines and Proposals, with SPARK Pro and Business. It starts in {path}, your Sales pipeline board with the forecast on top and Sales settings at its top right; Pipelines, just below it in the menu, is where you make your pipeline's columns, and Proposals lists every proposal and where it stands.",
+    "Sales is the Sales section of the menu: Deals, Pipelines and Proposals, with SPARK Pro and Business. It starts in {path}, your Sales pipeline board with a line of buttons over it (the forecast, renewals and approvals) and Sales settings at its top right; Pipelines, just below it in the menu, is where you make your pipeline's columns, and Proposals lists every proposal and where it stands.",
   learn: "To learn Sales, plan by plan:",
   path: ["CRM & Marketing", "Sales", "Deals"],
   section: "Sales in SPARK Pro and Business",
@@ -42,7 +42,7 @@ export const TOPIC: HelpTopic = {
     "how do I require approval before a proposal goes out",
   ],
   minutes: 14,
-  updated: "2026-11-11",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What it is, and where it is",
@@ -62,15 +62,15 @@ export const TOPIC: HelpTopic = {
         "The board: CRM & Marketing → Sales → Deals is your Sales pipeline. The Forecast on top shows Open value, Expected this month, Expected next 90 days (each open deal's value times its win chance) and Win rate, with won and expected value by close month.",
         "The full forecast: CRM & Marketing → Sales → Deals → Full report. Pick the dates, the pipeline, the stage and the lead source at the top; every number follows them. It shows the totals, By close month and By lead source. Back to Deals, top left, returns to the board.",
         "Add a deal: CRM & Marketing → Sales → Deals → New deal. Pick who it is for from your Lead Inbox or your contacts, type the Deal, Value (USD) and Close date, pick its Starting stage and click Make the deal.",
-        "Make a proposal: CRM & Marketing → Sales → Deals → a deal card → Make a proposal opens Document Studio with that person picked. Signing it makes them a Customer and the deal Won.",
+        "Make a proposal: CRM & Marketing → Sales → Deals → a deal card → Make a proposal (its blue button when there is no proposal yet, or in its dots menu under Proposal) opens Document Studio with that person picked. Signing it makes them a Customer and the deal Won.",
         "Every proposal: CRM & Marketing → Sales → Proposals lists them with Customer, Proposal, Deal, Total, Status and Sent, in the tabs All, Gone quiet, Accepted and Drafts. New proposal opens the same start as Make a proposal; click a row to open it in Document Studio, or press Preview on its row to see it as the customer will. A sent one also has Update information, which makes a new draft with today's numbers. Quotes stay in Invoicing & Administration → Billing → Quotes & Proposals.",
         "Follow the proposal: its chip, on the card and on Proposals, says Sent, Opened, Viewed again or Gone quiet (no view or reply in 5 days), then Accepted or Declined.",
         "Quiet deals: a card says Quiet N days when nothing has happened on it in 7 days, and its owner is told once.",
         "Your sales booking page: CRM & Marketing → Sales → Deals → Sales settings → Your sales booking page. SPARK Pro and Business each include one, separate from your OLIVER booking pages. Type its Title, pick its Length, tick the days and times in Weekly hours, write the Intro, tick On and click Save; then Copy the link.",
-        "Booking link: CRM & Marketing → Sales → Deals → a deal card → Booking link. Your sales booking page is picked to start with; choose the stage the deal moves to When it is sent and When they book, then Send it (it emails them) or Copy the link.",
+        "Booking link: CRM & Marketing → Sales → Deals → a deal card → its dots menu → Reach out → Booking link. Your sales booking page is picked to start with; choose the stage the deal moves to When it is sent and When they book, then Send it (it emails them) or Copy the link.",
         "Change the quiet days: CRM & Marketing → Sales → Deals → Sales settings, type the two numbers and click Save.",
-        "Call: CRM & Marketing → Sales → Deals → a deal card → Call. Your phone or computer dials their number; then choose how it went (Connected, Voicemail, No answer or Call back), add the Next step and Notes, and click Save the call. It goes on the deal's history.",
-        "Follow up: CRM & Marketing → Sales → Deals → a deal card → Follow up. Pick one of the Sales templates (Follow up after a proposal, Wake a quiet deal, Before the booked visit) and click Start the follow-up. It emails as the deal's owner and leaves by itself when they reply, book, sign the proposal, or the deal is won or lost. It runs in CRM & Marketing → Journeys → Journeys, where you can pause it.",
+        "Call: CRM & Marketing → Sales → Deals → a deal card → its dots menu → Reach out → Call (the card's blue button once they opened the proposal). Your phone or computer dials their number; then choose how it went (Connected, Voicemail, No answer or Call back), add the Next step and Notes, and click Save the call. It goes on the deal's history.",
+        "Follow up: CRM & Marketing → Sales → Deals → a deal card → its dots menu → Reach out → Follow up (the card's blue button when the proposal has gone quiet). Pick one of the Sales templates (Follow up after a proposal, Wake a quiet deal, Before the booked visit) and click Start the follow-up. It emails as the deal's owner and leaves by itself when they reply, book, sign the proposal, or the deal is won or lost. It runs in CRM & Marketing → Journeys → Journeys, where you can pause it.",
       ],
     },
     {
@@ -79,8 +79,8 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Forecast by rep: CRM & Marketing → Sales → Deals → Full report → By rep has one line per rep, with their deals, open value and expected value, and the rep picker at the top.",
         "Renewals and upsells: the Renewals and upsells card on CRM & Marketing → Sales → Deals makes a Renewal deal before one of your OLIVER customers' yearly plans renews or ends (30 days ahead to start; change the number and click Save), and a Suggested upsell when their history points to a service they don't have yet. Find them now runs it at once. It needs OLIVER.",
-        "Why deals are won and lost: on CRM & Marketing → Sales → Deals → a deal card → Lost, choose why (or Other with a few words; a reason is required) and click Mark lost. Won asks why too, if you want to say. CRM & Marketing → Sales → Deals → Full report → Why deals are won and lost counts the reasons, the usual days in each stage and the deals that have stalled.",
-        "AI deal assistant: CRM & Marketing → Sales → Deals → a deal card → Summarize this deal or Draft my next email. Each press uses your AI usage; the draft is for you to copy and send yourself.",
+        "Why deals are won and lost: on CRM & Marketing → Sales → Deals → a deal card → its dots menu → Close it → Lost (or Lost on the left of the deal's window), choose why (or Other with a few words; a reason is required) and click Mark lost. Won asks why too, if you want to say. CRM & Marketing → Sales → Deals → Full report → Why deals are won and lost counts the reasons, the usual days in each stage and the deals that have stalled.",
+        "AI deal assistant: CRM & Marketing → Sales → Deals → a deal card → its dots menu → Summarize this deal (About this deal) or Draft my next email (Reach out). Each press uses your AI usage; the draft is for you to copy and send yourself.",
         "Round robin: CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Round robin. Tick Give new deals to reps in turn, then Add a rep; deals made without an owner go to the next rep who is not away.",
         "Proposal approval: CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Proposal approval. Tick Require a manager's approval before a proposal goes out, choose Who approves and click Save. A proposal then says Needs approval, and Send asks for approval; it goes out once it is Approved, or comes back with the manager's note (Sent back). CRM & Marketing → Sales → Proposals → Needs my approval lists the ones waiting.",
       ],
@@ -90,7 +90,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Property Maps", route: "/app/services/spark_sales_property_measure" },
       asks: ["what is smart pricing in proposals", "what your past proposals say", "property maps widget in document studio", "add the map's lines to the proposal", "county facts parcel lot size and assessed value", "is looking up a property free", "which plan has property maps", "compare my price with proposals i sent before", "year built and building sq ft for a property", "which plan has smart pricing"],
       steps: [
-        "Property Maps (SPARK Pro): CRM & Marketing → Sales → Property Maps lists every map you saved; Map a property makes a new one, and a deal card's Measure opens it already set to that deal. Type the address with its city and state, click Find the property and pick it. The map shows the shapes already known (parking lot, sidewalks, lawn, roof, lot line), and the county's facts where the county publishes them free: Parcel, Lot size, Property class, Assessed value, Last sold or deeded, Building sq ft and Year built. Keep what you price, Draw an area or Draw a line for the rest, price each shape and click Save. Looking it up is free.",
+        "Property Maps (SPARK Pro): CRM & Marketing → Sales → Property Maps lists every map you saved; Map a property makes a new one, and Measure in a deal card's dots menu (under Proposal) opens it already set to that deal. Type the address with its city and state, click Find the property and pick it. The map shows the shapes already known (parking lot, sidewalks, lawn, roof, lot line), and the county's facts where the county publishes them free: Parcel, Lot size, Property class, Assessed value, Last sold or deeded, Building sq ft and Year built. Keep what you price, Draw an area or Draw a line for the rest, price each shape and click Save. Looking it up is free.",
         "Property Maps in a proposal: in Document Studio, click Property Maps in the widgets on the left (Document group): the measuring box opens, and Add (the number of) lines to the proposal puts the map picture and one priced line per shape after the part you selected, or after your last priced line.",
         "Smart pricing (OLIVER Pro): in Document Studio, with nothing selected, What your past proposals say compares each price, and the total, with the proposals you sent before. It shows on the right while nothing is selected.",
       ],

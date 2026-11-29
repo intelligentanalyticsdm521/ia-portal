@@ -54,6 +54,6 @@ test("the Sales tutorials name the plans that unlock each part", () => {
   const words = strings(t, "t").map(([, s]) => s).join(" ");
   for (const w of ["SPARK Pro", "SPARK Business", "OLIVER Pro", "Property Maps", "Property Maps (SPARK Pro)"]) assert.ok(words.includes(w), w);
   assert.ok(!words.includes("any Pro plan"), "Property Maps is SPARK Pro since 6 Nov 2026");
-  assert.equal(t.updated, "2026-11-11");
-  assert.equal(HELP_TOPICS.find((x) => x.id === "pipeline-deals").updated, "2026-11-06");
+  assert.equal(t.updated, "2026-11-29");
+  assert.equal(HELP_TOPICS.find((x) => x.id === "pipeline-deals").updated, "2026-11-29", "Wave 5: the deal card, the Deals board and New deal (29 Nov 2026)");
 });

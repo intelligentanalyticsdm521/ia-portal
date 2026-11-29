@@ -53,7 +53,7 @@ export const TOPIC: HelpTopic = {
     "how do new leads get on my call list",
   ],
   minutes: 12,
-  updated: "2026-11-17",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What it is",
@@ -103,7 +103,7 @@ export const TOPIC: HelpTopic = {
         "Sending lots of first emails to people who don't know you yet is cold email. If it went out from your everyday address, a few spam complaints could hurt the email you send your customers. So cold emails go out from a separate domain (a name close to your business's) with its own sending mailboxes. Replies come to your inbox. The card appears once your business has a Leads package.",
       ],
       steps: [
-        "Open Settings (the gear) → SPARK → Senders. The page is called Sender setup.",
+        "Open Settings (the gear) → SPARK → Senders. The page is called Sender setup. The line under the title counts your sending addresses and how many are ready to send, and names your cold sending domain with its state and mailboxes. On a phone the list of senders is above the detail: pick one there.",
         "Find the card Sending domain for Cold Emails. If it isn't set up yet, it finds a domain for you and shows it under We'll set up.",
         "Under Your sending mailboxes (change any of them), check the names before the @. Click one and type to change it.",
         "Rather choose the name yourself? Click Pick your own sending domain, type a name and click Search. Use this one shows its monthly price and adds that charge to your plan, so press it only when you mean to.",
