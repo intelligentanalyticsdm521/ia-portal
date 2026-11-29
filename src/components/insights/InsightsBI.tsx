@@ -1295,6 +1295,10 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
       return (typeof A === "number" && typeof B === "number" ? A - B : String(A).localeCompare(String(B))) * srt.dir;
     });
     const cmpWord = COMPARE_LABEL[a.compare];
+    // A row opens its detail. The report goes in the address too (D-STELLA-REPORTS-ROW-DEFAULT, 29 Nov 2026): the
+    // report that opens first has no report in the address, and an item without one was dropped, so a click on its
+    // rows did nothing until the report was picked from the list.
+    const openRow = (name: string) => navigate(biHref({ ...a, report: a.report || report.id, item: name }), { replace: true });
     const head: Array<{ k: SortKey; label: string; num?: boolean }> = [
       { k: "name", label: report.itemLabel },
       ...ex.map((c) => ({ k: `x:${c.key}` as SortKey, label: c.label, num: c.format !== "text" })),
@@ -1383,7 +1387,7 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
               </thead>
               <tbody>
                 {shown.map((r) => (
-                  <tr key={r.name} className="cursor-pointer hover:[&>td]:bg-[#FAFBFE]" onClick={() => navigate(biHref({ ...a, item: r.name }), { replace: true })} data-bi-row={r.name}>
+                  <tr key={r.name} className="cursor-pointer hover:[&>td]:bg-[#FAFBFE]" onClick={() => openRow(r.name)} data-bi-row={r.name}>
                     {head.map((h, i) => {
                       const c = cell(r, h);
                       return <td key={h.k} className={`whitespace-nowrap border-b border-slate-100 px-2.5 py-1.5 ${h.num ? "text-right tabular-nums" : ""} ${i === 0 ? "sticky left-0 max-w-[260px] truncate bg-white font-semibold text-slate-900" : "text-slate-700"}`} style={{ color: c.color }} title={i === 0 ? r.name : undefined}>{c.text}</td>;
