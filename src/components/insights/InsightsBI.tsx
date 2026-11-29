@@ -41,7 +41,7 @@ import {
   fmtValue, groupAddress, groupInsights, groupVisuals, insightHeadline, insightKpi, insightMeaning, insightReport, insightTarget,
   kpiAgainst, kpiChange, kpiOf, levelOf, modelDeltaShort, NEAR_ZERO_PCT, modelSeriesLength, overviewAddress, overviewKpiKeys, overviewVisuals, panelInsights, projectionOf,
   areaBlankLabel, recordsPage, reportAddress, reportHeadline, reportName, reportRows, reportTotal, sectionOfReport, sectionReport, sharesHomeKey, tabLinks, trailingGap, unusualMonths,
-  kpiValueWords, windowSentence,
+  kpiValueWords, windowSentence, PRODUCT_SCORE_HELP, kpiTileName, kpiBaseLabel, kpiWindowLabel, groupKpis, modelKindOf,
   type ActiveFilter, type AreaInsights, type BIAddress, type BIInsight, type BIProduct, type Dimension, type Kpi,
   type ReportRow, type VisualSpec,
 } from "../../analytics/insightsBI";
@@ -313,10 +313,10 @@ function TrendPopup({ k, a, P, named, note, onClose, actions }: {
   const good = k.good == null ? INK : k.good ? DELTA_COLORS.up : DELTA_COLORS.down;
   const sentence = intel ? null : windowSentence(k, a);
   const boxes: Array<[string, string, string]> = intel
-    ? [["Now", fmtValue(k.value, k.format), INK], ["The model reads", k.changePct == null ? "n/a" : k.changePct >= NEAR_ZERO_PCT ? "up from near zero" : `${k.changePct >= 0 ? "+" : "-"}${pctText(k.changePct)}`, good], ["Against", kpiAgainst(k, a).replace(/^vs /, ""), INK]]
-    : [[a.range === 1 ? "Latest month" : `${RANGE_LABEL[a.range]}, a month`, fmtValue(k.value, k.format), INK], [COMPARE_LABEL[a.compare], k.prior == null ? "n/a" : fmtValue(k.prior, k.format), INK], ["Change", ch.short ? `${ch.up ? "+" : ch.up === false ? "-" : ""}${ch.short}` : "n/a", good]];
+    ? [[modelKindOf(k.section) === "forecast" ? "In 3 months" : "This month", fmtValue(k.value, k.format), INK], ["The model reads", k.changePct == null ? "n/a" : k.changePct >= NEAR_ZERO_PCT ? "up from near zero" : `${k.changePct >= 0 ? "+" : "-"}${pctText(k.changePct)}`, good], ["Against", kpiAgainst(k, a).replace(/^vs /, ""), INK]]
+    : [[kpiWindowLabel(k, a), fmtValue(k.value, k.format), INK], [COMPARE_LABEL[a.compare], k.prior == null ? "n/a" : fmtValue(k.prior, k.format), INK], ["Change", ch.short ? `${ch.up ? "+" : ch.up === false ? "-" : ""}${ch.short}` : "n/a", good]];
   return (
-    <Popup label="Trend" wide onClose={onClose} title={<><span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">{intel ? "12 months and the next 3" : "12-month trend"}{k.area ? ` · ${k.area.label}` : ""}</span>{k.label}</>}>
+    <Popup label="Trend" wide onClose={onClose} title={<><span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">{intel ? "12 months and the next 3" : "12-month trend"}{k.area ? ` · ${k.area.label}` : ""}</span>{kpiTileName(k, a)}</>}>
       <div className="mb-3 grid grid-cols-3 gap-2" data-bi-trend-numbers>
         {boxes.map(([l, v, c]) => (
           <div key={l} className="min-w-0 rounded-xl border border-slate-200 p-2.5">
@@ -437,10 +437,12 @@ function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; 
     const k = t.k;
     const good = k.good == null ? MUTED : k.good ? DELTA_COLORS.up : DELTA_COLORS.down;
     style.background = "#fff";
-    tip = `${k.label}|${kpiValueWords(k, a, k.area?.group === "intelligence")}${k.prior != null ? `|${fmtValue(k.prior, k.format)} ${COMPARE_LABEL[a.compare].toLowerCase()}` : ""}${k.unmeasured ? `|${plainWords(k.unmeasured)}` : ""}`;
+    // PBP-26: the tile's name says what its number is ("Income a month" over a window; "in 3 months" for a forecast).
+    const name = kpiTileName(k, a);
+    tip = `${name}|${kpiValueWords(k, a, k.area?.group === "intelligence")}${k.prior != null ? `|${fmtValue(k.prior, k.format)} ${COMPARE_LABEL[a.compare].toLowerCase()}` : ""}${k.unmeasured ? `|${plainWords(k.unmeasured)}` : ""}`;
     body = (
       <>
-        <span className={nameCls} style={{ color: SLATE }}>{k.label}</span>
+        <span className={nameCls} style={{ color: SLATE }}>{name}</span>
         <span className={`self-center whitespace-nowrap font-semibold leading-7 tracking-tight text-slate-900 ${fmtValue(k.value, k.format).length > 7 ? "text-[18px]" : "text-[23px]"}`}>{k.unmeasured ? "n/a" : fmtValue(k.value, k.format)}</span>
         <span className="self-center"><Spark data={k.spark} color={color} w={mode === "phone" ? 54 : 70} /></span>
         <span className="col-span-2 truncate text-[11.5px] text-slate-500">
@@ -592,8 +594,8 @@ function kpiNote(ctx: Ctx, k: Kpi | null, who = ctx.m.name): { text: string; ton
   if (!k) return { text: `${who}: not enough data yet.`, tone: "none" };
   if (k.area?.group === "intelligence") {
     const ch = k.changePct;
-    if (ch == null) return { text: `${who}: no model reading for ${k.label.toLowerCase()} yet.`, tone: "none" };
-    return { text: `${who}: ${k.label} is ${ch >= 0 ? "heading the right way" : "heading the wrong way"}, ${ch >= NEAR_ZERO_PCT ? "up from near zero" : `${pctText(ch)} ${kpiAgainst(k, ctx.a)}`}.`, tone: ch >= 0 ? "good" : "bad" };
+    if (ch == null) return { text: `${who}: no model reading for ${kpiBaseLabel(k).toLowerCase()} yet.`, tone: "none" };
+    return { text: `${who}: ${kpiBaseLabel(k)} is ${ch >= 0 ? "heading the right way" : "heading the wrong way"}, ${ch >= NEAR_ZERO_PCT ? "up from near zero" : `${pctText(ch)} ${kpiAgainst(k, ctx.a)}`}.`, tone: ch >= 0 ? "good" : "bad" };
   }
   const note = productNote({ who, label: k.label, changePct: k.changePct, higherIsBetter: k.higherIsBetter, against: AGAINST[ctx.a.compare], format: k.format, points: k.points, from: k.prior, to: k.value });
   // The move in the same words as the card and Doing well / Focus (kpiChange), so one number reads one way everywhere.
@@ -927,7 +929,7 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
       const scored = spec.items.filter((x) => x.score != null);
       const items: BarItem[] = scored.map((x) => ({
         name: x.label, v: x.score!, dot: bandDotColor(x.score), color: BI_DATA_COLORS[x.product].marks[0],
-        tip: `${x.label}|${x.score} of 100${x.movementPct != null ? `|${x.movementPct >= 0 ? "Up" : "Down"} ${pctText(x.movementPct)} this month` : ""}|Open ${x.label} Insights`,
+        tip: `${x.label} Score|${x.score} of 100${x.prior != null ? `|${x.score! === x.prior ? "No change since last month" : `${x.score! > x.prior ? "Up" : "Down"} ${Math.abs(x.score! - x.prior)} since last month`}` : x.movementPct != null ? `|${x.movementPct >= 0 ? "Up" : "Down"} ${pctText(x.movementPct)} this month` : ""}|Open ${x.label} Insights`,
         onOpen: () => ctx.go(x.href), openLabel: `Open ${x.label} Insights`,
       }));
       const none = spec.items.filter((x) => x.score == null);
@@ -945,8 +947,8 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
             )}
           </div>
         ),
-        note: low ? scoreNote(m.name, `${low.label}, the lowest product,`, low.score, null) : { text: `${m.name}: no product has a score yet.`, tone: "none" },
-        help: { kind: "scores", lines: ["Each product's score here is the roll-up of that product's Trends areas. The Business Pulse blends the products into one score."] },
+        note: low ? scoreNote(m.name, `${low.label}, the lowest product,`, low.score, low.prior ?? null) : { text: `${m.name}: no product has a score yet.`, tone: "none" },
+        help: { kind: "scores", lines: [PRODUCT_SCORE_HELP] },
       };
     }
     case "mini": {
@@ -1040,7 +1042,7 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
     question = g === "intelligence" ? "Where things are heading, by area" : "How each area is moving, by area";
     crumbs = [{ label: `${m.name} Insights`, href: biHref(overviewAddress(a)) }, { label: groupName(g!) }];
     tiles = [...(scored ? [{ k: null, hero: { label: `${groupName(g!)} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: [] } } as Tile] : []),
-      ...groupAreasList.map((x) => { const dp = areaDataPoints(x)[0]; return dp ? tileOf(kpiOf(x, x.sections.find((s) => s.section?.dataPoints.some((d) => d.key === dp.key)) || null, dp, a)) : null; }).filter((x): x is Tile => !!x).slice(0, 5)];
+      ...groupKpis(groupAreasList, a, 5).map(tileOf)];
     specs = groupVisuals(groupAreasList, a, g!);
     ins = panelInsights(groupAreasList, gi, a.sel);
   } else {

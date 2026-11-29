@@ -78,7 +78,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Automations → Insights → Insights.",
         "The Business Pulse is the first number: one score out of 100 for the whole business, with how much it moved since last month. Hover it for the detail.",
-        "Read Doing well and Focus under the numbers, then Score by product: each bar is one product's score. Click a bar's arrow to open that product's own Insights.",
+        "Read Doing well and Focus under the numbers, then Score by product: each bar is one product's Score, the same number as that product's card on Home (half its Trends score, half its Intelligence score). Click a bar's arrow to open that product's own Insights.",
         "Click the Trends tab at the top to see how each cross-product area is moving, and the Intelligence tab for Cross-Platform Intelligence, the reports that read across products.",
         "The page stays blank (Not enough data yet) until at least one product has a month of numbers. The links on the blank page open each product's Insights and say what fills it.",
       ],

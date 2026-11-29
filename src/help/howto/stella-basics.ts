@@ -382,7 +382,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Insights Overview", route: "/app/services/stella_ia_insights_trends" },
       steps: [
         "Open Ledger & Reporting → Insights → Overview and read Doing well and Focus. Focus lists what in your books needs you (spending that jumped, profit or cash that fell), the biggest marked Major. Click an item for What this means, and What to do on a Focus item.",
-        "Click any number in the top row (income, expenses, net profit, cash) for its trend over the year.",
+        "Click any number in the top row (income, expenses, net profit, cash) for its trend over the year. With a date range longer than one month each card says a month (Income a month): it is the monthly average over those months, so it differs from the month's own statement. Pick 1 mo for the month you chose alone.",
         "Ledger & Reporting has no Intelligence page of its own yet: its Insights menu is Overview, Trends, Financial Strategy and Reports. Ledger & Reporting → Insights → Trends shows every area of your books on one page, and Reports lists every statement.",
       ],
     },

@@ -303,7 +303,8 @@ test("PBP-3: the Coverage row shows only when Staffing is the picked crew app (a
 
 // ══ PBP-11: Intelligence ════════════════════════════════════════════════════════════════════════
 test("PBP-11: Intelligence money reads in dollars, the opportunity tile says this month, and a move off nothing says from near zero", () => {
-  assert.deepEqual(OLIVER_MIRROR.formats, { revenue_collected: "currency", recurring_revenue: "currency", outstanding_ar: "currency" });
+  // PBP-26 (29 Nov 2026) wrote every other number as the Trends catalog does too; the three money rows stay.
+  for (const k of ["revenue_collected", "recurring_revenue", "outstanding_ar"]) assert.equal(OLIVER_MIRROR.formats[k], "currency", k);
   assert.equal(NEAR_ZERO_PCT, 1000);
   assert.equal(modelDeltaShort(688250), "from near zero");
   assert.equal(modelDeltaShort(52.4), "52%");
@@ -325,7 +326,8 @@ test("PBP-11: Intelligence money reads in dollars, the opportunity tile says thi
   const rrOpp = opp.dataPoints.find((d) => d.key === "recurring_revenue");
   assert.equal(kpiOf(area, { key: "retention_opportunities", label: "Retention Opportunities" }, rrOpp, { range: 3, compare: "prev" }).label, "Recurring Revenue this month", "any other opportunity tile says this month after its name");
   const fc = churn.sections.find((s) => s.key === "retention_forecast").dataPoints.find((d) => d.key === "recurring_revenue");
-  assert.equal(kpiOf(area, { key: "retention_forecast", label: "Retention Forecast" }, fc, { range: 3, compare: "prev" }).label, "Recurring Revenue", "a forecast tile keeps its name");
+  // PBP-26 (29 Nov 2026): a forecast tile's number is the projection, and its name says so.
+  assert.equal(kpiOf(area, { key: "retention_forecast", label: "Retention Forecast" }, fc, { range: 3, compare: "prev" }).label, "Recurring Revenue in 3 months", "a forecast tile says in 3 months after its name");
   const rr = opp.dataPoints.find((d) => d.key === "recurring_revenue");
   assert.ok(rr.movementPct >= NEAR_ZERO_PCT, "the fixture is the 688250% case");
   assert.equal(insightHeadline({ dp: rr, area, section: { key: "retention_opportunities" }, text: "" }), "Recurring Revenue: up from near zero");

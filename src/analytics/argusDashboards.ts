@@ -25,8 +25,8 @@ export const ARGUS_DASHBOARDS: DashboardDef[] = [
     question: "Is the whole funnel, from found to paid, healthy?",
     sections: [
       { key: "top_funnel", label: "Getting Found", weight: 0.3, metrics: [
-        met("journey_impressions", "Total Impressions", "number", "line", true, 0.5, "Times you appeared in Google and Bing search and on your Google Business Profile."),
-        met("journey_visits", "Website Visits", "number", "line", true, 0.5, "People who arrived on your site."),
+        met("journey_impressions", "Total Impressions", "count", "line", true, 0.5, "Times you appeared in Google and Bing search and on your Google Business Profile."),
+        met("journey_visits", "Website Visits", "count", "line", true, 0.5, "People who arrived on your site."),
       ]},
       { key: "mid_funnel", label: "Becoming Leads", weight: 0.35, metrics: [
         met("journey_leads", "Leads Captured", "count", "line", true, 0.5, "Visitors who became contacts.", undefined, 3),
@@ -44,8 +44,8 @@ export const ARGUS_DASHBOARDS: DashboardDef[] = [
     question: "Are the products connected and firing events?",
     sections: [
       { key: "events", label: "Event Flow", weight: 0.5, metrics: [
-        met("platform_events", "Platform Events", "number", "line", true, 0.6, "Events flowing between products this month."),
-        met("automation_runs", "Automation Runs", "number", "line", true, 0.4, "Cross-product automations that fired."),
+        met("platform_events", "Platform Events", "count", "line", true, 0.6, "Events flowing between products this month."),
+        met("automation_runs", "Automation Runs", "count", "line", true, 0.4, "Cross-product automations that fired."),
       ]},
       { key: "connectivity", label: "Connectivity", weight: 0.5, metrics: [
         met("integrations_healthy", "Healthy Integrations", "percent", "gauge", true, 0.6, "Share of connected sources delivering data on schedule.", { value: 100, kind: "absolute" }),
