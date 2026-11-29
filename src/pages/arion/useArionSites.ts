@@ -11,6 +11,6 @@ import { useArionContext } from '../../arion/useArionContext';
  * first site, because the Website pages read the kept pick, which the Dashboard never wrote.
  */
 export function useArionSites() {
-  const { sites, selectedSite, setSelectedSiteId, loading, error, refresh } = useArionContext();
-  return { sites, selectedSite, selectedSiteId: selectedSite?.siteId || null, setSelectedSiteId, loading, error, refresh };
+  const { sites, selectedSite, setSelectedSiteId, loading, sitesAnswered, error, refresh } = useArionContext();
+  return { sites, selectedSite, selectedSiteId: selectedSite?.siteId || null, setSelectedSiteId, loading, sitesAnswered, error, refresh };
 }

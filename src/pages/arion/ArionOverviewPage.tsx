@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { TOUR_TARGET_EVENT, currentTourTarget, type TourTargetDetail } from '../../lib/tourTarget';
 import { GBP_ENABLED } from "../../config/featureFlags";
 import { Link, useSearchParams } from 'react-router-dom';
 import { Sparkles, ArrowUpRight, AlertCircle } from 'lucide-react';
@@ -11,7 +12,7 @@ import { useArionSites } from './useArionSites';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { Sparkline } from '../../components/iainsights/Sparkline';
 import { SetupHints, visibleHints, type SetupHint } from '../../components/SetupHints';
-import { ARION_DASH_SUBTITLE, arionDashTabs, pickArionDashTab, type ArionDashTab } from '../../lib/arionDashboard';
+import { ARION_DASH_SUBTITLE, arionDashTabForTarget, arionDashTabs, arionDashWaiting, pickArionDashTab, type ArionDashTab } from '../../lib/arionDashboard';
 import { BrandActivityCallout } from '../../components/myBrand/BrandActivityCallout';
 import { EngagementAlertCallout } from '../../components/insights/EngagementAlertCallout';
 import { ProductWorkflowsLink } from '../../components/flows/ProductWorkflowsLink';
@@ -29,9 +30,10 @@ export function ArionOverviewPage({ service, status }: Props) {
   const apiBaseUrl = import.meta.env.VITE_ARION_API_BASE_URL;
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
-  const { sites, selectedSite, selectedSiteId, loading: loadingSites, error: sitesError } = useArionSites();
+  const { sites, selectedSite, selectedSiteId, sitesAnswered, error: sitesError } = useArionSites();
   const [data, setData] = useState<OverviewResponse | null>(null);
-  const [loading, setLoading] = useState(false);
+  // The site whose overview read has answered (data, an error, or nothing to read): the page waits for it once.
+  const [answeredFor, setAnsweredFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [iaTrendScore, setIaTrendScore] = useState<number | null>(null);
   const [iaTrendHistory, setIaTrendHistory] = useState<Array<{ period_end: string; score: number }>>([]);
@@ -41,9 +43,9 @@ export function ArionOverviewPage({ service, status }: Props) {
     async function run() {
       if (!activeTenantId || !apiBaseUrl || !selectedSiteId) {
         setData(null);
+        setAnsweredFor(selectedSiteId);
         return;
       }
-      setLoading(true);
       setError(null);
       try {
         const token = await getToken();
@@ -54,7 +56,7 @@ export function ArionOverviewPage({ service, status }: Props) {
         else setError('Unable to load overview.');
         console.error(err);
       } finally {
-        setLoading(false);
+        setAnsweredFor(selectedSiteId);
       }
     }
     run();
@@ -184,6 +186,24 @@ export function ArionOverviewPage({ service, status }: Props) {
     if (next === 'overview') p.delete('tab'); else p.set('tab', next);
     setParams(p, { replace: false });
   };
+  // A Tour or Self Guided stop whose target sits in another tab's pane opens that tab first, so the stop lights
+  // what its words describe (D-TOUR-DP-STOP5-OTHER-TAB; lib/arionDashboard.ts arionDashTabForTarget).
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  const openTabRef = useRef(openTab);
+  openTabRef.current = openTab;
+  useEffect(() => {
+    const now = arionDashTabForTarget(currentTourTarget());
+    if (now && now !== tabRef.current) openTabRef.current(now);
+    function onTarget(e: Event) {
+      const want = arionDashTabForTarget((e as CustomEvent<TourTargetDetail>).detail?.selector);
+      if (!want || want === tabRef.current) return;
+      openTabRef.current(want);
+      e.preventDefault(); // tells the tour something opened: measure after it draws
+    }
+    window.addEventListener(TOUR_TARGET_EVENT, onTarget);
+    return () => window.removeEventListener(TOUR_TARGET_EVENT, onTarget);
+  }, []);
 
   return (
     <ArionServiceLayout
@@ -193,8 +213,9 @@ export function ArionOverviewPage({ service, status }: Props) {
       subtitle={ARION_DASH_SUBTITLE}
       // A tab press changes the address, and the site list reads again on every address change
       // (useArionContext): only the first read blanks the page, so a tab never flashes Loading or jumps
-      // to the top (clicked 29 Nov).
-      loading={(loadingSites && sites.length === 0) || loading}
+      // to the top (clicked 29 Nov). And it blanks once, not Loading -> tabs -> Loading -> tabs
+      // (D-DP-DASH-LOADING-FLICKER, lib/arionDashboard.ts arionDashWaiting).
+      loading={arionDashWaiting({ sitesAnswered, siteId: selectedSiteId, answeredFor })}
       error={sitesError || error}
     >
       {/* My Brand this-week call-out — the deleted My Brand Overview's

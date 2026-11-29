@@ -172,6 +172,9 @@ export function useArionContext() {
   const [sites, setSites] = useState<ArionSiteSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Has the site list answered at least once (sites, none, or an error)? Before that a page has nothing to
+  // show yet; after it a re-read (every address change) never blanks a page (D-DP-DASH-LOADING-FLICKER, 29 Nov 2026).
+  const [sitesAnswered, setSitesAnswered] = useState(false);
   const apiBaseUrl = import.meta.env.VITE_ARION_API_BASE_URL as string;
 
   // 2026-06-20 — normalize on lowercase. SQL Server UNIQUEIDENTIFIER
@@ -224,10 +227,12 @@ export function useArionContext() {
   const refresh = useCallback(async () => {
     if (!activeTenantId) {
       setSites([]);
+      setSitesAnswered(true);
       return;
     }
     if (!apiBaseUrl) {
       setError('VITE_ARION_API_BASE_URL is not configured.');
+      setSitesAnswered(true);
       return;
     }
 
@@ -276,6 +281,7 @@ export function useArionContext() {
       console.error(err);
     } finally {
       setLoading(false);
+      setSitesAnswered(true);
     }
   }, [activeTenantId, apiBaseUrl, getToken, searchParams, setSearchParams]);
 
@@ -1298,6 +1304,7 @@ export function useArionContext() {
     setActiveSiteId: setSelectedSiteId,
     setSelectedSiteId,
     loading,
+    sitesAnswered,
     error,
     refresh,
     arionApi,
