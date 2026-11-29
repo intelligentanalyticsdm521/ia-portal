@@ -907,8 +907,9 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Filters and Sort by",
         body:
-          "Narrow the list by workflow, saved search, score, lifecycle status, due day, priority or tag, and sort by Score, Due date or Last engagement. The filters stay in the page address, so a bookmark opens the same view.",
-        targetSelector: "[data-call-filters]",
+          "Narrow the list by workflow, saved search, score, lifecycle status, due day, priority or tag, and sort by Score, Due date or Last engagement. On a phone they sit behind one Filters button that says how many are set. They stay in the page address, so a bookmark opens the same view.",
+        // D-PHONE390-CALLLIST tour (29 Nov 2026): on a phone the filters are folded; the Filters button is lit (the folded panel is not drawn).
+        targetSelector: "[data-call-filters-button], [data-call-filters]",
         placement: "bottom",
       },
       {
@@ -931,10 +932,10 @@ export const SPARK_PAGES: PageContentMap = {
     ],
     doIt: [
       {
-        targetSelector: "[data-call-filters]",
+        targetSelector: "[data-call-filters-button], [data-call-filters]",
         advance: "next",
         title: "Narrow the list",
-        body: "Pick a value in any filter: Workflow, Source or saved search, Score, Score at least, Lifecycle status, Due, Priority, Tag or Fit (Fit shows once a lead on the list has been checked). Clear filters puts it back. Try one, then press Next.",
+        body: "On a phone, press Filters to open them. Pick a value in any filter: Workflow, Source or saved search, Score, Lifecycle status, Due, Priority, Tag or Fit (Fit shows once a lead has been checked). Clear filters puts it back. Try one, then press Next.",
         placement: "bottom",
       },
       {
@@ -983,6 +984,14 @@ export const SPARK_PAGES: PageContentMap = {
     body:
       "Your website chat is the first card: a bubble on your website, dressed in your own name and colors, that answers with your own products and services (and, on SPARK Pro, your visitors' typed questions from your own answers and pages) and hands visitors your button. Below it, the places that already collect inquiries for you: a Google Ads lead form today, more platforms as they open up. Every chat and every lead lands in your Lead Inbox.",
     onPage: [
+      // D-PHONE390-LEADSOURCES tour (29 Nov 2026): on a phone the three parts are behind one row of buttons.
+      {
+        title: "Three parts: Website chat, Texts & calls, Platforms",
+        body:
+          "This page has three parts: your Website chat, Texts & calls (your phone line), and Platforms you connect, such as a Google Ads lead form. On a phone they are three buttons at the top and you see one part at a time; on a bigger screen all three are on the page.",
+        targetSelector: "[data-lead-sources-panes], .spark-page",
+        placement: "bottom",
+      },
       {
         title: "Look: your white label",
         body:
@@ -1027,6 +1036,13 @@ export const SPARK_PAGES: PageContentMap = {
       },
     ],
     doIt: [
+      {
+        targetSelector: "[data-lead-sources-panes], .spark-page",
+        advance: "next",
+        title: "Pick a part",
+        body: "On a phone, tap a button to switch parts: Website chat, Texts & calls or Platforms you connect. Leave Website chat selected for the next steps. On a bigger screen all three parts are already on the page. Press Next.",
+        placement: "bottom",
+      },
       {
         targetSelector: '[data-tour="chat-look"]',
         advance: "next",
