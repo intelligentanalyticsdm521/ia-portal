@@ -9,6 +9,7 @@ import { basicRoute, comingSoonLine } from "../src/lib/idaBasic/route.ts";
 import { idaBasic, isHere, setHereBoost, HERE_BOOST } from "../src/lib/idaBasic/engine.ts";
 import { buildCorpus } from "../src/lib/idaBasic/corpus.ts";
 import { helpExcerptsFor } from "../src/lib/idaHelpContext.ts";
+import { semanticMap } from "../src/lib/idaBasic/serverCorpus.ts";
 import { storageMeter, STORAGE_LABEL } from "../src/lib/socialLimits.ts";
 import { siteLabels } from "../src/arion/siteLabel.ts";
 import { primaryLocationId } from "../src/arion/pages/business/BusinessLocations.tsx";
@@ -68,6 +69,15 @@ test("D-PBP-S5-LOCATIONS-IDA: on Business Profile > Locations, 'how do I add a s
   const ids = b.result.options.map((d) => d.id);
   assert.ok(ids.some((id) => id.startsWith("oliver-basics#steps-add-change-or-close-a-location")));
   assert.ok(ids.some((id) => id.startsWith("google-business-profile#steps-see-your-google-locations")));
+  // With the meaning model (LUMEN's real answer for this question, clicked on :5173): OLIVER's word-for-word ask is near 1,
+  // the Google locations 0.74; on this page it is still a "Do you mean" (the page band, DECIDE_DEFAULT.doubtClose).
+  const meaning = semanticMap({ mean: 0.2115, max: 1, scores: [
+    { id: "oliver-basics#steps-add-change-or-close-a-location-a-branch-of-your-business", cos: 1 },
+    { id: "google-business-profile#steps-see-your-google-locations-and-set-the-primary-one-business-profile-locatio", cos: 0.7415 },
+    { id: "add-a-website#who-it-is-for-step-1", cos: 0.7345 },
+  ] });
+  assert.equal(basicRoute("how do I add a second location", [], { ...DEPS, here: LOCATIONS, meaning }).result.kind, "choose");
+  assert.equal(basicRoute("how do I add a second location", [], { ...DEPS, meaning }).result.kind, "answer");
   // Asked anywhere else it is still OLIVER's branches (the bank's answer).
   assert.equal(basicRoute("how do I add a second location", [], DEPS).result.doc.id.startsWith("oliver-basics#steps-add-change-or-close-a-location"), true);
   const steps = section(GBP, "Steps: see your Google locations and set the primary one (Business Profile, Locations)").steps.join(" ");

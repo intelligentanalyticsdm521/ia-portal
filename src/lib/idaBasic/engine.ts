@@ -902,7 +902,9 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
   const withModel = !!(T.meaning > 0 && o.meaning && o.meaning.size);
   const doubt = !!(withModel && D.modelDoubt > 0 && second && (o.meaning!.get(top.doc.id) || 0) < D.modelDoubt);
   const weakLine = withModel ? D.modelWeakScore : D.weakScore;
-  const weak = !!second && ((top.score < weakLine && second.score >= top.score * D.weakClose) || (doubt && second.score >= top.score * D.doubtClose));
+  // The page the owner is on is a real choice from doubtClose of the top too (D-PBP-S5-LOCATIONS-IDA: with the meaning model,
+  // OLIVER's word-for-word "add a second location" scored well above the Google locations of the page the chat was open on).
+  const weak = !!second && ((top.score < weakLine && second.score >= top.score * D.weakClose) || ((doubt || pageRunnerUp) && second.score >= top.score * D.doubtClose));
   if (second && genuinelyTwo && (second.score >= top.score * D.close || weak) && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question") && !askedOnlyOfTop) {
     // A third section, when it is another job again and just as close as the runner-up has to be: "Do you mean X, Y or Z?".
     const band = weak ? (doubt ? Math.min(D.weakClose, D.doubtClose) : D.weakClose) : D.close;
