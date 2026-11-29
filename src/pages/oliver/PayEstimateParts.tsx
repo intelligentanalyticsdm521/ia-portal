@@ -385,6 +385,10 @@ function CheckCard({ title, side, sideKey, onExplain, onUnexplain, stellaLinks, 
   const [note, setNote] = useState("");
   const [picking, setPicking] = useState<null | Array<{ transaction_id: string; posted_date: string; description: string; amount: number }>>(null);
   const rows = sideBySide(side);
+  // D-PHONE390-OLIVERPAYEST / -STELLAPAYEST (29 Nov 2026): at 390 this side-by-side table was 784px in a 356px box
+  // and the bank line's Amount sat off the right edge. A phone gets one card per pair (what you recorded as paid,
+  // then the bank line with Not this period or Undo), and the two totals; a tablet or a computer keeps the table.
+  const { isPhone } = useBreakpoint();
   const status = side.status === "adds_up" ? <span style={{ color: PE.good, fontWeight: 600, fontSize: 11 }}>{side.words}</span>
     : side.status === "does_not_add_up" ? <span style={{ color: PE.bad, fontWeight: 600, fontSize: 11 }}>{side.words}</span>
       : <span style={faint}>{side.words}</span>;
@@ -396,31 +400,68 @@ function CheckCard({ title, side, sideKey, onExplain, onUnexplain, stellaLinks, 
       {!side.account_found && (
         <p style={{ ...faint, marginBottom: 6 }}>Your chart of accounts has no {side.account} account, so no bank lines are counted here.</p>
       )}
-      <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
-        <thead><tr><th style={th}>You recorded as paid</th><th style={{ ...th, ...r }}>Amount</th><th style={th}>Bank lines in {side.account}</th><th style={{ ...th, ...r }}>Amount</th></tr></thead>
-        <tbody>
+      {isPhone ? (
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 }} data-pay-check-cards={sideKey}>
           {rows.map((x, i) => (
-            <tr key={i}>
-              <td style={td}>{x.left ? recordedWords(x.left) : ""}</td>
-              <td style={{ ...td, ...r }}>{x.left ? money(x.left.amount) : ""}</td>
-              <td style={td}>
-                {x.right ? bankLineWords(x.right) : ""}
-                {x.right && !x.right.moved_in && move.onMoveOut && (
-                  <button type="button" style={{ ...btn({ link: true }), marginLeft: 6, fontWeight: 500 }} onClick={() => move.onMoveOut!(sideKey, x.right!.transaction_id)} data-tour="pay-estimate-not-this-period">{PAY_WORDS.notThisPeriod}</button>
-                )}
-                {x.right && x.right.moved_in && move.onUndoMove && (
-                  <button type="button" style={{ ...btn({ link: true }), marginLeft: 6, fontWeight: 500 }} onClick={() => move.onUndoMove!(sideKey, x.right!.transaction_id)}>Undo</button>
-                )}
-              </td>
-              <td style={{ ...td, ...r }}>{x.right ? money(x.right.amount) : ""}</td>
-            </tr>
+            <div key={i} data-pay-check-card style={{ minWidth: 0, border: `1px solid ${PE.line}`, borderRadius: 10, padding: "10px 12px", display: "grid", gap: 8 }}>
+              {x.left && (
+                <div>
+                  <div style={{ fontSize: 11, color: PE.muted }}>You recorded as paid</div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13 }}>
+                    <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{recordedWords(x.left)}</span>
+                    <b style={{ flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>{money(x.left.amount)}</b>
+                  </div>
+                </div>
+              )}
+              {x.right && (
+                <div style={x.left ? { borderTop: `1px dashed ${PE.line}`, paddingTop: 8 } : undefined}>
+                  <div style={{ fontSize: 11, color: PE.muted }}>Bank lines in {side.account}</div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13 }}>
+                    <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{bankLineWords(x.right)}</span>
+                    <b style={{ flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>{money(x.right.amount)}</b>
+                  </div>
+                  {!x.right.moved_in && move.onMoveOut && (
+                    <button type="button" style={{ ...btn(), minHeight: 44, marginTop: 6 }} onClick={() => move.onMoveOut!(sideKey, x.right!.transaction_id)} data-tour="pay-estimate-not-this-period">{PAY_WORDS.notThisPeriod}</button>
+                  )}
+                  {x.right.moved_in && move.onUndoMove && (
+                    <button type="button" style={{ ...btn(), minHeight: 44, marginTop: 6 }} onClick={() => move.onUndoMove!(sideKey, x.right!.transaction_id)}>Undo</button>
+                  )}
+                </div>
+              )}
+            </div>
           ))}
-          <tr>
-            <td style={td}><b>Total</b></td><td style={{ ...td, ...r }}><b>{money(side.recorded_total)}</b></td>
-            <td style={td}><b>Total</b></td><td style={{ ...td, ...r }}><b>{money(side.bank_total)}</b></td>
-          </tr>
-        </tbody>
-      </table>
+          <div style={{ display: "grid", gap: 3, borderTop: `1px solid ${PE.line}`, paddingTop: 8, fontSize: 13 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><b>You recorded as paid: Total</b><b>{money(side.recorded_total)}</b></div>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><b>Bank lines in {side.account}: Total</b><b>{money(side.bank_total)}</b></div>
+          </div>
+        </div>
+      ) : (
+        <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
+          <thead><tr><th style={th}>You recorded as paid</th><th style={{ ...th, ...r }}>Amount</th><th style={th}>Bank lines in {side.account}</th><th style={{ ...th, ...r }}>Amount</th></tr></thead>
+          <tbody>
+            {rows.map((x, i) => (
+              <tr key={i}>
+                <td style={td}>{x.left ? recordedWords(x.left) : ""}</td>
+                <td style={{ ...td, ...r }}>{x.left ? money(x.left.amount) : ""}</td>
+                <td style={td}>
+                  {x.right ? bankLineWords(x.right) : ""}
+                  {x.right && !x.right.moved_in && move.onMoveOut && (
+                    <button type="button" style={{ ...btn({ link: true }), marginLeft: 6, fontWeight: 500 }} onClick={() => move.onMoveOut!(sideKey, x.right!.transaction_id)} data-tour="pay-estimate-not-this-period">{PAY_WORDS.notThisPeriod}</button>
+                  )}
+                  {x.right && x.right.moved_in && move.onUndoMove && (
+                    <button type="button" style={{ ...btn({ link: true }), marginLeft: 6, fontWeight: 500 }} onClick={() => move.onUndoMove!(sideKey, x.right!.transaction_id)}>Undo</button>
+                  )}
+                </td>
+                <td style={{ ...td, ...r }}>{x.right ? money(x.right.amount) : ""}</td>
+              </tr>
+            ))}
+            <tr>
+              <td style={td}><b>Total</b></td><td style={{ ...td, ...r }}><b>{money(side.recorded_total)}</b></td>
+              <td style={td}><b>Total</b></td><td style={{ ...td, ...r }}><b>{money(side.bank_total)}</b></td>
+            </tr>
+          </tbody>
+        </table>
+      )}
       {(side.moved_out?.length ?? 0) > 0 && (
         <div style={{ fontSize: 11, color: PE.muted, marginTop: 6 }}>
           {PAY_WORDS.movedOutLead}{" "}

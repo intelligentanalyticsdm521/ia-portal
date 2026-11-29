@@ -416,11 +416,13 @@ function JobLayout(p: JobLayoutProps) {
           {/* PHONE PASS 2026-09-06: five tabs need 332px and the stacked column
               is 305px, so "Proof of Work" hung off the edge with `overflow:
               visible` — visible in the sense of painted, not of reachable.
-              Scroll the strip; `flex-shrink: 0` on the tabs keeps them from
-              being squeezed into unreadable slivers instead. */}
-          <div role="tablist" style={{
-            display: "flex", gap: 2, marginBottom: 10,
-            overflowX: "auto",
+              `flex-shrink: 0` on the tabs keeps them from being squeezed into
+              unreadable slivers. 29 Nov 2026 (D-PHONE390-JOBTABS): the strip
+              wraps to a second row, as STELLA's tabs and the status chips do
+              (D-PBP-S1-PHONE-TABSTRIP); scrolling inside itself cut it at
+              "Activity (2" with no sign there was more. */}
+          <div role="tablist" data-job-tabs style={{
+            display: "flex", flexWrap: "wrap", gap: 2, marginBottom: 10,
             borderBottom: "1px solid #E5E7EB",
           }}>
             <TabBtn label="Details" active={tab === "details"} onClick={() => setTab("details")} />

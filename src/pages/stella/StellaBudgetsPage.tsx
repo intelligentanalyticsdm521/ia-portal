@@ -17,7 +17,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
-import { EmptyState } from "../../components/oliver/ui";
+import { DataTable, EmptyState, type Column } from "../../components/oliver/ui";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import { StellaBasisSwitch, budgetPlanLabel } from "./StellaBasisSwitch";
@@ -94,6 +95,37 @@ export function StellaBudgetsPage() {
     return [...map.entries()].sort((a, b) => String(a[1].code).localeCompare(String(b[1].code)));
   }, [variance]);
 
+  // D-PHONE390-BUDGETS (29 Nov 2026): at 390 the table (Account, Planned, Actual, Difference, Jan..Dec) was 1025px
+  // in a 364px box and the twelve months were off the right edge. A phone gets the base structure's DataTable cards:
+  // one card per account with the year's Planned, Actual and Difference, and More on the card opens its twelve
+  // months. A tablet or a computer keeps the table.
+  const { isPhone } = useBreakpoint();
+  type AccountRow = (typeof byAccount)[number];
+  const yearOf = ([, a]: AccountRow) => {
+    const planned = a.months.reduce((s, r) => s + Number(r?.budget || 0), 0);
+    const actual = a.months.reduce((s, r) => s + Number(r?.actual || 0), 0);
+    const diff = String(a.type).toLowerCase() === "revenue" ? actual - planned : planned - actual;
+    return { planned, actual, diff };
+  };
+  const phoneColumns: Column<AccountRow>[] = [
+    { key: "account", header: "Account", phone: "title", render: ([, a]) => (
+      <div>
+        <div>{a.name}</div>
+        <div style={{ fontSize: 11, fontWeight: 400, color: "#94A3B8" }}>{a.code} · {a.type}</div>
+      </div>
+    ) },
+    { key: "planned", header: "Planned", phone: "line", render: (row) => fmtMoney(yearOf(row).planned) },
+    { key: "actual", header: "Actual", phone: "line", render: (row) => fmtMoney(yearOf(row).actual) },
+    { key: "difference", header: "Difference", phone: "line", render: (row) => {
+      const { diff } = yearOf(row);
+      return <b style={{ color: diff >= 0 ? "#047857" : "#B91C1C" }}>{diff >= 0 ? "+" : "−"}{fmtMoney(Math.abs(diff))}</b>;
+    } },
+    ...MONTHS.map((m, i): Column<AccountRow> => ({
+      key: `m${i}`, header: m, phone: "line",
+      render: ([, a]) => { const r = a.months[i]; return <span style={{ color: r ? "#334155" : "#CBD5E1" }}>{r ? fmtMoney(r.actual) : "·"}</span>; },
+    })),
+  ];
+
   const actions = (
     <button onClick={() => setShowCreate(true)}
       style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY, background: "#fff", border: `1px solid ${STELLA_RASPBERRY}`, borderRadius: 6, cursor: "pointer" }}>
@@ -143,6 +175,11 @@ export function StellaBudgetsPage() {
                 />
               </div>
 
+              {isPhone ? (
+                <div data-budget-cards>
+                  <DataTable rows={byAccount} columns={phoneColumns} rowKey={([id]) => id} />
+                </div>
+              ) : (
               <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, overflow: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 860 }}>
                   <thead>
@@ -181,6 +218,7 @@ export function StellaBudgetsPage() {
                   </tbody>
                 </table>
               </div>
+              )}
               <div style={{ fontSize: 11, color: "#94A3B8", marginTop: 8 }}>
                 A green difference means better than plan: under budget on a cost, over budget on
                 income. An account you spent on but never planned for still appears: "we did not

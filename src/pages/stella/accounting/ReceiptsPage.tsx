@@ -255,14 +255,15 @@ export function StellaReceiptsPage() {
       <DbCard title={unbooked ? `Receipts: ${unbooked} still to book` : "Receipts"}>
         {!rows ? <DbLoading /> : (
           <DbTable
+            phoneCards
             columns={[
               { key: "created_at", label: "Added", type: "datetime" },
-              { key: "vendor", label: "Vendor" },
-              { key: "effective_amount", label: "Total", type: "decimal" },
+              { key: "vendor", label: "Vendor", phone: "title" },
+              { key: "effective_amount", label: "Total", type: "decimal", phone: "amount" },
               { key: "effective_date", label: "Date", type: "date" },
               { key: "category", label: "Category" },
-              { key: "state", label: "Status" },
-              { key: "action", label: "" },
+              { key: "state", label: "Status", phone: "status" },
+              { key: "action", label: "", phone: "full" },
             ]}
             rows={rows.map((r) => ({
               ...r,
