@@ -119,7 +119,7 @@ export const HEADLINES: Readonly<Record<Piece, ReadonlyArray<Headline>>> = Objec
   ],
   spark: [
     { label: "New customers, all sources", key: "spark.new_customers_total" }, { label: "Paid by new customers", key: "spark.new_customer_revenue" },
-    { label: "Deals won", key: "spark.close_rate" }, { label: "Cost per new customer", prefix: "spark.cost_per_customer.", missing: { big: "Not seen", sub: "no ad spend we can see" } },
+    { label: "Win rate", key: "spark.close_rate" }, { label: "Cost per new customer", prefix: "spark.cost_per_customer.", missing: { big: "Not seen", sub: "no ad spend we can see" } },
   ],
   arion: [
     { label: "Form leads from your website", key: "arion.leads_from_website" }, { label: "Leads from your Google profile", key: "arion.leads_from_google_profile" },

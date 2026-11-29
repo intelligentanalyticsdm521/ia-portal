@@ -9,6 +9,7 @@ import { segmentTotal } from "../src/pages/spark/SparkSegmentsPage.tsx";
 import { segmentsWithRules } from "../src/pages/spark/SparkAudienceSyncPage.tsx";
 import { pipelineTotals } from "../src/pages/spark/SparkPipelinesPage.tsx";
 import { pageEntryFor, thisPageMessage } from "../src/lib/askArgusBubble.ts";
+import { tourCardWords } from "../src/lib/tourWords.ts";
 import { TOPIC as SPARK_BASICS } from "../src/help/howto/spark-basics.ts";
 import { TOPIC as ARGUS_BASICS } from "../src/help/howto/argus-basics.ts";
 import { TOPIC as CONTACTS } from "../src/help/howto/contacts-companies.ts";
@@ -53,6 +54,8 @@ test("D-PBP-S4-DEALS-WINRATE: Pipelines' Won and Lost are the deals' own status,
   assert.deepEqual([t.openCount, t.wonCount, t.lostCount], [14, 15, 1], "the DEV Summit pipeline: 14 open, 15 won, 1 lost (Deals: 94%)");
   assert.equal(Math.round(t.openValue), 13761);
   assert.deepEqual([pipelineTotals(funnel, stages, null).wonCount, pipelineTotals(funnel, stages, null).lostCount], [0, 0]);
+  // The Strategic Business Plan's SPARK headline is the same number by the same name (LUMEN sheet.js metric "Win rate").
+  assert.ok(read("src/lib/reportLayout.ts").includes('{ label: "Win rate", key: "spark.close_rate" }'));
 });
 
 test("D-PBP-S5-PAGES-PHONE: Website > Pages on a phone is the base structure's DataTable cards with What to fix and Edit on each card", () => {
@@ -132,5 +135,16 @@ test("D-PBP-S4-CONTACTS-DOC / LEADINBOX-DOC / LISTS-DOC: the How Tos and Tours n
   assert.match(tours, /title: "Export, Tags and Bulk add"/);
   assert.match(tours, /title: "Conversations and Lead Use Terms"/);
   assert.match(tours, /title: "Send on a list's row"/);
-  assert.match(tours, /Export, beside Filters, downloads the leads you are looking at/);
+  // The row's Send shows on hover only; the stop that lights it shows every row's buttons (re-click 29 Nov 2026).
+  const lists = read("src/pages/spark/SparkListsPage.tsx");
+  assert.match(lists, /window\.addEventListener\(TOUR_STOP_EVENT, onStop\)/);
+  assert.match(lists, /<div className=\{sendLit \? "spark-row-actions-shown" : undefined\}/);
+  assert.match(read("src/styles/index.css"), /\.spark-row-actions-shown \.spark-table-row-actions \{ opacity: 1; \}/);
+  assert.match(tours, /Export downloads the leads you see as a spreadsheet\./);
+  // Every stop the S4 change wrote or grew fits a Tour card whole (tourCardWords cuts past TOUR_CARD_WORDS).
+  for (const title of ["Export, Tags and Bulk add", "Conversations and Lead Use Terms", "Send on a list's row", "Hot, Warm, Cold, and Filters"]) {
+    const at = tours.indexOf(`title: "${title}"`);
+    const body = /body:\s*"((?:[^"\\]|\\.)*)"/.exec(tours.slice(at))[1];
+    assert.equal(tourCardWords(body), body, `${title}: the whole body shows on the card`);
+  }
 });

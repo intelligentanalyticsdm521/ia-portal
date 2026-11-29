@@ -1356,8 +1356,8 @@ function LeadInboxTab() {
               onClick={onExport}
               disabled={exporting || !leads.length}
               title={!leads.length ? "Nothing to export yet: there are no leads matching these filters." : exporting ? "Building your file…" : "Download these leads as a spreadsheet (CSV), with the filters applied."}
-              data-tour="lead-export"
               data-lead-export=""
+              data-tour="lead-export"
             >
               <Download className="h-3.5 w-3.5" /> {exporting ? "Exporting…" : "Export"}
             </Button>
