@@ -251,3 +251,9 @@ test("Campaigns: a deleted draft's row goes at once", () => {
   assert.match(read(PAGE), /onDeleted=\{\(id\) => setCampaigns\(\(prev\) => prev\.filter\(\(c\) => c\.id !== id\)\)\}/);
   assert.match(read("src/components/spark/SparkCampaignComposerModal.tsx"), /setDeleteConfirmOpen\(false\);\s*onDeleted\?\.\(effectiveCampaignId\);/);
 });
+
+// D-CAMPAIGN-WINDOW-NO-PADDING (found on the 28 Nov click-through at 390): the campaign
+// window's tiles and tabs sat flush against the window's edge.
+test("the campaign window's body has its own padding", () => {
+  assert.match(read("src/components/spark/SparkCampaignWindow.tsx"), /<div className="p-4 sm:p-5" data-campaign-window-body>/);
+});
