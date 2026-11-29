@@ -720,10 +720,12 @@ export function SparkLeadSourcesPage() {
 
                       {/* Ask your business, Phase 1 (approved mockup 15 Nov 2026, A1): Look, How
                           your chat replies, Your button and wording, IDA Intake, and the live
-                          preview, under the website it is for. The first website's opens by itself. */}
-                      {(lookOpen[site.site_id] ?? index === 0) ? (
+                          preview, under the website it is for. The first website's opens by itself on a tablet or a
+                          computer; on a phone every website's starts closed (D-S4-PHONE-LEAD-SOURCES re-click 29 Nov: open, the
+                          settings were 4,400px and the page 16 screens), and Hide chat settings is always there to close it. */}
+                      {(lookOpen[site.site_id] ?? (index === 0 && !isPhone)) ? (
                         <>
-                          {chatSites.length > 1 && (
+                          {(chatSites.length > 1 || isPhone) && (
                             <button type="button" onClick={() => setLookOpen((o) => ({ ...o, [site.site_id]: false }))} className="mt-2 text-[11px] font-semibold text-slate-600 underline">
                               Hide chat settings
                             </button>

@@ -386,8 +386,10 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
         {/* PHONE PASS 2026-09-06: `overflow-x-auto`. At 375px this strip is 501px
             of tabs in a 353px modal with `overflow: visible`, so the last two —
             Tags and Delete on the contact, Conversation on the lead — sat off the
-            right of the screen with no way to reach them. */}
-        <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50 px-2 py-1 flex-shrink-0">
+            right of the screen with no way to reach them. 29 Nov 2026 (re-click 390, as the job window's tabs and
+            Conversations' chips): on a phone the tabs wrap, so Conversation and the rest are seen, not hidden past
+            the edge behind a thin scrollbar. */}
+        <div className="flex items-center gap-1 overflow-x-auto max-md:flex-wrap max-md:overflow-x-visible border-b border-slate-200 bg-slate-50 px-2 py-1 flex-shrink-0" data-lead-window-tabs>
           {([
             { key: "overview", label: "Overview", icon: Building2 },
             { key: "contacts", label: lead?.contacts?.length ? `Contacts (${lead.contacts.length})` : "Contacts", icon: Users },

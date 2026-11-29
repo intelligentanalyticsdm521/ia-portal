@@ -3665,7 +3665,7 @@
     "Tasks"
    ],
    "route": "/app/services/spark_tasks",
-   "answer": "Follow-ups with a person and a due date, so 'someone should call them back' becomes someone's job.",
+   "answer": "A task is a short set of steps you save once and reuse: make one with New task, then pick it in a Call task step of a journey.",
    "asks": [
     "where are my tasks",
     "follow up reminders",

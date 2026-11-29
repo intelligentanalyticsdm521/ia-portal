@@ -79,7 +79,8 @@ export function SparkProposalsPage() {
     { key: "customer", header: W.head[0], phone: "title", render: (r) => r.customer },
     { key: "title", header: W.head[1], render: (r) => r.title },
     { key: "deal", header: W.head[2], render: (r) => r.dealTitle || W.noDeal },
-    { key: "total", header: W.head[3], phone: "amount", render: (r) => (r.perEvent ? (r.amountWords || W.perEvent) : r.total === null ? "-" : money(r.total)) },
+    // A line, not the corner number: a per-storm price is words and squeezed the customer to three letters a line (re-click 390).
+    { key: "total", header: W.head[3], render: (r) => (r.perEvent ? (r.amountWords || W.perEvent) : r.total === null ? "-" : money(r.total)) },
     { key: "status", header: W.head[4], phone: "status", render: (r) => <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${CHIP[r.chip.tone]}`} data-proposal-chip={r.chip.key}>{r.chip.label}</span> },
     { key: "sent", header: W.head[5], render: (r) => r.sent },
     { key: "actions", header: "Actions", phone: "full", render: (r) => (

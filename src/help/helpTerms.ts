@@ -59,7 +59,8 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   spark_form_builder: T("Where a form's fields are set up. It opens from Forms.", ["edit a form's fields", "add a field to my form"], { via: "a form" }),
   spark_landing_pages: T("Simple pages for one offer with one form, so every visitor has one thing to do.", ["make a landing page", "page for an offer", "promo page"], { synonyms: ["landing page", "promo page"] }),
   spark_qr_codes: T("QR codes for your truck, flyers and cards, with every scan counted so you can tell whether the print paid off.", ["make a qr code", "track flyer scans", "qr code for my business card"], { synonyms: ["qr code"] }),
-  spark_tasks: T("Follow-ups with a person and a due date, so 'someone should call them back' becomes someone's job.", ["where are my tasks", "follow up reminders", "to do list"], { synonyms: ["to do", "reminders", "follow-ups"] }),
+  // The page's own words (D-S4-IDA-CANT-SEE re-click 29 Nov: IDA called tasks follow-ups with a due date, the page says otherwise).
+  spark_tasks: T("A task is a short set of steps you save once and reuse: make one with New task, then pick it in a Call task step of a journey.", ["where are my tasks", "follow up reminders", "to do list"], { synonyms: ["to do", "reminders", "follow-ups"] }),
   spark_journey_builder: T("Your workflows: steps that run for each person on their own, like an email on Tuesday, a wait, a check whether they opened it, then a call on your Call list. Start from a template or a blank workflow, then Switch on.", ["how does my journey work", "where are my journeys", "how do I build an automation", "how do I make a workflow", "how do I set up a drip campaign", "how do I automate follow-ups"], {
     name: "Journeys (workflows)",
     synonyms: ["journey builder", "workflow builder", "automations", "drip", "sequence", "nurture", "follow-up sequence"],

@@ -233,3 +233,38 @@ test("IDA: the screen piece carries up to 3000 characters (the Call list showed 
   const p = onScreenExcerpt(S("spark_call_list"), "Call list", "y".repeat(5000));
   assert.equal(p.text.length, 3000);
 });
+
+// ── Re-click follow-ups at 390 (29 Nov 2026) ────────────────────────────────────────────────────────────────────
+// MUTATION CHECKS (by hand): "&& !isPhone" removed -> Lead sources red; the QR view foot back in the grid -> QR red.
+test("re-click 390: Lead sources' chat settings start closed on a phone (16 screens with them open)", () => {
+  const src = read(`${SP}/SparkLeadSourcesPage.tsx`);
+  assert.match(src, /\(lookOpen\[site\.site_id\] \?\? \(index === 0 && !isPhone\)\)/);
+  assert.match(src, /\(chatSites\.length > 1 \|\| isPhone\) && \(/);
+  assert.match(read("src/help/howto/website-chat.ts"), /on a phone every website's start closed, so tap Chat look and replies/);
+});
+
+test("re-click 390: a proposal's total is a line, so the customer's name keeps the card's width", () => {
+  const src = read(`${SP}/SparkProposalsPage.tsx`);
+  assert.match(src, /\{ key: "total", header: W\.head\[3\], render:/);
+  assert.doesNotMatch(src, /key: "total"[^\n]*phone: "amount"/);
+});
+
+test("re-click 390: QR Codes' view window keeps Delete on the left, apart from Edit, 44px tall", () => {
+  const src = read(`${SP}/SparkQrCodesPage.tsx`);
+  const foot = between(src, "<div className=\"mt-2 flex items-center justify-between gap-2\" data-qr-view-foot", "</div>");
+  assert.match(foot, /justify-between/);
+  assert.ok(foot.indexOf("data-qr-view-delete") < foot.indexOf("openEdit(viewing)"), "Delete first (left)");
+  assert.match(foot, /min-h-\[44px\][\s\S]*min-h-\[44px\]/);
+  const grid = between(src, '<div className="grid grid-cols-2 gap-2">', "data-qr-view-foot");
+  assert.doesNotMatch(grid, /deleteQr|openEdit/);
+});
+
+test("re-click 390: the lead window's tabs wrap on a phone (Conversation was cut at the edge)", () => {
+  assert.match(read("src/components/spark/SparkLeadModal.tsx"), /overflow-x-auto max-md:flex-wrap max-md:overflow-x-visible[^"]*" data-lead-window-tabs/);
+});
+
+test("Tasks' write-up is the page's own words (IDA called tasks follow-ups with a due date)", () => {
+  const e = HELP_INDEX.entries.find((x) => x.id === "spark_tasks");
+  assert.match(e.answer, /A task is a short set of steps you save once and reuse/);
+  assert.match(read(`${SP}/SparkTasksPage.tsx`), /A task is a short set of steps you save once and reuse/);
+});

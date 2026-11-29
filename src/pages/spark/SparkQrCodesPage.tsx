@@ -498,11 +498,15 @@ export function SparkQrCodesPage() {
                 <a href={publicCardUrl(viewing.short_code)} target="_blank" rel="noreferrer" className="spark-btn spark-btn-secondary justify-center">
                   <ExternalLink className="h-3.5 w-3.5" /> Open card
                 </a>
-                <button onClick={() => openEdit(viewing)} className="spark-btn spark-btn-primary justify-center">
-                  <Pencil className="h-3.5 w-3.5" /> Edit
-                </button>
-                <button onClick={() => deleteQr(viewing)} className="spark-btn spark-btn-secondary justify-center text-red-600 hover:bg-red-50">
+              </div>
+              {/* The record window rule: danger left, apart from the rest (re-click 390, 29 Nov 2026: Delete sat right
+                  beside Edit in the grid). */}
+              <div className="mt-2 flex items-center justify-between gap-2" data-qr-view-foot>
+                <button onClick={() => deleteQr(viewing)} data-qr-view-delete className="spark-btn spark-btn-secondary min-h-[44px] justify-center text-red-600 hover:bg-red-50">
                   <Trash2 className="h-3.5 w-3.5" /> Delete
+                </button>
+                <button onClick={() => openEdit(viewing)} className="spark-btn spark-btn-primary min-h-[44px] justify-center">
+                  <Pencil className="h-3.5 w-3.5" /> Edit
                 </button>
               </div>
             </div>

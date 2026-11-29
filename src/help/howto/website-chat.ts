@@ -129,7 +129,7 @@ export const TOPIC: HelpTopic = {
         "A website we host (marked We host this) needs nothing pasted.",
         "For any other website, click + Add a website we do not host. Under Add a website, type what you call it (for example Main website) and its address, and click Add it. Then copy the one line shown and paste it into your website just before the closing body tag.",
         "Remove, on a website we do not host, stops the bubble showing there, after asking. The conversations you already had are kept.",
-        "Chat look and replies on a row opens that website's settings (name, color, greeting, replies); Hide chat settings closes them.",
+        "Chat look and replies on a row opens that website's settings (name, color, greeting, replies); Hide chat settings closes them. On a computer the first website's settings start open; on a phone every website's start closed, so tap Chat look and replies.",
         "Chats are answered from CRM & Marketing → Outreach → Conversations, and each one is also a lead in CRM & Marketing → Leads → Lead Inbox.",
       ],
     },
