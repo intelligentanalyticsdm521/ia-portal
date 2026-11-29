@@ -28,6 +28,7 @@ export const HUB = Object.freeze({
   searchPlaceholder: "Search apps: QuickBooks, Gusto, Square, Google Calendar...",
   searchPlaceholderShort: "Search apps",
   all: "All",
+  mine: "Your apps",
   cantFind: "Can't find your app?",
   askForIt: "Ask for it",
   cantFindTail: "and we'll tell you when it's ready.",
@@ -242,6 +243,35 @@ export function categoryChips(apps: ReadonlyArray<HubApp> = APPS): { key: "all" 
     if (n) chips.push({ key: c.key, label: c.label, count: n });
   }
   return chips;
+}
+
+/**
+ * 29 Nov 2026 (panes, not a long scroll): Browse opens on "Your apps", the apps this business has connected
+ * (or that need reconnecting) plus every Accounting app; each category chip is its own pane and All is one tap away.
+ * Direct apps only: an app that is connected or needs reconnect, in catalog order. PURE.
+ */
+export function mineApps(apps: ReadonlyArray<HubApp>, live: LiveMap): HubApp[] {
+  return apps.filter((a) => {
+    if (a.category === "accounting") return true;
+    if (a.kind === "custom" || a.kind === "file" || a.kind === "coming" || a.kind === "import") return false;
+    const st = live[a.key]?.state;
+    return st === "connected" || st === "needs_reconnect";
+  });
+}
+
+export type BrowsePane = "mine" | "all" | CategoryKey;
+export const DEFAULT_PANE: BrowsePane = "mine";
+
+/** The chips of Browse: Your apps first, then the existing chips (All, then each category with its count). PURE. */
+export function paneChips(found: ReadonlyArray<HubApp>, live: LiveMap): { key: BrowsePane; label: string; count: number }[] {
+  return [{ key: "mine", label: HUB.mine, count: mineApps(found, live).length }, ...categoryChips(found)];
+}
+
+/** The apps one pane shows. PURE. */
+export function paneApps(pane: BrowsePane, found: ReadonlyArray<HubApp>, live: LiveMap): HubApp[] {
+  if (pane === "all") return [...found];
+  if (pane === "mine") return mineApps(found, live);
+  return found.filter((a) => a.category === pane);
 }
 
 /** The apps grouped under their category headings, in catalog order. PURE. */

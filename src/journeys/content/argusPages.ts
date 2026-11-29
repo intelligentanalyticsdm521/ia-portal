@@ -588,10 +588,10 @@ export const ARGUS_PAGES: PageContentMap = {
       },
       {
         title: "Search and categories",
-        body: "Type an app's name or what you need, like payroll, my bank or taxes. The chips filter by category and show how many apps each has. When nothing matches, the page says so and offers Ask for it.",
+        body: "Type an app's name or what you need, like payroll, my bank or taxes. Browse opens on Your apps: the apps your business has connected, plus Accounting. Each chip switches to its own pane (All shows every app) and shows how many apps it has. When nothing matches, the page says so and offers Ask for it.",
         targetSelector: '[data-tour="integrations-hub-chips"]',
         placement: "bottom",
-        whenMissing: "Open the Browse tab: search and the category chips are at the top.",
+        whenMissing: "Open the Browse tab: search and the chips are at the top. Your apps is the first chip.",
       },
       {
         title: "An app's tile",
@@ -600,14 +600,14 @@ export const ARGUS_PAGES: PageContentMap = {
           : "Each tile has the app's logo, what it does for you, which products use it, and its state. QuickBooks Online says Not set up yet while IDA finishes its approval with Intuit: Why? explains it and Open shows its page.",
         targetSelector: '[data-tour="integrations-hub-tile"]',
         placement: "bottom",
-        whenMissing: "Clear the search and pick All: QuickBooks Online is the first tile.",
+        whenMissing: "Open the Browse tab: Your apps opens with Accounting, and QuickBooks Online is the first tile.",
       },
       {
         title: "Payroll",
         body: "Gusto and Import a payroll report open your Payroll page: import your payroll service's report now (any STELLA plan), or connect Gusto once Gusto approves IDA. ADP RUN, Paychex Flex, QuickBooks Payroll, Rippling, OnPay and Square Payroll say Import now, with Tell me when it's ready. Read only: IDA never pays anyone or changes your payroll.",
         targetSelector: '[data-tour="argus-payroll-card"]',
         placement: "top",
-        whenMissing: "Pick the Payroll chip: the payroll apps are listed together.",
+        whenMissing: "Click the Payroll chip: the payroll apps are listed together in their own pane.",
       },
       ...(INTEGRATIONS_APP_PAGES ? [HUB_HEALTH_STOP] : []),
       {
@@ -615,7 +615,7 @@ export const ARGUS_PAGES: PageContentMap = {
         body: "Press Ask for it, type the app's name and what you would use it for. We tell you when it's ready.",
         targetSelector: '[data-tour="integrations-hub-ask"]',
         placement: "top",
-        whenMissing: "Scroll to the bottom of Browse: the Ask for it line is under the last tile.",
+        whenMissing: "Open the Browse tab: the Ask for it line is under the last tile of every pane.",
       },
     ],
     doIt: [
