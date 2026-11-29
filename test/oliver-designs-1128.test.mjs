@@ -70,11 +70,11 @@ test("RR-o1.1: the three numbers on top read to the cent, and Today says when th
 test("RR-o1.1: Do today is built from the page's own numbers; its buttons open the page that does it, nothing is sent", () => {
   const rows = doTodayRows({ overdueCount: 6, overdueAmount: 8138.05, oldestDaysLate: 41, openRequests: 2, draftInvoices: 1 });
   assert.deepEqual(rows.map((r) => [r.title, r.line, r.button, r.to, r.primary]), [
-    ["Remind 6 customers who are late", "$8,138.05, oldest 41 days", "Send reminders", "/app/services/oliver_reminders", true],
+    ["Remind customers about 6 late invoices", "$8,138.05, oldest 41 days", "Send reminders", "/app/services/oliver_reminders", true],
     ["2 new service requests", "from your customer portal", "Review", "/app/services/oliver_service_requests", false],
     ["1 invoice is still a draft", "written and not sent yet", "Send invoice", "/app/services/oliver_invoices", false],
   ]);
-  assert.equal(doTodayRows({ overdueCount: 1, overdueAmount: 10, oldestDaysLate: 0, openRequests: 0, draftInvoices: 0 })[0].title, "Remind 1 customer who is late");
+  assert.equal(doTodayRows({ overdueCount: 1, overdueAmount: 10, oldestDaysLate: 0, openRequests: 0, draftInvoices: 0 })[0].title, "Remind customers about 1 late invoice");
   assert.equal(doTodayRows({ overdueCount: 0, overdueAmount: 0, oldestDaysLate: 0, openRequests: 3, draftInvoices: 0 })[0].primary, true, "the first row is the one accent");
   assert.deepEqual(doTodayRows({ overdueCount: 0, overdueAmount: 0, oldestDaysLate: 0, openRequests: 0, draftInvoices: 0 }), []);
   assert.equal(DO_TODAY_EMPTY, "Nothing is waiting on you right now.");
@@ -319,7 +319,9 @@ test("PBP-11: Intelligence money reads in dollars, the opportunity tile says thi
   assert.equal(rev.format, "currency", "money is money");
   const area = { key: "churn_retention", group: "intelligence", dash: churn, sections: churn.sections.map((s) => ({ key: s.key, label: s.label })) };
   const k = kpiOf(area, { key: "retention_opportunities", label: "Retention Opportunities" }, rev, { range: 3, compare: "prev" });
-  assert.equal(k.label, "Revenue Collected this month", "named for what it is");
+  assert.equal(k.label, "Collected this month", "named for what it is, short enough for the tile");
+  const rrOpp = opp.dataPoints.find((d) => d.key === "recurring_revenue");
+  assert.equal(kpiOf(area, { key: "retention_opportunities", label: "Retention Opportunities" }, rrOpp, { range: 3, compare: "prev" }).label, "Recurring Revenue this month", "any other opportunity tile says this month after its name");
   const fc = churn.sections.find((s) => s.key === "retention_forecast").dataPoints.find((d) => d.key === "recurring_revenue");
   assert.equal(kpiOf(area, { key: "retention_forecast", label: "Retention Forecast" }, fc, { range: 3, compare: "prev" }).label, "Recurring Revenue", "a forecast tile keeps its name");
   const rr = opp.dataPoints.find((d) => d.key === "recurring_revenue");

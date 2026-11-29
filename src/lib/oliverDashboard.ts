@@ -75,6 +75,7 @@ export function isLocalToday(iso: string | null | undefined, now: Date = new Dat
 }
 
 export interface DoTodayFacts {
+  /** Invoices past due (not customers). */
   overdueCount: number;
   overdueAmount: number;
   /** The most days late among the customers in arrears (0 = not known). */
@@ -101,7 +102,9 @@ export function doTodayRows(f: DoTodayFacts): DoTodayRow[] {
   if (f.overdueCount > 0) {
     rows.push({
       key: "remind",
-      title: `Remind ${plural(f.overdueCount, "customer who is late", "customers who are late")}`,
+      // The count is of INVOICES past due (billing overview overdue_count), so the words say invoices
+      // (the mockup's "Remind 6 customers" read the invoice count as people; found clicking 28 Nov).
+      title: `Remind customers about ${plural(f.overdueCount, "late invoice", "late invoices")}`,
       line: f.oldestDaysLate > 0 ? `${money2(f.overdueAmount)}, oldest ${f.oldestDaysLate} days` : money2(f.overdueAmount),
       button: "Send reminders",
       to: "/app/services/oliver_reminders",
