@@ -85,13 +85,16 @@ export function storageMeter(body: unknown): StorageMeter | null {
   const o = (body && typeof body === "object" && "data" in (body as Record<string, unknown>) ? (body as { data: unknown }).data : body) as Record<string, unknown> | null;
   const bytes = Number(o?.usedBytes ?? o?.used_bytes);
   if (!o || o.usedBytes == null && o.used_bytes == null || !Number.isFinite(bytes) || bytes < 0) return null;
-  const used = Math.round((bytes / GB) * 10) / 10;
+  // Under 1 GB the meter keeps two decimals (never "0" for a library that holds something: 41 MB read 0 on :5173).
+  const gb = bytes / GB;
+  const used = gb >= 1 ? Math.round(gb * 10) / 10 : bytes > 0 ? Math.max(0.01, Math.round(gb * 100) / 100) : 0;
+  const said = gb >= 1 ? `${used} GB` : `${Math.max(bytes > 0 ? 0.1 : 0, Math.round(bytes / 1024 ** 2 * 10) / 10)} MB`;
   const lim = Number(o.limitGb ?? o.limit_gb);
   const limit = o.limitGb == null && o.limit_gb == null ? null : Number.isFinite(lim) && lim > 0 ? lim : null;
   return {
     key: "storage", label: STORAGE_LABEL, used, limit,
     hover: limit == null
-      ? `${used} GB of pictures, videos and website files kept. Your plan has no storage limit.`
-      : `${used} GB of the ${limit} GB your plan keeps (pictures, videos and website files). A note shows at 80%.`,
+      ? `${said} of pictures, videos and website files kept. Your plan has no storage limit.`
+      : `${said} of the ${limit} GB your plan keeps (pictures, videos and website files). A note shows at 80%.`,
   };
 }
