@@ -363,6 +363,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
       {offerings.length > 0 && (
         <Field label="Add from your service catalog (optional)">
           <select
+            data-tour="oliver-line-catalog"
             onChange={(e) => { if (e.target.value) { addPriceLine(e.target.value); e.target.value = ""; } }}
             style={selectStyle}
             defaultValue=""
