@@ -197,11 +197,12 @@ export function isClosedTab(el: TabLike | null): boolean {
 // away until its icon is pressed, so every menu-row stop showed "This one isn't visible on your screen right now"
 // while its words described the menu. The app shell now opens the menu beside the rail for such a stop (it listens
 // for TOUR_TARGET_EVENT) and folds it away at the next stop that is not a menu row (TOUR_STOP_EVENT).
-/** Does this stop light a row of a product's menu (the part folded away beside an icon rail), not the rail itself? */
+/** Does this stop light a row of a product's menu (the part folded away beside an icon rail), not the rail itself?
+ *  The Custom Software picker sits at the top of that menu too (SubNav forge-software-picker). */
 export function opensFoldedMenu(selector: string | null | undefined, navMode: "sheet" | "icons" | "full"): boolean {
   if (navMode !== "icons" || !selector) return false;
   if (/left-rail|settings-gear/.test(selector)) return false;
-  return isMenuRowSelector(selector) || /data-subnav-header=/.test(selector);
+  return isMenuRowSelector(selector) || /data-subnav-header=|data-tour="forge-software-picker"/.test(selector);
 }
 
 /** The box of the nearest parent that scrolls left and right (null when none does). */
