@@ -411,7 +411,7 @@ function Seg<T extends string | number>({ label, value, options, onPick, tour }:
 interface Tile { k: Kpi | null; hero?: { label: string; score: number | null; prior: number | null; spark: Array<number | null> }; to?: string; onClick?: () => void; on?: boolean; dim?: boolean }
 
 function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; mode: Mode }) {
-  const cls = `group relative grid h-[76px] min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[16px_1fr_16px] gap-x-1.5 rounded-[10px] border px-3 pb-2 pt-[9px] text-left transition-shadow hover:shadow-md ${mode === "phone" ? "w-[152px] flex-shrink-0 snap-start" : ""}`;
+  const cls = `group relative grid h-[76px] min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[16px_1fr_16px] gap-x-1.5 rounded-[10px] border px-3 pb-2 pt-[9px] text-left transition-shadow hover:shadow-md ${mode === "phone" ? "w-full" : ""}`;
   const style: React.CSSProperties = { borderColor: t.on ? ACCENT : LINE, boxShadow: t.on ? `inset 0 0 0 1px ${ACCENT}` : undefined, opacity: t.dim ? 0.4 : 1 };
   let body: ReactNode;
   let tip = "";
@@ -454,7 +454,9 @@ function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; 
 function KpiBand({ tiles, a, color, mode }: { tiles: Tile[]; a: BIAddress; color: string; mode: Mode }) {
   return (
     <div data-tour="insights-kpis" data-bi-kpis
-      className={mode === "phone" ? "-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" : "grid flex-shrink-0 auto-cols-[minmax(0,1fr)] grid-flow-col gap-2.5"}>
+      // PBP-44 (28 Nov 2026): on a phone the tiles are two to a row, all on screen; the sideways strip
+      // cut the third tile at the edge until it was scrolled.
+      className={mode === "phone" ? "grid grid-cols-2 gap-2" : "grid flex-shrink-0 auto-cols-[minmax(0,1fr)] grid-flow-col gap-2.5"}>
       {tiles.map((t, i) => <KpiTile key={i} t={t} a={a} color={color} mode={mode} />)}
     </div>
   );
@@ -544,7 +546,7 @@ function VisualFrame({ v, mode, onWhatIs, tour }: { v: VizModel; mode: Mode; onW
   const navigate = useNavigate();
   return (
     <div data-tour={tour} data-bi-visual={v.title}
-      className={`flex min-h-0 min-w-0 flex-col rounded-[10px] border bg-white px-3 pb-2 pt-2.5 ${v.go ? "cursor-pointer hover:shadow-md" : ""} ${mode === "desk" ? "" : mode === "phone" ? "h-[250px]" : "h-[280px]"}`}
+      className={`flex min-h-0 min-w-0 flex-col rounded-[10px] border bg-white px-3 pb-2 pt-2.5 ${v.go ? "cursor-pointer hover:shadow-md" : ""} ${mode === "desk" ? "" : mode === "phone" ? "h-[272px]" : "h-[280px]"}`}
       style={{ borderColor: LINE }}
       onClick={v.go ? (e) => { if (!(e.target as Element).closest("a,button,[role=button],[role=link]")) navigate(v.go!); } : undefined}>
       <div className="flex min-h-[20px] flex-shrink-0 items-baseline gap-2">
@@ -563,7 +565,8 @@ function VisualFrame({ v, mode, onWhatIs, tour }: { v: VizModel; mode: Mode; onW
         </div>
       )}
       <Measured className="mt-1 flex-1" fallback={{ w: 340, h: 180 }}>{(w, h) => v.body(w, h)}</Measured>
-      <NoteLine note={v.note} className="mt-1 flex-shrink-0" />
+      {/* PBP-44: a phone's footer wraps to two lines instead of ending in "..." */}
+      <NoteLine note={v.note} className={`mt-1 flex-shrink-0 ${mode === "phone" ? "[&>span:last-child]:line-clamp-2 [&>span:last-child]:whitespace-normal" : ""}`} />
     </div>
   );
 }
@@ -1108,7 +1111,8 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
       </div>
 
       {/* Row B: slicers */}
-      <div className="flex h-[42px] flex-shrink-0 items-center gap-2 overflow-x-auto rounded-[10px] border bg-white px-2.5 [scrollbar-width:none]" style={{ borderColor: LINE }} data-tour="insights-slicers" data-bi-slicers>
+      {/* PBP-44: on a phone the slicers wrap onto as many rows as they need ("Last year" was cut at the edge). */}
+      <div className={`flex flex-shrink-0 items-center gap-2 rounded-[10px] border bg-white px-2.5 ${mode === "phone" ? "flex-wrap py-1.5" : "h-[42px] overflow-x-auto [scrollbar-width:none]"}`} style={{ borderColor: LINE }} data-tour="insights-slicers" data-bi-slicers>
         {level === 2 && (
           <>
             <select aria-label="Area" value={area!.key} data-tour="insights-area-select" onChange={(e) => { const x = findBIArea(m, area!.group, e.target.value); if (x) navigate(biHref(areaAddress(a, x))); }}

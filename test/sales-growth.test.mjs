@@ -61,10 +61,14 @@ test("plain words: no 'tenant', American spelling", () => {
 
 test("the deal card has Call and Follow up, the badge and reason, the drawer and the Renewals panel", () => {
   const page = read("src/pages/spark/SparkDealsPage.tsx");
-  assert.match(page, /data-deal-call=\{d\.id\}/);
-  assert.match(page, /data-deal-follow-up=\{d\.id\}/);
+  // Wave 5 (28 Nov 2026, RR-k3): Call and Follow up are in the card's ... menu ("Reach out"), on a
+  // computer and a phone alike, and either can be the next-step button; both open the drawer.
+  const lib = read("src/lib/dealCard.ts");
+  assert.match(lib, /\{ key: "reach", label: "Reach out", actions: \["call", "follow_up", "booking_link", "draft_email"\] \}/);
+  assert.match(lib, /call: "data-deal-call",\s*follow_up: "data-deal-follow-up",/);
+  assert.match(page, /case "call": setOutreachFor\(\{ kind: "deal", id: d\.id, name: personWords\(d\), title: d\.title, tab: "call" \}\); break;/);
+  assert.match(page, /case "follow_up": setOutreachFor\(\{ kind: "deal", id: d\.id, name: personWords\(d\), title: d\.title, tab: "followup" \}\); break;/);
   assert.doesNotMatch(page, /data-deal-sequence|sequenceButton|tab: "sequence"/, "the Sequence button is gone");
-  assert.match(page, /label: GROWTH_WORDS\.followUpButton, onSelect: \(\) => setOutreachFor\(\{[^}]*tab: "followup" \}\)/, "the phone menu too");
   assert.match(page, /data-deal-growth=/);
   assert.match(page, /<DealOutreachDrawer[\s\S]*target=\{outreachFor\}/);
   assert.match(page, /<AccountGrowthPanel api=\{\{ get, post, put \}\}/);

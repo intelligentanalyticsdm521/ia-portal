@@ -55,7 +55,10 @@ test("the Deals page asks LUMEN for the signals and shows them on the card and i
 
 test("the Booking link button shows only when the plan says yes", () => {
   const page = read("src/pages/spark/SparkDealsPage.tsx");
-  assert.match(page, /\{signals\?\.features\?\.booking_links\?\.allowed && \(\s*<button onClick=\{\(\) => setBookingFor\(d\)\}/);
+  // Wave 5 (28 Nov 2026): the card's ... menu shows Booking link only when the plan says yes.
+  assert.match(page, /booking: !!signals\?\.features\?\.booking_links\?\.allowed/);
+  assert.match(read("src/lib/dealCard.ts"), /a === "booking_link" \? gates\.booking/);
+  assert.match(page, /case "booking_link": setBookingFor\(d\); break;/);
   const drawer = read("src/components/spark/sales/BookingLinkDrawer.tsx");
   assert.match(drawer, /api\.get<\{ data: \{ pages: BookingPage\[\] \} \}>\("\/api\/v1\/deals\/booking-pages"\)/);
   assert.match(drawer, /api\.post\(`\/api\/v1\/deals\/\$\{deal\.id\}\/booking-link`/);

@@ -6,6 +6,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
+// PBP-44 (28 Nov 2026): the shared table, so a phone gets one card per request and the empty line fits
+// ("No approvals matching this filt" was cut at 390 until scrolled).
+import { DataTable, type Column } from "../../components/oliver/ui";
 import { Check, X, Clock, AlertCircle, ChevronRight } from "lucide-react";
 
 type Status = "pending" | "approved" | "declined" | "cancelled";
@@ -98,8 +101,19 @@ export function SparkApprovalsPage() {
     }
   }
 
+  // The seven columns of 28 Nov 2026; on a phone the title leads and the status sits under it (PBP-44).
+  const approvalColumns: Column<ApprovalRow>[] = [
+    { key: "status", header: "Status", phone: "status", render: (row) => <StatusBadge status={row.status} /> },
+    { key: "title", header: "Title", phone: "title", render: (row) => <span className="font-medium text-slate-900">{row.title}</span> },
+    { key: "resource", header: "Resource", render: (row) => <span className="text-xs text-slate-600"><code className="bg-slate-100 px-1 py-0.5 rounded">{row.resource_type}</code> #{row.resource_id}</span> },
+    { key: "by", header: "Requested by", render: (row) => <span className="text-xs text-slate-600">{row.requested_by || "—"}</span> },
+    { key: "at", header: "Requested at", render: (row) => <span className="text-xs text-slate-500">{fmtTime(row.requested_at)}</span> },
+    { key: "decided", header: "Decided", render: (row) => <span className="text-xs text-slate-500">{row.decided_at ? `${row.decided_by} · ${fmtTime(row.decided_at)}` : "—"}</span> },
+    { key: "open", header: "", phone: "hide", render: () => <ChevronRight className="h-4 w-4 text-slate-400" /> },
+  ];
+
   const stats = (
-    <div className="grid grid-cols-4 gap-2">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {(["pending", "approved", "declined", "cancelled"] as const).map((s) => (
         <button key={s} onClick={() => setFilter(s)}
           className={`text-left p-2 rounded border ${filter === s ? "border-[#EF6C33] bg-[#FFF6F0]" : "border-slate-200 bg-white"}`}>
@@ -111,7 +125,7 @@ export function SparkApprovalsPage() {
   );
 
   const filters = (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {(["all", "pending", "approved", "declined", "cancelled"] as const).map((s) => (
         <button key={s} onClick={() => setFilter(s)}
           className={`text-xs px-3 py-1 rounded-full border transition ${filter === s ? "bg-[#0B1C24] text-white border-[#0B1C24]" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
@@ -131,37 +145,13 @@ export function SparkApprovalsPage() {
       loading={loading}
       error={error}
     >
-      <div className="overflow-x-auto">
-        <table className="spark-table">
-          <thead>
-            <tr>
-              <th>Status</th>
-              <th>Title</th>
-              <th>Resource</th>
-              <th>Requested by</th>
-              <th>Requested at</th>
-              <th>Decided</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 && (
-              <tr><td colSpan={7} className="text-center text-sm text-slate-500 py-8">No approvals matching this filter.</td></tr>
-            )}
-            {rows.map((row) => (
-              <tr key={row.id} className="cursor-pointer hover:bg-slate-50" onClick={() => setSelected(row)}>
-                <td><StatusBadge status={row.status} /></td>
-                <td className="font-medium text-slate-900">{row.title}</td>
-                <td className="text-xs text-slate-600"><code className="bg-slate-100 px-1 py-0.5 rounded">{row.resource_type}</code> #{row.resource_id}</td>
-                <td className="text-xs text-slate-600">{row.requested_by || "—"}</td>
-                <td className="text-xs text-slate-500">{fmtTime(row.requested_at)}</td>
-                <td className="text-xs text-slate-500">{row.decided_at ? `${row.decided_by} · ${fmtTime(row.decided_at)}` : "—"}</td>
-                <td><ChevronRight className="h-4 w-4 text-slate-400" /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        rows={rows}
+        columns={approvalColumns}
+        rowKey={(row) => String(row.id)}
+        onRowClick={(row) => setSelected(row)}
+        emptyMessage="No approvals match this filter."
+      />
 
       {selected && (
         <div className="fixed inset-0 bg-slate-900/30 z-50 flex items-end sm:items-center justify-center p-4" onClick={() => setSelected(null)}>

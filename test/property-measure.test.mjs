@@ -102,7 +102,9 @@ test("the doors: the builder's Property Maps widget opens Property Maps, the dea
   assert.match(b, /<SmartPricePanel smart=\{smart\} doc=\{doc\} noTotal=\{!!perEventBasis\} \/>/, "no total comparison on a document priced per event");
   assert.match(b, /<SmartPriceHint smart=\{smart\} widgetId=\{w\.id\} \/>/);
   const d = src("src/pages/spark/SparkDealsPage.tsx");
-  assert.match(d, /data-measure-deal=\{d\.id\}/);
+  // Wave 5 (28 Nov 2026, RR-k3): the card's ... menu item carries the hook (lib/dealCard.ts DEAL_ACTION_HOOKS).
+  assert.match(src("src/lib/dealCard.ts"), /measure: "data-measure-deal",/);
+  assert.match(d, /case "measure": measureDeal\(d\); break;/);
   // 3 Nov 2026: Measure opens Property Maps > Map a property, set to the deal (test/property-maps.test.mjs).
   assert.match(d, /navigate\(`\$\{PROPERTY_MAPS_ROUTE\}\?map=new`, \{ state: \{ preset \} \}\)/);
   const work = src("src/components/propertyMeasure/MeasureWorkspace.tsx");

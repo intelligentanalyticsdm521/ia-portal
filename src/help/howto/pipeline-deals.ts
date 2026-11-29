@@ -12,7 +12,7 @@ export const TOPIC: HelpTopic = {
   title: "Track sales with your pipeline and deals",
   short: "Sales pipeline and deals",
   answer:
-    "A deal is one sale you are working on, with its value, close date and chance of winning; your sales pipeline is the board those deals move across. It lives in {path}. That page shows every open deal as a card in its column, with the forecast on top: open value, expected this month and in the next 90 days, and your win rate.",
+    "A deal is one sale you are working on, with its value, close date and chance of winning; your sales pipeline is the board those deals move across. It lives in {path}. That page shows every open deal as a card in its column. A line of buttons above the board opens the forecast (open value, expected this month and in the next 90 days, and your win rate), the renewals and upsells due, and the proposals waiting for your approval. Each card has one next step, and a click on a card opens the deal.",
   learn: "To learn how to add and move deals:",
   path: ["CRM & Marketing", "Sales", "Deals"],
   open: { label: "Open Deals", route: "/app/services/spark_deals" },
@@ -28,7 +28,7 @@ export const TOPIC: HelpTopic = {
     "how do I set up my pipeline",
   ],
   minutes: 7,
-  updated: "2026-11-06",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What it is",
@@ -44,19 +44,21 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open CRM & Marketing → Sales → Deals. The page is called Deals.",
         "Click New deal.",
-        "Under Who is this deal for?, search by name or email and click the person. They come from your Lead Inbox or your contacts, so nothing is typed twice.",
-        "Type the Deal name, the Value (USD) and the Close date.",
-        "Win chance and Owner are optional; leave Win chance empty to use the column's own chance.",
+        "Under Who is this deal for?, search by name or email and click the person. They come from your Lead Inbox or your contacts, so nothing is typed twice. The line under each name (their email, or phone when there is no email, then their town and the day they were added) tells two people with one name apart.",
+        "Type the Deal name (the box asks What are you selling them?), the Value (USD) and the Close date.",
+        "Owner is a list of your team and starts as you; pick someone else, or Nobody yet to let round robin choose. Win chance is optional; leave it empty to use the column's own chance.",
         "Pick the column it starts in, and click Make the deal.",
       ],
     },
     {
       heading: "Move it along",
-      asks: ["move a deal to the next column", "mark a deal won", "mark a deal lost when it closes", "proposal button on a deal card", "change which column a deal is in", "push a card across the board", "advance a sale to the next step"],
+      asks: ["move a deal to the next column", "mark a deal won", "mark a deal lost when it closes", "proposal button on a deal card", "change which column a deal is in", "push a card across the board", "advance a sale to the next step", "what is the blue button on a deal card", "where are the other buttons on a deal card", "open a deal's window", "the three dots on a deal card", "one stage at a time on my phone"],
       steps: [
-        "On a card, click the name of another column to move the deal there.",
-        "Click Won or Lost when it closes.",
-        "Click the proposal button on the card to make a proposal for this person.",
+        "Each card has one blue button: the next step, picked from its proposal. No proposal yet: Make a proposal. Sent and not opened, or gone quiet: Follow up. Opened: Call. Signed: Mark won.",
+        "To move the deal, pick another column in the card's Move to list.",
+        "The card's ... button holds the rest in four groups: Close it (Won, Lost), Reach out (Call, Follow up, Booking link, Draft my next email), Proposal (Make a proposal, Measure) and About this deal (Summarize this deal, History).",
+        "Click the card itself to open the deal's window: who it is for, the value, close date, win chance, owner and stage. Its foot has Lost on the left, the next step on the right, Won and Move to beside it, and More for the rest.",
+        "On a phone the board shows one stage at a time: tap a stage's tab to see its deals.",
       ],
     },
     {
@@ -79,25 +81,25 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open CRM & Marketing → Sales → Deals.",
         "Click Sales settings (top right) to set the days before a sent proposal, and a deal, count as gone quiet (5 and 7 to start), and click Save.",
-        "On a card, click Booking link. Your sales booking page is picked to start with (set it up in CRM & Marketing → Sales → Deals → Sales settings → Your sales booking page); pick the pipeline steps the deal moves to when it is sent and when they book, then Send it or Copy the link.",
+        "In a card's ... menu, under Reach out, click Booking link. Your sales booking page is picked to start with (set it up in CRM & Marketing → Sales → Deals → Sales settings → Your sales booking page); pick the pipeline steps the deal moves to when it is sent and when they book, then Send it or Copy the link.",
         "Every proposal is also listed on CRM & Marketing → Sales → Proposals, with where each one stands.",
-        "The forecast on top of Deals has Full report, which opens the whole forecast by close month, lead source, rep and why deals are won and lost.",
+        "Above the board, the button with your open value on it opens the forecast; its Full report opens the whole forecast by close month, lead source, rep and why deals are won and lost.",
       ],
     },
     {
       heading: "Call and Follow up (SPARK Pro)",
       asks: ["call button on a deal card", "log how a sales call went", "connected voicemail no answer or call back", "follow up button on a deal", "start the follow-up", "when does a follow-up stop by itself", "pause a deal's follow-up", "renewals and upsells card", "find them now button", "ring a prospect from their deal", "does the call go on the deal's history"],
       steps: [
-        "On a card, click Call. Your phone or computer dials the number; then choose how it went (Connected, Voicemail, No answer or Call back), add the next step and notes, and save. The call goes on the deal's history.",
-        "On a card, click Follow up, pick one of the Sales templates and click Start the follow-up. It emails as the deal's owner and stops by itself when they reply, book, sign the proposal, or the deal is won or lost. It shows in Journeys, where you can pause it.",
-        "With SPARK Business, the Renewals and upsells card makes Renewal deals before a yearly OLIVER plan renews and suggests upsells; Find them now runs it at once.",
+        "In a card's ... menu, under Reach out, click Call (it is the card's blue button when they have opened the proposal). Your phone or computer dials the number; then choose how it went (Connected, Voicemail, No answer or Call back), add the next step and notes, and save. The call goes on the deal's history.",
+        "In a card's ... menu, under Reach out, click Follow up (the card's blue button when the proposal has gone quiet), pick one of the Sales templates and click Start the follow-up. It emails as the deal's owner and stops by itself when they reply, book, sign the proposal, or the deal is won or lost. It shows in Journeys, where you can pause it.",
+        "With SPARK Business, the renewals button above the board opens Renewals and upsells, which makes Renewal deals before a yearly OLIVER plan renews and suggests upsells; Find them now runs it at once.",
       ],
     },
     {
       heading: "Measure the property (Property Maps, SPARK Pro)",
       asks: ["measure button on a deal", "find the property for a deal", "draw an area or draw a line from a deal","use these lines in the proposal", "map a property already set to this deal", "size up the job site from the deal card"],
       steps: [
-        "On a card, click Measure. CRM & Marketing → Sales → Property Maps opens on Map a property, already set to this deal and its person.",
+        "In a card's ... menu, under Proposal, click Measure. CRM & Marketing → Sales → Property Maps opens on Map a property, already set to this deal and its person.",
         "Type the property's address and click Find the property, then pick it.",
         "Tick the parking lot, sidewalks, lawn or roof you will price, or click Draw an area or Draw a line for your own.",
         "Price each shape, then click Save. A proposal made from this card can add those lines with Use these. Read Measure a property and price it with Property Maps for the rest.",
@@ -107,8 +109,8 @@ export const TOPIC: HelpTopic = {
       heading: "Why a deal was lost (SPARK Business)",
       asks: ["record why we lost a deal", "is a lost reason required", "mark lost button", "say why we won a sale", "why deals are won and lost report", "authority settings in sales settings", "which deals have stalled", "usual days in each pipeline step", "lost reason other", "count the reasons we lose sales"],
       steps: [
-        "Click Lost on a card. Choose why from the list, or Other with a few words; a reason is required. Then click Mark lost.",
-        "Click Won on a card to say why you won it, if you want to, and click Mark won.",
+        "Click Lost (in the card's ... menu under Close it, or on the left of the deal's window). Choose why from the list, or Other with a few words; a reason is required. Then click Mark lost.",
+        "Click Won (the ... menu, or beside the next step in the deal's window) to say why you won it, if you want to, and click Mark won.",
         "CRM & Marketing → Sales → Deals → Full report → Why deals are won and lost counts the reasons, the usual days in each pipeline step and the deals that have stalled.",
         "In Sales settings, Authority settings holds Proposal approval (a manager approves before a proposal goes out) and Round robin (new deals without an owner go to reps in turn).",
       ],
@@ -118,7 +120,7 @@ export const TOPIC: HelpTopic = {
       asks: ["make a deal from a lead's row menu", "open deals open value and expected at the top of the board", "what does expected mean on the deals board", "won and lost totals on the board", "where do i read everything sales adds plan by plan"],
       text: [
         "From the Lead Inbox, a row's menu has Make a deal, which opens this page with that lead picked.",
-        "The top of the board shows Open deals, Open value, Expected (the forecast from each deal's value and win chance), Won and Lost.",
+        "The forecast button above the board reads your open value, what is expected this month and your win rate; press it for the forecast's four numbers and its chart.",
         "Everything Sales adds, plan by plan, and where each part is: read Sell with Sales in SPARK Pro and Business, or take its Tour or Self Guided walk (Help, under CRM & Marketing).",
       ],
     },
@@ -128,8 +130,8 @@ export const TOPIC: HelpTopic = {
       asks: ["how do I delete a deal", "how do I remove a pipeline stage", "how do I get a dead deal off my board", "is there a delete button on a deal", "delete a stage from a pipeline", "delete a pipeline for good", "history on a deal", "add stage and new pipeline buttons", "clear old deals off the open board", "does a lost deal stay in my reports", "deal row with stage value proposal and activity"],
       steps: [
         "Open CRM & Marketing → Sales → Deals. Each deal is a card (or a row with Deal, Person, Stage, Value, Proposal and Activity).",
-        "A deal has no Delete button. To take a dead deal off your open board, click Lost on it; a deal you won, click Won. Both leave the open deals and stay in your Won and Lost totals and reports.",
-        "To move a deal, click the name of another stage on its card. History shows what happened on it.",
+        "A deal has no Delete button. To take a dead deal off your open board, click Lost on it (the card's ... menu, or the deal's window); a deal you won, click Won. Both leave the open deals and stay in your Won and Lost totals and reports.",
+        "To move a deal, pick another stage in its card's Move to list. History (the ... menu, About this deal) shows what happened on it.",
         "Stages and pipelines are added on CRM & Marketing → Sales → Pipelines with Add stage and New pipeline. That page has no button to delete a stage or a pipeline.",
         "Need a deal, a stage or a pipeline removed for good? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer.",
       ],
@@ -139,7 +141,7 @@ export const TOPIC: HelpTopic = {
       asks: ["what is the difference between a deal and a quote", "where do I write a proposal", "is a proposal the same as a quote", "deal vs proposal vs quote", "make a proposal on a deal card", "where are quotes kept", "does an accepted quote turn into an invoice", "is a lead a deal yet", "does document studio open from a deal", "accepted or declined on a proposal"],
       steps: [
         "A deal is one sale you are chasing, with a value and a stage. It lives on CRM & Marketing → Sales → Deals.",
-        "A proposal is the document you send for a deal. Click Make a proposal on a deal card: Document Studio opens with that person picked. Every proposal and where it stands (Sent, Opened, Viewed again, Gone quiet, Accepted or Declined) is listed on CRM & Marketing → Sales → Proposals.",
+        "A proposal is the document you send for a deal. Click Make a proposal on a deal card (its blue button when there is no proposal yet, or the ... menu under Proposal): Document Studio opens with that person picked. Every proposal and where it stands (Sent, Opened, Viewed again, Gone quiet, Accepted or Declined) is listed on CRM & Marketing → Sales → Proposals.",
         "A quote is a short priced offer with no deal behind it. Quotes are made and kept in Invoicing & Administration → Billing → Quotes & Proposals, where an accepted one turns into an invoice.",
         "A lead is a person who is not a deal yet: CRM & Marketing → Leads → Lead Inbox, where a row's menu has Make a deal.",
       ],

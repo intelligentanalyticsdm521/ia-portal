@@ -109,8 +109,9 @@ describe("1. the menu", () => {
 
 describe("2. Deals: the forecast on top", () => {
   const page = read("src/pages/spark/SparkDealsPage.tsx");
+  // Wave 5 (28 Nov 2026, RR-k2.1): the card opens from the Forecast button in the line above the board.
   test("the forecast card sits above the board; the old strip, forecast and reasons panels are gone", () => {
-    assert.match(page, /\{pipelines\.length > 0 && <DealsForecastCard get=\{get\} pipelineId=\{pipelineId\} refreshKey=\{boardTick\} \/>\}/);
+    assert.match(page, /\{panel === "forecast" && pipelines\.length > 0 && <DealsForecastCard get=\{get\} pipelineId=\{pipelineId\} refreshKey=\{boardTick\} \/>\}/);
     assert.ok(page.indexOf("<DealsForecastCard") < page.indexOf("data-sales-board"), "on top of the board");
     for (const gone of ["SparkStatStrip", "ForecastReasonsPanel", "data-forecast-by-rep", "forecastWords("]) assert.ok(!page.includes(gone), gone);
   });

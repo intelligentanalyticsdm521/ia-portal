@@ -30,8 +30,17 @@
 // allow-list lets search — the same answer the search page itself takes. The legacy route keys
 // (`spark_leads`, `spark_lead_suppression`, `spark_lead_territories`) still
 // resolve via ServiceRouter — each pre-selects the matching tab on this page.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+// Wave 5 (design decisions 28 Nov 2026, RR-k1): the base list page, as SPARK Campaigns has it.
+import { BulkBar, Button, DataTable, EmptyState, FilterBar, Pager, PageError, PageLoading, type Column } from "../../components/oliver/ui";
+import { RecordWindowFooter } from "../../components/RecordWindowFooter";
+import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
+import { TOUR_TARGET_EVENT, currentTourTarget, type TourTargetDetail } from "../../lib/tourTarget";
+import {
+  LEAD_INBOX_WORDS, LEAD_SETTINGS_TABS, PAGE_TABS, filtersButtonWords, headerFromLeadSort, hiddenFilterCount,
+  isSettingsTab, leadSortFromHeader, primaryPills, settingsTabForSelector, summaryParts, summaryTone, wantsFiltersPanel,
+} from "../../lib/leadInboxView";
 import {
   Sparkles, MoreVertical, Search, X, CheckCircle2, Bell, ShieldCheck, ShieldX,
   ShieldAlert, ArrowUpDown, Plus, ShieldOff, Trash2, Pencil, MapPin, HelpCircle,
@@ -79,7 +88,7 @@ import {
 
 type TabKey = "inbox" | "saved" | "suppressed" | "territories" | "billing";
 
-const TAB_ORDER: TabKey[] = ["inbox", "saved", "suppressed", "territories", "billing"];
+// The page's two tabs and Lead settings' three: lib/leadInboxView.ts (PAGE_TABS, LEAD_SETTINGS_TABS).
 
 const TAB_LABEL: Record<TabKey, string> = {
   inbox: "Lead Inbox",
@@ -252,93 +261,138 @@ function readTabFromUrl(): TabKey | null {
 }
 
 export function SparkLeadInboxPage({ initialTab }: Props = {}) {
-  const [tab, setTab] = useState<TabKey>(() => initialTab ?? readTabFromUrl() ?? "inbox");
+  // RR-k1.2 (28 Nov 2026): Lead Inbox and Saved Searches are the page's tabs; Suppressed Domains,
+  // Territories and Billing open from "Lead settings". Their old addresses (?tab=suppressed, the
+  // spark_lead_suppression and spark_lead_territories routes) open Lead settings on that tab.
+  const asked = initialTab ?? readTabFromUrl() ?? "inbox";
+  const [tab, setTab] = useState<TabKey>(() => (isSettingsTab(asked) ? "inbox" : asked));
+  const [settingsTab, setSettingsTab] = useState<"suppressed" | "territories" | "billing" | null>(() => (isSettingsTab(asked) ? asked : null));
   const [infoOpenFor, setInfoOpenFor] = useState<TabKey | null>(null);
+  const settingsRef = useRef<typeof settingsTab>(null);
+  settingsRef.current = settingsTab;
+  const navigate = useNavigate();
   // Saved Searches is a lead-SEARCH surface, so it follows the same allow-list
   // as New B2B Lead Search; every other tab is a business's own inbox.
   const leadgen = useLeadgenAccess();
-  const tabs = TAB_ORDER.filter((t) => t !== "saved" || leadgen.allowed === true);
+  const tabs = PAGE_TABS.filter((t) => t !== "saved" || leadgen.allowed === true);
 
-  // Sync ?tab= to state so deep links + back/forward keep the right tab.
+  // Sync ?tab= to state so deep links + back/forward keep the right tab (Lead settings' tab wins while it is open).
   useEffect(() => {
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
-    if (tab === "inbox") url.searchParams.delete("tab");
-    else url.searchParams.set("tab", tab);
+    const shown = settingsTab ?? tab;
+    if (shown === "inbox") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", shown);
     window.history.replaceState({}, "", url.toString());
-  }, [tab]);
+  }, [tab, settingsTab]);
 
   // If the router passes an initialTab AFTER mount (lazy route resolution),
   // honor it once.
   useEffect(() => {
-    if (initialTab) setTab(initialTab);
+    if (!initialTab) return;
+    if (isSettingsTab(initialTab)) setSettingsTab(initialTab);
+    else setTab(initialTab);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialTab]);
 
+  // A Tour or Self Guided stop on a Lead settings tab opens the window on it.
+  useEffect(() => {
+    const want = settingsTabForSelector(currentTourTarget());
+    if (want) setSettingsTab(want);
+    function onTarget(e: Event) {
+      const t = settingsTabForSelector((e as CustomEvent<TourTargetDetail>).detail?.selector);
+      if (!t) return;
+      if (settingsRef.current === t) return;
+      setSettingsTab(t);
+      e.preventDefault(); // tells the tour something opened: measure after it draws
+    }
+    window.addEventListener(TOUR_TARGET_EVENT, onTarget);
+    return () => window.removeEventListener(TOUR_TARGET_EVENT, onTarget);
+  }, []);
+
+  const tabStrip = (keys: readonly TabKey[], active: TabKey | null, pick: (t: TabKey) => void) => (
+    <div className={`mb-4 flex items-end gap-1 border-b border-slate-200 ${TAB_STRIP_ROW}`}>
+      {keys.map((t) => {
+        const on = active === t;
+        return (
+          <div key={t} className={`flex items-center -mb-px ${TAB_STRIP_ITEM}`}>
+            <button
+              type="button"
+              onClick={() => pick(t)}
+              data-tour={`lead-tab-${t}`}
+              className={`px-3 py-2 max-md:min-h-[40px] text-sm border-b-2 transition-colors ${
+                on ? "border-[#EF6C33] text-[#EF6C33] font-semibold" : "border-transparent text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              {TAB_LABEL[t]}
+            </button>
+            <button
+              type="button"
+              onClick={() => setInfoOpenFor(t)}
+              aria-label={`What is ${TAB_LABEL[t]}?`}
+              title={`What is ${TAB_LABEL[t]}?`}
+              className={`ml-0.5 mr-2 mb-0.5 rounded-full p-1 transition-colors ${
+                on ? "text-[#EF6C33] hover:bg-[#EF6C33]/10" : "text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              }`}
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   return (
     <SparkPageShell
-      title="Lead Inbox"
-      subtitle="B2B leads, suppression list, and territories: all in one place"
+      frame="base"
+      title={LEAD_INBOX_WORDS.title}
+      subtitle={LEAD_INBOX_WORDS.subtitle}
       actions={
-        <div className="flex items-center gap-3">
+        <>
           {/* SPARK pack 2: the way through to everything that has NOT become a
               lead. Somebody texting "hi", or opening the chat bubble and typing
               before they say what they want, never appears in this inbox — and
               until Conversations existed they appeared nowhere at all. */}
-          <a
-            href="/app/services/spark_conversations"
-            className="text-xs font-semibold text-slate-600 underline hover:text-[#EF6C33]"
-          >
-            Conversations
-          </a>
+          <Button variant="secondary" onClick={() => navigate("/app/services/spark_conversations")} title="Texts, chats and calls that have not become a lead" data-lead-conversations="">
+            {LEAD_INBOX_WORDS.conversations}
+          </Button>
+          <Button variant="secondary" onClick={() => setSettingsTab("suppressed")} title="Suppressed Domains, Territories and Billing" data-tour="lead-settings" data-lead-settings="">
+            {LEAD_INBOX_WORDS.settingsButton}
+          </Button>
+          <Button variant="primary" onClick={() => navigate(NEW_SEARCH_PATH)} title="Find new businesses with the people and emails at each one" data-tour="lead-new-run" data-lead-new-run="">
+            <Sparkles className="h-3.5 w-3.5" /> {LEAD_INBOX_WORDS.newRun}
+          </Button>
           <LeadGenTermsLink />
-        </div>
+        </>
       }
     >
-      {/* Tab strip. Brandon's locked SPARK pattern: orange underline for the
-          active tab, slate text for inactive, with a small (?) info button
-          immediately to the RIGHT of each label that opens an IadmModal
-          (info size) with a plain-English explainer. */}
-      <div className={`mb-4 flex items-end gap-1 border-b border-slate-200 ${TAB_STRIP_ROW}`}>
-        {tabs.map((t) => {
-          const active = tab === t;
-          return (
-            <div key={t} className={`flex items-center -mb-px ${TAB_STRIP_ITEM}`}>
-              <button
-                type="button"
-                onClick={() => setTab(t)}
-                data-tour={`lead-tab-${t}`}
-                className={`px-3 py-2 max-md:min-h-[40px] text-sm border-b-2 transition-colors ${
-                  active
-                    ? "border-[#EF6C33] text-[#EF6C33] font-semibold"
-                    : "border-transparent text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {TAB_LABEL[t]}
-              </button>
-              <button
-                type="button"
-                onClick={() => setInfoOpenFor(t)}
-                aria-label={`What is ${TAB_LABEL[t]}?`}
-                title={`What is ${TAB_LABEL[t]}?`}
-                className={`ml-0.5 mr-2 mb-0.5 rounded-full p-1 transition-colors ${
-                  active ? "text-[#EF6C33] hover:bg-[#EF6C33]/10" : "text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                }`}
-              >
-                <HelpCircle className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          );
-        })}
-      </div>
+      {tabStrip(tabs, tab, setTab)}
 
       {/* Tab bodies. Each component runs its own data fetch via useSparkApi so
           mounting/unmounting is cheap — no shared state across tabs. */}
       {tab === "inbox" && <LeadInboxTab />}
       {tab === "saved" && <SavedSearchesTab />}
-      {tab === "suppressed" && <SuppressedDomainsTab />}
-      {tab === "territories" && <TerritoriesTab />}
-      {tab === "billing" && <BillingTab />}
+
+      {/* RR-k1.2: Lead settings, the standard window, with the three tabs that left the page. Nothing
+          in them changed: each is the same component the page drew before. */}
+      <IadmModal
+        open={settingsTab != null}
+        onClose={() => setSettingsTab(null)}
+        product="spark"
+        eyebrow={LEAD_INBOX_WORDS.settingsEyebrow}
+        title={<span data-tour="lead-settings-title">{LEAD_INBOX_WORDS.settingsTitle}</span>}
+        subtitle={LEAD_INBOX_WORDS.settingsSubtitle}
+        size="info"
+        footer={<RecordWindowFooter product="spark" actions={[{ key: "close", label: "Close", tone: "accent", closes: true, tour: "lead-settings-close" }]} />}
+      >
+        <div className="p-4 sm:p-5" data-lead-settings-window>
+          {tabStrip(LEAD_SETTINGS_TABS, settingsTab, (t) => setSettingsTab(t as "suppressed" | "territories" | "billing"))}
+          {settingsTab === "suppressed" && <SuppressedDomainsTab />}
+          {settingsTab === "territories" && <TerritoriesTab />}
+          {settingsTab === "billing" && <BillingTab />}
+        </div>
+      </IadmModal>
 
       {/* Per-tab info modal. IadmModal info-size (1200 × 80vh) gives Brandon
           plenty of room for the explainer without feeling cramped. */}
@@ -349,6 +403,7 @@ export function SparkLeadInboxPage({ initialTab }: Props = {}) {
         eyebrow="ABOUT THIS TAB"
         title={infoOpenFor ? TAB_INFO[infoOpenFor].title : ""}
         size="info"
+        z={70}
         footer={
           <IadmButton variant="primary" onClick={() => setInfoOpenFor(null)}>
             Got it
@@ -842,7 +897,7 @@ function LeadInboxTab() {
       // The server's refusal already reads like a sentence (over the cap it
       // says how many leads there are and what to narrow), so show it as-is
       // rather than wrapping it in a second layer of our own words.
-      alert((err as Error)?.message || "The export didn't finish. Try again in a moment.");
+      setStageNotice((err as Error)?.message || "The export didn't finish. Try again in a moment.");
     } finally {
       setExporting(false);
     }
@@ -867,15 +922,26 @@ function LeadInboxTab() {
       .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
   }, [meta]);
 
-  const onSuppress = async (lead: Lead) => {
-    if (!confirm(`Suppress ${lead.domain}? Future searches will skip this domain.`)) return;
+  // BASE-10: the question is the platform's own window, not the browser's box.
+  const [suppressAsk, setSuppressAsk] = useState<ConfirmAsk | null>(null);
+  const onSuppress = (lead: Lead) => {
+    setActionMenuOpen(null);
+    setSuppressAsk({
+      title: `Suppress ${lead.domain || leadTitle(lead)}?`,
+      body: "Future searches will skip this domain, and nothing is sent to it.",
+      confirmLabel: "Yes, suppress it",
+      onConfirm: () => void doSuppress(lead),
+      confirmTour: "lead-suppress-confirm",
+    });
+  };
+  const doSuppress = async (lead: Lead) => {
     setBusyId(lead.id);
     setActionMenuOpen(null);
     try {
       await post(`/api/v1/leads/${lead.id}/suppress`, { scope: "domain", reason: "Suppressed from Lead Inbox" });
       setLeads((rows) => rows.filter((r) => r.id !== lead.id));
     } catch (err) {
-      alert(`Suppress failed: ${(err as Error).message}`);
+      setStageNotice(`Suppress did not work: ${(err as Error).message}`);
     } finally {
       setBusyId(null);
     }
@@ -897,7 +963,7 @@ function LeadInboxTab() {
       afterStageAction(await moveLeads(post, targets, "keep"));
     } catch (err) {
       // 409 lead_locked_unpaid arrives as a sentence from the server.
-      alert(`Move to contacts failed: ${friendlyApiError(err).message}`);
+      setStageNotice(`Move to contacts did not work: ${friendlyApiError(err).message}`);
     } finally {
       setBusyId(null);
     }
@@ -981,7 +1047,7 @@ function LeadInboxTab() {
       await post(`/api/v1/leads/${lead.id}/dismiss`, {});
       setLeads((rows) => rows.filter((r) => r.id !== lead.id));
     } catch (err) {
-      alert(`Dismiss failed: ${(err as Error).message}`);
+      setStageNotice(`Dismiss did not work: ${(err as Error).message}`);
     } finally {
       setBusyId(null);
     }
@@ -1052,700 +1118,368 @@ function LeadInboxTab() {
   // number rather than a made-up one.
   const counts = meta?.band_counts ?? null;
 
+  // RR-k1.1 and k1.4 (28 Nov 2026): the Filters panel and the Details window. Both open in the page
+  // flow or as the standard window; nothing sits over the list.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersOpenRef = useRef(false);
+  filtersOpenRef.current = filtersOpen;
+  // A Tour or Self Guided stop on a chip behind Filters opens the panel first, so the stop lights the real chip.
+  useEffect(() => {
+    if (wantsFiltersPanel(currentTourTarget())) setFiltersOpen(true);
+    function onTarget(e: Event) {
+      if (!wantsFiltersPanel((e as CustomEvent<TourTargetDetail>).detail?.selector) || filtersOpenRef.current) return;
+      setFiltersOpen(true);
+      e.preventDefault(); // tells the tour something opened: measure after it draws
+    }
+    window.addEventListener(TOUR_TARGET_EVENT, onTarget);
+    return () => window.removeEventListener(TOUR_TARGET_EVENT, onTarget);
+  }, []);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const hiddenCount = hiddenFilterCount({ showIntel, verified: verifiedFilter, source: sourceFilter, stage: stageFilter, flagged: flaggedOnly, fit: fitFilter });
+  const clearHidden = () => {
+    if (showIntel) setVerifiedFilter("all");
+    setSourceFilter("all"); setStageFilter("all"); setFlaggedOnly(false); setFitFilter("all"); setPage(1);
+  };
+  const runShown = recentRun && recentRun.status === "completed" && !dismissedRunIds.has(recentRun.run_id) ? recentRun : null;
+  const summary = summaryParts({
+    total: meta?.total ?? null,
+    capacity: capacity ? { used: capacity.used, cap: capacity.cap, unlimited: capacity.unlimited, full: capacity.full } : null,
+    sinceLastVisit: visitPillDismissed ? 0 : sinceLastVisit,
+    lastRun: runShown ? { delivered: runShown.summary?.delivered ?? runShown.leads_found ?? 0, target: runShown.summary?.target_count ?? runShown.target_count ?? 0 } : null,
+  });
+  const tone = summaryTone(capacity ? { used: capacity.used, cap: capacity.cap, unlimited: capacity.unlimited, full: capacity.full } : null);
+  const TONE_CLASS: Record<typeof tone, string> = {
+    plain: "bg-white text-slate-700 ring-slate-200",
+    yellow: "bg-yellow-50 text-yellow-900 ring-yellow-200",
+    orange: "bg-orange-50 text-orange-900 ring-orange-200",
+    red: "bg-rose-50 text-rose-900 ring-rose-200",
+  };
+  const pickedIds = useMemo(() => new Set([...picked].map(String)), [picked]);
+  const anyFilter = tierFilter !== "all" || verifiedFilter !== "all" || sourceFilter !== "all" || stageFilter !== "all" || fitFilter !== "all" || flaggedOnly;
+
   if (loading && leads.length === 0) {
-    return <div className="text-sm text-slate-500 py-6">Loading…</div>;
+    return <PageLoading />;
   }
   if (error) {
-    return (
-      <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-        <div className="font-semibold">Couldn't load the Lead Inbox.</div>
-        <div className="mt-1 text-xs">{error instanceof Error ? error.message : String(error)}</div>
-      </div>
-    );
+    return <PageError error={error} title="Couldn't load the Lead Inbox." />;
   }
 
-  return (
-    <div className="space-y-4">
-      {/* C7 + Banners (LOCKED): one shared component, 60% yellow / 75% orange /
-          90%+ red, with the count and the one thing to do about it. Silent
-          below 60% — a bar that never goes away stops being a warning. */}
-      {capacity && (
-        <SparkCapacityBanner
-          label="Your Lead Inbox"
-          used={capacity.used}
-          cap={capacity.cap}
-          unlimited={capacity.unlimited}
-          alwaysShow={capacity.full}
-          fullNote={
-            <>
-              An inquiry from your own website still comes through. New B2B searches wait until
-              you have made room.
-            </>
-          }
-          action={
-            <button
-              type="button"
-              onClick={openCold}
-              className="rounded-lg border border-current/30 bg-white/80 px-3 py-1.5 text-xs font-semibold hover:bg-white"
-            >
-              Move cold leads
-            </button>
-          }
-        />
+  const verifiedBadge = (l: Lead) => (
+    <>
+      {l.verification_status === "promoted" && (
+        <span title="Verified: passed SMTP probe and domain freshness check." className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200">
+          <ShieldCheck className="h-3 w-3" /> Verified
+        </span>
       )}
-
-      {lastRescoredAt && (
-        <p className="text-xs text-slate-500">
-          Last re-scored {lastRescoredAt.toLocaleDateString()}: leads nobody has worked lose ground
-          over time; nothing leaves this inbox unless you move it.
-        </p>
+      {l.verification_status === "suppressed" && (
+        <span title={`Failed verification: ${firstRefusalReason(l.verification_reasons_json) || "refuted by adversarial verify gate"}`} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-700 ring-1 ring-rose-200">
+          <ShieldX className="h-3 w-3" /> Failed
+        </span>
       )}
-
-      {sinceLastVisit > 0 && !visitPillDismissed && (
-        <button
-          type="button"
-          onClick={dismissVisitPill}
-          className="group inline-flex items-center gap-2 rounded-full bg-[#EF6C33]/10 px-4 py-1.5 text-sm font-semibold text-[#B84817] ring-1 ring-[#EF6C33]/30 hover:bg-[#EF6C33]/15 transition"
-          title="Mark as seen"
-        >
-          <Bell className="h-3.5 w-3.5" />
-          <span>
-            {sinceLastVisit === 1
-              ? "1 new lead since your last visit"
-              : `${sinceLastVisit} new leads since your last visit`}
-          </span>
-          <X className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
-        </button>
+      {l.verification_status === "verification_unavailable" && (
+        <span title="Verifiers temporarily unavailable; lead promoted on fail-closed." className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-800 ring-1 ring-amber-200">
+          <ShieldAlert className="h-3 w-3" /> Unverified
+        </span>
       )}
+      {l.verification_status == null && (
+        <span title="Not yet verified: predates adversarial verify gate, or verifier didn't run." className="inline-flex items-center gap-1 text-slate-400 text-xs">—</span>
+      )}
+    </>
+  );
 
-      {recentRun && recentRun.status === "completed" && !dismissedRunIds.has(recentRun.run_id) && (
-        <div className="rounded-xl border-2 border-emerald-200 bg-emerald-50 p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600 flex-shrink-0 mt-0.5" />
-              <div>
-                <div className="font-semibold text-emerald-900 text-sm">
-                  {runLabelOr(recentRun.tenant_run_no, "Your lead search")} complete: {recentRun.summary?.delivered ?? recentRun.leads_found ?? 0} of {recentRun.summary?.target_count ?? recentRun.target_count ?? 0} delivered
-                  {(recentRun.summary?.from_cache ?? 0) > 0 && (
-                    <span className="ml-2 inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700">{recentRun.summary?.from_cache} cached</span>
-                  )}
-                  {(recentRun.summary?.flagged_review ?? 0) > 0 && (
-                    <span className="ml-2 inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900">{recentRun.summary?.flagged_review} flagged for review</span>
-                  )}
-                </div>
-                {recentRun.summary && (recentRun.summary.skipped.already_in_inbox + recentRun.summary.skipped.no_email + recentRun.summary.skipped.insert_failed + (recentRun.summary.skipped.out_of_area ?? 0) + (recentRun.summary.skipped.not_a_business ?? 0) + fitSkipCount(recentRun.summary)) > 0 && (
-                  <div className="mt-1 text-xs text-emerald-800">
-                    Skipped:
-                    {recentRun.summary.skipped.already_in_inbox > 0 && (
-                      <span className="ml-2">{recentRun.summary.skipped.already_in_inbox} already in your inbox</span>
-                    )}
-                    {recentRun.summary.skipped.no_email > 0 && (
-                      <span className="ml-2">· {recentRun.summary.skipped.no_email} no email</span>
-                    )}
-                    {/* 2 Oct 2026 — a business placed in another state, or not a business at all, is not delivered */}
-                    {(recentRun.summary.skipped.out_of_area ?? 0) > 0 && (
-                      <span className="ml-2">· {recentRun.summary.skipped.out_of_area} outside your area</span>
-                    )}
-                    {(recentRun.summary.skipped.not_a_business ?? 0) > 0 && (
-                      <span className="ml-2">· {recentRun.summary.skipped.not_a_business} not a business (unions, schools, suppliers, directories)</span>
-                    )}
-                    {/* 2 Oct 2026 — the website check: neither is delivered or billed */}
-                    {fitSkipPhrases(recentRun.summary).map((p) => (
-                      <span key={p} className="ml-2" data-testid="run-fit-skip">· {p}</span>
-                    ))}
-                    {recentRun.summary.skipped.insert_failed > 0 && (
-                      <span className="ml-2">· {recentRun.summary.skipped.insert_failed} other</span>
-                    )}
-                  </div>
-                )}
-                {notCheckedLine(recentRun.summary) && (
-                  <div className="mt-1 text-xs text-emerald-800" data-testid="run-not-checked">{notCheckedLine(recentRun.summary)}</div>
-                )}
-                {/* 23 Oct 2026 — stopped for diminishing returns: the server's sentence (runMessages.js), the same as the run page and the email. */}
-                {recentRun.summary?.diminishing_returns_message ? (
-                  <div className="mt-1 text-xs text-emerald-800" data-testid="run-diminishing-returns">{recentRun.summary.diminishing_returns_message}</div>
-                ) : (recentRun.summary?.delivered ?? 0) < (recentRun.summary?.target_count ?? 0) && (
-                  <div className="mt-1 text-xs text-emerald-800">
-                    Under-delivered: try expanding your search (broader radius, more terms, or Search Mode = Broad).
-                  </div>
-                )}
-              </div>
-            </div>
-            <button onClick={() => dismissRecentRun(recentRun.run_id)} className="text-emerald-700 hover:text-emerald-900 flex-shrink-0" title="Dismiss">
-              <X className="h-4 w-4" />
-            </button>
+  // The row menu: the same seven actions on a computer (a small menu) and a phone (the bottom sheet).
+  const rowMenu = (l: Lead) => [
+    { key: "move", label: l.contact_id ? "In your contacts" : l.locked ? "Locked: payment pending" : "Move to contacts", disabled: !!l.contact_id || !!l.locked, title: l.locked ? "Locked until the invoice for this run is paid (Lead settings, Billing)." : "Moves them from your Lead Inbox to your contacts. Their lifecycle status comes with them.", run: () => void startMove([l]), hook: "data-row-move" },
+    { key: "deal", label: "Make a deal", title: "Starts a deal for this person on your Sales pipeline. They stay in your Lead Inbox.", run: () => navigateToDeal(`/app/services/spark_deals?lead_id=${l.id}`), hook: "data-row-deal" },
+    { key: "call", label: "Add to call list", title: "Puts a call to them on your Call list (SPARK, Sales, Call list), due today. They stay in your Lead Inbox.", run: () => void addToCallList([l]), hook: "data-row-call-list" },
+    ...(showIntel ? [{ key: "fit", label: "Check fit", disabled: !canCheckFit(l), title: canCheckFit(l) ? `Reads up to 3 more pages of their website (About, Team, Careers) and answers your strong fit questions: about half a cent, paid by ${FIT_PAYER}.` : "Fit is checked for business leads with a website. Homeowner leads get no verdict.", run: () => void checkFitOne(l), hook: "data-row-fit-check" }] : []),
+    { key: "stage", label: "Modify lifecycle", title: "Changes their lifecycle status only. They stay where they are.", run: () => startSetStage([l]), hook: "data-row-stage" },
+    { key: "suppress", label: "Suppress domain", danger: true, title: "Blocks this business from every future search and every outbound send.", run: () => onSuppress(l), hook: "data-row-suppress" },
+    { key: "dismiss", label: "Dismiss", title: "Takes it out of your inbox without blocking the business.", run: () => onDismiss(l), hook: "data-row-dismiss" },
+  ] as Array<{ key: string; label: string; disabled?: boolean; danger?: boolean; title: string; run: () => void; hook: string }>;
+
+  const columns: Column<Lead>[] = [
+    {
+      key: "business", header: "Business", phone: "title",
+      render: (l) => (
+        <div className="flex items-center gap-2">
+          <div>
+            <div className="font-semibold text-slate-900">{leadTitle(l)}</div>
+            {/* A person lead has no domain (G-1): show how to reach them instead of an empty line. */}
+            <div className="text-[10px] text-slate-500">{leadSubLine(l)}</div>
           </div>
+          {l.review_flag === "same_contact_diff_business" && (
+            <span title="Same email matched at another business, review and decide: legit new business, update existing, or merge." className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-100 text-amber-800">Review</span>
+          )}
+          {l.review_flagged_at && (
+            <span title={l.review_flag_reason || "Flagged for review by your Lead Journey"} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-100 text-amber-800" data-lead-flagged>
+              <Flag className="h-3 w-3" /> Flagged for review
+            </span>
+          )}
+          {l.is_from_cache && (
+            <span title={`From cache (${l.cache_age_days ?? "?"}d old): reused from another business's earlier discovery, saving search cost.`} className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-slate-100 text-slate-600">Cached</span>
+          )}
+          {!!l.locked && (
+            <span title="Locked: the invoice for this lead's search run is unpaid. Pay it in Lead settings, Billing, to unlock." className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-100 text-amber-800 ring-1 ring-amber-200">
+              <Lock className="h-3 w-3" /> Locked
+            </span>
+          )}
+        </div>
+      ),
+    },
+    ...(showIntel ? [
+      {
+        key: "score", header: "Score", sortable: true, phone: "amount",
+        render: (l: Lead) => {
+          const tier = l.hot_warm_cold;
+          return (
+            <span title={l.composite_score == null ? NOT_SCORED_TIP : scoreTipFor(l)} data-tour="lead-score"
+              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${tier ? TIER_BADGE[tier] : "bg-slate-100 text-slate-600"}`}>
+              {leadScoreText(l.composite_score)}<span className="ml-1 opacity-70">{tier ? tier[0].toUpperCase() : "—"}</span>
+            </span>
+          );
+        },
+      } as Column<Lead>,
+      // 18 Nov 2026 — Fit, right after Score; the Fit sort is Strong fit first, then score.
+      {
+        key: "fit", header: "Fit", sortable: true, phone: "status",
+        render: (l: Lead) => fitPill(listFitVerdict(l)) ? (
+          <span title={fitTip(l.fit_json) || undefined} data-lead-fit-pill className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${fitPill(listFitVerdict(l))!.className}`}>
+            {fitPill(listFitVerdict(l))!.label}
+          </span>
+        ) : null,
+      } as Column<Lead>,
+    ] : []),
+    {
+      key: "email", header: "Email", phone: "hide",
+      render: (l) => (
+        <span className="text-xs text-slate-700">
+          {l.email || <span className="text-slate-400">—</span>}
+          {!!l.locked && l.email && <span className="block text-[10px] text-amber-700">Pay the invoice to view</span>}
+        </span>
+      ),
+    },
+    {
+      key: "phone", header: "Phone", phone: "hide",
+      render: (l) => (
+        <span className="text-xs text-slate-700">
+          {l.phone || <span className="text-slate-400">—</span>}
+          {!!l.locked && l.phone && <span className="block text-[10px] text-amber-700">Pay the invoice to view</span>}
+        </span>
+      ),
+    },
+    { key: "city", header: "City", render: (l) => <span className="whitespace-nowrap text-xs text-slate-700">{cityLine(parsePlace(l.relevance_json)) || <span className="text-slate-400">—</span>}</span> },
+    { key: "stage", header: "Lifecycle status", render: (l) => <StageChip lead={asStageLead(l)} /> },
+    {
+      key: "source", header: "Source",
+      render: (l) => (
+        <span className="text-[10px] text-slate-500">
+          {rowSourceLabel(l)}
+          {rowChannelLabel(l) && <span className="block text-slate-400">via {rowChannelLabel(l)}</span>}
+        </span>
+      ),
+    },
+    { key: "found", header: "Found", sortable: true, render: (l) => <span className="whitespace-nowrap text-[10px] text-slate-500">{new Date(l.created_at).toLocaleDateString()}</span> },
+    { key: "verification", header: "Verified", sortable: true, phone: "hide", render: (l) => verifiedBadge(l) },
+    {
+      key: "actions", header: "Actions", align: "right", phone: "hide",
+      render: (l) => (
+        <div className="relative inline-block" onClick={(e) => e.stopPropagation()}>
+          <button disabled={busyId === l.id} onClick={() => setActionMenuOpen(actionMenuOpen === l.id ? null : l.id)} className="rounded-md p-1.5 hover:bg-slate-200 disabled:opacity-50" title="Actions" data-tour="lead-row-menu">
+            <MoreVertical className="h-4 w-4 text-slate-500" />
+          </button>
+          {actionMenuOpen === l.id && (
+            <div className="absolute right-0 top-full mt-1 z-20 rounded-lg bg-white shadow-lg ring-1 ring-slate-200 py-1 w-44 text-left">
+              {rowMenu(l).map((a) => (
+                <button key={a.key} onClick={a.run} disabled={a.disabled} title={a.title} {...{ [a.hook]: "" }}
+                  className={`w-full px-3 py-1.5 text-xs text-left disabled:opacity-50 disabled:cursor-not-allowed ${a.danger ? "hover:bg-rose-50 text-rose-700" : "hover:bg-slate-50"}`}>
+                  {a.key === "move" && l.contact_id ? "✓ In your contacts" : a.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    // PHONE (mobile app scope, Phase 2): Call / Text / Email from the card, every row action in the ⋯ sheet.
+    {
+      key: "phoneActions", header: "", phone: "full", phoneOnly: true,
+      render: (l) => (
+        <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
+          {!l.locked && <ContactActions phone={l.phone} email={l.email} compact />}
+          {!!l.locked && <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><Lock className="h-3 w-3" /> Locked until the run's invoice is paid</span>}
+          <span className="ml-auto">
+            <RowActions title={leadTitle(l)} actions={rowMenu(l).map((a) => ({ label: a.label, disabled: a.disabled, danger: a.danger, onSelect: a.run }))} />
+          </span>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-3">
+      {/* RR-k1.4: the three banners (room, re-score, last run) are one line; Details opens all of them. */}
+      {(summary.length > 0 || lastRescoredAt || runShown || capacity) && (
+        <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-3 py-2 text-sm ring-1 ${TONE_CLASS[tone]}`} data-lead-summary data-tour="lead-summary">
+          <span>{summary.join(" · ")}</span>
+          {!visitPillDismissed && sinceLastVisit > 0 && (
+            <button type="button" onClick={dismissVisitPill} className="text-xs text-slate-500 underline hover:text-slate-800" title="Mark as seen" data-lead-mark-seen>
+              Mark as seen
+            </button>
+          )}
+          <button type="button" onClick={() => setDetailsOpen(true)} className="ml-auto text-xs font-semibold underline" data-lead-summary-details data-tour="lead-summary-details">
+            {LEAD_INBOX_WORDS.details}
+          </button>
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          {/* THE CHIP ROW (October pull-forward P4.1, 2026-09-07).
-              FilterChipRow is `display: contents` on desktop — invisible to
-              layout, so this container behaves exactly as it did before — and
-              a horizontally scrolling 40px row on a phone. Ten chips at a
-              40px tap target WRAPPED would be four rows and ~170px of an
-              812px screen spent before the first lead. */}
-          <FilterChipRow>
-            {/* T1/T2: Hot / Warm / Cold is Pro and above. Standard still gets the
-                full inbox — it just isn't sorted by a score it can't see. */}
-            {(showIntel ? (["all", "hot", "warm", "cold"] as const) : (["all"] as const)).map((t) => (
-              <FilterChip
-                key={t}
-                active={tierFilter === t}
-                onClick={() => { setTierFilter(t); setPage(1); }}
-              >
-                {t === "all" ? "All" : t[0].toUpperCase() + t.slice(1)}
-                {counts ? ` (${counts[t]})` : ""}
-              </FilterChip>
-            ))}
-            <div className="mx-2 h-5 w-px shrink-0 bg-slate-200" aria-hidden="true" />
-            <span className="shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Show:</span>
-            {([
-              { value: "all", label: "All" },
-              { value: "true", label: "Verified only" },
-              { value: "false", label: "Failed verification" },
-            ] as const).map((v) => (
-              <FilterChip
-                key={v.value}
-                tone="emerald"
-                active={verifiedFilter === v.value}
-                onClick={() => { setVerifiedFilter(v.value); setPage(1); }}
-                title={
-                  v.value === "true"  ? "Passed SMTP probe + domain freshness check (F-LG.15 adversarial verify)" :
-                  v.value === "false" ? "Refuted by at least one verifier: check the Verified column for the reason" :
-                  "All leads regardless of verification outcome"
-                }
-              >
-                {v.value === "true"  && <ShieldCheck className="h-3 w-3" />}
-                {v.value === "false" && <ShieldX className="h-3 w-3" />}
-                {v.label}
-              </FilterChip>
-            ))}
-            {sourceFacets.length > 1 && (
-              <>
-                <div className="mx-2 h-5 w-px shrink-0 bg-slate-200" aria-hidden="true" />
-                <span className="shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Source:</span>
-                <FilterChip
-                  active={sourceFilter === "all"}
-                  onClick={() => { setSourceFilter("all"); setPage(1); }}
-                >
-                  All sources
-                </FilterChip>
+      {/* RR-k1.1: Hot / Warm / Cold (or All / Verified / Not verified without scoring) and search on the
+          page; Filters opens every other chip, in the page flow; Export sits with them (it exports what
+          the filters say). */}
+      <FilterBar
+        pills={primaryPills(showIntel, counts)}
+        activePill={showIntel ? tierFilter : verifiedFilter}
+        onPillChange={(k) => { if (showIntel) setTierFilter(k as "all" | Tier); else setVerifiedFilter(k as "all" | "true" | "false"); setPage(1); }}
+        pillsDataTour="lead-band-pills"
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search business, domain, email…"
+        searchDataTour="lead-search"
+        rightSlot={
+          <>
+            <Button variant="secondary" onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} data-tour="lead-filters" data-lead-filters-button="">
+              {filtersButtonWords(hiddenCount)} {filtersOpen ? "▴" : "▾"}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={onExport}
+              disabled={exporting || !leads.length}
+              title={!leads.length ? "Nothing to export yet: there are no leads matching these filters." : exporting ? "Building your file…" : "Download these leads as a spreadsheet (CSV), with the filters applied."}
+              data-lead-export=""
+            >
+              <Download className="h-3.5 w-3.5" /> {exporting ? "Exporting…" : "Export"}
+            </Button>
+          </>
+        }
+      />
+
+      {filtersOpen && (
+        <div className="card space-y-3 p-3" data-lead-filters-panel data-tour="lead-filters-panel">
+          {showIntel && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="w-28 shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Show</span>
+              <FilterChipRow>
+                {([
+                  { value: "all", label: "All" },
+                  { value: "true", label: "Verified only" },
+                  { value: "false", label: "Failed verification" },
+                ] as const).map((v) => (
+                  <FilterChip key={v.value} tone="emerald" active={verifiedFilter === v.value} onClick={() => { setVerifiedFilter(v.value); setPage(1); }}
+                    title={v.value === "true" ? "Passed SMTP probe + domain freshness check (F-LG.15 adversarial verify)" : v.value === "false" ? "Refuted by at least one verifier: check the Verified column for the reason" : "All leads regardless of verification outcome"}>
+                    {v.value === "true" && <ShieldCheck className="h-3 w-3" />}
+                    {v.value === "false" && <ShieldX className="h-3 w-3" />}
+                    {v.label}
+                  </FilterChip>
+                ))}
+              </FilterChipRow>
+            </div>
+          )}
+          {sourceFacets.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="w-28 shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Source</span>
+              <FilterChipRow>
+                <FilterChip active={sourceFilter === "all"} onClick={() => { setSourceFilter("all"); setPage(1); }}>All sources</FilterChip>
                 {sourceFacets.map((f) => (
-                  <FilterChip
-                    key={f.key}
-                    active={sourceFilter === f.key}
-                    onClick={() => { setSourceFilter(f.key); setPage(1); }}
-                    title={`Only leads from ${f.label}`}
-                  >
+                  <FilterChip key={f.key} active={sourceFilter === f.key} onClick={() => { setSourceFilter(f.key); setPage(1); }} title={`Only leads from ${f.label}`}>
                     {f.label} ({f.count})
                   </FilterChip>
                 ))}
-              </>
-            )}
-            {/* 20 Oct 2026: the customer-lifecycle stage of the people still in the Lead Inbox. */}
-            <div className="mx-2 h-5 w-px shrink-0 bg-slate-200" aria-hidden="true" />
-            <span className="shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Lifecycle status:</span>
-            <FilterChip active={stageFilter === "all"} onClick={() => { setStageFilter("all"); setPage(1); }}>
-              Any lifecycle status
-            </FilterChip>
-            {ladder.filter((st) => st === stageFilter || (meta?.stage_counts?.[st] ?? 0) > 0 || st === "lead" || st === "prospect").map((st) => (
-              <FilterChip
-                key={st}
-                active={stageFilter === st}
-                onClick={() => { setStageFilter(st); setPage(1); }}
-                title={`Only the people in your Lead Inbox who are ${stageLabel(st)}`}
-              >
-                {stageLabel(st)}{meta?.stage_counts ? ` (${meta.stage_counts[st] ?? 0})` : ""}
-              </FilterChip>
-            ))}
-            {/* 28 Oct 2026 (D5): the leads your Lead Journey flagged for review (never opened any email). */}
-            <div className="mx-2 h-5 w-px shrink-0 bg-slate-200" aria-hidden="true" />
-            <FilterChip
-              active={flaggedOnly}
-              onClick={() => { setFlaggedOnly((v) => !v); setPage(1); }}
-              dataTour="lead-flagged-chip"
-              title="Only the leads your Lead Journey flagged for review. Remove the ones you do not want; nobody is removed for you."
-            >
-              <Flag className="h-3 w-3" />
-              Flagged for review
-            </FilterChip>
-          </FilterChipRow>
-          <div className="relative ml-2 max-md:ml-0 max-md:w-full">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search business, domain, email…"
-              className="pl-8 pr-3 py-1.5 rounded-md border border-slate-300 text-sm bg-white w-64"
-            />
-            {search && (
-              <button onClick={() => setSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
+              </FilterChipRow>
+            </div>
+          )}
+          {/* 20 Oct 2026: the customer-lifecycle stage of the people still in the Lead Inbox. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="w-28 shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Lifecycle status</span>
+            <FilterChipRow>
+              <FilterChip active={stageFilter === "all"} onClick={() => { setStageFilter("all"); setPage(1); }}>Any lifecycle status</FilterChip>
+              {ladder.filter((st) => st === stageFilter || (meta?.stage_counts?.[st] ?? 0) > 0 || st === "lead" || st === "prospect").map((st) => (
+                <FilterChip key={st} active={stageFilter === st} onClick={() => { setStageFilter(st); setPage(1); }} title={`Only the people in your Lead Inbox who are ${stageLabel(st)}`}>
+                  {stageLabel(st)}{meta?.stage_counts ? ` (${meta.stage_counts[st] ?? 0})` : ""}
+                </FilterChip>
+              ))}
+            </FilterChipRow>
           </div>
-          {/* Export — the leads you are looking at, as a spreadsheet. Sits with
-              the filters because that is what it exports: whatever they say.
-              Disabled with a reason when there is nothing to put in a file. */}
-          <button
-            type="button"
-            onClick={onExport}
-            disabled={exporting || !leads.length}
-            title={
-              !leads.length
-                ? "Nothing to export yet: there are no leads matching these filters."
-                : exporting
-                  ? "Building your file…"
-                  : "Download these leads as a spreadsheet (CSV), with the filters above applied."
-            }
-            className="ml-2 max-md:ml-0 inline-flex shrink-0 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5" />
-            {exporting ? "Exporting…" : "Export"}
-          </button>
-        </div>
-        <a
-          href="/app/spark/leadgen/b2b_new"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#EF6C33] px-4 py-2 text-sm font-semibold text-white hover:bg-[#D85F2A]"
-        >
-          <Sparkles className="h-4 w-4" />
-          New B2B Lead Run
-        </a>
-      </div>
-
-      {/* 18 Nov 2026 — the Fit chips (approved mockup screen 1), Pro and up,
-          exactly like Hot / Warm / Cold. The counts are the server's, over the
-          whole inbox; no count is drawn rather than a made-up one. */}
-      {showIntel && (
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2" data-lead-fit-chips>
-          <FilterChipRow>
-            <span className="shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Fit:</span>
-            {FIT_FILTERS.map((k) => (
-              <FilterChip
-                key={k}
-                active={fitFilter === k}
-                onClick={() => { setFitFilter(k); setPage(1); }}
-                title={k === "all" ? "Every lead, whatever its fit" : `Only the leads whose fit is ${fitChipLabel(k, null)}`}
-              >
-                {fitChipLabel(k, meta?.fit_counts)}
-              </FilterChip>
-            ))}
-          </FilterChipRow>
+          {/* 18 Nov 2026 — the Fit chips, Pro and up, exactly like Hot / Warm / Cold. */}
+          {showIntel && (
+            <div className="flex flex-wrap items-center gap-2" data-lead-fit-chips>
+              <span className="w-28 shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Fit</span>
+              <FilterChipRow>
+                {FIT_FILTERS.map((k) => (
+                  <FilterChip key={k} active={fitFilter === k} onClick={() => { setFitFilter(k); setPage(1); }} title={k === "all" ? "Every lead, whatever its fit" : `Only the leads whose fit is ${fitChipLabel(k, null)}`}>
+                    {fitChipLabel(k, meta?.fit_counts)}
+                  </FilterChip>
+                ))}
+              </FilterChipRow>
+            </div>
+          )}
+          {/* 28 Oct 2026 (D5): the leads your Lead Journey flagged for review (never opened any email). */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="w-28 shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Review</span>
+            <FilterChip active={flaggedOnly} onClick={() => { setFlaggedOnly((v) => !v); setPage(1); }} dataTour="lead-flagged-chip"
+              title="Only the leads your Lead Journey flagged for review. Remove the ones you do not want; nobody is removed for you.">
+              <Flag className="h-3 w-3" /> Flagged for review
+            </FilterChip>
+          </div>
+          <div className="flex justify-end">
+            <Button variant="ghost" onClick={clearHidden} disabled={hiddenCount === 0} data-lead-filters-clear="">{LEAD_INBOX_WORDS.clearAll}</Button>
+          </div>
         </div>
       )}
 
-      {/* PHONE PASS 2026-09-06: was `overflow-hidden`, which is not "the table
-          scrolls inside its own container" — it is "the table is cut off".
-          Measured at 375px: wrapper clientWidth 274, table scrollWidth 1055, so
-          Score, Status, Contact and every action were unreachable on a phone
-          with no scrollbar to say so. x scrolls, y still clips so the rounded
-          corners survive. */}
       {stageNotice && (
         <div role="status" className="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-200" data-lead-stage-notice>
           <span>{stageNotice}</span>
           <button type="button" onClick={() => setStageNotice(null)} className="text-emerald-700 hover:text-emerald-900" title="Close"><X className="h-4 w-4" /></button>
         </div>
       )}
-      {picked.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-sm text-white" data-lead-bulk-bar>
-          {/* 18 Nov 2026: with Check fit on offer the count says what it costs first (paid by IA). */}
-          <span className="font-semibold" data-lead-fit-cost>{showIntel ? bulkCostLine(picked.size, fitCostPerLead) : `${picked.size} picked`}</span>
-          <button type="button" disabled={busyId === -1} onClick={() => void startMove(pickedLeads)} className="rounded-md bg-[#EF6C33] px-3 py-1 text-xs font-semibold text-white hover:bg-[#D85F2A] disabled:opacity-50" data-bulk-move>
-            {busyId === -1 ? "Moving..." : "Move to contacts"}
-          </button>
-          <button type="button" onClick={() => startSetStage(pickedLeads)} className="rounded-md bg-white/10 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-white/20" data-bulk-stage>
-            Modify lifecycle
-          </button>
-          <button type="button" disabled={busyId === -1} onClick={() => void addToCallList(pickedLeads, true)} className="rounded-md bg-white/10 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-white/20 disabled:opacity-50" data-bulk-call-list>
-            Add to call list
-          </button>
-          {showIntel && (
-            <button type="button" disabled={busyId === -1} onClick={() => void checkFitPicked(pickedLeads)} className="rounded-md bg-white/10 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-white/20 disabled:opacity-50" data-bulk-fit-check>
-              {busyId === -1 ? "Working..." : `Check fit (${picked.size})`}
-            </button>
-          )}
-          <button type="button" onClick={() => setPicked(new Set())} className="ml-auto text-xs text-slate-300 hover:text-white">Clear</button>
-        </div>
-      )}
 
-      {isPhone ? (
-        // PHONE (mobile app scope, Phase 2; the audit: this table was 1,313px
-        // wide). One card per lead: name, score, lifecycle status and town;
-        // Call / Text / Email from the card; every row action in the ⋯ sheet;
-        // tapping the card opens the lead, exactly as a row click does.
-        <div className="space-y-2" data-phone-cards>
-          {filteredLeads.map((l) => {
-            const tier = l.hot_warm_cold;
-            const name = leadTitle(l);
-            return (
-              <div key={l.id} data-card-row className="rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="flex gap-3 px-3 py-3">
-                  <span className="-ml-1 flex h-11 w-9 shrink-0 items-start justify-center pt-1">
-                    <input type="checkbox" className="h-5 w-5" aria-label={`Pick ${name}`} checked={picked.has(l.id)} onChange={() => togglePick(l.id)} />
-                  </span>
-                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { dismissVisitPill(); setOpenLeadId(l.id); }}>
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="min-w-0 text-[15px] font-semibold text-slate-900 [overflow-wrap:anywhere]">{name}</span>
-                      {showIntel && (
-                        <span title={l.composite_score == null ? NOT_SCORED_TIP : scoreTipFor(l)} data-tour="lead-score" className={`shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${tier ? TIER_BADGE[tier] : "bg-slate-100 text-slate-600"}`}>
-                          {leadScoreText(l.composite_score)}<span className="ml-1 opacity-70">{tier ? tier[0].toUpperCase() : "—"}</span>
-                        </span>
-                      )}
-                    </div>
-                    {showIntel && fitPill(listFitVerdict(l)) && (
-                      <span title={fitTip(l.fit_json) || undefined} data-lead-fit-pill className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${fitPill(listFitVerdict(l))!.className}`}>
-                        {fitPill(listFitVerdict(l))!.label}
-                      </span>
-                    )}
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                      <StageChip lead={asStageLead(l)} />
-                      {cityLine(parsePlace(l.relevance_json)) && <span>{cityLine(parsePlace(l.relevance_json))}</span>}
-                      <span className="text-slate-400">{rowSourceLabel(l)}</span>
-                      {!!l.locked && <span className="inline-flex items-center gap-1 font-semibold text-amber-700"><Lock className="h-3 w-3" /> Locked until the run's invoice is paid</span>}
-                    </div>
-                  </button>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-3 py-2">
-                  {!l.locked && <ContactActions phone={l.phone} email={l.email} compact />}
-                  <span className="ml-auto">
-                    <RowActions
-                      title={name}
-                      actions={[
-                        { label: l.contact_id ? "In your contacts" : "Move to contacts", disabled: !!l.contact_id || !!l.locked, onSelect: () => void startMove([l]) },
-                        { label: "Make a deal", onSelect: () => navigateToDeal(`/app/services/spark_deals?lead_id=${l.id}`) },
-                        { label: "Add to call list", onSelect: () => void addToCallList([l]) },
-                        ...(showIntel ? [{ label: "Check fit", disabled: !canCheckFit(l), onSelect: () => void checkFitOne(l) }] : []),
-                        { label: "Modify lifecycle", onSelect: () => startSetStage([l]) },
-                        { label: "Suppress domain", danger: true, onSelect: () => onSuppress(l) },
-                        { label: "Dismiss", onSelect: () => onDismiss(l) },
-                      ]}
-                    />
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-          {!loading && filteredLeads.length === 0 && (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
-              {leads.length === 0 ? "Nobody in your Lead Inbox matches these filters." : `No leads match "${search}".`}
-            </div>
+      {/* BASE-16: the one bulk bar, in the page flow. With Check fit on offer the count says what it costs first (paid by IA). */}
+      <BulkBar count={picked.size} detail={showIntel ? <span data-lead-fit-cost>{bulkCostLine(picked.size, fitCostPerLead)}</span> : undefined} onClear={() => setPicked(new Set())}>
+          <Button variant="secondary" onClick={() => startSetStage(pickedLeads)} data-bulk-stage="">Modify lifecycle</Button>
+          <Button variant="secondary" disabled={busyId === -1} onClick={() => void addToCallList(pickedLeads, true)} data-bulk-call-list="">Add to call list</Button>
+          {showIntel && (
+            <Button variant="secondary" disabled={busyId === -1} onClick={() => void checkFitPicked(pickedLeads)} data-bulk-fit-check="">
+              {busyId === -1 ? "Working..." : `Check fit (${picked.size})`}
+            </Button>
           )}
-        </div>
+          <Button variant="primary" disabled={busyId === -1} onClick={() => void startMove(pickedLeads)} data-bulk-move="">
+            {busyId === -1 ? "Moving..." : "Move to contacts"}
+          </Button>
+      </BulkBar>
+
+      {leads.length === 0 && !anyFilter && !search ? (
+        <EmptyState
+          title={LEAD_INBOX_WORDS.emptyTitle}
+          description={LEAD_INBOX_WORDS.emptyBody}
+          action={<Button variant="primary" onClick={() => navigateToDeal(NEW_SEARCH_PATH)}>{LEAD_INBOX_WORDS.newRun}</Button>}
+        />
       ) : (
-      <div className="rounded-xl bg-white ring-1 ring-slate-200 overflow-y-hidden overflow-x-auto">
-        <table className="min-w-full text-left text-sm">
-          <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
-            <tr>
-              <th className="w-8 px-3 py-3">
-                <input
-                  type="checkbox"
-                  aria-label="Pick every lead on this page"
-                  checked={filteredLeads.length > 0 && filteredLeads.every((l) => picked.has(l.id))}
-                  onChange={(e) => setPicked(e.target.checked ? new Set(filteredLeads.map((l) => l.id)) : new Set())}
-                />
-              </th>
-              <th className="px-4 py-3">Business</th>
-              {showIntel && <th className="px-4 py-3">
-                <button
-                  type="button"
-                  onClick={() => { setSortMode((s) => (s === "score" ? "newest" : "score")); setPage(1); }}
-                  className={`inline-flex items-center gap-1 uppercase tracking-wider hover:text-slate-700 ${sortMode === "score" ? "text-slate-900" : ""}`}
-                  title={sortMode === "score" ? "Highest score first. Click to go back to newest first." : "Click to sort by score (highest first)."}
-                >
-                  Score
-                  <ArrowUpDown className="h-3 w-3" />
-                </button>
-              </th>}
-              {/* 18 Nov 2026 — Fit, right after Score; the Fit sort is Strong fit first, then score. */}
-              {showIntel && <th className="px-4 py-3">
-                <button
-                  type="button"
-                  onClick={() => { setSortMode((s) => (s === "fit" ? "newest" : "fit")); setPage(1); }}
-                  className={`inline-flex items-center gap-1 uppercase tracking-wider hover:text-slate-700 ${sortMode === "fit" ? "text-slate-900" : ""}`}
-                  title={sortMode === "fit" ? "Strong fit first, then score. Click to go back to newest first." : "Click to sort by fit: Strong fit first, then score."}
-                  data-lead-fit-sort
-                >
-                  Fit
-                  <ArrowUpDown className="h-3 w-3" />
-                </button>
-              </th>}
-              <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Phone</th>
-              <th className="px-4 py-3">City</th>
-              <th className="px-4 py-3">Lifecycle status</th>
-              <th className="px-4 py-3">Source</th>
-              <th className="px-4 py-3">
-                <button
-                  type="button"
-                  onClick={() => { setSortMode("newest"); setPage(1); }}
-                  className={`inline-flex items-center gap-1 uppercase tracking-wider hover:text-slate-700 ${sortMode === "newest" ? "text-slate-900" : ""}`}
-                  title="Newest leads first, then score (the default)."
-                >
-                  Found
-                  <ArrowUpDown className="h-3 w-3" />
-                </button>
-              </th>
-              <th className="px-4 py-3">
-                <button
-                  type="button"
-                  onClick={() => { setSortMode((s) => (s === "verification" ? "newest" : "verification")); setPage(1); }}
-                  className={`inline-flex items-center gap-1 uppercase tracking-wider hover:text-slate-700 ${sortMode === "verification" ? "text-slate-900" : ""}`}
-                  title={sortMode === "verification"
-                    ? "Verified first. Click to go back to newest first."
-                    : "Click to sort: verified first, then not-yet-verified, then failed."}
-                >
-                  Verified
-                  <ArrowUpDown className="h-3 w-3" />
-                </button>
-              </th>
-              <th className="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {filteredLeads.map((l) => {
-              const score = leadScoreText(l.composite_score);
-              const tier = l.hot_warm_cold;
-              // 21 Oct 2026 — score v2's parts, the cap first when capped.
-              const scoreTip = l.composite_score == null ? NOT_SCORED_TIP : scoreTipFor(l);
-              return (
-                <tr
-                  key={l.id}
-                  className="hover:bg-slate-50 relative cursor-pointer"
-                  title="Open this lead"
-                  onClick={() => { dismissVisitPill(); setOpenLeadId(l.id); }}
-                >
-                  <td className="w-8 px-3 py-3" onClick={(e) => e.stopPropagation()}>
-                    <input type="checkbox" aria-label={`Pick ${leadTitle(l, "this lead")}`} checked={picked.has(l.id)} onChange={() => togglePick(l.id)} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <div>
-                        <div className="font-semibold text-slate-900">{leadTitle(l)}</div>
-                        {/* A person lead has no domain (G-1) — show how to
-                            reach them instead of an empty line. */}
-                        <div className="text-[10px] text-slate-500">{leadSubLine(l)}</div>
-                      </div>
-                      {l.review_flag === "same_contact_diff_business" && (
-                        <span title="Same email matched at another business, review and decide: legit new business, update existing, or merge."
-                              className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-100 text-amber-800">
-                          Review
-                        </span>
-                      )}
-                      {l.review_flagged_at && (
-                        <span title={l.review_flag_reason || "Flagged for review by your Lead Journey"}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-100 text-amber-800"
-                              data-lead-flagged>
-                          <Flag className="h-3 w-3" /> Flagged for review
-                        </span>
-                      )}
-                      {l.is_from_cache && (
-                        <span title={`From cache (${l.cache_age_days ?? "?"}d old): reused from another business's earlier discovery, saving Hunter cost.`}
-                              className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-slate-100 text-slate-600">
-                          Cached
-                        </span>
-                      )}
-                      {!!l.locked && (
-                        <span title="Locked: the invoice for this lead's search run is unpaid. Pay it under the Billing tab to unlock."
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-100 text-amber-800 ring-1 ring-amber-200">
-                          <Lock className="h-3 w-3" /> Locked
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  {showIntel && (
-                    <td className="px-4 py-3">
-                      <span
-                        title={scoreTip}
-                        data-tour="lead-score"
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${tier ? TIER_BADGE[tier] : "bg-slate-100 text-slate-600"}`}
-                      >
-                        {score}
-                        <span className="ml-1 opacity-70">{tier ? tier[0].toUpperCase() : "—"}</span>
-                      </span>
-                    </td>
-                  )}
-                  {/* 18 Nov 2026 — the Fit pill; hover = the reasons. Nothing for a homeowner or a lead with no website. */}
-                  {showIntel && (
-                    <td className="px-4 py-3 whitespace-nowrap" data-lead-fit-cell>
-                      {fitPill(listFitVerdict(l)) ? (
-                        <span
-                          title={fitTip(l.fit_json) || undefined}
-                          data-lead-fit-pill
-                          className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${fitPill(listFitVerdict(l))!.className}`}
-                        >
-                          {fitPill(listFitVerdict(l))!.label}
-                        </span>
-                      ) : null}
-                    </td>
-                  )}
-                  {/* Locked (unpaid run): the server masks email/phone — "j•••@example.com" — until the invoice is paid. */}
-                  <td className="px-4 py-3 text-xs text-slate-700">
-                    {l.email || <span className="text-slate-400">—</span>}
-                    {!!l.locked && l.email && <div className="text-[10px] text-amber-700">Pay the invoice to view</div>}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-slate-700">
-                    {l.phone || <span className="text-slate-400">—</span>}
-                    {!!l.locked && l.phone && <div className="text-[10px] text-amber-700">Pay the invoice to view</div>}
-                  </td>
-                  {/* 2 Oct 2026 — the town from the business's own address, when the run found one. */}
-                  <td className="px-4 py-3 text-xs text-slate-700 whitespace-nowrap">
-                    {cityLine(parsePlace(l.relevance_json)) || <span className="text-slate-400">—</span>}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-slate-700"><StageChip lead={asStageLead(l)} /></td>
-                  {/* "Source · via Channel" (post-capture L9). An Intake lead
-                      shows the name the client gave the connection; a B2B
-                      search lead falls back to the map in lib/leadSource. */}
-                  <td className="px-4 py-3 text-[10px] text-slate-500">
-                    {rowSourceLabel(l)}
-                    {rowChannelLabel(l) && (
-                      <span className="block text-slate-400">via {rowChannelLabel(l)}</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-[10px] text-slate-500 whitespace-nowrap">{new Date(l.created_at).toLocaleDateString()}</td>
-                  <td className="px-4 py-3">
-                    {l.verification_status === "promoted" && (
-                      <span
-                        title="Verified: passed SMTP probe and domain freshness check."
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200"
-                      >
-                        <ShieldCheck className="h-3 w-3" />
-                        Verified
-                      </span>
-                    )}
-                    {l.verification_status === "suppressed" && (
-                      <span
-                        title={`Failed verification: ${firstRefusalReason(l.verification_reasons_json) || "refuted by adversarial verify gate"}`}
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-700 ring-1 ring-rose-200"
-                      >
-                        <ShieldX className="h-3 w-3" />
-                        Failed
-                      </span>
-                    )}
-                    {l.verification_status === "verification_unavailable" && (
-                      <span
-                        title="Verifiers temporarily unavailable; lead promoted on fail-closed."
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-800 ring-1 ring-amber-200"
-                      >
-                        <ShieldAlert className="h-3 w-3" />
-                        Unverified
-                      </span>
-                    )}
-                    {l.verification_status == null && (
-                      <span
-                        title="Not yet verified: predates adversarial verify gate, or verifier didn't run."
-                        className="inline-flex items-center gap-1 text-slate-400 text-xs"
-                      >
-                        —
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="relative inline-block" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        disabled={busyId === l.id}
-                        onClick={() => setActionMenuOpen(actionMenuOpen === l.id ? null : l.id)}
-                        className="rounded-md p-1.5 hover:bg-slate-200 disabled:opacity-50"
-                        title="Actions"
-                        data-tour="lead-row-menu"
-                      >
-                        <MoreVertical className="h-4 w-4 text-slate-500" />
-                      </button>
-                      {actionMenuOpen === l.id && (
-                        <div className="absolute right-0 top-full mt-1 z-20 rounded-lg bg-white shadow-lg ring-1 ring-slate-200 py-1 w-44 text-left">
-                          <button
-                            onClick={() => void startMove([l])}
-                            disabled={!!l.contact_id || !!l.locked}
-                            title={l.locked ? "Locked until the invoice for this run is paid (Billing tab)." : "Moves them from your Lead Inbox to your contacts. Their lifecycle status comes with them."}
-                            className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                            data-row-move
-                          >
-                            {l.contact_id ? "✓ In your contacts" : l.locked ? "Locked: payment pending" : "Move to contacts"}
-                          </button>
-                          <button
-                            onClick={() => navigateToDeal(`/app/services/spark_deals?lead_id=${l.id}`)}
-                            title="Starts a deal for this person on your Sales pipeline. They stay in your Lead Inbox."
-                            className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50"
-                            data-row-deal
-                          >
-                            Make a deal
-                          </button>
-                          <button
-                            onClick={() => void addToCallList([l])}
-                            title="Puts a call to them on your Call list (SPARK, Sales, Call list), due today. They stay in your Lead Inbox."
-                            className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50"
-                            data-row-call-list
-                          >
-                            Add to call list
-                          </button>
-                          {showIntel && (
-                            <button
-                              onClick={() => void checkFitOne(l)}
-                              disabled={!canCheckFit(l)}
-                              title={canCheckFit(l)
-                                ? `Reads up to 3 more pages of their website (About, Team, Careers) and answers your strong fit questions: about half a cent, paid by ${FIT_PAYER}.`
-                                : "Fit is checked for business leads with a website. Homeowner leads get no verdict."}
-                              className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                              data-row-fit-check
-                            >
-                              Check fit
-                            </button>
-                          )}
-                          <button
-                            onClick={() => startSetStage([l])}
-                            title="Changes their lifecycle status only. They stay where they are."
-                            className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50"
-                            data-row-stage
-                          >
-                            Modify lifecycle
-                          </button>
-                          <button onClick={() => onSuppress(l)} className="w-full px-3 py-1.5 text-xs text-left hover:bg-rose-50 text-rose-700">
-                            Suppress domain
-                          </button>
-                          <button onClick={() => onDismiss(l)} className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50">
-                            Dismiss
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-            {!loading && filteredLeads.length === 0 && (
-              <tr>
-                <td colSpan={showIntel ? 12 : 10} className="px-4 py-12 text-center text-sm text-slate-500">
-                  {leads.length === 0 && (tierFilter !== "all" || verifiedFilter !== "all" || sourceFilter !== "all" || stageFilter !== "all" || fitFilter !== "all")
-                    ? "Nobody in your Lead Inbox matches these filters."
-                    : leads.length === 0
-                    ? <>You haven't run a sweep yet. <a href="/app/spark/leadgen/b2b_new" className="text-[#EF6C33] font-semibold underline">Start a new B2B Lead Run →</a></>
-                    : `No leads match "${search}".`}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+        <DataTable
+          rows={filteredLeads}
+          columns={columns}
+          rowKey={(l) => String(l.id)}
+          onRowClick={(l) => { dismissVisitPill(); setOpenLeadId(l.id); }}
+          selectedIds={pickedIds}
+          onSelectionChange={(ids) => setPicked(new Set([...ids].map(Number)))}
+          sort={headerFromLeadSort(sortMode)}
+          onSortChange={(st) => { setSortMode(leadSortFromHeader(st)); setPage(1); }}
+          emptyMessage={leads.length === 0 ? LEAD_INBOX_WORDS.noMatch : `No leads match "${search}".`}
+          rowAttrs={(l) => ({ title: "Open this lead", "data-lead-row": String(l.id) })}
+        />
       )}
 
       {meta && meta.total_pages > 1 && (
-        <div className="flex items-center justify-between text-xs text-slate-600">
-          <div>Showing {(page - 1) * 50 + 1}–{Math.min(page * 50, meta.total)} of {meta.total}</div>
-          <div className="flex gap-1">
-            <button
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="px-3 py-1 rounded border border-slate-300 disabled:opacity-50"
-            >Prev</button>
-            <button
-              disabled={page >= meta.total_pages}
-              onClick={() => setPage((p) => Math.min(meta.total_pages, p + 1))}
-              className="px-3 py-1 rounded border border-slate-300 disabled:opacity-50"
-            >Next</button>
-          </div>
-        </div>
+        <Pager page={page} total={meta.total} perPage={50} onPage={setPage} prevTitle="The leads before these" nextTitle="The next leads" testId="lead-pager" />
       )}
 
       {/* The lead card: the business, its people, notes, activity, actions. */}
@@ -1760,6 +1494,90 @@ function LeadInboxTab() {
       {/* 20 Oct 2026: "Make them a Prospect too?" before a Lead moves to contacts, and Set the stage. */}
       <MoveToContactsDialog open={!!moveFor} leads={moveFor || []} onClose={() => setMoveFor(null)} onMoved={afterStageAction} />
       <SetStageDialog open={!!stageFor} leads={stageFor || []} onClose={() => setStageFor(null)} onSet={afterStageAction} />
+      <ConfirmDialog ask={suppressAsk} product="spark" onClose={() => setSuppressAsk(null)} z={70} />
+
+      {/* RR-k1.4: Details holds the three banners as they were, word for word, with their buttons. */}
+      <IadmModal
+        open={detailsOpen}
+        onClose={() => setDetailsOpen(false)}
+        product="spark"
+        eyebrow="SPARK · LEAD INBOX"
+        title={LEAD_INBOX_WORDS.detailsTitle}
+        size="info"
+        footer={<RecordWindowFooter product="spark" actions={[{ key: "close", label: "Close", tone: "accent", closes: true }]} />}
+      >
+        <div className="space-y-4 p-4 sm:p-5" data-lead-details-window>
+          {/* C7 + Banners (LOCKED): one shared component, 60% yellow / 75% orange / 90%+ red. */}
+          {capacity && (
+            <SparkCapacityBanner
+              label="Your Lead Inbox"
+              used={capacity.used}
+              cap={capacity.cap}
+              unlimited={capacity.unlimited}
+              alwaysShow
+              fullNote={<>An inquiry from your own website still comes through. New B2B searches wait until you have made room.</>}
+              action={
+                <button type="button" onClick={() => { setDetailsOpen(false); void openCold(); }} className="rounded-lg border border-current/30 bg-white/80 px-3 py-1.5 text-xs font-semibold hover:bg-white" data-lead-move-cold>
+                  Move cold leads
+                </button>
+              }
+            />
+          )}
+          {lastRescoredAt && (
+            <p className="text-sm text-slate-600" data-lead-rescored>
+              Last re-scored {lastRescoredAt.toLocaleDateString()}: leads nobody has worked lose ground over time; nothing leaves this inbox unless you move it.
+            </p>
+          )}
+          {sinceLastVisit > 0 && !visitPillDismissed && (
+            <button type="button" onClick={dismissVisitPill}
+              className="group inline-flex items-center gap-2 rounded-full bg-[#EF6C33]/10 px-4 py-1.5 text-sm font-semibold text-[#B84817] ring-1 ring-[#EF6C33]/30 hover:bg-[#EF6C33]/15 transition" title="Mark as seen">
+              <Bell className="h-3.5 w-3.5" />
+              <span>{sinceLastVisit === 1 ? "1 new lead since your last visit" : `${sinceLastVisit} new leads since your last visit`}</span>
+              <X className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
+            </button>
+          )}
+          {runShown && recentRun && (
+            <div className="rounded-xl border-2 border-emerald-200 bg-emerald-50 p-4" data-lead-run-banner>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold text-emerald-900 text-sm">
+                      {runLabelOr(recentRun.tenant_run_no, "Your lead search")} complete: {recentRun.summary?.delivered ?? recentRun.leads_found ?? 0} of {recentRun.summary?.target_count ?? recentRun.target_count ?? 0} delivered
+                      {(recentRun.summary?.from_cache ?? 0) > 0 && <span className="ml-2 inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700">{recentRun.summary?.from_cache} cached</span>}
+                      {(recentRun.summary?.flagged_review ?? 0) > 0 && <span className="ml-2 inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900">{recentRun.summary?.flagged_review} flagged for review</span>}
+                    </div>
+                    {recentRun.summary && (recentRun.summary.skipped.already_in_inbox + recentRun.summary.skipped.no_email + recentRun.summary.skipped.insert_failed + (recentRun.summary.skipped.out_of_area ?? 0) + (recentRun.summary.skipped.not_a_business ?? 0) + fitSkipCount(recentRun.summary)) > 0 && (
+                      <div className="mt-1 text-xs text-emerald-800">
+                        Skipped:
+                        {recentRun.summary.skipped.already_in_inbox > 0 && <span className="ml-2">{recentRun.summary.skipped.already_in_inbox} already in your inbox</span>}
+                        {recentRun.summary.skipped.no_email > 0 && <span className="ml-2">· {recentRun.summary.skipped.no_email} no email</span>}
+                        {(recentRun.summary.skipped.out_of_area ?? 0) > 0 && <span className="ml-2">· {recentRun.summary.skipped.out_of_area} outside your area</span>}
+                        {(recentRun.summary.skipped.not_a_business ?? 0) > 0 && <span className="ml-2">· {recentRun.summary.skipped.not_a_business} not a business (unions, schools, suppliers, directories)</span>}
+                        {fitSkipPhrases(recentRun.summary).map((p) => <span key={p} className="ml-2" data-testid="run-fit-skip">· {p}</span>)}
+                        {recentRun.summary.skipped.insert_failed > 0 && <span className="ml-2">· {recentRun.summary.skipped.insert_failed} other</span>}
+                      </div>
+                    )}
+                    {notCheckedLine(recentRun.summary) && <div className="mt-1 text-xs text-emerald-800" data-testid="run-not-checked">{notCheckedLine(recentRun.summary)}</div>}
+                    {/* 23 Oct 2026 — stopped for diminishing returns: the server's sentence (runMessages.js). */}
+                    {recentRun.summary?.diminishing_returns_message ? (
+                      <div className="mt-1 text-xs text-emerald-800" data-testid="run-diminishing-returns">{recentRun.summary.diminishing_returns_message}</div>
+                    ) : (recentRun.summary?.delivered ?? 0) < (recentRun.summary?.target_count ?? 0) && (
+                      <div className="mt-1 text-xs text-emerald-800">Under-delivered: try expanding your search (broader radius, more terms, or Search Mode = Broad).</div>
+                    )}
+                  </div>
+                </div>
+                <button onClick={() => dismissRecentRun(recentRun.run_id)} className="text-emerald-700 hover:text-emerald-900 flex-shrink-0" title="Dismiss" data-lead-run-dismiss>
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+          {!capacity && !lastRescoredAt && !runShown && !(sinceLastVisit > 0 && !visitPillDismissed) && (
+            <p className="text-sm text-slate-500">Nothing to report on your Lead Inbox right now.</p>
+          )}
+        </div>
+      </IadmModal>
 
       {/* C7b — the ONLY way cold leads leave the inbox. Two buttons, both
           pressed by the client, neither of them on a timer. */}

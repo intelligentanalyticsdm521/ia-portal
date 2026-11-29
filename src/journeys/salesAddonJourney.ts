@@ -64,7 +64,9 @@ export const SALES_ADDON_SECTION = "Sales in SPARK Pro and Business";
 const BOARD = "[data-sales-board]";
 const CARD = "[data-deal-card]";
 /** A card's button, else the card, else the board (no deal yet). */
-const onCard = (hook: string) => `${hook}, ${CARD}, ${BOARD}`;
+// Wave 5 (28 Nov 2026, RR-k3): a card's actions are its next-step button and its ... menu; a stop whose
+// action sits in the closed menu lights the ... button.
+const onCard = (hook: string) => `${hook}, [data-deal-more], ${CARD}, ${BOARD}`;
 const NO_DEAL = "No deal yet. Press New deal to make one (the Self Guided walk does it with you); then each card's buttons show here.";
 const NO_PIPELINE = "This shows once you have a pipeline with columns. Make one on CRM & Marketing > Sales > Pipelines first.";
 const NO_REPORT = "The report is still loading, or your business does not have SPARK Pro yet (the page then says what it adds). Press Next.";
@@ -341,7 +343,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
     keywords: ["deal card buttons", "measure the property", "county facts", "county assessor", "property lookup", "booking link on a deal", "call from a deal", "follow up on a deal", "sales template", "summarize this deal", "draft my next email", "make a proposal from a deal", "lost reason", "smart pricing"],
     explain: {
       title: "A deal card",
-      body: "Each card is one deal: its name, the person, the value, the close date, the win chance and the owner. Click another column's name on the card to move it there. The buttons under it are the Sales tools, and which ones you see depends on your plan. On a phone they are in the card's menu (the dots).",
+      body: "Each card is one deal: its name, the person, the value, the close date, the win chance and the owner's name. The blue button is the next step, picked from the proposal; Move to puts it in another column; the ... button holds the other Sales tools in four groups (Close it, Reach out, Proposal, About this deal), and which ones you see depends on your plan. Click the card itself to open the deal's window.",
       targetSelector: `${CARD}, ${BOARD}, [data-new-deal]`,
       placement: "right",
       whenMissing: NO_DEAL,
@@ -417,7 +419,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
         advance: "click",
         waitForMs: 3000,
         title: "Make a proposal",
-        body: "Click Make a proposal on the same card. Document Studio opens with this person picked; nothing is saved or sent until you press a button in it. (Someone from your Lead Inbox moves to your contacts, so the proposal can go to them.)",
+        body: "Click Make a proposal: on a card with no proposal yet it is the card's blue button. Document Studio opens with this person picked; nothing is saved or sent until you press a button in it. (Someone from your Lead Inbox moves to your contacts, so the proposal can go to them.)",
         placement: "left",
         whenMissing: "No card yet: make a deal first.",
       },
