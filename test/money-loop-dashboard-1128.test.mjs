@@ -87,10 +87,10 @@ describe("RR-s1.3: tabs switch the pane", () => {
   test("Needs you opens first; the other panes are hidden, not gone", () => {
     const html = view();
     assert.match(html, /<section data-pane="needs" data-tour="stella-dashboard-needs"/);
-    assert.match(html, /<div data-pane="setup" hidden="">/);
+    assert.match(html, /<div data-pane="setup" hidden=""( data-tour="stella-dashboard-setup")?>/); // 29 Nov 2026: the Tour lights the pane
     assert.match(html, /<section data-pane="goto" hidden="" data-tour="stella-dashboard-shortcuts"/);
     const setup = view("/app/services/stella_dashboard?tab=setup");
-    assert.match(setup, /<div data-pane="setup">/);
+    assert.match(setup, /<div data-pane="setup"( data-tour="stella-dashboard-setup")?>/);
     assert.match(setup, /<section data-pane="needs" hidden=""/);
   });
 

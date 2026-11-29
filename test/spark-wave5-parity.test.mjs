@@ -70,7 +70,7 @@ test("Deals page: every feature of 28 Nov 2026 is still there", () => {
     ["New deal: the picked person and Change", "New deal", DEALS, /data-picked-person[\s\S]{0,600}>Change<\/button>/],
     ["New deal: Deal, Value, Close date, Win chance", "New deal", DEALS, /data-tour="deal-title"[\s\S]*data-tour="deal-value"[\s\S]*data-tour="deal-close"[\s\S]*Win chance \(%\), empty = the stage's/],
     ["New deal: Owner", "New deal: the team, set to you; the typed box when the team cannot be read", DEALS, /team\.length > 0 \? \([\s\S]*data-deal-owner-select[\s\S]*placeholder="rep@yourbusiness\.com"/],
-    ["New deal: Cancel and Make the deal", "New deal footer", DEALS, /onClick=\{\(\) => setDrawerOpen\(false\)\} className="spark-btn spark-btn-secondary">Cancel<\/button>[\s\S]{0,200}data-create-deal>Make the deal/],
+    ["New deal: Cancel and Make the deal", "New deal footer", DEALS, /onClick=\{\(\) => setDrawerOpen\(false\)\} className="spark-btn spark-btn-secondary"( data-deal-cancel)?>Cancel<\/button>[\s\S]{0,200}data-create-deal>Make the deal/],
     ["New deal: Starting stage and the error line", "New deal", DEALS, /data-tour="deal-stage"[\s\S]*data-deal-error/],
     ["?lead_id= opens New deal with that person", "same", DEALS, 'new URLSearchParams(search).get("lead_id")'],
     ["?deal=&proposal= opens the proposal", "same", DEALS, "void openProposal(askedDeal, askedProposal)"],
