@@ -135,6 +135,11 @@ test("D-PBP-S4-CONTACTS-DOC / LEADINBOX-DOC / LISTS-DOC: the How Tos and Tours n
   assert.match(tours, /title: "Export, Tags and Bulk add"/);
   assert.match(tours, /title: "Conversations and Lead Use Terms"/);
   assert.match(tours, /title: "Send on a list's row"/);
+  // The row's Send shows on hover only; the stop that lights it shows every row's buttons (re-click 29 Nov 2026).
+  const lists = read("src/pages/spark/SparkListsPage.tsx");
+  assert.match(lists, /window\.addEventListener\(TOUR_STOP_EVENT, onStop\)/);
+  assert.match(lists, /<div className=\{sendLit \? "spark-row-actions-shown" : undefined\}/);
+  assert.match(read("src/styles/index.css"), /\.spark-row-actions-shown \.spark-table-row-actions \{ opacity: 1; \}/);
   assert.match(tours, /Export downloads the leads you see as a spreadsheet\./);
   // Every stop the S4 change wrote or grew fits a Tour card whole (tourCardWords cuts past TOUR_CARD_WORDS).
   for (const title of ["Export, Tags and Bulk add", "Conversations and Lead Use Terms", "Send on a list's row", "Hot, Warm, Cold, and Filters"]) {

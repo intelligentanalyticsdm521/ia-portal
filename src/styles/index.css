@@ -764,6 +764,8 @@ body {
   transition: opacity 120ms;
 }
 .spark-table-row:hover .spark-table-row-actions { opacity: 1; }
+/* A Tour or Self Guided stop on a row's button shows every row's buttons (SparkListsPage sendLit). */
+.spark-row-actions-shown .spark-table-row-actions { opacity: 1; }
 /* A labelled divider inside one list. The mixed customer list draws
    "People not at a company" between the company rows and the person rows
    (customer model spec, section 7 point 1) - one table, one header, one
