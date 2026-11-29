@@ -23,7 +23,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { boxesChanged, keepClearBoxes, overlapArea, placeTooltip } from "../src/components/walkthroughs/placeTooltip.ts";
+import { boxesChanged, coverCost, keepClearBoxes, overlapArea, placeTooltip } from "../src/components/walkthroughs/placeTooltip.ts";
 import { ALL_JOURNEYS } from "../src/journeys/index.ts";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -78,7 +78,11 @@ test("5. a target that fills the screen: the spot that covers the least of it (n
   assert.ok(covers(c, t, 300) < covers(old, t, 300), `covers ${covers(c, t, 300)} of the target, the old spot covered ${covers(old, t, 300)}`);
   assert.ok(c.top >= 8 && c.left >= 8 && c.top + 300 <= VH - 8 && c.left + W <= VW - 8, "on screen");
   const corners = [{ top: VH - 308, left: VW - W - 8 }, { top: VH - 308, left: 8 }, { top: 8, left: VW - W - 8 }, { top: 8, left: 8 }];
-  assert.equal(covers(c, t, 300), Math.min(...corners.map((k) => covers(k, t, 300))), "the least-covering corner, not the first one");
+  // 29 Nov 2026 (D-TOUR768-CRM-STOP72...): covering the target's head (its heading, TARGET_HEAD_PX) costs HEAD_WEIGHT times more,
+  // so of the corners the one with the least COST wins: a bottom corner, over the target's lower part, not its heading.
+  const cost = (k) => coverCost(k, W, 300, t);
+  assert.equal(cost(c), Math.min(...corners.map(cost)), "the least-costly corner, not the first one");
+  assert.ok(c.top > t.top + 120, "the card leaves the target's heading in view");
 });
 
 test("6. keepClear: only what is drawn counts, a bad selector is no box, and a tick redraws only on a real move", () => {
@@ -97,7 +101,7 @@ test("7. both runners place their card with the same rule and read keepClear whi
   const tour = read("src/components/GuidedTour.tsx");
   const self = read("src/components/walkthroughs/InteractiveWalkthroughRunner.tsx");
   for (const [name, src] of [["Tour", tour], ["Self Guided", self]]) {
-    assert.match(src, /import \{ boxesChanged, keepClearBoxes, placeTooltip, type Box, type Placement \} from "\.\/(walkthroughs\/)?placeTooltip";/, name);
+    assert.match(src, /import \{ boxesChanged, keepClearBoxes, (overlapArea, )?placeTooltip, type Box, type Placement \} from "\.\/(walkthroughs\/)?placeTooltip";/, name);
     assert.match(src, /const boxes = keepClearBoxes\(step\.keepClear\);/, `${name} reads the step's keepClear`);
     assert.match(src, /placement: step\.placement as Placement \| undefined,\s*(pad,\s*)?avoid,/, `${name} passes it to placeTooltip`);
   }

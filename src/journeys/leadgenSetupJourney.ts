@@ -302,8 +302,10 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     explain: {
       title: "Afterward: CRM & Marketing > Journeys > Journeys",
       body: "Your Lead Journey lives on Journeys with your other workflows, Active or Paused. Open it to change its days, its time or its emails, or to add your own third email. Changing one that is on keeps your changes as a draft until you press Apply changes.",
-      targetSelector: `[data-flow-row], [data-flows-new], a[href='${JOURNEYS}']`,
+      // D-TOUR768-CRM-STOP117 (29 Nov 2026): the Lead Journey's own row, not the first row.
+      targetSelector: `[data-flow-lead], [data-flow-row], [data-flows-new], a[href='${JOURNEYS}']`,
       placement: "bottom",
+      whenMissing: "Your Lead Journey is not on Journeys yet. It is listed here once Lead Gen setup has made it.",
     },
     doIt: [
       {
@@ -352,8 +354,9 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     explain: {
       title: "CRM & Marketing > Outreach > Call list",
       body: "The people to call, hottest first. Each row has the phone number, why now (they opened or clicked), the latest note, and the buttons for how the call went. Click a row to open the person and add a note while you talk.",
-      targetSelector: '[data-call-list], [data-tour="call-list-empty"], [data-call-filters]',
-      placement: "top",
+      // D-TOUR768-CRM-STOP119 (29 Nov 2026): the first (hottest) row, not the page-tall list.
+      targetSelector: '[data-call-task], [data-tour="call-list-empty"], [data-call-filters]',
+      placement: "bottom",
     },
     onPage: [
       {
@@ -444,7 +447,9 @@ export const LEADGEN_STEPS: JourneyStep[] = [
       {
         title: "Come back any time",
         body: "Walk me through Lead Gen setup, on Settings (the gear) > SPARK > Senders, opens this walkthrough again, and so does Help (the ? at the top) > CRM & Marketing > Create your cold email sender. Jump to a section, at the top of each box, takes you straight to any part.",
-        placement: "center",
+        // D-TOUR768-CRM-STOP127 (29 Nov 2026): Help, the ? at the top, which the words name.
+        targetSelector: '[data-tour="header-help"]',
+        placement: "bottom",
       },
     ],
     doIt: [

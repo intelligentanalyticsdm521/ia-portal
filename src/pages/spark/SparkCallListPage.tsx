@@ -247,7 +247,7 @@ export function SparkCallListPage() {
                       <div className="text-xs text-slate-400">{t.locked ? "Phone hidden until the run is paid" : "No phone on file"}</div>
                     )}
                     <div className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">How did it go?</div>
-                    <div className="mt-1 flex flex-wrap gap-2">
+                    <div className="mt-1 flex flex-wrap gap-2" data-call-outcomes>
                       {CALL_OUTCOMES.map((o) => (
                         <button key={o.key} type="button" title={o.title} disabled={busy === t.task_id} onClick={() => void record(t, o.key)}
                           data-call-outcome={o.key}
@@ -329,7 +329,7 @@ export function SparkCallListPage() {
                       {t.source && <div className="text-[11px] text-slate-500">{t.source.label}</div>}
                     </td>
                     <td className="px-3 py-2" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex flex-wrap gap-1" data-call-outcomes>
                         {CALL_OUTCOMES.map((o) => (
                           <button key={o.key} type="button" title={o.title} disabled={busy === t.task_id} onClick={() => void record(t, o.key)}
                             data-call-outcome={o.key}

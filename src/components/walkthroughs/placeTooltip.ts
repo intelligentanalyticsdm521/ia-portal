@@ -27,6 +27,13 @@
 //      search box opens under itself, the button the step's words name, the window's X.
 //   3. When no spot is clean (the target fills the screen), the spot that covers the LEAST of the
 //      target is used, not the first one that fits on screen.
+//
+// 29 Nov 2026 (D-TOUR768-CRM-STOP72/75/76/77/110/114/173, portrait tablet 768 x 1024): a panel 443 px wide
+// and 600-780 px tall has no clean side on a 768 screen, and the least-covering spot was the top-left
+// corner of the WINDOW: the card sat over the app's top bar and over the panel's heading ("itors can pick").
+// Two rules now: the card never goes above `minTop` (the top of the target's scrolling area, i.e. under the
+// app's top bar), and when it has to cover some of the target, covering the target's TOP (its heading and
+// first lines, TARGET_HEAD_PX) costs HEAD_WEIGHT times more, so the card sits over the lower part instead.
 export type Placement = "top" | "bottom" | "left" | "right" | "auto" | "center";
 
 export interface PlacedTooltip {
@@ -53,6 +60,19 @@ export interface PlaceOptions {
   avoid?: Box[];
   viewportWidth?: number;
   viewportHeight?: number;
+  /** The card's top never goes above this (the top of the target's scrolling area: under the app's top bar). */
+  minTop?: number;
+}
+
+/** The top of a target (its heading and first lines) that the card avoids covering most of all. */
+export const TARGET_HEAD_PX = 120;
+/** How much more covering the target's head costs than covering the rest of it. */
+export const HEAD_WEIGHT = 4;
+
+/** What covering part of the target costs: its area, with the target's head counted HEAD_WEIGHT times. */
+export function coverCost(c: { top: number; left: number }, width: number, height: number, t: Box): number {
+  const head: Box = { top: t.top, left: t.left, right: t.right, bottom: Math.min(t.bottom, t.top + TARGET_HEAD_PX) };
+  return overlapArea(c, width, height, t) + (HEAD_WEIGHT - 1) * overlapArea(c, width, height, head);
 }
 
 type Side = "top" | "bottom" | "left" | "right";
@@ -76,12 +96,13 @@ export function placeTooltip(opts: PlaceOptions): PlacedTooltip | null {
     viewportWidth = window.innerWidth,
     viewportHeight = window.innerHeight,
   } = opts;
+  const minTop = Math.max(8, Math.min(opts.minTop ?? 8, viewportHeight - height - 8));
 
   if (!targetRect || placement === "center") return null; // caller centres it
 
   const t = targetRect;
   const clampL = (l: number) => Math.max(8, Math.min(l, viewportWidth - width - 8));
-  const clampT = (y: number) => Math.max(8, Math.min(y, viewportHeight - height - 8));
+  const clampT = (y: number) => Math.max(minTop, Math.min(y, viewportHeight - height - 8));
 
   // Along the target's edge: its start, its middle, its end.
   const alongX = [t.left, (t.left + t.right) / 2 - width / 2, t.right - width].map(clampL);
@@ -100,7 +121,7 @@ export function placeTooltip(opts: PlaceOptions): PlacedTooltip | null {
     .filter((p, i, a) => a.indexOf(p) === i);
 
   const onScreen = (c: { top: number; left: number }) =>
-    c.top >= 8 && c.left >= 8
+    c.top >= minTop && c.left >= 8
     && c.top + height <= viewportHeight - 8
     && c.left + width <= viewportWidth - 8;
 
@@ -108,7 +129,7 @@ export function placeTooltip(opts: PlaceOptions): PlacedTooltip | null {
   const candidates: Array<{ top: number; left: number }> = [];
   for (const side of order) for (const c of spots[side]) if (onScreen(c)) candidates.push(c);
   const far = { x: viewportWidth - width - 8, y: viewportHeight - height - 8 };
-  for (const c of [{ top: far.y, left: far.x }, { top: far.y, left: 8 }, { top: 8, left: far.x }, { top: 8, left: 8 }]) {
+  for (const c of [{ top: far.y, left: far.x }, { top: far.y, left: 8 }, { top: minTop, left: far.x }, { top: minTop, left: 8 }]) {
     if (onScreen(c)) candidates.push(c);
   }
 
@@ -116,7 +137,7 @@ export function placeTooltip(opts: PlaceOptions): PlacedTooltip | null {
   let bestOnTarget = Infinity;
   let bestOnAvoid = Infinity;
   for (const c of candidates) {
-    const onTarget = overlapArea(c, width, height, t);
+    const onTarget = coverCost(c, width, height, t);
     const onAvoid = avoid.reduce((n, b) => n + overlapArea(c, width, height, b), 0);
     if (onTarget < bestOnTarget || (onTarget === bestOnTarget && onAvoid < bestOnAvoid)) {
       best = c; bestOnTarget = onTarget; bestOnAvoid = onAvoid;

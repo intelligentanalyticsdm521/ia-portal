@@ -31,7 +31,7 @@ export function PageHeading({ title, sub, children }: { title: string; sub?: str
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <h2 className="text-lg font-bold text-slate-900">{title}</h2>
+        <h2 className="text-lg font-bold text-slate-900" data-tour="consulting-page-heading">{title}</h2>
         {sub && <p className="text-xs text-slate-500">{sub}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}

@@ -90,7 +90,7 @@ export function ClientAccessPage() {
           <ShieldCheck className="mt-0.5 h-4 w-4 flex-none" />
           <span>
             {fillAgency("{agency} is managing consulting on your account", agencyName)}
-            {n > 0 ? <>: <b>{n} {n === 1 ? "person" : "people"}</b>{people.length ? `, ${namesWords(people)}` : ""}.</> : "."}
+            {n > 0 ? <>: <span data-tour="consulting-access-people"><b>{n} {n === 1 ? "person" : "people"}</b>{people.length ? `, ${namesWords(people)}` : ""}</span>.</> : "."}
           </span>
         </div>
       ) : (
@@ -121,7 +121,7 @@ export function ClientAccessPage() {
           </div>
         )
       ) : (
-        <button type="button" onClick={() => void toggle(true)} disabled={busy} data-parity="C11.5"
+        <button type="button" onClick={() => void toggle(true)} disabled={busy} data-parity="C11.5" data-tour="consulting-access-enable"
           className="rounded-md px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50" style={{ background: PLATFORM_ACCENT }}>
           {busy ? "Working…" : "Enable managed consulting"}
         </button>

@@ -13,6 +13,12 @@ import { STUDIO_OFFERED_WIDGETS } from "../../design/offeredSwitch";
 /** Said by the new Referrals page's stops while its switch is off (16 Nov 2026, PLAN_IDA_WORK 6.4). */
 const REFERRALS_NOT_ON = "This part of Referrals shows once the new Referrals page is turned on for your business.";
 
+
+/** A workflow row on Journeys, the Lead Journey first (D-TOUR768-CRM-STOP49/51..55, 29 Nov 2026). */
+const FLOW_ROW = "[data-flow-lead], [data-flow-row], [data-flows-new]";
+/** Said by a stop about a card inside the workflow builder while the builder is not open. */
+const IN_BUILDER = "This card is in the workflow builder, which is not open now. After the Tour, click a workflow's row to open it in the builder.";
+
 export const SPARK_PAGES: PageContentMap = {
   // ── Dashboard ───────────────────────────────────────────────────────────
   spark_overview: {
@@ -71,6 +77,10 @@ export const SPARK_PAGES: PageContentMap = {
         title: "A person's window: calls and lifecycle status",
         body:
           "Click a person to open their window. Under Call list, Add to call list puts them on your calls for today; if they are already on it you see the call and the five outcome buttons. Their lifecycle status, tags and notes are there too, so the whole picture is one click away.",
+        // D-TOUR768-CRM-STOP8 (29 Nov 2026): lights a person's row, the thing the words say to click.
+        targetSelector: ".spark-table-row, [data-card-row]",
+        placement: "bottom",
+        whenMissing: "No people here yet. Once you add one, click their row to open their window.",
       },
       // 16 Nov 2026 (PLAN_IDA_WORK 6.4, MOCKUP_SPARK_REFERRALS section 2): a customer's referral link, behind the switch.
       {
@@ -197,6 +207,10 @@ export const SPARK_PAGES: PageContentMap = {
         title: "A company's page",
         body:
           "Click a company to open its page: Edit and Delete at the top, its numbers, roles (Add person makes a new contact there on the spot), locations, notes, activity, and Everyone at this company. Delete lists the people first and offers Delete the company and its people, or Company only; everything comes back from the trash for 30 days.",
+        // D-TOUR768-CRM-STOP13 (29 Nov 2026): lights a company's row.
+        targetSelector: ".spark-table-row, [data-card-row]",
+        placement: "bottom",
+        whenMissing: "No companies here yet. Once you add one, click its row to open its page.",
       },
     ],
   },
@@ -278,8 +292,10 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Write with AI",
         body:
           "In the composer, Write with AI sits beside the subject, the body and a text message. Say in a sentence what you want and it writes the email (subject and preview line too), suggests five subject lines from the email you wrote, or rewrites yours shorter, warmer or more persuasive; Put mine back undoes it. Email Studio has it beside the subject and each text block. It uses your AI and agent usage; read the draft before you send it.",
-        targetSelector: '[data-tour="new-campaign"]',
+        // D-TOUR768-CRM-STOP24 (29 Nov 2026): Write with AI when the campaign window is open, else the button that opens it, saying so.
+        targetSelector: '[data-ai-write], [data-tour="new-campaign"]',
         placement: "bottom",
+        whenMissing: "Write with AI is inside the campaign window, which is not open now. + New campaign opens it, and so does a campaign's row.",
       },
     ],
     doIt: [
@@ -423,7 +439,10 @@ export const SPARK_PAGES: PageContentMap = {
       ...(STUDIO_OFFERED_WIDGETS ? [{
         title: "More widgets in Newsletter Studio",
         body: "The widget list has Product cards (what you sell, with Add from my shop), Custom field (one detail, such as Contact: first name with words before and a fallback, filled in for each person who gets the email), Posts, Book now, Icon, Icon box, Price table, Price list and Raw HTML. Click a tile to add it; a Book now with no booking address stays out of the sent email.",
-        placement: "center" as const,
+        // D-TOUR768-CRM-STOP33 (29 Nov 2026): the widget list when Newsletter Studio is open, else + New issue, saying where the list is.
+        targetSelector: '[data-tour="ds-widgets"], [data-tour="newsletter-new-issue"]',
+        placement: "bottom" as const,
+        whenMissing: "The widget list is inside Newsletter Studio, which is not open now. + New issue opens it, and so does an issue in the list; the widgets are on its left.",
       }] : []),
     ],
     doIt: [
@@ -527,7 +546,10 @@ export const SPARK_PAGES: PageContentMap = {
       ...(STUDIO_OFFERED_WIDGETS ? [{
         title: "More widgets in Landing Page Studio",
         body: "The widget list has Off-canvas, Posts carousel, Product cards, Product line items, Custom field and Login, and a Carousel's slides can hold widgets. Posts shows your posts on the page. From the older page builder: Book now, OLIVER invoice, Pay button, Text path, Table of contents, Facebook page and embed, Hotspot and Price list. Click a tile to add it; a widget with nothing in it yet stays off the published page.",
-        placement: "center" as const,
+        // D-TOUR768-CRM-STOP44 (29 Nov 2026): the widget list when Landing Page Studio is open, else a page's row or + New page.
+        targetSelector: '[data-tour="ds-widgets"], [data-tour="landing-page-row"], [data-tour="landing-new-page"]',
+        placement: "bottom" as const,
+        whenMissing: "The widget list is inside Landing Page Studio, which is not open now. A page in the list opens it, and so does + New page; the widgets are on its left.",
       }] : []),
     ],
     doIt: [
@@ -575,8 +597,10 @@ export const SPARK_PAGES: PageContentMap = {
         title: "The workflow for new leads",
         body:
           "The lead workflow emails your new leads and fills your Call list. Start from a template lists it with the others (today it is called New leads, weekly outreach): on its schedule it sends new leads your first email, waits, checks who opened or clicked, tags them and puts the interested ones on your Call list, then sends the next email to anyone not called or booked. Press Use this and it is made paused, so nothing goes out until you switch it on.",
-        targetSelector: "[data-flows-templates], [data-flows-new]",
+        // D-TOUR768-CRM-STOP49 (29 Nov 2026): the Lead Journey row when there is one (the words name it), else Start from a template.
+        targetSelector: "[data-flow-lead], [data-flows-templates], [data-flows-new]",
         placement: "bottom",
+        whenMissing: "No lead workflow here yet. Lead Gen setup makes one (Settings, the gear, SPARK, Senders), or Start from a template lists New leads, weekly outreach.",
       },
       {
         title: "Each row: Active or Paused",
@@ -589,28 +613,42 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Trigger: what starts it",
         body:
           "The Trigger card says in words when it runs, for example When this runs: every Tuesday at 9:00 AM, or every Tuesday, Wednesday and Thursday. Click it to change it, or pick a different trigger under Triggers on the left: On a schedule (the days and time, who enters, how many people each run), something that happens (a tag is added, a form comes in, a booking is confirmed), or people you add yourself.",
-        targetSelector: "[data-flow-trigger]",
+        // D-TOUR768-CRM-STOP51..55 (29 Nov 2026): a builder card when the builder is open, else a workflow row, saying where it is.
+        targetSelector: `[data-flow-trigger], ${FLOW_ROW}`,
         placement: "right",
+        whenMissing: IN_BUILDER,
       },
       {
         title: "Send a campaign: pick the email",
         body:
           "A Send a campaign step sends an email campaign to each person. Click the step and pick which campaign it sends; a new step has none picked yet, and Check lists it as missing. Write the emails first under Outreach, Campaigns.",
+        targetSelector: `[data-step-key="spark.send_campaign"], ${FLOW_ROW}`,
+        placement: "bottom",
+        whenMissing: IN_BUILDER,
       },
       {
         title: "Condition: If yes, If no",
         body:
           "A Condition asks a question and sends people one way or the other. After an email, read The last email sent: Opened or clicked, and set Decide after 2 days so people have time to open it. A blank way goes to the End.",
+        targetSelector: `[data-step-key="global.condition"], ${FLOW_ROW}`,
+        placement: "bottom",
+        whenMissing: IN_BUILDER,
       },
       {
         title: "Wait, and the one End",
         body:
           "Wait holds each person for days, hours or minutes, or until a weekday and time. Every path finishes at the one End card; exit tags such as replied or booked take a person straight out.",
+        targetSelector: `[data-step-key="global.wait"], [data-step-key="global.end"], ${FLOW_ROW}`,
+        placement: "bottom",
+        whenMissing: IN_BUILDER,
       },
       {
         title: "Ask me first, Check and Switch on",
         body:
           "Click an empty part of the canvas for the workflow's settings: its Name, whether someone can go through it more than once, and Ask me before each day's emails go out (the day's sends wait in History until you approve them). Check lists anything missing; Save keeps your changes; Switch on saves, checks and starts; Pause stops it; History shows each person step by step.",
+        targetSelector: `[data-flow-settings], ${FLOW_ROW}`,
+        placement: "bottom",
+        whenMissing: IN_BUILDER,
       },
     ],
     doIt: [
@@ -719,6 +757,10 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Saved Searches run again with one click",
         body:
           "The Saved Searches tab keeps the searches you saved. Click one to open it filled in, change anything, and run it, or press Run again. Each run has its own page showing its progress; when the search is complete it brings you back here to the new rows.",
+        // D-TOUR768-CRM-STOP64 (29 Nov 2026): the Saved Searches tab, on screen at every width.
+        targetSelector: '[data-tour="lead-tab-saved"]',
+        placement: "bottom",
+        whenMissing: "Saved Searches shows once your business can run lead searches.",
       },
       // 18 Nov 2026: the lead fit check (approved mockup screens 1 and 2).
       {
@@ -830,7 +872,8 @@ export const SPARK_PAGES: PageContentMap = {
         title: "The five outcome buttons",
         body:
           "Called and Not interested finish the call. Left a message keeps it on your list. Call later tries again in two days. Booked finishes it and moves their lifecycle status forward. Every button adds a tag of the same name, so the workflow that asked for the call knows what happened.",
-        targetSelector: "[data-call-outcome], [data-call-list]",
+        // D-TOUR768-CRM-STOP35 (29 Nov 2026): all five buttons, not the first one.
+        targetSelector: "[data-call-outcomes], [data-call-list]",
         placement: "left",
       },
       {
@@ -844,6 +887,10 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Click a person to open their window",
         body:
           "A row opens the person's own window, a contact's or a lead's, so you can add a note or a tag while you are on the phone.",
+        // D-TOUR768-CRM-STOP37 (29 Nov 2026): lights a call's row.
+        targetSelector: '[data-call-task], [data-tour="call-list-empty"]',
+        placement: "bottom",
+        whenMissing: "No calls to make yet, so there is no row to click. A row shows here once someone is on your Call list.",
       },
       // 18 Nov 2026: the lead fit check (approved mockup screen 4).
       {
@@ -1056,15 +1103,18 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Each card follows its proposal",
         body:
           "Sent, Opened, Viewed again (with how many views and when) or Gone quiet: no view or reply in 5 days, or the days you set in Sales settings.",
-        targetSelector: "[data-quote-chip], [data-sales-board]",
+        // D-TOUR768-CRM-STOP84 (29 Nov 2026): a card, never the whole board, and the note says why.
+        targetSelector: "[data-quote-chip], [data-deal-card], [data-sales-board]",
         placement: "bottom",
+        whenMissing: "No deal has a proposal out yet, so no card shows this line. It shows on a deal's card (the first card is lit) once you send a proposal from it.",
       },
       {
         title: "Quiet deals tell their owner",
         body:
           "\"Quiet N days\" means nothing has happened on the deal in that long: no note, email, move on the board or proposal view. Its owner is told once, and again only after something happens and it goes quiet again.",
-        targetSelector: "[data-quiet-chip], [data-sales-board]",
+        targetSelector: "[data-quiet-chip], [data-deal-card], [data-sales-board]",
         placement: "bottom",
+        whenMissing: "No deal has gone quiet, so no card shows Quiet N days. It shows on a deal's card (the first card is lit) when one does.",
       },
       {
         title: "Booking link moves the deal",
@@ -1119,8 +1169,10 @@ export const SPARK_PAGES: PageContentMap = {
         title: "On a phone, one stage at a time",
         body:
           "On a phone the board shows one stage: tap a stage's tab to see its deals. Each card keeps its next step, Move to and the ... menu.",
-        targetSelector: "[data-deals-stage-tabs], [data-sales-board]",
+        // D-TOUR768-CRM-STOP93 (29 Nov 2026): the tabs are on a phone only; wider, a stage column, and the note says so.
+        targetSelector: "[data-deals-stage-tabs], [data-stage], [data-sales-board]",
         placement: "bottom",
+        whenMissing: "Stage tabs show only on a phone (a screen narrower than 768). On this screen every stage is its own column of the board; the first column is lit.",
       },
     ],
     doIt: [

@@ -121,7 +121,8 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
     explain: {
       title: "Sales: the Sales section of the menu",
       body: "Sales is the Sales section of CRM & Marketing: Deals, Pipelines and Proposals. Leads, just above it, holds the Lead Inbox, Find leads and Lead sources, and Call list and Conversations are in Outreach. A Sales page your plan does not include keeps its place with a lock and says what its plan adds. It comes with your SPARK plan. SPARK Pro: the deals board with the forecast on top, Proposals, proposals from a card, proposal tracking, your own sales booking page, Call and Follow up. SPARK Business adds the forecast by rep, Renewals and upsells, why deals are won and lost, the AI deal assistant, round robin and proposal approval. Property Maps (CRM & Marketing > Sales > Property Maps, with the county's facts, and a widget in Document Studio) comes with SPARK Pro, and smart pricing with OLIVER Pro. We start with your pipeline.",
-      targetSelector: `a[href='${PIPELINES}']`,
+      // D-TOUR768-CRM-STOP128 (29 Nov 2026): the whole Sales section of the menu, as the words say, not its Pipelines row.
+      targetSelector: '[data-subnav-group="spark_sales"]',
       placement: "right",
     },
     onPage: [

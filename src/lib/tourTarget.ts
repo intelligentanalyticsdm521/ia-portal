@@ -132,6 +132,9 @@ export interface EdgeBox { top: number; bottom: number }
 export function tourTargetOffScreen(target: EdgeBox, scroller: EdgeBox | null, windowHeight: number): boolean {
   const top = Math.max(0, scroller ? scroller.top : 0);
   const bottom = Math.min(windowHeight - 20, scroller ? scroller.bottom : windowHeight - 20);
+  // A target taller than the room can never be wholly on screen: it is "on screen" while its top is (29 Nov 2026,
+  // D-TOUR768-CRM-STOP119), so the tour does not keep scrolling a page-tall list to its middle.
+  if (target.bottom - target.top > bottom - top) return target.top < top || target.top > bottom - 40;
   return target.top < top || target.bottom > bottom;
 }
 
@@ -158,8 +161,33 @@ export function tourTargetOffSideways(target: SideBox, scroller: SideBox | null,
  * there landed on the card's old place and did nothing (Digital Presence stops 5, 15, 77, 85, 97). The page
  * now jumps to the target and the card is drawn only once the target has stopped moving (tourTargetSettled).
  */
-export function tourScrollOptions(offUpDown: boolean, offSideways: boolean): ScrollIntoViewOptions {
-  return { behavior: "instant" as ScrollBehavior, block: offUpDown ? "center" : "nearest", inline: offSideways ? "center" : "nearest" };
+export function tourScrollOptions(offUpDown: boolean, offSideways: boolean, taller = false): ScrollIntoViewOptions {
+  return { behavior: "instant" as ScrollBehavior, block: offUpDown ? (taller ? "start" : "center") : "nearest", inline: offSideways ? "center" : "nearest" };
+}
+
+// ── A target taller than the screen, and a card with no clean spot (29 Nov 2026) ───────────────────────────
+// D-TOUR768-CRM-STOP119 (portrait tablet): the Call list (a page-tall table) was scrolled to its MIDDLE
+// (block "center"), so the tour lit a box from far above to far below the screen and the list's first rows
+// (the hottest, the ones the words name) were out of sight. A target taller than its scrolling area is
+// brought in at its top instead, and its ring is cut to the part on screen (clipToScroller).
+/** Is the target taller than the room its scrolling area (or the window) gives it? */
+export function tallerThanRoom(target: EdgeBox, scroller: EdgeBox | null, windowHeight: number): boolean {
+  const top = Math.max(0, scroller ? scroller.top : 0);
+  const bottom = Math.min(windowHeight, scroller ? scroller.bottom : windowHeight);
+  return target.bottom - target.top > bottom - top - 20;
+}
+
+// D-TOUR768-CRM-STOP72/75/76/77/110/114/118/173: on a 768-wide screen a wide panel has no side for the card,
+// and the panel sat in the middle of the screen with no room above or below it either, so the card covered it.
+// When the card would cover its target and the target is not already at the top of its scrolling area, the
+// tour scrolls the target up to that top ONCE: the room it frees below the target is where the card goes
+// (and when the target is taller than that room, the card at least covers its lower part, not its heading).
+export const ROOM_TOP_GAP = 8;
+/** How far to scroll so the target's top sits ROOM_TOP_GAP under its scrolling area's top (0: it is there already). */
+export function scrollForRoom(target: EdgeBox, scroller: EdgeBox | null): number {
+  const top = Math.max(0, scroller ? scroller.top : 0) + ROOM_TOP_GAP;
+  const by = target.top - top;
+  return by > 12 ? by : 0;
 }
 
 // ── The card waits for its target to stop moving (29 Nov 2026) ─────────────────────────────────────────────
