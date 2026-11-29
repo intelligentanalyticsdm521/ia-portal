@@ -80,14 +80,16 @@ test("Explain this page names the page (Home's read Settings: Tour)", () => {
   assert.equal(journeyToTour(settings, home.id, "section").title, settings.tourTitle);
 });
 
-test("only Insights pages send what is on screen, first, as On screen now", () => {
+test("Insights pages send what is on screen, first, as On screen now (every page since D-S4-IDA-CANT-SEE)", () => {
   const p = onScreenExcerpt("/app/services/oliver_ia_insights_health", "Overview", "Revenue Collected a month\n\n$1.9k\n▼ 90% vs previous");
   assert.equal(p.title, ON_SCREEN_TITLE);
   assert.match(p.text, /Revenue Collected a month\n\$1\.9k/);
-  assert.equal(onScreenExcerpt("/app/services/oliver_invoices", "Invoices", "x"), null);
+  // 29 Nov (S4): every page of the app sends its screen (test/s4-phone-ida-1129); an empty page sends nothing.
+  assert.equal(onScreenExcerpt("/app/services/oliver_invoices", "Invoices", "x").title, ON_SCREEN_TITLE);
   assert.equal(onScreenExcerpt("/app/services/oliver_ia_insights_intelligence", "Intelligence", ""), null);
+  // The screen rides on top of the three help pieces.
   const help = withOnScreen([{ title: "a", path: "", text: "a" }, { title: "b", path: "", text: "b" }, { title: "c", path: "", text: "c" }], p);
-  assert.equal(help.length, 3);
+  assert.equal(help.length, 4);
   assert.equal(help[0].title, ON_SCREEN_TITLE);
 });
 

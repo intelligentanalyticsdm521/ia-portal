@@ -132,6 +132,16 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "What the CRM & Marketing Dashboard shows",
+      asks: ["what is on the spark dashboard", "what does the crm and marketing dashboard show", "what is on my marketing dashboard", "what are the panels on the spark overview", "where are my marketing numbers"],
+      open: { label: "Open Dashboard", route: "/app/services/spark_overview" },
+      steps: [
+        "Open CRM & Marketing → Dashboard. Its title reads SPARK Overview.",
+        "From the top: an alert when something in your marketing needs you (for example opens dropping), then IDA's suggestions (each with its own button), then the setup checklist (what is still switched off, with the button to the screen that switches it on), then the setup hints. A card goes away once its step is done.",
+        "When every step is done the Dashboard is short on purpose. Your numbers (contacts, campaigns, opens and clicks, leads) are on CRM & Marketing → Insights: Overview, Trends and Intelligence.",
+      ],
+    },
+    {
       heading: "Steps: finish the setup hints on the CRM & Marketing Dashboard",
       asks: ["what are the little setup tips on my dashboard", "what should I do first in crm and marketing", "my dashboard says import your first contacts", "start a welcome journey from the dashboard", "send a starter campaign hint", "make a setup hint go away", "import contacts button on the dashboard", "open campaigns button on the crm dashboard", "dashboard says verify your sender domain", "open journeys button on the dashboard", "how long does a first campaign take", "to do list on the crm dashboard"],
       steps: [
@@ -168,10 +178,10 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: ask customers how you did (NPS surveys)",
-      asks: ["how do I ask customers for feedback", "how do I send a satisfaction survey every quarter", "where do I put in a score a customer told me", "send an nps survey", "record nps response button", "net promoter score survey", "new schedule for a survey", "csat 1 to 5 survey", "what do promoter passive and detractor mean", "survey my customers every month", "fire now to send the survey right now", "record an anonymous score", "who should i ask for a review", "send a survey to one list segment or tag", "where are my survey answers", "how likely are you to recommend us survey"],
+      asks: ["how do I ask customers for feedback", "how do I send a satisfaction survey every quarter", "where do I put in a score a customer told me", "send an nps survey", "record nps response button", "net promoter score survey", "new schedule for a survey", "csat 1 to 5 survey", "what do promoter passive and detractor mean", "survey my customers every month", "fire now to send the survey right now", "record an anonymous score", "who should i ask for a review", "send a survey to one list segment or tag", "where are my survey answers", "how likely are you to recommend us survey", "how are my customers rating us", "what is my nps score", "how happy are my customers"],
       open: { label: "Open NPS", route: "/app/services/spark_nps" },
       steps: [
-        "Open CRM & Marketing → Customer Success → NPS. It lists the answers you have: the score, its category (promoter, passive or detractor), the comment and the date.",
+        "Open CRM & Marketing → Customer Success → NPS. The top shows your NPS Score and how many Promoters, Passives and Detractors you have; the pills under it (All, Promoters, Passives, Detractors) narrow the list. It lists the answers you have: the score, its category (promoter, passive or detractor), the comment and the date.",
         "To note an answer you got in person or by phone, click Submit response. In the Record NPS response box, move the Score slider from 0 to 10, add a Comment, and click Submit. Leave the contact blank to record it as anonymous.",
         "To ask on a schedule, open CRM & Marketing → Customer Success → NPS Schedules and click New schedule.",
         "Type a Name (for example Quarterly customer NPS), choose the Survey kind (NPS 0 to 10, or CSAT 1 to 5), the Cadence (One-time, Weekly, Monthly or Quarterly) and who gets it (type the Audience type: all_contacts, list, segment or tag; for a list, segment or tag also type its Audience ID). Set the Next fire time and click Create.",
@@ -257,8 +267,20 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "Steps: put a contact form on your website",
+      asks: ["how do I put a contact form on my website", "add a contact form to my website", "embed a form on my site", "put my spark form on another website", "iframe my form", "link to my form from my website", "contact us form on my wordpress site", "where do i get the code for my form"],
+      open: { label: "Open Forms", route: "/app/services/spark_forms" },
+      steps: [
+        "A website built here: open Digital Presence → Website → Pages, press Edit on the page, and add the Form widget (in Forms on the left). Set its fields, Button words and Thank-you words, then click Publish now. What people send goes to your SPARK contacts.",
+        "A website built somewhere else: open CRM & Marketing → Capture → Forms and click New form (or click a form's row). In the Form Builder type a URL slug (optional, for example contact-us), click Save form, then click Copy beside Hosted form URL.",
+        "On your website, link to that address (for example a Contact us button), or put it in an iframe: it shows the whole form and a thank-you screen when someone sends it.",
+        "A web developer building their own form can send it to the Direct submit URL (Copy beside it); the field names must match the form's.",
+        "Everyone who fills it in becomes a contact, matched by email, and the form's row on Forms counts its Submissions.",
+      ],
+    },
+    {
       heading: "Steps: read and answer Conversations",
-      asks: ["how do I reply to a text", "where do I see voicemails", "how do I answer a website chat", "where are all my texts and calls", "reply to a website chat message", "answer a customer who texted me", "inbox for texts calls and chats", "someone called and left no message", "unread only filter", "taken by someone filter", "i'll take this button", "open the lead from a conversation", "search conversations by phone number or name", "show older conversations", "conversation says there is nowhere to reply", "can i text back a number that rang me", "claim a conversation so my team knows", "where do customer messages come in"],
+      asks: ["how do I reply to a text", "where do I see voicemails", "how do I answer a website chat", "where are all my texts and calls", "reply to a website chat message", "answer a customer who texted me", "inbox for texts calls and chats", "someone called and left no message", "unread only filter", "taken by someone filter", "i'll take this button", "open the lead from a conversation", "search conversations by phone number or name", "show older conversations", "conversation says there is nowhere to reply", "can i text back a number that rang me", "claim a conversation so my team knows", "where do customer messages come in", "has anyone replied to my messages", "did anyone text me back", "do i have any unread messages"],
       open: { label: "Open Conversations", route: "/app/services/spark_conversations" },
       steps: [
         "Open CRM & Marketing → Outreach → Conversations. Every text, call, voicemail and website chat lands here, including the ones that have not become a lead.",

@@ -43,26 +43,53 @@ export const HELP_EXCERPTS_MAX = 3;
 
 /** The title LUMEN's doer reads as "what the owner sees on this page right now" (doer/loop.js ON_SCREEN_TITLE). */
 export const ON_SCREEN_TITLE = "On screen now";
-/** Pages whose numbers IDA must answer from (D-PBP-S1-INSIGHTS-OVERVIEW-IDA / -INTEL-IDA, 29 Nov 2026): the Insights pages. */
-export const ON_SCREEN_PAGES = /_ia_insights_(health|trends|intelligence)$/;
+/**
+ * Pages whose screen goes with the question: every page of the app (D-S4-IDA-CANT-SEE, 29 Nov 2026). It was only the
+ * Insights pages (D-PBP-S1-INSIGHTS-OVERVIEW-IDA); asked on NPS, Referrals, Proposals, Call list, Conversations, Tasks or
+ * Deals, IDA's AI had nothing of the page and opened with "I can't see the list from here". Not the Ask IDA page itself
+ * (its screen is the chat).
+ */
+export const ON_SCREEN_PAGES = /^\/app\/(?!services\/argus_chat(?:$|[/?#]))\S+$/;
 const ON_SCREEN_CHARS = 1500;
 
 /**
- * What the owner sees on an Insights page, as the first help piece, so IDA's answer quotes the page's own numbers and
- * names (Overview said Revenue Collected $1.9k a month down 90%; IDA answered with invoiced totals and pointed at
- * Digital Presence). null on every other page. PURE: the caller reads the page's text.
+ * What the owner sees on the page the chat is open on, as the first help piece, so IDA's answer quotes the page's own
+ * numbers, names and empty states (Overview said Revenue Collected $1.9k a month down 90%; IDA answered with invoiced
+ * totals and pointed at Digital Presence). `about`: the page's own write-up from the help index (what the page is for),
+ * so "what are companies for" on Companies is answered from Companies. The piece carries the page's Open with its
+ * on-screen name (D-S4-IDA-NO-CARD: Open Dashboard, Open NPS, Open Segments), which LUMEN shows first. null off a page
+ * of the app or with no text. PURE: the caller reads the page's text.
  */
-export function onScreenExcerpt(pathname: string, pageName: string | null | undefined, mainText: string | null | undefined): HelpExcerpt | null {
+export function onScreenExcerpt(pathname: string, pageName: string | null | undefined, mainText: string | null | undefined, about: string | null = null): HelpExcerpt | null {
   const path = String(pathname || "").split(/[?#]/)[0].replace(/\/+$/, "");
   if (!ON_SCREEN_PAGES.test(path)) return null;
-  const text = String(mainText || "").replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, ON_SCREEN_CHARS);
+  const text = String(mainText || "").replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim();
   if (!text) return null;
-  return { title: ON_SCREEN_TITLE, path: String(pageName || "this page"), text };
+  const name = String(pageName || "").trim();
+  const lead = about && about.trim() ? `${name || "This page"} is for: ${about.trim()}\n` : "";
+  const piece: HelpExcerpt = { title: ON_SCREEN_TITLE, path: name || "this page", text: clip(lead + text, ON_SCREEN_CHARS) };
+  if (name && /^\/app\//.test(path)) piece.open = { label: `Open ${name}`, href: path };
+  return piece;
 }
 
-/** The help pieces with the page's own numbers first (at most HELP_EXCERPTS_MAX). PURE. */
+/**
+ * The page's words as the owner reads them, without the menus (D-S4-IDA-CANT-SEE): a page's text started with its
+ * side menu and tab names, which used up the piece before the counts. Reads the DOM; "" without one.
+ */
+export function pageTextOf(main: { innerText?: string; querySelectorAll?: (s: string) => ArrayLike<{ innerText?: string }> } | null | undefined): string {
+  if (!main) return "";
+  let text = String(main.innerText || "");
+  const skip = main.querySelectorAll ? Array.from(main.querySelectorAll("nav, aside, [data-ida-skip]")) : [];
+  for (const n of skip) {
+    const t = String(n.innerText || "").trim();
+    if (t.length > 2) text = text.replace(t, "");
+  }
+  return text;
+}
+
+/** The help pieces with the page's own screen first: the screen plus at most HELP_EXCERPTS_MAX others. PURE. */
 export function withOnScreen(help: readonly HelpExcerpt[], screen: HelpExcerpt | null): HelpExcerpt[] {
-  return (screen ? [screen, ...help] : [...help]).slice(0, HELP_EXCERPTS_MAX);
+  return screen ? [screen, ...help.slice(0, HELP_EXCERPTS_MAX)] : help.slice(0, HELP_EXCERPTS_MAX);
 }
 export const HELP_EXCERPT_CHARS = 1500;
 

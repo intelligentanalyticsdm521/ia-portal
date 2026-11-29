@@ -37,7 +37,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What they are",
-      asks: ["what is the difference between a contact and a company", "do i need companies if i sell to households", "what does people not at a company mean", "why are companies listed first on contacts", "where is someone who works at a company in the list", "four people at one firm"],
+      asks: ["what is the difference between a contact and a company", "do i need companies if i sell to households", "what does people not at a company mean", "why are companies listed first on contacts", "where is someone who works at a company in the list", "four people at one firm", "what are companies for", "why would i use companies", "what is the companies page for"],
       text: [
         "A contact is one person you can email, text or call. A company is the business they work for, so four people at one firm sit together under one company. If you sell to households, you can mostly ignore companies.",
         "The Contacts list shows companies first, then a line that reads People not at a company, then those people (form fills, bookings, personal addresses). Someone who works at a company is reached through that company's row.",
@@ -208,13 +208,14 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: make a segment that fills itself, or delete one",
-      asks: ["how do I make a group that updates itself", "how do I build a smart list from a rule", "how do I get rid of a segment", "new segment button", "start with a template on segments", "hot leads segment", "gone quiet 60 days segment", "engaged in the last 30 days", "add rule to a segment", "my segment wont save says it matches everyone", "edit the rules of a segment", "delete segment button", "difference between a list and a segment", "has a phone no email segment", "how many people match my segment", "group that people join and leave on their own"],
+      asks: ["how do I make a group that updates itself", "how do I build a smart list from a rule", "how do I get rid of a segment", "new segment button", "start with a template on segments", "hot leads segment", "gone quiet 60 days segment", "engaged in the last 30 days", "add rule to a segment", "my segment wont save says it matches everyone", "edit the rules of a segment", "delete segment button", "difference between a list and a segment", "has a phone no email segment", "how many people match my segment", "group that people join and leave on their own", "how do I group customers who have not booked this year", "segment of customers i have not heard from in a year", "group customers who have gone quiet"],
       open: { label: "Open Segments", route: "/app/services/spark_segments" },
       steps: [
         "Open CRM & Marketing → CRM → Segments and click New segment. With no segments yet, Start with a template offers ready-made ones: Hot leads, Engaged in the last 30 days, Gone quiet (60+ days), Has a phone, no email, and Customers.",
         "Type a name. Under the rule, pick a field and what it should match, then click Add rule for each extra rule.",
         "Watch the count of who matches as you build it. A segment that matches everyone cannot be saved, so add at least one narrowing rule.",
         "Click Create segment. People join and leave the segment on their own as their details change, unlike a list that you fill by hand.",
+        "There is no rule for the date of a booking. For customers gone quiet, use Lifecycle status for customer with Last activity (days ago) more than a number of days (for example 365); Last activity is the day the person's record last changed, the same as the Gone quiet (60+ days) template.",
         "To change it, click the segment, edit the rules and click Save changes. To remove it, open it and click Delete segment. The people stay in your contacts.",
       ],
     },

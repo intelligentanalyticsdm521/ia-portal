@@ -51,7 +51,7 @@ import { semanticMap } from "../../../lib/idaBasic/serverCorpus";
 import { DIDNT_WORK_LABEL, FIXED_LABEL, type TicketPrefill } from "../../../lib/idaBasic/route";
 import { warmIdaBasic, type Turn } from "../../../lib/idaBasic/engine";
 import type { ChatMessage } from "../../../lib/askArgus";
-import { helpExcerptsFor, onScreenExcerpt, withOnScreen } from "../../../lib/idaHelpContext";
+import { helpExcerptsFor, onScreenExcerpt, pageTextOf, withOnScreen } from "../../../lib/idaHelpContext";
 import {
   DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, DO_INTRO, DO_PAGE_STARTS, PLAN_SOCIAL_START, doEmptyStarts, doRoute, typedCardAnswer,
   type ArgusDoApi, type PermissionChoice, type SchedulePicked,
@@ -205,8 +205,9 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const ask = (text: string, meaning: ReturnType<typeof semanticMap> = null) => {
     // The page the chat is open on leads the help too (pathname, D-PBP-S5-INSIGHTS-ANSWER).
     const page = { path: pathname, ...(entry?.name ? { title: entry.name } : {}) };
-    // On an Insights page, what the owner sees leads the help, so the answer uses the page's numbers (29 Nov 2026).
-    const screen = onScreenExcerpt(pathname, entry?.name ?? null, typeof document !== "undefined" ? (document.querySelector("main") as HTMLElement | null)?.innerText ?? null : null);
+    // What the owner sees on the page (its numbers, names, empty states) leads the help, with what the page is for and
+    // its Open, so the answer uses the page and never says it can't see it (Insights 29 Nov; every page D-S4-IDA-CANT-SEE).
+    const screen = onScreenExcerpt(pathname, entry?.name ?? null, typeof document !== "undefined" ? pageTextOf(document.querySelector("main") as HTMLElement | null) : null, entry?.answer ?? null);
     const help = withOnScreen(helpExcerptsFor(text, HELP_INDEX, meaning, pathname), screen);
     setFreeBusy(true);
     void contentFor().catch(() => null).then((content) => {
