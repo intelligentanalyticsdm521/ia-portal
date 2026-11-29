@@ -57,7 +57,7 @@ export function ErrorCard({ what, message, onRetry, parity }: { what: string; me
 
 export function Empty({ icon, title, children, parity }: { icon?: ReactNode; title: string; children?: ReactNode; parity?: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 px-6 py-10 text-center" data-parity={parity}>
+    <div className="rounded-xl border border-slate-200 bg-slate-50 px-6 py-10 text-center" data-parity={parity} data-tour="consulting-empty">
       {icon && <div className="mx-auto mb-2 flex justify-center text-slate-400">{icon}</div>}
       <div className="text-sm font-semibold text-slate-700">{title}</div>
       {children && <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">{children}</p>}

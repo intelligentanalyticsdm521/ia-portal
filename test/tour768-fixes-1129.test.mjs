@@ -208,5 +208,15 @@ test("10. re-click follow-ups: Send now first on 191, a person's NAME on stop 8,
   assert.match(read("src/components/spark/SparkCampaignComposerModal.tsx"), /data-tour="campaign-send-now"/);
   assert.match(byTitle(crm, "A person's window: calls and lifecycle status").targetSelector, /:has\(\[data-tour="contact-row-menu"\], \[data-tour="contact-menu"\]\) > td:first-child/);
   const src = read("src/components/GuidedTour.tsx");
-  assert.match(src, /else if \(mayScroll && roomScrolled && sc && followScrolls < 3 && scrollForRoom\(r, sc\)\)/);
+  assert.match(src, /else if \(mayScroll && roomScrolled && sc && roomRescrolls < 3 && scrollForRoom\(r, sc\)\)/);
+});
+
+test("11. Consulting re-click follow-ups: an empty Projects page lights its empty card and says so; the access cards keep clear of the buttons and the log", () => {
+  const projects = byTitle(consulting, "Your projects: step by step");
+  assert.match(projects.targetSelector, /\[data-tour="consulting-empty"\]/);
+  assert.match(projects.whenMissing, /No projects yet/);
+  assert.match(read("src/components/consulting/v2/ClientBits.tsx"), /data-tour="consulting-empty"/);
+  for (const t of ["Who can work in your account", "Who can work here"]) {
+    assert.match(byTitle(consulting, t).keepClear, /consulting-access-enable.*consulting-access-log/, t);
+  }
 });

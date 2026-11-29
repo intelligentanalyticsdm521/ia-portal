@@ -1365,7 +1365,7 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Attach to",
         body: "Pick a Contact or customer, a Deal and a Proposal if this map is for them. All optional: the map is saved either way and shows on each one you pick. Press Next.",
         placement: "left",
-        whenMissing: "Attach to shows once a property is found and picked (Step 1). Press Next.",
+        whenMissing: "Attach to shows once a property is found and picked (Step 1).",
       },
       {
         targetSelector: "[data-county-facts], [data-shape-list]",
