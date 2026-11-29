@@ -98,9 +98,11 @@ const page = readFileSync(new URL("../src/pages/spark/SparkDealsPage.tsx", impor
 const builder = readFileSync(new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
 test("Deals: the AI buttons show only when the assistant is on; Won and Lost ask why at Authority", () => {
-  assert.match(page, /\{isOn\(authority, AUTHORITY_KEYS\.ai\) && \(/);
-  assert.match(page, /data-deal-summarize=\{d\.id\}/);
-  assert.match(page, /data-deal-draft-email=\{d\.id\}/);
+  // Wave 5 (28 Nov 2026, RR-k3): the two AI actions are in the card's ... menu, gated the same way.
+  assert.match(page, /const gates = \{ ai: isOn\(authority, AUTHORITY_KEYS\.ai\),/);
+  const card = readFileSync(new URL("../src/lib/dealCard.ts", import.meta.url), "utf8");
+  assert.match(card, /a === "summarize" \|\| a === "draft_email" \? gates\.ai/);
+  assert.match(card, /summarize: "data-deal-summarize",\s*draft_email: "data-deal-draft-email",/);
   assert.match(page, /if \(!reasons && asksReason\(authority\)\) \{ setCloseFor\(\{ deal: d, status \}\); return; \}/);
   // Why deals are won and lost moved from above the board into the full forecast report (2 Nov 2026).
   assert.doesNotMatch(page, /<ForecastReasonsPanel |ForecastReasonsView/);
