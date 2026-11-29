@@ -10,10 +10,13 @@
 // campaigns list. Matches the modal-driven creation pattern: one entry
 // point, no navigation between pages to start a new campaign.
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Mail, MessageSquare, ArrowRight, ArrowLeft, Sparkles, Trash2, AlertTriangle, Palette, Lock } from "lucide-react";
+import { Mail, MessageSquare, ArrowRight, ArrowLeft, Sparkles, Trash2, Palette, Lock } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { IadmModal, IadmButton } from "../IadmModal";
+// "Delete draft?" asks in the app's own window (BASE-10's Campaigns part, design
+// decisions 28 Nov 2026), not a hand-built overlay.
+import { ConfirmDialog } from "../ConfirmDialog";
 import { MergeTagPicker, useMergeTagAutoComplete } from "./MergeTagPicker";
 import { MergeTagHint } from "./MergeTagHint";
 import { SparkSuggestionsPanel } from "./SparkSuggestionsPanel";
@@ -158,6 +161,8 @@ interface Props {
   onClose: () => void;
   /** Called after a successful create so the parent can refresh + (optionally) open the draft. */
   onCreated?: (campaignId: number) => void;
+  /** A draft was deleted: the list can drop its row at once instead of showing it until it reads again. */
+  onDeleted?: (campaignId: number) => void;
   /**
    * When set, the modal opens in EDIT mode: skips the channel picker, fetches
    * GET /campaigns/:id, prefills the form, and saves with PUT instead of
@@ -183,7 +188,7 @@ interface Props {
   presetListId?: number | null;
 }
 
-export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampaignId = null, contactId = null, presetListId = null }: Props) {
+export function SparkCampaignComposerModal({ open, onClose, onCreated, onDeleted, editCampaignId = null, contactId = null, presetListId = null }: Props) {
   const { get, post, put, del, ready } = useSparkApi() as {
     get: <T>(p: string) => Promise<T>;
     post: <T>(p: string, body?: unknown) => Promise<T>;
@@ -740,6 +745,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     try {
       await del(`/api/v1/campaigns/${effectiveCampaignId}`);
       setDeleteConfirmOpen(false);
+      onDeleted?.(effectiveCampaignId);
       onCreated?.(effectiveCampaignId); // parent reloads the list
       onClose();
     } catch (err) {
@@ -1049,47 +1055,23 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
               {scheduleMsg && <div className="mt-2 text-xs text-slate-700">{scheduleMsg}</div>}
             </div>
           )}
-          {/* Delete confirm — inline overlay on top of the modal body, same
-              pattern as SparkContactModal's cascade-delete confirm. A campaign
-              has no trash to restore from, so the copy says "permanently"
-              rather than borrowing the contact modal's 30-day wording. */}
-          {deleteConfirmOpen && (
-            <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-              <div className="w-full max-w-md rounded-lg bg-white shadow-xl ring-1 ring-slate-200">
-                <div className="border-b border-slate-200 px-4 py-3">
-                  <div className="flex items-center gap-2 text-rose-700">
-                    <AlertTriangle className="h-4 w-4" />
-                    <h3 className="text-sm font-semibold">Delete “{name || "Untitled"}”?</h3>
-                  </div>
-                </div>
-                <div className="px-4 py-3 text-xs text-slate-600 leading-relaxed">
-                  This draft is deleted permanently: there's no trash to
-                  restore it from. It was never sent, so no reporting or
-                  campaign history changes.
-                </div>
-                <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3">
-                  <button
-                    type="button"
-                    onClick={() => setDeleteConfirmOpen(false)}
-                    disabled={deleting}
-                    className="rounded px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-40"
-                  >
-                    Keep it
-                  </button>
-                  <button
-                    type="button"
-                    data-tour="campaign-delete-confirm"
-                    onClick={deleteDraft}
-                    disabled={deleting}
-                    className="inline-flex items-center gap-1 rounded bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-40"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                    {deleting ? "Deleting…" : "Delete draft"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+          {/* Delete confirm: the shared ConfirmDialog (28 Nov 2026; it was an
+              inline overlay over the modal body). A campaign has no trash to
+              restore from, so the words say "permanently". */}
+          <ConfirmDialog
+            product="spark"
+            z={80}
+            busy={deleting}
+            ask={deleteConfirmOpen ? {
+              title: `Delete “${name || "Untitled"}”?`,
+              body: "This draft is deleted permanently: there's no trash to restore it from. It was never sent, so no reporting or campaign history changes.",
+              confirmLabel: "Delete draft",
+              cancelLabel: "Keep it",
+              confirmTour: "campaign-delete-confirm",
+              onConfirm: () => { void deleteDraft(); },
+            } : null}
+            onClose={() => setDeleteConfirmOpen(false)}
+          />
           {error && (
             <div className="mb-3 rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">{error}</div>
           )}

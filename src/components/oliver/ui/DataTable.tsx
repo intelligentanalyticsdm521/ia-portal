@@ -52,6 +52,32 @@ export function phoneCardSlots<C extends { key: string; align?: string; phone?: 
   return { title, amount, status, full, lines };
 }
 
+export type SortState = { key: string; direction: "asc" | "desc" } | null;
+
+/** Rows in a column's order (the column's sortAccessor; empty values last). Pure. */
+export function sortRows<T>(rows: T[], columns: Array<Pick<Column<T>, "key" | "sortAccessor">>, sort: SortState): T[] {
+  if (!sort) return rows;
+  const col = columns.find((c) => c.key === sort.key);
+  if (!col?.sortAccessor) return rows;
+  return [...rows].sort((a, b) => {
+    const av = col.sortAccessor!(a);
+    const bv = col.sortAccessor!(b);
+    if (av == null && bv == null) return 0;
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    if (av < bv) return sort.direction === "asc" ? -1 : 1;
+    if (av > bv) return sort.direction === "asc" ? 1 : -1;
+    return 0;
+  });
+}
+
+/** A header click: ascending, then descending, then back to the list's own order. */
+export function nextSort(cur: SortState, key: string): SortState {
+  if (!cur || cur.key !== key) return { key, direction: "asc" };
+  if (cur.direction === "asc") return { key, direction: "desc" };
+  return null;
+}
+
 interface Props<T> {
   rows: T[];
   columns: Column<T>[];
@@ -72,40 +98,34 @@ interface Props<T> {
   // click, so shift-click can select a range). Without it the checkbox
   // toggles that one row, as before.
   onRowCheckboxClick?: (row: T, e: MouseEvent<HTMLInputElement>) => void;
+  /** Extra attributes on a row (the table's <tr> and the phone card): a
+   *  walkthrough hook (data-tour) or hover words (title) for that row. */
+  rowAttrs?: (row: T) => Record<string, string | undefined>;
+  /** Sort held by the page (a list the page pages itself must sort ALL its
+   *  rows before it cuts a page). With onSortChange the table draws the
+   *  arrows and leaves the rows in the order it was given. */
+  sort?: SortState;
+  onSortChange?: (sort: SortState) => void;
 }
 
 export function DataTable<T>({
   rows, columns, rowKey, onRowClick, rowClassName,
   emptyMessage = "No records found.", emptyAction, initialSort,
-  selectedIds, onSelectionChange, isRowSelectable, onRowCheckboxClick,
+  selectedIds, onSelectionChange, isRowSelectable, onRowCheckboxClick, rowAttrs,
+  sort: heldSort, onSortChange,
 }: Props<T>) {
   const selectable = !!(selectedIds && onSelectionChange);
-  const [sort, setSort] = useState(initialSort ?? null);
+  const [ownSort, setSort] = useState<SortState>(initialSort ?? null);
+  const held = !!onSortChange;
+  const sort = held ? (heldSort ?? null) : ownSort;
   const { isPhone } = useBreakpoint();
   const [openCards, setOpenCards] = useState<Set<string>>(() => new Set());
 
-  const sortedRows = useMemo(() => {
-    if (!sort) return rows;
-    const col = columns.find((c) => c.key === sort.key);
-    if (!col?.sortAccessor) return rows;
-    return [...rows].sort((a, b) => {
-      const av = col.sortAccessor!(a);
-      const bv = col.sortAccessor!(b);
-      if (av == null && bv == null) return 0;
-      if (av == null) return 1;
-      if (bv == null) return -1;
-      if (av < bv) return sort.direction === "asc" ? -1 : 1;
-      if (av > bv) return sort.direction === "asc" ? 1 : -1;
-      return 0;
-    });
-  }, [rows, sort, columns]);
+  const sortedRows = useMemo(() => (held ? rows : sortRows(rows, columns, sort)), [rows, sort, columns, held]);
 
   function toggleSort(key: string) {
-    setSort((cur) => {
-      if (!cur || cur.key !== key) return { key, direction: "asc" };
-      if (cur.direction === "asc") return { key, direction: "desc" };
-      return null;
-    });
+    if (held) { onSortChange!(nextSort(sort, key)); return; }
+    setSort((cur) => nextSort(cur, key));
   }
 
   if (!rows.length) {
@@ -170,6 +190,7 @@ export function DataTable<T>({
           const clickRow = (e: unknown) => onRowClick?.(row, e as MouseEvent<HTMLTableRowElement>);
           return (
             <div
+              {...rowAttrs?.(row)}
               key={id}
               data-card-row={id}
               className={`rounded-xl border shadow-sm ${isSelected ? "border-sky-400 bg-sky-50" : "border-slate-200 bg-white"} ${rowClassName?.(row) ?? ""}`}
@@ -291,6 +312,7 @@ export function DataTable<T>({
             const isSelected = selectable && selectedIds!.has(id);
             return (
               <tr
+                {...rowAttrs?.(row)}
                 key={id}
                 onClick={(e) => onRowClick?.(row, e)}
                 className={extra}
