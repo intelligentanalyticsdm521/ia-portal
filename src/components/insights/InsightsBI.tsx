@@ -777,10 +777,12 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
     case "funnel": {
       const all = [spec.area, ...m.trends];
       const steps = spec.steps.map((s) => ({ ...s, k: dpKpi(ctx, all, s.key) })).filter((s) => s.k && s.k.value != null);
-      const out = steps.map((s) => ({ name: s.label, v: s.k!.value! }));
+      // PBP-26 (28 Nov 2026 decisions): a funnel's steps are counts (visits, leads, customers), so whole numbers, as the
+      // tiles above show them (Wave 7 click: "Leads 54.7" in Found to paid beside the tile's "Leads Captured a month 55").
+      const out = steps.map((s) => ({ name: s.label, v: Math.round(s.k!.value!) }));
       if (spec.derived) {
         const base = dpKpi(ctx, all, spec.derived.from), rate = dpKpi(ctx, all, spec.derived.rate);
-        if (base?.value != null && rate?.value != null) out.splice(spec.derived.at, 0, { name: spec.derived.label, v: (base.value * rate.value) / 100 });
+        if (base?.value != null && rate?.value != null) out.splice(spec.derived.at, 0, { name: spec.derived.label, v: Math.round((base.value * rate.value) / 100) });
       }
       if (out.length < 2) return null;
       const last = steps[steps.length - 1]?.k || null;
