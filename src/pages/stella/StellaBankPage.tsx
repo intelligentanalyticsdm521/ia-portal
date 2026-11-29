@@ -434,7 +434,7 @@ export function StellaBankPage() {
               Connect a bank or card
             </Button>
             <div style={{ fontSize: 10, color: "#94A3B8", marginTop: 4, maxWidth: 260, lineHeight: 1.45 }}>
-              {PLAID_SENTENCES.notSwitchedOn}
+              {items.length > 0 ? PLAID_SENTENCES.notSwitchedOnHasAccounts : PLAID_SENTENCES.notSwitchedOn}
             </div>
           </div>
         ) : (

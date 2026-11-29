@@ -548,7 +548,9 @@ function modelMove(it: BIInsight): string {
   // PBP-11: a move off a starting point of about nothing ("688250% of room to grow") says so in words.
   if (good && Math.abs(pct) >= NEAR_ZERO_PCT) return "up from near zero";
   if (kind === "opportunity") return good ? `${size} of room to grow` : `${size} behind its recent average`;
-  return good ? `heading the right way (${size} in 3 months)` : `heading the wrong way (${size} in 3 months)`;
+  // D-PBP-S1-INSIGHTS-INTEL-UI (29 Nov): a forecast looks AHEAD, so it says so; Overview's "down 90%" looks back
+  // (the last months against the months before), and an owner read the two as one number going two ways.
+  return good ? `heading the right way (forecast ${size} better over the next 3 months)` : `heading the wrong way (forecast ${size} worse over the next 3 months)`;
 }
 
 export interface Meaning {
@@ -832,7 +834,7 @@ export interface Kpi {
   unmeasuredLabel?: string;
 }
 
-const MODEL_AGAINST: Record<string, string> = { forecast: "in 3 months", anomaly: "vs its normal range", opportunity: "vs its 3-month average" };
+const MODEL_AGAINST: Record<string, string> = { forecast: "over the next 3 months", anomaly: "vs its normal range", opportunity: "vs its 3-month average" };
 
 /**
  * PBP-11 (page by page 5a item 11, 28 Nov 2026): a model move this large is a number that started at

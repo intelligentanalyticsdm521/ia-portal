@@ -98,10 +98,17 @@ export function StellaGlanceCards({ overview, bankSyncLocked = false, customersO
         <div style={label}>Cash in the bank</div>
         {cash.count === 0 ? (
           <>
-            <div style={{ fontSize: 13, color: "#5A7A8A", marginTop: 8, lineHeight: 1.5 }}>
-              No business bank account is connected{cash.leftOut ? " (personal cards and credit cards are not counted)" : ""}.
+            <div style={{ fontSize: 13, color: "#5A7A8A", marginTop: 8, lineHeight: 1.5 }} data-glance-cash-none>
+              {/* D-PBP-S3-BANK-UI (29 Nov): with accounts connected but none of them a business checking or savings
+                  account (all cards, or the connection marked as a personal card), "No business bank account is connected"
+                  contradicted Bank and card accounts and Integrations, which both say Connected. */}
+              {cash.leftOut
+                ? `${cash.leftOut} account${cash.leftOut === 1 ? " is" : "s are"} connected, and none is counted as cash: only business checking and savings count here (cards, loans and anything marked as a personal card are left out).`
+                : "No business bank account is connected."}
             </div>
-            {bankSyncLocked ? (
+            {cash.leftOut ? (
+              <Link to="/app/services/stella_settings_bank" style={link}>See your bank and card accounts →</Link>
+            ) : bankSyncLocked ? (
               <div data-glance-free style={{ fontSize: 12, color: "#5A7A8A", lineHeight: 1.5 }}>
                 On STELLA Free, import a statement with + Record. Automatic bank sync comes with STELLA Standard.
               </div>

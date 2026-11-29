@@ -39,6 +39,8 @@ export const PLAID_NEEDS_SETUP_CODES: readonly string[] = ["INVALID_LINK_CUSTOMI
 export const PLAID_SENTENCES = {
   needsSetup: "Bank connections can't open yet because one setting on our side isn't finished, until then, bring your transactions in with + Record → Import a statement on any Ledger page.",
   notSwitchedOn: "Bank connections aren't switched on here yet: you can bring transactions in with + Record → Import a statement on any Ledger page.",
+  // D-PBP-S3-BANK-UI (29 Nov): accounts already connected stay connected; only ADDING another bank waits.
+  notSwitchedOnHasAccounts: "Your accounts below are connected. Adding another bank isn't switched on here yet: until it is, bring another bank's transactions in with + Record → Import a statement on any Ledger page.",
   connect: "The bank connection couldn't start: please try again.",
   finish: "The bank connection couldn't be finished: please try again.",
   sync: "That account couldn't sync just now: please try again.",
