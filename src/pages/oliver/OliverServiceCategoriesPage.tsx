@@ -107,7 +107,7 @@ export function OliverServiceCategoriesPage() {
     { key: "name", header: "Name", phone: "title", render: (c) => (
       <input type="text" defaultValue={c.name} aria-label="Name"
         onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== c.name) save(c, { name: v }); }}
-        style={{ ...field, fontWeight: 600 }} />
+        style={{ ...field, minWidth: 140, fontWeight: 600 }} />
     ) },
     { key: "color", header: "Color", render: (c) => (
       <input type="color" defaultValue={c.color || "#1A3A4A"} aria-label="Color"
@@ -115,7 +115,7 @@ export function OliverServiceCategoriesPage() {
         style={{ height: 36, width: 48, borderRadius: 5, border: "1px solid #cbd5e1" }} />
     ) },
     { key: "icon", header: "Icon", render: (c) => (
-      <input type="text" defaultValue={c.icon ?? ""} placeholder="—" aria-label="Icon"
+      <input type="text" defaultValue={c.icon ?? ""} placeholder="Optional" aria-label="Icon"
         onBlur={(e) => { if (e.target.value !== (c.icon ?? "")) save(c, { icon: e.target.value || null }); }}
         style={{ ...field, width: 150 }} />
     ) },
@@ -126,9 +126,9 @@ export function OliverServiceCategoriesPage() {
     ) },
     { key: "description", header: "Description", phone: "full", render: (c) => (
       <label style={{ display: "block", fontSize: 12, color: "#5A7A8A" }}>Description
-        <input type="text" defaultValue={c.description ?? ""} placeholder="—"
+        <input type="text" defaultValue={c.description ?? ""} placeholder="Optional"
           onBlur={(e) => { if (e.target.value !== (c.description ?? "")) save(c, { description: e.target.value || null }); }}
-          style={{ ...field, display: "block", marginTop: 4, color: "#0B1C24" }} />
+          style={{ ...field, minWidth: 140, display: "block", marginTop: 4, color: "#0B1C24" }} />
       </label>
     ) },
     { key: "delete", header: "", phone: "full", render: (c) => (

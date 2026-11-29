@@ -75,7 +75,7 @@ export function OliverCategoriesPage() {
     { key: "name", header: "Name", phone: "title", render: (c) => (
       <input type="text" defaultValue={c.name} aria-label="Name"
         onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== c.name) save(c, { name: v }); }}
-        style={{ ...field, fontWeight: 600 }} />
+        style={{ ...field, minWidth: 140, fontWeight: 600 }} />
     ) },
     { key: "color", header: "Color", render: (c) => (
       <input type="color" defaultValue={c.color || "#1A3A4A"} aria-label="Color"
@@ -85,9 +85,9 @@ export function OliverCategoriesPage() {
     { key: "items", header: "Items", render: (c) => <span style={{ fontFamily: "monospace", color: "#5A7A8A" }}>{countFor[c.category_id] || 0}</span> },
     { key: "description", header: "Description", phone: "full", render: (c) => (
       <label style={{ display: "block", fontSize: 12, color: "#5A7A8A" }}>Description
-        <input type="text" defaultValue={c.description ?? ""} placeholder="—"
+        <input type="text" defaultValue={c.description ?? ""} placeholder="Optional"
           onBlur={(e) => { if (e.target.value !== (c.description ?? "")) save(c, { description: e.target.value || null }); }}
-          style={{ ...field, display: "block", marginTop: 4, color: "#0B1C24" }} />
+          style={{ ...field, minWidth: 140, display: "block", marginTop: 4, color: "#0B1C24" }} />
       </label>
     ) },
     { key: "delete", header: "", phone: "full", render: (c) => (
