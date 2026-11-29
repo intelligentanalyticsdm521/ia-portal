@@ -24,6 +24,7 @@ import {
 } from "../../lib/idaSettings";
 import { useConfirmAutomatic } from "../../components/ida/AutomaticWarning";
 import { modeGoesAutomatic } from "../../lib/automaticWarning";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 
 const MODES: PermissionMode[] = ["always", "ask", "never"];
 const SEG_ON: Record<PermissionMode, string> = { always: "bg-emerald-700 text-white", ask: "text-white", never: "bg-rose-700 text-white" };
@@ -35,7 +36,7 @@ const draftOf = (kind: string, r: PermissionRule | null, dflt: PermissionMode): 
 
 type SaveRule = (kind: string, mode: PermissionMode, limit: Record<string, unknown> | null) => Promise<string | null>;
 
-function LineRow({ line, first, onSave, readOnly }: { line: IdaLine; first: boolean; onSave: SaveRule; readOnly: boolean }) {
+function LineRow({ line, first, onSave, readOnly, card = false }: { line: IdaLine; first: boolean; onSave: SaveRule; readOnly: boolean; card?: boolean }) {
   // D-IDA-SETTINGS-READONLY-DEFAULTS (19 Nov 2026): with no rule from the server (IDA Basic: the list is read only)
   // a line shows its own registry default (the morning summary Never, drafts Always), never Ask first for every line.
   const dflt: PermissionMode = line.rule?.mode || (line.fixed ? "always" : registryDefault(line.kind) || "ask");
@@ -108,52 +109,80 @@ function LineRow({ line, first, onSave, readOnly }: { line: IdaLine; first: bool
     );
   }
 
+  const what = (
+    <>
+      <span>{line.label}</span>
+      {line.live && line.rule && !line.fixed && (
+        <span className={`ml-1.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold ${line.rule.default ? "bg-slate-100 text-slate-600" : "bg-sky-50 text-sky-800"}`} data-rule-set={line.rule.default ? "default" : "set"}>{setWords(line.rule)}</span>
+      )}
+      {line.fixed && <span className="mt-0.5 block text-[11px] text-slate-600" data-fixed-note>{FIXED_NOTE}</span>}
+    </>
+  );
+  const limitCell = (
+    <>
+      {field ? (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <label htmlFor={`${id}-max`}>{line.limitLabel ? `${line.limitLabel}:` : LIMIT_WORDS[field].before}</label>
+          {field === "maxAmountCents" && <span aria-hidden>$</span>}
+          <input
+            ref={maxRef}
+            id={`${id}-max`}
+            type="text"
+            inputMode={field === "maxAmountCents" ? "decimal" : "numeric"}
+            value={draft.max}
+            disabled={readOnly}
+            onChange={(e) => { setDraft((d) => ({ ...d, max: e.target.value })); setSaid(null); setProblemShown(null); }}
+            className={`${card ? "w-24 min-h-[44px] text-base" : "w-20 text-xs"} rounded border border-slate-300 px-1.5 py-1`}
+            aria-label={`${line.limitLabel || LIMIT_WORDS[field].label}: ${line.label}`}
+            data-rule-max
+          />
+          {dirty && (
+            <button
+              type="button"
+              onClick={() => void save(draft)}
+              disabled={!!problem || saving || readOnly}
+              className={`rounded px-2 py-1 text-xs font-semibold text-white disabled:opacity-40 ${card ? "min-h-[44px] px-3" : ""}`}
+              style={{ background: IDA_DARK }}
+              data-rule-save
+            >
+              {saving ? "Saving..." : "Save"}
+            </button>
+          )}
+        </span>
+      ) : (
+        <span data-rule-limit>{line.live ? line.note || "" : ""}</span>
+      )}
+      {(problemShown || (dirty && problem)) && <p className={`mt-1 max-w-[18rem] text-[11px] ${TONE.warn.text}`} role="status" data-rule-problem>{problemShown || problem}</p>}
+      {said && <p className={`mt-1 text-[11px] ${said.ok ? TONE.ok.text : TONE.bad.text}`} role={said.ok ? "status" : "alert"} data-rule-said={said.ok ? "ok" : "bad"}>{said.words}</p>}
+    </>
+  );
+
+  // PBP-27 (28 Nov 2026): on a phone each line is a card (DataTable's phone card: the title, then label /
+  // value lines), so no word is cut mid-word inside a 900 px table. Every column is on the card.
+  if (card) {
+    const hasLimit = !!field || !!(line.live && line.note);
+    return (
+      <div data-rule={line.kind} data-rule-live={line.live ? "yes" : "no"} data-rule-card className="rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm">
+        <div className="text-[15px] font-semibold text-slate-900 [overflow-wrap:anywhere]">{what}</div>
+        <dl className="mt-2 space-y-2 text-[13px]">
+          <div className="flex items-baseline justify-between gap-3"><dt className="shrink-0 text-slate-500">Area</dt><dd className="min-w-0 text-right text-slate-800 [overflow-wrap:anywhere]">{line.area}</dd></div>
+          <div><dt className="text-slate-500">Allowed</dt><dd className="mt-1 [&_button]:min-h-[44px] [&_button]:px-3">{allowed}</dd></div>
+          {hasLimit && <div><dt className="text-slate-500">Limit</dt><dd className="mt-1 text-slate-700">{limitCell}</dd></div>}
+          {line.inClient && <div><dt className="text-slate-500">{IN_CLIENT_HEAD}</dt><dd className="mt-1 text-slate-700" data-rule-in-client>{line.inClient}</dd></div>}
+        </dl>
+      </div>
+    );
+  }
+
   return (
     <tr data-rule={line.kind} data-rule-live={line.live ? "yes" : "no"} className="align-top">
       <td className="py-2 pr-3 text-slate-900">{first ? <b>{line.area}</b> : null}</td>
       <th scope="row" className="py-2 pr-3 text-left font-normal text-slate-900">
-        <span>{line.label}</span>
-        {line.live && line.rule && !line.fixed && (
-          <span className={`ml-1.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold ${line.rule.default ? "bg-slate-100 text-slate-600" : "bg-sky-50 text-sky-800"}`} data-rule-set={line.rule.default ? "default" : "set"}>{setWords(line.rule)}</span>
-        )}
-        {line.fixed && <span className="mt-0.5 block text-[11px] text-slate-600" data-fixed-note>{FIXED_NOTE}</span>}
+        {what}
       </th>
       <td className="py-2 pr-3">{allowed}</td>
       <td className="py-2 text-[13px] text-slate-600">
-        {field ? (
-          <span className="inline-flex flex-wrap items-center gap-1">
-            <label htmlFor={`${id}-max`}>{line.limitLabel ? `${line.limitLabel}:` : LIMIT_WORDS[field].before}</label>
-            {field === "maxAmountCents" && <span aria-hidden>$</span>}
-            <input
-              ref={maxRef}
-              id={`${id}-max`}
-              type="text"
-              inputMode={field === "maxAmountCents" ? "decimal" : "numeric"}
-              value={draft.max}
-              disabled={readOnly}
-              onChange={(e) => { setDraft((d) => ({ ...d, max: e.target.value })); setSaid(null); setProblemShown(null); }}
-              className="w-20 rounded border border-slate-300 px-1.5 py-1 text-xs"
-              aria-label={`${line.limitLabel || LIMIT_WORDS[field].label}: ${line.label}`}
-              data-rule-max
-            />
-            {dirty && (
-              <button
-                type="button"
-                onClick={() => void save(draft)}
-                disabled={!!problem || saving || readOnly}
-                className="rounded px-2 py-1 text-xs font-semibold text-white disabled:opacity-40"
-                style={{ background: IDA_DARK }}
-                data-rule-save
-              >
-                {saving ? "Saving..." : "Save"}
-              </button>
-            )}
-          </span>
-        ) : (
-          <span data-rule-limit>{line.live ? line.note || "" : ""}</span>
-        )}
-        {(problemShown || (dirty && problem)) && <p className={`mt-1 max-w-[18rem] text-[11px] ${TONE.warn.text}`} role="status" data-rule-problem>{problemShown || problem}</p>}
-        {said && <p className={`mt-1 text-[11px] ${said.ok ? TONE.ok.text : TONE.bad.text}`} role={said.ok ? "status" : "alert"} data-rule-said={said.ok ? "ok" : "bad"}>{said.words}</p>}
+        {limitCell}
       </td>
       {/* When a consultant's IDA works in your business (approved mockup, 17 Nov 2026): what happens to this line then. */}
       <td className="py-2 pl-3 text-[13px] text-slate-700" data-rule-in-client>{line.inClient || ""}</td>
@@ -163,6 +192,7 @@ function LineRow({ line, first, onSave, readOnly }: { line: IdaLine; first: bool
 
 function ProductBlock({ block, open, onToggle, onSave, readOnly }: { block: IdaProductBlock; open: boolean; onToggle: () => void; onSave: SaveRule; readOnly: boolean }) {
   const color = block.product === "ida" ? IDA_ACCENT : productColor(block.product);
+  const { isPhone } = useBreakpoint();
   return (
     <div className="overflow-hidden rounded-lg border border-slate-200 bg-white" data-ida-product={block.product}>
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between gap-2 px-3.5 py-3 text-left" data-ida-product-toggle={block.product}>
@@ -173,7 +203,12 @@ function ProductBlock({ block, open, onToggle, onSave, readOnly }: { block: IdaP
         </span>
         <span aria-hidden className="text-slate-500">{open ? "▴" : "▾"}</span>
       </button>
-      {open && (
+      {open && isPhone && (
+        <div className="space-y-2 border-t border-slate-200 bg-slate-50 p-2" data-rule-cards>
+          {block.areas.flatMap((a) => a.lines.map((l, i) => <LineRow key={l.kind} line={l} first={i === 0} onSave={onSave} readOnly={readOnly} card />))}
+        </div>
+      )}
+      {open && !isPhone && (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] table-fixed border-collapse text-sm">
             {/* One column plan for every block, so the columns line up down the page. */}

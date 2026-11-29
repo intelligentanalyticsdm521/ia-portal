@@ -153,7 +153,9 @@ test("the words after a save and after Publish with the newsletter", () => {
 
 test("Website > Posts: the box in Set up the post and Details, Save draft | Publish with the newsletter, + New post from Newsletter Studio", () => {
   const hub = read("src/arion/sites/PostsHub.tsx");
-  assert.match(hub, /nl \? 'Publish with the newsletter' : f\.status === 'published' && post \? 'Update' : 'Publish'/);
+  // RR-a2 (28 Nov 2026): the button's words are one rule (postsWords.ts publishLabel): a later date reads Schedule for its day.
+  assert.match(hub, /publishLabel\(\{ newsletter: !!nl, editingPublished: f\.status === 'published' && !!post, publishedAt: f\.publishedAt \}\)/);
+  assert.match(read("src/arion/sites/postsWords.ts"), /if \(o\.newsletter\) return 'Publish with the newsletter';/);
   assert.equal((hub.match(/<NewsletterPostBox /g) || []).length, 2, "Set up the post and Details");
   assert.match(hub, /params\.get\('newpost'\) !== 'newsletter'/);
   assert.match(hub, /setF\(\(x\) => \(\{ \.\.\.x, \.\.\.startingTerms\(b, x\) \}\)\)/);

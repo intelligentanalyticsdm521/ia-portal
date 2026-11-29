@@ -103,9 +103,10 @@ export const MOVED_ARION_KEYS: Readonly<Record<string, string>> = Object.freeze(
   arion_business_bing_overview: "arion_business_listings?tab=bing",
   arion_business_apple_overview: "arion_business_listings?tab=apple",
   arion_business_posts: "my_brand_calendar?posts=google",
-  // Creative Studio: the brand hub is the Brand kit; Social Content is on Social Hub.
+  // Creative Studio: the brand hub is the Brand kit; Social Content is on Social Hub, in its Posts and
+  // results tab since that is a real tab (RR-a5.2, 28 Nov 2026).
   arion_brand: "my_brand_voice",
-  my_brand_social_content: "my_brand_calendar",
+  my_brand_social_content: "my_brand_calendar?tab=posts",
   // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): the Workflows section
   // held one row. ARION's workflows are the one Workflow Builder filtered to
   // ARION, linked from the Dashboard; arion_flows still gates them there.

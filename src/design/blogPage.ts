@@ -9,8 +9,11 @@
  * (arion-api's landing page, its look and its categories) is made when the
  * owner presses Create blog page in IDA's guide (design/ui/PostsGuide.tsx).
  */
-import { addWidget } from "./editOps";
-import { addressFor, createPage, startingFields } from "./newPage";
+import { addWidget, setOption, setSlot } from "./editOps";
+import { addressFor, createPage, setAddress, startingFields } from "./newPage";
+import { renamePage } from "./pagesOps";
+import { widgetDef } from "./widgets";
+import { allSuggestions, POST_TYPE_OF, type BusinessFacts, type Opts } from "./postsGuide";
 import { pagePathOf } from "./compile";
 import { addToEveryMenu, siteMenuItems } from "./siteParts";
 import { NAV_MENU } from "./widgets/site";
@@ -73,4 +76,42 @@ export function addBlogToMenu(site: DesignSite, pageIndex: number, widgetId: str
   };
   if (siteMenuItems(undrafted, pagePathOf).some((m) => (m.link as { href?: string } | undefined)?.href === href)) return undrafted;
   return addToEveryMenu(undrafted, d.title, href, (NAV_MENU.slots.items as { default: Record<string, unknown>[] }).default);
+}
+
+/**
+ * RR-a2.1 (design decisions 28 Nov 2026): "The first post is one click: IDA makes the blog page with its
+ * suggestions and opens the post. The 4-step guide stays as 'Let me choose the look'."
+ *
+ * The guide's own "Use all my suggestions" (design/postsGuide.ts allSuggestions) on the blog page
+ * ensureBlogPage starts, then what the guide's Create blog page does to the page (its name, its address,
+ * the widget filled from it, the menu: DesignBuilder's PostsGuide onPage). Nothing is invented: the look is
+ * the page's starting look (Signal) and every feature is the guide's suggestion for this business's facts.
+ * The caller saves the site and makes the landing page with `look` (arion/sites/blogGuide.ts saveBlogPage).
+ * PURE.
+ */
+export function oneClickBlogPage(site: DesignSite, landingSlugs: string[], facts: Omit<BusinessFacts, "kind" | "categories">, name = "Blog"): {
+  site: DesignSite; pageId: string; widgetId: string; name: string; slug: string; look: { options: Opts };
+} {
+  const r = ensureBlogPage(site, landingSlugs, name);
+  const index = r.site.pages.findIndex((d) => d.id === r.pageId);
+  const page = r.site.pages[index];
+  let widget: WidgetNode | null = null;
+  const see = (w: WidgetNode) => { if (!widget && w.id === r.widgetId) widget = w; for (const c of w.children ?? []) see(c); };
+  for (const s of page.sections) for (const c of s.columns) for (const w of c.widgets) see(w);
+  const def = widgetDef("posts");
+  const own = ((widget as WidgetNode | null)?.options ?? {}) as Opts;
+  const start: Opts = Object.fromEntries(Object.entries(def?.options ?? {}).map(([k, o]) => [k, own[k] !== undefined ? own[k] : (o as { default?: unknown }).default])) as Opts;
+  const sugg = allSuggestions({ ...start, post_type: POST_TYPE_OF.blog }, { ...facts, kind: "blog", categories: [] });
+  const options: Opts = { ...sugg.options, post_type: POST_TYPE_OF.blog };
+  let next = r.site;
+  for (const [k, v] of Object.entries(options)) {
+    if (v === undefined || v === null || JSON.stringify(v) === JSON.stringify(start[k])) continue;
+    next = setOption(next, index, r.widgetId, k, v as string | number | boolean);
+  }
+  const slug = String(next.pages[index].meta?.slug ?? "blog").replace(/^\/+|\/+$/g, "") || "blog";
+  next = renamePage(next, index, name, false);
+  next = setAddress(next, index, slug);
+  next = setSlot(next, index, r.widgetId, "source", `landing:${slug}`);
+  next = addBlogToMenu(next, index, r.widgetId);
+  return { site: next, pageId: r.pageId, widgetId: r.widgetId, name, slug, look: { options } };
 }

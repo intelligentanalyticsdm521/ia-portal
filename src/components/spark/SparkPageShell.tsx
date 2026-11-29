@@ -49,6 +49,10 @@ interface SparkPageShellProps {
   frame?: "base";
   /** Base frame only: above the header (the page's report links, as Invoices has them). */
   above?: ReactNode;
+  /** The header's meters in place of SPARK's usage chip: a page outside SPARK shows its own limits
+   *  (RR-a5.1 / PBP-54, 28 Nov 2026: Social Hub and Canvas Studio show networks connected and posts
+   *  this month, never SPARK's emails, texts and contacts). Left out = SPARK's UsageChip, as before. */
+  meters?: ReactNode;
 }
 
 /**
@@ -65,7 +69,7 @@ interface SparkPageShellProps {
  * Use this instead of OliverPageWrapper on all interactive SPARK pages.
  */
 export function SparkPageShell({
-  title, subtitle, help, leading, actions, stats, filters, children, error, loading, embedded, frame, above,
+  title, subtitle, help, leading, actions, stats, filters, children, error, loading, embedded, frame, above, meters,
 }: SparkPageShellProps) {
   if (frame === "base" && !embedded) {
     const header = (
@@ -149,7 +153,7 @@ export function SparkPageShell({
   if (isTierGateError(error)) {
     return (
       <div className="spark-page">
-        <SparkPageHeader title={title} subtitle={subtitle} leading={leading} />
+        <SparkPageHeader title={title} subtitle={subtitle} leading={leading} meters={meters} />
         <div className="spark-page-body">
           <OliverUpgradeGate
             needs={(error as TierGateError).needs}
@@ -166,7 +170,7 @@ export function SparkPageShell({
     <div className="spark-page">
       <NewLeadsBanner />
       <NewLeadsToast />
-      <SparkPageHeader title={title} subtitle={subtitle} help={help} leading={leading} actions={actions} />
+      <SparkPageHeader title={title} subtitle={subtitle} help={help} leading={leading} actions={actions} meters={meters} />
       <SendingPausedBanner />
       {stats && <div className="spark-stat-strip-wrap">{stats}</div>}
       {filters && <div className="spark-filter-row">{filters}</div>}
@@ -185,8 +189,9 @@ interface SparkPageHeaderProps {
   help?: ReactNode;
   leading?: ReactNode;
   actions?: ReactNode;
+  meters?: ReactNode;
 }
-function SparkPageHeader({ title, subtitle, help, leading, actions }: SparkPageHeaderProps) {
+function SparkPageHeader({ title, subtitle, help, leading, actions, meters }: SparkPageHeaderProps) {
   return (
     <div className="spark-page-header">
       {/* Top-left slot — the way back, before the title. */}
@@ -207,7 +212,7 @@ function SparkPageHeader({ title, subtitle, help, leading, actions }: SparkPageH
           can't break the page. */}
       {/* Wraps (never clips): five meters do not fit one line on a narrow window. */}
       <div className="flex flex-wrap items-center gap-3 min-w-0 max-w-full">
-        <UsageChip />
+        {meters ?? <UsageChip />}
         {/* The buttons wrap too: two of them (Newsletter Studio's New issue and From a website post,
             Social Hub's New post and the old Design a post) ran off the card at 1024px (22 Oct 2026). */}
         {actions && <div className="flex flex-wrap items-center gap-2 min-w-0">{actions}</div>}

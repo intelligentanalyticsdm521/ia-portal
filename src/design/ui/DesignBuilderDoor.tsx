@@ -27,6 +27,8 @@
  * is. A post's body is saved to the post (arion-api PUT /posts/:id/design).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { OVER_DESIGN_BUILDER_Z } from "./layers";
 import { useBrandKit } from "../../brand/BrandKitProvider";
 import { useAppState } from "../../app/AppState";
 import { DesignBuilder, type DesignMediaApi } from "./DesignBuilder";
@@ -43,6 +45,7 @@ import { studioKey, type StudioTarget } from "../../arion/sites/studioRoute";
 import { businessNameOf } from "../businessName";
 import { pageIndexOf } from "../studioOpen";
 import { applyWorking, firstPageOf, regionsFor, siteParts, workingCopy, type PartKind, type SitePart } from "../siteParts";
+import { putPartBack, workingChanged } from "../partWorking";
 import { splitBody } from "../../arion/sites/postPages";
 import { saveTemplate as saveAccountTemplate } from "../accountStore";
 import { useLumenApi } from "../../hooks/useLumenApi";
@@ -198,6 +201,15 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
     return { site: workingCopy(real, part), page: 0, part };
   }, [phase, target, business]);
 
+  // The header or footer as it was when its Studio opened (PBP-30): what "Put it back as it was" restores.
+  const openedPart = useRef<SitePart | null>(null);
+  const openedFor = useRef<string | null>(null);
+  if (working && !("missing" in working) && "part" in working && working.part && openedFor.current !== `${tKey}:${opening}`) {
+    openedFor.current = `${tKey}:${opening}`;
+    openedPart.current = working.part;
+  }
+  const [askLeave, setAskLeave] = useState(false);
+
   /** The builder's save: the whole website to the account (a header's or a post's Studio through the website or the post). */
   const save = useCallback(async (site: DesignSite, _id: string | null, kind: "autosave" | "save") => {
     if (!ref || !target) throw new Error("no website is picked");
@@ -214,7 +226,12 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
       latest.current = site;
       return target.id;
     }
-    const whole = target.kind === "page" ? site : applyWorking(realRef.current ?? site, target.id, site, new Date().toISOString());
+    // PBP-30 (28 Nov 2026): a header or footer back as it was opened (an edit undone) is saved as it was,
+    // Last changed too; only a real change is stamped.
+    const opened = openedPart.current;
+    const whole = target.kind === "page" ? site
+      : opened && opened.id === target.id && !workingChanged(opened, site) ? putPartBack(realRef.current ?? site, opened)
+        : applyWorking(realRef.current ?? site, target.id, site, new Date().toISOString());
     try {
       hash.current = await saveSiteDesign(ops, store(), ref, whole, hash.current, kind);
       realRef.current = whole;
@@ -295,6 +312,30 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
   };
 
   const card: React.CSSProperties = { background: "#fff", borderRadius: 10, padding: 20, width: "min(520px, calc(100vw - 32px))", boxShadow: "0 12px 40px rgba(0,0,0,.25)" };
+  /** Back from the Studio: a header or footer that was changed asks first (PBP-30); anything else leaves. */
+  const leaveStudio = () => {
+    const opened = openedPart.current;
+    const now = latest.current;
+    if (target && (target.kind === "header" || target.kind === "footer") && opened && now && workingChanged(opened, now)) { setDialogError(null); setAskLeave(true); return; }
+    onClose();
+  };
+  /** "Put it back as it was": the header or footer exactly as it opened (its Last changed too), saved, then out. */
+  const putBack = async () => {
+    const opened = openedPart.current;
+    const real = realRef.current;
+    if (!opened || !ref || !real) return;
+    setBusy(true); setDialogError(null);
+    try {
+      const whole = putPartBack(real, opened);
+      hash.current = await saveSiteDesign(ops, store(), ref, whole, hash.current, "save");
+      realRef.current = whole;
+      latest.current = null;
+      setAskLeave(false);
+      onClose();
+    } catch (e) {
+      setDialogError(`It was not put back: ${(e as Error).message || "try again"}. Your changes are still saved.`);
+    } finally { setBusy(false); }
+  };
   const btn = (bg: string, fg = "#fff"): React.CSSProperties => ({ background: bg, color: fg, border: "none", borderRadius: 6, padding: "9px 14px", fontWeight: 700, cursor: busy ? "wait" : "pointer", minHeight: 40 });
   const overlay = (label: string, body: React.ReactNode) => (
     <div role="dialog" aria-modal="true" aria-label={label} data-testid="site-design-dialog" style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(15,31,42,.55)", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -394,9 +435,35 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
           account={phase.onAccount && ref ? { id: target.kind === "post" ? target.id : ref.siteId, save, where: target.kind === "post" ? "This post's body is kept on your business's account: it saves there as you work." : env === "staging" ? "Your staging website is kept on your business's account: it saves there as you work." : "Your website is kept on your business's account: it saves there as you work, and Publish sends this copy." } : null}
           versions={phase.onAccount && !declined.current ? versions : null}
           postsGuide={guideHost}
-          onClose={onClose}
+          onClose={leaveStudio}
         />
+      )}
+      {/* PBP-30 (28 Nov 2026; BASE-15's question): Back from a header or footer that was changed asks first.
+          The Studio has already saved the work (it saves as you go), so the choices are the truthful ones. */}
+      {askLeave && openedPart.current && createPortal(
+        <div role="alertdialog" aria-modal="true" aria-label="Keep the changes?" data-testid="part-leave" style={{ position: "fixed", inset: 0, zIndex: OVER_DESIGN_BUILDER_Z, background: "rgba(15,31,42,.55)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={card}>
+            <strong style={{ fontSize: 16 }}>{partLeaveWords(openedPart.current).title}</strong>
+            <p style={{ fontSize: 14 }}>{partLeaveWords(openedPart.current).body}</p>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" data-testid="part-leave-keep" disabled={busy} style={btn("#0F6CBD")} onClick={() => { setAskLeave(false); onClose(); }}>Keep the changes</button>
+              <button type="button" data-testid="part-leave-undo" disabled={busy} style={btn("#E2E8F0", "#B91C1C")} onClick={() => { void putBack(); }}>{busy ? "Putting it back…" : "Put it back as it was"}</button>
+              <button type="button" data-testid="part-leave-stay" disabled={busy} style={btn("#E2E8F0", "#0F1F2A")} onClick={() => setAskLeave(false)}>Keep editing</button>
+            </div>
+            {dialogError && <p role="alert" style={{ fontSize: 13, color: "#B91C1C", marginBottom: 0 }}>{dialogError}</p>}
+          </div>
+        </div>,
+        document.body,
       )}
     </>
   );
+}
+
+/** The words of Back from a changed header or footer (PBP-30). PURE. */
+export function partLeaveWords(part: Pick<SitePart, "kind" | "name">): { title: string; body: string } {
+  const what = part.kind === "header" ? "header" : "footer";
+  return {
+    title: `Keep the changes to ${part.name}?`,
+    body: `Your ${what} saves with your website as you work, so these changes are already in it. Keep them, or put the ${what} back the way it was when you opened it.`,
+  };
 }

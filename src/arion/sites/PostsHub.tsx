@@ -44,7 +44,10 @@ import { builderSiteKey } from './siteEnv';
 import { closeStudio, openBlogGuide, openStudio, studioTarget } from './studioRoute';
 import { useAccountWebTemplates, useSiteDesign, useSiteRef, startingSite } from './StudioStarts';
 import { changeSiteDesign } from './siteDesignStore';
-import { ensureBlogPage } from '../../design/blogPage';
+import { ensureBlogPage, oneClickBlogPage } from '../../design/blogPage';
+import { blogFacts, saveBlogPage } from './blogGuide';
+import { HeaderMoreMenu } from '../../components/HeaderMoreMenu';
+import { postViewOf, publishLabel, POSTS_VIEWS, NEED_BLOG_WORDS, type PostView } from './postsWords';
 import { useTextEntry } from '../../lib/textEntry';
 import { NewsletterPostBox } from './NewsletterPostBox';
 import { newsletterLandingOf, startingTerms, type ForPost } from './newsletterPost';
@@ -99,7 +102,7 @@ function statusOf(p: SitePost): { word: string; tone: string } {
   return { word: 'Published', tone: '#15803D' };
 }
 
-type View = 'all' | 'published' | 'drafts' | 'trash';
+type View = PostView;
 
 export function PostsHub({ siteId, domain }: { siteId: string; domain: string | null }) {
   const ops = useSiteOps();
@@ -146,8 +149,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
   }, [data]);
   const shown = useMemo(() => {
     const q = typed.trim().toLowerCase();
-    return (data?.posts ?? []).filter((p) => (view === 'trash' ? p.trashed : !p.trashed)
-      && (view !== 'published' || (p.status === 'published' && !isScheduledPost(p))) && (view !== 'drafts' || p.status === 'draft')
+    return (data?.posts ?? []).filter((p) => postViewOf(p, view)
       && (!landingFilter || String(p.landingId).toLowerCase() === landingFilter)
       && (!q || p.title.toLowerCase().includes(q)));
   }, [data, view, landingFilter, typed]);
@@ -175,9 +177,38 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       guideOn={target?.kind === 'page' ? params.get('guide') : null}
       // The guide's Back to your post: out of the Studio, straight into + New post on the blog page just made.
       onBackToPost={target?.kind === 'page' && backToPost ? () => { setParams(closeStudio(params), { replace: false }); void load().then(() => setSetup(true)); } : null}
-      onClose={() => { setParams(closeStudio(params), { replace: false }); void load(); }}
+      // RR-a2.3 (28 Nov 2026): Back returns to where you came from. From + New post's blog page guide that is
+      // your post (+ New post on the blog page), the same place Back to your post goes; else the Posts list.
+      onClose={() => { setParams(closeStudio(params), { replace: false }); if (target?.kind === 'page' && backToPost) void load().then(() => setSetup(true)); else void load(); }}
       onEditPart={(k, id) => setParams(openStudio(params, { kind: k, id }, target), { replace: false })} />
   );
+  /**
+   * RR-a2.1 (28 Nov 2026): the first post in one click. IDA makes the blog page with its own suggestions (the
+   * guide's "Use all my suggestions", design/blogPage.ts oneClickBlogPage), saves it with your website, makes
+   * the landing page, then opens + New post on it. The guide stays as "Let me choose the look" (startBlogPage).
+   */
+  const makeBlogAndPost = async () => {
+    setBusy('oneclick'); setError(null);
+    try {
+      const slugs = (data?.landings ?? []).map((l) => l.slug);
+      let made: ReturnType<typeof oneClickBlogPage> | null = null;
+      await changeSiteDesign(ops, blogStore(), siteRef, (cur) => {
+        const base = cur ?? startingSite(businessName);
+        made = oneClickBlogPage(base, slugs, blogFacts(base, data, businessName, null));
+        return made.site;
+      });
+      const m = made as ReturnType<typeof oneClickBlogPage> | null;
+      if (!m) throw new Error('the blog page was not made');
+      const saved = await saveBlogPage(ops, siteId, data, { landingId: null, name: m.name, slug: m.slug, kind: 'blog', look: m.look, categories: [], tags: [] });
+      setNeedLanding(false);
+      setNote(`Your blog page is ready at /${saved.slug}/, with IDA's suggestions. Change its look any time: Website > Pages, open Blog, select the posts, then Set up with IDA.`);
+      await load();
+      setSetupLanding(saved.landingId);
+      setSetup(true);
+    } catch (e) {
+      setError(`Your blog page was not made: ${(e as Error).message || 'try again'}. Nothing else changed.`);
+    } finally { setBusy(null); }
+  };
   /**
    * The popup's Create your blog page (approved 12 Nov 2026): Website Studio on
    * a new blog page with the Posts widget placed and IDA's guide open on it. A
@@ -244,11 +275,17 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       {/* AI hand-off batches (16 Nov 2026): ?batch=<id> from the Needs you card shows that batch's blog drafts here. */}
       <HandoffHomeBar home="blog_post" onOpen={(id) => { const p = (data?.posts ?? []).find((x) => String(x.postId).toLowerCase() === id.toLowerCase()); if (p) setEditing(p); else editBody(id); }} />
 
+      {/* RR-a2.2 (28 Nov 2026): the base header: the primary right-most, "Bring posts over from WordPress" under More
+          (on every site with a landing page, as before). */}
       <div className="wpp-head">
         <h1 className="wpp-title">Posts</h1>
-        <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} data-tour="posts-new" onClick={() => (landings.length ? setSetup(true) : setNeedLanding(true))}>+ New post</button>
         <button type="button" style={{ ...small, minHeight: 44 }} onClick={() => setTermsOpen(true)}>Categories &amp; tags</button>
-        {landings.length > 0 && <button type="button" style={{ ...small, minHeight: 44 }} data-tour="posts-import" onClick={() => setImportOpen(true)}>Bring posts over from WordPress</button>}
+        {landings.length > 0 && (
+          <HeaderMoreMenu tour="posts-more" style={{ ...small, minHeight: 44 }} items={[
+            { key: 'import', label: 'Bring posts over from WordPress', tour: 'posts-import', onClick: () => setImportOpen(true) },
+          ]} />
+        )}
+        <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} data-tour="posts-new" onClick={() => (landings.length ? setSetup(true) : setNeedLanding(true))}>+ New post</button>
       </div>
 
       <Card title="Landing pages" subtitle={`Where your posts live on your website.${limit != null ? ` ${landings.length} of ${limit} used.` : ''}`} action={
@@ -281,7 +318,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       <Card title="Posts">
         <div className="wpp-bar">
           <ul className="wpp-status">
-            {([['all', 'All'], ['published', 'Published'], ['drafts', 'Drafts'], ['trash', 'Trash']] as [View, string][]).filter(([v]) => v !== 'trash' || counts.trash > 0 || view === 'trash').map(([v, w], i, arr) => (
+            {POSTS_VIEWS.filter(([v]) => (v !== 'trash' || counts.trash > 0 || view === 'trash') && (v !== 'scheduled' || counts.scheduled > 0 || view === 'scheduled')).map(([v, w], i, arr) => (
               <li key={v}>
                 <button type="button" className={`wpp-statuslink${view === v ? ' is-on' : ''}`} aria-current={view === v ? 'true' : undefined} onClick={() => setView(v)}>
                   {w} <span className="wpp-n">({counts[v]})</span>
@@ -344,18 +381,24 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       </Card>
 
       {needLanding && (
-        <IadmModal open product="arion" size="confirm" title="Create your blog page first" onClose={() => setNeedLanding(false)} footer={
+        <IadmModal open product="arion" size="confirm" title={limit === 0 ? 'Create your blog page first' : NEED_BLOG_WORDS.title} onClose={() => setNeedLanding(false)} footer={
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap', width: '100%' }} data-testid="need-landing">
             <button type="button" style={small} onClick={() => setNeedLanding(false)}>Not now</button>
             {limit === 0
               ? <a className="abtn abtn-sky" href="/app/settings/plan-pricing">See plans</a>
-              : <button type="button" className="abtn abtn-sky" data-testid="need-landing-create" disabled={busy === 'blog'} onClick={() => { void startBlogPage(); }}>{busy === 'blog' ? 'Opening Website Studio…' : 'Create your blog page'}</button>}
+              : (
+                <>
+                  {/* The 4-step guide, kept (RR-a2.1): Website Studio on the blog page with IDA's guide open. */}
+                  <button type="button" style={small} data-testid="need-landing-create" data-tour="posts-choose-look" disabled={!!busy} onClick={() => { void startBlogPage(); }}>{busy === 'blog' ? 'Opening Website Studio…' : NEED_BLOG_WORDS.choose}</button>
+                  <button type="button" className="abtn abtn-sky" data-testid="need-landing-oneclick" data-tour="posts-make-blog" disabled={!!busy} onClick={() => { void makeBlogAndPost(); }}>{busy === 'oneclick' ? 'Making your blog page…' : NEED_BLOG_WORDS.make}</button>
+                </>
+              )}
           </div>
         }>
           <p style={{ fontSize: 14, margin: 0, padding: '16px 20px', lineHeight: 1.6 }}>
             {limit === 0
               ? 'Posts live on a blog page on your website. Blog pages come with ARION Standard and up.'
-              : 'Posts live on a blog page on your website, so make that page first. Website Studio opens on it and IDA walks you through the look and the features. Then you come back to your post.'}
+              : NEED_BLOG_WORDS.body(domain)}
           </p>
         </IadmModal>
       )}
@@ -679,7 +722,7 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
               </label>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" style={small} disabled={busy || !f.title.trim()} onClick={() => void save('draft')}>Save draft</button>
-                <button type="button" className="abtn abtn-sky" data-testid="post-publish" data-tour={nl ? 'posts-publish-newsletter' : undefined} disabled={busy || !f.title.trim() || !f.landingId} onClick={() => void save('published')}>{busy ? 'Saving…' : nl ? 'Publish with the newsletter' : f.status === 'published' && post ? 'Update' : 'Publish'}</button>
+                <button type="button" className="abtn abtn-sky" data-testid="post-publish" data-tour={nl ? 'posts-publish-newsletter' : undefined} disabled={busy || !f.title.trim() || !f.landingId} onClick={() => void save('published')}>{busy ? 'Saving…' : publishLabel({ newsletter: !!nl, editingPublished: f.status === 'published' && !!post, publishedAt: f.publishedAt })}</button>
               </div>
               {nl && <span style={hint}>Save draft: the issue stays a Draft. Publish with the newsletter: the issue is Published (in the queue) and your website is published now, so the post is live; the email goes at its time.</span>}
             </div>

@@ -42,9 +42,11 @@ function deadReason(to) {
 }
 
 function setupHintDestinations() {
-  const start = overview.indexOf("<SetupHints hints={[");
+  // RR-a4.2 (28 Nov 2026): the hints are one list the Connections tab draws (<SetupHints hints={hints} />).
+  const start = overview.indexOf("const hints: SetupHint[] = [");
   assert.ok(start > 0, "the Dashboard has its setup hints");
-  const end = overview.indexOf("]} />", start);
+  assert.ok(overview.includes("<SetupHints hints={hints}"), "the Connections tab draws them");
+  const end = overview.indexOf("\n  ];\n", start);
   assert.ok(end > start, "the setup hints list closes");
   const block = overview.slice(start, end);
   return [...block.matchAll(/id: "([a-z_]+)"[\s\S]*?cta: \{ label: "([^"]+)", to: "([^"]+)" \}/g)]

@@ -2,14 +2,20 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { PortalService, ServiceStatus } from '../../config/serviceCatalog';
 import type { ArionSiteSummary } from '../../lib/arionApi';
-import { siteLabels } from '../../arion/siteLabel';
 
+/**
+ * The header card of the older ARION pages (Dashboard, My Business, Website Analytics).
+ *
+ * RR-a4.1 (design decisions 28 Nov 2026): the site is picked in the site bar above every ARION page
+ * (arion/components/ArionPageHeader.tsx); this card's second "Active site" picker showed the same choice
+ * twice, so it went. Both read and wrote the one selection (useArionSites = useArionContext), so no page
+ * lost a way to change site.
+ */
 export function ArionServiceLayout({
   service,
   status,
   sites,
-  selectedSiteId,
-  onSelectSite,
+  subtitle,
   actions,
   loading,
   error,
@@ -18,8 +24,8 @@ export function ArionServiceLayout({
   service: PortalService;
   status: ServiceStatus;
   sites?: ArionSiteSummary[];
-  selectedSiteId?: string | null;
-  onSelectSite?: (siteId: string) => void;
+  /** The line under the title when the catalog's description is not the page's words (RR-a4.3). */
+  subtitle?: string;
   actions?: ReactNode;
   loading?: boolean;
   error?: string | null;
@@ -31,31 +37,13 @@ export function ArionServiceLayout({
           <div>
             <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">ARION</div>
             <h1 className="mt-1 text-2xl font-semibold text-slate-900">{service.displayName}</h1>
-            <p className="mt-1 text-sm text-slate-600">{service.description}</p>
+            <p className="mt-1 text-sm text-slate-600" data-arion-subtitle>{subtitle ?? service.description}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
               <StatusPill status={status} />
               {!!sites?.length && <span>{sites.length} linked site{sites.length === 1 ? '' : 's'}</span>}
             </div>
           </div>
-          <div className="flex flex-col gap-3 lg:min-w-[320px]">
-            {sites && sites.length > 0 && onSelectSite && (
-              <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Active site
-                <select
-                  value={selectedSiteId || ''}
-                  onChange={(e) => onSelectSite(e.target.value)}
-                  className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm"
-                >
-                  {(() => { const labels = siteLabels(sites); return sites.map((site, i) => (
-                    <option key={site.siteId} value={site.siteId}>
-                      {labels[i]}
-                    </option>
-                  )); })()}
-                </select>
-              </label>
-            )}
-            {actions}
-          </div>
+          {actions && <div className="flex flex-col gap-3">{actions}</div>}
         </div>
       </section>
 

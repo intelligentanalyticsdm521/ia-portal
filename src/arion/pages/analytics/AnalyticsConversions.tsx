@@ -95,42 +95,12 @@ export function AnalyticsConversions() {
         )}
       </div>
 
-      {/* Stat cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 20 }}>
-        <StatCard label="Form Submissions" value="0" accent={ARION_COLORS.sky} />
+      {/* PBP6-4 (design decisions 28 Nov 2026, "no invented facts"): Form Submissions was a fixed 0 (its tile,
+          a chart of zeros and the "0 form submissions this month" line). It comes off until it is wired to the
+          SPARK forms count; the two real numbers stay. */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 20 }} data-conversions-tiles>
         <StatCard label="Engaged Sessions" value={formatNumber(engagedSessions)} accent={ARION_COLORS.orange} />
         <StatCard label="Pages / Session" value={pageviewsPerSession.toFixed(1)} accent={ARION_COLORS.coreBlueMid} />
-      </div>
-
-      {/* Form Submissions Line Chart */}
-      <div style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border, #e5e7eb)', borderRadius: 10, padding: 20, marginBottom: 20 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>Form Submissions Over Time</div>
-        <Line
-          data={{
-            labels: data?.sessionsByDay?.map((d: any) => d.date) || [],
-            datasets: [{
-              label: 'Form Submissions',
-              data: data?.sessionsByDay?.map(() => 0) || [],
-              borderColor: ARION_COLORS.sky,
-              backgroundColor: CHART_FILLS.skyLight,
-              borderWidth: 2,
-              fill: true,
-              tension: 0.3,
-              pointRadius: 0,
-            }],
-          }}
-          options={{
-            responsive: true,
-            plugins: { legend: { display: false } },
-            scales: {
-              x: { ticks: { maxTicksLimit: 8, font: { size: 10 } }, grid: { display: false } },
-              y: { beginAtZero: true, suggestedMax: 10 },
-            },
-          }}
-        />
-        <div style={{ marginTop: 10, fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
-          Form submissions will appear here once visitors complete forms on your site.
-        </div>
       </div>
 
       {/* Key Engagement Metrics */}
@@ -147,7 +117,7 @@ export function AnalyticsConversions() {
       </div>
 
       <ConsultingUpsell
-        headline="0 form submissions this month. {agency} audits forms and landing pages to improve conversion rates."
+        headline="{agency} audits forms and landing pages to improve conversion rates."
         subtext="Conversion rate optimization backed by data."
         serviceType="Conversion Optimization"
         triggerPage="analytics-conversions"

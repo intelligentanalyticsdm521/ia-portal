@@ -420,7 +420,11 @@ export function PostsGuide(p: PostsGuideProps) {
               {host?.backToPost && <button type="button" style={primary} data-testid="guide-back-to-post" onClick={host.backToPost}>Back to your post</button>}
             </>
           )}
-          <button type="button" style={btn} data-testid="guide-fine-tune" onClick={p.onAllSettings}>Fine-tune in All settings</button>
+          {/* RR-a2.3 (28 Nov 2026): the Review step gets a Back, to the last feature (every other step has one). */}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" style={btn} data-testid="guide-review-back" onClick={() => { setFi(FEATURES.length - 1); setStep("features"); }}>Back</button>
+            <button type="button" style={btn} data-testid="guide-fine-tune" onClick={p.onAllSettings}>Fine-tune in All settings</button>
+          </div>
         </div>
       )}
     </div>

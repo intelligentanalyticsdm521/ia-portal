@@ -66,6 +66,7 @@ import { StudioTemplatePicker } from "../../design/ui/StudioTemplatePicker";
 import { NewDesignDialog } from "../../design/ui/NewDesignDialog";
 import { DesignThumb } from "../../design/ui/DesignThumb";
 import { businessNameOf } from "../../design/businessName";
+import { SocialLimitsChip } from "../../components/myBrand/SocialLimitsChip";
 
 interface GalleryCard {
   key: string;
@@ -324,6 +325,7 @@ export function TemplateStudioPage() {
       <SparkPageShell
         title="Canvas Studio"
         subtitle="Social posts, flyers and graphics on a free canvas, already in your brand"
+        meters={<SocialLimitsChip />}
       >
         <MyBrandUpgradeGate
           featureName="Canvas Studio"
@@ -337,6 +339,8 @@ export function TemplateStudioPage() {
     <SparkPageShell
       title="Canvas Studio"
       subtitle="Social posts, flyers and graphics on a free canvas, already in your brand"
+      // RR-a5.1 / PBP-54 (28 Nov 2026): the page's own limits in the header, never SPARK's meters.
+      meters={<SocialLimitsChip />}
       help="Press + New Canvas: Blank Canvas (pick a size and a name) or Start from a Template. It opens already in your colors, your fonts and your logo, and saves to your account as you go. Templates shows every template with a picture of it. Then download it, keep it in your Media Library, or send it straight to a post."
       actions={
         <div className="flex items-center gap-2">

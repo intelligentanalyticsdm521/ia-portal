@@ -37,6 +37,9 @@ function anchors() {
     for (const m of s.matchAll(/data-(tour|testid)="([^"]+)"/g)) out.add(`[data-${m[1]}="${m[2]}"]`);
     if (/data-tour=\{`ds-region-\$\{kind\}`\}/.test(s)) for (const k of ["header", "footer"]) out.add(`[data-tour="ds-region-${k}"]`);
     if (/data-tour=\{`tab-\$\{t\.id\}`\}/.test(s)) for (const k of ["colors", "text", "header-footer"]) out.add(`[data-tour="tab-${k}"]`);
+    // RR-a2.2 (28 Nov 2026): a header's More (components/HeaderMoreMenu.tsx) draws data-tour from its props.
+    for (const m of s.matchAll(/<HeaderMoreMenu tour="([^"]+)"/g)) out.add(`[data-tour="${m[1]}"]`);
+    if (/<HeaderMoreMenu /.test(s)) for (const m of s.matchAll(/tour: '([a-z0-9-]+)', onClick/g)) out.add(`[data-tour="${m[1]}"]`);
   }
   return out;
 }

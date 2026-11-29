@@ -81,13 +81,15 @@ test("Bring posts over from WordPress says how many old addresses now go to thei
   assert.match(read("src/arion/sites/siteOpsApi.ts"), /redirects\?: number; filesLeft\?: number;/);
 });
 
-test("the Posts tour and Self Guided show Bring posts over from WordPress, on its own button", () => {
+test("the Posts tour and Self Guided show Bring posts over from WordPress, under the header's More (RR-a2.2)", () => {
   const hub = read("src/arion/sites/PostsHub.tsx");
-  assert.match(hub, /data-tour="posts-import" onClick=\{\(\) => setImportOpen\(true\)\}>Bring posts over from WordPress</);
+  // RR-a2.2 (28 Nov 2026): the button moved under "More" (kept on every site with a landing page).
+  assert.match(hub, /<HeaderMoreMenu tour="posts-more"[\s\S]{0,200}\{ key: 'import', label: 'Bring posts over from WordPress', tour: 'posts-import', onClick: \(\) => setImportOpen\(true\) \}/);
   const tours = read("src/journeys/content/arionPages.ts");
   const posts = tours.slice(tours.indexOf("arion_website_posts: {"), tours.indexOf("arion_website_menus: {"));
   const doIt = posts.slice(posts.indexOf("doIt: ["));
-  assert.ok(posts.slice(0, posts.indexOf("doIt: [")).includes(`targetSelector: '[data-tour="posts-import"]'`), "a Tour stop");
+  assert.ok(posts.slice(0, posts.indexOf("doIt: [")).includes(`targetSelector: '[data-tour="posts-more"]'`), "a Tour stop on More");
+  assert.ok(doIt.includes(`targetSelector: '[data-tour="posts-more"]'`) && /advance: "click"/.test(doIt), "Self Guided opens More first");
   assert.ok(doIt.includes(`targetSelector: '[data-tour="posts-import"]'`), "a Self Guided stop");
   assert.match(doIt, /This practice doesn't press it/);
 });
