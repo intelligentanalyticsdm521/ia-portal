@@ -613,8 +613,8 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Bills", route: "/app/services/stella_bills" },
       steps: [
         "Open Ledger & Reporting → Bills, Assets & Budgets → Bills. The tabs are All, Owed, Overdue, Paid and Drafts, and the cards at the top show Owed right now and Overdue.",
-        "A bill cannot be edited or deleted once it is recorded. To remove one, open it and click Void this bill: the money you owed comes off your books. Then record it again if it was only wrong.",
-        "To take back a payment, open the bill and click undo beside the payment under Payments. The bill is owed again.",
+        "A bill cannot be edited or deleted once it is recorded. To remove one, open it and click Void this bill. It asks Void this bill? and names the bill: press Yes, void it, or Not now to leave it. The money you owed comes off your books and the bill stays on record as void. Then record it again if it was only wrong.",
+        "To take back a payment, open the bill and click undo beside the payment under Payments. It asks Undo this payment? and names the payment: press Yes, undo it, or Not now to leave it. The bill is owed again.",
         "A bill here is one a supplier sent you. An invoice you send a customer is in Invoicing & Administration → Billing → Invoices, and your own bill from us is on Account menu (top right) → Business settings → Plan & Pricing.",
       ],
     },
