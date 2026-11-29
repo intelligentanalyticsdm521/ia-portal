@@ -755,7 +755,7 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ledger_accounting: {
     title: "Accounting: moving from QuickBooks, journal entries and reconciling",
     body:
-      "Tools your bookkeeper uses: Move from QuickBooks, Opening Balances, Journal Entries, Audit Log, Document Library and Compliance Reminders. Bank Reconciliation is still a tab here; it opens Month end, where reconciling and closing the month now live. Journal entries cover what a bank line can't explain, and every change records who made it. The page opens on Journal Entries. On STELLA Free, Move from QuickBooks, Opening Balances and Bank Reconciliation are yours; Journal Entries and the Audit Log come with STELLA Standard (their tabs show Not in your plan), so the page opens on Opening Balances.",
+      "Tools your bookkeeper uses: Move from QuickBooks, Opening Balances, Journal Entries, Audit Log, Document Library and Compliance Reminders. Bank Reconciliation is still a tab here; it opens Month end, where reconciling and closing the month now live. Journal entries cover what a bank line can't explain, and every change records who made it. The page opens on Journal Entries. On STELLA Free, Move from QuickBooks, Opening Balances and Bank Reconciliation are yours; Journal Entries and the Audit Log come with STELLA Standard (their tabs show Not in your plan), so there the page opens on Opening Balances.",
     // PBP-41 (28 Nov 2026): these eight stops open the Move from QuickBooks tab (route: MOVE_TAB). They used
     // to describe it while the page showed Journal Entries, each with a "Press Next" note.
     onPage: [

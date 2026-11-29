@@ -622,7 +622,12 @@ export function TransactionDetailModal({
           <MatchPanel
             transactionId={txn.transaction_id}
             kind={isExpense ? "reimbursement" : "deposit"}
-            onChanged={() => { setSavedNote(null); changedRef.current = true; void loadOwed(); }}
+            onChanged={() => {
+              setSavedNote(null); changedRef.current = true; void loadOwed();
+              // The header's status follows a match or an undo (it read "needs categorization" on a line
+              // that had just been matched; found clicking, 28 Nov 2026).
+              get<{ status?: string }>(`/ledger/transactions/${txn.transaction_id}`).then((t) => { if (t?.status) setStatus(t.status); }).catch(() => {});
+            }}
           />
         )}
 
