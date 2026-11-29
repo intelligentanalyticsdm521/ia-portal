@@ -39,7 +39,7 @@ import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
 import { TOUR_TARGET_EVENT, currentTourTarget, type TourTargetDetail } from "../../lib/tourTarget";
 import {
   LEAD_INBOX_WORDS, LEAD_SETTINGS_TABS, PAGE_TABS, filtersButtonWords, headerFromLeadSort, hiddenFilterCount,
-  isSettingsTab, leadSortFromHeader, primaryPills, settingsTabForSelector, summaryParts, summaryTone, wantsFiltersPanel,
+  coldLeadsLine, isSettingsTab, leadSortFromHeader, primaryPills, settingsTabForSelector, summaryParts, summaryTone, wantsFiltersPanel,
 } from "../../lib/leadInboxView";
 import {
   Sparkles, MoreVertical, Search, X, CheckCircle2, Bell, ShieldCheck, ShieldX,
@@ -1602,9 +1602,10 @@ function LeadInboxTab() {
           <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm">
             {coldCount == null
               ? "Counting…"
-              : coldCount === 0
-                ? "You have no cold leads right now."
-                : <>You have <strong>{coldCount}</strong> cold lead{coldCount === 1 ? "" : "s"}.</>}
+              // D-PREWALK-SPARK-COLD-73-VS-129 (29 Nov 2026): this box said "73 cold leads" beside a Cold pill of 129.
+              // Both are right and count different things: here, leads nobody has touched for 90 days; the pill,
+              // leads that SCORE Cold. The words now say which (lib/leadInboxView.ts coldLeadsLine).
+              : coldLeadsLine(coldCount)}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="rounded-lg border border-slate-200 p-3">

@@ -43,8 +43,8 @@ import type { DesignSite, PartChoice } from '../../design/schema';
 import { builderSiteKey } from './siteEnv';
 import { closeStudio, openBlogGuide, openStudio, studioTarget } from './studioRoute';
 import { useAccountWebTemplates, useSiteDesign, useSiteRef, startingSite } from './StudioStarts';
-import { changeSiteDesign } from './siteDesignStore';
-import { ensureBlogPage, oneClickBlogPage } from '../../design/blogPage';
+import { changeSiteDesign, openSiteDesign } from './siteDesignStore';
+import { blogPageAddress, ensureBlogPage, oneClickBlogPage } from '../../design/blogPage';
 import { blogFacts, saveBlogPage } from './blogGuide';
 import { HeaderMoreMenu } from '../../components/HeaderMoreMenu';
 import { postViewOf, publishLabel, POSTS_VIEWS, NEED_BLOG_WORDS, type PostView } from './postsWords';
@@ -189,6 +189,22 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       }}
       onEditPart={(k, id) => setParams(openStudio(params, { kind: k, id }, target), { replace: false })} />
   );
+  /* D-PREWALK-DP-STEP-P2 (29 Nov 2026): the box promises the address the one click will really use, read from
+     the website's design when the box opens (blogPageAddress: the blog page started before, else a free address). */
+  const [blogSlug, setBlogSlug] = useState<string | null>(null);
+  useEffect(() => {
+    if (!needLanding) return;
+    let live = true;
+    setBlogSlug(null);
+    const slugs = (data?.landings ?? []).map((l) => l.slug);
+    openSiteDesign(ops, blogStore(), siteRef).then((o) => {
+      if (!live) return;
+      const site = o.state === 'account' || o.state === 'pending' ? o.site : null;
+      setBlogSlug(blogPageAddress(site ?? startingSite(businessName), slugs));
+    }, () => { if (live) setBlogSlug(null); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needLanding, siteId]);
   /**
    * RR-a2.1 (28 Nov 2026): the first post in one click. IDA makes the blog page with its own suggestions (the
    * guide's "Use all my suggestions", design/blogPage.ts oneClickBlogPage), saves it with your website, makes
@@ -405,7 +421,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
           <p style={{ fontSize: 14, margin: 0, padding: '16px 20px', lineHeight: 1.6 }}>
             {limit === 0
               ? 'Posts live on a blog page on your website. Blog pages come with ARION Standard and up.'
-              : NEED_BLOG_WORDS.body(domain)}
+              : NEED_BLOG_WORDS.body(domain, blogSlug)}
           </p>
         </IadmModal>
       )}

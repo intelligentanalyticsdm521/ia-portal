@@ -91,6 +91,16 @@ export interface InteractiveFlow {
   startAt?: number;
 }
 
+/** The step's own target was on screen and now only a fallback is found: the ring goes, it does not move. PURE. */
+export function lostOwnTarget(ownSeen: boolean, ownNow: boolean, found: unknown): boolean {
+  return !!found && ownSeen && !ownNow;
+}
+
+/** Is `next` the same run as `cur` (the same walkthrough from the same step)? Then its step list is kept. PURE. */
+export function sameRun(cur: Pick<InteractiveFlow, "id" | "startAt">, next: Pick<InteractiveFlow, "id" | "startAt">): boolean {
+  return cur.id === next.id && (Number(cur.startAt) || 0) === (Number(next.startAt) || 0);
+}
+
 function flowStart(flow: InteractiveFlow): number {
   const n = Math.floor(Number(flow.startAt) || 0);
   return n > 0 && n < flow.steps.length ? n : 0;
@@ -151,7 +161,13 @@ interface RunnerProps {
   accent?: string;
 }
 
-export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLATFORM_BLUE }: RunnerProps) {
+export function InteractiveWalkthroughRunner({ flow: given, open, onClose, accent = PLATFORM_BLUE }: RunnerProps) {
+  // D-PREWALK-REST-STEP-S1 (29 Nov 2026): one run walks ONE list of steps. The Consulting Self Guided read
+  // "1 of 16" on Home, then "2 of 15" after Next: the list was handed in again while the run was open, so the
+  // count (and which step came next) moved under the person. A new run (another id or start) takes the new list.
+  const frozen = useRef(given);
+  if (frozen.current !== given && !sameRun(frozen.current, given)) frozen.current = given;
+  const flow = frozen.current;
   const navigate = useNavigate();
   const location = useLocation();
   const [stepIdx, setStepIdx] = useState(() => flowStart(flow));
@@ -410,10 +426,18 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
     // ring with it after two missed ticks, so nothing else is lit in its place (27 Nov 2026).
     let ring: { rect: DOMRect | null; misses: number } = { rect: null, misses: 0 };
     let everSeen = false;
+    // D-PREWALK-SPARK-LEADINBOX-SG9 (29 Nov 2026): Lead Inbox step 9 lights the Lead settings window's title
+    // (its fallback is the Lead settings button). Its words say "close the window with Close, then press Next";
+    // after Close the ring jumped to the fallback button, lighting what the words no longer name. Once the step's
+    // own target has been seen, a fallback in its place counts as the target having left (lostOwnTarget).
+    let ownSeen = false;
     const track = window.setInterval(() => {
       if (cancelled) return;
       readAvoid();
-      const el = findTourTarget(step.targetSelector);
+      const found = findTourTarget(step.targetSelector);
+      const own = isFirstChoice(step.targetSelector || "", found);
+      if (own) ownSeen = true;
+      const el = lostOwnTarget(ownSeen, own, found) ? null : found;
       // N-HELP-RING-SETTLE: the control appeared after the "can't find" card went up (a slow page, or the
       // person opened it). Take the card's note down, light the control and wait for it as the step meant to.
       if (el && gaveUp) { findAndWire(); return; }

@@ -84,8 +84,8 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
         { title: "Your review", body: "Requests waiting on you sit in this column with Approve and Request changes on the card.", targetSelector: '[data-tour="consulting-requests-board"]', whenMissing: "Nothing is waiting on you right now." },
       ],
       doIt: [
-        { targetSelector: '[data-tour="consulting-approve"]', advance: "next", waitForMs: 6000, title: "Approve", body: "Approve asks once in place: Yes, approve or Not yet. Approving a file on a request approves the whole request. Press Next.", placement: "bottom" },
-        { targetSelector: '[data-tour="consulting-request-changes"]', advance: "next", waitForMs: 4000, title: "Request changes", body: "Request changes opens a box for your note; the note is required. Marked it up yourself? Attach your copy there: ours is never replaced. Send change request is your step. Press Next to finish.", placement: "bottom" },
+        { targetSelector: '[data-tour="consulting-approve"]', advance: "next", waitForMs: 6000, title: "Approve", body: "Approve asks once in place: Yes, approve or Not yet. Approving a file on a request approves the whole request. Press Next.", placement: "bottom", whenMissing: "Nothing is in Your review right now, so no request shows Approve. When one is waiting on you, Approve is on its card and asks once: Yes, approve or Not yet." },
+        { targetSelector: '[data-tour="consulting-request-changes"]', advance: "next", waitForMs: 4000, title: "Request changes", body: "Request changes opens a box for your note; the note is required. Marked it up yourself? Attach your copy there: ours is never replaced. Send change request is your step. Press Next to finish.", placement: "bottom", whenMissing: "Request changes sits beside Approve on a request waiting on you, and none is waiting right now. It opens a box for your note (the note is required)." },
       ],
     }, CLIENT_SECTION, { target: `[data-tour="consulting-approve"], [data-tour="consulting-requests-board"], ${HEADING}`, whenMissing: "Nothing is in Your review right now, so no request shows Approve. A request waiting on you shows it on its card." }),
   step("consulting_client_projects", "Projects", "/app/consulting/projects", "Your projects: step by step",
@@ -94,7 +94,7 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
         { title: "Your projects", body: "Press a card to open the project's page. The filter shows Active, All, Completed or Canceled projects.", targetSelector: '[data-tour="consulting-projects-cards"]', whenMissing: "Your projects show here once we start one." },
       ],
       doIt: [
-        { targetSelector: '[data-tour="consulting-projects-cards"]', advance: "next", waitForMs: 6000, title: "Open a project", body: "Press a card to see its steps, files, requests and notes. On its page, Notes is where you write to the team; they only see notes marked Visible to client, and your note emails the project owner. Press Next to finish.", placement: "bottom" },
+        { targetSelector: '[data-tour="consulting-projects-cards"]', advance: "next", waitForMs: 6000, title: "Open a project", body: "Press a card to see its steps, files, requests and notes. On its page, Notes is where you write to the team; they only see notes marked Visible to client, and your note emails the project owner. Press Next to finish.", placement: "bottom", whenMissing: "No projects yet, so there is no card to open. Once we start one, its card is here: press it to see its steps, files, requests and notes." },
       ],
     }, CLIENT_SECTION, { target: HEADING_OR_EMPTY, whenMissing: "No projects yet, so this page says so. Your projects show here once we start one." }),
   step("consulting_client_files", "Files", "/app/consulting/files", "Files we sent you",
@@ -104,8 +104,8 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
         { title: "Waiting on you", body: "Press this to see only the files waiting on you; each has Approve and Request changes.", targetSelector: '[data-tour="consulting-files-waiting"]', whenMissing: "Nothing is waiting on you right now." },
       ],
       doIt: [
-        { targetSelector: '[data-tour="consulting-files-filters"]', advance: "next", waitForMs: 6000, title: "Filter your files", body: "Type in Search or pick a project or a state. Press Next.", placement: "bottom" },
-        { targetSelector: '[data-tour="consulting-file-row"]', advance: "next", waitForMs: 4000, title: "One file", body: "Download, its state and date, and History. A file waiting on you has Approve and Request changes. Press Next to finish.", placement: "bottom" },
+        { targetSelector: '[data-tour="consulting-files-filters"]', advance: "next", waitForMs: 6000, title: "Filter your files", body: "Type in Search or pick a project or a state. Press Next.", placement: "bottom", whenMissing: "No files yet, so there is nothing to filter. Search and the project and state filters show here once we send a file." },
+        { targetSelector: '[data-tour="consulting-file-row"]', advance: "next", waitForMs: 4000, title: "One file", body: "Download, its state and date, and History. A file waiting on you has Approve and Request changes. Press Next to finish.", placement: "bottom", whenMissing: "No files yet. Each file we send is a row here with Download, its state and date, and History; one waiting on you has Approve and Request changes." },
       ],
     }, CLIENT_SECTION, { target: HEADING }),
   step("consulting_client_forms", "Forms to fill in", "/app/consulting/home", "Forms to fill in",
@@ -114,7 +114,7 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
         { title: "A form waiting on you", body: "Press Continue to open it. Your draft is kept each time you press Save draft.", targetSelector: '[data-tour="consulting-home-form"]', whenMissing: "No form is waiting on you right now." },
       ],
       doIt: [
-        { targetSelector: '[data-tour="consulting-home-form"]', advance: "next", waitForMs: 6000, title: "Open the form", body: "Continue opens the form. A slider says Not answered yet until you move it; Submit waits until every required answer is in. Press Next to finish.", placement: "left" },
+        { targetSelector: '[data-tour="consulting-home-form"]', advance: "next", waitForMs: 6000, title: "Open the form", body: "Continue opens the form. A slider says Not answered yet until you move it; Submit waits until every required answer is in. Press Next to finish.", placement: "left", whenMissing: "No form is waiting on you right now. When we send one, it is listed under Needs you with Continue." },
       ],
     }, CLIENT_SECTION, { target: `[data-tour="consulting-home-form"], [data-tour="consulting-home-needs-you"]`, whenMissing: "No form is waiting on you right now. When we send one, it is listed under Needs you with Continue." }),
   step("consulting_client_access", "Access", "/app/consulting/access", "Who can work in your account",
@@ -126,7 +126,7 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
       ],
       doIt: [
         { targetSelector: '[data-tour="consulting-access-banner"]', advance: "next", waitForMs: 6000, title: "Who has access", body: "The names here are who can work in your account. Press Next.", placement: "bottom" },
-        { targetSelector: '[data-tour="consulting-access-turn-off"]', advance: "next", waitForMs: 4000, title: "Turning it off is your step", body: "Turn off and remove their access asks Turn off managed consulting? first. Yes, turn it off removes their access at once; Keep it on changes nothing. Press Next to finish.", placement: "bottom" },
+        { targetSelector: '[data-tour="consulting-access-turn-off"]', advance: "next", waitForMs: 4000, title: "Turning it off is your step", body: "Turn off and remove their access asks Turn off managed consulting? first. Yes, turn it off removes their access at once; Keep it on changes nothing. Press Next to finish.", placement: "bottom", whenMissing: "Managed consulting is off, so there is no access to turn off. While it is on, Turn off and remove their access is here and asks Turn off managed consulting? first." },
       ],
     }, CLIENT_SECTION, { target: '[data-tour="consulting-access-banner"]', keepClear: ACCESS_KEEP_CLEAR }),
 ];

@@ -1075,7 +1075,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Each card has one next step",
         body:
-          "The blue button is the next step, picked from the proposal: Make a proposal, Follow up when it is sent or has gone quiet, Call when they opened it. Move to changes its column, and the ... button holds everything else in four groups: Close it, Reach out, Proposal and About this deal.",
+          "The card's main button names the next step, picked from the proposal: Make a proposal, Follow up when it is sent or has gone quiet, Call when they opened it. Move to changes its column, and the ... button holds everything else in four groups: Close it, Reach out, Proposal and About this deal.",
         targetSelector: "[data-deal-actions], [data-deal-card], [data-new-deal]",
         placement: "right",
       },

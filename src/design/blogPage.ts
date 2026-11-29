@@ -19,14 +19,25 @@ import { addToEveryMenu, siteMenuItems } from "./siteParts";
 import { NAV_MENU } from "./widgets/site";
 import type { DesignSite, WidgetNode } from "./schema";
 
-/** The Posts widget on a page that is a blog page in the making: a look, filled from a blog page that is not made yet. */
+/**
+ * The Posts widget on a page that is a blog page in the making: a look, filled from a blog page that is not made yet.
+ *
+ * D-PREWALK-DP-STEP-P2 (29 Nov 2026): a blog page the guide started and never made can also have lost its
+ * blogDraft mark (the page at /blog/ on the second localhost:8084 dev site: its Posts widget read
+ * landing:blog, no landing page blog existed). It was not seen as the draft, so Make it and start my post
+ * made a SECOND page at /blog-2/ while the box had promised /blog/. A Posts widget filled from a blog page
+ * that is not made, on the page whose own address is that blog page's, is that draft too.
+ */
 function draftWidget(site: DesignSite, made: Set<string>): { pageId: string; widgetId: string } | null {
   for (const d of site.pages) {
     let hit: WidgetNode | null = null;
+    const own = String(d.meta?.slug ?? "").replace(/^\/+|\/+$/g, "").toLowerCase();
     const see = (w: WidgetNode) => {
       if (hit) return;
       const src = typeof w.content?.source === "string" ? w.content.source : "";
-      if (w.type === "posts" && w.options?.post_skin && w.content?.blogDraft === true && src.startsWith("landing:") && !made.has(src.slice(8).toLowerCase())) hit = w;
+      const from = src.startsWith("landing:") ? src.slice(8).toLowerCase() : "";
+      const unmade = !!from && !made.has(from);
+      if (w.type === "posts" && w.options?.post_skin && unmade && (w.content?.blogDraft === true || (!!own && own === from))) hit = w;
       for (const c of w.children ?? []) see(c);
     };
     for (const s of d.sections) for (const c of s.columns) for (const w of c.widgets) see(w);
@@ -114,4 +125,15 @@ export function oneClickBlogPage(site: DesignSite, landingSlugs: string[], facts
   next = setSlot(next, index, r.widgetId, "source", `landing:${slug}`);
   next = addBlogToMenu(next, index, r.widgetId);
   return { site: next, pageId: r.pageId, widgetId: r.widgetId, name, slug, look: { options } };
+}
+
+/**
+ * D-PREWALK-DP-STEP-P2 (29 Nov 2026): the address "Make it and start my post" will really use, for the box's
+ * promise ("Blog at localhost:8084/blog/"): the draft blog page started before when there is one, else the
+ * first free address. The same ensureBlogPage oneClickBlogPage runs, so the promise and the page made agree. PURE.
+ */
+export function blogPageAddress(site: DesignSite, landingSlugs: string[], name = "Blog"): string {
+  const r = ensureBlogPage(site, landingSlugs, name);
+  const page = r.site.pages.find((d) => d.id === r.pageId);
+  return String(page?.meta?.slug ?? "blog").replace(/^\/+|\/+$/g, "") || "blog";
 }
