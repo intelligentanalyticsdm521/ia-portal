@@ -50,7 +50,8 @@ export const ON_SCREEN_TITLE = "On screen now";
  * (its screen is the chat).
  */
 export const ON_SCREEN_PAGES = /^\/app\/(?!services\/argus_chat(?:$|[/?#]))\S+$/;
-const ON_SCREEN_CHARS = 1500;
+// 3000: a list page (Call list, 29 Nov) used 1500 on its filters and showed IDA one row of eight.
+const ON_SCREEN_CHARS = 3000;
 
 /**
  * What the owner sees on the page the chat is open on, as the first help piece, so IDA's answer quotes the page's own

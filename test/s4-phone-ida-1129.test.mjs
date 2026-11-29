@@ -228,3 +228,8 @@ test("IDA: the How To says what the screens say", () => {
   // The Dashboard's parts, in the page's order.
   assert.match(read("src/pages/spark/SparkOverviewPage.tsx"), /title="SPARK Overview"[\s\S]*<EngagementAlertCallout[\s\S]*<SuggestionsCard[\s\S]*<SparkSetupChecklist[\s\S]*<SetupHints/);
 });
+
+test("IDA: the screen piece carries up to 3000 characters (the Call list showed IDA one row of eight at 1500)", () => {
+  const p = onScreenExcerpt(S("spark_call_list"), "Call list", "y".repeat(5000));
+  assert.equal(p.text.length, 3000);
+});
