@@ -38,7 +38,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
     selfGuided: [S("reports")],
     asks: ["what is hestia", "how does hestia work", "hestia tour", "where do i start in hestia", "nonprofit software"],
     minutes: 4,
-    updated: UPDATED,
+    updated: "2026-11-29",
     sections: [
       {
         heading: "What HESTIA is",
@@ -56,6 +56,18 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
           "Open HESTIA → Home → Overview. Each tile counts something (clients, active assistance, gifts) and opens the records behind it.",
           "On any list, Open shows a record as a window over the page; a linked name (a client, a donor) opens that record on top too. Close it and you are back where you were.",
           "In a form, a search box (Client, Donor, Fund) lists matches as you type; click anywhere else and the list closes.",
+        ],
+      },
+      {
+        // PBP-57 (28 Nov 2026 decisions, Wave 7): Export CSV, Import and Bulk add moved into the list header's More.
+        heading: "Steps: export a list, import a file or add many at once (More)",
+        asks: ["where is export csv in hestia", "export my hestia clients to a spreadsheet", "import a csv into hestia", "bulk add volunteers", "add many funders at once", "where did the import button go", "more button on a hestia list"],
+        steps: [
+          "Open the list (for example HESTIA → Grants → Funders). The header has More and the dark + New button (New Funder) at the right.",
+          "Press More: Export CSV writes the list as a spreadsheet file, with the search and filters you set (it says Preparing… while the file is made, and is grey while the list is empty).",
+          "Import (in More) opens Import with Choose a file: bring a spreadsheet in. Nothing is saved until you press Import.",
+          "Bulk add (in More) opens a grid: Tab across the fields, Tab on the last one starts a new row, and a block pasted from Excel fills in. Nothing saves until you press Save.",
+          "Import and Bulk add show only for people whose role may add records many at once.",
         ],
       },
       {
@@ -416,7 +428,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
     selfGuided: [S("plans")],
     asks: ["change my hestia plan", "upgrade hestia", "move up to hestia pro", "downgrade hestia", "forge plan and pricing", "see hestia plans", "where do i change my hestia plan", "how do i get fundraising"],
     minutes: 3,
-    updated: "2026-11-19",
+    updated: "2026-11-29",
     sections: [
       {
         heading: "What the page is",
@@ -451,7 +463,8 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
         asks: ["add staff users to hestia", "hestia extra staff user price", "more people need to sign in to hestia", "do hestia volunteers need a staff user"],
         steps: [
           "On the same page, find Extra staff users (a monthly price each, on any HESTIA plan; volunteers are always free).",
-          "Press + to set how many, then Add. The window shows the price before anything is charged; confirm there.",
+          "When extra staff users can be bought in the app, press + to set how many, then Add. The window shows the price before anything is charged; confirm there.",
+          "While it says Not for sale in the app yet, there is no counter and no Add: contact us and we add them for you.",
         ],
       },
       {
@@ -461,7 +474,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
           "The button says Only a business admin can change the plan: only an admin of your business changes billing. Ask an admin on your team. A consultant viewing a client's business switches to their own business first.",
           "The button is grey and says This is your current plan: click a different plan under Choose your plan first.",
           "A page still says Not in your plan after an upgrade: reload the page once, and the plan is read again.",
-          "Add under Extra staff users stays grey until you set a number with +. If it says Not for sale in the app yet, contact us and we add them for you.",
+          "Add under Extra staff users stays grey until you set a number with +. If there is no + or Add and it says Not for sale in the app yet, contact us and we add them for you.",
           "Tell me when it's ready says Saved once your ask is recorded; IDA lets you know the day that software opens.",
           "Still not fixed? Open Ask IDA, click the I'm stuck button and send the support ticket. It carries what you tried.",
         ],

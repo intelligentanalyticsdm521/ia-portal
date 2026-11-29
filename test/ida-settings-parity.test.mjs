@@ -74,7 +74,7 @@ const PARITY = [
   ["E2", "How IDA talks, Open Brand kit, voice coming soon", "port", "How IDA works for you", () => has(PAGE, "{IDA_TALKS_WORDS}") && has(PAGE, '<Link to="/app/services/my_brand_voice"') && has(PAGE, "{IDA_VOICE_WORDS}")],
   ["E3", "What IDA can see", "port", "How IDA works for you", () => has(PAGE, "{IDA_SEES_WORDS}")],
   ["E4", "This month's meter, the words, the failed read, the 100% rule, the link", "port", "Usage and limits", () => has(PAGE, 'role="meter"') && has(PAGE, "{USAGE_FULL_RULE}") && has(PAGE, "We couldn’t read your usage just now.")],
-  ["E5", "What IDA did: off, error, loading, empty, When / What IDA did / Allowed by, Undone / Not done", "port", "What IDA did", () => has(PAGE, "{offWords || DO_OFF_WORDS}") && has(PAGE, "{HISTORY_EMPTY_WORDS}") && has(PAGE, "{whenWords(r.at)}") && has(PAGE, "{r.allowedBy}") && has(PAGE, '" Undone."')],
+  ["E5", "What IDA did: off, error, loading, empty, When / What IDA did / Allowed by, Undone / Not done", "port", "What IDA did", () => has(PAGE, "{offWords || DO_OFF_WORDS}") && has(PAGE, "{HISTORY_EMPTY_WORDS}") && has(PAGE, "{whenWords(r.at)}") && has(PAGE, "{r.allowedBy}") && (has(PAGE, '" Undone."') || (has(PAGE, "historyWords(r)") && readFileSync(path.join(ROOT, "src/lib/idaSettings.ts"), "utf8").includes('" Undone."')))], // PBP-31 (29 Nov 2026): the row's words moved to lib/idaSettings.ts historyWords
   // F. a job's page
   ["F1", "Breadcrumb Settings > IDA > Agents > the job", "port", "unchanged, with Back to Agents above it", () => has(ROLE_PAGE, "data-breadcrumb") && has(ROLE_PAGE, "<Link to={IDA_AGENTS_ROUTE}")],
   // G. tutorials

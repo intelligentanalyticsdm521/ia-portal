@@ -44,7 +44,7 @@ import {
   FORGE_PLANS_SOFTWARE, HESTIA_STAFF_INCLUDED, MEMBER_BUTTON, MEMBER_NOTE, PLAN_HUB_ROUTE, UP_NOTE,
   buttonWords, comparisonRows, cyclePrice, direction, discountPercent, discountWords, headline, initialPlan,
   locksOnMoveDown, lockFeature, longDay, money, openSoftware, otherSoftware, ownedForgeSoftware, pickerSoftware,
-  pickerSub, planHasFeature, planOf, plansWithFeature, staffWarning, type ForgePlansSlug, type PlanDiscount,
+  pickerSub, planHasFeature, planOf, plansWithFeature, staffSeatsForSale, staffWarning, STAFF_NOT_FOR_SALE_WORDS, type ForgePlansSlug, type PlanDiscount,
 } from './forgePlansCatalog';
 import { normalizePlan } from './forgePlan';
 
@@ -85,6 +85,8 @@ export function ForgePlansPage() {
   const [staffActive, setStaffActive] = useState<number | null>(null);
   const [volunteers, setVolunteers] = useState<number | null>(null);
   const [offers, setOffers] = useState<AddonOffers | null>(null);
+  /** The offers were asked (answered or failed): only then may the page say staff seats are not for sale. */
+  const [offersRead, setOffersRead] = useState(false);
   const [offersKey, setOffersKey] = useState(0);
   const [cycle, setCycle] = useState<Cycle>('monthly');
   const [picked, setPicked] = useState<string | null>(null);
@@ -164,7 +166,8 @@ export function ForgePlansPage() {
     let cancelled = false;
     oliver.get<AddonOffers>('/addons/offers')
       .then((o) => { if (!cancelled) setOffers(o || null); })
-      .catch(() => { if (!cancelled) setOffers(null); });
+      .catch(() => { if (!cancelled) setOffers(null); })
+      .finally(() => { if (!cancelled) setOffersRead(true); });
     return () => { cancelled = true; };
   }, [ownsHestia, oliver, offersKey]);
 
@@ -209,6 +212,8 @@ export function ForgePlansPage() {
   ), [listMonthly, cycle, prices]);
 
   const staffOffer: AddonOffer | null = offers?.items?.find((o) => o.key === EXTRA_STAFF_ADDON) ?? null;
+  // PBP-45: staff seats are for sale in the app only when the offer says so; until then no counter and no Add.
+  const staffForSale = staffSeatsForSale(staffOffer);
   const extraHeld = staffOffer?.held?.quantity ?? 0;
   const pct = discountPercent(discount);
   const discWords = discountWords(discount);
@@ -451,22 +456,25 @@ export function ForgePlansPage() {
                 <div>
                   <div className="text-sm font-bold">Extra staff users</div>
                   <div className="text-xs text-slate-500">{money(EXTRA_STAFF_MONTHLY).replace('.00', '')} a month each, on any HESTIA plan. Volunteers are always free.</div>
-                  {staffOffer && !staffOffer.on_sale && <div className="mt-1 text-[11px] text-slate-500" data-forge-plans-extra-soon>Not for sale in the app yet. Contact us and we'll add them for you.</div>}
+                  {offersRead && !staffForSale && <div className="mt-1 text-[11px] text-slate-500" data-forge-plans-extra-soon>{STAFF_NOT_FOR_SALE_WORDS}</div>}
                 </div>
-                <div className="flex items-center gap-2">
+                {/* PBP-45 (28 Nov 2026 decisions, Wave 7): the counter and Add only while staff seats can be bought in the app. */}
+                {staffForSale && (
+                <div className="flex items-center gap-2" data-forge-plans-extra-buy>
                   <span className="inline-flex items-center overflow-hidden rounded-md border border-slate-300">
                     <button type="button" aria-label="One fewer" className="bg-slate-100 px-2.5 py-1 text-[13px] font-bold" onClick={() => setExtra((v) => Math.max(0, v - 1))}>-</button>
                     <span className="px-3 py-1 font-bold" data-forge-plans-extra-qty>{extra}</span>
                     <button type="button" aria-label="One more" className="bg-slate-100 px-2.5 py-1 text-[13px] font-bold" onClick={() => setExtra((v) => Math.min(100, v + 1))}>+</button>
                   </span>
                   <button type="button" data-forge-plans-extra-add
-                    disabled={!canBill || extra === 0 || !staffOffer || !staffOffer.on_sale}
+                    disabled={!canBill || extra === 0 || !staffForSale}
                     onClick={() => staffOffer && setAddonOpen({ kind: 'buy', offer: staffOffer })}
                     className="inline-flex items-center rounded-md border px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-55"
                     style={extra ? { background: GREEN, borderColor: GREEN, color: '#fff' } : { background: '#fff', borderColor: '#CBD5E1', color: '#0B1C24' }}>
                     {extra ? `Add ${extra} for ${money(extra * (staffOffer?.price_cents ? staffOffer.price_cents / 100 : EXTRA_STAFF_MONTHLY))} a month` : 'Add'}
                   </button>
                 </div>
+                )}
               </div>
             )}
           </div>

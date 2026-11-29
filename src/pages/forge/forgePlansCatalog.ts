@@ -79,6 +79,14 @@ export const HESTIA_STAFF_INCLUDED: Record<HestiaPlan, number> = { standard: 5, 
 export const EXTRA_STAFF_ADDON = 'forge_hestia_extra_staff';
 export const EXTRA_STAFF_MONTHLY = 15;
 
+/** PBP-45 (28 Nov 2026 decisions, Wave 7): what the Extra staff users row says while seats cannot be bought in the app. */
+export const STAFF_NOT_FOR_SALE_WORDS = "Not for sale in the app yet. Contact us and we'll add them for you.";
+
+/** Can extra staff users be bought in the app? Only when the add-on offer is there and says on sale. PURE. */
+export function staffSeatsForSale(offer: { on_sale?: boolean | null } | null | undefined): boolean {
+  return !!offer && offer.on_sale === true;
+}
+
 /** What every HESTIA plan has (the mockup's Standard card; the ladder's Standard rows grouped). */
 export const HESTIA_STANDARD_INCLUDES = [
   'Clients and case notes',

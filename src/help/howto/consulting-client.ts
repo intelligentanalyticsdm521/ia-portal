@@ -28,7 +28,7 @@ export const CONSULTING_HOME: HelpTopic = {
     "when is my next call", "what is coming up on my project", "where does consulting start",
   ],
   minutes: 3,
-  updated: UPDATED,
+  updated: "2026-11-29",
   sections: [
     { heading: "What it is", asks: ["what is consulting home", "what is on my consulting home page"], text: [
       "Home is the first page of Consulting. It puts what needs you first, then what your agency is working on, then the dates coming up.",
@@ -39,6 +39,11 @@ export const CONSULTING_HOME: HelpTopic = {
       "What we're working on lists your requests that are moving on our side. Press one to open it on Requests. See all requests › opens the board.",
       "Coming up lists step dates, your project's target date and scheduled calls for the next 12 weeks. A step or a target opens its project.",
       "To start something new, press New request at the top, or Book a discovery call at the bottom.",
+    ] },
+    // PBP-38 + PBP6-5 (28 Nov 2026 decisions, Wave 7): the Consulting walkthrough is the client's own.
+    { heading: "Take the Consulting Tour", asks: ["consulting tour", "walk me through consulting", "consulting self guided", "help with my consulting pages"], steps: [
+      "Press Help (the ? at the top), then Consulting. Its Tour and Self Guided walk your own Consulting pages: Home, Requests, Approve or request changes, Projects, Files, Forms to fill in and Access.",
+      "The Tour never changes anything. Self Guided stops before anything is sent: Submit request, Yes, approve, Send change request and Turn off are always your own press.",
     ] },
     { heading: "Troubleshooting: I'm having problems with my consulting Home", asks: ["my consulting home is empty", "consulting home will not load", "i only see book a discovery call"], steps: [
       "Needs you is empty: nothing is your turn right now. When we send you something to review, it shows here and you get an email.",
