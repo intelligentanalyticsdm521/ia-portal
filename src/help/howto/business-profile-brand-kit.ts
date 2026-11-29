@@ -202,6 +202,10 @@ export const TOPIC: HelpTopic = {
         "it says nothing had changed",
         "why can't i edit my hours on your business",
         "the questions a new hire would ask",
+        "where do I tell you what my business does and who I work for",
+        "tell you what my business does",
+        "where do I say who my customers are",
+        "tell ida what we do and who for",
       ],
       open: { label: "Open Your business", route: "/app/settings/your-business" },
       steps: [

@@ -658,6 +658,19 @@ export const ARGUS_PAGES: PageContentMap = {
     title: "Webhook connections: a web address in or out",
     body:
       "Make a connection once and use it in any workflow. Incoming: another system calls the address you get here, and a workflow that starts on it runs for each call. Outgoing: a workflow calls their address with the Call a webhook step, signed so they know it is you. The secret is shown once, when the connection is made.",
+    // D-PBP-S6-WEBHOOKCONN (29 Nov 2026): the page's Tour stops and its Self Guided. The practice opens the incoming
+    // form and stops before Make the address, which makes a real address; Cancel closes it with nothing made.
+    onPage: [
+      { title: "Incoming", body: "Another system calls your address. A workflow that starts with A web address receives a call runs for each call. New incoming connection makes one.", targetSelector: '[data-connections="in"]', placement: "bottom", whenMissing: "Webhook connections come with the ARGUS Business plan." },
+      { title: "Outgoing", body: "Their web address. A workflow calls it with the step Call a webhook, signed so they know it is you. New outgoing connection adds one.", targetSelector: '[data-connections="out"]', placement: "top", whenMissing: "Webhook connections come with the ARGUS Business plan." },
+    ],
+    doIt: [
+      { targetSelector: '[data-connections-new="in"]', advance: "click", waitForMs: 8000, title: "Make an incoming connection", body: "Press New incoming connection.", placement: "left", whenMissing: "Webhook connections come with the ARGUS Business plan." },
+      { targetSelector: '[data-connections-name="in"]', advance: "next", waitForMs: 4000, title: "Name it", body: "Type a name like the system that will call it, for example Typeform sign-ups. Don't press Enter: Enter makes the address. Then press Next.", placement: "bottom" },
+      { targetSelector: '[data-connections-make="in"]', advance: "next", waitForMs: 4000, title: "Make the address is your step", body: "Make the address makes a real address and shows its secret once, to copy into the other system. This practice doesn't press it: press Next.", placement: "bottom" },
+      { targetSelector: '[data-connections-cancel="in"]', advance: "click", waitForMs: 4000, title: "Close it", body: "Press Cancel. Nothing is made.", placement: "bottom" },
+      { targetSelector: '[data-connections="out"]', advance: "next", waitForMs: 4000, title: "Outgoing works the same way", body: "New outgoing connection takes a name and their web address, then Save the address. A workflow reaches it with the Call a webhook step. Press Finish.", placement: "top" },
+    ],
   },
   // 12 Nov 2026 (Brandon): SPARK's Webhooks page moved here, beside Webhook connections, with its
   // delivery log as a second tab (pages/argus/ArgusWebhooksPage). SPARK's plan still gates it. Inbound webhooks (other systems sending leads in) joined as a third group the same day.
@@ -712,5 +725,15 @@ export const ARGUS_PAGES: PageContentMap = {
     title: "Automations: everything that happens by itself",
     body:
       "Every setting that makes something happen on its own, one per feature and grouped by product: lead rules, payment reminders, the customer lifecycle. Each row says what it does and has Open, to the page where it is switched on or off.",
+    // D-PBP-S6-AUTOMATIONS (29 Nov 2026): the page's Tour stops and its Self Guided. Nothing is changed on this
+    // page, so the practice points at a group and a row and ends; Open on a row is the person's own choice.
+    onPage: [
+      { title: "Grouped by product", body: "Each product's settings that run on their own, under its name.", targetSelector: "[data-automations-group]", placement: "top" },
+      { title: "One row, one setting", body: "What it does, and Open, to the page where it is switched on, off or changed. A row with a lock says which plan it needs.", targetSelector: "[data-automation-knob]", placement: "bottom" },
+    ],
+    doIt: [
+      { targetSelector: "[data-automations-group]", advance: "next", waitForMs: 6000, title: "Find a product", body: "The list is grouped by product, each with its own settings that run on their own. Press Next.", placement: "top" },
+      { targetSelector: "[data-automation-knob]", advance: "next", waitForMs: 4000, title: "Open a setting", body: "Each row says what it does. Pressing a row opens the page where that setting is switched on, off or changed; nothing changes here. Press Finish, then open any row you want to change.", placement: "bottom" },
+    ],
   },
 };

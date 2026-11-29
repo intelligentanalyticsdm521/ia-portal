@@ -35,6 +35,8 @@ import {
   type InboundConnection, type OutboundConnection,
 } from "../../lib/webhookConnections";
 import { TONE } from "../../config/productTheme";
+import { PageHeader } from "../../components/oliver/ui/PageHeader";
+import { AUTOMATIONS_EYEBROW } from "../argus/automationsHeader";
 
 /** The tag a flow made here carries: no product owns it, ARGUS -> Workflows lists it. */
 export const CONNECTION_FLOW_TAGS = ["custom"];
@@ -211,6 +213,8 @@ export function WebhookConnectionsPage() {
 
   return (
     <OliverPageWrapper title="Webhook connections" subtitle="A web address in or out, made once here and used in any workflow." loading={false} error={null}>
+      {/* D-PBP-S6-WEBHOOKCONN (29 Nov 2026): the page had no title (OliverPageWrapper draws its title only on a plan wall). */}
+      <PageHeader title="Webhook connections" subtitle="A web address in or out, made once here and used in any workflow." eyebrow={AUTOMATIONS_EYEBROW} />
       {secret && <SecretOnce name={secret.name} secret={secret.secret} how={secret.how} onDone={() => setSecret(null)} />}
 
       {/* Incoming */}
@@ -227,12 +231,12 @@ export function WebhookConnectionsPage() {
         {newIn !== null && (
           <div className="mb-3 rounded border border-slate-200 bg-slate-50 p-3">
             <label className="block text-xs"><span className="spark-field-label">Name</span>
-              <input autoFocus className="spark-field-input w-full max-w-sm" value={newIn} placeholder="Typeform sign-ups" onChange={(e) => setNewIn(e.target.value)}
+              <input autoFocus data-connections-name="in" className="spark-field-input w-full max-w-sm" value={newIn} placeholder="Typeform sign-ups" onChange={(e) => setNewIn(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void createIn(); } }} />
             </label>
             <div className="mt-2 flex gap-2">
-              <button type="button" className="spark-btn spark-btn-accent spark-btn-sm" disabled={busy === "new-in"} onClick={() => void createIn()}>{busy === "new-in" ? "Making it..." : "Make the address"}</button>
-              <button type="button" className="text-xs text-slate-600 underline" onClick={() => setNewIn(null)}>Cancel</button>
+              <button type="button" data-connections-make="in" className="spark-btn spark-btn-accent spark-btn-sm" disabled={busy === "new-in"} onClick={() => void createIn()}>{busy === "new-in" ? "Making it..." : "Make the address"}</button>
+              <button type="button" data-connections-cancel="in" className="text-xs text-slate-600 underline" onClick={() => setNewIn(null)}>Cancel</button>
             </div>
             {formWords.in && <div role="alert" className={`mt-2 text-xs ${TONE.bad.text}`}>{formWords.in}</div>}
           </div>

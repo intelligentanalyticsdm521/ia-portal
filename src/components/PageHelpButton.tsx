@@ -74,17 +74,26 @@ export function routeMatch(route: string, pathname: string, search = ""): number
   return 10000 + route.length;
 }
 
-/** The journey step whose route matches this page (path and query), if one is authored. */
-export function findStepForPath(pathname: string, search = ""): JourneyStep | null {
+/**
+ * The journey step whose route matches this page (path and query), if one is authored.
+ *
+ * `shown` (D-PBP-S6-TEAM-PHONE, 29 Nov 2026) is the step as THIS business is shown it (stepForBusiness), or null
+ * when the business is not shown it. Only shown steps compete: Team Members has two steps on its address, the
+ * agency's "Who can open which client" (Consulting) and Team Members (Settings), and the agency's won the tie and
+ * was then left out for a client, so a client's Team Members had no Explain this page and no Self Guided at all.
+ */
+export function findStepForPath(pathname: string, search = "", shown: (step: JourneyStep) => JourneyStep | null = (s) => s): JourneyStep | null {
   let best: JourneyStep | null = null;
   let bestScore = -1;
   for (const journey of ALL_JOURNEYS) {
-    for (const step of journey.steps) {
-      if (!step.route) continue;
+    for (const raw of journey.steps) {
+      if (!raw.route) continue;
       // Longest matching route wins, so /a/b/c prefers its own step over /a/b,
       // and a route that names this page's query beats the bare path.
-      const score = routeMatch(step.route, pathname, search);
+      const score = routeMatch(raw.route, pathname, search);
       if (score < 0) continue;
+      const step = shown(raw);
+      if (!step) continue;
       if (!best || score > bestScore) { best = step; bestScore = score; continue; }
       // A tie goes to the page's own menu step (its stop lights the menu row), so the
       // Lead Gen sections that also open on Senders (CRM & Marketing walkthrough, 1 Nov
@@ -97,12 +106,11 @@ export function findStepForPath(pathname: string, search = ""): JourneyStep | nu
 
 export function PageHelpButton({ compact = false }: { compact?: boolean }) {
   const { pathname, search } = useLocation();
-  const found = useMemo(() => findStepForPath(pathname, search), [pathname, search]);
   // The step as THIS business is shown it (journeys/businessRules.ts, 28 Nov 2026): on a page the plan
   // locks, Self Guided is not offered (PBP-39), and a page whose stops are all for a crew app version the
-  // business did not pick has no button at all.
+  // business did not pick has no button at all. Only steps the business is shown compete for the page.
   const { business } = useHelpBusiness();
-  const step = useMemo(() => (found ? stepForBusiness(found, business) : null), [found, business]);
+  const step = useMemo(() => findStepForPath(pathname, search, (s) => stepForBusiness(s, business)), [pathname, search, business]);
   if (!step) return null;
 
   const hasDoIt = Array.isArray(step.doIt) && step.doIt.length > 0;

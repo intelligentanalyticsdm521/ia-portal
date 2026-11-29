@@ -102,6 +102,15 @@ function applyConsultingNavFilter(
   return { ...config, groups: filteredGroups };
 }
 
+/**
+ * Does Consulting show the CLIENT's menu (Home, Requests, Projects, Files, Access)? On the client's own pages, or
+ * for anyone who is neither IA acting as itself nor an agency's own people: the same people the rail sends to the
+ * client landing (defaultRouteFor). Pure, so a test can ask it (D-PBP-S6-CONSULT-PHONE, 29 Nov 2026).
+ */
+export function clientConsultingMenu(onClientSurface: boolean, effectiveIsFounder: boolean, agencyWorkspace: boolean): boolean {
+  return onClientSurface || (!effectiveIsFounder && !agencyWorkspace);
+}
+
 /** Quick add puts the last product used first (the tab bar's product slot until 11 Nov 2026), per browser. */
 const LAST_PRODUCT_KEY = "iadm.portal.lastProduct.v1";
 const TAB_PRODUCTS = new Set<ProductKey>(["arion", "oliver", "spark", "stella", "forge", "argus"]);
@@ -391,7 +400,13 @@ export function AppShell() {
     ],
   }), [agencyName, clientNav]);
   const subNavConfig = useMemo(() => {
-    if (onClientConsultingSurface) return clientConsultingSubNav;
+    // D-PBP-S6-CONSULT-PHONE (29 Nov 2026): the client's Consulting menu is shown only while Consulting is the
+    // picked product. Before, a Consulting page kept it whatever was picked, so the phone Menu stayed on Consulting
+    // when Custom Software or Automations was tapped; and Consulting picked from Home (the phone Menu, where the pick
+    // does not navigate) showed the agency menu filtered to "Overview, Deliverables" for a client.
+    if (activeProduct === "consulting" && clientConsultingMenu(onClientConsultingSurface, effectiveIsFounder, agencyWorkspace)) {
+      return clientConsultingSubNav;
+    }
     if (!rawSubNavConfig) return null;
     if (activeProduct === "oliver" || activeProduct === "stella") {
       return applyRoleNavFilter(rawSubNavConfig, roleInfo.allowedServiceKeys);
@@ -413,7 +428,7 @@ export function AppShell() {
       return applyConsultingNavFilter(rawSubNavConfig, effectiveIsFounder, leadgenAllowed, agencyWorkspace);
     }
     return rawSubNavConfig;
-  }, [rawSubNavConfig, activeProduct, roleInfo.allowedServiceKeys, effectiveIsFounder, leadgenAllowed, onClientConsultingSurface, agencyWorkspace]);
+  }, [rawSubNavConfig, activeProduct, roleInfo.allowedServiceKeys, effectiveIsFounder, leadgenAllowed, onClientConsultingSurface, agencyWorkspace, clientConsultingSubNav]);
 
   const mainRef = useRef<HTMLElement>(null);
   // 26 Nov 2026 pre-walk: <main> is the one scroller and React keeps it mounted between pages, so a page

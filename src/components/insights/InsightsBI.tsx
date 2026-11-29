@@ -129,7 +129,13 @@ function useLayout(ref: React.RefObject<HTMLDivElement | null>, level: number): 
     };
     read();
     window.addEventListener("resize", read);
-    return () => window.removeEventListener("resize", read);
+    // D-PBP-S6-INSIGHTS-NARROW (29 Nov 2026): the page gets narrower without the window changing when the Ask IDA
+    // panel opens beside it. Read only on a window resize, it kept the computer's three-column layout in about 600px
+    // and the Score by product labels were cut to "AR...", "SP...". Watching the page's own box re-reads it.
+    const el = ref.current;
+    const ro = typeof ResizeObserver !== "undefined" && el ? new ResizeObserver(() => read()) : null;
+    if (ro && el) ro.observe(el);
+    return () => { window.removeEventListener("resize", read); ro?.disconnect(); };
   }, [ref, level]);
   return st;
 }
@@ -1109,8 +1115,9 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
         {backTo && <Link to={backTo} className="inline-flex h-[30px] flex-shrink-0 items-center gap-1 self-center rounded-lg border bg-white px-2.5 text-[12.5px] text-slate-700 hover:text-slate-900" style={{ borderColor: LINE }} data-bi-back><ChevronLeft className="h-3.5 w-3.5" />Back</Link>}
         <div className="min-w-0 flex-1 basis-full sm:basis-auto">
           <Crumbs parts={crumbs} />
-          <h1 className="m-0 mt-px truncate text-[19px] font-semibold leading-6 tracking-tight text-slate-900">
-            {title}<em className="ml-2.5 text-[12.5px] font-normal not-italic text-slate-500">{question}</em>
+          {/* On a phone the question is its own line and wraps (D-PBP-S6-INSIGHTS-NARROW: it was cut to "The whole business is doing, across y..."). */}
+          <h1 className="m-0 mt-px text-[19px] font-semibold leading-6 tracking-tight text-slate-900 md:truncate">
+            {title}<em className="ml-2.5 text-[12.5px] font-normal not-italic text-slate-500 max-md:ml-0 max-md:block max-md:leading-5" data-bi-question>{question}</em>
           </h1>
         </div>
         {sample && <span className="self-center rounded-full border px-2.5 py-0.5 text-[11px]" style={{ color: INSIGHT_COLORS.focus, background: INSIGHT_COLORS.focusTint, borderColor: INSIGHT_COLORS.focusFill }} data-bi-sample>Sample data, not your numbers</span>}

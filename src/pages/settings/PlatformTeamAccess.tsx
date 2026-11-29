@@ -11,6 +11,8 @@ import {
   listPendingInvitations, inviteTenantUser, removeTenantUser,
   type PlatformTenantUser, type PlatformRole, type PendingInvitation,
 } from "../../lib/platformApi";
+import { DataTable, type Column } from "../../components/oliver/ui/DataTable";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 
 const PRODUCT_OPTIONS = ["arion", "oliver", "spark", "stella", "forge", "argus", "consulting"];
 
@@ -24,6 +26,7 @@ export function PlatformTeamAccess() {
   const account = useActiveAccount();
   const { active } = useAppState();
   const { isAdmin, canManageUsers, access } = useUserAccess();
+  const { isPhone } = useBreakpoint();
   const [users, setUsers] = useState<PlatformTenantUser[]>([]);
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -140,6 +143,88 @@ export function PlatformTeamAccess() {
     } catch (err) { setError(err); } finally { setSavingUserId(null); }
   }
 
+  // One cell each, drawn by the table on a computer and by the phone cards (D-PBP-S6-TEAM-PHONE, 29 Nov 2026:
+  // at 390 the table was 568 wide inside a 340 card, so Role, Product access and Remove could not be reached).
+  const userCell = (u: PlatformTenantUser) => (
+    <>
+      <div className="font-medium">{u.displayName || u.email}</div>
+      <div className="text-xs text-gray-500">{u.email}</div>
+      {u.isSelf && <div className="text-xs text-blue-600 mt-0.5">You</div>}
+      {!u.hasExplicitRole && <div className="text-xs text-gray-400 mt-0.5">Default (no explicit role set)</div>}
+    </>
+  );
+  const roleCell = (u: PlatformTenantUser) => (
+    <>
+      <select
+        value={u.role}
+        disabled={savingUserId === u.userId || u.isSelf}
+        onChange={e => changeRole(u, e.target.value as PlatformRole)}
+        className="border border-gray-300 rounded-md px-2 py-1 text-sm"
+      >
+        <option value="admin">Admin</option>
+        <option value="user">User</option>
+        <option value="read_only">Read only</option>
+      </select>
+      {u.isSelf && <div className="text-xs text-gray-400 mt-1">You can't change your own role.</div>}
+    </>
+  );
+  const productsCell = (u: PlatformTenantUser) => (
+    <>
+      <div className="flex flex-wrap gap-1">
+        {PRODUCT_OPTIONS.map(p => {
+          const has = u.products.includes(p);
+          return (
+            <button key={p}
+              disabled={savingUserId === u.userId}
+              onClick={() => toggleProduct(u, p)}
+              className={`px-2 py-1 rounded text-xs border ${has ? "bg-emerald-100 text-emerald-700 border-emerald-300" : "bg-gray-50 text-gray-500 border-gray-200"}`}>
+              {p}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+  const removeCell = (u: PlatformTenantUser) => (
+    <>
+      {u.isSelf ? null : confirmRemoveId === u.userId ? (
+        <div className="ml-auto max-w-[16rem] rounded-md border border-rose-200 bg-rose-50 p-2 text-left text-xs text-rose-900" data-tour="team-remove-confirm">
+          <p className="font-semibold">Remove {u.displayName || u.email}?</p>
+          <p className="mt-1">They lose access to this business right away. Their work stays, still under their name. You can invite them again later.</p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              disabled={savingUserId === u.userId}
+              onClick={() => removeUser(u)}
+              className="rounded-md bg-rose-600 px-2 py-1 font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+            >
+              {savingUserId === u.userId ? "Removing…" : "Yes, remove"}
+            </button>
+            <button type="button" onClick={() => setConfirmRemoveId(null)} className="rounded-md border border-gray-300 bg-white px-2 py-1 text-gray-700 hover:bg-gray-50">
+              Keep
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          data-tour="team-remove"
+          disabled={savingUserId === u.userId}
+          onClick={() => { setConfirmRemoveId(u.userId); setRemoveMsg(null); }}
+          className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+        >
+          Remove
+        </button>
+      )}
+    </>
+  );
+  const phoneColumns: Column<PlatformTenantUser>[] = [
+    { key: "user", header: "User", phone: "title", render: userCell },
+    { key: "role", header: "Role", phone: "full", render: (u) => <div data-team-phone-role><div className="mb-1 text-xs font-medium text-gray-500">Role</div>{roleCell(u)}</div> },
+    { key: "products", header: "Product access", phone: "full", render: (u) => <div data-team-phone-products><div className="mb-1 text-xs font-medium text-gray-500">Product access</div>{productsCell(u)}</div> },
+    { key: "remove", header: "Remove", phone: "full", render: (u) => (u.isSelf ? null : <div className="text-left" data-team-phone-remove>{removeCell(u)}</div>) },
+  ];
+
   if (!access) {
     return <div className="p-6 text-sm text-gray-500">Loading access…</div>;
   }
@@ -254,7 +339,12 @@ export function PlatformTeamAccess() {
               {removeMsg.text}
             </div>
           )}
-          {!loading && users.length > 0 && (
+          {!loading && users.length > 0 && isPhone && (
+            <div data-testid="team-members-cards">
+              <DataTable rows={users} columns={phoneColumns} rowKey={(u) => u.userId} />
+            </div>
+          )}
+          {!loading && users.length > 0 && !isPhone && (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-200">
@@ -267,71 +357,10 @@ export function PlatformTeamAccess() {
               <tbody>
                 {users.map(u => (
                   <tr key={u.userId} className="border-b border-gray-100 align-top">
-                    <td className="py-3 pr-4">
-                      <div className="font-medium">{u.displayName || u.email}</div>
-                      <div className="text-xs text-gray-500">{u.email}</div>
-                      {u.isSelf && <div className="text-xs text-blue-600 mt-0.5">You</div>}
-                      {!u.hasExplicitRole && <div className="text-xs text-gray-400 mt-0.5">Default (no explicit role set)</div>}
-                    </td>
-                    <td className="py-3 pr-4">
-                      <select
-                        value={u.role}
-                        disabled={savingUserId === u.userId || u.isSelf}
-                        onChange={e => changeRole(u, e.target.value as PlatformRole)}
-                        className="border border-gray-300 rounded-md px-2 py-1 text-sm"
-                      >
-                        <option value="admin">Admin</option>
-                        <option value="user">User</option>
-                        <option value="read_only">Read only</option>
-                      </select>
-                      {u.isSelf && <div className="text-xs text-gray-400 mt-1">You can't change your own role.</div>}
-                    </td>
-                    <td className="py-3">
-                      <div className="flex flex-wrap gap-1">
-                        {PRODUCT_OPTIONS.map(p => {
-                          const has = u.products.includes(p);
-                          return (
-                            <button key={p}
-                              disabled={savingUserId === u.userId}
-                              onClick={() => toggleProduct(u, p)}
-                              className={`px-2 py-1 rounded text-xs border ${has ? "bg-emerald-100 text-emerald-700 border-emerald-300" : "bg-gray-50 text-gray-500 border-gray-200"}`}>
-                              {p}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </td>
-                    <td className="py-3 pl-2 text-right align-top">
-                      {u.isSelf ? null : confirmRemoveId === u.userId ? (
-                        <div className="ml-auto max-w-[16rem] rounded-md border border-rose-200 bg-rose-50 p-2 text-left text-xs text-rose-900" data-tour="team-remove-confirm">
-                          <p className="font-semibold">Remove {u.displayName || u.email}?</p>
-                          <p className="mt-1">They lose access to this business right away. Their work stays, still under their name. You can invite them again later.</p>
-                          <div className="mt-2 flex gap-2">
-                            <button
-                              type="button"
-                              disabled={savingUserId === u.userId}
-                              onClick={() => removeUser(u)}
-                              className="rounded-md bg-rose-600 px-2 py-1 font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
-                            >
-                              {savingUserId === u.userId ? "Removing…" : "Yes, remove"}
-                            </button>
-                            <button type="button" onClick={() => setConfirmRemoveId(null)} className="rounded-md border border-gray-300 bg-white px-2 py-1 text-gray-700 hover:bg-gray-50">
-                              Keep
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          data-tour="team-remove"
-                          disabled={savingUserId === u.userId}
-                          onClick={() => { setConfirmRemoveId(u.userId); setRemoveMsg(null); }}
-                          className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </td>
+                    <td className="py-3 pr-4">{userCell(u)}</td>
+                    <td className="py-3 pr-4">{roleCell(u)}</td>
+                    <td className="py-3">{productsCell(u)}</td>
+                    <td className="py-3 pl-2 text-right align-top">{removeCell(u)}</td>
                   </tr>
                 ))}
               </tbody>

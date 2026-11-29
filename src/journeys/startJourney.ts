@@ -31,7 +31,7 @@ const STEPS: JourneyStep[] = [
     keywords: ["left rail", "product rail"],
     explain: {
       title: "The left rail: one button per product",
-      body: "Each button is a product, named for what it does: Digital Presence (your website, SEO, listings and Creative Studio), Invoicing & Administration, CRM & Marketing, Ledger & Reporting, Custom Software and Automations. Home is at the top. A product you don't have shows a lock; you can still open it and look around.",
+      body: "Each button is a product, named for what it does: Digital Presence (your website, SEO, listings and Creative Studio), Invoicing & Administration, CRM & Marketing, Ledger & Reporting, Custom Software and Automations, then Consulting (your work with your agency, or your clients if you are one). Ask IDA and Home are at the top. A product you don't have shows a lock; you can still open it and look around.",
       targetSelector: '[data-tour="left-rail"]',
       placement: "right",
     },
@@ -53,7 +53,7 @@ const STEPS: JourneyStep[] = [
     keywords: ["product menu", "sub menu"],
     explain: {
       title: "Beside it: that product's menu",
-      body: "Next to the rail is the open product's menu, here CRM & Marketing's; every product's menu works the same way. Dashboard and Insights sit at the top; below them each group (like CRM, Outreach or Sales) holds its pages. Click a group's name to open or close it.",
+      body: "Next to the rail is the open product's menu, here CRM & Marketing's; every product's menu works the same way. Dashboard sits at the top and Insights at the bottom; between them each group (like CRM, Outreach or Sales) holds its pages. Click a group's name to open or close it. Automations, Custom Software and Consulting have their own groups.",
       targetSelector: '[data-tour="sub-nav"]',
       placement: "right",
     },

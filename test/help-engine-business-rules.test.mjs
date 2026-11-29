@@ -167,7 +167,8 @@ test("8. one answer: the launcher, the Help tree and the page's buttons read the
   const tree = read("src/help/useHelpTree.ts");
   assert.match(tree, /const \{ journeys \} = useBusinessJourneys\(\);\s*return useMemo\(\(\) => buildHelpTree\(journeys\), \[journeys\]\);/);
   const page = read("src/components/PageHelpButton.tsx");
-  assert.match(page, /const step = useMemo\(\(\) => \(found \? stepForBusiness\(found, business\) : null\), \[found, business\]\);/);
+  // 29 Nov 2026 (D-PBP-S6-TEAM-PHONE): only steps the business is shown compete for the page (test/pbp-s6-fixes-1129).
+  assert.match(page, /const step = useMemo\(\(\) => findStepForPath\(pathname, search, \(s\) => stepForBusiness\(s, business\)\), \[pathname, search, business\]\);/);
   const hook = read("src/help/useHelpBusiness.ts");
   assert.match(hook, /const journeys = useMemo\(\(\) => journeysForBusiness\(ALL_JOURNEYS, business\), \[business\]\);/);
   // Nothing is read on a plain page load: the two extra reads wait for Help to be used.

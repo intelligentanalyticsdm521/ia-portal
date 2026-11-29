@@ -26,6 +26,30 @@ const INVITE_PRACTICE: JourneyStep["doIt"] = [
   { targetSelector: '[data-tour="team-remove"]', advance: "next", waitForMs: 4000, title: "Remove someone", body: "Remove at the end of a person's row takes them off the business. It asks first (Yes, remove or Keep); they lose access right away and their work stays under their name. You can't remove yourself or the last admin. This practice changes nothing: press Next.", whenMissing: "Remove shows on every row but your own, once someone else is on the team.", placement: "left" },
 ];
 
+// Data & Privacy and Account Settings (D-PBP-S6-NO-SELFGUIDED, 29 Nov 2026: the two pages had no Self Guided). Words
+// read from src/pages/settings/TenantSettings.tsx (DataPrivacyTab) and src/pages/settings/PersonalSettings.tsx
+// (ProfileTab, the tabs). Request data export files a real request and emails people, so the practice points at it
+// and never presses it; Save changes on Account Settings is the person's own step.
+const DATA_PRIVACY_PRACTICE: JourneyStep["doIt"] = [
+  { targetSelector: '[data-tour="privacy-export"]', advance: "next", waitForMs: 6000, title: "Ask for a copy of your data", body: "Request data export files a request; a person prepares the export and emails you, with a reference number. It is not an instant download. This practice doesn't press it: press Next.", whenMissing: "An open request shows here instead, with its reference.", placement: "bottom" },
+  { targetSelector: '[data-tour="privacy-retention"]', advance: "next", waitForMs: 4000, title: "How long it is kept", body: "Your data is kept while you have a plan and for 90 days after you cancel; then the personal details are deleted for good. Press Next.", placement: "top" },
+  { targetSelector: '[data-tour="privacy-contact"]', advance: "next", waitForMs: 4000, title: "Who to ask", body: "For questions about your data, or to have it deleted sooner, write to the address shown here: the company that looks after your account. Press Finish.", placement: "top" },
+];
+const DATA_PRIVACY_STOPS: JourneyStep["onPage"] = [
+  { title: "Data export", body: "Request data export: a person prepares a copy of your data and emails you.", targetSelector: '[data-tour="privacy-export"]', placement: "bottom" },
+  { title: "Data retention policy", body: "Kept while you have a plan and 90 days after you cancel, and the address to write to about it.", targetSelector: '[data-tour="privacy-retention"]', placement: "top" },
+];
+const ACCOUNT_PRACTICE: JourneyStep["doIt"] = [
+  { targetSelector: '[data-tour="account-first-name"]', advance: "next", waitForMs: 6000, title: "Your first name", body: "This is your own name, the one shown on anything you send or approve. Change it here if you want to, then press Next.", whenMissing: "Open the Profile tab.", placement: "bottom" },
+  { targetSelector: '[data-tour="account-last-name"]', advance: "next", waitForMs: 4000, title: "Your last name", body: "Then press Next.", placement: "bottom" },
+  { targetSelector: '[data-tour="account-save"]', advance: "next", waitForMs: 4000, title: "Save changes is your step", body: "Save changes keeps a new name; it stays grey until something changed. Your email is the address you sign in with and is changed on the Sign-in tab. Press Next.", placement: "top" },
+  { targetSelector: '[data-tour="account-tab-notifications"]', advance: "next", waitForMs: 4000, title: "Notifications and Sign-in", body: "Notifications is what reaches your phone; Sign-in is how to change your password or the address you sign in with. Press Finish.", placement: "bottom" },
+];
+const ACCOUNT_STOPS: JourneyStep["onPage"] = [
+  { title: "Your name", body: "First name and last name: the name shown on anything you send or approve. Save changes keeps it.", targetSelector: '[data-tour="account-first-name"]', placement: "bottom" },
+  { title: "The tabs", body: "Profile, Notifications (what reaches your phone) and Sign-in (your password and the address you sign in with).", targetSelector: '[data-tour="account-tab-profile"]', placement: "bottom" },
+];
+
 // IDA Learning (Brandon, 16 Nov 2026, changed decision: one switch, on by default, opt out;
 // help/howto/ida-learning.ts): the Self Guided shows the switch, See full details and the Terms link, and
 // never changes the switch: turning it off is the business's own choice, so every practice step is Next.
@@ -465,11 +489,11 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   step("settings_sender_domain", "Email Sender Domain", "/app/settings/sender-domain", "Email Sender Domain: send as your business", "The records that prove your email domain is yours, and the check that they are right. Until it is verified, email can't go out from your own address."),
   step("settings_phone_texting", "Phone & texting", "/app/settings/phone-texting", "Phone & texting: your numbers", "Your business numbers, texts used this month, the texting registration, and who asked you to stop texting them."),
   step("settings_ida_learning", "IDA Learning", "/app/settings/ida-learning", "IDA Learning: on unless you turn it off", "IDA uses a specialized AI model which learns your business and industry standards. Opting out of IDA Learning means IDA cannot use your business to learn and grow. It learns from activity by ID (never names, emails or phone numbers) and from writing your team wrote or approved; never AI drafts nobody changed or pasted text. Only an owner or admin can change it; a consultant or agency can't.", "Your account", IDA_LEARNING_PRACTICE),
-  step("settings_data_privacy", "Data & Privacy", "/app/settings/data-privacy", "Data & Privacy", "Ask for a copy of your data, and how long we keep it."),
+  { ...step("settings_data_privacy", "Data & Privacy", "/app/settings/data-privacy", "Data & Privacy", "Ask for a copy of your data, and how long we keep it.", "Your account", DATA_PRIVACY_PRACTICE), onPage: DATA_PRIVACY_STOPS },
   CLOSE_ACCOUNT_STEP,
   step("help", "Help", "/app/help", "Help: the How To guides", "Every walkthrough written out as numbered steps, the same steps the Tour shows, listed by the left rail's groups and their sections. To take a Tour or do it Self Guided, press Help (the ? at the top of every page)."),
   step("settings_tutorials", "Tutorials", "/app/settings/tutorials", "Tutorials: your switches for the built-in help", "Turn the welcome walk-through and builder tips on or off, show or hide Get started and the next step strip on Home for this business, run onboarding again, and see when you last took each walkthrough. These are yours: nobody else in your business is affected."),
-  step("settings_account", "Account Settings", "/app/account", "Account Settings", "Your name, the address you sign in with, what reaches your phone (the Notifications tab), and how to change your password."),
+  { ...step("settings_account", "Account Settings", "/app/account", "Account Settings", "Your name, the address you sign in with, what reaches your phone (the Notifications tab), and how to change your password.", "Your account", ACCOUNT_PRACTICE), onPage: ACCOUNT_STOPS },
   NOTIFICATIONS_STEP,
   INSTALL_APP_STEP,
   BUSINESS_PICKER_STEP,
