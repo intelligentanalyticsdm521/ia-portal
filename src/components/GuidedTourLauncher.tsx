@@ -25,12 +25,12 @@ import {
 } from "./walkthroughs/InteractiveWalkthroughRunner";
 import { launchJourneyStep, onWalkthroughLaunch, type LaunchRequest } from "./walkthroughs/walkthroughLaunchBus";
 import { onOpenHelpMenu } from "./walkthroughs/helpMenuBus";
-import { ALL_JOURNEYS, journeyToInteractive, journeyToTour, type Journey } from "../journeys";
+import { journeyToInteractive, journeyToTour, type Journey } from "../journeys";
 import { topicAccent, topicSelfGuided, topicTour } from "../journeys/helpTopics";
 import { topicById, topicStartStep } from "../help/topics";
-import { stepsShown } from "./navVisibility";
 import { useEnabledServices } from "../hooks/useEnabledServices";
 import { useHelpTree } from "../help/useHelpTree";
+import { useBusinessJourneys, wantHelpBusiness } from "../help/useHelpBusiness";
 import { tourKey, useMarkTour, useTourState } from "../help/tourState";
 import type { HelpTreeGroup, HelpWalk } from "../help/helpTree";
 import { HelpMenuPanel, type HelpLaunchMode } from "./HelpMenuPanel";
@@ -48,6 +48,8 @@ function HelpMenu() {
   // PBP-37: the phone Menu's Help row opens this same dropdown (a phone's top bar has no ?).
   // On the next tick, so the tap that asked for it is not read as a click outside the panel.
   useEffect(() => onOpenHelpMenu(() => { window.setTimeout(() => setOpen(true), 0); }), []);
+  // Opening Help is using Help: ask what is still unknown about the business (help/useHelpBusiness.ts).
+  useEffect(() => { if (open) wantHelpBusiness(); }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -124,25 +126,40 @@ function HelpMenuDates({ tree, expanded, onToggle, onStart, onRead }: {
   );
 }
 
+/**
+ * How long a Tour or Self Guided waits for what is still unknown about the business (its crew app
+ * version, its HESTIA plan) before it starts with what is known. Both are short reads, asked once.
+ */
+export const HELP_BUSINESS_WAIT_MS = 2500;
+
 export function GuidedTourLauncher() {
   const [active, setActive] = useState<TourDef | null>(null);
   const [activeFlow, setActiveFlow] = useState<{ flow: InteractiveFlow; accent: string } | null>(null);
   /** The welcome walk-through's Tours still to play, after the one on screen. */
   const queue = useRef<string[]>([]);
-  // The feature catalog cuts some pages from the product (availability
-  // "hidden"); no tour points at a page with no menu row.
+  // The walkthroughs as THIS business is shown them (journeys/businessRules.ts, 28 Nov 2026): a page cut
+  // from the product has no stop (no tour points at a page with no menu row), a stop about a crew app
+  // version the business did not pick is left out, and a page the plan locks keeps its one menu stop.
+  // The Help tree reads the same list, so Help's count is the Tour's count.
   const { features } = useEnabledServices();
-  const journeys = useMemo(
-    () => ALL_JOURNEYS.map((j) => ({ ...j, steps: stepsShown(j.steps, { features }) })),
-    [features],
-  );
+  const { journeys, settled } = useBusinessJourneys();
   const keep = useMemo(() => {
     const shown = new Set(journeys.flatMap((j) => j.steps.map((s) => s.id)));
     return (id: string) => shown.has(id);
   }, [journeys]);
   // The handler reads the latest journeys without re-subscribing.
-  const live = useRef({ journeys, keep });
-  live.current = { journeys, keep };
+  const live = useRef({ journeys, keep, settled });
+  live.current = { journeys, keep, settled };
+  /** A start that is waiting for the business's answers (see HELP_BUSINESS_WAIT_MS). */
+  const pending = useRef<LaunchRequest | null>(null);
+  const runRef = useRef<(req: LaunchRequest) => void>(() => {});
+  const flush = () => {
+    const req = pending.current;
+    if (!req) return;
+    pending.current = null;
+    runRef.current(req);
+  };
+  useEffect(() => { if (settled) flush(); }, [settled, journeys]);
 
   function runTour(tour: TourDef | null) {
     if (!tour) return false;
@@ -169,6 +186,16 @@ export function GuidedTourLauncher() {
 
   useEffect(() => {
     function handle(req: LaunchRequest) {
+      // Starting help is using Help: ask what is still unknown, and start once it is known (or after a short wait).
+      wantHelpBusiness();
+      if (!live.current.settled) {
+        pending.current = req;
+        window.setTimeout(flush, HELP_BUSINESS_WAIT_MS);
+        return;
+      }
+      run(req);
+    }
+    function run(req: LaunchRequest) {
       const { journeys: js, keep: k } = live.current;
       if (req.queue) {
         queue.current = [...req.queue];
@@ -196,6 +223,7 @@ export function GuidedTourLauncher() {
         }
       }
     }
+    runRef.current = run;
     return onWalkthroughLaunch(handle);
   }, []);
 

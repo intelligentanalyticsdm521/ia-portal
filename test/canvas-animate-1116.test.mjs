@@ -498,7 +498,7 @@ describe("the tutorials teach Animate", async () => {
   const { TOPIC } = await import("../src/help/howto/creative-studio-posts.ts");
   const t = ARION_PAGES.my_brand_templates;
   test("Tour: Canvas Studio's intro names Animation, Page move, MP4 and GIF and the reels", () => {
-    for (const w of ["Animation", "Page move", "Page length", "MP4 and GIF", "10 second reels"]) assert.ok(t.body.includes(w), w);
+    for (const w of ["Animation", "Page move", "Page length", "MP4 and GIF", "10 second reels"]) assert.ok(`${t.body} ${t.more ?? ""}`.includes(w), w); // 28 Nov 2026 (PBP-40): the Tour's card is short; the rest is the How To's (more)
   });
   test("Self Guided: a pointing step at the MP4 button, before Ask IDA, that saves nothing", () => {
     const steps = t.doIt ?? [];

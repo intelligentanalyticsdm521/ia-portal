@@ -28,7 +28,7 @@
 // (navVisibility stepsShown), the same list the tour runner uses.
 import { PRODUCTS } from "../components/IconRail";
 import { ALL_JOURNEYS, START_JOURNEY } from "../journeys";
-import type { Journey, JourneyProduct, JourneyStep } from "../journeys/types";
+import { journeyToTour, type Journey, type JourneyProduct, type JourneyStep } from "../journeys/types";
 import { HELP_TOPICS, type HelpTopic } from "./topics";
 
 /** A walkthrough's two ways in: the step its Tour opens on, and its Self Guided (null: no hands-on steps). */
@@ -52,6 +52,12 @@ export interface HelpTreeGroup extends HelpWalk {
   /** The rail's second line ("SPARK"), for Search. */
   tagline: string;
   journey: Journey;
+  /**
+   * How many stops the Tour counts ("1/87" on its card): journeyToTour's own steps, so every step's menu
+   * stop and each of its on-page stops, without the steps a stop before them speaks for. Help shows this number, so the two places agree (PBP-13, PBP-36, 28 Nov 2026:
+   * Help said "25 stops" for a Tour that counted 87).
+   */
+  tourStops: number;
   sections: HelpTreeSection[];
 }
 
@@ -117,7 +123,7 @@ export function buildHelpTree(journeys: Journey[] = ALL_JOURNEYS, topics: readon
       const steps = journey.steps.filter((s) => s.sectionLabel === label);
       return { label, pages: steps.map((s) => s.label), stepIds: steps.map((s) => s.id), howTos: [], ...walkOf(steps) };
     });
-    groups.push({ key: r.key, label: r.label, tagline: r.tagline, journey, sections, ...walkOf(journey.steps) });
+    groups.push({ key: r.key, label: r.label, tagline: r.tagline, journey, tourStops: journeyToTour(journey).steps.length, sections, ...walkOf(journey.steps) });
   }
   for (const t of topics) placeHowTo(t, groups)?.howTos.push(t);
   return groups;

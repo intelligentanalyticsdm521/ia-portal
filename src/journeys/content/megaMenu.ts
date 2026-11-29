@@ -59,8 +59,12 @@ export const MEGA_MENU_STEPS: JourneyStep[] = [
     keywords: ["phone menu", "phone menu style", "menu on mobile", "drill-down menu", "accordion menu", "simple menu"],
     explain: {
       title: "Phone menu",
-      body: "Select the Menu; under Content, Phone menu sets how it works on a phone. Style: Automatic (Drill-down with a mega menu, Accordion with drop-downs, Simple for plain links), Simple (big plain links), Accordion (opens in place, one at a time) or Drill-down (one level at a time, with Back). Opens as: Full screen or Drop-down panel. Header buttons at the bottom puts your header's button and Call at the bottom of the open menu. Its look is in the Style tab, under Phone menu.",
-      placement: "center",
+      // PBP-51 (28 Nov 2026): it lit nothing. It opens Headers & footers and lights the header's Edit, the way in.
+      route: `${DESIGN}?tab=header-footer`,
+      targetSelector: '[data-tour="parts-edit"]',
+      whenMissing: "Edit shows beside each header once your website has one, on Brand & Layout, Headers & footers.",
+      body: "Edit opens your header in Website Studio. Select the Menu; under Content, Phone menu sets how it works on a phone. Style: Automatic (Drill-down with a mega menu, Accordion with drop-downs, Simple for plain links), Simple (big plain links), Accordion (opens in place, one at a time) or Drill-down (one level at a time, with Back). Opens as: Full screen or Drop-down panel. Header buttons at the bottom puts your header's button and Call at the bottom of the open menu. Its look is in the Style tab, under Phone menu.",
+      placement: "left",
     },
   },
 ];

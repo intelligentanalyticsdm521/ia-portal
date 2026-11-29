@@ -528,8 +528,11 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        // PBP-51 (28 Nov 2026): it lit nothing and said nothing about when the card is there.
         title: "If an agency looks after you",
         body: "If an agency manages your business, a card at the top says it connects your Google Business Profile for you: press its button and they set it up with you. You can still connect it yourself below.",
+        targetSelector: '[data-tour="gbp-agency-card"]',
+        whenMissing: "This card shows once an agency manages your business, while your listing is not connected yet.",
         placement: "bottom",
       },
     ],
@@ -563,7 +566,8 @@ export const ARION_PAGES: PageContentMap = {
   arion_business_reviews: {
     title: "Reviews: the cheapest advantage available to you",
     body:
-      "About 89% of customers expect a reply and only around 5% of businesses give one. Answer everything within a couple of days, especially the negatives: a calm reply to a bad review persuades more future customers than the five-star ones do.",
+      // PBP-48 (28 Nov 2026): "About 89% of customers expect a reply and only around 5% of businesses give one" had no source; removed.
+      "Answer every review within a couple of days, especially the negatives: a calm reply to a bad review persuades more future customers than the five-star ones do.",
   },
   arion_business_listings: {
     title: "Listings: Google, Bing and Apple in one place",
@@ -596,6 +600,17 @@ export const ARION_PAGES: PageContentMap = {
         body: "How you sound, and the checks that hold every draft to it. A lock means it is not in your plan yet.",
         targetSelector: '[data-tour="tab-voice"]',
         placement: "bottom",
+      },
+      {
+        // PBP-41 (28 Nov 2026): moved here from the Digital Presence Tour (Drafts from your AI apps, its last
+        // stop), which left its group for Settings to show it. Same words (journeys/content/handoffBatches.ts).
+        title: "Edit voice profile: the rules the brand check reads",
+        body: "IDA's brand check reads your Brand kit: the Avoid List and Brand Keywords, and three fields for social posts: Hashtags per post (a number), Emoji (None, A few or Any) and Default link (the link your posts end with).",
+        more: "The quick fixes use them; a field left empty means that fix is not offered. An Avoid List entry written as word -> word names the word to use instead. The check also compares a draft with your own approved posts and Voice Examples, in IDA's own code, with no outside service.",
+        targetSelector: '[data-tour="brand-kit-edit-voice"]',
+        route: "/app/services/my_brand_voice?tab=voice",
+        placement: "bottom",
+        whenMissing: "Edit voice profile shows on Brand kit, on the Voice & brand checks tab.",
       },
     ],
     // Self Guided for "Business profile and brand kit" (Help, 31 Oct 2026): types a
@@ -630,7 +645,9 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_templates: {
     title: "Canvas Studio: designs already in your brand",
     body:
-      "Canvas Studio is the free canvas for social posts, flyers and graphics, already in your brand colors and fonts (logos and icons are made in Media Studio). The page lists Your designs, each with a picture of it; hover one for Rename, Duplicate and Delete. + New Canvas starts a NEW design: Blank Canvas at the size you pick (social sizes, print sizes with bleed, Presentation or Custom) with a name, or Start from a Template. Templates shows every template with a picture of it: click one to look, then Load it; it opens as a new design and the template never changes. Every design saves to your account as you go. Canvas Studio is on every ARION plan, Free included. Inside a design, the left side lists the widgets (words, pictures, shapes, Line, Graphic, Table, Text combination, Review card, Product card, Countdown, Mockup, Drawing, Template, Your designs); click anything on the design to change it on the right; with nothing selected the right side is the page: background photo or pattern, Copy into other sizes, Layouts, Styles, Guides, Page notes, Page move, Download settings and Present. To make a short silent video, each widget's Advanced tab has Animation (When it arrives, When it leaves, Speed), each page has a Page move and a Page length, and MP4 and GIF in the top bar save every page with its moves; Templates has six 10 second reels under Stories.",
+      "Canvas Studio is the free canvas for social posts, flyers and graphics, already in your brand colors and fonts (logos and icons are made in Media Studio). The page lists Your designs, each with a picture of it; hover one for Rename, Duplicate and Delete.",
+    more:
+      "+ New Canvas starts a NEW design: Blank Canvas at the size you pick (social sizes, print sizes with bleed, Presentation or Custom) with a name, or Start from a Template. Templates shows every template with a picture of it: click one to look, then Load it; it opens as a new design and the template never changes. Every design saves to your account as you go. Canvas Studio is on every ARION plan, Free included. Inside a design, the left side lists the widgets (words, pictures, shapes, Line, Graphic, Table, Text combination, Review card, Product card, Countdown, Mockup, Drawing, Template, Your designs); click anything on the design to change it on the right; with nothing selected the right side is the page: background photo or pattern, Copy into other sizes, Layouts, Styles, Guides, Page notes, Page move, Download settings and Present. To make a short silent video, each widget's Advanced tab has Animation (When it arrives, When it leaves, Speed), each page has a Page move and a Page length, and MP4 and GIF in the top bar save every page with its moves; Templates has six 10 second reels under Stories.",
     onPage: [
       {
         title: "+ New Canvas",
@@ -866,6 +883,8 @@ export const ARION_PAGES: PageContentMap = {
       },
       {
         // 11 Nov 2026 (Brandon): the picture is made from inside the post, so this stop has no button on the page to point at.
+        // PBP-51 (28 Nov 2026): words to read (the How To), not a Tour stop: the page was dimmed with nothing lit.
+        howToOnly: true,
         title: "The post's picture",
         body: "In the post builder, Create this with Canvas Studio opens Canvas Studio at the post's size: square for a feed post, tall for a Story or a Reel. Ask IDA, in its top bar, writes the words or makes the picture. Use in this post brings the picture back to the post you are writing. A photo already on the post has Edit in Media Studio, which works the same way.",
         placement: "bottom",
@@ -873,24 +892,29 @@ export const ARION_PAGES: PageContentMap = {
       {
         // 16 Nov 2026 (D-SOCIAL-CHANNELS-NO-ENTRY): the way into Social Channels once every network is connected.
         title: "Social channels",
-        body: "Social channels, beside + New post, opens Social Channels: each network's card with Connect, Change pages, Reconnect and Disconnect. It is also a tile on Account menu, All settings.",
+        // PBP-51 (28 Nov 2026): this stop carries the three that follow it in the How To (Connecting a channel,
+        // Your plan's networks and posts, Which page it posts to) and The post's picture above.
+        body: "Social channels, beside + New post, opens Social Channels: each network's card with Connect, Change pages, Reconnect and Disconnect. That is where you connect a network, choose which page it posts to, and see how many networks your plan connects. It is also a tile on Account menu, All settings.",
         targetSelector: '[data-tour="social-channels-link"]',
         placement: "bottom",
       },
       {
         // 16 Nov 2026 (D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR): Social Channels' Connect step is told here.
+        howToOnly: true,
         title: "Connecting a channel",
         body: "Social channels (or Connect a channel on an empty Social Hub) opens Social Channels. Connect on LinkedIn, Facebook or Instagram opens the sign-in straight away, with the account signed in to in this browser. To use another, press Use a different LinkedIn account (or Use a different Facebook account) under Connect, sign out there, then press Connect. If the account cannot post to a page, the window says why, with Try again and Back to Social Channels.",
         placement: "bottom",
       },
       {
         // 16 Nov 2026 (3.9 plan limit screens, MOCKUP_PLAN_LIMITS_2026-11-16 sections 2 and 3): the plan's networks and posts.
+        howToOnly: true,
         title: "Your plan's networks and posts",
         body: "ARION Free connects 1 social network and includes 10 social posts a month; Standard connects Facebook and Instagram with no monthly number; Pro adds LinkedIn, TikTok and YouTube. From 80% an orange note on this page counts them, with the way up and its price. At the number, Connect answers on Social Channels at once with a red box (no sign-in window); on Standard the LinkedIn card shows Connect too, and its red box says your plan connects 2 social networks with Move up to ARION Pro and its price. An 11th post on Free shows the red box in the post window, with your post kept as you wrote it.",
         placement: "bottom",
       },
       {
         // 16 Nov 2026: the page picker lives on Social Channels (Social channels, beside + New post).
+        howToOnly: true,
         title: "Which page it posts to",
         body: "Social channels opens Social Channels. If you manage more than one Facebook or LinkedIn page, or more than one Instagram account, Choose pages opens after you sign in: tick the page this business posts to and press Save. Change pages on a connected card chooses again without signing in.",
         placement: "bottom",
@@ -1125,7 +1149,9 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_posts: {
     title: "Posts: your blog",
     body:
-      "Every post on your website, newest first. On a website built in Website Studio, posts live on a blog page (a blog, a newsletter or a portfolio). With none yet, + New post says Create your blog page first, and its button opens Website Studio on a new blog page with IDA's guide: what it lists and its name, one of 13 looks, then the features one at a time (heading band, featured post, filter bar, post cards, page numbers, subscribe bar, stats strip, call to action) and Create blog page. Every plan has 1 blog page. Posts go through the same steps as pages: + New post sets the post up (title, address, category, tags, summary, share picture, search title and description, its own header and footer), Start your post shows the post templates, and Website Studio opens on its body. Edit opens a post's body in Website Studio; Details holds the words editor, the date and Publish. Which posts a page shows is the Posts block's Query in Website Studio: Show posts from (a landing page, or every one), Include and Leave out (pick categories and tags with + Add) and Any or All of them. On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish. A post on your Newsletters page (a blog page that lists Newsletter issues) is an issue of your newsletter: its box says This post is Issue #N of your newsletter, and its buttons read Save draft and Publish with the newsletter.",
+      "Every post on your website, newest first. On a website built in Website Studio, posts live on a blog page (a blog, a newsletter or a portfolio). + New post sets a post up and Edit opens its words in Website Studio.",
+    more:
+      "With none yet, + New post says Create your blog page first, and its button opens Website Studio on a new blog page with IDA's guide: what it lists and its name, one of 13 looks, then the features one at a time (heading band, featured post, filter bar, post cards, page numbers, subscribe bar, stats strip, call to action) and Create blog page. Every plan has 1 blog page. Posts go through the same steps as pages: + New post sets the post up (title, address, category, tags, summary, share picture, search title and description, its own header and footer), Start your post shows the post templates, and Website Studio opens on its body. Edit opens a post's body in Website Studio; Details holds the words editor, the date and Publish. Which posts a page shows is the Posts block's Query in Website Studio: Show posts from (a landing page, or every one), Include and Leave out (pick categories and tags with + Add) and Any or All of them. On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish. A post on your Newsletters page (a blog page that lists Newsletter issues) is an issue of your newsletter: its box says This post is Issue #N of your newsletter, and its buttons read Save draft and Publish with the newsletter.",
     onPage: [
       {
         title: "Start a post here",
@@ -1200,6 +1226,8 @@ export const ARION_PAGES: PageContentMap = {
         title: "+ New",
         body: "What are you making? Create header or Create footer, then Next. Name it (only you see the name) and say where it shows: Show on or Not on, with Entire site, All pages, All posts, Blog list, Chosen pages or Chosen posts; the line under the rules names the pages it would land on. Next: choose a template shows only header (or footer) templates, then Website Studio opens on it.",
         targetSelector: '[data-tour="parts-new"]',
+        // PBP-51 (28 Nov 2026): + New is on the Headers & footers tab; the stop opens it.
+        route: "/app/services/arion_website_design?tab=header-footer",
         placement: "left",
       },
     ],

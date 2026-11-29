@@ -322,7 +322,9 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Create a proposal",
         body:
-          "A pitch document, for when you're selling the work, not just pricing it. It starts with the customer: pick who it is for (or + New customer), pick a template (Your templates or IDA templates, each drawn in your brand kit), and for a customer with several locations tick the ones it covers, then Fill the proposal. When a location has no saved map, it first asks to run the maps (how many map runs it uses) and opens each map for you to review; a map you have not reviewed yet (the review was closed) opens for review again before it fills. It opens as the customer will see it, titled Preview as and their name, with What's wrong on the right, the Numbers, Save draft and Send to customer. Document Studio is for making or changing a template, or a one-off design: No customer yet: make or edit a template, or Start blank.",
+          "A pitch document, for when you're selling the work, not just pricing it. It starts with the customer: pick who it is for (or + New customer), pick a template, tick the locations it covers, then Fill the proposal. It opens as the customer will see it, with Save draft and Send to customer.",
+        more:
+          "Templates are Your templates or IDA templates, each drawn in your brand kit; a customer with several locations has a tick for each one. When a location has no saved map, it first asks to run the maps (how many map runs it uses) and opens each map for you to review; a map you have not reviewed yet (the review was closed) opens for review again before it fills. The proposal is titled Preview as and their name, with What's wrong on the right and the Numbers. Document Studio is for making or changing a template, or a one-off design: No customer yet: make or edit a template, or Start blank.",
         targetSelector: '[data-tour="oliver-proposal-create"]',
         placement: "bottom",
       },
@@ -511,7 +513,9 @@ export const OLIVER_PAGES: PageContentMap = {
   // ── Team ────────────────────────────────────────────────────────────────
   oliver_workers: {
     body:
-      "Your crew, their skills and availability, and their portal invitations. This is where field-service software sticks or dies: if logging a job takes under a minute, you get clean records automatically. If it's slower than a text message, you'll get a text message. Your plan includes a number of users (Free 1, Standard 1, Pro 5, Business 10, and extra users on Standard and up; switched on from 1 January 2027): near the number an orange note above the list says how many are left, and at the number Add worker shows a red box with Add an extra user and See OLIVER plans, keeping what you typed.",
+      "Your crew, their skills and availability, and their portal invitations. This is where field-service software sticks or dies: if logging a job takes under a minute, you get clean records automatically. If it's slower than a text message, you'll get a text message.",
+    more:
+      "Your plan includes a number of users (Free 1, Standard 1, Pro 5, Business 10, and extra users on Standard and up; switched on from 1 January 2027): near the number an orange note above the list says how many are left, and at the number Add worker shows a red box with Add an extra user and See OLIVER plans, keeping what you typed.",
     onPage: [
       {
         // 16 Nov 2026 (D-MISSING-WORKER-INACTIVE): the worker's card ends with Remove from the crew.
@@ -520,35 +524,14 @@ export const OLIVER_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        // Brandon, 16 Nov 2026: "for the pay type it would be set per employee by the client".
-        title: "How each person is paid",
-        body: "Open a person and pick their Pay type: Hourly (hours on your jobs x the rate), Per job (a flat amount for each finished job, or a percent of the job's invoice total) or Salary (a fixed amount each pay period, no overtime, employees only). Pay estimate pays each person by theirs; a pay period keeps the pay type it started with.",
-        targetSelector: '[data-tour="oliver-worker-pay-type"]',
-        placement: "left",
-        whenMissing: "Open a person (or + Add) to see Pay type in their drawer.",
-      },
-      {
-        // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): components/oliver/WorkerRecordSummary.tsx.
-        title: "Waiting for approval, and who added them",
-        body: "A crew member your consultant's IDA added waits for your approval: an amber Waiting pill in Status and No invite sent under Crew app. Until you approve in Ask IDA, Needs you, they cannot sign in to the crew app, be put on a job or be invited. Open the person to see who added them (Added by the consultant's name, their agency, via IDA) and the Activity list.",
-        targetSelector: '[data-tour="oliver-worker-summary"]',
-        placement: "left",
-        whenMissing: "This shows at the top of a person's drawer when IDA added them or they are waiting for approval. Press Next.",
-      },
-      {
-        // Brandon, 19 Nov 2026: "Yes to home address and yes to qualifications" (oliver-api migration 360).
-        title: "Home address",
-        body: "Optional: where this person starts from. Saved with Save, and looked up on the map. Coverage ranks who is closest to a site by it; without one it says distance not on file.",
-        targetSelector: '[data-tour="oliver-worker-home"]',
-        placement: "left",
-        whenMissing: "Open a person (or + Add) to see Home address in their drawer.",
-      },
-      {
-        title: "Qualifications",
-        body: "Licenses, certifications, armed or unarmed and the like, from your business's own list, each with an optional expiry date. Each change saves at once. A post on Coverage can require them; one past its expiry date shows Expired and counts as missing.",
-        targetSelector: '[data-tour="oliver-worker-qualifications"]',
-        placement: "left",
-        whenMissing: "Open a person to see Qualifications (a new person gets them after the first Save).",
+        // PBP-4 (28 Nov 2026): four stops in a row pointed inside a drawer the Tour never opens, each waiting
+        // and then saying "Open a person to see ...". They are Self Guided steps now (it opens the drawer);
+        // this one stop says what the drawer holds.
+        title: "Inside a person's drawer",
+        body: "Click a person to open their drawer. It holds how they are paid, who added them and whether they wait for your approval, their home address and their qualifications. Self Guided opens one and shows you each.",
+        targetSelector: '[data-tour="oliver-workers-list"]',
+        placement: "top",
+        whenMissing: "No one is on your team yet. Press + Add worker and the same drawer opens for the new person.",
       },
     ],
     // The practice opens one person and leaves with Cancel: nothing is saved.
@@ -557,16 +540,36 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="oliver-workers-list"]',
         advance: "click",
         title: "Open one person",
-        body: "Click any person in the list. We'll look at their Home address and Qualifications and leave without saving.",
+        body: "Click any person in the list. We'll look at how they are paid, who added them, their Home address and their Qualifications, and leave without saving.",
         placement: "top",
         whenMissing: "No one is on your team yet. Press + Add worker first, then come back to this step.",
       },
       {
+        // Brandon, 16 Nov 2026: "for the pay type it would be set per employee by the client".
+        targetSelector: '[data-tour="oliver-worker-pay-type"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "How each person is paid",
+        body: "Pay type: Hourly (hours on your jobs x the rate), Per job (a flat amount for each finished job, or a percent of the job's invoice total) or Salary (a fixed amount each pay period, no overtime, employees only). Pay estimate pays each person by theirs; a pay period keeps the pay type it started with. Click Next.",
+        placement: "left",
+      },
+      {
+        // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): components/oliver/WorkerRecordSummary.tsx.
+        targetSelector: '[data-tour="oliver-worker-summary"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Waiting for approval, and who added them",
+        body: "A crew member your consultant's IDA added waits for your approval: an amber Waiting pill in Status and No invite sent under Crew app. Until you approve in Ask IDA, Needs you, they cannot sign in to the crew app, be put on a job or be invited. Here you see who added them (Added by the consultant's name, their agency, via IDA) and the Activity list. Click Next.",
+        placement: "left",
+        whenMissing: "This shows at the top of a person's drawer when IDA added them or they are waiting for approval. This person was added by hand.",
+      },
+      {
+        // Brandon, 19 Nov 2026: "Yes to home address and yes to qualifications" (oliver-api migration 360).
         targetSelector: '[data-tour="oliver-worker-home"]',
         advance: "next",
         waitForMs: 2000,
         title: "Home address",
-        body: "Street, City, State and ZIP code. The line under it says whether the map found it. Coverage measures distance to a site from here. Click Next.",
+        body: "Optional: where this person starts from. Street, City, State and ZIP code, saved with Save; the line under it says whether the map found it. Coverage ranks who is closest to a site by it; without one it says distance not on file. Click Next.",
         placement: "left",
       },
       {
@@ -574,8 +577,9 @@ export const OLIVER_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 2000,
         title: "Qualifications",
-        body: "Each one with Good through, Expired or Does not expire. Add takes a name from your list (or a new one) and an optional expiry date. Click Next.",
+        body: "Licenses, certifications, armed or unarmed and the like, from your business's own list, each with Good through, Expired or Does not expire. Add takes a name from your list (or a new one) and an optional expiry date; each change saves at once. A post on Coverage can require them; one past its expiry date shows Expired and counts as missing. Click Next.",
         placement: "left",
+        whenMissing: "A new person gets Qualifications after the first Save.",
       },
       {
         targetSelector: '[data-tour="oliver-worker-cancel"]',
@@ -680,6 +684,9 @@ export const OLIVER_PAGES: PageContentMap = {
   // version's office board. The practice opens one Fill list and closes it: nothing is offered, assigned or swapped.
   oliver_coverage: {
     title: "Coverage",
+    // PBP-16 (28 Nov 2026): Coverage is the Staffing crew app's office screen. Its stops and its practice
+    // are shown only to a business that picked Staffing in Settings > OLIVER > Your apps.
+    needs: { crewApp: "staffing" },
     body:
       "For the Staffing version of your crew app: your clients' sites, the posts at each one and how many people each shift needs. Fill a call-off in one tap from a list ranked by overtime risk and distance, offer a client's request for more people, and watch live hours and the overtime forecast before you assign.",
     onPage: [
@@ -801,6 +808,8 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="front-desk-rooms"]',
         placement: "top",
         whenMissing: "Front Desk setup shows here when Front Desk is the picked card.",
+        // PBP-16 (28 Nov 2026): left out unless the business picked Front Desk.
+        needs: { crewApp: "front_desk" },
       },
       {
         title: "Staff PINs",
@@ -808,6 +817,8 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="front-desk-pins"]',
         placement: "top",
         whenMissing: "Front Desk setup shows here when Front Desk is the picked card.",
+        // PBP-16 (28 Nov 2026): left out unless the business picked Front Desk.
+        needs: { crewApp: "front_desk" },
       },
       {
         title: "Lobby intake form",
@@ -815,6 +826,8 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="front-desk-form"]',
         placement: "top",
         whenMissing: "Front Desk setup shows here when Front Desk is the picked card.",
+        // PBP-16 (28 Nov 2026): left out unless the business picked Front Desk.
+        needs: { crewApp: "front_desk" },
       },
       {
         title: "Front desk tablets",
@@ -822,6 +835,8 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="front-desk-tablets"]',
         placement: "top",
         whenMissing: "Front Desk setup shows here when Front Desk is the picked card.",
+        // PBP-16 (28 Nov 2026): left out unless the business picked Front Desk.
+        needs: { crewApp: "front_desk" },
       },
       {
         title: "The words your apps use",
@@ -865,6 +880,8 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         targetSelector: '[data-tour="front-desk-pins"]',
         advance: "next",
+        // PBP-16 (28 Nov 2026): left out unless the business picked Front Desk.
+        needs: { crewApp: "front_desk" },
         title: "Front Desk setup",
         body: "If Front Desk is picked, this is where the counter tablet is set up: rooms and equipment, staff PINs, the lobby form and the tablets. Read it; don't change anything for this practice. Click Next.",
         placement: "top",
@@ -909,7 +926,9 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_ia_insights_health: {
     title: "Insights Overview: what matters right now",
     body:
-      "Insights is the last group of the OLIVER menu: Overview, Trends and Intelligence, also the tabs at the top of the page. The Overview fits on one screen: the date range and what to compare it with, a row of your key numbers (each with a small 12-month line and its change), the Doing well and Focus section (three to five of each, the most important part of the page), and six charts: Revenue collected, Score by area, Biggest changes, Revenue by service line, Receivables by how overdue and Jobs by service line. Every item in Doing well and Focus opens What this means: what the number is, what the change means and, for a Focus item, what to do (Try a small change, Revisit your strategy). Every chart has What is this? and a one-line note on whether you are doing well or badly. Click a bar in Score by area to filter the page; the arrow opens that area.",
+      "Insights is the last group of the OLIVER menu: Overview, Trends and Intelligence, also the tabs at the top of the page. The Overview fits on one screen: the date range and what to compare it with, your key numbers, the Doing well and Focus section, and six charts.",
+    more:
+      "Each key number has a small 12-month line and its change. Doing well and Focus holds three to five of each and is the most important part of the page. The six charts are Revenue collected, Score by area, Biggest changes, Revenue by service line, Receivables by how overdue and Jobs by service line. Every item in Doing well and Focus opens What this means: what the number is, what the change means and, for a Focus item, what to do (Try a small change, Revisit your strategy). Every chart has What is this? and a one-line note on whether you are doing well or badly. Click a bar in Score by area to filter the page; the arrow opens that area.",
     onPage: [
       { title: "The tabs", body: "Overview, Trends and Intelligence: the same three as the menu. All reports opens every report as a full table.", targetSelector: "[data-tour=\"insights-tabs\"]", placement: "bottom" },
       { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months, and compare with the previous period or the same period last year. Every number, chart and Doing well or Focus item on the page uses this one comparison. A compare your history cannot hold yet is grayed out.", targetSelector: "[data-tour=\"insights-slicers\"]", placement: "bottom" },
@@ -964,7 +983,9 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_ia_insights_trends: {
     title: "Trends: how each area is moving",
     body:
-      "Trends fits on one screen: your Trend score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area (Revenue & Cash, Jobs & Operations, Sales Pipeline, Crew & Capacity, and Customer Retention) with its score and its last 12 months. Click an area's chart to open it. An area opens on one screen too: its numbers (click one for its 12-month trend, then Show it on the main chart), its own Doing well and Focus (See the trend opens the number behind each), and six charts, then its reports by section. Click a bar or a slice to filter the page to that item; Full table opens a report, Receivables Aging for example, where you can search, sort, filter and export every row.",
+      "Trends fits on one screen: your Trend score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area with its score and its last 12 months. Click an area's chart to open it.",
+    more:
+      "The areas are Revenue & Cash, Jobs & Operations, Sales Pipeline, Crew & Capacity, and Customer Retention. An area opens on one screen too: its numbers (click one for its 12-month trend, then Show it on the main chart), its own Doing well and Focus (See the trend opens the number behind each), and six charts, then its reports by section. Click a bar or a slice to filter the page to that item; Full table opens a report, Receivables Aging for example, where you can search, sort, filter and export every row.",
     onPage: [
       { title: "Each area", body: "One small chart per area: its score, its main number over 12 months, and how many things are going well or need you. Click one to open the area.", targetSelector: "[data-tour=\"insights-first-visual\"]", placement: "bottom" },
       { title: "Doing well and Focus", body: "Across every Trends area, the biggest moves either way. Each opens What this means.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
@@ -975,10 +996,12 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_ia_insights_office_plan: {
     title: `${MANAGER_NAMES.oliver.plan}: is the strategy working, and what comes next?`,
     body:
-      `Your ${MANAGER_NAMES.oliver.plan} in one place, by quarter. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. Year and Quarter show last quarter, this quarter or next quarter. Strategy is your ${MANAGER_NAMES.oliver.plan}: getting paid, quotes, reviews, crews, what IDA never does and how it is judged. Talk it through with IDA opens the plan chat: IDA asks what an operations manager would ask, one question at a time (what would help most, getting paid, quotes, crews and capacity, seasons, reviews, what IDA never does alone), and writes the strategy from your answers. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
+      `Your ${MANAGER_NAMES.oliver.plan} in one place, by quarter. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. Year and Quarter show last quarter, this quarter or next quarter.`,
+    more:
+      `Strategy is your ${MANAGER_NAMES.oliver.plan}: getting paid, quotes, reviews, crews, what IDA never does and how it is judged. Talk it through with IDA opens the plan chat: IDA asks what an operations manager would ask, one question at a time (what would help most, getting paid, quotes, crews and capacity, seasons, reviews, what IDA never does alone), and writes the strategy from your answers. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
     onPage: [
       { title: "Four buttons", body: "Report opens first: the run's findings and how the quarter is going. Strategy is the strategy for the quarter; Adjustments is each change proposed, here or from your Strategic Business Plan, with Approve, Change something or Decline; Needs you is this week's card.", targetSelector: "[data-tour=\"manager-plan-tabs\"]", placement: "bottom", whenMissing: "This page shows once IDA as your manager is switched on for your business." },
-      { title: "The Report", body: "Each finding has one verdict, On track, Keep an eye on or Needs attention, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. A number going up or down is a fact; the verdict says whether it is good for the business. Report opens on a summary: the headline numbers, then On track and Needs attention, or keep an eye on, the top five each by money at stake. A row opens the full report at that finding; Open the full report holds every finding, the weeks of the quarter and what IDA could not read. Back to the summary returns. The line at the top says Same run as your Strategic Business Plan with the day, Open the plan and Run again.", targetSelector: '[data-tour="manager-report"], [data-tour="manager-report-full"]', placement: "top", whenMissing: "The Report shows once the page is switched on." },
+      { title: "The Report", body: "Each finding has one verdict, On track, Keep an eye on or Needs attention, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. A number going up or down is a fact; the verdict says whether it is good for the business.", more: "Report opens on a summary: the headline numbers, then On track and Needs attention, or keep an eye on, the top five each by money at stake. A row opens the full report at that finding; Open the full report holds every finding, the weeks of the quarter and what IDA could not read. Back to the summary returns. The line at the top says Same run as your Strategic Business Plan with the day, Open the plan and Run again.", targetSelector: '[data-tour="manager-report"], [data-tour="manager-report-full"]', placement: "top", whenMissing: "The Report shows once the page is switched on." },
       { title: "Open the full report", body: "Everything else is one press away: every finding as a full card with IDA's note, and this strategy's own results. The line beside the button says what is inside. Back to the summary, top left, returns; so does your browser's Back.", targetSelector: '[data-tour="manager-report-open-full"], [data-tour="manager-report-full"]', placement: "top", whenMissing: "The button shows under the two columns once the page is switched on. Press Next." },
       { title: "Year and Quarter", body: "Pick last quarter, this quarter or next quarter. Quarters after next are not offered yet.", targetSelector: "[data-tour=\"manager-plan-slicers\"]", placement: "bottom", whenMissing: "The Year and Quarter show once the page is switched on." },
       { title: "This week", body: "On Needs you: what happened against the plan, this week's lines with what each needs from you, and Approve the week. Needs you is always this week.", targetSelector: "[data-tour=\"manager-needs-you-week\"]", placement: "top", whenMissing: "Open Needs you to see this week's card." },
@@ -992,7 +1015,9 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_ia_insights_intelligence: {
     title: "Intelligence: where things are heading",
     body:
-      "The modeled view, in the same one-screen shape as Trends: the Intelligence score, the Doing well and Focus section from what the models read, and a small chart per area (Demand Forecast, Cash Pressure, Pipeline Revenue, Churn & Retention, and Crew Utilization) with its history and the next three months projected, the likely range shaded. An area shows its forecast, the months that were unusual and its reports as full tables. A projection is a reading of your last 12 months, not a promise.",
+      "The modeled view, in the same one-screen shape as Trends: the Intelligence score, the Doing well and Focus section from what the models read, and a small chart per area with its history and the next three months projected. A projection is a reading of your last 12 months, not a promise.",
+    more:
+      "The areas are Demand Forecast, Cash Pressure, Pipeline Revenue, Churn & Retention, and Crew Utilization; the likely range is shaded. An area shows its forecast, the months that were unusual and its reports as full tables.",
     onPage: [
       { title: "Each area", body: "Its score, its main number and the next three months projected. Click one to open the area.", targetSelector: "[data-tour=\"insights-first-visual\"]", placement: "bottom" },
       { title: "What the models read", body: "What is heading the right way, and what is heading the wrong way, with what to do about it.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },

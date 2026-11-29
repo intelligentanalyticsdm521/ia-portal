@@ -122,7 +122,7 @@ describe("4. the screens", () => {
   });
   test("Business Profile: an agency's client sees the Talk to card above Connect it yourself", () => {
     const s = read("src/arion/pages/business/BusinessOverview.tsx");
-    assert.match(s, /\{agencyClient && \(\s*<ConsultingUpsell\s*headline="\{agency\} connects your Google Business Profile for you\."/);
+    assert.match(s, /\{agencyClient && \([\s\S]{0,200}?<div data-tour="gbp-agency-card">\s*<ConsultingUpsell\s*headline="\{agency\} connects your Google Business Profile for you\."/);
   });
   test("the connect prompts are on, and the Get Started step opens Business Profile", () => {
     assert.match(read("src/config/featureFlags.ts"), /export const GBP_ENABLED = true;/);

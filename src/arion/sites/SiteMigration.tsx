@@ -121,7 +121,7 @@ export function SiteMigration({ siteId, onBack, onOpenStudio }: { siteId: string
       {report && (
         <div data-testid="migration-report" style={{ display: 'grid', gap: 12, marginTop: 12 }}>
           <Card title="What came over" subtitle={`Read from ${KIND_WORDS[report.kind] ?? report.kind}. ${report.stagingCreated ? 'Staging was made for it.' : 'It went into your Staging.'}`}>
-            <p data-testid="migration-summary" style={{ fontSize: 15, fontWeight: 600, margin: '0 0 10px' }}>{summaryWords(report.summary)}</p>
+            <p data-testid="migration-summary" data-tour="migration-summary" style={{ fontSize: 15, fontWeight: 600, margin: '0 0 10px' }}>{summaryWords(report.summary)}</p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button type="button" style={primary} onClick={() => open(firstPageId(report))} data-testid="migration-open-studio" data-tour="migration-open-studio">Open in Website Studio</button>
               {kept.length > 0 && <span style={{ fontSize: 13, alignSelf: 'center' }}>Tick a page below to replace your version with the import, then press Bring it over again.</span>}
