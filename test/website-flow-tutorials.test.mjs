@@ -104,6 +104,8 @@ describe("the words", () => {
     assert.match(h, /Ambient effects/);
     // 16 Nov 2026: the Studio search builds (B1 to B6) point Site settings at their own How To.
     assert.match(h, /Business details for search and About this business, for AI tools \(the How To Get your website found on Google and AI search\)/);
-    assert.equal(WEB.updated, "2026-11-16");
+    // 29 Nov 2026 (RR-a1.1, a1.3): the page speed section (Loads fast, Page speed details).
+    assert.match(h, /Steps: see how fast a page loads \(Loads fast, Page speed details\)/);
+    assert.equal(WEB.updated, "2026-11-29");
   });
 });

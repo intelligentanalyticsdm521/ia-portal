@@ -76,7 +76,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Digital Presence → Website → Posts and press + New post. With no blog page yet, a box says Your posts need a blog page.",
         "Press Make it and start my post. IDA makes the page Blog at /blog/ in your website's colors and fonts, with its suggestion for each of the eight features (the same as Use all my suggestions in the guide), puts it in your menu, and opens + New post on it.",
-        "Write your post as usual. To change the blog page's look later, open Website → Pages, Edit on Blog, select the posts on the page and press Set up with IDA.",
+        "Write your post as usual. To change the blog page's look later, open Digital Presence → Website → Pages, Edit on Blog, select the posts on the page and press Set up with IDA.",
         "Not now closes the box; Let me choose the look (4 steps) opens the guide below instead.",
       ],
     },

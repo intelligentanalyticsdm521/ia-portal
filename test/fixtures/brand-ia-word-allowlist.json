@@ -10,7 +10,7 @@
     "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
   },
   "src/arion/pages/search/SearchIndexing.tsx": {
-    "count": 2,
+    "count": 1,
     "group": "d",
     "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
   },
