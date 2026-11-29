@@ -97,7 +97,7 @@ export function dealNextStep(deal: { proposal_id?: string | null }, quoteState?:
     default:
       return has
         ? { action: "proposal", label: "Open the proposal", why: "The deal has a proposal." }
-        : { action: "proposal", label: "Make a proposal", why: "No proposal yet." };
+        : { action: "proposal", label: "Make a proposal", why: "Nothing has been sent to them yet." };
   }
 }
 
