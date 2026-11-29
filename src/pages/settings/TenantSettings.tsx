@@ -13,6 +13,8 @@ import { PhoneInput } from '../../components/PhoneInput';
 // F-106 — Plan & Pricing hub (SubscriptionBillingTab)
 import { ProductPlanStatus } from '../../components/ProductPlanStatus';
 import { FORGE_PLANS_ROUTE, forgePlansHref } from '../forge/forgePlansCatalog';
+import { useForgePlanState } from '../forge/ForgePlanLock';
+import { planLabel as hestiaPlanLabel } from '../forge/forgePlan';
 import { SparkPlanCardDetails } from '../../components/billing/SparkPlanCardDetails';
 import { StellaPlanCardDetails } from '../../components/billing/StellaPlanCardDetails';
 import { ArgusPlanCardDetails } from '../../components/billing/ArgusPlanCardDetails';
@@ -497,7 +499,13 @@ export function SubscriptionBillingTab() {
   type SubsResp = SubscriptionsResponse;
   type ProdSub  = ProductSubscription;
 
-  const { activeTenantId } = useAppState();
+  const { activeTenantId, ownedProducts } = useAppState();
+  // D-PBP-S6-PLAN-FORGE (29 Nov 2026): a business can have HESTIA with no HESTIA subscription row (set up by
+  // its agency, or a plan IA gave it): the FORGE card said Not subscribed with See FORGE plans while FORGE Plan &
+  // Pricing said "You're on HESTIA Standard". The card now reads HESTIA the way that page does: the subscription
+  // first, else the product the business has and FORGE's own plan for it.
+  const ownsHestia = !!ownedProducts?.has?.('forge_hestia');
+  const { plan: forgeHestiaPlan } = useForgePlanState(ownsHestia);
   const { getToken } = useAccessToken();
   // Who is looking (review 2026-10-08): only a business admin of THIS business
   // gets the payment-page buttons. The founder viewing a client and a team
@@ -638,10 +646,13 @@ export function SubscriptionBillingTab() {
           // FORGE's card is HESTIA's when the business has it (16 Nov 2026, HESTIA sold on the pricing page): the
           // badge said Not subscribed beside "HESTIA Standard is on your plan" (seen on dev). Only the badge reads it.
           const hestiaLive = p.key === "forge" ? subByProduct.get("forge_hestia") : undefined;
+          // HESTIA on the business with no subscription row (D-PBP-S6-PLAN-FORGE): the card is HESTIA's all the same.
+          const hestiaOwnedOnly = p.key === "forge" && !hestiaLive && ownsHestia;
           const state: CardState = gated
             ? planCardLine(p.key as GatedProduct, row).state
             : isActive ? (sub?.cancel_at_period_end ? "ending" : "active")
-            : hestiaLive ? (hestiaLive.cancel_at_period_end ? "ending" : "active") : "never";
+            : hestiaLive ? (hestiaLive.cancel_at_period_end ? "ending" : "active")
+            : hestiaOwnedOnly ? "active" : "never";
           // Product-aware: OLIVER "lite" is sold as "Payments" (free, 21 Oct 2026).
           const tierLabel = sub?.tier ? tierDisplayName(p.key, sub.tier) : null;
           // SPARK draws its own tier, volume, price and meters (12 Nov 2026, SparkPlanCardDetails).
@@ -727,6 +738,13 @@ export function SubscriptionBillingTab() {
                     </div>
                   );
                 }
+                if (ownsHestia) {
+                  return (
+                    <div className="mt-2 text-xs text-gray-600" data-plan-status="forge_hestia">
+                      {forgeHestiaPlan ? `${hestiaPlanLabel(forgeHestiaPlan)} is on your plan.` : "HESTIA is on your plan."}
+                    </div>
+                  );
+                }
                 return (
                   <div className="mt-2 text-xs text-gray-600" data-forge-card-software>
                     HESTIA for Nonprofits, IDA Visual Analytics &amp; Custom Reports and FORGE Database.
@@ -739,7 +757,7 @@ export function SubscriptionBillingTab() {
                 {p.key === "forge" ? (
                   // FORGE: Manage plan (was the dashed "Plan changes handled by us") when the business has HESTIA,
                   // else See FORGE plans (was HESTIA's three checkout buttons). Both open FORGE Plan & Pricing.
-                  hestiaLive && !isOwner ? (
+                  (hestiaLive || ownsHestia) && !isOwner ? (
                     <>
                       <Link
                         to={forgePlansHref("hestia")}
@@ -748,7 +766,7 @@ export function SubscriptionBillingTab() {
                       >
                         Manage plan
                       </Link>
-                      {canBill && (
+                      {canBill && hestiaLive && (
                         <button
                           type="button"
                           onClick={() => openPortal(p.key)}
