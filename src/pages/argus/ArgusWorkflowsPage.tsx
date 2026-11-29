@@ -63,6 +63,8 @@ import { PlanWall } from "../../components/PlanWall";
 import { FlowsHistory, FlowsNeedsYou } from "../../components/flows/FlowsActivity";
 import { useConfirmAutomatic } from "../../components/ida/AutomaticWarning";
 import { modeGoesAutomatic } from "../../lib/automaticWarning";
+import { PageHeader } from "../../components/oliver/ui/PageHeader";
+import { AUTOMATIONS_EYEBROW } from "../argus/automationsHeader";
 // The one builder, for a chat workflow's steps (loaded when a row opens it).
 const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
 import {
@@ -287,6 +289,12 @@ export function ArgusWorkflowsPage() {
       loading={false}
       error={null}
     >
+      {/* D-PBP-S6-AUTOMATIONS (29 Nov 2026): Workflows, Automations and Webhook connections had no title. */}
+      <PageHeader
+        title="Workflows"
+        subtitle="What runs for your business, whether it runs on its own or waits for you, and what it did."
+        eyebrow={AUTOMATIONS_EYEBROW}
+      />
       <div className="mb-4 flex flex-wrap gap-2" role="tablist">
         {tabs.map((t) => (
           <button

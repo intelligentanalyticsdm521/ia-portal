@@ -129,7 +129,13 @@ function useLayout(ref: React.RefObject<HTMLDivElement | null>, level: number): 
     };
     read();
     window.addEventListener("resize", read);
-    return () => window.removeEventListener("resize", read);
+    // D-PBP-S6-INSIGHTS-NARROW (29 Nov 2026): the page gets narrower without the window changing when the Ask IDA
+    // panel opens beside it. Read only on a window resize, it kept the computer's three-column layout in about 600px
+    // and the Score by product labels were cut to "AR...", "SP...". Watching the page's own box re-reads it.
+    const el = ref.current;
+    const ro = typeof ResizeObserver !== "undefined" && el ? new ResizeObserver(() => read()) : null;
+    if (ro && el) ro.observe(el);
+    return () => { window.removeEventListener("resize", read); ro?.disconnect(); };
   }, [ref, level]);
   return st;
 }

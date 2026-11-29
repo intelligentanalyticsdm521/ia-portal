@@ -61,10 +61,11 @@ export const TOPIC: HelpTopic = {
     "settings.role_arion.social",
     "argus.argus_workflows",
     "argus.argus_automations",
+    "argus.flow_custom_steps",
     "argus.spark_webhooks",
     "argus.argus_health",
   ],
-  selfGuided: ["settings.role_arion.social", "argus.spark_webhooks"],
+  selfGuided: ["settings.role_arion.social", "argus.argus_automations", "argus.flow_custom_steps", "argus.spark_webhooks"],
   asks: [
     "what do agents do",
     "what is argus",
@@ -143,7 +144,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: tell another system when something happens (webhook)",
       open: { label: "Open Webhooks", route: "/app/services/argus/webhooks" },
-      asks: ["how do I send data to another program", "how do I stop a webhook", "how do I check a webhook went through", "new webhook", "event subscriptions tab", "where should we send it", "what should we tell it about", "copy the signing secret for a webhook i send", "x-iadm-signature header", "send test button on a webhook", "webhook deliveries page", "delete a webhook for good", "bin button switch it off for good", "turn off a webhook but keep it", "notify my other software when something happens in my crm", "webhook address must start with https", "use in a flow on an event subscription"],
+      asks: ["how do I send data to another program", "how do I stop a webhook", "how do I check a webhook went through", "new webhook", "event subscriptions tab", "where should we send it", "what should we tell it about", "copy the signing secret for a webhook i send", "x-iadm-signature header", "send test button on a webhook", "webhook deliveries page", "delete a webhook for good", "bin button switch it off for good", "turn off a webhook but keep it", "notify my other software when something happens in my crm", "webhook address must start with https", "use in a flow on an event subscription", "can I tell another system when a new contact is added", "tell my other software when a new contact comes in", "send new contacts to another system as they are added", "let another app know when someone is added to my contacts"],
       steps: [
         "Open Automations → Connections → Webhooks. The Event subscriptions tab is for sending.",
         "Click to add one, give it a Name (for example Accounts package) so you can tell it apart later, type the full web address (it must start with https) under Where should we send it?, and tick What should we tell it about?. Then click Create webhook.",
@@ -250,13 +251,27 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: see everything that runs by itself (Automations)",
       open: { label: "Open Automations", route: "/app/services/argus_automations" },
-      asks: ["what is running automatically", "where do I turn off an automatic email", "list of my automations", "open button on an automation row", "see every automatic thing in one list", "what is on the automations list", "lock on an automation row", "lead rules survey schedules alerts and quiet hours rows", "can i change a setting on the automations page", "automations grouped by product", "where are payment reminders and booking rules switched"],
+      asks: ["what is running automatically", "where do I turn off an automatic email", "list of my automations", "open button on an automation row", "see every automatic thing in one list", "what is on the automations list", "lock on an automation row", "lead rules survey schedules alerts and quiet hours rows", "can i change a setting on the automations page", "automations grouped by product", "where are payment reminders and booking rules switched", "what things run on their own in my business", "what runs on its own in my business", "what happens automatically in my business", "show me everything that runs by itself"],
       steps: [
         "Open Automations → Workflows → Automations.",
         "The list is grouped by product. Each row is one setting that makes something happen on its own: Lead rules, Customer lifecycle, Survey schedules, Alerts, Quiet hours, Booking rules, Payment reminders, Backups, Website updates, Scheduled reports, Compliance reminders, and each agent's roles.",
         "Press Open on a row to go to the page where that setting is switched on, off or changed. Nothing is changed on the Automations page itself.",
         "A row with a lock says which plan it needs.",
         "Steps that run one after another for a person are workflows, on Automations → Workflows → Workflows.",
+      ],
+    },
+    // 29 Nov 2026 (D-PBP-S6-WORKFLOWS-IDA): "which workflows are waiting for me" answered with Ask IDA's Needs you and
+    // no Open to Workflows. Words read from src/pages/argus/ArgusWorkflowsPage.tsx (the tabs, the held email's Send it
+    // now and Don't send, a visitor's message's Reply now) and ?tab=needs-you (workflowsTabFrom).
+    {
+      heading: "Steps: see which workflows are waiting for you (Needs you)",
+      open: { label: "Open Workflows", route: "/app/services/argus_workflows?tab=needs-you" },
+      asks: ["which workflows are waiting for me", "what is waiting for me in workflows", "workflows that need my ok", "needs you tab on workflows", "which automations are waiting for my approval", "a workflow is held for me", "send it now or don't send on a workflow"],
+      steps: [
+        "Open Automations → Workflows → Workflows and press the Needs you tab. The number beside Needs you is how many things wait for you.",
+        "Each card says what is waiting and which workflow or agent it came from. A workflow's held email has Send it now and Don't send; a message a visitor sent has Reply now; an agent's draft opens where you approve, change or skip it.",
+        "Press an agent's name above the list to see only what came from it.",
+        "What you decide moves to History. The same things also wait in Ask IDA's Needs you.",
       ],
     },
     {

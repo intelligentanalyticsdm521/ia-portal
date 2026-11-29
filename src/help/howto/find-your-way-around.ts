@@ -9,6 +9,9 @@ import type { HelpTopic } from "./types";
 // src/components/argus/ArgusChatbot.tsx (Ask ARGUS, bottom right).
 // 9 Nov 2026 (SCOPE_ARGUS_RUNS_THE_BUSINESS section 5): On a phone, from src/lib/phoneStop.ts and
 // src/components/mobile/PhoneStop.tsx (the stop for the hands-on editors) and the approved mockup's lists.
+// 29 Nov 2026 (D-PBP-S6-HOWTO-FIRSTLOGIN): the rail list names Consulting (always on the rail, IconRail.tsx
+// PRODUCTS) and the lock; the menu sentence says which menus start with Dashboard (SubNav.tsx SUB_NAV_CONFIGS:
+// Automations is Workflows, Connections, Insights); the consulting section says which view is whose.
 export const TOPIC: HelpTopic = {
   id: "find-your-way-around",
   group: "start",
@@ -35,6 +38,7 @@ export const TOPIC: HelpTopic = {
     "platform.find_gear",
     "platform.find_help",
     "platform.find_ask_argus",
+    "settings.settings_account",
   ],
   asks: [
     "how do I find my way around",
@@ -80,8 +84,8 @@ export const TOPIC: HelpTopic = {
         "is ask ida free",
       ],
       steps: [
-        "Look at the left rail. Each button is a product, named for what it does: Digital Presence (your website, SEO, listings and Creative Studio), Invoicing & Administration, CRM & Marketing, Ledger & Reporting, Custom Software and Automations. Home is at the top.",
-        "Click a product. Its menu opens beside the rail: Dashboard and Insights at the top, then its groups. Click a group's name to open its pages. For example, CRM & Marketing → Outreach → Campaigns.",
+        "Look at the left rail. Ask IDA and Home are at the top. Each button below them is a product, named for what it does: Digital Presence (your website, SEO, listings and Creative Studio), Invoicing & Administration, CRM & Marketing, Ledger & Reporting, Custom Software and Automations. Then Consulting: your work with your agency, or your clients if you are a consultant or agency. A product you don't have shows a lock.",
+        "Click a product. Its menu opens beside the rail. Digital Presence, Invoicing & Administration, CRM & Marketing and Ledger & Reporting start with Dashboard and end with Insights, with their groups between. Automations has Workflows, Connections and Insights. Custom Software shows the software your business has. Click a group's name to open its pages. For example, CRM & Marketing → Outreach → Campaigns.",
         "A product with a lock is one you don't have yet. You can still open it and look around; each page says which plan has it.",
         "Click your name at the top right. The account menu has My account (Account Settings, Tutorials and Install the app), then Business settings: Your business, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts, Email Sender Domain, IDA Learning and Close account. Data & Privacy, All settings and Sign out are at the bottom.",
         "Click the gear at the bottom of the rail. Settings opens with one group for IDA and one per product (IDA, ARION, OLIVER, SPARK, STELLA, ARGUS): the pages you set up once, like Settings (the gear) → SPARK → Senders.",
@@ -183,6 +187,9 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Where to find: the consulting workspace (for a consultant or agency)",
+      text: [
+        "Consulting shows two different menus. A consultant or agency sees Overview, Work, Projects, Deliverables, Document Library and Clients: the steps below. A business an agency works for sees its own side instead: Consulting → Home, Requests, Projects, Files and Access, under Your work with (the agency's name).",
+      ],
       asks: [
         "where are my consulting projects",
         "where do I keep documents for my clients",

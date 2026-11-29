@@ -28,7 +28,7 @@ export const TOPIC: HelpTopic = {
     "settings.plans_after_payment",
     "settings.settings_plan_pricing",
   ],
-  selfGuided: ["settings.settings_plan_pricing"],
+  selfGuided: ["settings.settings_plan_pricing", "settings.settings_data_privacy"],
   asks: [
     "which plan should I pick",
     "how do I sign up",
@@ -203,7 +203,10 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: close your account",
+      // D-PBP-S6-CLOSE-IDA (29 Nov 2026): the answer had no Open card (the topic's own Open is Plan & Pricing).
+      open: { label: "Open Close account", route: "/app/settings/close-account" },
       asks: [
+        "I want to close my account",
         "cancel my whole account",
         "shut down my account",
         "delete my account",

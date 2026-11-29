@@ -241,11 +241,11 @@ function ProfileTab() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="ps-first" className="block text-sm font-medium text-gray-700">First name</label>
-          <input id="ps-first" type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} className={cls} placeholder="First name" />
+          <input id="ps-first" data-tour="account-first-name" type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} className={cls} placeholder="First name" />
         </div>
         <div>
           <label htmlFor="ps-last" className="block text-sm font-medium text-gray-700">Last name</label>
-          <input id="ps-last" type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} className={cls} placeholder="Last name" />
+          <input id="ps-last" data-tour="account-last-name" type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} className={cls} placeholder="Last name" />
         </div>
       </div>
 
@@ -267,6 +267,7 @@ function ProfileTab() {
       <div className="flex items-center gap-3">
         <button
           type="button"
+          data-tour="account-save"
           onClick={handleSave}
           disabled={saving || !changed}
           className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
