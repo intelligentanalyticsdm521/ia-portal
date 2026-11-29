@@ -36,57 +36,51 @@ const QUESTIONS = read("components/spark/LeadFitQuestions.tsx");
 const CALLS = read("pages/spark/SparkCallListPage.tsx");
 const CALL_LIB = read("lib/callList.ts");
 
-/** The Lead Inbox table's header row, in order (desktop). */
+/** The Lead Inbox table's columns, in order (desktop). Since Wave 5 (28 Nov 2026, RR-k1) the list is the
+ *  shared DataTable: the columns are its `columns` array and the pick box is its selection. */
+const COLS = INBOX.slice(INBOX.indexOf("const columns: Column<Lead>[] = ["), INBOX.indexOf("  return (\n    <div className=\"space-y-3\">"));
 function inboxHeaders() {
-  const head = INBOX.slice(INBOX.indexOf("<thead className=\"bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500\">"));
-  const thead = head.slice(0, head.indexOf("</thead>"));
-  const out = [];
-  for (const th of thead.split(/<th[\s>]/).slice(1)) {
-    const body = th.slice(th.indexOf(">") + 1, th.indexOf("</th>"));
-    if (/aria-label="Pick every lead on this page"/.test(body)) { out.push("pick box"); continue; }
-    const words = body.replace(/<[^>]+>/g, " ").replace(/\{[^}]*\}/g, " ").replace(/\s+/g, " ").trim();
-    out.push(words.split(" ").filter((w) => /^[A-Z][a-z]+$|^status$/.test(w)).join(" "));
-  }
+  const out = INBOX.includes("selectedIds={pickedIds}") ? ["pick box"] : [];
+  for (const m of COLS.matchAll(/key: "(\w+)", header: "([^"]*)"(, [^\n]*phoneOnly: true)?/g)) if (!m[3]) out.push(m[2]);
   return out;
 }
 
 test("Lead Inbox: every column, in order, with Fit right after Score", () => {
   assert.deepEqual(inboxHeaders(), ["pick box", "Business", "Score", "Fit", "Email", "Phone", "City", "Lifecycle status", "Source", "Found", "Verified", "Actions"]);
   // Score and Fit are Pro and up, the same rule (meta.lead_intelligence).
-  assert.match(INBOX, /\{showIntel && <th className="px-4 py-3">\s*<button[\s\S]{0,900}?Score\s*<ArrowUpDown/);
-  assert.match(INBOX, /\{showIntel && <th className="px-4 py-3">\s*<button[\s\S]{0,900}?\n\s*Fit\s*<ArrowUpDown/);
-  assert.match(INBOX, /colSpan=\{showIntel \? 12 : 10\}/, "the empty row spans every column");
+  assert.match(COLS, /\.\.\.\(showIntel \? \[\s*\{\s*key: "score", header: "Score", sortable: true/);
+  assert.match(COLS, /key: "fit", header: "Fit", sortable: true/);
+  assert.match(INBOX, /emptyMessage=\{leads\.length === 0 \? LEAD_INBOX_WORDS\.noMatch/, "a filter with no rows: one grey line");
 });
 
 test("Lead Inbox: every row action is still in the row menu and the phone sheet, plus Check fit", () => {
-  for (const words of ["Make a deal", "Add to call list", "Modify lifecycle", "Suppress domain", "Dismiss", "Check fit"]) {
-    assert.ok(INBOX.includes(`label: "${words}"`), `phone sheet: ${words}`);
+  const menu = INBOX.slice(INBOX.indexOf("const rowMenu = (l: Lead) => ["), INBOX.indexOf("const columns: Column<Lead>[] = ["));
+  const labels = [...menu.matchAll(/\{ key: "(\w+)", label: ([^,]+?), /g)].map((m) => m[1]);
+  // Order: Move to contacts, Make a deal, Add to call list, Check fit, Modify lifecycle, Suppress domain, Dismiss.
+  assert.deepEqual(labels, ["move", "deal", "call", "fit", "stage", "suppress", "dismiss"]);
+  for (const words of ["Make a deal", "Add to call list", "Modify lifecycle", "Suppress domain", "Dismiss", "Check fit", "Move to contacts", "In your contacts"]) {
+    assert.ok(menu.includes(`"${words}"`), `row menu: ${words}`);
   }
-  assert.ok(INBOX.includes(`label: l.contact_id ? "In your contacts" : "Move to contacts"`), "phone sheet: Move to contacts");
-  const menu = INBOX.slice(INBOX.indexOf("{actionMenuOpen === l.id && ("), INBOX.indexOf("{!loading && filteredLeads.length === 0 && (\n              <tr>"));
-  for (const words of ["Make a deal", "Add to call list", "Modify lifecycle", "Suppress domain", "Dismiss", "Check fit"]) {
-    assert.match(menu, new RegExp(`>\\s*${words}\\s*<`), `row menu: ${words}`);
-  }
-  assert.match(menu, /"Move to contacts"/);
-  // Order in the row menu: Make a deal, Add to call list, Check fit, Modify lifecycle, Suppress domain, Dismiss.
-  const at = (w) => menu.search(new RegExp(`>\\s*${w}\\s*<`));
-  assert.ok(at("Make a deal") < at("Add to call list") && at("Add to call list") < at("Check fit") && at("Check fit") < at("Modify lifecycle") && at("Modify lifecycle") < at("Suppress domain") && at("Suppress domain") < at("Dismiss"));
+  assert.match(menu, /\.\.\.\(showIntel \? \[\{ key: "fit"/, "Check fit is Pro and up");
+  // The computer's menu and the phone's sheet draw the same list.
+  assert.match(COLS, /\{rowMenu\(l\)\.map\(\(a\) => \(/, "row menu");
+  assert.match(COLS, /<RowActions title=\{leadTitle\(l\)\} actions=\{rowMenu\(l\)\.map/, "phone sheet");
 });
 
 test("Lead Inbox: every chip row, every sort, and the bulk bar's buttons are still there, plus Fit", () => {
-  assert.match(INBOX, /\(showIntel \? \(\["all", "hot", "warm", "cold"\] as const\) : \(\["all"\] as const\)\)/, "Hot / Warm / Cold");
-  for (const words of ["Show:", "Verified only", "Failed verification", "Source:", "All sources", "Lifecycle status:", "Any lifecycle status", "Flagged for review"]) {
+  assert.match(INBOX, /pills=\{primaryPills\(showIntel, counts\)\}/, "Hot / Warm / Cold (All / Verified / Not verified without scoring)");
+  for (const words of ["Show</span>", "Verified only", "Failed verification", "Source</span>", "All sources", "Lifecycle status</span>", "Any lifecycle status", "Flagged for review"]) {
     assert.ok(INBOX.includes(words), `chip: ${words}`);
   }
   for (const mode of ['"score"', '"newest"', '"verification"', '"fit"']) {
     assert.ok(INBOX.includes(`useState<"newest" | "score" | "verification" | "fit">`) && INBOX.includes(mode), `sort ${mode}`);
   }
-  assert.match(INBOX, /Found\s*<ArrowUpDown/);
-  assert.match(INBOX, /Verified\s*<ArrowUpDown/);
+  for (const k of ["score", "fit", "found", "verification"]) assert.match(COLS, new RegExp(`key: "${k}", header: "[^"]+", sortable: true`), `sortable: ${k}`);
+  assert.match(INBOX, /onSortChange=\{\(st\) => \{ setSortMode\(leadSortFromHeader\(st\)\)/, "a header click asks the server for that sort");
   for (const hook of ["data-bulk-move", "data-bulk-stage", "data-bulk-call-list", "data-bulk-fit-check"]) assert.ok(INBOX.includes(hook), hook);
-  // The new Fit chips: Pro and up, from the server's counts, filtering the server list (?fit=).
+  // The Fit chips: Pro and up, from the server's counts, filtering the server list (?fit=); behind Filters since Wave 5.
   assert.match(INBOX, /\{showIntel && \(\s*<div[^>]*data-lead-fit-chips>/);
-  assert.match(INBOX, /Fit:<\/span>/);
+  assert.match(INBOX, />Fit<\/span>/);
   assert.match(INBOX, /fitChipLabel\(k, meta\?\.fit_counts\)/);
   assert.match(INBOX, /if \(fit\) qs\.set\("fit", fit\);/);
   assert.match(INBOX, /bulkCostLine\(picked\.size, fitCostPerLead\)/);
@@ -98,7 +92,8 @@ test("Lead Inbox: every chip row, every sort, and the bulk bar's buttons are sti
 });
 
 test("the lead window: every tab, every Overview section, and Is it a fit? sits between About this business and Score", () => {
-  const tabs = [...MODAL.matchAll(/\{ key: "(\w+)", label: [^,]*?"([^"]+)"/g)].map((m) => m[2]);
+  const tabList = MODAL.slice(MODAL.indexOf('{ key: "overview"'), MODAL.indexOf("] as Array<{ key: Tab"));
+  const tabs = [...tabList.matchAll(/\{ key: "(\w+)", label: [^,]*?"([^"]+)"/g)].map((m) => m[2]);
   assert.deepEqual(tabs, ["Overview", "Contacts", "Notes", "Conversation", "Texts & calls", "Responder", "Activity", "Actions"]);
   const about = MODAL.indexOf(">About this business</h3>");
   const fit = MODAL.indexOf("<LeadFitPanel");

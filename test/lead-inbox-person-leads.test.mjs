@@ -42,7 +42,8 @@ test("the row, the phone card and the lead window read the helpers", () => {
   assert.doesNotMatch(inbox, /l\.business_name \|\| l\.domain \|\| l\.email/, "no row titled business || domain || email");
   assert.doesNotMatch(inbox, /composite_score \?\? 0/, "no unscored lead shown as 0");
   assert.match(inbox, /<div className="font-semibold text-slate-900">\{leadTitle\(l\)\}<\/div>/);
-  assert.match(inbox, /const name = leadTitle\(l\);/);
+  // Wave 5 (28 Nov 2026): the phone card is the shared table's card; its sheet is titled by the helper too.
+  assert.match(inbox, /<RowActions title=\{leadTitle\(l\)\}/);
   const modal = src("components/spark/SparkLeadModal.tsx");
   assert.match(modal, /const name = lead \? leadTitle\(lead, "Lead"\) : "Lead";/);
   assert.match(modal, /label="Person">\{personName\(lead\)/);

@@ -10205,7 +10205,7 @@
     "Deals"
    ],
    "route": "/app/services/spark_deals",
-   "answer": "A deal is one sale you are working on, with its value, close date and chance of winning; your sales pipeline is the board those deals move across. It lives in CRM & Marketing → Sales → Deals. That page shows every open deal as a card in its column, with the forecast on top: open value, expected this month and in the next 90 days, and your win rate.",
+   "answer": "A deal is one sale you are working on, with its value, close date and chance of winning; your sales pipeline is the board those deals move across. It lives in CRM & Marketing → Sales → Deals. That page shows every open deal as a card in its column. A line of buttons above the board opens the forecast (open value, expected this month and in the next 90 days, and your win rate), the renewals and upsells due, and the proposals waiting for your approval. Each card has one next step, and a click on a card opens the deal.",
    "asks": [
     "how do I add a deal",
     "where is my sales pipeline",
@@ -10245,7 +10245,7 @@
     "Deals"
    ],
    "route": "/app/services/spark_deals",
-   "answer": "Sales is the Sales section of the menu: Deals, Pipelines and Proposals, with SPARK Pro and Business. It starts in CRM & Marketing → Sales → Deals, your Sales pipeline board with the forecast on top and Sales settings at its top right; Pipelines, just below it in the menu, is where you make your pipeline's columns, and Proposals lists every proposal and where it stands.",
+   "answer": "Sales is the Sales section of the menu: Deals, Pipelines and Proposals, with SPARK Pro and Business. It starts in CRM & Marketing → Sales → Deals, your Sales pipeline board with a line of buttons over it (the forecast, renewals and approvals) and Sales settings at its top right; Pipelines, just below it in the menu, is where you make your pipeline's columns, and Proposals lists every proposal and where it stands.",
    "asks": [
     "where is the sales add-on",
     "what does spark pro include for sales",

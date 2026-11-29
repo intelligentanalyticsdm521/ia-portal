@@ -35,7 +35,7 @@ export const TOPIC: HelpTopic = {
     "how do I mark new leads as seen",
   ],
   minutes: 6,
-  updated: "2026-11-19",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What it is",
@@ -48,7 +48,9 @@ export const TOPIC: HelpTopic = {
         "what does new b2b lead run do",
       ],
       text: [
-        "The Lead Inbox is one queue for every new lead before it becomes a contact: website forms, chats, texts, calls, and the businesses a lead run found. Each row is scored hot, warm or cold, with a sentence saying why.",
+        "The Lead Inbox is one queue of people and businesses who might buy from you, before they become contacts: website forms, chats, texts, calls, and the businesses a lead run found. Each row is scored hot, warm or cold, with a sentence saying why.",
+        "On the page: the Hot, Warm and Cold pills with how many of each (without scoring: All, Verified and Not verified), a search box, Filters for everything else (verified, source, lifecycle status, fit, flagged for review) and Export. One line above them says how many leads you have, how many are new and what the last run delivered; Details opens the full story with Move cold leads.",
+        "Suppressed Domains, Territories and Billing open from the Lead settings button at the top of the page.",
         "A lead run (New B2B Lead Run) searches for businesses by kind and place. The leads it delivers come out of the leads your plan gives you each month; the page says a search uses the leads you have and is never charged.",
       ],
     },
@@ -139,7 +141,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open CRM & Marketing → Leads → Lead Inbox. The Fit column sits right after Score; point at a pill for the reasons, and at the score for what the fit did to it (Fit: Strong fit. That adds 10 points.).",
-        "Click a Fit chip (All, Strong fit, Maybe, Not a fit, Not checked) to see only those leads; each chip says how many. Click the Fit heading to put Strong fit first.",
+        "Click Filters, then a Fit chip (All, Strong fit, Maybe, Not a fit, Not checked) to see only those leads; each chip says how many, and Filters says how many filters are set. Click the Fit heading to put Strong fit first.",
         "To read more of a business's website, open its row menu (the dots) and click Check fit. It reads up to 3 more pages (About, Team, Careers) and answers your strong fit questions.",
         "To check several, tick their rows. The bar says how many you picked and about what Check fit costs in all (about half a cent a lead, at no charge to you); click Check fit. If today's limit is reached, the page says so.",
         "Click a row to open the lead. On Overview, Is it a fit? shows the verdict, Why (each reason with the page it came from), What their website shows, and Open the call with: one line to start the call, with Copy. Check again reads the website again. After a check the Score under it is worked out again with the new fit: its first words say what the fit did, and its four parts are Match, Reachability, Place and Freshness. If you press Not a lead on a lead (under Did we read this right?), its Fit reads Not a fit, whatever its website says, until you press This is real; then Check fit reads the website again.",
@@ -195,8 +197,8 @@ export const TOPIC: HelpTopic = {
       text: [
         "Setting up Lead Gen for the first time? The Set up Lead Gen walkthrough (Help, or Walk me through Lead Gen setup on Senders) takes you from your cold email sender to your first lead run.",
         "Move to contacts is what lets your campaigns and workflows reach a lead. A Lead is asked whether to make them a Prospect as they move.",
-        "If a row reads Locked: payment pending, the run it came from has an unpaid invoice on the Billing tab. Paying it moves real money, so do that yourself when you are ready.",
-        "Suppress domain hides a business you never want as a lead again; Suppressed Domains lists them.",
+        "If a row reads Locked: payment pending, the run it came from has an unpaid invoice on CRM & Marketing → Leads → Lead Inbox → Lead settings → Billing. Paying it moves real money, so do that yourself when you are ready.",
+        "Suppress domain hides a business you never want as a lead again (it asks first); CRM & Marketing → Leads → Lead Inbox → Lead settings → Suppressed Domains lists them.",
       ],
     },
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
@@ -218,7 +220,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "A run shows no leads yet: lead runs take a few minutes. Open CRM & Marketing → Leads → Find leads to see it running; the leads then land in CRM & Marketing → Leads → Lead Inbox.",
         "Fewer leads than you hoped: widen the area or the kinds of business, or check how many leads are left this month (ask IDA \"how many leads do I have left\").",
-        "A row reads Locked: payment pending: the run has an unpaid invoice on the Billing tab. Paying it moves real money, so do that yourself.",
+        "A row reads Locked: payment pending: the run has an unpaid invoice on CRM & Marketing → Leads → Lead Inbox → Lead settings → Billing. Paying it moves real money, so do that yourself.",
         "Cold emails are not going out to your new leads: open Settings (the gear) → SPARK → Senders. On the card Sending domain for Cold Emails the line beside the domain must read Ready to send (while it is being set up it says which of five steps it is on and who it waits on) and Sends left today across your mailboxes must be above 0. Under it, in Set up your Lead Journey, each email must be Published and Your Lead Journey must be on.",
         "A lead's score looks wrong: point at the score. A cap comes first (Capped at cold, with the reason): a lead the score rules out stays cold whatever its fit. A Strong fit that still reads cold is from before its last check; press Check again on the lead's Overview and the score is worked out again. A Strong fit held at Warm 55 is the floor at work: it fits, but Reachability, Place or Freshness are low.",
         "The Sending domain for Cold Emails card has nothing to set up: it appears once your business has a Leads package. If it reads This is taking longer than it should or Setup stopped, our team already has a support ticket for it (the card shows its number) and nothing was lost.",
@@ -242,10 +244,12 @@ export const TOPIC: HelpTopic = {
         "you haven't run a sweep yet",
         "my lead inbox is empty",
         "do old leads leave the inbox by themselves",
+        "details link on the lead inbox",
+        "where is the lead run complete banner",
       ],
       steps: [
-        "Open CRM & Marketing → Leads → Lead Inbox. When new leads arrive, a pill says how many are new since your last visit. Click it (Mark as seen) and the count clears. An empty inbox says You haven't run a sweep yet: click Start a new B2B Lead Run to start one (the steps are under Start a lead run).",
-        "A lead is cold when nobody has touched it for 90 days and it never became a contact. Nothing leaves the inbox on its own. When you see the banner, click Move cold leads.",
+        "Open CRM & Marketing → Leads → Lead Inbox. When new leads arrive, the line above the list says how many are new since your last visit. Click Mark as seen and the count clears. An empty inbox says No leads yet: click New B2B Lead Run to start one (the steps are under Start a lead run).",
+        "A lead is cold when nobody has touched it for 90 days and it never became a contact. Nothing leaves the inbox on its own. Click Details at the end of the line above the list: it shows how much room your inbox has left (yellow from 60% full, orange from 75%, red from 90%; the line turns the same color), the monthly re-score and the last run. Click Move cold leads there.",
         "A box called Move cold leads out opens. Choose Move to Contacts to put them on a list called Cold leads (they use your contact plan), or Remove to take them out of the inbox and add nothing to Contacts. Click Close when you are done.",
       ],
     },
@@ -264,7 +268,7 @@ export const TOPIC: HelpTopic = {
         "blacklist a business",
       ],
       steps: [
-        "Open CRM & Marketing → Leads → Lead Inbox. To stop a company from ever showing again, open a lead's menu and click Suppress domain. Open the Suppressed Domains tab to see them, and click the X (Remove suppression) on a row to let that company show again.",
+        "Open CRM & Marketing → Leads → Lead Inbox. To stop a company from ever showing again, open a lead's menu and click Suppress domain, then Yes, suppress it. Click Lead settings at the top of the page; its Suppressed Domains tab lists them, and the X (Remove suppression) on a row lets that company show again.",
       ],
     },
     {
@@ -281,8 +285,8 @@ export const TOPIC: HelpTopic = {
         "divide the map between my reps",
       ],
       steps: [
-        "Open CRM & Marketing → Leads → Lead Inbox and click the Territories tab, then New territory. Give it a Name, a note on its Criteria, the states, cities or area codes it covers, and an Owner. Switch it Active.",
-        "Territories sits beside the Suppressed Domains and Saved searches tabs.",
+        "Open CRM & Marketing → Leads → Lead Inbox, click Lead settings at the top of the page and pick its Territories tab, then New territory. Give it a Name, a note on its Criteria, the states, cities or area codes it covers, and an Owner. Switch it Active.",
+        "Territories sits in Lead settings beside Suppressed Domains and Billing; Saved Searches is a tab on the page itself.",
       ],
     },
     {
@@ -326,7 +330,7 @@ export const TOPIC: HelpTopic = {
         "actions on an open lead",
       ],
       steps: [
-        "Open CRM & Marketing → Leads → Lead Inbox and find the lead. Its menu (the dots at the right of the row) has every action; the same buttons are under Actions when you open the lead.",
+        "Open CRM & Marketing → Leads → Lead Inbox and find the lead. Its menu (the dots at the right of the row) has every action. Open the lead and its window's foot has Move to contacts and Modify lifecycle on the right, and Suppress domain and Dismiss on the left; the same buttons are under its Actions tab.",
         "Move to contacts moves them from your Lead Inbox to your contacts, and their lifecycle status comes with them. Only a contact can get your campaigns and journeys. A row that already moved reads In your contacts.",
         "Make a deal starts a deal for this person on your Sales pipeline. They stay in your Lead Inbox.",
         "Add to call list puts a call to them on your Call list, due today. Modify lifecycle changes their lifecycle status only.",
@@ -353,11 +357,15 @@ export const TOPIC: HelpTopic = {
         "highest score first",
         "go back to newest first",
         "nothing to export yet",
+        "where did the lead inbox filters go",
+        "filters button on the lead inbox",
+        "hot warm and cold pills",
       ],
       steps: [
         "Open CRM & Marketing → Leads → Lead Inbox. Type in Search business, domain, email to find one lead.",
-        "Show narrows the list to All, Verified only or Failed verification. Source narrows it to one place your leads come from, Lifecycle status to one status, and Flagged for review to the leads your Lead Journey flagged.",
-        "Click the Score heading to put the highest score first, the Fit heading for Strong fit first, or the Verified heading for verified first. Click again to go back to newest first.",
+        "The Hot, Warm and Cold pills above the list show those leads, each with how many (without scoring the pills are All, Verified and Not verified).",
+        "Click Filters for the rest. Show narrows the list to All, Verified only or Failed verification. Source narrows it to one place your leads come from, Lifecycle status to one status, Fit to one verdict, and Flagged for review to the leads your Lead Journey flagged. The button says how many are set, for example Filters (2); Clear all takes them off.",
+        "Click the Score heading to put the highest score first, the Fit heading for Strong fit first, or the Verified heading for verified first. Click it again, and once more, to go back to newest first.",
         "Click Export to download the leads you are looking at as a spreadsheet (CSV), with the filters above applied. With nothing matching it says Nothing to export yet.",
       ],
     },
@@ -378,7 +386,7 @@ export const TOPIC: HelpTopic = {
         "was i charged for a run",
       ],
       steps: [
-        "Open CRM & Marketing → Leads → Lead Inbox and click the Billing tab. Each run has a row: Run, Date, Requested, Delivered, Included, Charged, Amount, Status and Invoice.",
+        "Open CRM & Marketing → Leads → Lead Inbox, click Lead settings at the top of the page and pick its Billing tab. Each run has a row: Run, Date, Requested, Delivered, Included, Charged, Amount, Status and Invoice.",
         "With a SPARK Leads package a search uses the leads you have and is never charged. A run that has an invoice shows Paid or Payment due.",
         "Click PDF on a row to open or download that invoice for your records.",
         "Leads from a run whose invoice is unpaid read Locked: payment pending, with the email and phone hidden. Pay invoice on the run's row unlocks them. Paying moves real money, so that press is yours.",

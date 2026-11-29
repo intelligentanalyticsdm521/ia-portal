@@ -425,13 +425,13 @@ export const LEADGEN_STEPS: JourneyStep[] = [
       {
         title: "Flagged for review",
         body: "Flagged for review shows the leads your Lead Journey flagged on day 28 because they never opened or clicked. They are never emailed again by the journey and never removed for you; you decide what to do with each one.",
-        targetSelector: '[data-tour="lead-flagged-chip"], [data-tour="lead-tab-inbox"]',
+        targetSelector: '[data-tour="lead-flagged-chip"], [data-tour="lead-filters"], [data-tour="lead-tab-inbox"]',
         placement: "bottom",
       },
       {
         title: "New B2B Lead Run finds new businesses",
         body: "New B2B Lead Run opens New B2B Lead Search: pick the kinds of business, the cities and how far out, and Max leads, then Start Search. Save this search keeps it for next time. Each run has its own page; when it is complete it brings you back here.",
-        targetSelector: "a[href='/app/spark/leadgen/b2b_new'], [data-tour=\"lead-tab-inbox\"]",
+        targetSelector: '[data-tour="lead-new-run"], [data-tour="lead-tab-inbox"]',
         placement: "bottom",
       },
       {
@@ -465,14 +465,14 @@ export const LEADGEN_STEPS: JourneyStep[] = [
         whenMissing: "The menu shows on each row once leads are here.",
       },
       {
-        targetSelector: '[data-tour="lead-flagged-chip"], [data-tour="lead-tab-inbox"]',
+        targetSelector: '[data-tour="lead-flagged-chip"], [data-tour="lead-filters"], [data-tour="lead-tab-inbox"]',
         advance: "next",
         title: "Flagged for review",
         body: "Click Flagged for review to see only the leads your journey flagged on day 28; click it again to see everyone. Press Next.",
         placement: "bottom",
       },
       {
-        targetSelector: "a[href='/app/spark/leadgen/b2b_new'], [data-tour=\"lead-tab-inbox\"]",
+        targetSelector: '[data-tour="lead-new-run"], [data-tour="lead-tab-inbox"]',
         advance: "next",
         title: "Your next lead run",
         body: "New B2B Lead Run starts a new search. Saved Searches (a tab here) keeps the ones you saved. Press Finish; Walk me through Lead Gen setup on Senders brings this back any time.",

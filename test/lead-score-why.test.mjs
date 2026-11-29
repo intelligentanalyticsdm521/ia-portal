@@ -145,9 +145,10 @@ test("the lead shows the address, its source and the distance; the list has a Ci
   assert.match(modal, /data-testid="lead-address-source">\{addressSourceLine\(place\)\}/);
   assert.match(modal, /localityLine\(lead\.locality\) && distanceLine\(place\) &&/);
   const inbox = readFileSync(new URL("../src/pages/spark/SparkLeadInboxPage.tsx", import.meta.url), "utf8");
-  assert.match(inbox, /<th className="px-4 py-3">Phone<\/th>\s*<th className="px-4 py-3">City<\/th>/);
+  // Wave 5 (28 Nov 2026): the list is the shared table; City is the column after Phone.
+  assert.match(inbox, /key: "phone", header: "Phone"[\s\S]{0,700}?\{ key: "city", header: "City"/);
   assert.match(inbox, /cityLine\(parsePlace\(l\.relevance_json\)\)/);
   // 20 Oct 2026: one more column, the checkbox that picks a row for the bulk actions.
   // 18 Nov 2026: one more on Pro and up, Fit (after Score, lead fit check).
-  assert.match(inbox, /colSpan=\{showIntel \? 12 : 10\}/, "the empty row still spans every column");
+  assert.match(inbox, /selectedIds=\{pickedIds\}/, "the pick box is the shared table's selection");
 });

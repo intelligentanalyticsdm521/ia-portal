@@ -19,6 +19,9 @@ import { Plus } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
+// PBP-44 (28 Nov 2026): the list is the shared table, so a phone gets one card per map (the "What was
+// measured" column was about 65 px wide at 390, and Measured / Actions sat off the right edge).
+import { DataTable, type Column } from "../../components/oliver/ui";
 import { PropertyMapEditor } from "../../components/propertyMeasure/PropertyMapEditor";
 import {
   PROPERTY_MAPS_ROUTE, PROPERTY_MAPS_WORDS as W, addressLines, customerOrDeal, lookupsWords, mapMonthWords,
@@ -100,6 +103,29 @@ function PropertyMapsList({ notice }: { notice: string | null }) {
 
   const month = mapMonthWords(usage);
   const shown = answer?.rows || [];
+  // The six columns of 28 Nov 2026, unchanged; on a phone: the property is the card's title, the next
+  // four are label / value lines, and Open / Start a quote sit full width at the foot (PBP-44).
+  const mapColumns: Column<MapsRow>[] = [
+    { key: "property", header: W.head[0], phone: "title", render: (r) => { const [line1, line2] = addressLines(r.address); return <div><div className="font-medium text-slate-900">{line1}</div>{line2 && <div className="text-[11px] font-normal text-slate-500">{line2}</div>}</div>; } },
+    { key: "who", header: W.head[1], render: (r) => <span className="text-slate-700">{customerOrDeal(r) || "-"}</span> },
+    { key: "measured", header: W.head[2], phone: "line", render: (r) => <span className="text-slate-700">{measuredWords(r) || "-"}</span> },
+    { key: "used", header: W.head[3], phone: "line", render: (r) => <span className={r.proposal_id ? "text-slate-700" : "text-amber-700"}>{usedInWords(r)}</span> },
+    { key: "on", header: W.head[4], phone: "line", render: (r) => <span className="whitespace-nowrap text-slate-600">{measuredOn(r.updated_at)}</span> },
+    {
+      key: "actions", header: W.head[5], phone: "full",
+      render: (r) => (
+        <span className="whitespace-nowrap">
+          <button type="button" className="font-semibold text-emerald-700 hover:underline max-md:min-h-[44px]" onClick={() => open(r)} data-property-map-open={r.measure_id}>{W.open}</button>
+          {!r.proposal_id && (
+            <>
+              <span className="mx-1 text-slate-300">·</span>
+              <button type="button" className="font-semibold text-emerald-700 hover:underline max-md:min-h-[44px]" onClick={() => open(r, true)} data-property-map-start-quote={r.measure_id}>{W.startQuote}</button>
+            </>
+          )}
+        </span>
+      ),
+    },
+  ];
 
   return (
     <SparkPageShell
@@ -122,7 +148,7 @@ function PropertyMapsList({ notice }: { notice: string | null }) {
       }
       filters={
         <div className="flex flex-wrap items-center gap-2" data-property-maps-filters>
-          <input className="spark-field-input" style={{ minWidth: 280 }} value={find} onChange={(e) => setFind(e.target.value)}
+          <input className="spark-field-input" style={{ minWidth: "min(280px, 100%)" }} value={find} onChange={(e) => setFind(e.target.value)}
             placeholder={W.findPlaceholder} aria-label={W.find} data-property-maps-find />
           <label className="flex items-center gap-1.5 text-xs text-slate-700">
             <input type="checkbox" checked={unquoted} onChange={(e) => setUnquoted(e.target.checked)} data-property-maps-unquoted />
@@ -134,38 +160,16 @@ function PropertyMapsList({ notice }: { notice: string | null }) {
       error={error}
     >
       {notice && <div className="mb-3 rounded-md bg-emerald-50 px-3 py-2 text-xs text-emerald-900 ring-1 ring-emerald-200" role="status">{notice}</div>}
-      <div className="spark-mini-card overflow-x-auto" data-property-maps-list>
+      <div data-property-maps-list>
         {shown.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500">{find || unquoted ? W.emptyFiltered : W.empty}</p>
+          <div className="spark-mini-card"><p className="py-6 text-center text-sm text-slate-500">{find || unquoted ? W.emptyFiltered : W.empty}</p></div>
         ) : (
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-left text-slate-500">{W.head.map((h) => <th key={h} className="py-1 pr-3 font-medium">{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {shown.map((r) => {
-                const [line1, line2] = addressLines(r.address);
-                return (
-                  <tr key={r.measure_id} className="border-t border-slate-100 align-top" data-property-map-row={r.measure_id}>
-                    <td className="py-2 pr-3"><div className="font-medium text-slate-900">{line1}</div>{line2 && <div className="text-[11px] text-slate-500">{line2}</div>}</td>
-                    <td className="py-2 pr-3 text-slate-700">{customerOrDeal(r) || "-"}</td>
-                    <td className="py-2 pr-3 text-slate-700">{measuredWords(r) || "-"}</td>
-                    <td className={`py-2 pr-3 ${r.proposal_id ? "text-slate-700" : "text-amber-700"}`}>{usedInWords(r)}</td>
-                    <td className="whitespace-nowrap py-2 pr-3 text-slate-600">{measuredOn(r.updated_at)}</td>
-                    <td className="whitespace-nowrap py-2 pr-3">
-                      <button type="button" className="font-semibold text-emerald-700 hover:underline" onClick={() => open(r)} data-property-map-open={r.measure_id}>{W.open}</button>
-                      {!r.proposal_id && (
-                        <>
-                          <span className="mx-1 text-slate-300">·</span>
-                          <button type="button" className="font-semibold text-emerald-700 hover:underline" onClick={() => open(r, true)} data-property-map-start-quote={r.measure_id}>{W.startQuote}</button>
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <DataTable
+            rows={shown}
+            columns={mapColumns}
+            rowKey={(r) => String(r.measure_id)}
+            rowAttrs={(r) => ({ "data-property-map-row": String(r.measure_id) })}
+          />
         )}
       </div>
       {answer?.more && (
