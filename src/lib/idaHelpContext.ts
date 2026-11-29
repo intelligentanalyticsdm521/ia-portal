@@ -30,6 +30,12 @@ export interface HelpExcerpt {
   /** "Digital Presence → Creative Studio → Social Hub". */
   path: string;
   text: string;
+  /**
+   * The page the piece's steps start on (the section's own Open, else its topic's; a help-index page's own address).
+   * LUMEN shows it as a link under IDA's answer when the answer names that page (doer/loop.js helpOpenFor,
+   * D-PBP-S6-WORKFLOWS-IDA, 29 Nov 2026). Left out when there is none.
+   */
+  open?: { label: string; href: string };
 }
 
 /** How much help travels with one question (LUMEN clips to the same). */
@@ -75,12 +81,18 @@ function bestSections(topicId: string, qTokens: Set<string>, max: number): HelpE
     for (const w of new Set(tokenize(s.heading))) if (qTokens.has(w)) shared++;
     return { s, body, shared };
   }).filter((x) => x.shared > 0).sort((a, b) => b.shared - a.shared);
-  return scored.slice(0, max).map(({ s, body }) => ({ title: `${t.title}: ${s.heading}`, path: pathWords(t.path), text: clip(body, HELP_EXCERPT_CHARS) }));
+  return scored.slice(0, max).map(({ s, body }) => ({ title: `${t.title}: ${s.heading}`, path: pathWords(t.path), text: clip(body, HELP_EXCERPT_CHARS), ...openOf(s.open || t.open) }));
+}
+
+/** { open } for a piece, when the page is a Portal address; {} otherwise. */
+function openOf(o: { label: string; route: string } | null | undefined): { open?: { label: string; href: string } } {
+  return o && /^\/app\//.test(o.route) && /^Open \S/.test(o.label) ? { open: { label: o.label, href: o.route } } : {};
 }
 
 function entryExcerpt(e: HelpEntry): HelpExcerpt {
   const steps = (e.steps || []).map((x, i) => `${i + 1}. ${x}`).join("\n");
-  return { title: e.name, path: (e.path || []).join(" → "), text: clip([e.answer || "", steps].filter(Boolean).join("\n"), HELP_EXCERPT_CHARS) };
+  const route = (e as HelpEntry & { route?: string }).route;
+  return { title: e.name, path: (e.path || []).join(" → "), text: clip([e.answer || "", steps].filter(Boolean).join("\n"), HELP_EXCERPT_CHARS), ...openOf(route ? { label: `Open ${e.name}`, route } : null) };
 }
 
 /**
@@ -96,7 +108,7 @@ function comingSoonPrefix(d: SectionDoc, index: HelpIndex | null): string {
 /** One IDA Basic section as a piece: the same title, path and body bestSections gives for it. */
 function sectionExcerpt(d: SectionDoc, index: HelpIndex | null = null): HelpExcerpt {
   const body = comingSoonPrefix(d, index) + [d.heading, ...(d.text || []), ...(d.steps || []).map((x, i) => `${i + 1}. ${x}`)].join("\n");
-  return { title: `${d.topicTitle}: ${d.heading}`, path: d.path, text: clip(body, HELP_EXCERPT_CHARS) };
+  return { title: `${d.topicTitle}: ${d.heading}`, path: d.path, text: clip(body, HELP_EXCERPT_CHARS), ...openOf(d.open || topicById(d.topicId)?.open) };
 }
 
 /** How many of the pieces IDA Basic's engine leads with (the word search keeps at least one place). */

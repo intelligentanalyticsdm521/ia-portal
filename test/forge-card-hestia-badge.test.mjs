@@ -12,5 +12,6 @@ const src = readFileSync(new URL("../src/pages/settings/TenantSettings.tsx", imp
 
 test("the FORGE card's badge reads a live HESTIA subscription", () => {
   assert.match(src, /const hestiaLive = p\.key === "forge" \? subByProduct\.get\("forge_hestia"\) : undefined;/);
-  assert.match(src, /: hestiaLive \? \(hestiaLive\.cancel_at_period_end \? "ending" : "active"\) : "never";/);
+  // 29 Nov 2026 (D-PBP-S6-PLAN-FORGE): HESTIA on the business with no subscription row is Active too (test/pbp-s6-hotfix-1129).
+  assert.match(src, /: hestiaLive \? \(hestiaLive\.cancel_at_period_end \? "ending" : "active"\)\s*: hestiaOwnedOnly \? "active" : "never";/);
 });
