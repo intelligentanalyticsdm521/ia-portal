@@ -1444,8 +1444,9 @@ function LeadInboxTab() {
         </div>
       )}
 
-      {/* BASE-16: the one bulk bar, in the page flow. With Check fit on offer the count says what it costs first (paid by IA). */}
-      <BulkBar count={picked.size} detail={showIntel ? <span data-lead-fit-cost>{bulkCostLine(picked.size, fitCostPerLead)}</span> : undefined} onClear={() => setPicked(new Set())}>
+      {/* BASE-16: the one bulk bar, in the page flow. With Check fit on offer it says what a check costs (paid by IA);
+          the bar's own "N selected" carries the count, so the line's "N picked." is left off (29 Nov click-through). */}
+      <BulkBar count={picked.size} detail={showIntel ? <span data-lead-fit-cost>{bulkCostLine(picked.size, fitCostPerLead).replace(/^\d+ picked\.\s*/, "")}</span> : undefined} onClear={() => setPicked(new Set())}>
           <Button variant="secondary" onClick={() => startSetStage(pickedLeads)} data-bulk-stage="">Modify lifecycle</Button>
           <Button variant="secondary" disabled={busyId === -1} onClick={() => void addToCallList(pickedLeads, true)} data-bulk-call-list="">Add to call list</Button>
           {showIntel && (
