@@ -412,6 +412,8 @@ export function SparkCampaignsPage() {
               // own name). If the save failed there's no marked row, so the
               // runner stops rather than pointing at the wrong campaign.
               "data-tour": c.status === "draft" && c.id === justCreatedId ? "campaign-open" : undefined,
+              // Any campaign's row, for the Tour's "A send bigger than what is left today" stop (D-TOUR768-CRM-STOP191).
+              "data-campaign-row": c.status,
               title: c.life === "draft" ? "Open to edit + send" : "Open to see its sends, what went out and its revisions",
             })}
           />

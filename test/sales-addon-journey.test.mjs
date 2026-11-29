@@ -80,6 +80,8 @@ function hookOnPage(sel, src) {
   // A deal action's hook is written once, in lib/dealCard.ts DEAL_ACTION_HOOKS, and spread on its button (Wave 5, 28 Nov 2026).
   if (value === undefined) return src.includes(`"${attr}"`) && /\[DEAL_ACTION_HOOKS\[/.test(src);
   if (src.includes(`${attr}="${value}"`) || src.includes(`${attr}='${value}'`)) return true;
+  // A menu group (SubNav data-subnav-group={sectionId}) is beside every page of its product (D-TOUR768-CRM-STOP128, 29 Nov 2026).
+  if (attr === "data-subnav-group" && read("src/components/SubNav.tsx").includes(`sectionId: "${value}"`)) return true;
   if (attr === "data-tour" && src.includes(`dataTour="${value}"`) && /data-tour=\{dataTour\}/.test(src)) return true;
   return false;
 }

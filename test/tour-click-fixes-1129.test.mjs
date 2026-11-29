@@ -153,10 +153,9 @@ test("10. D-TOUR-DP-STOP15-RING-LATE, D-TOUR-TABLET-RING-SETTLE-SLOW: instant sc
   assert.equal(tourTargetSettled({ top: 10, left: 10, width: 100, height: 20 }, { top: 10.5, left: 10, width: 100, height: 20 }), true);
   assert.equal(tourTargetSettled({ top: 10, left: 10, width: 60, height: 12 }, { top: 40, left: 30, width: 100, height: 20 }), false, "a window still zooming in");
   assert.equal(tourTargetSettled(null, { top: 0, left: 0, width: 1, height: 1 }), false);
-  for (const f of ["src/components/GuidedTour.tsx", "src/components/walkthroughs/InteractiveWalkthroughRunner.tsx"]) {
-    const src = read(f);
-    assert.match(src, /if \(tourTargetSettled\(prev, now\) \|\| performance\.now\(\) - since > SETTLE_MAX_MS\) \{\n\s*setTargetRect\(now\);\n\s*setReady\(true\);/, f);
-  }
+  assert.match(read("src/components/walkthroughs/InteractiveWalkthroughRunner.tsx"), /if \(tourTargetSettled\(prev, now\) \|\| performance\.now\(\) - since > SETTLE_MAX_MS\) \{\n\s*setTargetRect\(now\);\n\s*setReady\(true\);/);
+  // The Tour, once settled, may first scroll its target up to make room for the card (makeRoom, 29 Nov 2026 tablet pass), then lights it.
+  assert.match(read("src/components/GuidedTour.tsx"), /if \(tourTargetSettled\(prev, now\) \|\| performance\.now\(\) - since > SETTLE_MAX_MS\) \{\n\s*if \(makeRoom\(el\)\) \{ settle\(el\.getBoundingClientRect\(\), performance\.now\(\)\); return; \}\n(.*\n){2}\s*setTargetRect\(ringOf\(el\)\);\n\s*setReady\(true\);/);
   // D-DEALS-SG-STEP7-TARGET-BELOW-FOLD: Self Guided keeps bringing a pushed-down target on screen for its first seconds.
   const run = read("src/components/walkthroughs/InteractiveWalkthroughRunner.tsx");
   assert.match(run, /everSeen = true;\n\s*bringIntoView\(el\);/);

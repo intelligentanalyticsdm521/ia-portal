@@ -22,12 +22,20 @@ import type { JourneyStep } from "../types";
 // the seven How Tos there and never under the agency's Consulting walkthrough.
 export const CLIENT_SECTION = "Your consulting";
 
-const step = (id: string, label: string, route: string, title: string, body: string, extra: Partial<JourneyStep> = {}, sectionLabel = CLIENT_SECTION): JourneyStep => ({
+const step = (id: string, label: string, route: string, title: string, body: string, extra: Partial<JourneyStep> = {}, sectionLabel = CLIENT_SECTION, lit?: Lit): JourneyStep => ({
   id: `settings.${id}`, label, sectionLabel, route, keywords: [label.toLowerCase()],
-  explain: { title, body, placement: "center" },
+  explain: lit ? { title, body, placement: "bottom", targetSelector: lit.target, whenMissing: lit.whenMissing } : { title, body, placement: "center" },
   needs: { audience: "client" },
   ...extra,
 });
+
+/**
+ * What a client page's first stop lights (D-TOUR768-CONSULTING-STOP14/17/19, 29 Nov 2026: the stop was a centred
+ * card with no ring and no word of why). The page's heading names the page the words describe; a stop about one
+ * part of the page lights that part, and its whenMissing says why when only a fallback is there.
+ */
+interface Lit { target: string; whenMissing?: string }
+const HEADING = '[data-tour="consulting-page-heading"]';
 
 /** The old client stops (switch off), word for word as they were. */
 export const CONSULTING_CLIENT_V1_STEPS: JourneyStep[] = [
@@ -51,7 +59,7 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
         { targetSelector: '[data-tour="consulting-home-coming-up"]', advance: "next", waitForMs: 4000, title: "What's coming up", body: "Dates and calls for the next 12 weeks. A step or a target opens its project. Press Next.", placement: "top" },
         { targetSelector: '[data-tour="consulting-home-new-request"]', advance: "next", waitForMs: 4000, title: "Ask for something new", body: "New request opens Requests with the form ready. Press Next to finish here.", placement: "left" },
       ],
-    }),
+    }, CLIENT_SECTION, { target: HEADING }),
   step("consulting_client_requests", "Requests", "/app/consulting/requests", "Requests: everything you asked us for",
     "Your requests as a board in your words: Submitted, In progress, Your review, In revision, Approved, Done. Board or List (List on a phone), the Active / All / Completed / Canceled filter, search, and New request.", {
       onPage: [
@@ -65,7 +73,7 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
         { targetSelector: '[data-tour="consulting-new-request-details"]', advance: "next", waitForMs: 4000, title: "What you need", body: "Sizes, deadlines, links: anything that helps. It is optional. Press Next.", placement: "bottom" },
         { targetSelector: '[data-tour="consulting-new-request-submit"]', advance: "next", waitForMs: 4000, title: "Submit request is your step", body: "Submit request sends it to us, so press it only for a real request. To stop here, press Close: nothing is sent.", placement: "top" },
       ],
-    }),
+    }, CLIENT_SECTION, { target: HEADING }),
   step("consulting_client_approve", "Approve or request changes", "/app/consulting/requests", "Approve or request changes",
     "When a request is in Your review, it is your turn. Approve asks once, right where you pressed it: Yes, approve or Not yet. Request changes always needs a note saying what to change, and you can attach your own marked-up copy.", {
       onPage: [
@@ -75,7 +83,7 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
         { targetSelector: '[data-tour="consulting-approve"]', advance: "next", waitForMs: 6000, title: "Approve", body: "Approve asks once in place: Yes, approve or Not yet. Approving a file on a request approves the whole request. Press Next.", placement: "bottom" },
         { targetSelector: '[data-tour="consulting-request-changes"]', advance: "next", waitForMs: 4000, title: "Request changes", body: "Request changes opens a box for your note; the note is required. Marked it up yourself? Attach your copy there: ours is never replaced. Send change request is your step. Press Next to finish.", placement: "bottom" },
       ],
-    }),
+    }, CLIENT_SECTION, { target: `[data-tour="consulting-approve"], [data-tour="consulting-requests-board"], ${HEADING}`, whenMissing: "Nothing is in Your review right now, so no request shows Approve. A request waiting on you shows it on its card." }),
   step("consulting_client_projects", "Projects", "/app/consulting/projects", "Your projects: step by step",
     "Each project as a card, the ones waiting on you first: its current step, how many steps are done, the target date. Open one for its page: Steps (with a key to the dots), Files, Requests and Notes.", {
       onPage: [
@@ -84,7 +92,7 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
       doIt: [
         { targetSelector: '[data-tour="consulting-projects-cards"]', advance: "next", waitForMs: 6000, title: "Open a project", body: "Press a card to see its steps, files, requests and notes. On its page, Notes is where you write to the team; they only see notes marked Visible to client, and your note emails the project owner. Press Next to finish.", placement: "bottom" },
       ],
-    }),
+    }, CLIENT_SECTION, { target: HEADING }),
   step("consulting_client_files", "Files", "/app/consulting/files", "Files we sent you",
     "Every file we sent you, the date it was sent and its state: Waiting on you, Changes asked, Approved or Sent. Search, filter by project and state, Download, and each file's History.", {
       onPage: [
@@ -95,7 +103,7 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
         { targetSelector: '[data-tour="consulting-files-filters"]', advance: "next", waitForMs: 6000, title: "Filter your files", body: "Type in Search or pick a project or a state. Press Next.", placement: "bottom" },
         { targetSelector: '[data-tour="consulting-file-row"]', advance: "next", waitForMs: 4000, title: "One file", body: "Download, its state and date, and History. A file waiting on you has Approve and Request changes. Press Next to finish.", placement: "bottom" },
       ],
-    }),
+    }, CLIENT_SECTION, { target: HEADING }),
   step("consulting_client_forms", "Forms to fill in", "/app/consulting/home", "Forms to fill in",
     "A form we send you (like the brand voice questions) is listed on Home under Needs you until you submit it. Answer as much as you can, Save draft to come back, then Submit. Afterward you can download a PDF copy and open your project.", {
       onPage: [
@@ -104,16 +112,17 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
       doIt: [
         { targetSelector: '[data-tour="consulting-home-form"]', advance: "next", waitForMs: 6000, title: "Open the form", body: "Continue opens the form. A slider says Not answered yet until you move it; Submit waits until every required answer is in. Press Next to finish.", placement: "left" },
       ],
-    }),
+    }, CLIENT_SECTION, { target: `[data-tour="consulting-home-form"], [data-tour="consulting-home-needs-you"]`, whenMissing: "No form is waiting on you right now. When we send one, it is listed under Needs you with Continue." }),
   step("consulting_client_access", "Access", "/app/consulting/access", "Who can work in your account",
     "Whether your agency manages consulting on your account, the names of the people who can work in it, and everything they did there, in plain words. Turn off and remove their access asks once before it does anything.", {
       onPage: [
-        { title: "Who can work here", body: "The people with access, by name.", targetSelector: '[data-tour="consulting-access-banner"]' },
+        // D-TOUR768-CONSULTING-STOP20 (29 Nov 2026): the names; while managed consulting is off there are none, and the note says so.
+        { title: "Who can work here", body: "The people with access, by name.", targetSelector: '[data-tour="consulting-access-people"], [data-tour="consulting-access-banner"]', placement: "bottom", keepClear: '[data-tour="consulting-access-turn-off"], [data-tour="consulting-access-enable"]', whenMissing: "Managed consulting is off, so nobody from your agency can work in your account and no names are listed. Their names show here once it is on." },
         { title: "The log", body: "When, who, what your agency did, and the detail. What you changed yourself is listed apart, under What you changed.", targetSelector: '[data-tour="consulting-access-log"]' },
       ],
       doIt: [
         { targetSelector: '[data-tour="consulting-access-banner"]', advance: "next", waitForMs: 6000, title: "Who has access", body: "The names here are who can work in your account. Press Next.", placement: "bottom" },
         { targetSelector: '[data-tour="consulting-access-turn-off"]', advance: "next", waitForMs: 4000, title: "Turning it off is your step", body: "Turn off and remove their access asks Turn off managed consulting? first. Yes, turn it off removes their access at once; Keep it on changes nothing. Press Next to finish.", placement: "bottom" },
       ],
-    }),
+    }, CLIENT_SECTION, { target: '[data-tour="consulting-access-banner"]' }),
 ];

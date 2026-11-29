@@ -21,7 +21,7 @@
 // nav-dump tours of derivedTours.ts are gone: every tour is a journey's steps
 // (src/journeys), reached from Help, Ask ARGUS, Explain this page and the
 // welcome walk-through.
-import { announceTourTarget, clearTourTarget, findTourTarget, isClosedTab, isFirstChoice, scrollParentBox, sideScrollParentBox, SETTLE_GAP_MS, SETTLE_MAX_MS, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, tourTargetSettled, TOUR_TARGET_OPEN_MS, targetSearchMs } from "../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, clipToScroller, findTourTarget, isClosedTab, isFirstChoice, scrollForRoom, scrollParentBox, sideScrollParentBox, SETTLE_GAP_MS, SETTLE_MAX_MS, tallerThanRoom, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, tourTargetSettled, TOUR_TARGET_OPEN_MS, targetSearchMs, type RingBox } from "../lib/tourTarget";
 
 /** How long a stop waits for its own target before lighting a fallback. */
 export const FALLBACK_GRACE_MS = 1500;
@@ -36,13 +36,34 @@ export const TOUR_STUCK_WORDS = "This stop could not be shown";
 export const TOUR_END_LABEL = "End tour";
 /** PBP-38 (28 Nov 2026 decisions, Wave 7): the could-not-be-shown card also goes on to the next stop. */
 export const TOUR_STUCK_NEXT_LABEL = "Next";
+/** The card's width (px). */
+export const TOUR_CARD_W = 320;
+/** Said on a card drawn with no ring when the stop has no words of its own for why (tourNoRingNote). */
+export const NOT_ON_SCREEN_WORDS = "This one isn't visible on your screen right now: the description above still applies.";
+
+/**
+ * What a card says about its ring (D-TOUR768-CRM-STOP8 ... STOP191, D-TOUR768-CONSULTING-STOP17/19, 29 Nov 2026:
+ * thirteen CRM & Marketing stops and three Consulting stops showed a centred card with no ring and no word of why).
+ * Root cause: the "isn't visible" line was only for a stop whose target was not found, a stop with NO target
+ * (placement "center", or no selector) said nothing, and a stop's own whenMissing words were hidden on a centred
+ * stop. Now:
+ *   - a stop lit on a fallback (not its own target), or drawn with no ring, says its whenMissing words;
+ *   - a stop with a target that is drawn with no ring and has no words of its own says the "isn't visible" line;
+ *   - only a stop with neither a target nor whenMissing (a page's own welcome) says nothing extra, and
+ *     test/tour768-fixes-1129.test.mjs keeps the CRM & Marketing and Consulting Tours free of those.
+ */
+export function tourNoRingNote(step: Pick<TourStep, "targetSelector" | "whenMissing" | "placement">, ringed: boolean, ownTarget: boolean): { words: string; kind: "own" | "generic" } | null {
+  if (step.whenMissing && (!ringed || !ownTarget)) return { words: step.whenMissing, kind: "own" };
+  if (!ringed && step.targetSelector && step.placement !== "center") return { words: NOT_ON_SCREEN_WORDS, kind: "generic" };
+  return null;
+}
 import { PLATFORM_BLUE, textOnColor } from "../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { atRoute } from "../lib/routeMatch";
 import { X, ChevronRight, ChevronLeft, Play } from "lucide-react";
 import { useSparkApi } from "../hooks/useSparkApi";
-import { boxesChanged, keepClearBoxes, placeTooltip, type Box, type Placement } from "./walkthroughs/placeTooltip";
+import { boxesChanged, keepClearBoxes, overlapArea, placeTooltip, type Box, type Placement } from "./walkthroughs/placeTooltip";
 import { buttonWords, stepButtonLabel } from "../lib/tourWords";
 
 export interface TourStep {
@@ -107,15 +128,19 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   const [stepIdx, setStepIdx] = useState(() => clampStart(tour));
   /** True until the first stop of this opening has been measured (a Jump or a section launch lands mid-tour). */
   const firstShownRef = useRef(true);
-  const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
+  const [targetRect, setTargetRect] = useState<RingBox | null>(null);
   const [ready, setReady] = useState(false);
   /** The step's own target is on the page (not only a fallback). */
   const [ownTarget, setOwnTarget] = useState(true);
   /** Measured card height — see tooltipStyle; an assumed one was the bug. */
   const cardEl = useRef<HTMLDivElement | null>(null);
   const [cardH, setCardH] = useState(0);
+  const cardHRef = useRef(0);
+  cardHRef.current = cardH;
   /** What the card keeps clear of, beside its target (the step's keepClear), as boxes on screen. */
   const [avoid, setAvoid] = useState<Box[]>([]);
+  /** The top of the target's scrolling area: the card is never placed above it (over the app's top bar). */
+  const [minTop, setMinTop] = useState(8);
   const accent = tour.accent || PLATFORM_BLUE;
 
   const step = tour.steps[stepIdx];
@@ -196,10 +221,14 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     const arrivedOnPage = stepRouteChanged || firstShownRef.current;
     firstShownRef.current = false;
 
+    // The ring is cut to the part of the target its scrolling area shows (a page-tall list, D-TOUR768-CRM-STOP119).
+    function ringOf(el: HTMLElement): RingBox {
+      return clipToScroller(el.getBoundingClientRect(), scrollParentBox(el));
+    }
     function captureRect() {
       if (!step.targetSelector) return null;
       const el = findTourTarget(step.targetSelector);
-      return el?.getBoundingClientRect() || null;
+      return el ? ringOf(el) : null;
     }
 
     function measure() {
@@ -261,12 +290,31 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     // Scroll target into view if it's not visible enough, at once (tourScrollOptions).
     // "Visible" counts the scrolling parent too: a target under the app's top bar is not on screen.
     // Left and right count too (D-TOUR-NO-RING-SIDEWAYS): a target at the far end of a wide table.
+    // A target taller than the room is brought in at its top (tallerThanRoom; D-TOUR768-CRM-STOP119).
     let scrolls = 0;
     function bringIntoView(el: HTMLElement) {
       const r = el.getBoundingClientRect();
-      const offUpDown = tourTargetOffScreen(r, scrollParentBox(el), window.innerHeight);
+      const sc = scrollParentBox(el);
+      const offUpDown = tourTargetOffScreen(r, sc, window.innerHeight);
       const offSideways = tourTargetOffSideways(r, sideScrollParentBox(el), window.innerWidth);
-      if ((offUpDown || offSideways) && scrolls < 3) { scrolls += 1; el.scrollIntoView(tourScrollOptions(offUpDown, offSideways)); }
+      if ((offUpDown || offSideways) && scrolls < 3) { scrolls += 1; el.scrollIntoView(tourScrollOptions(offUpDown, offSideways, tallerThanRoom(r, sc, window.innerHeight))); }
+    }
+    // Room for the card (D-TOUR768-CRM-STOP72/75/76/77/110/114/118/173): when the card could only sit ON its
+    // target, the target is scrolled up to the top of its scrolling area once, so the card fits below it (or
+    // covers only its lower part, never its heading). The card stays under the app's top bar (minTop).
+    let roomMade = false;
+    function makeRoom(el: HTMLElement): boolean {
+      if (roomMade || step.placement === "center") return false;
+      roomMade = true;
+      const sc = scrollParentBox(el);
+      const ring = ringOf(el);
+      const h = cardHRef.current || 220;
+      const spot = placeTooltip({ targetRect: ring, width: TOUR_CARD_W, height: h, placement: step.placement as Placement | undefined, avoid: keepClearBoxes(step.keepClear), minTop: sc?.top });
+      if (!spot || overlapArea(spot, TOUR_CARD_W, h, ring) === 0) return false;
+      // Only a target inside a scrolling area (a page that scrolls under the top bar) can be moved; the top bar and the rail never are.
+      if (!sc || !scrollForRoom(el.getBoundingClientRect(), sc)) return false;
+      el.scrollIntoView({ behavior: "instant" as ScrollBehavior, block: "start", inline: "nearest" });
+      return true;
     }
     // The card and ring are drawn once the target has stopped moving (a window still opening, a page still
     // laying out): until then the page stays dimmed with no card, so Next is never pressed on a card that is
@@ -279,7 +327,10 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
         bringIntoView(el);
         const now = el.getBoundingClientRect();
         if (tourTargetSettled(prev, now) || performance.now() - since > SETTLE_MAX_MS) {
-          setTargetRect(now);
+          if (makeRoom(el)) { settle(el.getBoundingClientRect(), performance.now()); return; }
+          const sc = scrollParentBox(el);
+          setMinTop(sc ? sc.top : 8);
+          setTargetRect(ringOf(el));
           setReady(true);
           return;
         }
@@ -331,10 +382,12 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       const el = findTourTarget(step.targetSelector);
       if (!el) return;
       const r = el.getBoundingClientRect();
-      setTargetRect(r);
-      const off = tourTargetOffScreen(r, scrollParentBox(el), window.innerHeight);
+      const sc = scrollParentBox(el);
+      setTargetRect(clipToScroller(r, sc));
+      setMinTop(sc ? sc.top : 8);
+      const off = tourTargetOffScreen(r, sc, window.innerHeight);
       const offSide = tourTargetOffSideways(r, sideScrollParentBox(el), window.innerWidth);
-      if (mayScroll && (off || offSide) && followScrolls < 3) { followScrolls += 1; el.scrollIntoView(tourScrollOptions(off, offSide)); }
+      if (mayScroll && (off || offSide) && followScrolls < 3) { followScrolls += 1; el.scrollIntoView(tourScrollOptions(off, offSide, tallerThanRoom(r, sc, window.innerHeight))); }
     }
     const followTimer = window.setInterval(followTick, 250);
     const followStop = window.setTimeout(() => { mayScroll = false; }, TARGET_FOLLOW_MS);
@@ -400,6 +453,8 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
 
   // The words fit the button (PBP-20, PBP-42): the last stop says Finish, every other stop Next.
   const isLast = stepIdx + 1 === tour.steps.length;
+  // Why there is no ring, or why a fallback is lit (tourNoRingNote).
+  const note = tourNoRingNote(step, !!targetRect, ownTarget);
 
   // Tooltip position.
   //
@@ -409,7 +464,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   // above the target and the surplus hung down over it — hiding the exact
   // control the step was explaining. Now we measure the card (see cardH) and
   // let placeTooltip pick a side that stays clear of the target.
-  const w = 320;
+  const w = TOUR_CARD_W;
   const tooltipStyle: React.CSSProperties =
     placeTooltip({
       targetRect,
@@ -417,6 +472,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       height: cardH || 200,
       placement: step.placement as Placement | undefined,
       avoid,
+      minTop,
     })
     ?? { left: `calc(50% - ${w / 2}px)`, top: `calc(50% - ${(cardH || 200) / 2}px)`, width: w };
 
@@ -549,17 +605,17 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
           <div className="p-4">
             <div className="text-sm font-bold text-slate-900 mb-1.5">{step.title}</div>
             <div className="text-xs text-slate-600 leading-relaxed" data-tour-body>{buttonWords(step.body, isLast)}</div>
-            {step.whenMissing && !ownTarget && step.placement !== "center" && (
+            {note?.kind === "own" && (
               <div className="mt-2 rounded bg-slate-50 border border-slate-200 px-2 py-1 text-[11px] text-slate-700" data-tour-when-missing>
-                {buttonWords(step.whenMissing, isLast)}
+                {buttonWords(note.words, isLast)}
               </div>
             )}
-            {step.targetSelector && !targetRect && !step.whenMissing && step.placement !== "center" && (
+            {note?.kind === "generic" && (
               // Honest fallback: the thing this step describes isn't on screen.
               // Better to say so than to leave the user hunting for a
               // highlight that never appears.
-              <div className="mt-2 rounded bg-amber-50 border border-amber-200 px-2 py-1 text-[10px] text-amber-800">
-                This one isn't visible on your screen right now: the description above still applies.
+              <div className="mt-2 rounded bg-amber-50 border border-amber-200 px-2 py-1 text-[10px] text-amber-800" data-tour-not-visible>
+                {note.words}
               </div>
             )}
           </div>

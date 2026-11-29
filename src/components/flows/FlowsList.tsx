@@ -194,6 +194,8 @@ export function FlowsList({ tag, newTags, newLabel = "New workflow", noun = "wor
         <div className="overflow-hidden rounded border border-slate-200 bg-white">
           {rows.map((f) => (
             <button key={f.flow_id} type="button" onClick={() => setOpenId(f.flow_id)} data-flow-row={f.flow_id}
+              // The Lead Journey Lead Gen setup makes (LUMEN routes/leadJourney.js names it so): the Tour lights its own row (D-TOUR768-CRM-STOP49/117).
+              data-flow-lead={f.name === "Lead Journey" ? "" : undefined}
               className="flex w-full items-center gap-3 border-b border-slate-100 p-3 text-left last:border-b-0 hover:bg-slate-50">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold text-slate-900">{f.name}</div>
