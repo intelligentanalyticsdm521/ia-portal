@@ -785,7 +785,7 @@ export const TOPIC: HelpTopic = {
         "Money: the Insights strip (Trend Score with its sparkline, Open Insights, Open ARGUS), the four tiles Active jobs, Revenue (paid), Outstanding and Overdue, Customers in arrears (View reminders opens the Reminders page, where you chase them), Recent payments and Upcoming subscriptions (the renewals in the next 30 days); each list has View all.",
         "Activity: Recent activity (View all opens the Activity Log) and Workflows for your office.",
         "Set up (with a number) shows only while something is left to set up: Set up payments, Moving from QuickBooks? (opens the import), the suggested next steps and Finish your Stripe setup. It goes away when they are done.",
-        "The Trend score chip at the top opens Insights; the Invoices and Open job board buttons go straight to those pages.",
+        "The Trend score chip at the top opens Insights and shows the same number as your OLIVER score on Home and on Insights Overview; it reads not yet only when there are no numbers to score. The Invoices and Open job board buttons go straight to those pages.",
       ],
     },
     {

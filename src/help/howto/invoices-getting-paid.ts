@@ -286,7 +286,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Invoicing & Administration → Billing → Invoices and click the sent invoice the customer will never pay.",
-        "Click Mark uncollectible to write it off. It asks you to confirm, then the invoice is voided: it stays on the record as money you will not collect.",
+        "Click Mark uncollectible to write it off. A box titled Just checking asks Mark this invoice uncollectible?: press Yes, write it off to void it (it stays on the record as money you will not collect), or Not now to leave it as it is.",
       ],
     },
     // 17 Nov 2026 (D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER): every billing screen, card and button, read from the code.
@@ -396,7 +396,7 @@ export const TOPIC: HelpTopic = {
         "Click a payment to open it. Transaction shows the Amount, Invoice, Customer and when it Settled.",
         "To refund it, use the Issue refund card in that window: type the Amount (USD), which can be part of the payment, pick the Reason (Requested by customer, Duplicate or Fraudulent) and click Issue refund.",
         "From the invoice instead: open the paid invoice on Invoicing & Administration → Billing → Invoices. Partial refund (hover text: Refund part of what was paid) opens a box for the amount, and the button showing the full amount refunds everything that was paid.",
-        "A refund sends real money back to the customer's card, so only when you mean it. Check the amount before you confirm, and expect it to take a few days to show with their bank.",
+        "A refund sends real money back to the customer's card, so only when you mean it. The full refund and Void each open a Just checking box (it names the refund amount, or says Void this invoice?) with Yes and Not now: Not now changes nothing. Check the amount before you press Yes, and expect a refund to take a few days to show with their bank.",
         "This page is the money customers paid you. Money leaving Stripe for your bank (payouts) is on Account menu (top right) → Business settings → Plan & Pricing, under Payments & payouts.",
       ],
     },

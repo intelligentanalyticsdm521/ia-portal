@@ -191,7 +191,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "After you pay your team, press Record who was paid.",
-        "Each person's amount starts at the estimate. Change it to what you really paid, pick the day and how (Bank transfer, Zelle, Check, Cash, Payroll service or Other). Leave a person blank if you did not pay them this period.",
+        "Each person's amount starts at the estimate. Change it to what you really paid, pick the day and how (Bank transfer, Zelle, Check, Cash, Payroll service or Other). Leave a person blank if you did not pay them this period. On a phone each person is a card with the three boxes one under the other, so nothing scrolls sideways.",
         "Press Save who was paid. Their row says Paid with the amount and day, and their numbers for the period are locked.",
         "To change a locked person, press Open on their row, then Reopen. Reopening is recorded in the history.",
       ],
