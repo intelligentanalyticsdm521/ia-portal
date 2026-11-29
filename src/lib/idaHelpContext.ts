@@ -19,7 +19,7 @@
 //
 // PURE: no React, no fetch. test/ask-ida-connect-channel.test.mjs, test/ask-ida-panel-path.test.mjs.
 
-import { searchHelp, tokenize, goodHit, type HelpEntry, type HelpIndex } from "./helpAnswer";
+import { searchHelp, tokenize, goodHit, prepareIndex, type HelpEntry, type HelpIndex } from "./helpAnswer";
 import { topicById, pathWords } from "../help/topics";
 import { idaBasic, resolve, retrieve } from "./idaBasic/engine";
 import { buildCorpus, type SectionDoc } from "./idaBasic/corpus";
@@ -59,9 +59,19 @@ function entryExcerpt(e: HelpEntry): HelpExcerpt {
   return { title: e.name, path: (e.path || []).join(" → "), text: clip([e.answer || "", steps].filter(Boolean).join("\n"), HELP_EXCERPT_CHARS) };
 }
 
+/**
+ * The line in front of a piece whose page is not switched on yet (D-PBP-S5-MAILBOXES-IDA, 29 Nov 2026): IDA's AI gets the
+ * same "Coming soon" IDA Basic says (idaBasic/route.ts comingSoonLine), so it never answers with the plan counts alone.
+ */
+function comingSoonPrefix(d: SectionDoc, index: HelpIndex | null): string {
+  if (!index) return "";
+  const e = prepareIndex(index).byId.get(`topic:${d.topicId}`);
+  return String(e?.feature?.availability || "").toLowerCase() === "coming_soon" ? `Coming soon: ${e?.name || "this page"} is not switched on yet; its page is there to look around.\n` : "";
+}
+
 /** One IDA Basic section as a piece: the same title, path and body bestSections gives for it. */
-function sectionExcerpt(d: SectionDoc): HelpExcerpt {
-  const body = [d.heading, ...(d.text || []), ...(d.steps || []).map((x, i) => `${i + 1}. ${x}`)].join("\n");
+function sectionExcerpt(d: SectionDoc, index: HelpIndex | null = null): HelpExcerpt {
+  const body = comingSoonPrefix(d, index) + [d.heading, ...(d.text || []), ...(d.steps || []).map((x, i) => `${i + 1}. ${x}`)].join("\n");
   return { title: `${d.topicTitle}: ${d.heading}`, path: d.path, text: clip(body, HELP_EXCERPT_CHARS) };
 }
 
@@ -102,9 +112,9 @@ export function helpExcerptsFor(question: string, index: HelpIndex, meaning: Rea
     out.push(p);
   };
   const engine = engineSections(q, meaning, here);
-  for (const d of engine.lead.slice(0, ENGINE_LEAD_MAX)) add(sectionExcerpt(d));
+  for (const d of engine.lead.slice(0, ENGINE_LEAD_MAX)) add(sectionExcerpt(d, index));
   // No answer and no "Do you mean" from the engine: its best section still leads (the word search can find nothing).
-  if (!engine.lead.length && engine.next.length) add(sectionExcerpt(engine.next[0]));
+  if (!engine.lead.length && engine.next.length) add(sectionExcerpt(engine.next[0], index));
   const { hits } = searchHelp(q, index, 4);
   const qTokens = new Set(tokenize(q));
   for (const h of hits) {
@@ -113,6 +123,6 @@ export function helpExcerptsFor(question: string, index: HelpIndex, meaning: Rea
     for (const p of pieces) add(p);
   }
   // Places still free: the engine's next best sections.
-  for (const d of engine.next) add(sectionExcerpt(d));
+  for (const d of engine.next) add(sectionExcerpt(d, index));
   return out;
 }

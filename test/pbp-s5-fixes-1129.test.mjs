@@ -83,6 +83,11 @@ test("D-PBP-S5-MAILBOXES-IDA: 'does my plan come with email' says Business mailb
   // A business whose answer says it is live gets no line.
   assert.equal(comingSoonLine({ topicId: "business-mailboxes" }, { index, features: { arion_mailboxes: { allowed: true, availability: "live" } } }), null);
   assert.equal(comingSoonLine({ topicId: "creative-studio-posts" }, { index, features: null }), null);
+  // IDA's AI (a business where IDA does work) gets the same line in the help that goes with the question.
+  const help = helpExcerptsFor("does my plan come with email", index, null, "/app/services/arion_mailboxes");
+  const mail = help.find((h) => /business mailbox on your own domain: What you get/.test(h.title));
+  assert.ok(mail, help.map((h) => h.title).join(" | "));
+  assert.match(mail.text, /^Coming soon: Business mailboxes is not switched on yet/);
 });
 
 test("D-PBP-S5-SOCIALHUB-IDA: a plan-limit question is the business's own numbers (free, Social channels card) even when it says 'social' and 'plan'", () => {
