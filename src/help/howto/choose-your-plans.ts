@@ -330,7 +330,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "One product's plan: Account menu (top right) → Business settings → Plan & Pricing, then Remove on that product's card. It runs to the end of the period you paid for, and your other products are not changed.",
         "An add-on: on the same page, press Remove on the add-on's row.",
-        "The whole account: there is no single button. Remove every paid product, and ask for your data first in Account menu (top right) → Data & Privacy. Your data is kept for 90 days after the last subscription ends.",
+        "The whole account: Account menu (top right) → Business settings → Close account. Ask for a copy of your data there first, then type the business name and press Close account. Your data is kept for 90 days after the last subscription ends.",
         "An invoice you sent a customer is not your plan: open it in Invoicing & Administration → Billing → Invoices and click Void.",
         "A job for a customer: open it from Invoicing & Administration → Jobs → Job Board. A canceled job moves to the Canceled tile.",
         "A subscription you bill a customer for (their recurring service, not yours with us): Invoicing & Administration → Billing → Subscriptions.",

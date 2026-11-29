@@ -339,16 +339,16 @@ export const ARION_PAGES: PageContentMap = {
   // ── Hosting ─────────────────────────────────────────────────────────────
   arion_hosting_overview: {
     body:
-      "Where your site actually lives: the plan, the server, disk and bandwidth. Mostly you'll never touch this; it's here for when you need to prove something to a developer.",
+      "Whether your website is up: Status, Uptime this month, the Security certificate, CDN, Storage and your Domain. Mostly you'll never touch this; it's here for when you need to prove something to a developer.",
   },
   arion_hosting_domain_dns: {
     body:
-      "Your domain name and its DNS records. Two things matter: the domain doesn't expire, and the SSL certificate stays valid. An expired certificate shows every visitor a security warning, which costs you more than a slow month of SEO.",
+      "Your domain name and its DNS records. Two things matter here: the registration does not run out (Domain renewal) and the records are right (DNS health). The security certificate is on Hosting, Overview. An expired certificate shows every visitor a security warning, which costs you more than a slow month of SEO.",
   },
   arion_hosting_backups: {
     title: "Backups: the page that makes everything else safe",
     body:
-      "Your site is backed up automatically and you can roll back to an earlier day yourself. Look at this once so you believe it: the reason most owners never touch their own website is fear of breaking it permanently. You can't.",
+      "Your website is backed up for you. A website built in Website Studio keeps every publish, and Restore on Website, Staging puts an earlier one back. For a WordPress website, a backup is put back for you. Look at this once so you believe it: the reason most owners never touch their own website is fear of breaking it permanently. You can't.",
   },
 
   // 16 Nov 2026: Hosting > Mailboxes (item 7.7, knowledge-base/walks/MOCKUP_BUSINESS_MAILBOXES_2026-11-10.html;
@@ -416,7 +416,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_performance_images: {
     title: "Media: the pictures on your website",
     body:
-      "Images are the usual reason a site is slow: a photo straight off a phone can be twenty times bigger than it needs to be. This shows every picture and makes them lighter without a difference you can see.",
+      "Images are the usual reason a site is slow: a photo straight off a phone can be twenty times bigger than it needs to be. This page counts your website's pictures (Total images, Optimized, Coverage, Pending), and Run bulk optimization makes the waiting ones lighter without a difference you can see.",
   },
 
   // ── Website Analytics ───────────────────────────────────────────────────
@@ -481,7 +481,7 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_seo_site_audit: {
     body:
-      "A crawl of your site looking for the technical things that quietly hold rankings back: broken links, missing titles, redirect chains. Health scores show green from 80, amber from 50 to 79 and red below 50, and warnings are amber too. Work the errors first and ignore most warnings: Fix it changes what is safe to change (and Undo puts it back), Approve shows new words for you to accept, How to says what to do. The Indexing tab says whether Google has actually kept your pages and which pages Bing could not read; a page that isn't indexed cannot rank at all. Competitor content gap lists services you sell that competitors have a page for and you do not.",
+      "A crawl of your site looking for the technical things that quietly hold rankings back: broken links, missing titles, redirect chains. Health scores show green from 80, amber from 50 to 79 and red below 50, and warnings are amber too. Work the errors first and ignore most warnings: Fix it changes what is safe to change (and Undo puts it back), Approve shows new words for you to accept, How to says what to do. The Indexing tab shows your sitemaps, lets you check one page at a time with URL Inspection, and lists the pages Bing could not read; a page that isn't indexed cannot rank at all. Competitor content gap lists services you sell that competitors have a page for and you do not.",
     // Self Guided for "SEO basics" (Help, 31 Oct 2026): the tabs only; never presses Fix it.
     doIt: [
       {
@@ -489,7 +489,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 6000,
         title: "Open Indexing",
-        body: "Press the Indexing tab. It says which of your pages Google has kept and which Bing could not read. A page that is not indexed cannot be found in search.",
+        body: "Press the Indexing tab. It shows your sitemaps, lets you check one page at a time with URL Inspection, and lists the pages Bing could not read. A page that is not indexed cannot be found in search.",
         placement: "bottom",
       },
       {
@@ -513,7 +513,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_seo_redirects: {
     title: "Redirects & 404s: keep old addresses working",
     body:
-      "Pages people could not find comes first: addresses someone asked for that your website does not have, most asked first (your website's own 404 page tells us). Redirect it sends one to the right page. Redirects lists them all: yours, and the ones made by themselves when a post's, landing page's, category's or tag's address changed. Good means moved for good (what search engines want); For now is for a sale or a short closure. A change reaches your website the next time you publish.",
+      "Add a redirect is at the top. Under it, Pages people could not find lists addresses someone asked for that your website does not have, most asked first (your website's own 404 page tells us). Redirect it sends one to the right page. Redirects lists them all: yours, and the ones made by themselves when a post's, landing page's, category's or tag's address changed. Good means moved for good (what search engines want); For now is for a sale or a short closure. A change reaches your website the next time you publish.",
   },
   arion_seo_links_mentions: {
     title: "Links & Mentions: who links to you",
@@ -587,7 +587,7 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_business_locations: {
     body:
-      "Your address, hours and service area as Google shows them. Wrong hours is the single most expensive small error in local search: someone drives to you and you're shut.",
+      "Each Google location with its address, phone, website, whether it is verified and which one is primary, and when it was last synced. Hours are not on this list, so check them on the listing in Google: wrong hours is the most expensive small error in local search, because someone drives to you and you're shut.",
   },
   arion_business_reviews: {
     title: "Reviews: the cheapest advantage available to you",
@@ -598,7 +598,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_business_listings: {
     title: "Listings: Google, Bing and Apple in one place",
     body:
-      "Your business on Google, Bing Places and Apple Maps. Every iPhone reads Apple's listing, not Google's, and Bing feeds Copilot, so a listing you haven't claimed is a customer who can't find you. All shows the three side by side; each has its own tab.",
+      "Your business on Google, Bing Places and Apple Maps. Every iPhone reads Apple's listing, not Google's, and Bing feeds Copilot, so a listing you haven't claimed is a customer who can't find you. All shows the three one under another; each has its own tab.",
   },
   arion_business_insights: {
     body:
@@ -950,7 +950,7 @@ export const ARION_PAGES: PageContentMap = {
         // 16 Nov 2026 (3.9 plan limit screens, MOCKUP_PLAN_LIMITS_2026-11-16 sections 2 and 3): the plan's networks and posts.
         howToOnly: true,
         title: "Your plan's networks and posts",
-        body: "ARION Free connects 1 social network and includes 10 social posts a month; Standard connects Facebook and Instagram with no monthly number; Pro adds LinkedIn, TikTok and YouTube. From 80% an orange note on this page counts them, with the way up and its price. At the number, Connect answers on Social Channels at once with a red box (no sign-in window); on Standard the LinkedIn card shows Connect too, and its red box says your plan connects 2 social networks with Move up to ARION Pro and its price. An 11th post on Free shows the red box in the post window, with your post kept as you wrote it.",
+        body: "ARION Free connects 1 social network and includes 10 social posts a month; Standard connects Facebook and Instagram with no monthly number; Pro adds LinkedIn. TikTok and YouTube cannot be connected yet. From 80% an orange note on this page counts them, with the way up and its price. At the number, Connect answers on Social Channels at once with a red box (no sign-in window); on Standard the LinkedIn card shows Connect too, and its red box says your plan connects 2 social networks with Move up to ARION Pro and its price. An 11th post on Free shows the red box in the post window, with your post kept as you wrote it.",
         placement: "bottom",
       },
       {
@@ -1083,7 +1083,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_ia_insights_trends: {
     title: "Trends: how each area is moving",
     body:
-      "Trends fits on one screen: your Trend score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area (Search Visibility, Local Presence, Audience & Conversion, Content, Technical & Site Health and Social Presence) with its score and its last 12 months. Click an area's chart to open it. An area opens on one screen too: its numbers (click one for its 12-month trend, then Show it on the main chart), its own Doing well and Focus (See the trend opens the number behind each), and six charts, then its reports by section. Click a bar or a slice to filter the page to that item; Full table opens a report, Keyword rankings, every keyword you track for example, where you can search, sort, filter and export every row.",
+      "Trends fits on one screen: your Trends score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area (Search Visibility, Local Presence, Audience & Conversion, Content, Technical & Site Health and Social Presence) with its score and its last 12 months. Click an area's chart to open it. An area opens on one screen too: its numbers (click one for its 12-month trend, then Show it on the main chart), its own Doing well and Focus (See the trend opens the number behind each), and six charts, then its reports by section. Click a bar or a slice to filter the page to that item; Full table opens a report, Keyword rankings, every keyword you track for example, where you can search, sort, filter and export every row.",
     onPage: [
       { title: "Each area", body: "One small chart per area: its score, its main number over 12 months, and how many things are going well or need you. Click one to open the area.", targetSelector: "[data-tour=\"insights-first-visual\"]", placement: "bottom" },
       { title: "Doing well and Focus", body: "Across every Trends area, the biggest moves either way. Each opens What this means.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
@@ -1136,12 +1136,12 @@ export const ARION_PAGES: PageContentMap = {
   arion_service_area: {
     title: "Service Area: where you actually work",
     body:
-      "The towns and radius you serve. This is not just a map on your website: it feeds the local-relevance checks in SEO and decides which searches you're expected to show up for. Set it honestly: claiming the whole state when you work one county makes every ranking report look worse than it is.",
+      "The city, state, nearby regions and ZIP codes you serve. This is not just a map on your website: it feeds the local-relevance checks in SEO and decides which searches you're expected to show up for. Set it honestly: claiming the whole state when you work one county makes every ranking report look worse than it is.",
   },
   arion_plugin_provisioning: {
     title: "Plugin Provisioning: connecting your WordPress site",
     body:
-      "Installs and configures the IA plugin on your site, which is what lets the portal read real data and act on the site rather than guessing. Until this is done, website pages here show what we can see from outside only.",
+      "Makes a one-time code that connects the plugin on your WordPress site to your account, which is what lets the portal read real data and act on the site rather than guessing. Until this is done, website pages here show what we can see from outside only.",
   },
 
   // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 5): Settings > ARION > Publishing.

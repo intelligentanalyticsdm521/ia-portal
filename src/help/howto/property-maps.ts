@@ -77,7 +77,7 @@ export const TOPIC: HelpTopic = {
         "Under Step 1. The property's address, type the address with its city and state (for example 3800 Merle Hay Rd, Des Moines, IA) and click Find the property.",
         "Click the right address in the list. The map shows it from above with the shapes already known: the lot line, parking lot, sidewalks, lawn and roof.",
         "Under Attach to, pick a Contact or customer, a Deal and a Proposal if the map is for them. All optional: the map is saved either way.",
-        "Under Step 2. Keep, delete or draw the shapes, tick the shapes you will price and name them. Draw an area or Draw a line adds your own; Fit the kept shapes zooms to them.",
+        "Under Step 2, Draw an area or Draw a line adds your own shapes; Fit the kept shapes zooms to them. Under Step 3, tick the shapes you will price, name them and price each one.",
         "Under Step 3, price each shape (see below), then click Save at the top.",
       ],
     },
@@ -122,7 +122,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Under The picture that goes with the quote, keep Add this picture to the proposal, with each shape's size labeled ticked to put the picture in. Show the picture shows it first.",
-        "Click Add to a proposal…, pick the proposal and click Add. The proposal opens with one line per shape and the picture placed; click Save Draft in it to keep them.",
+        "Click Add to a proposal…, pick the proposal and click Add lines (the button shows the number, for example Add 9 lines). The proposal opens with one line per shape and the picture placed; click Save Draft in it to keep them.",
         "Or click Start a proposal with these lines. A new proposal opens (for the deal's person when the map is attached to a deal); pick how to start and the lines and the picture land in it.",
         "On the Property Maps page, a map that is not in a quote yet has Start a quote, which does the same.",
         "Nothing goes to the customer until you click Send to customer in the proposal.",

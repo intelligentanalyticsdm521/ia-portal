@@ -65,7 +65,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Go to",
         body:
-          "One tile for each main part of STELLA, the Ledger, Bills, Assets, Budgets, Unit Economics, Reports and Settings, named exactly as they are in the menu on the left, and Custom reports, which open in FORGE (IDA Visual Analytics & Custom Reports). A plan badge names the plan the part comes with, the same badge the menu shows.",
+          "One tile for each main part of STELLA: Ledger, Bills, Assets, Budgets, Unit Economics, Reports and Settings, named as they are in the menu on the left. Your own reports are on Insights > Reports. A plan badge names the plan the part comes with, the same badge the menu shows.",
         route: "/app/services/stella_dashboard?tab=goto",
         targetSelector: '[data-tour="stella-dashboard-shortcuts"]',
         placement: "top",
@@ -411,6 +411,8 @@ export const STELLA_PAGES: PageContentMap = {
     title: "Mileage & Materials: business miles and what a job used",
     body:
       "Two tabs, Mileage and Materials. Log business miles at the IRS rate and the materials a job used; both post to your books, so the deduction and the job cost show in your reports and in each job's margin.",
+    more:
+      "Mileage lists your business trips: click Log a trip and enter the Date, Miles and Purpose. Materials lists what you bought for jobs: click Add materials and enter what you bought, the Quantity and the Unit cost.",
   },
 
   // ── Unit Economics ──────────────────────────────────────────────────────
@@ -445,7 +447,7 @@ export const STELLA_PAGES: PageContentMap = {
       "Every statement an accountant or lender asks for, generated live from your ledger, each as a full table: profit and loss, balance sheet, cash flow, what you're owed and owe, sales tax, 1099, the trial balance and the general ledger. Pick a report on the left, or pick one or more category chips (Financial statements, Money owed, Tax reports and the rest) to narrow the list; one month and one basis apply to all of them, and Export (CSV, Excel, PDF) and Print are at the top of each. On STELLA Free every one of them is yours.",
     onPage: [
       { title: "Every report, one click each", body: "The list on the left holds every statement, grouped by the question it answers. Search and sort the table; click a row for its detail.", targetSelector: '[data-tour="insights-report-list"]', placement: "right", whenMissing: "Pick a report from the list on the left." },
-      { title: "Pick categories", body: "The chips above the list group the reports: Financial statements, Money owed, Tax reports, Accountant & ledger and Budgets. Click one or more to show only those; All shows everything, and the number on each chip is how many reports it holds.", targetSelector: '[data-tour="insights-report-categories"]', placement: "right", whenMissing: "The category chips are above the list of reports on the left." },
+      { title: "Pick categories", body: "The chips above the list group the reports: Financial statements, Money owed, Tax reports, Accountant & ledger, Job profit, Budgets and Your own reports. Click one or more to show only those; All shows everything, and the number on each chip is how many reports it holds.", targetSelector: '[data-tour="insights-report-categories"]', placement: "right", whenMissing: "The category chips are above the list of reports on the left." },
       { title: "More reports", body: "At the bottom of the list: the Accountant pack (one workbook for your accountant), Budget vs actual, and your own custom reports, which live in FORGE as IDA Visual Analytics & Custom Reports.", targetSelector: '[data-tour="insights-more-reports"]', placement: "right", whenMissing: "More reports are at the bottom of the list on the left." },
     ],
     // Self Guided: look and download only; nothing in the books changes.
@@ -472,9 +474,11 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ia_insights_books_plan: {
     title: `${MANAGER_NAMES.stella.plan}: is the strategy working, and what comes next?`,
     body:
-      `Your ${MANAGER_NAMES.stella.plan}, run by your ${MANAGER_NAMES.stella.name}, part of IDA Ultra. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. The Report holds the run's findings (costs rising quarter over quarter, spending against your budget), each with its one verdict, then What your jobs earn: each kind of job ranked by the profit it makes for every hour of work it takes, with One job type when you click one. Your plan's steps and How it's counted are on Ask IDA's Strategic Business Plan. Only your business's numbers, never another business's. Without IDA Ultra the page says Comes with IDA Ultra and See IDA Ultra opens Plan & Pricing.`,
+      `Your ${MANAGER_NAMES.stella.plan}, run by your ${MANAGER_NAMES.stella.name}, part of IDA Ultra. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first, on a short summary, and is the same run as your Strategic Business Plan.`,
+    more:
+      `Open the full report holds the run's findings (costs rising quarter over quarter, spending against your budget), each with its one verdict, then What your jobs earn: each kind of job ranked by the profit it makes for every hour of work it takes, with One job type when you click one. Your plan's steps and How it's counted are on Ask IDA's Strategic Business Plan. Only your business's numbers, never another business's. Without IDA Ultra the page says Comes with IDA Ultra and See IDA Ultra opens Plan & Pricing.`,
     onPage: [
-      { title: "Four buttons", body: "Report opens first: the run's findings and What your jobs earn. Strategy, Adjustments and Needs you are the Finance Manager's, as on the other strategy pages.", targetSelector: '[data-tour="manager-plan-tabs"]', placement: "bottom", whenMissing: `The ${MANAGER_NAMES.stella.plan} shows once it is switched on for your business and it has IDA Ultra.` },
+      { title: "Four buttons", body: "Report opens first, on a short summary of the run's findings; Open the full report holds What your jobs earn. Strategy, Adjustments and Needs you are the Finance Manager's, as on the other strategy pages.", targetSelector: '[data-tour="manager-plan-tabs"]', placement: "bottom", whenMissing: `The ${MANAGER_NAMES.stella.plan} shows once it is switched on for your business and it has IDA Ultra.` },
       { title: "The Report", body: "Each finding has one verdict, On track, Keep an eye on or Needs attention, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. IDA comments on an expense account only when it is 5% or more of your spending for the quarter; smaller accounts are under Detailed report with their numbers and no comment.", more: "Report opens on a summary: the headline numbers, then On track and Needs attention, or keep an eye on, the top five each by money at stake. A row opens the full report at that finding; Open the full report holds every finding, the small accounts, What your jobs earn and what IDA could not read. Back to the summary returns. The line at the top says Same run as your Strategic Business Plan, Open the plan and Run again.", targetSelector: '[data-tour="manager-report"], [data-tour="manager-report-full"]', placement: "top", whenMissing: "The Report shows once the page is switched on." },
       { title: "Open the full report", body: "Everything else is one press away: every finding as a full card with IDA's note, and this strategy's own results. The line beside the button says what is inside. Back to the summary, top left, returns; so does your browser's Back.", targetSelector: '[data-tour="manager-report-open-full"], [data-tour="manager-report-full"]', placement: "top", whenMissing: "The button shows under the two columns once the page is switched on. Press Next." },
       { title: "What IDA found", body: "One or two sentences: the kinds of job that earn the most and the least for every hour of work. When crew hours are known on fewer than half the finished jobs, it says it cannot say yet, why, and what to do instead. Show the math for opens the one that earns least; See the plan opens your Strategic Business Plan.", targetSelector: '[data-tour="profit-plan-headline"]', placement: "bottom", whenMissing: "What IDA found is in What your jobs earn on the Report." },
@@ -484,6 +488,7 @@ export const STELLA_PAGES: PageContentMap = {
     // Self Guided: open one job type and come back; nothing changes.
     doIt: [
       { targetSelector: '[data-plan-tab="report"]', advance: "click", title: "Open the Report", body: "Click Report.", placement: "bottom", whenMissing: `The ${MANAGER_NAMES.stella.plan} shows once it is switched on for your business.` },
+      { targetSelector: "[data-open-full]", advance: "click", title: "Open the full report", body: "Press Open the full report.", placement: "top", whenMissing: "The full report is already open." },
       { targetSelector: "[data-pp-type-link]", advance: "click", waitForMs: 8000, title: "Open one job type", body: "Click a kind of job in Which jobs pay best for the work they take. Read Where the money goes and Where the hours go.", placement: "right", whenMissing: "A kind of job shows here once it has enough finished jobs to be ranked." },
       { targetSelector: "[data-back-to-report]", advance: "click", waitForMs: 8000, title: "Back to the report", body: "Click Back to the report. Click Finish when you are done.", placement: "bottom" },
     ],
@@ -495,7 +500,7 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ue_allocations: {
     title: "Allocations: splitting shared costs fairly",
     body:
-      "Some costs don't belong to one job: insurance, the truck, your software. Allocation decides how those get spread across the work, so a job's true cost isn't just its materials. Pick a method (by revenue, by hours, evenly, and so on), run it, and the run history shows exactly what moved and when.",
+      "Some costs don't belong to one job: insurance, the truck, your software. Allocation decides how those get spread across the work, so a job's true cost isn't just its materials. Pick a method (Direct or Percentage of revenue work today; the others say Coming later), run it, and the run history shows exactly what moved and when.",
     onPage: [
       {
         title: "The method is a judgment, not a fact",
@@ -510,7 +515,7 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ue_reconciliation: {
     title: "Reconciliation: does the ledger agree with the rest of the platform?",
     body:
-      "Checks allocated costs back against the source systems: the jobs in OLIVER, the sends in SPARK, the sites in ARION. It answers one question: does what the books say match what actually happened? A difference here is a signal to look, not a number to edit.",
+      "Each month, the invoice income in your books beside what was collected on invoices in OLIVER, with the difference and OK or Drift. It answers one question: does what the books say match what actually happened? A difference here is a signal to look, not a number to edit.",
   },
   // Insights (one row under Dashboard from 23 Oct 2026; on the Insights BI pages, in Raspberry, since 11 Nov 2026;
   // the last group of the menu, Insights > Overview, like ARION, SPARK and OLIVER, since 16 Nov 2026).
@@ -692,7 +697,7 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ledger_receipts: {
     title: "Receipts: the paper trail for every expense",
     body:
-      "Snap or upload the receipt first, type the vendor, date, amount and tax, then Book it against the bank line. The file stays attached to the expense, which is what you want when your accountant asks.",
+      "Type the vendor, date, amount and tax, then snap or upload the receipt (it saves as soon as the file is picked), then Book it against the bank line. The file stays attached to the expense, which is what you want when your accountant asks.",
   },
   // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16 screen 4): read only here, the first
   // row of STELLA's Payroll section (Brandon 16 Nov 2026: "I'd add it's own section for this").
@@ -854,7 +859,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Bank Reconciliation",
         body:
-          "Open the Bank Reconciliation tab. Import a bank statement (CSV) takes the statement file your bank lets you download: choose the file, check the preview (Rows, Money in, Money out, Would import), then press Import. Nothing is written until you do, and the same file twice adds nothing. What the bank says then lists every bank line not yet explained in your books.",
+          "Open the Bank Reconciliation tab and click Start one (or open a reconciliation in the list). Inside it, Import a bank statement (CSV) takes the statement file your bank lets you download: choose the file, check the preview (Rows, Money in, Money out, Would import), then press Import. Nothing is written until you do, and the same file twice adds nothing. What the bank says then lists every bank line not yet explained in your books.",
         targetSelector: '[data-tour="stella-accounting-tabs"]',
         placement: "bottom",
       },

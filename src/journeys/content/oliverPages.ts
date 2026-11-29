@@ -298,7 +298,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "The six tiles",
         body:
-          "Quotes, Scheduled, In Progress, Job Completed, Job Closed and Cancelled, counted for the week in the bar above. Click a tile to open the List filtered to it; Kanban and List switch the view.",
+          "Quotes, Scheduled, In Progress, Job Completed, Job Closed and Canceled, counted for the week in the bar above. Click a tile to open the List filtered to it; Kanban and List switch the view.",
         targetSelector: '[data-tour="oliver-job-buckets"]',
         placement: "bottom",
       },
@@ -868,7 +868,7 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   oliver_crew_performance: {
     body:
-      "Per-worker scorecards: jobs completed, on-time rate, repeat-customer rate. Use it for coaching rather than league tables; the on-time number is usually a scheduling problem, not a person problem.",
+      "Per-worker numbers for the dates you pick: jobs assigned and completed, revenue, labor cost, profit, average job and completion rate. Use it for coaching rather than league tables; a low completion rate is usually a scheduling problem, not a person problem.",
   },
 
   // ── Workflow & Automations: dissolved 23 Oct 2026 ──────────────────────
@@ -1017,7 +1017,7 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   oliver_workflow_settings: {
     body:
-      "The policy behind the automation: reschedule rules, no-show handling, notification timing, whether review requests go out after a job. Turn review requests on if you do nothing else here.",
+      "The rules behind your bookings, in three cards. Reschedule policy: whether customers can move or cancel a visit themselves, and how much notice they must give. After a booking is created: the confirmation email, whether an invoice is made, and whether a worker is assigned. Customer signup form: the fields a customer fills in to join your portal. Press Save workflow settings after a change.",
   },
 
   // ── Insights (the last group of the menu: Overview, Trends, Intelligence; Insights BI v2, 11 Nov 2026) ────────────────
@@ -1081,7 +1081,7 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_ia_insights_trends: {
     title: "Trends: how each area is moving",
     body:
-      "Trends fits on one screen: your Trend score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area with its score and its last 12 months. Click an area's chart to open it.",
+      "Trends fits on one screen: your Trends score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area with its score and its last 12 months. Click an area's chart to open it.",
     more:
       "The areas are Revenue & Cash, Jobs & Operations, Sales Pipeline, Crew & Capacity, and Customer Retention. An area opens on one screen too: its numbers (click one for its 12-month trend, then Show it on the main chart), its own Doing well and Focus (See the trend opens the number behind each), and six charts, then its reports by section. Click a bar or a slice to filter the page to that item; Full table opens a report, Receivables Aging for example, where you can search, sort, filter and export every row.",
     onPage: [
@@ -1169,7 +1169,7 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   oliver_locations: {
     body:
-      "For businesses running from more than one place. Locations let scheduling, reporting and pricing differ per site instead of averaging everything into one blur.",
+      "For businesses running from more than one place. Each location has its own jobs, team, invoices and reports, and the Location picker at the top of the page switches between them.",
   },
   // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
   oliver_dispatch: {

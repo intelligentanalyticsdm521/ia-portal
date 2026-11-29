@@ -32,7 +32,7 @@ const INVITE_PRACTICE: JourneyStep["doIt"] = [
 const IDA_LEARNING_PRACTICE: JourneyStep["doIt"] = [
   { targetSelector: '[data-ida-learning-switch]', advance: "next", waitForMs: 6000, title: "The switch", body: "IDA Learning is on unless an owner or admin turns it off. Switching it saves at once, so change it only when you mean to. Press Next.", placement: "bottom" },
   { targetSelector: '[data-ida-learning-details]', advance: "next", waitForMs: 4000, title: "See full details", body: "IDA uses a combination of AI models and is learning all the time. Opting out means IDA never uses your business to learn, and only the established AI providers write your content. Press Next.", placement: "bottom" },
-  { targetSelector: '[data-ida-learning-terms]', advance: "next", waitForMs: 4000, title: "The Terms", body: "Read the full terms opens the IDA Learning part of the Terms in a new tab. The line under the switch says who changed it last and when. Press Next to finish.", placement: "top" },
+  { targetSelector: '[data-ida-learning-terms]', advance: "next", waitForMs: 4000, title: "The Terms", body: "Read the full terms opens the IDA Learning part of the Terms in a new tab. The line under the switch says who changed it last and when. Press Finish.", placement: "top" },
 ];
 
 // Close account (D-MISSING-CLOSE-ACCOUNT, 16 Nov 2026): the Tour and Self Guided of the How To

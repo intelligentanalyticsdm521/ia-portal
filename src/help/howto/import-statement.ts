@@ -85,8 +85,8 @@ export const TOPIC: HelpTopic = {
       ],
       open: { label: "Open Month end: Reconcile", route: "/app/services/stella_ledger_accounting?view=month_end&step=reconcile" },
       steps: [
-        "Open Ledger & Reporting → Month end → Reconcile.",
-        "Under Import a bank statement (CSV), leave Layout on Detect automatically and click Choose a CSV (it reads Choose a CSV or OFX/QFX/QBO file when those layouts are offered) and pick the file.",
+        "Open Ledger & Reporting → Month end → Reconcile, then click Start one (or open a reconciliation in the list).",
+        "Inside the reconciliation, under Import a bank statement (CSV), leave Layout on Detect automatically and click Choose a CSV (it reads Choose a CSV or OFX/QFX/QBO file when those layouts are offered) and pick the file.",
         "Check the preview (Rows, Money in, Money out, Would import). If money in and money out are the wrong way round, pick a different Layout.",
         "Click Import (it names how many lines). What the bank says then lists each bank line, and marks the ones not in your books yet.",
       ],

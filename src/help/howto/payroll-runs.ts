@@ -152,7 +152,7 @@ export const TOPIC: HelpTopic = {
         "When the payroll service takes the money, its bank lines arrive in Ledger & Reporting → Ledger → Inbox.",
         "Click the line. When it equals a run's net pay or taxes debit, it reads This looks like your payroll paid (the pay date), with the amounts.",
         "Click Match to payroll. The line clears Payroll Liabilities and is not counted as wages a second time. Not this hides the suggestion; Undo match puts a matched line back.",
-        "On the run (click it on Payroll runs), Paid from the bank shows each matched line and what is still owed. For a deduction you pay yourself, click Record the payment, enter the date and amount, and Save.",
+        "On the run (click it on Payroll runs), Paid from the bank shows each matched line and what is still owed. For a deduction you pay yourself, click Record the deductions payment (it names the deduction, for example Record the 401(k) payment), enter Paid on and Amount, and click Save.",
       ],
     },
     {
@@ -216,11 +216,11 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Ledger & Reporting → Payroll → Payroll runs.",
-        "The tiles at the top include Still owed (2300), which is what Payroll Liabilities still holds, and Waiting for you, with Review for the first run that needs you.",
+        "The tiles at the top include Still owed (2300), which is what Payroll Liabilities still holds, and Waiting for you, which shows how many runs need you.",
         "The tabs are All, Posted, Ready to post and Bank not matched. Each row shows the Pay date, Pay period, People, Gross pay, Employer taxes and Total cost, and where it stands under Books and Bank.",
         "Click a run to open it. In your books shows the entry it posted, Paid from the bank shows each bank line matched to it and what is still owed or not matched yet, and People on this run lists each person's Hours, Gross, Taxes withheld, Deductions and Net pay.",
         "Bank not matched means the payroll service's debit has not been matched to the run yet: match it from Ledger & Reporting → Ledger → Inbox with Match to payroll.",
-        "Payroll connection at the top opens the Payroll card on Automations → Connections → Integrations.",
+        "Payroll connection at the top opens the Payroll page.",
       ],
     },
     {

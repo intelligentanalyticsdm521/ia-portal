@@ -178,10 +178,10 @@ export const TOPIC: HelpTopic = {
       ],
       open: { label: "Open Brand kit", route: "/app/services/my_brand_voice" },
       steps: [
-        "Open Settings (the gear) → ARION → Brand kit and open the page's Profile tab.",
+        "Open Settings (the gear) → ARION → Brand kit, click the Voice & brand checks tab, then Profile.",
         "Click Edit voice profile. Pick up to 5 tone words that sound like you (for example friendly or straight-talking).",
         "Save. IDA uses it when it writes posts, emails and pages for you, so what it drafts sounds like your business.",
-        "Your colors, fonts and logo are on the other tabs of the same Brand kit page.",
+        "Your colors, fonts and logo are on the Logo, colors & text tab of the same Brand kit page.",
       ],
     },
     // 17 Nov 2026 (the question bank written from the screens): Your business, read from
@@ -210,7 +210,7 @@ export const TOPIC: HelpTopic = {
         "What time zone is your business in is near the bottom. Pick it there. Every date your screens, emails and PDFs show is a day on that time zone.",
         "Three blocks are shown here but changed elsewhere, each with its link: your opening hours and your business name, address and contact details are edited on Business Profile, and your full voice profile on Brand Identity.",
         "Press Save at the bottom. Nothing is saved until you press it. It answers Saved with a version number, or Nothing had changed.",
-        "What changed, and when lists each saved version. Every agent reads this page before it works for you.",
+        "Press History at the bottom of the page: What changed, and when lists each saved version. Every agent reads this page before it works for you.",
       ],
     },
     {

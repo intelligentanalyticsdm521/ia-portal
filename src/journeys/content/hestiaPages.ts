@@ -42,7 +42,7 @@ export const hestiaKey = (path: string) => `forge_hestia_${path || "overview"}`;
 const listStops = (plural: string, singular: string) => [
   {
     title: `New ${singular}`,
-    body: `Adds a ${singular.toLowerCase()}. The form opens on top of this page; Create saves it, Cancel closes it with nothing saved. More, beside it, holds Export CSV, Import and Bulk add (for many at once).`,
+    body: `Adds ${/^[aeiou]/i.test(singular) ? "an" : "a"} ${singular.toLowerCase()}. The form opens on top of this page; Create saves it, Cancel closes it with nothing saved. More, beside it, holds Export CSV, Import and Bulk add (for many at once).`,
     // PBP-57 (28 Nov 2026 decisions, Wave 7): the three grey buttons moved into the header's More menu.
     keepClear: T("forge-list-more"),
     targetSelector: T("forge-list-new"),

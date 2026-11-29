@@ -94,7 +94,7 @@ const STEPS: JourneyStep[] = [
     keywords: ["settings gear", "the gear"],
     explain: {
       title: "The gear: each product's setup",
-      body: "The gear at the bottom of the rail opens Settings: one group per product (ARION, OLIVER, SPARK, STELLA, ARGUS) for the pages you set up once, like Senders, Business Setup, Bank and card accounts and Period Close.",
+      body: "The gear at the bottom of the rail opens Settings: one group for IDA and one per product (IDA, ARION, OLIVER, SPARK, STELLA, ARGUS) for the pages you set up once, like Senders, Business Setup, Bank and card accounts and Period Close.",
       targetSelector: '[data-tour="settings-gear"]',
       placement: "right",
     },

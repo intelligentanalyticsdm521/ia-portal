@@ -218,7 +218,7 @@ export const TOPIC: HelpTopic = {
         "a strong fit lead is still cold",
       ],
       steps: [
-        "A run shows no leads yet: lead runs take a few minutes. Open CRM & Marketing → Leads → Find leads to see it running; the leads then land in CRM & Marketing → Leads → Lead Inbox.",
+        "A run shows no leads yet: lead runs take a few minutes. The run's own page shows its Progress; you can also open CRM & Marketing → Leads → Lead Inbox → Billing, where each run has a row. The leads then land in the Lead Inbox.",
         "Fewer leads than you hoped: widen the area or the kinds of business, or check how many leads are left this month (ask IDA \"how many leads do I have left\").",
         "A row reads Locked: payment pending: the run has an unpaid invoice on CRM & Marketing → Leads → Lead Inbox → Lead settings → Billing. Paying it moves real money, so do that yourself.",
         "Cold emails are not going out to your new leads: open Settings (the gear) → SPARK → Senders. On the card Sending domain for Cold Emails the line beside the domain must read Ready to send (while it is being set up it says which of five steps it is on and who it waits on) and Sends left today across your mailboxes must be above 0. Under it, in Set up your Lead Journey, each email must be Published and Your Lead Journey must be on.",
@@ -287,7 +287,7 @@ export const TOPIC: HelpTopic = {
         "divide the map between my reps",
       ],
       steps: [
-        "Open CRM & Marketing → Leads → Lead Inbox, click Lead settings at the top of the page and pick its Territories tab, then New territory. Give it a Name, a note on its Criteria, the states, cities or area codes it covers, and an Owner. Switch it Active.",
+        "Open CRM & Marketing → Leads → Lead Inbox, click Lead settings at the top of the page and pick its Territories tab, then New territory. Give it a Name and a Description, the States, Cities, ZIP prefixes, Industries or Countries it covers, and who it is Assigned to (their email). Click Create. On its row, the Active button switches it on or off.",
         "Territories sits in Lead settings beside Suppressed Domains and Billing; Saved Searches is a tab on the page itself.",
       ],
     },
@@ -305,7 +305,7 @@ export const TOPIC: HelpTopic = {
         "why wont my text to a lead go out",
       ],
       steps: [
-        "To answer a lead, open it. Its chat panel has Send reply for email and Send text for a text message. Texts only go out once your phone number is approved.",
+        "To answer a lead, open it. On its Conversation tab, Send reply answers their website chat; Send text is for a text message. Texts only go out once your phone number is approved.",
       ],
     },
     // 17 Nov 2026 (question bank from the screens): SparkLeadInboxPage.tsx, SparkLeadModal.tsx, SavedSearchesList.tsx,
@@ -332,7 +332,7 @@ export const TOPIC: HelpTopic = {
         "actions on an open lead",
       ],
       steps: [
-        "Open CRM & Marketing → Leads → Lead Inbox and find the lead. Its menu (the dots at the right of the row) has every action. Open the lead and its window's foot has Move to contacts and Modify lifecycle on the right, and Suppress domain and Dismiss on the left; the same buttons are under its Actions tab.",
+        "Open CRM & Marketing → Leads → Lead Inbox and find the lead. Its menu (the dots at the right of the row) has every action. Open the lead and its window's foot has Move to contacts and Modify lifecycle on the right, and Suppress domain and Dismiss on the left; the same buttons are under its Actions tab. Make a deal is on the row menu only.",
         "Move to contacts moves them from your Lead Inbox to your contacts, and their lifecycle status comes with them. Only a contact can get your campaigns and journeys. A row that already moved reads In your contacts.",
         "Make a deal starts a deal for this person on your Sales pipeline. They stay in your Lead Inbox.",
         "Add to call list puts a call to them on your Call list, due today. Modify lifecycle changes their lifecycle status only.",
