@@ -18,6 +18,22 @@ function apiSentence(err: unknown): string {
 interface Pipeline { id: number; name: string; description: string | null; is_default: boolean; is_archived: boolean; }
 interface Stage { id: number; pipeline_id: number; name: string; sort_order: number; win_probability: number; is_won: boolean; is_lost: boolean; color: string | null; }
 interface FunnelRow { stage_id: number; stage_name: string; sort_order: number; deal_count: number; total_value: number; }
+interface FunnelMeta { won_count?: number; lost_count?: number }
+
+/**
+ * D-PBP-S4-DEALS-WINRATE (29 Nov 2026): Won and Lost were read from the Won and Lost stages' rows, which count
+ * open deals only, so they always said 0 while Deals said a 94% win rate. They are the deals' own status now
+ * (GET /deals/funnel meta, the forecast's rule). PURE.
+ */
+export function pipelineTotals(funnel: FunnelRow[], stages: Array<{ id: number; is_won: boolean; is_lost: boolean }>, meta: FunnelMeta | null) {
+  const open = funnel.filter((s) => {
+    const stage = stages.find((st) => st.id === s.stage_id);
+    return stage && !stage.is_won && !stage.is_lost;
+  });
+  const openValue = open.reduce((sum, s) => sum + Number(s.total_value || 0), 0);
+  const openCount = open.reduce((sum, s) => sum + s.deal_count, 0);
+  return { openCount, openValue, wonCount: Number(meta?.won_count) || 0, lostCount: Number(meta?.lost_count) || 0 };
+}
 
 export function SparkPipelinesPage() {
   const { get, post, ready } = useSparkApi();
@@ -25,6 +41,7 @@ export function SparkPipelinesPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [stages, setStages] = useState<Stage[]>([]);
   const [funnel, setFunnel] = useState<FunnelRow[]>([]);
+  const [funnelMeta, setFunnelMeta] = useState<FunnelMeta | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
 
@@ -50,8 +67,9 @@ export function SparkPipelinesPage() {
     try {
       const s = await get<{ data: Stage[] }>(`/api/v1/pipelines/${selectedId}/stages`);
       setStages(s.data || []);
-      const f = await get<{ data: FunnelRow[] }>(`/api/v1/deals/funnel/${selectedId}`);
+      const f = await get<{ data: FunnelRow[]; meta?: FunnelMeta }>(`/api/v1/deals/funnel/${selectedId}`);
       setFunnel(f.data || []);
+      setFunnelMeta(f.meta || null);
     } catch (err) { setError(err); }
   }, [get, ready, selectedId]);
 
@@ -82,17 +100,7 @@ export function SparkPipelinesPage() {
     await loadStagesAndFunnel();
   }
 
-  const totals = useMemo(() => {
-    const open = funnel.filter(s => {
-      const stage = stages.find(st => st.id === s.stage_id);
-      return stage && !stage.is_won && !stage.is_lost;
-    });
-    const wonCount = funnel.find(s => stages.find(st => st.id === s.stage_id)?.is_won)?.deal_count || 0;
-    const lostCount = funnel.find(s => stages.find(st => st.id === s.stage_id)?.is_lost)?.deal_count || 0;
-    const openValue = open.reduce((sum, s) => sum + Number(s.total_value || 0), 0);
-    const openCount = open.reduce((sum, s) => sum + s.deal_count, 0);
-    return { openCount, openValue, wonCount, lostCount };
-  }, [funnel, stages]);
+  const totals = useMemo(() => pipelineTotals(funnel, stages, funnelMeta), [funnel, stages, funnelMeta]);
 
   return (
     <SparkPageShell
