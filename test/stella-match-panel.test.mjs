@@ -69,7 +69,7 @@ describe("the window is wired to it (a typecheck cannot see this)", () => {
     const modal = read("pages/stella/TransactionDetailModal.tsx");
     assert.match(modal, /import \{ MatchPanel \} from "\.\/MatchPanel";/);
     assert.match(modal, /const isBankLine = \["plaid", "bank_import", "manual"\]\.includes\(String\(txn\.raw_source \|\| "manual"\)\);/);
-    assert.match(modal, /\{!locked && isBankLine && !\(isReimbursable && !reimbursedAt\) && !\(!isExpense && personalAllowed\) && \(\s*<MatchPanel/);
+    assert.match(modal, /const matchBox = !locked && isBankLine && !\(isReimbursable && !reimbursedAt\) && !\(!isExpense && personalAllowed\) \? \(\s*<MatchPanel/);
     assert.match(modal, /kind=\{isExpense \? "reimbursement" : "deposit"\}/);
   });
 

@@ -33,6 +33,7 @@ import { PageLoading, PageError } from "../../components/oliver/ui/PageState";
 // which is what killed every STELLA page with "Cannot access
 // 'STELLA_LAVENDER' before initialization (the old name)". See stellaTheme.ts.
 import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./stellaTheme";
+import { brandColor } from "../../config/brand";
 export { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney };
 
 export function StellaShell({
@@ -166,7 +167,9 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
           fontSize: 12,
           fontWeight: 600,
           color: "#fff",
-          background: STELLA_RASPBERRY,
+          // BASE-3 (28 Nov 2026): a page's primary button is the platform colour; the product's Raspberry is
+          // kept for a record window's one next-step button.
+          background: brandColor("#0C4A60"),
           border: 0,
           borderRadius: 6,
           cursor: "pointer",

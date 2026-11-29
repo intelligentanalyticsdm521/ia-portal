@@ -23,6 +23,7 @@ import { useStellaApi } from "../../hooks/useStellaApi";
 import { MatchPanel } from "./MatchPanel";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { IadmModal } from "../../components/IadmModal";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
 import { RecordWindowFooter } from "../../components/RecordWindowFooter";
 import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
@@ -135,6 +136,7 @@ export function TransactionDetailModal({
   const [err, setErr] = useState<string | null>(null);
   // Track "did anything PATCH" so backdrop/Esc close still reloads the list.
   const changedRef = useRef(false);
+  const { isPhone } = useBreakpoint();
   const [ask, setAsk] = useState<ConfirmAsk | null>(null);
 
   // Splits (pack 1, item 9). Loaded from the row's own detail endpoint, which
@@ -388,6 +390,21 @@ export function TransactionDetailModal({
   );
   const activeAccounts = accounts.filter((a) => a.is_active !== false && a.is_active !== 0);
 
+  // The Match box (19 Oct 2026; money out since 28 Nov): for a bank line, never one that is itself
+  // waiting to be paid back, nor money in from a personal card. One element, placed by screen size.
+  const matchBox = !locked && isBankLine && !(isReimbursable && !reimbursedAt) && !(!isExpense && personalAllowed) ? (
+    <MatchPanel
+      transactionId={txn.transaction_id}
+      kind={isExpense ? "reimbursement" : "deposit"}
+      onChanged={() => {
+        setSavedNote(null); changedRef.current = true; void loadOwed();
+        // The header's status follows a match or an undo (it read "needs categorization" on a line
+        // that had just been matched; found clicking, 28 Nov 2026).
+        get<{ status?: string }>(`/ledger/transactions/${txn.transaction_id}`).then((t) => { if (t?.status) setStatus(t.status); }).catch(() => {});
+      }}
+    />
+  ) : null;
+
   return (
     <IadmModal
       open
@@ -450,6 +467,9 @@ export function TransactionDetailModal({
           </div>
         </div>
 
+        {/* On a phone the Match box sits with the line, right under the amount: it is why the owner opened
+            a line that is already in the books (N-PHONE-MATCH-BOX-BELOW-FORM, 28 Nov 2026). */}
+        {isPhone && matchBox}
         <div data-record-columns style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start" }}>
         <div className="stella-txn-col" style={{ flex: "1 1 420px", minWidth: 0, display: "grid", gap: 16, alignContent: "start" }}>
         {/* Fields */}
@@ -618,18 +638,7 @@ export function TransactionDetailModal({
             the open reimbursable lines, money in to booked customer payments.
             Not for a line that is itself waiting to be paid back, nor money in
             from a personal card (that is the owner paying the card). */}
-        {!locked && isBankLine && !(isReimbursable && !reimbursedAt) && !(!isExpense && personalAllowed) && (
-          <MatchPanel
-            transactionId={txn.transaction_id}
-            kind={isExpense ? "reimbursement" : "deposit"}
-            onChanged={() => {
-              setSavedNote(null); changedRef.current = true; void loadOwed();
-              // The header's status follows a match or an undo (it read "needs categorization" on a line
-              // that had just been matched; found clicking, 28 Nov 2026).
-              get<{ status?: string }>(`/ledger/transactions/${txn.transaction_id}`).then((t) => { if (t?.status) setStatus(t.status); }).catch(() => {});
-            }}
-          />
-        )}
+        {!isPhone && matchBox}
 
         </div>
         </div>

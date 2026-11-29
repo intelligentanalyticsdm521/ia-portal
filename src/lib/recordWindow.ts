@@ -77,6 +77,11 @@ export const UNSAVED_WORDS = {
   keep: "Keep editing",
 } as const;
 
+/** Is this window the one on top? Escape closes only that one (a question over a record window). */
+export function isTopWindow<T>(open: T[], me: T): boolean {
+  return open.length > 0 && open[open.length - 1] === me;
+}
+
 /** What a close attempt does: close at once, or ask first. */
 export function closeVerdict(dirty: boolean | undefined): "close" | "ask" {
   return dirty ? "ask" : "close";

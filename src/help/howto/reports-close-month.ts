@@ -263,8 +263,8 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Month end: review, reconcile, close",
-      asks: ["where is month end", "how do I close the month", "where is bank reconciliation now", "reopen a closed month", "I'm having problems with closing the month"],
+      heading: "Month end: where review and reconcile live",
+      asks: ["where is month end", "where is bank reconciliation now", "reopen a closed month", "I'm having problems with closing the month"],
       open: { label: "Open Month end", route: "/app/services/stella_ledger_accounting?view=month_end" },
       text: [
         "The two jobs every month ends with are in one place: Ledger & Reporting → Month end. The old doors still work: Ledger & Reporting → Ledger → Accounting → Bank Reconciliation and Settings (the gear) → STELLA → Period Close each open it.",

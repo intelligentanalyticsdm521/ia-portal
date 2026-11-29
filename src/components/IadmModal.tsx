@@ -13,7 +13,7 @@
 //     SECOND/positive-action button = Platform SaaS color.
 //   - Esc to close, click-outside to close (with the drag-text safe-guard
 //     pattern OLIVER's DetailDrawer already used).
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useBreakpoint } from "../hooks/useBreakpoint";
 // The size table lives in its own module so a test can drive it without a DOM
@@ -29,7 +29,10 @@ import { openModal } from "../lib/modalOpen";
 import { IDA_DARK, IDA_GLOW, IdaOrb } from "./ida/IdaParts";
 // BASE-15 (28 Nov 2026): a record window with unsaved changes asks before it closes. The rule and the
 // words are lib/recordWindow.ts; the question is this same modal at size "confirm".
-import { closeVerdict, UNSAVED_WORDS } from "../lib/recordWindow";
+import { closeVerdict, UNSAVED_WORDS, isTopWindow } from "../lib/recordWindow";
+
+/** Every open IadmModal, oldest first. Escape belongs to the last one only (the question on top). */
+const OPEN_WINDOWS: symbol[] = [];
 
 /**
  * The window's own way out, for anything rendered inside it (a footer's Close button): it goes through
@@ -177,6 +180,7 @@ export function IadmModal({
   open, onClose, product, eyebrow, title, subtitle,
   headerActions, chrome, footer, size = "lg", z, wrapHeader = false, brand, dirty, onSaveBeforeClose, children,
 }: Props) {
+  const windowId = useRef(Symbol("iadm-window"));
   const [askLeave, setAskLeave] = useState(false);
   const [savingLeave, setSavingLeave] = useState(false);
   const requestClose = useCallback(() => {
@@ -189,11 +193,22 @@ export function IadmModal({
   const { isPhone } = useBreakpoint();
   useEffect(() => {
     if (!open) return;
+    // Escape closes only the window on top (N-ESCAPE-CLOSES-WINDOW-UNDER-A-QUESTION, 28 Nov 2026: Escape
+    // on a question over a record window closed the question AND the window, since both listened).
     // While the unsaved-changes question is up, Escape answers IT ("Keep editing"), not this window.
-    function onKey(e: KeyboardEvent) { if (e.key === "Escape" && !askLeave) requestClose(); }
+    const me = windowId.current;
+    function onKey(e: KeyboardEvent) { if (e.key === "Escape" && !askLeave && isTopWindow(OPEN_WINDOWS, me)) requestClose(); }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open, requestClose, askLeave]);
+  // Its place in the stack is taken when it opens and given up when it closes, never on a re-render:
+  // a window that re-registered would jump above the question that sits on it.
+  useEffect(() => {
+    if (!open) return;
+    const me = windowId.current;
+    OPEN_WINDOWS.push(me);
+    return () => { const i = OPEN_WINDOWS.lastIndexOf(me); if (i >= 0) OPEN_WINDOWS.splice(i, 1); };
+  }, [open]);
   useEffect(() => (open ? openModal() : undefined), [open]);
 
   if (!open) return null;

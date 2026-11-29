@@ -610,6 +610,9 @@ export function StellaLedgerInboxPage() {
       key: "posted_date",
       header: "Date",
       phone: "hide",
+      // BASE-7 (28 Nov 2026): click the heading to sort.
+      sortable: true,
+      sortAccessor: (r) => String(r.posted_date || "").slice(0, 10),
       render: (r) => <span style={{ fontSize: 11, color: "#0B1C24" }}>{fmtDate(r.posted_date)}</span>,
     },
     {
@@ -630,6 +633,8 @@ export function StellaLedgerInboxPage() {
       header: "Amount",
       align: "right",
       phone: "amount",
+      sortable: true,
+      sortAccessor: (r) => toNum(r.amount_signed),
       render: (r) => {
         const n = toNum(r.amount_signed);
         return (

@@ -332,12 +332,49 @@ describe("unsaved changes are asked about before a record window closes (BASE-15
   test("built once in IadmModal: the X, Escape and a click outside all go through it", () => {
     const m = code("components/IadmModal.tsx");
     assert.match(m, /if \(closeVerdict\(dirty\) === "ask"\) setAskLeave\(true\); else onClose\(\);/);
-    assert.match(m, /if \(e\.key === "Escape" && !askLeave\) requestClose\(\);/, "Escape answers the question when it is up, not the window");
+    assert.match(m, /if \(e\.key === "Escape" && !askLeave && isTopWindow\(OPEN_WINDOWS, me\)\) requestClose\(\);/, "Escape answers the question when it is up, not the window");
     assert.match(m, /e\.target === t\) requestClose\(\);/, "a click outside");
     assert.match(m, /onClick=\{requestClose\}\s+aria-label="Close"/, "the X");
     assert.match(m, /const ok = await onSaveBeforeClose\(\);\s+setAskLeave\(false\);\s+if \(ok !== false\) onClose\(\);/, "a save that did not work keeps the window open");
     assert.match(m, /\{onSaveBeforeClose && \(/, "Save is offered only when the window can save");
     assert.match(m, /export function useIadmModalRequestClose\(\)/);
     assert.match(code("components/oliver/ui/DetailDrawer.tsx"), /dirty=\{dirty\}\s+onSaveBeforeClose=\{onSaveBeforeClose\}/, "OLIVER's windows pass it through");
+  });
+});
+
+// 28 Nov 2026, second pass: the base-structure hand-off and what the click pass found.
+describe("second pass: shared pieces on Invoices, Escape, and the Match box on a phone", () => {
+  test("Invoices draws the shared tiles, bulk bar and pager, with the same words", () => {
+    const s = read("pages/oliver/OliverInvoicesPage.tsx");
+    for (const piece of ['<KPICard label="Paid all-time"', '<KPICard label="Outstanding"', '<KPICard label="Overdue"', '<KPICard label="Drafts"', "<BulkBar count={selected.size}", "Mark ${sentCount} as paid", "Send ${draftCount} draft", 'testId="invoice-pager"', 'prevTitle="The newer invoices"']) {
+      assert.ok(s.includes(piece), `Invoices lost: ${piece}`);
+    }
+    assert.doesNotMatch(code("pages/oliver/OliverInvoicesPage.tsx"), /<div className="stat-card">/, "no hand-built tile left on the page");
+  });
+
+  test("+ Record is the platform colour; the Inbox sorts on Date and Amount", () => {
+    assert.match(read("pages/stella/StellaShell.tsx"), /background: brandColor\("#0C4A60"\),\s+border: 0,/);
+    const inbox = read("pages/stella/StellaLedgerInboxPage.tsx");
+    assert.match(inbox, /key: "posted_date",[\s\S]{0,160}sortable: true,/);
+    assert.match(inbox, /key: "amount_signed",[\s\S]{0,160}sortable: true,\s+sortAccessor: \(r\) => toNum\(r\.amount_signed\),/);
+  });
+
+  test("Escape closes only the window on top", async () => {
+    const { isTopWindow } = await import("../src/lib/recordWindow.ts");
+    const win = Symbol("window"), ask = Symbol("question");
+    assert.equal(isTopWindow([win, ask], ask), true);
+    assert.equal(isTopWindow([win, ask], win), false, "the record window under a question does not hear Escape");
+    assert.equal(isTopWindow([win], win), true);
+    assert.equal(isTopWindow([], win), false);
+    const m = code("components/IadmModal.tsx");
+    assert.match(m, /e\.key === "Escape" && !askLeave && isTopWindow\(OPEN_WINDOWS, me\)/);
+    assert.match(m, /OPEN_WINDOWS\.push\(me\);\s+return \(\) => \{ const i = OPEN_WINDOWS\.lastIndexOf\(me\); if \(i >= 0\) OPEN_WINDOWS\.splice\(i, 1\); \};\s+\}, \[open\]\);/, "its place is taken on open and given up on close, never on a re-render");
+  });
+
+  test("on a phone the Match box sits with the line, above the form", () => {
+    const s = read("pages/stella/TransactionDetailModal.tsx");
+    assert.ok(s.indexOf("{isPhone && matchBox}") > -1 && s.indexOf("{isPhone && matchBox}") < s.indexOf("{/* Fields */}"));
+    assert.ok(s.indexOf("{!isPhone && matchBox}") > s.indexOf("{/* Reimbursement"), "on a computer it stays in the right column");
+    assert.equal((s.match(/<MatchPanel/g) || []).length, 1, "one Match box, placed by screen size");
   });
 });
