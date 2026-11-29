@@ -295,6 +295,8 @@ export const SPARK_PAGES: PageContentMap = {
         // render until a channel is chosen — so this step is load-bearing, not
         // decorative. Skipping it stalled the whole exercise.
         targetSelector: 'button[data-tour="campaign-channel-email"]',
+        // N-HELP-RING-SETTLE / PBP-15 (28 Nov 2026): the card sat on the other two channels the words name.
+        keepClear: '[data-tour="campaign-channel-studio"], [data-tour="campaign-channel-sms"]',
         advance: "click",
         waitForMs: 2500,
         title: "Email Basic, Email Studio or text message?",
