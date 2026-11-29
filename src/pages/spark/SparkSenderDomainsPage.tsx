@@ -45,6 +45,10 @@ import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 // 27 Oct 2026: the Lead Gen cold sending domain and its mailboxes (SCOPE_LEADGEN_SENDING_DOMAINS_AND_MAILBOXES).
 import { SendingDomainCard } from "../../components/spark/SendingDomainCard";
+// PBP-46 (28 Nov 2026): the header's count and the phone's hint.
+import { senderHeaderLine, pickSenderHint } from "../../lib/senderHeader";
+import type { SendingDomainState } from "../../lib/sendingDomain";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { LeadJourneyWalkthrough } from "../../components/spark/LeadJourneyWalkthrough";
 import {
   Globe, Check, X, Plus, Copy, RefreshCw, Star, Trash2, Mail, Sparkles, Wand2,
@@ -237,6 +241,10 @@ export function SparkSenderDomainsPage() {
 
   const [list, setList] = useState<Domain[]>([]);
   const [senders, setSenders] = useState<SenderAddress[]>([]);
+  const [coldState, setColdState] = useState<SendingDomainState | null>(null);
+  // The list sits beside the detail from 1024 px (lg); under that it is above it.
+  const { width } = useBreakpoint();
+  const listBeside = (width ?? 1366) >= 1024;
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [records, setRecords] = useState<RecordsResp | null>(null);
   const [verifyResult, setVerifyResult] = useState<VerifyData | null>(null);
@@ -667,8 +675,9 @@ export function SparkSenderDomainsPage() {
 
   // ── Derived render helpers ───────────────────────────────────────────────
 
-  const readyCount = list.filter((d) => d.status === "verified").length;
-  const subtitle = `${list.length} sender${list.length === 1 ? "" : "s"} · ${readyCount} ready to send`;
+  // PBP-46 (28 Nov 2026): the addresses and the ones ready to send, and the cold email domain by name.
+  // It counted the sender domains and called them senders (0 above a cold domain "Ready to send").
+  const subtitle = senderHeaderLine(senders, coldState);
 
   const iaLocalClean = iaLocal.trim().toLowerCase();
   const iaAddress = `${iaLocalClean || "yourbusiness"}@${platformDomain}`;
@@ -746,7 +755,7 @@ export function SparkSenderDomainsPage() {
       )}
 
       {/* Lead Gen's cold email goes from its own sending domain, never these addresses. */}
-      <SendingDomainCard />
+      <SendingDomainCard onState={setColdState} />
       {/* Then the Lead Gen setup walkthrough (D9, 28 Oct 2026): emails, journey, Call list, first run. */}
       <LeadJourneyWalkthrough />
 
@@ -815,7 +824,7 @@ export function SparkSenderDomainsPage() {
         <div className="lg:col-span-2">
           {!selectedId && (
             <div className="border border-slate-200 rounded p-12 text-center text-sm text-slate-500">
-              Pick a sender on the left, or click "Set up sending".
+              {pickSenderHint(listBeside)}
             </div>
           )}
           {selectedId && selected && (

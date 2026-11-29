@@ -65,14 +65,14 @@ export interface SendingDomainApi {
   ready: boolean;
 }
 
-export function SendingDomainCard() {
+export function SendingDomainCard({ onState }: { onState?: (s: SendingDomainState | null) => void } = {}) {
   const api = useSparkApi();
-  return <SendingDomainCardView api={api} />;
+  return <SendingDomainCardView api={api} onState={onState} />;
 }
 
 const cleanName = (v: string) => v.replace(/[^A-Za-z0-9._-]/g, "");
 
-export function SendingDomainCardView({ api, now }: { api: SendingDomainApi; now?: () => Date }) {
+export function SendingDomainCardView({ api, now, onState }: { api: SendingDomainApi; now?: () => Date; onState?: (s: SendingDomainState | null) => void }) {
   const { get, post, ready } = api;
   const [state, setState] = useState<SendingDomainState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -114,6 +114,8 @@ export function SendingDomainCardView({ api, now }: { api: SendingDomainApi; now
     try {
       const next = await get<SendingDomainState>("/api/v1/sending-domain");
       setState(next);
+      // The Senders header names this domain too (PBP-46, 28 Nov 2026).
+      onState?.(next);
       const seen = `${next?.domain?.status ?? "none"}|${next?.setup?.state ?? ""}|${next?.status_unknown ? 1 : 0}`;
       if (lastSeen.current !== null && lastSeen.current !== seen) announceSendingDomainChanged();
       lastSeen.current = seen;
