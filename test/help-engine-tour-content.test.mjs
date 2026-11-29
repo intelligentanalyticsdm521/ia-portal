@@ -142,14 +142,14 @@ test("4. PBP-41: a group's Tour stays in its group; the ten role stops are one",
   for (const g of buildHelpTree()) assert.equal(g.tourStops, journeyToTour(g.journey).steps.length, g.label);
 });
 
-test("5. PBP-4: the Team drawer stops are Self Guided steps; one Tour stop says the drawer holds them", () => {
+test("5. PBP-4: the Team drawer stops are Self Guided steps; one Tour stop says the window holds them", () => {
   const workers = step("oliver.oliver_workers");
   const tourTitles = workers.onPage.map((o) => o.title);
   for (const t of ["How each person is paid", "Waiting for approval, and who added them", "Home address", "Qualifications"]) {
     assert.equal(tourTitles.includes(t), false, `${t}: not a Tour stop`);
     assert.ok(workers.doIt.some((d) => d.title === t), `${t}: a Self Guided step`);
   }
-  const holds = workers.onPage.find((o) => o.title === "Inside a person's drawer");
+  const holds = workers.onPage.find((o) => o.title === "Inside a person's window");
   assert.match(holds.body, /how they are paid, who added them and whether they wait for your approval, their home address and their qualifications/);
   assert.equal(holds.targetSelector, '[data-tour="oliver-workers-list"]');
   assert.deepEqual(workers.doIt.map((d) => d.targetSelector), ['[data-tour="oliver-workers-list"]', '[data-tour="oliver-worker-pay-type"]', '[data-tour="oliver-worker-summary"]', '[data-tour="oliver-worker-home"]', '[data-tour="oliver-worker-qualifications"]', '[data-tour="oliver-worker-cancel"]']);

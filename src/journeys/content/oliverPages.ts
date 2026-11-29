@@ -541,11 +541,12 @@ export const OLIVER_PAGES: PageContentMap = {
         // PBP-4 (28 Nov 2026): four stops in a row pointed inside a drawer the Tour never opens, each waiting
         // and then saying "Open a person to see ...". They are Self Guided steps now (it opens the drawer);
         // this one stop says what the drawer holds.
-        title: "Inside a person's drawer",
-        body: "Click a person to open their drawer. It holds how they are paid, who added them and whether they wait for your approval, their home address and their qualifications. Self Guided opens one and shows you each.",
+        // Clicked on the review host 28 Nov 2026: a person opens in the standard record window (side drawers are retired), so the words say window.
+        title: "Inside a person's window",
+        body: "Click a person to open their window. It holds how they are paid, who added them and whether they wait for your approval, their home address and their qualifications. Self Guided opens one and shows you each.",
         targetSelector: '[data-tour="oliver-workers-list"]',
         placement: "top",
-        whenMissing: "No one is on your team yet. Press + Add worker and the same drawer opens for the new person.",
+        whenMissing: "No one is on your team yet. Press + Add worker and the same window opens for the new person.",
       },
     ],
     // The practice opens one person and leaves with Cancel: nothing is saved.
@@ -575,7 +576,7 @@ export const OLIVER_PAGES: PageContentMap = {
         title: "Waiting for approval, and who added them",
         body: "A crew member your consultant's IDA added waits for your approval: an amber Waiting pill in Status and No invite sent under Crew app. Until you approve in Ask IDA, Needs you, they cannot sign in to the crew app, be put on a job or be invited. Here you see who added them (Added by the consultant's name, their agency, via IDA) and the Activity list. Click Next.",
         placement: "left",
-        whenMissing: "This shows at the top of a person's drawer when IDA added them or they are waiting for approval. This person was added by hand.",
+        whenMissing: "This shows at the top of a person's window when IDA added them or they are waiting for approval. This person was added by hand.",
       },
       {
         // Brandon, 19 Nov 2026: "Yes to home address and yes to qualifications" (oliver-api migration 360).
@@ -599,7 +600,7 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="oliver-worker-cancel"]',
         advance: "next",
         title: "Leave without saving",
-        body: "Press Cancel at the bottom of the drawer. Nothing was saved. Click Finish.",
+        body: "Press Cancel at the bottom of the window. Nothing was saved. Click Finish.",
         placement: "top",
       },
     ],
