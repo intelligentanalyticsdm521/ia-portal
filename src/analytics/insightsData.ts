@@ -321,6 +321,12 @@ export function argusData(opts: {
   const pulse = demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: opts.sparkPayload, oliverPayload: opts.oliverPayload, sample });
   const data = productData("argus", trendDs, detail, intel, prior, pulse);
   data.model.others = opts.others;
+  // PBP-26: Score by product reads each product's Score from the Pulse roll-up, the number Home's cards show.
+  data.model.productScores = {
+    arion: { score: pulse.components.arion, prior: pulse.componentPriors.arion },
+    spark: { score: pulse.components.spark, prior: pulse.componentPriors.spark },
+    oliver: { score: pulse.components.oliver, prior: pulse.componentPriors.oliver },
+  };
   const hasNumbers = sample || [opts.arionPayload, opts.sparkPayload, opts.oliverPayload].some(hasAnyNumber);
   return { ...data, hasNumbers };
 }

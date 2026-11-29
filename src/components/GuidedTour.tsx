@@ -34,6 +34,8 @@ export const TARGET_FOLLOW_MS = 6000;
 export const TOUR_STUCK_MS = 9000;
 export const TOUR_STUCK_WORDS = "This stop could not be shown";
 export const TOUR_END_LABEL = "End tour";
+/** PBP-38 (28 Nov 2026 decisions, Wave 7): the could-not-be-shown card also goes on to the next stop. */
+export const TOUR_STUCK_NEXT_LABEL = "Next";
 import { PLATFORM_BLUE, textOnColor } from "../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -134,6 +136,8 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     return () => clearTimeout(t);
   }, [open, stepIdx, tour.id]);
   const endStuck = () => { clearTourTarget(); onClose("skip"); };
+  // PBP-38: go on to the next stop (the stuck card resets with the new stop; on the last stop only End tour shows).
+  const nextFromStuck = () => { clearTourTarget(); setStepIdx((i) => Math.min(i + 1, tour.steps.length - 1)); };
   useEffect(() => {
     if (!open || ready) return;
     const onKey = (e: KeyboardEvent) => {
@@ -448,7 +452,16 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
           <div className="p-4">
             <div className="text-sm font-bold text-slate-900">{TOUR_STUCK_WORDS}</div>
           </div>
-          <div className="flex items-center justify-end border-t border-slate-100 px-3 py-2">
+          <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-3 py-2">
+            {stepIdx + 1 < tour.steps.length && (
+              <button
+                onClick={nextFromStuck}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700"
+                data-tour-stuck-next
+              >
+                {TOUR_STUCK_NEXT_LABEL}
+              </button>
+            )}
             <button
               onClick={endStuck}
               className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold"

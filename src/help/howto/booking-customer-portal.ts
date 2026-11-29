@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "how do I add a category to my booking page",
   ],
   minutes: 5,
-  updated: "2026-11-28",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What they are",
@@ -515,6 +515,7 @@ export const TOPIC: HelpTopic = {
         "how do I stop same day bookings",
         "how do I hide prices on my booking page",
         "duration of each visit",
+        "my booking page says about 4 hours",
         "buffer between bookings",
         "travel time between visits",
         "offer a start every",
@@ -537,6 +538,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Customers → Booking and click Edit on the page's card.",
         "Under What you're booking: set the Duration, the Buffer between bookings, Offer a start every (how often a start time is offered) and the Slot capacity (one job per crew member on shift, a fixed number of attendees per slot, or a group with no limit).",
+        "Your customers see the Duration on the booking page: under 2 hours exactly as you set it (45 min, 1 hr 30 min); from 2 hours rounded to whole hours (3 hr 45 min reads About 4 hours).",
         "Description (optional) shows under the title, and Confirmation message (optional) is the thank-you shown after booking.",
         "Tick Ask customers for the address if you need to know where the work is.",
         "Under Show the price on the booking page?, tick Show the price to new visitors and Show the price to returning customers, or leave them off to hide prices.",

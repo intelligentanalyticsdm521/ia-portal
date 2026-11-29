@@ -369,6 +369,7 @@ describe("phone notes: Map a property and the Insights tile names at 390", () =>
     const b = read("src/components/insights/InsightsBI.tsx");
     assert.ok(b.includes('const nameCls = phone ? "col-span-2 line-clamp-2 [overflow-wrap:anywhere] text-[11.5px] leading-4" : "col-span-2 truncate text-[11.5px]";'));
     assert.ok(b.includes('${phone ? "min-h-[76px] grid-rows-[auto_1fr_16px]" : "h-[76px] grid-rows-[16px_1fr_16px]"}'));
-    assert.ok(b.includes("<span className={nameCls} style={{ color: SLATE }}>{k.label}</span>"));
+    // PBP-26 (29 Nov 2026): the tile shows its name for its number (kpiTileName), in the same two-line span.
+    assert.ok(b.includes("<span className={nameCls} style={{ color: SLATE }}>{name}</span>"));
   });
 });

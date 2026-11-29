@@ -35,8 +35,17 @@ export const TOPIC: HelpTopic = {
     "remove powered by ida",
   ],
   minutes: 6,
-  updated: "2026-11-16",
+  updated: "2026-11-29",
   sections: [
+    // PBP-38 + PBP6-5 (28 Nov 2026 decisions, Wave 7): IA and agency people get their own Consulting walkthrough.
+    {
+      heading: "Take the Consulting Tour for agencies",
+      asks: ["consulting tour for agencies", "walk me through the agency consulting pages", "consulting overview work projects tour", "how do i learn the consulting pages"],
+      steps: [
+        "Press Help (the ? at the top), then Consulting. For an agency's own people its Tour walks the agency's Consulting menu, two or three sentences a page: Overview (Needs you, Waiting on the client, Who's loaded), Work, Projects, Deliverables, Document Library and Clients, then Your agency.",
+        "A client of yours sees a different, client walkthrough for their own pages (Home, Requests, Projects, Files, Access).",
+      ],
+    },
     {
       heading: "Create your agency",
       asks: [

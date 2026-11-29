@@ -42,7 +42,9 @@ export const hestiaKey = (path: string) => `forge_hestia_${path || "overview"}`;
 const listStops = (plural: string, singular: string) => [
   {
     title: `New ${singular}`,
-    body: `Adds a ${singular.toLowerCase()}. The form opens on top of this page; Create saves it, Cancel closes it with nothing saved. Import and Bulk add sit beside it for many at once.`,
+    body: `Adds a ${singular.toLowerCase()}. The form opens on top of this page; Create saves it, Cancel closes it with nothing saved. More, beside it, holds Export CSV, Import and Bulk add (for many at once).`,
+    // PBP-57 (28 Nov 2026 decisions, Wave 7): the three grey buttons moved into the header's More menu.
+    keepClear: T("forge-list-more"),
     targetSelector: T("forge-list-new"),
     placement: "bottom" as const,
   },
@@ -82,6 +84,8 @@ export const HESTIA_PICKER_STEP: JourneyStep = {
     targetSelector: T("forge-software-picker"),
     placement: "right",
   },
+  // PBP-34: the picker box is in the menu only for an organization that has HESTIA.
+  needs: { software: "forge_hestia" },
 };
 
 /* --------------------------------------------------------------- the pages */
@@ -704,7 +708,7 @@ export const HESTIA_PAGES: PageContentMap = withPlanWords({
       { title: "Choose your plan", body: "Standard, Pro and Premium with the price a month. Your plan is marked Current plan. Opened from a locked page, the plan that has it is chosen and marked, for example Has Fundraising.", targetSelector: T("forge-plans-tiers"), placement: "bottom" },
       { title: "What the plan includes", body: "What the chosen plan adds over the one below it. See full feature comparison lists every feature against the three plans.", targetSelector: T("forge-plans-included"), placement: "top" },
       { title: "Your plan", body: "Monthly or Annual (10% less), what you pay now, the new plan and the new total, with your discount if your organization has one. Moving up starts now and you pay only the difference this month; moving down happens on your renewal date and lists what locks then. Nothing is ever deleted.", targetSelector: T("forge-plans-your-plan"), placement: "left" },
-      { title: "Extra staff users", body: "A monthly price each, on any HESTIA plan; the page shows it. Set how many and press Add: you see the price before anything is charged.", targetSelector: T("forge-plans-extra-staff"), placement: "top", whenMissing: "Extra staff users show once your organization has HESTIA." },
+      { title: "Extra staff users", body: "A monthly price each, on any HESTIA plan; the page shows it. When they can be bought in the app, set how many with + and press Add: you see the price before anything is charged. While it says Not for sale in the app yet there is no counter: contact us and we add them for you.", targetSelector: T("forge-plans-extra-staff"), placement: "top", whenMissing: "Extra staff users show once your organization has HESTIA." },
     ],
     doIt: [
       { targetSelector: T("forge-plans-picker"), title: "Pick the software", body: "These buttons pick the custom software whose plans you see. HESTIA is picked. Click Next.", placement: "bottom", advance: "next" },

@@ -19,7 +19,7 @@
 import type { MetricsPayload } from "./arionDashboards";
 import type { DashboardScore, SectionScore, DataPointScore, ValueFormat } from "./scoring";
 import { clamp } from "./scoring";
-import { linearForecast, detectAnomaly, weightedImpact, type Forecast } from "./intelligence";
+import { linearForecast, detectAnomaly, weightedImpact, clampForecast, type Forecast } from "./intelligence";
 import type { DetailPayload, DetailReport, DetailItem } from "./detail";
 import { itemMom } from "./detail";
 
@@ -54,7 +54,8 @@ function forecastScore(f: Forecast | null, higherIsBetter: boolean): number {
 
 function buildDp(kind: ModelKind, k: string, label: string, series: Array<number | null>, hib: boolean, format: ValueFormat = "number"): DataPointScore {
   if (kind === "forecast") {
-    const f = linearForecast(series, 3);
+    // PBP-26: the projection stays inside what the number can be (no open rate of -34.5).
+    const f = clampForecast(linearForecast(series, 3), format);
     const proj = f ? f.projected[2] : null;
     const cur = series.filter((v): v is number => v != null).slice(-1)[0] ?? null;
     const score = forecastScore(f, hib);
@@ -95,7 +96,7 @@ function buildDp(kind: ModelKind, k: string, label: string, series: Array<number
 // ── per-line-item detail transforms ───────────────────────────────────────
 function projectItems(rep: DetailReport): DetailItem[] {
   return rep.items.filter((it) => (it.series?.length ?? 0) >= 4).map((it) => {
-    const f = linearForecast(it.series, 3);
+    const f = clampForecast(linearForecast(it.series, 3), rep.format);
     const proj = f ? f.projected[2] : null;
     const cur = it.series.filter((v): v is number => v != null).slice(-1)[0] ?? null;
     return {
@@ -215,10 +216,18 @@ export const ARION_MIRROR: MirrorConfig = {
   labels: {
     gsc_clicks: "Search Clicks", gsc_impressions: "Search Impressions", kw_visibility: "Visibility Score",
     gsc_avg_position: "Average Position", kw_top10: "Keywords in Top 10", ga_sessions: "Visits (people who stayed or clicked)",
-    ga_conversions: "Conversions", form_submissions: "Form Submissions", gbp_calls: "Google Calls",
+    ga_conversions: "Total Conversions", form_submissions: "Form Submissions", gbp_calls: "Calls",
     gbp_directions: "Direction Requests", gbp_action_rate: "Action Rate", gbp_website_clicks: "Website Clicks",
-    content_pageviews: "Page Views", lcp_ms: "Load Time (LCP)", security_vulns: "Vulnerabilities",
+    content_pageviews: "Page Views", lcp_ms: "Largest Contentful Paint", security_vulns: "Known Vulnerabilities",
     ga_engagement_rate: "Engagement Rate",
+  },
+  // PBP-26 (29 Nov 2026): one name and one way of writing each number. Every label and format here is
+  // the Trends catalog's own (arionDashboards.ts; test/rest-designs-1129-insights.test.mjs holds them equal).
+  formats: {
+    gsc_clicks: "count", gsc_impressions: "count", kw_visibility: "score", gsc_avg_position: "position", kw_top10: "count",
+    ga_sessions: "count", ga_conversions: "count", form_submissions: "count", gbp_calls: "count", gbp_directions: "count",
+    gbp_action_rate: "percent", gbp_website_clicks: "count", content_pageviews: "count", lcp_ms: "ms", security_vulns: "count",
+    ga_engagement_rate: "percent",
   },
   dashboards: [
     { key: "visibility_trajectory", label: "Visibility Trajectory", question: "Where is your search presence heading?", sections: [
@@ -269,8 +278,14 @@ export const SPARK_MIRROR: MirrorConfig = {
     leads_new: "New Leads", leads_qualified: "Qualified Leads", customers_new: "New Customers",
     open_rate: "Open Rate", click_rate: "Click Rate", emails_sent: "Emails Sent",
     contacts_total: "Total Contacts", contacts_new: "New Contacts", bounce_rate: "Bounce Rate",
-    unsub_rate: "Unsubscribe Rate", automation_executions: "Automation Runs",
+    unsub_rate: "Unsubscribe Rate", automation_executions: "Executions",
     retention_high: "Healthy Contacts", retention_at_risk: "At-Risk Contacts",
+  },
+  // PBP-26: the Trends catalog's formats (sparkDashboards.ts): counts are whole, rates are rates.
+  formats: {
+    leads_new: "count", leads_qualified: "count", customers_new: "count", open_rate: "percent", click_rate: "percent",
+    emails_sent: "count", contacts_total: "count", contacts_new: "count", bounce_rate: "percent", unsub_rate: "percent",
+    automation_executions: "count", retention_high: "percent", retention_at_risk: "percent",
   },
   dashboards: [
     { key: "churn_prediction", label: "Churn Prediction", question: "Which contacts are cooling off before they leave?", sections: [
@@ -314,12 +329,17 @@ export const OLIVER_MIRROR: MirrorConfig = {
   labels: {
     revenue_collected: "Revenue Collected", recurring_revenue: "Recurring Revenue", jobs_completed: "Jobs Completed",
     jobs_scheduled: "Jobs Scheduled", on_time_rate: "On-Time Rate", quotes_sent: "Quotes Sent",
-    quotes_accepted: "Quotes Accepted", outstanding_ar: "Outstanding AR", avg_days_to_pay: "Days to Pay",
-    crew_utilization: "Crew Utilization", reschedule_rate: "Reschedule Rate", repeat_rate: "Repeat Rate",
+    quotes_accepted: "Quotes Accepted", outstanding_ar: "Outstanding Receivables", avg_days_to_pay: "Avg Days to Pay",
+    crew_utilization: "Crew Utilization", reschedule_rate: "Reschedule Rate", repeat_rate: "Repeat Customer Rate",
     booked_ahead_days: "Booked-Ahead Days", idle_capacity: "Idle Capacity",
   },
   // PBP-11 (28 Nov 2026): money reads as money.
-  formats: { revenue_collected: "currency", recurring_revenue: "currency", outstanding_ar: "currency" },
+  // PBP-26: and every other number as the Trends catalog writes it (oliverDashboards.ts).
+  formats: {
+    revenue_collected: "currency", recurring_revenue: "currency", outstanding_ar: "currency",
+    jobs_completed: "count", jobs_scheduled: "count", on_time_rate: "percent", quotes_sent: "count", quotes_accepted: "count",
+    crew_utilization: "percent", reschedule_rate: "percent", repeat_rate: "percent", idle_capacity: "percent",
+  },
   dashboards: [
     { key: "demand_forecast", label: "Demand Forecast", question: "How much work is coming, and can you staff it?", sections: [
       { key: "job_forecast", label: "Job Volume Forecast", kind: "forecast", metrics: [{ k: "jobs_completed" }, { k: "jobs_scheduled" }, { k: "booked_ahead_days" }] },
@@ -363,9 +383,15 @@ export const OLIVER_MIRROR: MirrorConfig = {
 
 export const ARGUS_MIRROR: MirrorConfig = {
   labels: {
-    journey_leads: "Leads", journey_customers: "New Customers", journey_revenue: "Attributed Revenue",
+    // PBP-26: "Leads Captured", as the Overview's tile and the Customer Journey call this number ("Leads 67.9" read as another one).
+    journey_leads: "Leads Captured", journey_customers: "New Customers", journey_revenue: "Attributed Revenue",
     journey_visits: "Website Visits", journey_impressions: "Total Impressions", platform_events: "Platform Events",
     integrations_healthy: "Healthy Integrations", automation_runs: "Automation Runs", data_freshness: "Data Freshness",
+  },
+  formats: {
+    journey_leads: "count", journey_customers: "count", journey_revenue: "currency", journey_visits: "count",
+    journey_impressions: "count", platform_events: "count", integrations_healthy: "percent", automation_runs: "count",
+    data_freshness: "percent",
   },
   dashboards: [
     { key: "revenue_journey", label: "Revenue Journey", question: "Across every product: where are leads, customers, and revenue heading?", sections: [

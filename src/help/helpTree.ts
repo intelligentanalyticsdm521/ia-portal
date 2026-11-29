@@ -133,7 +133,12 @@ export function buildHelpTree(journeys: Journey[] = ALL_JOURNEYS, topics: readon
     });
     groups.push({ key: r.key, label: r.label, tagline: r.tagline, journey, tourStops: journeyToTour(journey).steps.length, sections, ...walkOf(journey.steps) });
   }
-  for (const t of topics) placeHowTo(t, groups)?.howTos.push(t);
+  // PBP-34 + PBP-38 (28 Nov 2026): a How To whose whole Tour is left out for this business (a FORGE software
+  // its menu does not have, the other audience's Consulting) is not listed either; its page still opens.
+  const shown = new Set(journeys.flatMap((j) => j.steps.map((s) => s.id)));
+  const known = new Set(ALL_JOURNEYS.flatMap((j) => j.steps.map((s) => s.id)));
+  const notForThisBusiness = (t: HelpTopic) => t.tour.length > 0 && t.tour.every((id) => known.has(id) && !shown.has(id));
+  for (const t of topics) if (!notForThisBusiness(t)) placeHowTo(t, groups)?.howTos.push(t);
   return groups;
 }
 

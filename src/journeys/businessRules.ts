@@ -29,6 +29,17 @@ export interface HelpBusiness {
   features: FeatureMap | null | undefined;
   crewApp?: string | null;
   hestiaPlan?: HestiaPlan | null;
+  /**
+   * PBP-34 (28 Nov 2026): the FORGE software groups the business's menu shows (forge_hestia when it owns
+   * HESTIA; visual_analytics when it has it or is on its pages). undefined = not known: every stop stays.
+   */
+  menuSoftware?: ReadonlySet<string>;
+  /**
+   * PBP-38 + PBP6-5 (28 Nov 2026): who the Consulting walkthrough is for. "client" (a business an agency
+   * serves: Home, Requests, Projects, Files, Access) or "agency" (IA and agency people: Overview, Work,
+   * Projects, Deliverables, Document Library, Clients, Your agency). undefined = not known: both stay.
+   */
+  consultingAudience?: "client" | "agency";
 }
 
 /** Nothing known: every stop is shown (the tests' default, and the first draw before any answer). */
@@ -54,6 +65,8 @@ export function hasNeeds(needs: StopNeeds | undefined, b: HelpBusiness): boolean
   if (needs.crewApp && b.crewApp !== undefined && b.crewApp !== needs.crewApp) return false;
   if (needs.feature && b.features?.[needs.feature]?.allowed === false) return false;
   if (needs.hestia && featureLock(needs.hestia, b.hestiaPlan ?? null)) return false;
+  if (needs.software && b.menuSoftware !== undefined && !b.menuSoftware.has(needs.software)) return false;
+  if (needs.audience && b.consultingAudience !== undefined && b.consultingAudience !== needs.audience) return false;
   return true;
 }
 

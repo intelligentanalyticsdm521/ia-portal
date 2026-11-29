@@ -117,7 +117,8 @@ export function buildPageSteps(
         },
         onPage: c.onPage,
         doIt: c.readOnly ? undefined : c.doIt,
-        ...(c.needs ? { needs: c.needs } : {}),
+        // PBP-34: a stop in one FORGE software's group needs that group in the business's menu.
+        ...(c.needs || group.softwareKey ? { needs: { ...(c.needs || {}), ...(group.softwareKey ? { software: group.softwareKey } : {}) } } : {}),
         ...(c.foldInTour ? { foldInTour: true } : {}),
       });
     }

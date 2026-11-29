@@ -22,7 +22,7 @@ export const ARGUS_PAGES: PageContentMap = {
       { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months and what to compare with. Every change on the page, in the numbers, in Doing well and Focus and in the charts, uses this one comparison.", targetSelector: '[data-tour="insights-slicers"]', placement: "bottom" },
       { title: "The Business Pulse and your numbers", body: "The Business Pulse is out of 100, from the score of every product that has numbers. The numbers after it come from ARION and SPARK. Click any of them for its 12-month trend.", targetSelector: '[data-tour="insights-kpis"]', placement: "bottom" },
       { title: "Doing well and Focus", body: "Across your products, what is moving the right way and what needs you, biggest first. Each opens What this means.", targetSelector: '[data-tour="insights-ida-says"]', placement: "right" },
-      { title: "Every product", body: "Score by product shows each product's score; the arrow opens that product's own Insights. A product with no score yet (STELLA) is listed under it.", targetSelector: '[data-tour="insights-first-visual"]', placement: "bottom" },
+      { title: "Every product", body: "Score by product shows each product's Score, the same number as its card on Home; the arrow opens that product's own Insights. A product with no score yet (STELLA) is listed under it.", targetSelector: '[data-tour="insights-first-visual"]', placement: "bottom" },
       { title: "All reports", body: "Every ARGUS report as a full table: search, sort, filter and export.", targetSelector: '[data-tour="insights-all-reports"]', placement: "left" },
     ],
     // Self Guided for "Insights basics" (Help): look and open only.
@@ -69,7 +69,7 @@ export const ARGUS_PAGES: PageContentMap = {
     body:
       "The modeled view, in the same one-screen shape: Revenue Journey and Platform Connectivity & Data Quality, each with its history and the next three months projected (the likely range shaded), what is heading the right way and the wrong way, and the months that were unusual. A projection is a reading of your last 12 months, not a promise.",
     onPage: [
-      { title: "Each area", body: "Its score, its main number and the next three months projected. Click one to open the area.", targetSelector: '[data-tour="insights-first-visual"]', placement: "bottom" },
+      { title: "Each area", body: "Its score, its main number and the next three months projected. Click one to open the area. The cards above it say what each number is: in 3 months is the projection, this month is the latest month.", targetSelector: '[data-tour="insights-first-visual"]', placement: "bottom" },
       { title: "What the models read", body: "What is heading the right way and the wrong way across your products, with what to do about it.", targetSelector: '[data-tour="insights-ida-says"]', placement: "right" },
     ],
   },
