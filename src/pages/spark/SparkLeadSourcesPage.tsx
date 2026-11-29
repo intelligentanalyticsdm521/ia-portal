@@ -45,7 +45,7 @@ import {
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
-import { Pager, PHONE_PAGE_SIZE } from "../../components/oliver/ui";
+import { Pager } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { friendlyApiError } from "../../lib/leadgenBilling";
 import { ChatWorkflowCard, ChatOwnTools, ChatVisitorEmailsSwitch } from "../../components/spark/ChatWorkflowCard";
@@ -294,6 +294,8 @@ function CopyField({ label, value, once }: { label: string; value: string; once?
 
 /** Chat workflow cards a phone shows on one page (each card is several screens tall). */
 const PHONE_WORKFLOWS_PER_PAGE = 3;
+/** Websites a phone shows on one page: each row is about 230px with its line to paste (ten made the pane 7 screens, re-click 390). */
+const PHONE_SITES_PER_PAGE = 5;
 
 type LeadSourcePane = "website" | "texts" | "platforms";
 /** The phone's three panes, in the page's order. */
@@ -680,7 +682,7 @@ export function SparkLeadSourcesPage() {
             ) : (
               <ul className="mt-3 space-y-2">
                 {chatSites.map((site, index) => {
-                  if (isPhone && (index < (sitesPage - 1) * PHONE_PAGE_SIZE || index >= sitesPage * PHONE_PAGE_SIZE)) return null;
+                  if (isPhone && (index < (sitesPage - 1) * PHONE_SITES_PER_PAGE || index >= sitesPage * PHONE_SITES_PER_PAGE)) return null;
                   const hosted = site.kind !== "chat_property";
                   const emailsApply = emailSites.has(site.site_id);
                   const name = site.label || site.domain || "Your website";
@@ -792,7 +794,7 @@ export function SparkLeadSourcesPage() {
                 })}
               </ul>
             )}
-            {isPhone && <Pager page={sitesPage} total={chatSites.length} perPage={PHONE_PAGE_SIZE} onPage={setSitesPage} prevTitle="The websites before these" nextTitle="The next websites" testId="lead-sources-sites-pager" />}
+            {isPhone && <Pager page={sitesPage} total={chatSites.length} perPage={PHONE_SITES_PER_PAGE} onPage={setSitesPage} prevTitle="The websites before these" nextTitle="The next websites" testId="lead-sources-sites-pager" />}
 
             {addingSite ? (
               <div className="mt-3 rounded-lg border-2 border-[#EF6C33] bg-orange-50 p-3">

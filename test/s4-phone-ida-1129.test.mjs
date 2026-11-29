@@ -69,7 +69,8 @@ test("3. Leads > Lead Inbox: ten cards a page on a phone across the whole inbox,
 
 test("4. Leads > Lead sources: the long lists page on a phone; the sections stay as they were", () => {
   const src = read(`${SP}/SparkLeadSourcesPage.tsx`);
-  assert.match(src, /isPhone && \(index < \(sitesPage - 1\) \* PHONE_PAGE_SIZE \|\| index >= sitesPage \* PHONE_PAGE_SIZE\)\) return null/, "websites ten a page, index kept for the first one's open look");
+  assert.match(src, /isPhone && \(index < \(sitesPage - 1\) \* PHONE_SITES_PER_PAGE \|\| index >= sitesPage \* PHONE_SITES_PER_PAGE\)\) return null/, "websites five a page on a phone (re-click 390)");
+  assert.match(src, /const PHONE_SITES_PER_PAGE = 5;/);
   assert.match(src, /playbooks\.filter\(\(_, i\) => !isPhone \|\| \(i >= \(workflowsPage - 1\) \* PHONE_WORKFLOWS_PER_PAGE/, "chat workflows three a page");
   assert.ok(src.includes("PHONE_WORKFLOWS_PER_PAGE = 3"));
   assert.equal((src.match(/<Pager /g) || []).length, 2, "two pagers, phone only");
@@ -142,7 +143,7 @@ test("Gate B: the How To lines exist", () => {
     ["src/help/howto/growth-scorecard.ts", "On a phone each channel is a card"],
     ["src/help/howto/pipeline-deals.ts", "On a phone each proposal is a card"],
     ["src/help/howto/first-lead-run.ts", "On a phone the leads show ten at a time"],
-    ["src/help/howto/first-lead-run.ts", "a long list of websites shows ten at a time"],
+    ["src/help/howto/first-lead-run.ts", "a long list of websites shows five at a time"],
     ["src/help/howto/property-maps.ts", "On a phone each map is a card and the list shows ten at a time"],
     ["src/help/howto/email-campaign.ts", "A phone shows ten campaigns at a time"],
     ["src/help/howto/set-up-lead-gen.ts", "folded behind one Filters button"],
