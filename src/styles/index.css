@@ -959,7 +959,10 @@ body {
      Subscriptions) are ~700px of them inside a 353px modal, so Payments and
      Subscriptions were not merely off-screen — `overflow: hidden` meant there
      was no way to reach them at all. */
-  .arion-page .ptabs { max-width: 100%; overflow-x: auto; }
+  /* D-PBP-S1-PHONE-TABSTRIP (29 Nov 2026): the row wraps, as the Filters panel's chips do (9185b4eb): a strip that
+     scrolled inside itself cut the last chips off at the right edge (Invoices: Refunded, Void) with no sign there
+     were more. */
+  .arion-page .ptabs { max-width: 100%; overflow: visible; flex-wrap: wrap; width: auto; }
   .spark-pill { min-height: 40px; padding: 8px 12px; }
 
   /* The Job Board's six status tiles. See OliverJobBoardPage.tsx. */
@@ -1081,8 +1084,10 @@ body:has([data-sheet]) [data-ask-argus-bubble] { display: none; }
 
 @media (max-width: 767px) {
   /* Segmented filters (FilterBar's .ptabs) on every product, not only inside
-     .arion-page: a row of thumb-sized chips that scrolls inside itself. */
-  .ptabs { display: flex; max-width: 100%; overflow-x: auto; gap: 6px; margin-bottom: 4px; }
+     .arion-page: thumb-sized chips that wrap to a second row, so none is cut off
+     at the right edge (D-PBP-S1-PHONE-TABSTRIP, 29 Nov 2026; was a strip that
+     scrolled inside itself). */
+  .ptabs { display: flex; flex-wrap: wrap; max-width: 100%; overflow: visible; gap: 6px; margin-bottom: 4px; }
   .ptab {
     flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 999px;
     border: 1px solid #CBD5E1; background: #fff; color: #334155; font-size: 14px; font-weight: 500;

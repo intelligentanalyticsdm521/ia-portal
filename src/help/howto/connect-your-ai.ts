@@ -80,7 +80,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: connect your AI app",
-      asks: ["where is the connector address", "copy the connector address", "your connector address", "look only or allow which do i pick", "what does look only mean", "allow look only or cancel", "pick the business when connecting my ai", "paste the address into my ai app", "why is only look only offered", "hook up my ai assistant to ida", "link my ai chat app to my account", "sign in page that my ai app opens"],
+      asks: ["where is the connector address", "copy the connector address", "your connector address", "look only or allow which do i pick", "what does look only mean", "allow look only or cancel", "pick the business when connecting my ai", "paste the address into my ai app", "why is only look only offered", "hook up my ai assistant to ida", "link my ai chat app to my account", "sign in page that my ai app opens", "how do i connect my ai app to ida", "connect my chat app to ida"],
       steps: [
         "Open Settings (the gear) → IDA → Connect your AI.",
         "Under Your connector address, press Copy.",

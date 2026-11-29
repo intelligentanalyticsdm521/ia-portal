@@ -245,7 +245,9 @@ export function StellaTabs({
   dataTour?: string;
 }) {
   return (
-    <div data-tour={dataTour} role="tablist" style={{ display: "flex", gap: 4, marginBottom: 14, borderBottom: `1px solid ${STELLA_PETAL}` }}>
+    // flexWrap (D-PBP-S3-ACCOUNTING-PHONE, 29 Nov 2026): on a phone Accounting's ten tabs and Chart of Accounts' five ran off the
+    // right edge (Audit Log, Liabilities, Equity); they wrap to a second row instead.
+    <div data-tour={dataTour} role="tablist" data-stella-tabs style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 14, borderBottom: `1px solid ${STELLA_PETAL}` }}>
       {tabs.map((t) => {
         const isActive = t.key === active;
         return (

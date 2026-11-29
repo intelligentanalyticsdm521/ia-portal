@@ -34,6 +34,30 @@ export interface HelpExcerpt {
 
 /** How much help travels with one question (LUMEN clips to the same). */
 export const HELP_EXCERPTS_MAX = 3;
+
+/** The title LUMEN's doer reads as "what the owner sees on this page right now" (doer/loop.js ON_SCREEN_TITLE). */
+export const ON_SCREEN_TITLE = "On screen now";
+/** Pages whose numbers IDA must answer from (D-PBP-S1-INSIGHTS-OVERVIEW-IDA / -INTEL-IDA, 29 Nov 2026): the Insights pages. */
+export const ON_SCREEN_PAGES = /_ia_insights_(health|trends|intelligence)$/;
+const ON_SCREEN_CHARS = 1500;
+
+/**
+ * What the owner sees on an Insights page, as the first help piece, so IDA's answer quotes the page's own numbers and
+ * names (Overview said Revenue Collected $1.9k a month down 90%; IDA answered with invoiced totals and pointed at
+ * Digital Presence). null on every other page. PURE: the caller reads the page's text.
+ */
+export function onScreenExcerpt(pathname: string, pageName: string | null | undefined, mainText: string | null | undefined): HelpExcerpt | null {
+  const path = String(pathname || "").split(/[?#]/)[0].replace(/\/+$/, "");
+  if (!ON_SCREEN_PAGES.test(path)) return null;
+  const text = String(mainText || "").replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, ON_SCREEN_CHARS);
+  if (!text) return null;
+  return { title: ON_SCREEN_TITLE, path: String(pageName || "this page"), text };
+}
+
+/** The help pieces with the page's own numbers first (at most HELP_EXCERPTS_MAX). PURE. */
+export function withOnScreen(help: readonly HelpExcerpt[], screen: HelpExcerpt | null): HelpExcerpt[] {
+  return (screen ? [screen, ...help] : [...help]).slice(0, HELP_EXCERPTS_MAX);
+}
 export const HELP_EXCERPT_CHARS = 1500;
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);

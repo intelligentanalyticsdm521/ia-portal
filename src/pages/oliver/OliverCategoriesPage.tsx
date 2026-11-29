@@ -69,7 +69,7 @@ export function OliverCategoriesPage() {
     <OliverPageWrapper title="Categories" subtitle="Organize your products & services into categories" error={error} loading={loading}>
       <PageHeader
         title="Categories"
-        subtitle="Group products & services so they're easy to browse on invoices, quotes and the customer portal"
+        subtitle="One list: it groups your products & services on quotes, invoices, the booking page and the customer portal, and tags workers for Skill match. Settings > OLIVER > Service Categories edits the same list."
       />
 
       <div className="card">

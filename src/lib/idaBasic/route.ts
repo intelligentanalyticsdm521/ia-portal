@@ -79,6 +79,8 @@ export interface RouteDeps {
   meaning?: ReadonlyMap<string, number> | null;
   /** The product lines the business has (lib/idaBasic/ownedLines.ts); null = not known, ranked as before. */
   owns?: Owns | null;
+  /** The page the question was asked on (engine.ts DecideOptions.here); null = not known. */
+  here?: string | null;
 }
 
 /** The Help topic's card for a section: Tour | Self Guided | Read it | Open <page>. */
@@ -242,7 +244,7 @@ export function basicRoute(text: string, turns: readonly Turn[], deps: RouteDeps
       return { kind: "data", intent: "channel", asked: `connect ${NETWORK_NAMES[net as Network]}` };
     }
   }
-  const r = idaBasic(t, turns, { meaning: deps.meaning ?? null, owns: deps.owns ?? null });
+  const r = idaBasic(t, turns, { meaning: deps.meaning ?? null, owns: deps.owns ?? null, here: deps.here ?? null });
   if (r.kind === "pass") return { kind: "pass" };
   if (r.kind === "data") return { kind: "data", intent: "today", asked: t };
   const asked = r.kind === "trouble" && r.step > 1 ? firstTroubleQuestion(turns, t) : t;

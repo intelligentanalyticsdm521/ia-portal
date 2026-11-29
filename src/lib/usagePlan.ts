@@ -330,6 +330,44 @@ const n = (v: unknown): number => {
 };
 
 /** The metered rows, placed on the agents and roles that did the work. Agents with nothing used are left out. */
+/**
+ * What an owner reads for a usage line that is not an agent's job (D-PBP-S2-USAGEPLAN-UI, 29 Nov 2026): the price
+ * table's descriptions are written for us ("ARGUS does it - one model step of the loop (Claude Sonnet 5.5 or Haiku 5.5)",
+ * "... (IDA Ultra). ~$0.07/run") and were shown as they are. Owners see IDA's work in plain words, never a model's name,
+ * an internal name or a cost per run, as Settings > IDA > Usage and limits does. PURE.
+ */
+export const OWNER_USAGE_WORDS: Readonly<Record<string, string>> = Object.freeze({
+  "argus.do_il_job": "IDA doing work you asked for",
+  "argus.do_route": "IDA doing work you asked for",
+  "argus.do_step": "IDA doing work you asked for",
+  "argus.do_summary": "IDA's daily summary",
+  "il.argus_ask_job": "IDA doing work you asked for",
+  "argus.research_answer": "IDA answering from your business and the web",
+  "argus.research_route": "IDA answering from your business and the web",
+  "argus.research_search": "IDA answering from your business and the web",
+  "argus.reply_voice_rewrite": "Website chat answers in your voice",
+  "ida.business_plan_words": "Writing your Strategic Business Plan",
+  "ida.connected_ai_read": "Your AI app: IDA looked something up",
+  "ida.connected_ai_work": "Your AI app: IDA did work you asked for",
+  "ida.voice_speak": "IDA's spoken answers",
+  "il.chat_extract": "IDA's own checks",
+  "il.judge": "IDA's own checks",
+  "my_brand.video_generate": "My Brand: video clips for reels",
+});
+const INTERNAL_WORDS = /\b(claude|sonnet|haiku|opus|gpt|openai|chatgpt|grok|gemini|llama|mistral|azure|brave|vendor|model|loop|peg|intelligence layer|IL|ARGUS|credits?|per run|\/run)\b/i;
+export function ownerUsageWords(actionType: string | null | undefined, description: string | null | undefined): string {
+  const known = OWNER_USAGE_WORDS[String(actionType || "")];
+  if (known) return known;
+  let d = String(description || "").trim();
+  // A parenthesis that names a model, a vendor or a cost, a "~$0.07/run", and a trailing "- Haiku class 1cr" go.
+  d = d.replace(/\s*\([^)]*\)/g, (m) => (INTERNAL_WORDS.test(m) || /\$/.test(m) ? "" : m))
+    .replace(/\s*~?\$\d[\d.,]*\s*(\/|per)\s*run\.?/gi, "")
+    .replace(/\s+-\s+[^-]*\b\d+\s*cr\b.*$/i, "")
+    .replace(/\s+\./g, ".").trim();
+  if (!d || INTERNAL_WORDS.test(d)) return "Other IDA work";
+  return d;
+}
+
 export function usageByAgent(rows: UsageByAction[] | null | undefined, prices: PriceRow[] = []): UsageSummary {
   const agents = new Map<AgentKey, AgentUsage>();
   const other = new Map<string, number>();
@@ -342,7 +380,7 @@ export function usageByAgent(rows: UsageByAction[] | null | undefined, prices: P
     const role = target && !target.startsWith("agent:") ? ROLES.find((x) => x.key === target) : null;
     const agentKey = (role?.agent || (target?.startsWith("agent:") ? target.slice(6) : null)) as AgentKey | null;
     if (!agentKey || !(AGENT_KEYS as readonly string[]).includes(agentKey)) {
-      const words = (prices.find((p) => p.action_type === r.action_type)?.description || "").trim() || "Other work";
+      const words = ownerUsageWords(r.action_type, prices.find((p) => p.action_type === r.action_type)?.description || "");
       other.set(words, (other.get(words) || 0) + credits);
       continue;
     }

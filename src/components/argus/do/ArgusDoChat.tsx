@@ -51,7 +51,7 @@ import { semanticMap } from "../../../lib/idaBasic/serverCorpus";
 import { DIDNT_WORK_LABEL, FIXED_LABEL, type TicketPrefill } from "../../../lib/idaBasic/route";
 import { warmIdaBasic, type Turn } from "../../../lib/idaBasic/engine";
 import type { ChatMessage } from "../../../lib/askArgus";
-import { helpExcerptsFor } from "../../../lib/idaHelpContext";
+import { helpExcerptsFor, onScreenExcerpt, withOnScreen } from "../../../lib/idaHelpContext";
 import {
   DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, DO_INTRO, DO_PAGE_STARTS, PLAN_SOCIAL_START, doEmptyStarts, doRoute, typedCardAnswer,
   type ArgusDoApi, type PermissionChoice, type SchedulePicked,
@@ -204,7 +204,9 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   // sections (D-ASK-IDA-PANEL-MISSES-QUESTIONS-THE-BANK-PASSES, 27 Nov 2026).
   const ask = (text: string, meaning: ReturnType<typeof semanticMap> = null) => {
     const page = { path: pathname, ...(entry?.name ? { title: entry.name } : {}) };
-    const help = helpExcerptsFor(text, HELP_INDEX, meaning);
+    // On an Insights page, what the owner sees leads the help, so the answer uses the page's numbers (29 Nov 2026).
+    const screen = onScreenExcerpt(pathname, entry?.name ?? null, typeof document !== "undefined" ? (document.querySelector("main") as HTMLElement | null)?.innerText ?? null : null);
+    const help = withOnScreen(helpExcerptsFor(text, HELP_INDEX, meaning), screen);
     setFreeBusy(true);
     void contentFor().catch(() => null).then((content) => {
       setFreeBusy(false);

@@ -241,14 +241,13 @@ export function routeBubble(text: string, pathname: string, deps: BubbleDeps): B
     // page's card (D-PBP-S1-SERVREQ-IDA, 29 Nov 2026: it answered with the Dashboard's Do today list).
     const old = freeOnly(routeLocally(t, false, deps), t, deps);
     const hereEntry = pageEntryFor(pathname, deps.help.index);
-    const oldRoute = old.kind === "answer" ? routeOf(old.message.pages?.[0]?.route ?? null) : null;
-    if (old.kind === "answer" && hereEntry && namesPage(t, hereEntry.name) && oldRoute !== routeOf(hereEntry.route)) {
+    if (old.kind === "answer" && hereEntry && namesPage(t, hereEntry.name)) {
       const m = thisPageMessage(hereEntry, deps.help.index, deps.help.features);
       return { kind: "answer", message: { ...m, text: m.text.replace(/^You're on /, "You're on it: ") } };
     }
     if (old.kind !== "answer" || realAnswer(old)) return old;
   }
-  const b = basicRoute(t, turns, { index: deps.help.index, features: deps.help.features ?? null, flowNames: deps.help.flowNames || [], business: deps.business ?? null, meaning: deps.meaning ?? null, owns: deps.help.owns ?? null });
+  const b = basicRoute(t, turns, { index: deps.help.index, features: deps.help.features ?? null, flowNames: deps.help.flowNames || [], business: deps.business ?? null, meaning: deps.meaning ?? null, owns: deps.help.owns ?? null, here: pathname });
   if (b.kind === "ticket") return { kind: "ticket" };
   if (b.kind === "data") return { kind: "data", intent: b.intent, asked: b.asked, ...(b.flowName ? { flowName: b.flowName } : {}), ...(b.limit ? { limit: b.limit } : {}) };
   if (b.kind === "answer") {

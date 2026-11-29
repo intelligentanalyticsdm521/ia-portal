@@ -235,7 +235,7 @@ export function OliverLocationsPage() {
         <div style={{ marginTop: 16, padding: 14, background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 8, fontSize: 12, color: "#475569", lineHeight: 1.6 }}>
           <div style={{ fontWeight: 600, color: "#1A3A4A", marginBottom: 4 }}>How locations work</div>
           <div>New jobs, workers and invoices land on the location picked in the header (or the default). Workers can belong to several locations.</div>
-          <div>Admins can limit a user to specific locations from <strong>Members</strong> here or from <strong>Team Access</strong>; users with no limit see everything.</div>
+          <div>Admins can limit a user to specific locations with the people button on a location's row (<strong>Who can see this location</strong>) or from Settings &gt; OLIVER &gt; <strong>Team Access</strong>; users with no limit see everything.</div>
           {activeCount < 2 && !loc.canAddLocation && (
             <div style={{ marginTop: 4 }}>A second location needs <strong>{loc.multiLocationNeeds}</strong>.</div>
           )}

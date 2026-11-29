@@ -260,8 +260,8 @@ export function StellaCoaPage() {
 
   return (
     <StellaShell
-      title="Categories"
-      subtitle="The list your money is sorted into: your accountant calls it the chart of accounts. Rename, add or hide any; every report is built from it."
+      title="Chart of Accounts"
+      subtitle="The categories your money is sorted into, named as the menu names this page. Rename, add or hide any; every report is built from it."
       showRecord
       actions={
         <span style={{ display: "inline-flex", gap: 8 }}>
