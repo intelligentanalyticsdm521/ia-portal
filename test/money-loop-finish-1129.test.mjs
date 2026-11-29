@@ -247,3 +247,13 @@ describe("a match never leaves the line window 'unsaved'", () => {
     assert.match(m, /setMemo\(\(cur\) => \(cur === bookMemo \|\| cur\.startsWith\("The bank's copy of "\) \? \(t\?\.memo \|\| ""\) : cur\)\);\s*setBookMemo\(t\?\.memo \|\| ""\);/);
   });
 });
+
+// Found at 390 (29 Nov 2026): FilterBar's 240 px search box cut Transactions' words short
+// ("Search by counterparty, account, or me"); Invoices' too. On a phone it takes its own full row.
+// MUTATION CHECK: the phone rule removed -> this test RED.
+describe("FilterBar's search on a phone", () => {
+  test("the search box takes its own full row under 768 px", () => {
+    assert.match(read("components/oliver/ui/FilterBar.tsx"), /className="filter-bar-search"/);
+    assert.match(read("styles/index.css"), /@media \(max-width: 767px\) \{ input\.filter-bar-search \{ width: 100% !important; margin-left: 0 !important;/);
+  });
+});

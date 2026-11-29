@@ -83,6 +83,8 @@ export function FilterBar({
           placeholder={searchPlaceholder}
           aria-label={searchPlaceholder}
           data-tour={searchDataTour}
+          // On a phone the box takes its own full row, so its words are never cut short (index.css).
+          className="filter-bar-search"
           style={{
             marginLeft: "auto",
             width: 240,
