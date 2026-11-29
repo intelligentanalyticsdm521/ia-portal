@@ -576,8 +576,11 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
       aria-modal="false"
       aria-label={flow.title}
     >
-      {/* key: a new step gets a new ring, so it is never seen sliding in from the last step's place (N-HELP-RING-SETTLE). */}
-      <div key={stepIdx} style={spotlightStyle} data-walk-ring={targetRect ? "on" : "off"} />
+      {/* key: a new stop gets a new ring, and the ring and the plain dim are two different elements. One element
+          switched between `inset: 0` (the dim) and top/left/width/height (the ring) lost its top and left when
+          the shorthand was cleared, so the ring was drawn at the corner of the screen until something moved it:
+          the real cause of N-HELP-RING-SETTLE "the ring is briefly drawn in the wrong place" (28 Nov 2026). */}
+      <div key={`${stepIdx}:${targetRect ? "ring" : "dim"}`} style={spotlightStyle} data-walk-ring={targetRect ? "on" : "off"} />
       {!ready && stuck && (
         <div
           className="fixed z-[9999] rounded-xl bg-white shadow-2xl border-2"

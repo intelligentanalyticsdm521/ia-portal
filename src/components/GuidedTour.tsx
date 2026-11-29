@@ -421,8 +421,11 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
 
   return (
     <div className="fixed inset-0 z-[9997]" role="dialog" aria-modal="true" aria-label={tour.title}>
-      {/* key: a new stop gets a new ring, so it is never seen sliding in from the last stop's place (N-HELP-RING-SETTLE, 28 Nov 2026). */}
-      <div key={stepIdx} style={spotlightStyle} />
+      {/* key: a new stop gets a new ring, and the ring and the plain dim are two different elements. One element
+          switched between `inset: 0` (the dim) and top/left/width/height (the ring) lost its top and left when
+          the shorthand was cleared, so the ring was drawn at the corner of the screen until something moved it:
+          the real cause of N-HELP-RING-SETTLE "the ring is briefly drawn in the wrong place" (28 Nov 2026). */}
+      <div key={`${stepIdx}:${ready && targetRect ? "ring" : "dim"}`} style={spotlightStyle} data-tour-ring={ready && targetRect ? "on" : "off"} />
       {!ready && stuck && (
         <div
           className="fixed z-[9999] rounded-xl bg-white shadow-2xl border-2"
