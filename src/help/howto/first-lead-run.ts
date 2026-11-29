@@ -50,7 +50,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "The Lead Inbox is one queue of people and businesses who might buy from you, before they become contacts: website forms, chats, texts, calls, and the businesses a lead run found. Each row is scored hot, warm or cold, with a sentence saying why.",
         "On the page: the Hot, Warm and Cold pills with how many of each (without scoring: All, Verified and Not verified), a search box, Filters for everything else (verified, source, lifecycle status, fit, flagged for review) and Export. One line above them says how many leads you have, how many are new and what the last run delivered; Details opens the full story with Move cold leads.",
-        "Suppressed Domains, Territories and Billing open from the Lead settings button at the top of the page.",
+        "The buttons at the top of the page: Conversations opens CRM & Marketing → Outreach → Conversations (texts, chats and calls from people who have not become a lead yet); Lead settings opens Suppressed Domains, Territories and Billing; New B2B Lead Run starts a search; Lead Use Terms opens on our website (how leads are found and the rules for contacting them).",
         "A lead run (New B2B Lead Run) searches for businesses by kind and place. The leads it delivers come out of the leads your plan gives you each month; the page says a search uses the leads you have and is never charged.",
       ],
     },

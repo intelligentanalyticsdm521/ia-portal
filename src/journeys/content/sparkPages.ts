@@ -65,6 +65,14 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="contact-import"]',
         placement: "bottom",
       },
+      // D-PBP-S4-CONTACTS-DOC (29 Nov 2026): the three header buttons the tour never named.
+      {
+        title: "Export, Tags and Bulk add",
+        body:
+          "Export downloads the rows on screen as a spreadsheet (CSV): narrow the list with search or a pill first to get only those. Tags opens every tag you have: make one, rename it, merge two that mean the same, or delete one. Bulk add opens a grid to type many people at once, like a spreadsheet, then Save all; for hundreds, use Import.",
+        targetSelector: 'button[data-tour="contact-export"], button[data-tour="contact-tags"], button[data-tour="contact-bulk-add"]',
+        placement: "bottom",
+      },
       // The shared Add drawer (approved 17 Nov 2026): the same form OLIVER > Customers opens.
       {
         title: "New contact: a person or a business",
@@ -218,7 +226,18 @@ export const SPARK_PAGES: PageContentMap = {
   spark_lists: {
     title: "Lists vs Segments vs Tags: settled",
     body:
-      "A LIST is a folder you fill by hand and it only changes when you change it. A SEGMENT is a rule that updates itself forever. A TAG is a sticky note on one person. Rule of thumb: tag the facts, segment the behavior, list the one-offs.",
+      "A LIST is a folder you fill by hand and it only changes when you change it. A SEGMENT is a rule that updates itself forever. A TAG is a sticky note on one person. Rule of thumb: tag the facts, segment the behavior, list the one-offs. Send on a list's row writes a campaign to exactly that list.",
+    // D-PBP-S4-LISTS-DOC (29 Nov 2026): the row's Send button, which the tour never named.
+    onPage: [
+      {
+        title: "Send on a list's row",
+        body:
+          "Send opens the campaign composer with this list as the recipients: write it, then Save draft, Schedule or Send now. Nothing goes out until you press one of those. An empty list's Send is greyed out and says Add contacts first.",
+        targetSelector: '[data-tour="list-row-send"]',
+        placement: "left",
+        whenMissing: "No lists yet. Press New list, add people to it, and each list's row gets a Send button.",
+      },
+    ],
   },
   spark_segments: {
     body:
@@ -729,7 +748,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Hot, Warm, Cold, and Filters",
         body:
-          "The pills show the hot, warm or cold leads, with how many of each (without scoring: Verified and Not verified). Search finds a business, domain or email. Filters opens the rest: verified, source, lifecycle status, fit and flagged for review; it says how many are set.",
+          "The pills show the hot, warm or cold leads, with how many of each (without scoring: Verified and Not verified). Search finds a business, domain or email. Filters opens the rest: verified, source, lifecycle status, fit and flagged for review; it says how many are set. Export, beside Filters, downloads the leads you are looking at as a spreadsheet (CSV), with the filters applied.",
         targetSelector: "[data-tour='lead-band-pills'], [data-tour='lead-filters'], [data-tour='lead-tab-inbox']",
         placement: "bottom",
       },
@@ -745,6 +764,14 @@ export const SPARK_PAGES: PageContentMap = {
         body:
           "Pick the kinds of business, the cities and how far out, and the run finds businesses with the people and emails at each one. Leads come out of your monthly allowance; a run that asks for more than you have left is stopped before it starts, and nothing is ever charged automatically.",
         targetSelector: "[data-tour='lead-new-run']",
+        placement: "bottom",
+      },
+      // D-PBP-S4-LEADINBOX-DOC (29 Nov 2026): the header's Conversations button and Lead Use Terms link.
+      {
+        title: "Conversations and Lead Use Terms",
+        body:
+          "Conversations opens CRM & Marketing → Outreach → Conversations: texts, chats and calls from people who have not become a lead yet, like someone who only texted hi. Lead Use Terms opens on our website: how leads are found, what you may do with them, and the rules for contacting them.",
+        targetSelector: "[data-tour='lead-conversations'], [data-tour='lead-use-terms']",
         placement: "bottom",
       },
       {

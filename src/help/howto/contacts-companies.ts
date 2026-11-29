@@ -33,7 +33,7 @@ export const TOPIC: HelpTopic = {
     "how do I delete a list",
   ],
   minutes: 6,
-  updated: "2026-11-17",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What they are",
@@ -41,6 +41,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "A contact is one person you can email, text or call. A company is the business they work for, so four people at one firm sit together under one company. If you sell to households, you can mostly ignore companies.",
         "The Contacts list shows companies first, then a line that reads People not at a company, then those people (form fills, bookings, personal addresses). Someone who works at a company is reached through that company's row.",
+        "The buttons above the list: List, Kanban and Companies switch what you see; Export downloads the rows on screen as a spreadsheet; Import brings in a file; Tags opens every tag (make, rename, merge or delete one); Bulk add opens a grid to type many people at once; New contact adds one person or business. Each has its own steps below.",
       ],
     },
     {
@@ -200,7 +201,7 @@ export const TOPIC: HelpTopic = {
         "Open CRM & Marketing → CRM → Lists and click New list.",
         "Type the List name (for example Holiday VIPs) and, if you like, a Description. Click Create list.",
         "Click the list to open it, open Members, and click Add from contacts: search by name, email, phone or company and add the people you want.",
-        "A list holds exactly the people you put in. Pick it when you send a campaign to a specific group.",
+        "A list holds exactly the people you put in. To write a campaign to it, click Send on the list's row: the composer opens with that list as the recipients (an empty list's Send says Add contacts first).",
         "To rename it, click Edit inside the list and save. To remove it, open the list and click Delete list. The people stay in your contacts; only the list goes.",
         "If you run more than one business, the Lists page also has New list from the other business: it copies a tagged group of people between your businesses, and says how many before it copies.",
       ],

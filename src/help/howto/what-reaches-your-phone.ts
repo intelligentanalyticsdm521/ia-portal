@@ -45,7 +45,7 @@ export const TOPIC: HelpTopic = {
     "push notifications",
   ],
   minutes: 4,
-  updated: "2026-11-20",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What reaches your phone",
@@ -188,7 +188,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Notifications are what reaches you, on your own phone or computer: Account menu (top right) → Account Settings, the Notifications tab. Each person chooses their own.",
-        "Quiet hours are for your customers: the hours when texts to them must not go out. Set them in Settings (the gear) → SPARK → Quiet Hours.",
+        "Quiet hours are for your customers: the hours when texts to them must not go out. Set them in Account menu (top right) → All settings → Phone & texting, under Quiet hours.",
         "Emails the platform sends (invoices, reminders, booking and job emails) are not notifications and are not changed by either setting. Each is switched on the page of the product that sends it, and Automations → Workflows → Automations lists them all.",
         "Emails to you about your own business (Someone requests a booking, A quote is accepted, An invoice is paid, A customer opens a support ticket, A new Google review arrives and the rest) are set on OLIVER's Notifications page, which has no menu row: press Search in the header, type Notifications and open it. On its Alert me on my phone card, untick Email to stop those emails (Push and Text message sit beside it), or untick the lines under Tell me when… that you do not need. It saves at once and says Saved.",
         "Marketing alert emails (when your numbers move sharply) go to the addresses on the Alerts page: Remove takes yours off (CRM & Marketing → Insights → Overview, a report, then Alerts: when something moves sharply under More reports).",
