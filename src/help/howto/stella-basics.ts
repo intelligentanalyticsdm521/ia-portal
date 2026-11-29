@@ -36,7 +36,7 @@ export const TOPIC: HelpTopic = {
     "why is this stella page locked",
   ],
   minutes: 7,
-  updated: "2026-11-16",
+  updated: "2026-11-28",
   sections: [
     {
       heading: "What STELLA is",
@@ -91,7 +91,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "On STELLA Free, Finish setting up on the Dashboard starts with Import a statement: download a statement from your bank and use + Record > Import a statement. The other steps are the ones below, without Mark your personal card.",
         "Open Ledger & Reporting → Dashboard. Finish setting up lists six steps: Connect your bank and card, Mark your personal card, Confirm your chart of accounts, Set your sales-tax rate, Review your first statement and Give your accountant access. Each row opens the page where it's done.",
-        "What needs you shows the Ledger inbox, Bills, Owed to you and Month-end close. Click a tile to open the page that sorts it out.",
+        "The tabs are Needs you, Set up and Go to. Needs you shows the Ledger inbox, Bills, You paid out of pocket and Month-end close. Click a tile to open the page that sorts it out. Beside Profit & Loss and Cash in the bank, Customers owe you shows the same total as Invoicing & Administration → Billing → Invoices.",
         "Connect your bank: open Settings (the gear) → STELLA → Bank and card accounts and click Connect a bank or card. Your bank's own sign-in opens; your sign-in details go to your bank, never to STELLA.",
         "No connection, or on STELLA Free? Open Ledger & Reporting → Ledger → Inbox, click + Record and pick Import a statement to bring in the PDF statement or a CSV file.",
         "Clear the Inbox: on Ledger & Reporting → Ledger → Inbox, pick a category on each line and click Categorize, or click Personal for a line that isn't business.",
@@ -99,7 +99,7 @@ export const TOPIC: HelpTopic = {
         "See how you're doing: Ledger & Reporting → Ledger → Overview shows the month's Money in, Money out, Net and Owed to you.",
         "Read the reports: open Ledger & Reporting → Insights → Overview (the last group of the menu). It fits on one screen: your income, expenses, net profit and cash, what your statements say, and Open an area (Profitability, for example) for its reports as full tables.",
         "On STELLA Free, Insights Overview and Trends are locked (Standard and up), and every report is still yours: open Ledger & Reporting → Insights → Reports, and click any statement for its full table with Export and Print.",
-        "At month end, close the month: Settings (the gear) → STELLA → Period Close (STELLA Standard and up).",
+        "At month end, reconcile and close the month: Ledger & Reporting → Month end → Close the month (closing is STELLA Standard and up).",
         "See or change your STELLA plan: click your name at the top right, then Plan & Pricing. The STELLA card shows Free or your plan, See paid plans, and on a paid plan Move to STELLA Free.",
       ],
     },
@@ -132,7 +132,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Bills", route: "/app/services/stella_bills" },
       steps: [
         "Open Ledger & Reporting → Bills, Assets & Budgets → Bills and click Record a bill.",
-        "Pick the Supplier (or add one), type Their bill number if it has one, the Bill date and the Due date. Add each line with What it is for (a Category), a Description and the amount, with the tax included.",
+        "Type in the Supplier box to find them: your suppliers are listed first, names that only came from your bank feed second under Seen on your bank feed. Not there? Click + New supplier, fill in the Add vendor or customer window and it comes back picked. Then type Their bill number if it has one, the Bill date and the Due date. Add each line with What it is for (a Category), a Description and the amount, with the tax included.",
         "Add a Note if you want to remember anything, then save. The bill goes straight into your books as money you owe, and shows under Owed right now (and Overdue when it is past its due date).",
         "When you pay it, open the bill and click Pay this bill. Enter the Amount, the date under Paid on, the account under From, and a Check / reference. The bill shows This bill is settled once it is paid in full.",
         "A bill entered by mistake can be removed with Void this bill.",
@@ -471,7 +471,7 @@ export const TOPIC: HelpTopic = {
         "To change it, fix the Date, the Account (its category), the Job or the Memo and click Save changes.",
         "To take it out of your reports, click Void and confirm. A voided line stays in the ledger for the record and drops out of every report.",
         "Delete shows only on an entry you typed in by hand: it removes it for good, for test entries and mistakes. A line that came from your bank cannot be deleted (it would come back on the next sync), so use Void.",
-        "A line in a closed month can be looked at but not changed until the month is reopened on Settings (the gear) → STELLA → Period Close.",
+        "A line in a closed month can be looked at but not changed until the month is reopened on Ledger & Reporting → Month end → Close the month.",
       ],
     },
     {
@@ -792,9 +792,9 @@ export const TOPIC: HelpTopic = {
         "delete a reconciliation I started",
         "balance my checkbook",
       ],
-      open: { label: "Open Bank Reconciliation", route: "/app/services/stella_ledger_accounting?tab=reconcile" },
+      open: { label: "Open Month end: Reconcile", route: "/app/services/stella_ledger_accounting?view=month_end&step=reconcile" },
       steps: [
-        "Open Ledger & Reporting → Ledger → Accounting and click the Bank Reconciliation tab.",
+        "Open Ledger & Reporting → Month end → Reconcile.",
         "Under Reconciliations, click Start one (the Start a reconciliation box opens). Pick the Account, the Statement from and to dates, and type the Opening balance and the Closing balance from your statement. Click Start.",
         "Tick each line that cleared the bank. Statement movement, Cleared so far and Difference show at the top.",
         "When the Difference is zero, click Finish. STELLA will not let you finish one that does not balance. An unfinished one can be deleted; nothing in your ledger changes.",
@@ -944,7 +944,7 @@ export const TOPIC: HelpTopic = {
         "Open Ledger & Reporting → Unit Economics → Reconciliation.",
         "Each month shows what was collected on invoices in Invoicing & Administration beside the invoice income in your books, the Delta between them, and OK or Drift.",
         "A Drift row normally means the daily sync has not caught that month up yet. It clears on the next sync; there is nothing to edit on either side.",
-        "This page is read only. To reconcile a bank statement, use Ledger & Reporting → Ledger → Accounting → Bank Reconciliation.",
+        "This page is read only. To reconcile a bank statement, use Ledger & Reporting → Month end → Reconcile.",
       ],
     },
     {
@@ -998,7 +998,7 @@ export const TOPIC: HelpTopic = {
         "connect a bank account link on the dashboard",
       ],
       steps: [
-        "Open Ledger & Reporting → Dashboard. Under the setup steps, the cards show this month's Money in and Money out and Cash in the bank, and What needs you shows the Ledger inbox, Bills, Owed to you and Month-end close. Go to opens each main part.",
+        "Open Ledger & Reporting → Dashboard. Under the setup steps, the cards show this month's Money in and Money out and Cash in the bank, and the Needs you tab shows the Ledger inbox, Bills, You paid out of pocket and Month-end close. Go to opens each main part.",
         "Open Ledger & Reporting → Ledger → Overview for the month in more detail: Money in, Money out, Net and Owed to you, Cash flow: last 8 weeks, Expenses by account: this month, your Accounts with their balances, and Upcoming recurring.",
         "The line across the top of the Overview says the one thing to do next, with a button such as Open inbox, Review reimbursements or Open reports.",
         "Cash in the bank counts connected business bank accounts only. With no bank connected, the card has Connect a bank account, which opens Settings (the gear) → STELLA → Bank and card accounts.",
