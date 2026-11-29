@@ -245,6 +245,8 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         targetSelector: '[data-tour="oliver-new-job-customer"]',
+        // PBP-15 (28 Nov 2026): the card sat on the customer results; it keeps clear of the list now.
+        keepClear: "[data-customer-results]",
         advance: "next",
         waitForMs: 1500,
         title: "Pick the customer",
@@ -268,6 +270,8 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         targetSelector: '[data-tour="oliver-new-job-continue"]',
+        // PBP-15: the words say "close this window"; the card keeps clear of the window's X.
+        keepClear: '[role="dialog"] button[aria-label="Close"]',
         advance: "next",
         title: "Where you would carry on",
         body: "Continue opens the job form: Job title, Location, Scheduled start and end, notes and line items, then Save as draft or Create job. For practice, stop here: close this window and nothing is saved. Then open any job and use Schedule job and Workers & Time to schedule and assign it.",
@@ -367,6 +371,8 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         targetSelector: '[data-tour="oliver-quote-lines"]',
+        // PBP-15: the words name Add from your service catalog, just above the lines.
+        keepClear: '[data-tour="oliver-line-catalog"]',
         advance: "next",
         title: "Add a line",
         body: "Pick a service from Add from your service catalog, or type a Description, Qty and Unit price. The totals, discount and sales tax add up below. Click Next.",
@@ -389,6 +395,8 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         targetSelector: '[data-tour="proposal-start-search"]',
+        // PBP-15: the card sat on the Recent customers under the search box.
+        keepClear: "[data-flow-customer]",
         advance: "next",
         waitForMs: 2500,
         title: "Who is it for?",
@@ -405,6 +413,8 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         targetSelector: '[data-tour="proposal-start-no-customer"]',
+        // PBP-15: "close the box with the X at the top right".
+        keepClear: '[role="dialog"] button[aria-label="Close"]',
         advance: "next",
         title: "The door into Document Studio",
         body: "No customer yet: make or edit a template opens Document Studio. That is where a template is made or changed; an everyday proposal never needs it. For practice, close the box with the X at the top right: nothing was made. Click Finish when you have.",
@@ -456,6 +466,8 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         targetSelector: '[data-tour="invoice-customer"]',
+        // PBP-32: the customer results open under the box.
+        keepClear: "[data-customer-results]",
         advance: "next",
         waitForMs: 1500,
         title: "Who it's for",
@@ -464,6 +476,8 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         targetSelector: '[data-tour="oliver-invoice-lines"]',
+        // PBP-32: "pick from your service catalog above" names the box above the lines.
+        keepClear: '[data-tour="oliver-line-catalog"]',
         advance: "next",
         title: "The lines",
         body: "Description, Qty and Unit price, or pick from your service catalog above. Discounts and sales tax total below. Click Next.",

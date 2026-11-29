@@ -315,7 +315,8 @@ export function CustomerLocationPicker({
         )}
 
         {open && !customer && typed.trim().length >= 2 && (
-          <div style={{
+          // data-customer-results: a Self Guided card keeps clear of this list (keepClear; PBP-15, 28 Nov 2026).
+          <div data-customer-results style={{
             position: "absolute", top: 62, left: 0, right: 0, zIndex: 30, background: "#fff",
             border: "1px solid #E2E8F0", borderRadius: 8, boxShadow: "0 12px 32px rgba(0,0,0,0.12)",
             overflow: "hidden", maxHeight: 320, overflowY: "auto",
