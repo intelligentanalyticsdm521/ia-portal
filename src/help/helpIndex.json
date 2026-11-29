@@ -7833,17 +7833,20 @@
    "route": "/app/settings/your-business",
    "answer": "What a new hire would ask: what you do, what you sell, where you work, your hours, how you talk and your time zone. Every agent reads it.",
    "asks": [
+    "where do I tell you what my business does",
+    "what my business does and who I work for",
     "where do I describe my business",
-    "set my business hours",
-    "change my time zone",
     "tell the agents about my business",
-    "business brief"
+    "change my time zone",
+    "set my business hours"
    ],
    "synonyms": [
     "brief",
     "business brief",
     "business hours",
-    "time zone"
+    "time zone",
+    "what we do",
+    "who we work for"
    ],
    "feature": null,
    "related": [],

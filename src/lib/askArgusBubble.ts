@@ -20,7 +20,7 @@
 // PURE: no React, no fetch, no import.meta.
 
 import { routeLocally, ARGUS_AI_ROUTE, ARGUS_AI_TITLE, type ChatMessage, type LocalDeps } from "./askArgus";
-import { answerHelp, asksHowItWorks, helpCovers, helpWords, prepareIndex, toCard, type FeatureAnswerLike, type HelpEntry, type HelpIndex } from "./helpAnswer";
+import { answerHelp, asksHowItWorks, helpCovers, helpWords, prepareIndex, toCard, tokenize, type FeatureAnswerLike, type HelpEntry, type HelpIndex } from "./helpAnswer";
 import type { DataIntent } from "./askArgusData";
 import { basicRoute, type LogEntry } from "./idaBasic/route";
 import { intentOf, type Turn } from "./idaBasic/engine";
@@ -215,6 +215,13 @@ export function pickedOffered(text: string, turns: ReadonlyArray<Turn>): boolean
   return !!t && !!last?.basic?.offered?.some((o) => o.trim().toLowerCase() === t);
 }
 
+/** A question of eight or more words that the page finder reads as one generic word (D-PBP-S6-YOURBIZ-IDA). Pure. */
+export function finderSeesOnlyGeneric(question: string): boolean {
+  const words = String(question || "").trim().split(/\s+/).filter(Boolean).length;
+  const toks = [...new Set(tokenize(question))];
+  return words >= 8 && toks.length === 1 && /^(business|company|account)$/.test(toks[0]);
+}
+
 export function routeBubble(text: string, pathname: string, deps: BubbleDeps): BubbleRoute {
   const t = text.trim();
   if (!t) return { kind: "answer", message: { text: BUBBLE_INTRO } };
@@ -228,7 +235,10 @@ export function routeBubble(text: string, pathname: string, deps: BubbleDeps): B
   const inTrouble = !![...turns].reverse().find((x) => x.from === "ida")?.basic?.trouble;
   if (!inTrouble && ((m.smalltalk && t.split(/\s+/).length <= 4) || (/\btour\b/i.test(t) && m.intent?.tour && m.score >= 10))) return freeOnly(routeLocally(t, false, deps), t, deps);
   // "Where is X": the page finder names the page and opens it; IDA Basic when it can't.
-  if (!turns.length && intentOf(t, turns).intent === "whereis") {
+  // A long question the finder reads as one generic word ("where do I tell you what my business does and who I work for"
+  // is just "business" to it) is IDA Basic's: the finder's pick is a guess (D-PBP-S6-YOURBIZ-IDA, 29 Nov 2026: it opened
+  // All businesses, earlier the OLIVER Dashboard).
+  if (!turns.length && intentOf(t, turns).intent === "whereis" && !finderSeesOnlyGeneric(t)) {
     const old = freeOnly(routeLocally(t, false, deps), t, deps);
     if (old.kind !== "answer" || realAnswer(old)) return old;
   }

@@ -10,6 +10,9 @@ import { stepForBusiness } from "../src/journeys/businessRules.ts";
 import { ALL_JOURNEYS } from "../src/journeys/index.ts";
 import { basicRoute } from "../src/lib/idaBasic/route.ts";
 import { HELP_TOPICS } from "../src/help/topics.ts";
+import { helpExcerptsFor } from "../src/lib/idaHelpContext.ts";
+import { doRoute } from "../src/lib/argusDo.ts";
+import { finderSeesOnlyGeneric } from "../src/lib/askArgusBubble.ts";
 
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const INDEX = JSON.parse(read("src/help/helpIndex.json"));
@@ -152,4 +155,24 @@ test("D-PBP-S6-VISANALYTICS: the custom reports How To says the real way in (STE
   const what = HELP_TOPICS.find((t) => t.id === "custom-reports").sections.find((s) => s.heading === "What it is").text.join(" ");
   assert.doesNotMatch(what, /pick it in the software picker/);
   assert.match(what, /Ledger & Reporting → Insights → Reports, then at the foot of the report list press Your own reports, dashboards and schedules/);
+});
+
+test("Ask IDA, stage 6: the pieces sent to IDA's AI carry their page's Open (LUMEN shows it when the answer names the page)", () => {
+  const lead = (q) => helpExcerptsFor(q, INDEX)[0];
+  assert.deepEqual(lead("which workflows are waiting for me").open, { label: "Open Workflows", href: "/app/services/argus_workflows?tab=needs-you" });
+  assert.deepEqual(lead("what things run on their own in my business").open, { label: "Open Automations", href: "/app/services/argus_automations" });
+  assert.deepEqual(lead("can I tell another system when a new contact is added").open, { label: "Open Webhooks", href: "/app/services/argus/webhooks" });
+  assert.deepEqual(lead("I want to close my account").open, { label: "Open Close account", href: "/app/settings/close-account" });
+});
+
+test("D-PBP-S6-YOURBIZ-IDA: a long where-question the page finder reads as one word ('business') is IDA Basic's: Your business, not All businesses", () => {
+  const deps = { matchIntent: () => ({ intent: null, score: 0, smalltalk: null }), searchSteps: () => [], help: { index: INDEX, features: null, flowNames: [] }, business: "Summit Lawn & Landscape", turns: [] };
+  const r = doRoute("where do I tell you what my business does and who I work for", "/app/services/argus_health", deps);
+  assert.equal(r.kind, "free");
+  assert.deepEqual((r.route.message.pages || []).map((p) => p.route), ["/app/settings/your-business"]);
+  assert.equal(finderSeesOnlyGeneric("where do I tell you what my business does and who I work for"), true);
+  // Short questions keep the page finder: "where are all my businesses" is All businesses.
+  assert.equal(finderSeesOnlyGeneric("where are all my businesses"), false);
+  const all = doRoute("where are all my businesses", "/app/services/argus_health", deps);
+  assert.deepEqual((all.route.message.pages || []).map((p) => p.route), ["/app/businesses"]);
 });
