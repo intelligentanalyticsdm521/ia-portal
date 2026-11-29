@@ -245,6 +245,7 @@ test("PBP-18: a column marked phone line is a label / value line on the card, ne
     assert.match(perf, new RegExp(`key: "${k}",\\n[^\\n]*\\n      phone: "line",`), `Performance ${k}`);
   }
   assert.ok(read("src/pages/oliver/OliverLocationsPage.tsx").includes('{ key: "workers", header: "Workers", phone: "line",'));
+  assert.ok(read("src/pages/oliver/OliverLocationsPage.tsx").includes('key: "actions", header: "", align: "right", phone: "full",'), "the Locations buttons sit at the card's foot, not top right");
 });
 
 // ══ PBP-19: Pay estimate on a phone ══════════════════════════════════════════════════════════

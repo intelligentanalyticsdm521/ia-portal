@@ -160,7 +160,9 @@ export function OliverLocationsPage() {
     },
     { key: "workers", header: "Workers", phone: "line", align: "right", sortable: true, sortAccessor: (l) => l.workers || 0, render: (l) => <span style={{ fontFamily: "monospace", fontSize: 12 }}>{l.workers ?? 0}</span> },
     {
-      key: "actions", header: "", align: "right",
+      // PBP-18: on a phone the buttons sit at the foot of the card (they took the number's top-right
+      // place once "Not closed / Total" became a labelled line; found clicking at 390, 28 Nov).
+      key: "actions", header: "", align: "right", phone: "full",
       render: (l) => {
         const busy = busyId === l.location_id;
         return (
