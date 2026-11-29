@@ -8,6 +8,8 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { useOliverLocations } from "../../hooks/useOliverLocations";
 import { withLocation } from "../../lib/oliverLocations";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { useProductInsightsPayload } from "../../hooks/useProductInsightsPayload";
+import { oliverTrendScore } from "../../analytics/healthSummary";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { PageHeader, Button, StatusBadge } from "../../components/oliver/ui";
@@ -196,7 +198,10 @@ export function OliverDashboardPage() {
   // returns a config so we treat it as "always published" until backend
   // exposes a real `published` flag.
   const [activeAutomationsCount, setActiveAutomationsCount] = useState<number | null>(null);
-  const [iaTrendScore, setIaTrendScore] = useState<number | null>(null);
+  // The Trend score is Home's and Insights' number (healthSummary.oliverTrendScore over OLIVER's own metrics), not LUMEN's
+  // prior-scores table, which is empty until a monthly snapshot is written (it read a dash beside 66 on Home).
+  const trendPayload = useProductInsightsPayload("oliver").payload;
+  const iaTrendScore = useMemo(() => oliverTrendScore(trendPayload), [trendPayload]);
   const [iaTrendHistory, setIaTrendHistory] = useState<Array<{ period_end: string; score: number }>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
@@ -259,15 +264,10 @@ export function OliverDashboardPage() {
     let cancelled = false;
     (async () => {
       try {
-        const today = new Date().toISOString().slice(0, 10);
-        const ps = await spark.get<{ data: Record<string, { score: number; periodEnd: string }> }>(
-          `/api/v1/ia-insights/prior-scores?product=oliver&beforeDate=${today}`
-        ).catch(() => null);
         const hist = await spark.get<{ data: Array<{ period_end: string; score: number }> }>(
           `/api/v1/ia-insights/score-history?product=oliver&reportKey=presence&limit=12`
         ).catch(() => null);
         if (cancelled) return;
-        setIaTrendScore(ps?.data?.presence?.score ?? null);
         setIaTrendHistory((hist?.data || []).filter((r) => r && r.period_end));
       } catch { /* swallow */ }
     })();

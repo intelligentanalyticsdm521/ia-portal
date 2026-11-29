@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { isOwedStatus } from "../../lib/oliver/openInvoices";
 import { fmtDueDay, termsLabel } from "../../lib/oliver/paymentTerms";
 import { IadmModal } from "../../components/IadmModal";
+import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
 import { DocumentBrandFrame } from "../../components/oliver/DocumentBrandFrame";
 import { useSearchParams } from "react-router-dom";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -202,10 +203,21 @@ export function OliverInvoicesPage() {
   const [bulkBusy, setBulkBusy] = useState<"send" | "mark-paid" | null>(null);
   const [bulkResult, setBulkResult] = useState<{ kind: "send" | "mark-paid"; ok: number; failed: number } | null>(null);
 
-  async function bulkSendDrafts() {
+  // The app's own question box (D-INVOICE-NATIVE-CONFIRM, 29 Nov 2026): no browser question box for send, void, refund or write-off.
+  const [ask, setAsk] = useState<ConfirmAsk | null>(null);
+
+  function bulkSendDrafts() {
     const draftIds = rows.filter((r) => selected.has(r.id) && r.status === "draft").map((r) => r.id);
     if (!draftIds.length) return;
-    if (!confirm(`Send ${draftIds.length} draft invoice${draftIds.length === 1 ? "" : "s"} to customers?`)) return;
+    setAsk({
+      title: `Send ${draftIds.length} draft invoice${draftIds.length === 1 ? "" : "s"}?`,
+      body: `Each one is emailed to its bill-to contact with a pay link. This cannot be unsent.`,
+      confirmLabel: `Yes, send ${draftIds.length === 1 ? "it" : "them"}`,
+      onConfirm: () => void runBulkSendDrafts(draftIds),
+    });
+  }
+
+  async function runBulkSendDrafts(draftIds: string[]) {
     setBulkBusy("send");
     setBulkResult(null);
     let ok = 0;
@@ -624,6 +636,7 @@ export function OliverInvoicesPage() {
           api={{ get, post, patch }}
         />
       )}
+      <ConfirmDialog ask={ask} product="oliver" onClose={() => setAsk(null)} />
     </OliverPageWrapper>
   );
 }
@@ -652,6 +665,7 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [refundOpen, setRefundOpen] = useState(false);
+  const [ask, setAsk] = useState<ConfirmAsk | null>(null);
   const [editing, setEditing] = useState(false);
   const [editItems, setEditItems] = useState<Array<{ description: string; quantity: number; unit_price: number; is_tax: boolean }>>([]);
   const [editDueDate, setEditDueDate] = useState<string>("");
@@ -710,8 +724,15 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
     } finally { setBusy(null); }
   }
 
-  async function voidInvoice() {
-    if (!confirm("Void this invoice? This cannot be undone.")) return;
+  function voidInvoice() {
+    setAsk({
+      title: "Void this invoice?",
+      body: "It stays on the record but is no longer owed. This cannot be undone.",
+      confirmLabel: "Yes, void it",
+      onConfirm: () => void runVoid(),
+    });
+  }
+  async function runVoid() {
     setBusy("void"); setErr(null);
     try {
       await api.post(`/invoices/${inv!.invoice_id}/void`);
@@ -721,8 +742,15 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
     finally { setBusy(null); }
   }
 
-  async function fullRefund() {
-    if (!confirm(`Issue a full refund of ${fmtMoney(inv!.amount_paid)}?`)) return;
+  function fullRefund() {
+    setAsk({
+      title: `Refund ${fmtMoney(inv!.amount_paid)}?`,
+      body: "Everything paid on this invoice goes back to the customer. This cannot be undone.",
+      confirmLabel: "Yes, refund it",
+      onConfirm: () => void runFullRefund(),
+    });
+  }
+  async function runFullRefund() {
     setBusy("refund"); setErr(null);
     try {
       await api.post(`/invoices/${inv!.invoice_id}/refund`);
@@ -748,8 +776,15 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
     finally { setBusy(null); }
   }
 
-  async function markUncollectible() {
-    if (!confirm("Mark this invoice as uncollectible? It will be voided.")) return;
+  function markUncollectible() {
+    setAsk({
+      title: "Mark this invoice uncollectible?",
+      body: "It is written off as money you will not collect, and voided. This cannot be undone.",
+      confirmLabel: "Yes, write it off",
+      onConfirm: () => void runUncollectible(),
+    });
+  }
+  async function runUncollectible() {
     setBusy("uncollectible"); setErr(null);
     try {
       await api.post(`/invoices/${inv!.invoice_id}/mark-uncollectible`);
@@ -862,6 +897,7 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
         </>
       }
     >
+      <ConfirmDialog ask={ask} product="oliver" onClose={() => setAsk(null)} z={60} />
       {err && <div className="mb-4 rounded-lg bg-red-50 ring-1 ring-red-200 px-4 py-2 text-sm text-red-800">{err}</div>}
 
       <div className="flex items-center gap-2 mb-5">
