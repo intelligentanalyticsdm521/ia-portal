@@ -268,3 +268,15 @@ test("Tasks' write-up is the page's own words (IDA called tasks follow-ups with 
   assert.match(e.answer, /A task is a short set of steps you save once and reuse/);
   assert.match(read(`${SP}/SparkTasksPage.tsx`), /A task is a short set of steps you save once and reuse/);
 });
+
+test("re-click 390: Lead sources on a phone is three panes behind one row of buttons; a computer shows all three", async () => {
+  const src = read(`${SP}/SparkLeadSourcesPage.tsx`);
+  const { LEAD_SOURCE_PANES } = await import("../src/pages/spark/SparkLeadSourcesPage.tsx").catch(() => ({ LEAD_SOURCE_PANES: null }));
+  if (LEAD_SOURCE_PANES) assert.deepEqual(LEAD_SOURCE_PANES.map((p) => p.label), ["Website chat", "Texts & calls", "Platforms you connect"]);
+  assert.match(src, /\{isPhone && \(\s*<div className="flex flex-wrap gap-2" role="tablist" aria-label="Lead sources parts" data-lead-sources-panes>/);
+  assert.match(src, /const paneHidden = \(pane: LeadSourcePane\) => \(isPhone && phonePane !== pane \? "hidden" : ""\);/);
+  for (const pane of ["website", "texts", "platforms"]) assert.ok(src.includes(`\${paneHidden("${pane}")}\`} data-lead-sources-pane="${pane}"`), pane);
+  // Gate D: every part is still on the page (only hidden on a phone until its button is pressed).
+  for (const part of ["Inbound: your own website", "Website chat</h3>", "Texts &amp; calls</h3>", "Intake: platforms you connect"]) assert.ok(src.includes(part), part);
+  assert.match(read("src/help/howto/first-lead-run.ts"), /three buttons at the top, Website chat, Texts & calls and Platforms you connect/);
+});

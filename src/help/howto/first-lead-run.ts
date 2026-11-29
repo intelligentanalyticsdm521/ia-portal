@@ -483,7 +483,7 @@ export const TOPIC: HelpTopic = {
         "Rotate key issues a new key; the old one stops working at once, so paste the new one into the platform.",
         "Disconnect stops new leads arriving from that platform. The leads you already have are untouched.",
         "Connecting a lead source is part of a SPARK Leads package. If the page says you have used all of your lead sources, disconnect one or move up a plan.",
-        "On a phone the page keeps the same sections in the same order; a long list of websites shows ten at a time and the chat workflows three at a time, with Previous and Next under each.",
+        "On a phone the page has three buttons at the top, Website chat, Texts & calls and Platforms you connect, and shows one part at a time (tap Platforms you connect for this one); a long list of websites shows ten at a time and the chat workflows three at a time, with Previous and Next under each.",
       ],
     },
     {
