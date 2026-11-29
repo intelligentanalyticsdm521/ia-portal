@@ -20,6 +20,7 @@ import { Plus, AlertTriangle } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { DataTable, EmptyState, FilterBar, type Column } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
+import { bankChipWords } from "./matchMoneyOutWords";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import { localDayIso } from "../../lib/localDay";
 
@@ -55,6 +56,8 @@ interface BillPayment {
   amount: number;
   reference: string | null;
   settlement_name?: string | null;
+  /** G1 (28 Nov 2026): the bank line this payment was matched to in the Inbox; null = the bank has not shown it yet. */
+  bank_line?: { transaction_id: string; posted_date: string; description?: string | null } | null;
 }
 interface BillDetail extends Bill { lines: BillLine[]; payments: BillPayment[] }
 interface Account { coa_account_id: string; code: string; name: string; type: string }
@@ -511,8 +514,8 @@ function BillDetailModal({
   async function undoPayment(id: string) {
     setBusy(true); setErr(null);
     try {
-      await del(`/ledger/bill-payments/${id}`);
-      onChanged("Payment removed: the bill is owed again.");
+      const r = await del<{ bank_line_note?: string }>(`/ledger/bill-payments/${id}`);
+      onChanged(`Payment removed: the bill is owed again.${r?.bank_line_note ? ` ${r.bank_line_note}` : ""}`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not remove that payment.");
     } finally { setBusy(false); }
@@ -573,6 +576,16 @@ function BillDetailModal({
                     {fmtDate(p.paid_on)}
                     {p.reference && <span style={{ color: "#94A3B8" }}> · {p.reference}</span>}
                     {p.settlement_name && <div style={{ fontSize: 10, color: "#94A3B8" }}>from {p.settlement_name}</div>}
+                    {(() => {
+                      const chip = bankChipWords(p.bank_line);
+                      return (
+                        <span data-tour="stella-bill-payment-bank" data-bank-seen={chip.seen ? "1" : "0"}
+                          style={{ display: "inline-block", marginTop: 4, fontSize: 10, fontWeight: 600, padding: "2px 8px", borderRadius: 99,
+                            background: chip.seen ? "#ECFDF5" : "#F1F5F9", color: chip.seen ? "#047857" : "#64748B", border: `1px solid ${chip.seen ? "#A7F3D0" : "#E2E8F0"}` }}>
+                          {chip.text}
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td style={{ padding: "6px 0", fontSize: 12, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(p.amount)}</td>
                   <td style={{ padding: "6px 0", textAlign: "right" }}>

@@ -35,8 +35,10 @@ test("past due and part paid are owed like sent", () => {
   assert.equal(isOwedStatus("partially_paid"), true);
   assert.equal(isOwedStatus("paid"), false);
   const s = readSrc(new URL("../src/pages/oliver/OliverInvoicesPage.tsx", import.meta.url), "utf8");
-  assert.match(s, /\{isOwedStatus\(inv\.status\) && \(/, "the invoice window's actions are for every owed status");
-  assert.match(s, /!\(Number\(inv\.amount_paid\) > 0\) && <Button variant="ghost" onClick=\{voidInvoice\}/, "Void only while nothing is paid");
+  // 28 Nov 2026: the window's footer is the standard one (RecordWindowFooter); the same rules, as actions.
+  assert.match(s, /isOwedStatus\(inv\.status\) && \{ key: "mark-paid"/, "the invoice window's actions are for every owed status");
+  assert.match(s, /isOwedStatus\(inv\.status\) && \{ key: "uncollectible"/);
+  assert.match(s, /\(inv\.status === "draft" \|\| \(isOwedStatus\(inv\.status\) && !\(Number\(inv\.amount_paid\) > 0\)\)\) && \{ key: "void"/, "Void only while nothing is paid");
   assert.match(s, /isRowSelectable=\{\(r\) => r\.status === "draft" \|\| isOwedStatus\(r\.status\)\}/);
-  assert.match(s, /mark-paid`, \{ amount: Number\(r\.balanceDue \?\? r\.amount\), method \}/);
+  assert.match(s, /mark-paid`, \{\s+amount: Number\(r\.balanceDue \?\? r\.amount\), method,/);
 });

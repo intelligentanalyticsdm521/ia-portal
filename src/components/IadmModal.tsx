@@ -13,7 +13,7 @@
 //     SECOND/positive-action button = Platform SaaS color.
 //   - Esc to close, click-outside to close (with the drag-text safe-guard
 //     pattern OLIVER's DetailDrawer already used).
-import { useEffect, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useBreakpoint } from "../hooks/useBreakpoint";
 // The size table lives in its own module so a test can drive it without a DOM
@@ -27,6 +27,19 @@ import { PRODUCT_COLORS as THEME } from "../config/productTheme";
 import { openModal } from "../lib/modalOpen";
 // 11 Nov 2026 (Brandon, walk step 1.6): an Ask IDA panel wears IDA's own brand.
 import { IDA_DARK, IDA_GLOW, IdaOrb } from "./ida/IdaParts";
+// BASE-15 (28 Nov 2026): a record window with unsaved changes asks before it closes. The rule and the
+// words are lib/recordWindow.ts; the question is this same modal at size "confirm".
+import { closeVerdict, UNSAVED_WORDS } from "../lib/recordWindow";
+
+/**
+ * The window's own way out, for anything rendered inside it (a footer's Close button): it goes through
+ * the unsaved-changes question when the window says it is `dirty`. Outside a modal it does nothing.
+ */
+const IadmModalCloseContext = createContext<(() => void) | null>(null);
+export function useIadmModalRequestClose(): () => void {
+  const fn = useContext(IadmModalCloseContext);
+  return fn || (() => {});
+}
 
 export type IadmModalProduct = "spark" | "oliver" | "arion" | "argus" | "stella" | "forge";
 
@@ -100,6 +113,18 @@ interface Props {
    * product's accent is not used. Opt-in, so no other call site moves.
    */
   brand?: "ida";
+  /**
+   * BASE-15 (28 Nov 2026): the window holds changes that are not saved. Closing it (the X, Escape, a click
+   * outside, or a footer button that uses useIadmModalRequestClose) asks first: Save / Leave without
+   * saving / Keep editing. Built once here so every record window asks the same way. Opt-in: a window
+   * that never passes `dirty` closes exactly as before.
+   */
+  dirty?: boolean;
+  /**
+   * Run by "Save" in that question. Resolve false (or throw) to keep the window open, anything else to
+   * close it. Without it the question offers only Leave without saving and Keep editing.
+   */
+  onSaveBeforeClose?: () => boolean | void | Promise<boolean | void>;
   children: ReactNode;
 }
 
@@ -150,8 +175,13 @@ const HEADER_FG_RESET = {
 
 export function IadmModal({
   open, onClose, product, eyebrow, title, subtitle,
-  headerActions, chrome, footer, size = "lg", z, wrapHeader = false, brand, children,
+  headerActions, chrome, footer, size = "lg", z, wrapHeader = false, brand, dirty, onSaveBeforeClose, children,
 }: Props) {
+  const [askLeave, setAskLeave] = useState(false);
+  const [savingLeave, setSavingLeave] = useState(false);
+  const requestClose = useCallback(() => {
+    if (closeVerdict(dirty) === "ask") setAskLeave(true); else onClose();
+  }, [dirty, onClose]);
   // Mobile app scope (23 Oct 2026): "Modals become full-screen sheets on a
   // phone." Every size, the builder included, takes the whole screen below
   // 768px, with the safe areas padded and the footer pinned at the bottom.
@@ -159,10 +189,11 @@ export function IadmModal({
   const { isPhone } = useBreakpoint();
   useEffect(() => {
     if (!open) return;
-    function onKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
+    // While the unsaved-changes question is up, Escape answers IT ("Keep editing"), not this window.
+    function onKey(e: KeyboardEvent) { if (e.key === "Escape" && !askLeave) requestClose(); }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, requestClose, askLeave]);
   useEffect(() => (open ? openModal() : undefined), [open]);
 
   if (!open) return null;
@@ -177,7 +208,7 @@ export function IadmModal({
   }
   function onBackdropUp(e: React.MouseEvent) {
     const t = e.currentTarget as HTMLDivElement;
-    if (t.dataset.iadmModalDown === "1" && e.target === t) onClose();
+    if (t.dataset.iadmModalDown === "1" && e.target === t) requestClose();
     delete t.dataset.iadmModalDown;
   }
 
@@ -271,7 +302,7 @@ export function IadmModal({
             {headerActions}
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               aria-label="Close"
               data-tour="modal-close"
               // SD-010: a tooltip on every button, the close X included.
@@ -287,6 +318,7 @@ export function IadmModal({
 
         {/* Body — internal scroll only. Fixed-size canvas means short
             content shows whitespace; long content scrolls. */}
+        <IadmModalCloseContext.Provider value={requestClose}>
         <div className="flex-1 overflow-y-auto">{children}</div>
 
         {/* Sticky footer (renders when footer prop is provided). */}
@@ -299,7 +331,44 @@ export function IadmModal({
             {footer}
           </div>
         )}
+        </IadmModalCloseContext.Provider>
       </div>
+      {askLeave && (
+        <IadmModal
+          open
+          onClose={() => setAskLeave(false)}
+          product={product}
+          eyebrow={UNSAVED_WORDS.eyebrow}
+          title={UNSAVED_WORDS.title}
+          size="confirm"
+          z={(z ?? (dims.fullBleed ? 70 : 50)) + 10}
+          footer={
+            <>
+              <IadmButton variant="ghost" data-tour="unsaved-keep" onClick={() => setAskLeave(false)} title="Go back to the window; nothing is lost">{UNSAVED_WORDS.keep}</IadmButton>
+              <IadmButton variant="ghost" data-tour="unsaved-leave" disabled={savingLeave} onClick={() => { setAskLeave(false); onClose(); }} title="Close the window and drop the changes">{UNSAVED_WORDS.leave}</IadmButton>
+              {onSaveBeforeClose && (
+                <IadmButton variant="accent" product={product} data-tour="unsaved-save" disabled={savingLeave} title="Save the changes, then close"
+                  onClick={async () => {
+                    setSavingLeave(true);
+                    try {
+                      const ok = await onSaveBeforeClose();
+                      setAskLeave(false);
+                      if (ok !== false) onClose();
+                    } catch {
+                      setAskLeave(false);
+                    } finally {
+                      setSavingLeave(false);
+                    }
+                  }}>
+                  {savingLeave ? "Saving…" : UNSAVED_WORDS.save}
+                </IadmButton>
+              )}
+            </>
+          }
+        >
+          <div data-unsaved-body style={{ padding: 18, fontSize: 13, lineHeight: 1.55, color: "#334155" }}>{UNSAVED_WORDS.body}</div>
+        </IadmModal>
+      )}
     </div>
   );
 }

@@ -29,6 +29,10 @@ import { useStellaApi } from "../../hooks/useStellaApi";
 import { STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { matchIntro, selectionWords, type MatchKind, matchedTitle, unitsOf, selectedNet } from "./matchWords";
 import { SUGGESTION, suggestionWords, payrollMatchedTitle, type PayrollSuggestion, type PayrollPart } from "../../lib/payrollRuns";
+// G1 (28 Nov 2026): money out that is a bill payment already recorded, a receipt already booked, or pays
+// an open bill. Same box, more sections; the reimbursement section is the fourth question, unchanged.
+import { MONEY_OUT_WORDS, type MoneyOutData } from "./matchMoneyOutWords";
+import { MoneyOutMatched, MoneyOutSections, type MoneyOutSend } from "./MatchMoneyOut";
 
 export type { MatchKind } from "./matchWords";
 
@@ -60,6 +64,8 @@ export interface MatchCandidates {
     matched: { payroll_run_id: string; pay_date: string; part: PayrollPart | null } | null;
     suggestion: PayrollSuggestion | null;
   } | null;
+  /** Money out only (G1): what it is matched to, or what it could already be in the books as. */
+  money_out?: MoneyOutData | null;
 }
 
 const money = (n: number) => `$${Math.abs(n).toFixed(2)}`;
@@ -142,6 +148,23 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
     }
   }
 
+  /** A money-out match: recorded bill payments, a booked receipt, or pay an open bill from this line. */
+  async function matchMoneyOut(body: MoneyOutSend) {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await post<{ message?: string }>(`/ledger/transactions/${transactionId}/match`, body);
+      const note = r?.message || "Matched.";
+      setDone(note);
+      onChanged(note);
+      await load();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Couldn't match. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function unmatch() {
     setBusy(true);
     setErr(null);
@@ -196,6 +219,51 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
     </li>
   );
 
+  if (data?.money_out?.matched) {
+    return <MoneyOutMatched matched={data.money_out.matched} busy={busy} onUndo={unmatch} done={done} err={err} />;
+  }
+
+  // Money out, not matched yet, and the server read the books for it: the box asks the wider question.
+  const out = kind === "reimbursement" && !isMatched && data?.can_match ? data.money_out || null : null;
+
+  // The reimbursement list the box always had: reason, empty words, tick list, running total, Match.
+  const pickList = (
+    <>
+      {data && !data.can_match && data.reason && (
+        <div style={{ fontSize: 12, color: "#92400E", background: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: 6, padding: "8px 10px" }}>{data.reason.message}</div>
+      )}
+      {data && data.can_match && data.candidates.length === 0 && (
+        <div style={{ fontSize: 12, color: "#5A7A8A" }}>
+          {kind === "deposit"
+            ? "No booked customer payments within 45 days before this deposit are waiting to be matched."
+            : "No lines are waiting to be paid back. Mark a line Needs reimbursement first, from its own window."}
+        </div>
+      )}
+      {data && data.can_match && data.candidates.length > 0 && (
+        <>
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 240, overflowY: "auto" }}>{units.map((u) => row(u.head, true, u.fees))}</ul>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+            <span data-tour="stella-match-sum" style={{ fontSize: 12, color: words?.exact ? "#047857" : "#5A7A8A", fontWeight: words?.exact ? 600 : 400 }}>{words?.text}</span>
+            <button
+              type="button"
+              data-tour="stella-match-go"
+              onClick={match}
+              disabled={busy || !words?.exact}
+              style={{
+                fontSize: 12, fontWeight: 600, padding: "7px 14px", borderRadius: 6,
+                border: `1px solid ${STELLA_RASPBERRY}`, background: STELLA_RASPBERRY, color: "#fff",
+                cursor: busy || !words?.exact ? "not-allowed" : "pointer", opacity: busy || !words?.exact ? 0.6 : 1,
+              }}
+            >
+              {busy ? "Matching…" : "Match"}
+            </button>
+          </div>
+        </>
+      )}
+      {!data && !err && <div style={{ fontSize: 12, color: "#5A7A8A" }}>Reading the lines…</div>}
+    </>
+  );
+
   if (payrollMatched) {
     return (
       <div data-tour="stella-match-box" data-match-kind="payroll"
@@ -223,11 +291,11 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <span>
           <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>
-            {isMatched ? matchedTitle(kind, matched, data?.settled) : intro.title}
+            {isMatched ? matchedTitle(kind, matched, data?.settled) : out ? MONEY_OUT_WORDS.title : intro.title}
           </span>
-          {!isMatched && <span style={{ display: "block", fontSize: 11, color: "#5A7A8A", marginTop: 2, lineHeight: 1.45 }}>{intro.help}</span>}
+          {!isMatched && <span style={{ display: "block", fontSize: 11, color: "#5A7A8A", marginTop: 2, lineHeight: 1.45 }}>{out ? MONEY_OUT_WORDS.help : intro.help}</span>}
         </span>
-        {!isMatched && !open && (
+        {!isMatched && !open && !out && (
           <button
             type="button"
             data-tour="stella-match-find"
@@ -269,42 +337,26 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
         );
       })()}
 
-      {!isMatched && open && (
-        <>
-          {data && !data.can_match && data.reason && (
-            <div style={{ fontSize: 12, color: "#92400E", background: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: 6, padding: "8px 10px" }}>{data.reason.message}</div>
-          )}
-          {data && data.can_match && data.candidates.length === 0 && (
-            <div style={{ fontSize: 12, color: "#5A7A8A" }}>
-              {kind === "deposit"
-                ? "No booked customer payments within 45 days before this deposit are waiting to be matched."
-                : "No lines are waiting to be paid back. Mark a line Needs reimbursement first, from its own window."}
-            </div>
-          )}
-          {data && data.can_match && data.candidates.length > 0 && (
-            <>
-              <ul style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 240, overflowY: "auto" }}>{units.map((u) => row(u.head, true, u.fees))}</ul>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-                <span data-tour="stella-match-sum" style={{ fontSize: 12, color: words?.exact ? "#047857" : "#5A7A8A", fontWeight: words?.exact ? 600 : 400 }}>{words?.text}</span>
-                <button
-                  type="button"
-                  data-tour="stella-match-go"
-                  onClick={match}
-                  disabled={busy || !words?.exact}
-                  style={{
-                    fontSize: 12, fontWeight: 600, padding: "7px 14px", borderRadius: 6,
-                    border: `1px solid ${STELLA_RASPBERRY}`, background: STELLA_RASPBERRY, color: "#fff",
-                    cursor: busy || !words?.exact ? "not-allowed" : "pointer", opacity: busy || !words?.exact ? 0.6 : 1,
-                  }}
-                >
-                  {busy ? "Matching…" : "Match"}
-                </button>
-              </div>
-            </>
-          )}
-          {!data && !err && <div style={{ fontSize: 12, color: "#5A7A8A" }}>Reading the lines…</div>}
-        </>
+      {out && data && (
+        <MoneyOutSections data={out} amount={data.amount} busy={busy} onSend={matchMoneyOut}>
+          {/* The fourth question: the reimbursement match the box always had, every control kept. */}
+          <div data-tour="stella-match-reimbursement" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 6 }}>
+            <span>
+              <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>{intro.title}</span>
+              <span style={{ display: "block", fontSize: 11, color: "#5A7A8A", marginTop: 2, lineHeight: 1.45 }}>{intro.help}</span>
+            </span>
+            {!open && (
+              <button type="button" data-tour="stella-match-find" onClick={() => setOpen(true)}
+                style={{ fontSize: 12, fontWeight: 600, padding: "7px 12px", borderRadius: 6, border: `1px solid ${STELLA_RASPBERRY}`, background: "#fff", color: STELLA_RASPBERRY, cursor: "pointer" }}>
+                {intro.button}
+              </button>
+            )}
+          </div>
+          {open && pickList}
+        </MoneyOutSections>
       )}
+
+      {!isMatched && open && !out && pickList}
 
       {done && !err && <div style={{ fontSize: 12, color: "#047857" }}>✓ {done}</div>}
       {err && <div style={{ fontSize: 12, color: "#B91C1C" }}>{err}</div>}

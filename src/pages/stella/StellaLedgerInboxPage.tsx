@@ -39,6 +39,7 @@ import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { TransactionDetailModal, type DetailTxn } from "./TransactionDetailModal";
 import type { CoaAccount } from "./RecordTransactionModal";
 import { CategoryNote, InboxBulkBar } from "./InboxBulkBar";
+import { INBOX_MATCH_BUTTON, INBOX_MATCH_TITLE } from "./matchMoneyOutWords";
 import { STELLA_SETUP_ROUTES } from "./stellaSetupSteps";
 import {
   INBOX_PAGE_SIZE, EMPTY_SELECTION, MONEY_IN_PERSONAL_RULE,
@@ -73,6 +74,8 @@ interface InboxItem {
   // rows like this one before. A suggestion, never an answer: nothing is
   // applied until somebody presses Categorize, because setting the category is
   // what puts the line in the books.
+  /** G1 (28 Nov 2026): this money-out bank line is surely already in the books (a bill payment, a receipt). */
+  match_hint?: { kind: "bill_payment" | "receipt" | "pay_bill"; label: string } | null;
   suggestion?: {
     /** A learned Personal rule (19 Oct 2026): approve marks the line personal. */
     personal?: boolean;
@@ -624,7 +627,9 @@ export function StellaLedgerInboxPage() {
       key: "suggestion",
       header: "What we think",
       render: (r) =>
-        r.suggestion ? (
+        r.match_hint ? (
+          <span data-tour="stella-inbox-match-hint" style={{ fontSize: 11, fontWeight: 600, color: STELLA_RASPBERRY, lineHeight: 1.35 }}>{r.match_hint.label}</span>
+        ) : r.suggestion ? (
           <span
             title={suggestionTitle(r.suggestion)}
             style={{ display: "inline-flex", flexDirection: "column", gap: 1 }}
@@ -654,6 +659,19 @@ export function StellaLedgerInboxPage() {
       render: (r) => {
         if (r.status !== "needs_categorization") {
           return <span style={{ fontSize: 11, color: "#94A3B8" }}>Open to review</span>;
+        }
+        // G1 decision 6: a line that is already in the books offers Match (it opens the line's window,
+        // where the Match box shows the answer), never a category: a category would count it twice.
+        if (r.match_hint) {
+          return (
+            <div style={{ display: "flex", justifyContent: isPhone ? "stretch" : "flex-end" }} onClick={(e) => e.stopPropagation()}>
+              <Button data-tour="stella-inbox-match" variant="secondary" size="sm" title={INBOX_MATCH_TITLE}
+                style={isPhone ? { minHeight: 44, width: "100%", justifyContent: "center", fontSize: 14 } : undefined}
+                onClick={() => setDetail(r)}>
+                {INBOX_MATCH_BUTTON}
+              </Button>
+            </div>
+          );
         }
         const personalOk = canMarkPersonal(r);
         return (

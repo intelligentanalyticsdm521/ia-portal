@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isOwedStatus } from "../../lib/oliver/openInvoices";
 import { fmtDueDay, termsLabel } from "../../lib/oliver/paymentTerms";
-import { IadmModal } from "../../components/IadmModal";
+import { IadmModal, IadmButton } from "../../components/IadmModal";
+// 28 Nov 2026 (BASE-10 to BASE-15 and G1 decisions 8 to 10): the window asks in the app's own box, its
+// footer is the standard one, and Mark as paid opens the Record payment window.
+import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
+import { RecordWindowFooter } from "../../components/RecordWindowFooter";
+import { RecordPaymentWindow } from "../../components/oliver/RecordPaymentWindow";
+import { todayForDateBox } from "../../lib/oliver/openInvoices";
+import { PAYMENT_METHODS, RECORD_PAYMENT_WORDS, BULK_PAID_WORDS, bulkPaidTitle, nothingOwed } from "../../lib/oliver/recordPaymentWords";
 import { DocumentBrandFrame } from "../../components/oliver/DocumentBrandFrame";
 import { useSearchParams } from "react-router-dom";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -202,10 +209,22 @@ export function OliverInvoicesPage() {
   const [bulkBusy, setBulkBusy] = useState<"send" | "mark-paid" | null>(null);
   const [bulkResult, setBulkResult] = useState<{ kind: "send" | "mark-paid"; ok: number; failed: number } | null>(null);
 
-  async function bulkSendDrafts() {
+  // The app's own question box (BASE-10): no browser confirm or prompt on this page.
+  const [ask, setAsk] = useState<ConfirmAsk | null>(null);
+  const [bulkPaid, setBulkPaid] = useState<{ method: string; paidAt: string } | null>(null);
+
+  function bulkSendDrafts() {
     const draftIds = rows.filter((r) => selected.has(r.id) && r.status === "draft").map((r) => r.id);
     if (!draftIds.length) return;
-    if (!confirm(`Send ${draftIds.length} draft invoice${draftIds.length === 1 ? "" : "s"} to customers?`)) return;
+    setAsk({
+      title: `Send ${draftIds.length} draft invoice${draftIds.length === 1 ? "" : "s"}?`,
+      body: `Each one is emailed to its bill-to contact with a pay link. This cannot be unsent.`,
+      confirmLabel: `Yes, send ${draftIds.length === 1 ? "it" : "them"}`,
+      onConfirm: () => void runBulkSendDrafts(draftIds),
+    });
+  }
+
+  async function runBulkSendDrafts(draftIds: string[]) {
     setBulkBusy("send");
     setBulkResult(null);
     let ok = 0;
@@ -221,14 +240,17 @@ export function OliverInvoicesPage() {
     setTimeout(() => setBulkResult(null), 6000);
   }
 
-  async function bulkMarkPaid() {
+  // G1 decision 9: an in-page box with Method and Date received, in place of the browser prompt.
+  function bulkMarkPaid() {
     const sentRows = rows.filter((r) => selected.has(r.id) && isOwedStatus(r.status));
     if (!sentRows.length) return;
-    const method = prompt(
-      `Mark ${sentRows.length} sent invoice${sentRows.length === 1 ? "" : "s"} as paid.\nPayment method (cash, check, ACH, other):`,
-      "cash"
-    );
-    if (!method) return;
+    setBulkPaid({ method: "check", paidAt: todayForDateBox() });
+  }
+
+  async function runBulkMarkPaid(method: string, paidAt: string) {
+    const sentRows = rows.filter((r) => selected.has(r.id) && isOwedStatus(r.status));
+    setBulkPaid(null);
+    if (!sentRows.length) return;
     setBulkBusy("mark-paid");
     setBulkResult(null);
     let ok = 0;
@@ -237,7 +259,10 @@ export function OliverInvoicesPage() {
       try {
         // Mark each invoice paid for its full balance. Backend defaults to balance_due
         // when amount is omitted, so we pass nothing and let it figure out the amount.
-        await post(`/invoices/${r.id}/mark-paid`, { amount: Number(r.balanceDue ?? r.amount), method });
+        await post(`/invoices/${r.id}/mark-paid`, {
+          amount: Number(r.balanceDue ?? r.amount), method,
+          paid_at: paidAt ? new Date(paidAt + "T12:00:00").toISOString() : undefined,
+        });
         ok++;
       } catch { failed++; }
     }));
@@ -624,6 +649,48 @@ export function OliverInvoicesPage() {
           api={{ get, post, patch }}
         />
       )}
+
+      <ConfirmDialog ask={ask} product="oliver" onClose={() => setAsk(null)} />
+
+      {bulkPaid && (() => {
+        const sentRows = rows.filter((r) => selected.has(r.id) && isOwedStatus(r.status));
+        const total = sentRows.reduce((s, r) => s + Number(r.balanceDue ?? r.amount ?? 0), 0);
+        return (
+          <IadmModal
+            open
+            onClose={() => setBulkPaid(null)}
+            product="oliver"
+            size="confirm"
+            eyebrow={BULK_PAID_WORDS.eyebrow}
+            title={bulkPaidTitle(sentRows.length, total)}
+            footer={
+              <>
+                <IadmButton variant="ghost" onClick={() => setBulkPaid(null)} title="Go back without marking anything">{BULK_PAID_WORDS.cancel}</IadmButton>
+                <IadmButton variant="accent" product="oliver" data-tour="invoices-bulk-paid-go" title="Mark every ticked invoice paid in full"
+                  onClick={() => void runBulkMarkPaid(bulkPaid.method, bulkPaid.paidAt)}>
+                  {BULK_PAID_WORDS.confirm}
+                </IadmButton>
+              </>
+            }
+          >
+            <div data-tour="invoices-bulk-paid-box" style={{ padding: 18, display: "grid", gap: 12 }}>
+              <div style={{ fontSize: 13, lineHeight: 1.55, color: "#334155" }}>{BULK_PAID_WORDS.body}</div>
+              <label style={{ display: "block" }}>
+                <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Method</span>
+                <select value={bulkPaid.method} onChange={(e) => setBulkPaid({ ...bulkPaid, method: e.target.value })}
+                  style={{ width: "100%", padding: "8px 10px", fontSize: 13, border: "1px solid rgba(45,156,219,0.28)", borderRadius: 6, minHeight: 36 }}>
+                  {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                </select>
+              </label>
+              <label style={{ display: "block" }}>
+                <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Date received</span>
+                <input type="date" value={bulkPaid.paidAt} onChange={(e) => setBulkPaid({ ...bulkPaid, paidAt: e.target.value })}
+                  style={{ width: "100%", padding: "8px 10px", fontSize: 13, border: "1px solid rgba(45,156,219,0.28)", borderRadius: 6, minHeight: 36 }} />
+              </label>
+            </div>
+          </IadmModal>
+        );
+      })()}
     </OliverPageWrapper>
   );
 }
@@ -652,6 +719,9 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [refundOpen, setRefundOpen] = useState(false);
+  const [ask, setAsk] = useState<ConfirmAsk | null>(null);
+  const [payOpen, setPayOpen] = useState(false);
+  const [paidNote, setPaidNote] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [editItems, setEditItems] = useState<Array<{ description: string; quantity: number; unit_price: number; is_tax: boolean }>>([]);
   const [editDueDate, setEditDueDate] = useState<string>("");
@@ -710,8 +780,15 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
     } finally { setBusy(null); }
   }
 
-  async function voidInvoice() {
-    if (!confirm("Void this invoice? This cannot be undone.")) return;
+  function voidInvoice() {
+    setAsk({
+      title: "Void this invoice?",
+      body: "It stays on the record but is no longer owed. This cannot be undone.",
+      confirmLabel: "Yes, void it",
+      onConfirm: () => void runVoid(),
+    });
+  }
+  async function runVoid() {
     setBusy("void"); setErr(null);
     try {
       await api.post(`/invoices/${inv!.invoice_id}/void`);
@@ -721,8 +798,15 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
     finally { setBusy(null); }
   }
 
-  async function fullRefund() {
-    if (!confirm(`Issue a full refund of ${fmtMoney(inv!.amount_paid)}?`)) return;
+  function fullRefund() {
+    setAsk({
+      title: `Refund ${fmtMoney(inv!.amount_paid)}?`,
+      body: "Everything paid on this invoice goes back to the customer. This cannot be undone.",
+      confirmLabel: "Yes, refund it",
+      onConfirm: () => void runFullRefund(),
+    });
+  }
+  async function runFullRefund() {
     setBusy("refund"); setErr(null);
     try {
       await api.post(`/invoices/${inv!.invoice_id}/refund`);
@@ -732,24 +816,28 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
     finally { setBusy(null); }
   }
 
+  // Mark as paid opens the Record payment window with this invoice fixed (G1; the two browser prompt
+  // boxes are gone). An invoice with nothing owed has no payment to record: one press marks it paid.
   async function markPaid() {
-    const balance = Number(inv!.balance_due) || (Number(inv!.total) - Number(inv!.amount_paid || 0));
-    const amountStr = prompt(`Record manual payment. Amount (default = balance ${fmtMoney(balance)}):`, balance.toFixed(2));
-    if (amountStr == null) return;
-    const amount = Number(amountStr);
-    if (!(amount > 0)) { setErr("Invalid amount"); return; }
-    const method = prompt("Payment method (cash, check, ACH, other):", "cash") || "cash";
+    if (!nothingOwed(inv!)) { setPaidNote(null); setPayOpen(true); return; }
     setBusy("markpaid"); setErr(null);
     try {
-      await api.post(`/invoices/${inv!.invoice_id}/mark-paid`, { amount, method });
+      await api.post(`/invoices/${inv!.invoice_id}/mark-paid`, {});
       await reload();
       onChanged();
     } catch (e) { setErr(`Mark paid failed: ${(e as Error).message}`); }
     finally { setBusy(null); }
   }
 
-  async function markUncollectible() {
-    if (!confirm("Mark this invoice as uncollectible? It will be voided.")) return;
+  function markUncollectible() {
+    setAsk({
+      title: "Mark this invoice uncollectible?",
+      body: "It is written off as money you will not collect, and voided. This cannot be undone.",
+      confirmLabel: "Yes, write it off",
+      onConfirm: () => void runUncollectible(),
+    });
+  }
+  async function runUncollectible() {
     setBusy("uncollectible"); setErr(null);
     try {
       await api.post(`/invoices/${inv!.invoice_id}/mark-uncollectible`);
@@ -786,11 +874,12 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
     setErr(null);
   }
 
-  async function saveEdit() {
+  /** Resolves false when nothing was saved, so the unsaved-changes question keeps the window open. */
+  async function saveEdit(): Promise<boolean> {
     setBusy("save"); setErr(null);
     try {
       const cleaned = editItems.filter((it) => it.description.trim() && Number(it.unit_price) >= 0);
-      if (!cleaned.length) { setErr("Add at least one line item."); setBusy(null); return; }
+      if (!cleaned.length) { setErr("Add at least one line item."); setBusy(null); return false; }
       await api.patch(`/invoices/${inv!.invoice_id}`, {
         line_items: cleaned,
         due_date: editDueDate || null,
@@ -798,8 +887,10 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
       setEditing(false);
       await reload();
       onChanged();
+      return true;
     } catch (e) {
       setErr(`Save failed: ${(e as Error).message}`);
+      return false;
     } finally { setBusy(null); }
   }
 
@@ -826,46 +917,50 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
       title={inv.invoice_number}
       subtitle={`Issued ${fmtDate(inv.created_at)} · Total ${fmtMoney(inv.total)}`}
       width="xl"
-      headerActions={
-        <button onClick={downloadPdf} className="text-sm text-oliver-teal hover:underline" title="Download this invoice as a PDF, exactly as the customer receives it">
-          Download PDF
-        </button>
-      }
+      // BASE-12: the header's right side is the record's status; the download and the outside link
+      // moved under "More" in the footer.
+      headerActions={<span data-tour="invoice-window-status">{overdue ? <StatusBadge status="overdue" size="md" /> : <StatusBadge status={inv.status} size="md" />}</span>}
+      // BASE-15: an edit in progress asks before the window closes.
+      dirty={editing}
+      onSaveBeforeClose={saveEdit}
       footer={
-        <>
-          <Button variant="ghost" onClick={duplicate} loading={busy === "duplicate"} title="Copy this invoice into a new draft">Duplicate</Button>
-          {inv.status === "draft" && <Button variant="ghost" onClick={voidInvoice} loading={busy === "void"} title="Cancel this invoice. It stays on the record but is no longer owed.">Void</Button>}
-          {inv.status === "draft" && <Button variant="secondary" onClick={markPaid} loading={busy === "markpaid"} title="Record a payment you took outside the system">Mark as paid</Button>}
-          {inv.status === "draft" && <Button variant="primary" onClick={send} loading={busy === "send"} title="Email this invoice to the bill-to contact with a pay link">Send invoice</Button>}
-          {/* D-INVOICE-PAST-DUE-NO-ACTIONS (readiness audit, 22 Nov 2026): a past-due or
-              part-paid invoice showed no buttons at all; it is owed like a sent one.
-              Void only while nothing has been paid on it (the server refuses otherwise). */}
-          {isOwedStatus(inv.status) && (
-            <>
-              <Button variant="ghost" onClick={markUncollectible} loading={busy === "uncollectible"} title="Write this off as money you will not collect">Mark uncollectible</Button>
-              {!(Number(inv.amount_paid) > 0) && <Button variant="ghost" onClick={voidInvoice} loading={busy === "void"} title="Cancel this invoice. It stays on the record but is no longer owed.">Void</Button>}
-              <Button variant="primary" onClick={markPaid} loading={busy === "markpaid"}>Mark as paid</Button>
-            </>
-          )}
-          {inv.status === "paid" && refundable > 0 && (
-            <>
-              <Button variant="ghost" onClick={() => setRefundOpen(true)} title="Refund part of what was paid">Partial refund…</Button>
-              <Button variant="danger" onClick={fullRefund} loading={busy === "refund"} title="Refund everything that was paid on this invoice">Refund {fmtMoney(refundable)}</Button>
-            </>
-          )}
-          {inv.stripe_payment_url && (
-            <a href={inv.stripe_payment_url} target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center justify-center rounded-lg ring-1 ring-gray-300 bg-white text-slate-700 px-4 py-2 text-sm font-medium hover:bg-slate-50">
-              Open in Stripe ↗
-            </a>
-          )}
-        </>
+        // BASE-11 and BASE-14: destructive actions on the left as red-outline buttons, the next step as the
+        // one accent button, two ghost buttons at most, the rest under "More". Every action the old footer
+        // had is here (test/invoice-window-parity.test.mjs): Duplicate, Void, Mark as paid, Send invoice,
+        // Mark uncollectible, Partial refund, Refund, Download PDF, Open in Stripe.
+        // D-INVOICE-PAST-DUE-NO-ACTIONS (readiness audit, 22 Nov 2026): a past-due or part-paid invoice
+        // is owed like a sent one. Void only while nothing has been paid on it (the server refuses otherwise).
+        <RecordWindowFooter product="oliver" actions={[
+          inv.status === "draft" && { key: "send", label: "Send invoice", tone: "accent", onClick: () => void send(), busy: busy === "send", title: "Email this invoice to the bill-to contact with a pay link", tour: "invoice-send" },
+          isOwedStatus(inv.status) && { key: "mark-paid", label: nothingOwed(inv) ? RECORD_PAYMENT_WORDS.nothingOwedButton : "Mark as paid", tone: "accent", onClick: () => void markPaid(), busy: busy === "markpaid", title: nothingOwed(inv) ? RECORD_PAYMENT_WORDS.nothingOwedTitle : "Record a payment you took outside the system", tour: "invoice-mark-paid" },
+          inv.status === "draft" && { key: "mark-paid", label: nothingOwed(inv) ? RECORD_PAYMENT_WORDS.nothingOwedButton : "Mark as paid", onClick: () => void markPaid(), busy: busy === "markpaid", title: nothingOwed(inv) ? RECORD_PAYMENT_WORDS.nothingOwedTitle : "Record a payment you took outside the system", tour: "invoice-mark-paid" },
+          { key: "duplicate", label: "Duplicate", onClick: () => void duplicate(), busy: busy === "duplicate", title: "Copy this invoice into a new draft" },
+          (inv.status === "draft" || (isOwedStatus(inv.status) && !(Number(inv.amount_paid) > 0))) && { key: "void", label: "Void", tone: "danger", onClick: voidInvoice, busy: busy === "void", title: "Cancel this invoice. It stays on the record but is no longer owed." },
+          isOwedStatus(inv.status) && { key: "uncollectible", label: "Mark uncollectible", tone: "danger", onClick: markUncollectible, busy: busy === "uncollectible", title: "Write this off as money you will not collect" },
+          inv.status === "paid" && refundable > 0 && { key: "refund", label: `Refund ${fmtMoney(refundable)}`, tone: "danger", onClick: fullRefund, busy: busy === "refund", title: "Refund everything that was paid on this invoice" },
+          inv.status === "paid" && refundable > 0 && { key: "partial-refund", label: "Partial refund\u2026", tone: "danger", onClick: () => setRefundOpen(true), title: "Refund part of what was paid" },
+          { key: "pdf", label: "Download PDF", inMore: true, onClick: () => void downloadPdf(), title: "Download this invoice as a PDF, exactly as the customer receives it" },
+          inv.stripe_payment_url ? { key: "stripe", label: "Open in Stripe", inMore: true, href: inv.stripe_payment_url, title: "Open the pay page your customer sees" } : null,
+        ]} />
       }
     >
+      <ConfirmDialog ask={ask} product="oliver" onClose={() => setAsk(null)} z={60} />
+      {payOpen && (
+        <RecordPaymentWindow
+          api={{ get: api.get, post: api.post }}
+          invoice={{
+            id: inv.invoice_id, invoice_number: inv.invoice_number, total: Number(inv.total || 0),
+            balance_due: Number(inv.balance_due) || (Number(inv.total) - Number(inv.amount_paid || 0)),
+            customer_name: inv.bill_to?.company || inv.bill_to?.name || null, status: inv.status,
+          }}
+          onClose={() => setPayOpen(false)}
+          onRecorded={async (msg) => { setPayOpen(false); setPaidNote(msg); await reload(); onChanged(); }}
+        />
+      )}
+      {paidNote && <div data-tour="invoice-paid-note" className="mb-4 rounded-lg bg-emerald-50 ring-1 ring-emerald-200 px-4 py-2 text-sm text-emerald-800">{"\u2713"} {paidNote}</div>}
       {err && <div className="mb-4 rounded-lg bg-red-50 ring-1 ring-red-200 px-4 py-2 text-sm text-red-800">{err}</div>}
 
       <div className="flex items-center gap-2 mb-5">
-        {overdue ? <StatusBadge status="overdue" size="md" /> : <StatusBadge status={inv.status} size="md" />}
         {inv.paid_at && <span className="text-sm text-slate-500">Paid {fmtDate(inv.paid_at)}</span>}
         {inv.sent_at && !inv.paid_at && <span className="text-sm text-slate-500">Sent {fmtDate(inv.sent_at)}</span>}
         {/* Every invoice has a due date (D-INVOICE-NO-DUE-DATE-NEVER-LATE, 22 Nov 2026). */}
