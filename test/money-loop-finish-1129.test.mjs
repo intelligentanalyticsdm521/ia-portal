@@ -14,7 +14,8 @@
 // screens' features read from their code (review/1117 590b3e29).
 //
 // MUTATION CHECKS (each broken on purpose, seen red, restored):
-//   · BulkBar — ignore emptyLine (hide at 0 always)            -> "selection mode: the bar shows at 0 …" RED
+//   · BulkBar — ignore selecting (hide at 0 always)            -> "selection mode: the bar shows at 0 …" RED
+//   · BulkBar — the hint only at 0 again                        -> "the first tick never moves the list …" RED
 //   · InboxBulkBar — position: sticky put back                  -> "the Inbox bar is the shared bar …" RED
 //   · isOtherPage — ignore a landing's query                    -> "a landing with a query is the open page …" RED
 //   · periodNameWithYear — drop the year                        -> "Reopen names the month and the year" RED
@@ -53,9 +54,20 @@ describe("BulkBar: Invoices' bar, and a page with its own selection mode", () =>
   });
 
   test("selection mode: the bar shows at 0 with how to pick, and no Clear", () => {
-    const html = render(h(BulkBar, { count: 0, emptyLine: "Tick the lines.", onClear() {} }, h("button", null, "Done")));
+    const html = render(h(BulkBar, { count: 0, selecting: true, hint: "Tick the lines.", onClear() {} }, h("button", null, "Done")));
     assert.ok(html.includes("Nothing selected yet") && html.includes("Tick the lines.") && html.includes(">Done<"));
     assert.ok(!html.includes(">Clear<"));
+  });
+
+  // Found clicking 29 Nov 2026 (Inbox > Bulk assign at 1366): the hint sat beside "Nothing selected yet"
+  // and went with the first tick, the bar lost a line, and the second tick landed on the row below.
+  test("the first tick never moves the list: the hint is the same line, under the row, either way", () => {
+    const at0 = render(h(BulkBar, { count: 0, selecting: true, hint: "Tick the lines.", onClear() {} }));
+    const at2 = render(h(BulkBar, { count: 2, selecting: true, hint: "Tick the lines.", onClear() {} }));
+    const hintLine = (html) => (html.match(/<div style="[^"]*">Tick the lines\.<\/div>/) || [null])[0];
+    assert.ok(hintLine(at0), "a line of its own under the row");
+    assert.ok(at2.includes("Tick the lines."), "the hint stays after a tick");
+    assert.equal(hintLine(at0), hintLine(at2), "the same line in both states");
   });
 });
 

@@ -121,7 +121,8 @@ export function InboxBulkBar({
   return (
     <BulkBar
       count={selectedCount}
-      emptyLine="Tick the lines to change, or click a line and shift-click another to pick everything between."
+      selecting
+      hint="Tick the lines to change, or click a line and shift-click another to pick everything between."
       detail={shownCount > 0 && !allSelected ? (
         <button type="button" onClick={onSelectAll} style={linkButton}>
           Select all {shownCount} shown
