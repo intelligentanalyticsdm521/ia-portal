@@ -563,7 +563,8 @@ function VisualFrame({ v, mode, onWhatIs, tour }: { v: VizModel; mode: Mode; onW
         {v.link && <Link to={v.link.href} className="flex-shrink-0 whitespace-nowrap text-[11.5px] font-medium hover:underline" style={{ color: ACCENT }} data-tip={v.link.tip}>{v.link.label}</Link>}
       </div>
       {v.legend && (
-        <div className="flex h-4 flex-shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap text-[11px] text-slate-600">
+        // Phone 390 (D-PBP-S5-INSIGHTS-PHONE): the legend wraps to a second line instead of cutting its last name off.
+        <div className={`flex flex-shrink-0 items-center gap-x-3 text-[11px] text-slate-600 ${mode === "phone" ? "flex-wrap gap-y-0.5" : "h-4 overflow-hidden whitespace-nowrap"}`} data-bi-legend>
           {v.legend.map((l) => (
             <span key={l.name}><i className={`mr-1 inline-block align-middle ${l.square ? "h-2.5 w-2.5 rounded-sm" : "h-[3px] w-2.5 rounded-sm"}`}
               style={{ background: l.dash ? `repeating-linear-gradient(90deg, ${l.color} 0 4px, transparent 4px 7px)` : l.color }} />{l.name}</span>
