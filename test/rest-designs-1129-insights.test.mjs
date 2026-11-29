@@ -395,3 +395,11 @@ describe("Gate B: the help says what each number now is", () => {
     for (const f of ["src/journeys/content/sparkPages.ts", "src/journeys/content/argusPages.ts"]) assert.ok(has(f, "in 3 months is the projection, this month is the latest month."), f);
   });
 });
+
+// Wave 7 click (29 Nov 2026, Automations > Insights > Found to paid read "Leads 54.7" beside the tile's 55): a funnel's
+// steps are counts, so whole numbers too.
+test("PBP-26 click fix: funnel steps are whole numbers (Found to paid, Visit to lead, Lead to customer)", () => {
+  const src = readFileSync(new URL("../src/components/insights/InsightsBI.tsx", import.meta.url), "utf8");
+  assert.match(src, /const out = steps\.map\(\(s\) => \(\{ name: s\.label, v: Math\.round\(s\.k!\.value!\) \}\)\);/);
+  assert.match(src, /v: Math\.round\(\(base\.value \* rate\.value\) \/ 100\)/);
+});
