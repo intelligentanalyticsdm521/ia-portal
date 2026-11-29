@@ -411,7 +411,11 @@ function Seg<T extends string | number>({ label, value, options, onPick, tour }:
 interface Tile { k: Kpi | null; hero?: { label: string; score: number | null; prior: number | null; spark: Array<number | null> }; to?: string; onClick?: () => void; on?: boolean; dim?: boolean }
 
 function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; mode: Mode }) {
-  const cls = `group relative grid h-[76px] min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[16px_1fr_16px] gap-x-1.5 rounded-[10px] border px-3 pb-2 pt-[9px] text-left transition-shadow hover:shadow-md ${mode === "phone" ? "w-full" : ""}`;
+  // On a phone a tile's name may take two lines (SPARK builder's phone note, 29 Nov 2026: ARION Trends read
+  // "Visits (people who stayed ..." at 390); the tile grows to fit it. Wider screens keep one line.
+  const phone = mode === "phone";
+  const cls = `group relative grid ${phone ? "min-h-[76px] grid-rows-[auto_1fr_16px]" : "h-[76px] grid-rows-[16px_1fr_16px]"} min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-1.5 rounded-[10px] border px-3 pb-2 pt-[9px] text-left transition-shadow hover:shadow-md ${phone ? "w-full" : ""}`;
+  const nameCls = phone ? "col-span-2 line-clamp-2 [overflow-wrap:anywhere] text-[11.5px] leading-4" : "col-span-2 truncate text-[11.5px]";
   const style: React.CSSProperties = { borderColor: t.on ? ACCENT : LINE, boxShadow: t.on ? `inset 0 0 0 1px ${ACCENT}` : undefined, opacity: t.dim ? 0.4 : 1 };
   let body: ReactNode;
   let tip = "";
@@ -421,7 +425,7 @@ function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; 
     tip = `${t.hero.label}|${t.hero.score ?? "No score yet"} of 100${d != null ? `|${d >= 0 ? "Up" : "Down"} ${Math.abs(d)} since last month` : ""}`;
     body = (
       <>
-        <span className="col-span-2 truncate text-[11.5px] text-[#C5CCE6]">{t.hero.label}</span>
+        <span className={`${nameCls} text-[#C5CCE6]`}>{t.hero.label}</span>
         <span className="self-center whitespace-nowrap text-[23px] font-semibold leading-7 tracking-tight">{t.hero.score ?? "n/a"}</span>
         <span className="self-center"><Spark data={t.hero.spark} color="#22C3D6" w={mode === "phone" ? 54 : 70} /></span>
         <span className="col-span-2 truncate text-[11.5px] text-[#C5CCE6]">
@@ -436,7 +440,7 @@ function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; 
     tip = `${k.label}|${kpiValueWords(k, a, k.area?.group === "intelligence")}${k.prior != null ? `|${fmtValue(k.prior, k.format)} ${COMPARE_LABEL[a.compare].toLowerCase()}` : ""}${k.unmeasured ? `|${plainWords(k.unmeasured)}` : ""}`;
     body = (
       <>
-        <span className="col-span-2 truncate text-[11.5px]" style={{ color: SLATE }}>{k.label}</span>
+        <span className={nameCls} style={{ color: SLATE }}>{k.label}</span>
         <span className={`self-center whitespace-nowrap font-semibold leading-7 tracking-tight text-slate-900 ${fmtValue(k.value, k.format).length > 7 ? "text-[18px]" : "text-[23px]"}`}>{k.unmeasured ? "n/a" : fmtValue(k.value, k.format)}</span>
         <span className="self-center"><Spark data={k.spark} color={color} w={mode === "phone" ? 54 : 70} /></span>
         <span className="col-span-2 truncate text-[11.5px] text-slate-500">
