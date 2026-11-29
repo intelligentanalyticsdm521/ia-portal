@@ -23,5 +23,8 @@ export function searchPageAllowed(
   if (section !== "CONSULTING") return true;
   if (who.isFounder) return true;
   if (who.agencyWorkspace) return AGENCY_WORKSPACE_KEYS.has(key);
-  return !CONSULTING_FOUNDER_ONLY.has(key);
+  // A client's Consulting menu is its own five rows (Home, Requests, Projects, Files, Access; lib/consultingClient.ts),
+  // none of them a catalog row: the catalog's Overview, Calendar & Events and Deliverables are not in it, and
+  // opening one only sent the client on to Home or Files (N-SEARCH-CLIENT-CONSULTING-ROWS, 29 Nov 2026).
+  return false;
 }
