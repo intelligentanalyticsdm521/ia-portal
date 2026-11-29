@@ -232,6 +232,7 @@ test("Pay estimate: the type on the row, per-job line pay, and Adjust edits the 
   assert.match(page, /api\.put\("\/pay-estimate\/rate", \{ start: p0, worker_id: person\.worker_id, amount: rate, scope/);
   assert.match(page, /\(person\.pay_type \|\| "hourly"\) === "hourly" && \(/, "the salaried switch is for hourly pay only");
   const steps = new Map(ALL_JOURNEYS.flatMap((j) => j.steps).map((s) => [s.id, s]));
-  assert.ok(steps.get("oliver.oliver_workers").onPage.some((o) => o.title === "How each person is paid"));
+  // 28 Nov 2026 (PBP-4): the pay type is inside a person's drawer, so it is a Self Guided step (which opens the drawer), not a Tour stop.
+  assert.ok(steps.get("oliver.oliver_workers").doIt.some((o) => o.title === "How each person is paid"));
   assert.ok(topicById("pay-estimate").sections.some((x) => x.heading === "How each person is paid (pay type)"));
 });

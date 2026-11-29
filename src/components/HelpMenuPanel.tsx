@@ -66,6 +66,11 @@ const SELF_BTN = "bg-iadm-orange hover:opacity-90 text-white";
 const ROW_BTN = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 max-md:min-h-[40px]";
 const READ = "inline-flex items-center gap-1 text-xs font-medium text-iadm-darkBlue underline hover:text-iadm-blue80";
 
+/** "87 stops · 7 sections": the Tour's own count, the number its card shows as 1/87 (PBP-13, PBP-36). */
+export function tourCountLine(g: Pick<HelpTreeGroup, "tourStops" | "sections">): string {
+  return `${g.tourStops} ${g.tourStops === 1 ? "stop" : "stops"} · ${g.sections.length} ${g.sections.length === 1 ? "section" : "sections"}`;
+}
+
 function lastTakenLine(loading: boolean, d: TourDates): string {
   if (loading) return "Loading…";
   const date = formatTakenDate(d.last_taken_at);
@@ -156,7 +161,7 @@ export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, lo
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" data-help-full={g.key}>
                     <TourCell
                       title="Tour"
-                      subtitle={`${g.journey.steps.length} stops · ${g.sections.length} ${g.sections.length === 1 ? "section" : "sections"}`}
+                      subtitle={tourCountLine(g)}
                       icon={<Sparkles className="h-3.5 w-3.5" />}
                       kind="tour"
                       dates={guided}

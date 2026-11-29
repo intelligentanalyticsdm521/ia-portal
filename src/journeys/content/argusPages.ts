@@ -15,7 +15,9 @@ export const ARGUS_PAGES: PageContentMap = {
   argus_health: {
     title: "Insights: how the whole business is doing, across your products",
     body:
-      "ARGUS Insights fits on one screen, like each product's Insights. The Business Pulse first (one score for the whole business, from the products that have numbers), then the numbers that run across products: total impressions, website visits, leads, new customers and the lead to customer rate. Every one is your own: impressions and visits come from ARION, leads and customers from SPARK. A number nothing counts yet (attributed revenue, events, automation runs, connected accounts) says Not enough data yet instead of a made-up line, and a business with no numbers in any product sees what will fill the page. Click any number for its 12-month trend against the months you compare with. Doing well and Focus are the biggest moves either way, each opening What this means in plain words and, for Focus, what to do. Then six charts: Score by product (each product's score; the arrow opens that product's own Insights), Score by area, Biggest changes, Found to paid, Leads by source and Impressions by channel. Trends and Intelligence are the tabs at the top; All reports opens every ARGUS report as a full table.",
+      "ARGUS Insights fits on one screen, like each product's Insights. The Business Pulse first (one score for the whole business, from the products that have numbers), then the numbers that run across products: total impressions, website visits, leads, new customers and the lead to customer rate.",
+    more:
+      "Every one is your own: impressions and visits come from ARION, leads and customers from SPARK. A number nothing counts yet (attributed revenue, events, automation runs, connected accounts) says Not enough data yet instead of a made-up line, and a business with no numbers in any product sees what will fill the page. Click any number for its 12-month trend against the months you compare with. Doing well and Focus are the biggest moves either way, each opening What this means in plain words and, for Focus, what to do. Then six charts: Score by product (each product's score; the arrow opens that product's own Insights), Score by area, Biggest changes, Found to paid, Leads by source and Impressions by channel. Trends and Intelligence are the tabs at the top; All reports opens every ARGUS report as a full table.",
     onPage: [
       { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months and what to compare with. Every change on the page, in the numbers, in Doing well and Focus and in the charts, uses this one comparison.", targetSelector: '[data-tour="insights-slicers"]', placement: "bottom" },
       { title: "The Business Pulse and your numbers", body: "The Business Pulse is out of 100, from the score of every product that has numbers. The numbers after it come from ARION and SPARK. Click any of them for its 12-month trend.", targetSelector: '[data-tour="insights-kpis"]', placement: "bottom" },
@@ -83,6 +85,11 @@ export const ARGUS_PAGES: PageContentMap = {
   // argus_agents (the Agents Overview) is Settings > IDA > Agents since 11 Nov 2026: ida_agents below.
 
   argus_agent_arion: {
+    // PBP-41 (28 Nov 2026): every role row of this agent showed this same paragraph as its own Tour stop (ten
+    // in a row across ARION, SPARK and OLIVER). They have no stop of their own in the Settings Tour now; the
+    // stop "Every other role works the same way" (role_arion.social, below) speaks for them. Each role's own
+    // page, its How To and its Explain this page keep these words.
+    foldInTour: true,
     body:
       `One of ARION's roles: ARION - Social, ARION - Blog, ARION - Reviews or ARION - SEO; ARION - Social Marketing (boosted posts) and ARION - SE Marketing (Google search ads) are coming, and will spend only within the budget you set. The banner card at the top says How it works (Off, Ask me first or Automatic), How it learns your business, and When it writes. Below it are the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Every new role starts off, and set to Ask me first. With IDA Ultra (every Business plan has it), ARION - ${MANAGER_NAMES.arion.name} is first: its page keeps only its switch, its modes and the day and time you pick; its plan is on Digital Presence → Insights → ${MANAGER_NAMES.arion.plan}.`,
   },
@@ -145,6 +152,14 @@ export const ARGUS_PAGES: PageContentMap = {
         targetSelector: '[data-role-tab="settings"]',
         placement: "bottom",
       },
+      {
+        // PBP-41 (28 Nov 2026): the one stop for the ten role stops that followed (see argus_agent_arion).
+        title: "Every other role works the same way",
+        body: "Each agent's card on Agents lists its roles: ARION's Blog, Reviews and SEO, SPARK's Bulk Marketing, and OLIVER's Customer Outreach, Scheduling and Virtual Assistant. Each opens a page like this one: the banner card, then Needs you, Plan, History, Playbook, Learnings and Settings. Every new role starts off, set to Ask me first.",
+        targetSelector: '[data-tour="ida-agents"]',
+        route: "/app/services/argus_settings?view=ida&tab=agents",
+        placement: "top",
+      },
     ],
     // Self Guided for "Agents: roles, the Playbook and Needs you" (Help, 31 Oct 2026).
     // It looks and opens only: it never chooses Off / Ask me first / Automatic,
@@ -203,11 +218,21 @@ export const ARGUS_PAGES: PageContentMap = {
   },
 
   argus_agent_spark: {
+    // PBP-41 (28 Nov 2026): every role row of this agent showed this same paragraph as its own Tour stop (ten
+    // in a row across ARION, SPARK and OLIVER). They have no stop of their own in the Settings Tour now; the
+    // stop "Every other role works the same way" (role_arion.social, below) speaks for them. Each role's own
+    // page, its How To and its Explain this page keep these words.
+    foldInTour: true,
     body:
       "One of SPARK's roles. Bulk Marketing writes your email and text campaigns; a campaign it writes is a draft until you approve it. Promotions (a landing page, an email and a post for a season) is coming. Boosted posts and Google search ads are ARION's roles (ARION - Social Marketing and ARION - SE Marketing). Each role's page has the banner card (How it works, How it learns your business, When it writes) and the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Learnings shows what SPARK found, like a better Send day, with Approve or Not now. On Bulk Marketing, How it learns your business has Add your process document and Answer a few questions: your words become its Playbook, and you read them before you press Save.",
   },
 
   argus_agent_oliver: {
+    // PBP-41 (28 Nov 2026): every role row of this agent showed this same paragraph as its own Tour stop (ten
+    // in a row across ARION, SPARK and OLIVER). They have no stop of their own in the Settings Tour now; the
+    // stop "Every other role works the same way" (role_arion.social, below) speaks for them. Each role's own
+    // page, its How To and its Explain this page keep these words.
+    foldInTour: true,
     body:
       "One of OLIVER's roles. Customer Outreach follows up on quotes and invoices and asks for a review once a job is done; Scheduling suggests who takes each job; the Virtual Assistant answers new inquiries. How it works shows the switches OLIVER already uses, so changing one here changes it there. The Playbook tab shows each role's steps; Learnings shows what OLIVER found, with Approve or Not now. On Customer Outreach and the Virtual Assistant, How it learns your business has Add your process document and Answer a few questions: your words become its Playbook, and you read them before you press Save.",
   },
@@ -250,14 +275,14 @@ export const ARGUS_PAGES: PageContentMap = {
   ida_settings: {
     title: "What IDA may do: every agent's actions, Always, Ask first or Never",
     body:
-      "IDA is the AI you talk to; each product is an agent she calls. Settings > IDA has five rows: What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did. This one lists what each agent may do for IDA, each line Always, Ask first or Never.",
+      "IDA is the AI you talk to; each product is an agent she calls. Settings > IDA has a row for each part: What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did, plus Connect your AI where it is switched on. This one lists what each agent may do for IDA, each line Always, Ask first or Never.",
     onPage: [
       {
-        title: "Five rows",
-        body: "What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did. Each row is its own page; the agents' jobs are on the Agents page.",
+        title: "The IDA rows",
+        body: "What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did, plus Connect your AI where it is switched on. Each row is its own page; the agents' jobs are on the Agents page.",
         targetSelector: '[data-subnav-group="settings_ida"]',
         placement: "right",
-        whenMissing: "The five rows are in the Settings menu on the left, under IDA. Press Next.",
+        whenMissing: "The rows are in the Settings menu on the left, under IDA. Press Next.",
       },
       {
         title: "One list per agent",
@@ -377,7 +402,9 @@ export const ARGUS_PAGES: PageContentMap = {
   ida_connect: {
     title: "Connect your AI: use IDA from the AI app you already use",
     body:
-      "If you already work in your own AI app, add IDA to it as a connector. Your app can then look at this business and ask IDA to do work, under the same rules as IDA. It only ever sees this one business. Every plan can connect; on IDA Basic your app can look things up, and doing work through IDA is IDA Advanced. Anything IDA does for your app follows What IDA may do: set to Ask first, it waits for your OK in Ask IDA, in a chat named for the app, and your phone is told. Your app can never allow its own request. Each time your app asks IDA for something, it uses this business's IDA usage, look-ups included; if your app answers on its own without asking IDA, nothing is used. Disconnect stops it within 15 minutes.",
+      "If you already work in your own AI app, add IDA to it as a connector. Your app can then look at this business and ask IDA to do work, under the same rules as IDA. It only ever sees this one business.",
+    more:
+      "Every plan can connect; on IDA Basic your app can look things up, and doing work through IDA is IDA Advanced. Anything IDA does for your app follows What IDA may do: set to Ask first, it waits for your OK in Ask IDA, in a chat named for the app, and your phone is told. Your app can never allow its own request. Each time your app asks IDA for something, it uses this business's IDA usage, look-ups included; if your app answers on its own without asking IDA, nothing is used. Disconnect stops it within 15 minutes.",
     onPage: [
       {
         title: "Your connector address",

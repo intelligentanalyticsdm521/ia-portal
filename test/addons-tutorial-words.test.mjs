@@ -23,7 +23,8 @@ const pill = (code, tier) => addonRow(offer(code), { tier }).pill?.text;
 const selfStop = ADDONS_STEP.doIt.find((d) => d.targetSelector === "[data-addons-card]").body;
 const howTo = TOPIC.sections.flatMap((s) => s.text || []).join(" ");
 // The Plan & Pricing page's Add-ons Tour stop.
-const tourStop = () => (PLAN_PRICING_STEP.onPage || []).find((o) => o.title === "Add-ons")?.body || "";
+// 28 Nov 2026 (PBP-40): the Tour's card holds the first sentences (body); the pills' words are in the rest, which the How To shows (more).
+const tourStop = () => { const o = (PLAN_PRICING_STEP.onPage || []).find((x) => x.title === "Add-ons"); return o ? `${o.body} ${o.more ?? ""}` : ""; };
 
 test("the screen's pills, from the real code", () => {
   assert.equal(pill("included", "business"), "Included in Business");

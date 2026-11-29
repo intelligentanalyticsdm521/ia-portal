@@ -23,7 +23,9 @@ import { PLATFORM_BLUE, colorAsText, textOnColor } from "../../config/productThe
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X, ChevronLeft } from "lucide-react";
-import { placeTooltip, type Placement } from "./placeTooltip";
+import { boxesChanged, keepClearBoxes, placeTooltip, type Box, type Placement } from "./placeTooltip";
+import { buttonWords, stepButtonLabel } from "../../lib/tourWords";
+import type { StopNeeds } from "../../journeys/types";
 import { atRoute } from "../../lib/routeMatch";
 
 /**
@@ -67,6 +69,11 @@ export interface InteractiveStep {
   /** Said plainly while this step's own target is not on the page yet (only a
    *  fallback, or nothing, is), in place of the generic "can't find" note. */
   whenMissing?: string;
+  /** Things the card must not sit on, beside its target: a CSS selector list (placeTooltip `avoid`),
+   *  for example the list a search box opens under itself, or the button the step's words name. */
+  keepClear?: string;
+  /** Left out unless the business has this (journeys/businessRules.ts). */
+  needs?: StopNeeds;
 }
 
 export interface InteractiveFlow {
@@ -94,6 +101,12 @@ function flowStart(flow: InteractiveFlow): number {
  * runner waits for the step's route before it says "This step could not be shown".
  */
 export const STUCK_CARD_MS = 4000;
+/**
+ * N-HELP-RING-SETTLE (28 Nov 2026, seen on SPARK Campaigns): how long a step waits for its OWN target when
+ * only a fallback is on the page, before it lights the fallback. Without the wait the ring was drawn on the
+ * fallback and then jumped (the Tour has had the same grace since 1 Nov, GuidedTour FALLBACK_GRACE_MS).
+ */
+export const SELF_FALLBACK_GRACE_MS = 1500;
 export const STUCK_WORDS = "This step could not be shown";
 export const END_TOUR_LABEL = "End tour";
 
@@ -150,6 +163,8 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
   /** The tooltip's real rendered height, so placement can't cover the target. */
   const tooltipEl = useRef<HTMLDivElement | null>(null);
   const [tooltipH, setTooltipH] = useState(0);
+  /** What the card keeps clear of, beside its target (the step's keepClear), as boxes on screen. */
+  const [avoid, setAvoid] = useState<Box[]>([]);
   /** Dimmed with no card for a while: the step could not be shown (see STUCK_CARD_MS). */
   const [stuck, setStuck] = useState(false);
 
@@ -193,6 +208,8 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
     const maxWait = step.waitForMs ?? 4000;
     const advance = step.advance ?? "click";
 
+    // N-HELP-RING-SETTLE: the search gave up ("I can't find that control") and the listener was never wired.
+    let gaveUp = false;
     function findAndWire() {
       if (cancelled) return;
       const el = findTourTarget(step.targetSelector);
@@ -223,11 +240,19 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
         console.warn(
           `[InteractiveWalkthrough] Target "${step.targetSelector}" not found within ${maxWait}ms for flow "${flow.id}" step ${stepIdx + 1}/${flow.steps.length}.`,
         );
+        gaveUp = true;
         setNotFound(true);
         setReady(true);
         return;
       }
 
+      // Only a fallback answered: give the step's own target a moment before lighting the fallback.
+      if (!isFirstChoice(step.targetSelector, el) && elapsed < Math.min(SELF_FALLBACK_GRACE_MS, maxWait)) {
+        raf = window.setTimeout(findAndWire, 50);
+        return;
+      }
+      gaveUp = false;
+      setNotFound(false);
       setFallbackOnly(!isFirstChoice(step.targetSelector, el));
 
       // Scroll into view if needed
@@ -327,10 +352,17 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
     if (announceTourTarget(step.targetSelector)) raf = window.setTimeout(findAndWire, TOUR_TARGET_OPEN_MS);
     else findAndWire();
 
+    // A list that opens after the step is shown (search results under the box) is read on every tick.
+    function readAvoid() {
+      const boxes = keepClearBoxes(step.keepClear);
+      setAvoid((prev) => (boxesChanged(prev, boxes) ? boxes : prev));
+    }
+    readAvoid();
     function onResize() {
       if (cancelled) return;
       const el = findTourTarget(step.targetSelector);
       if (el) setTargetRect(measure(el));
+      readAvoid();
     }
     window.addEventListener("resize", onResize);
     window.addEventListener("scroll", onResize, true);
@@ -347,7 +379,11 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
     let everSeen = false;
     const track = window.setInterval(() => {
       if (cancelled) return;
+      readAvoid();
       const el = findTourTarget(step.targetSelector);
+      // N-HELP-RING-SETTLE: the control appeared after the "can't find" card went up (a slow page, or the
+      // person opened it). Take the card's note down, light the control and wait for it as the step meant to.
+      if (el && gaveUp) { findAndWire(); return; }
       if (!el) {
         if (!everSeen) return;
         ring = ringAfterTick(ring, null);
@@ -501,9 +537,14 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
       height: tipH,
       placement: step.placement as Placement | undefined,
       pad,
+      avoid,
     })
     // No target yet — centre it.
     ?? { left: `calc(50% - ${tooltipW / 2}px)`, top: `calc(50% - ${tipH / 2}px)`, width: tooltipW };
+
+  // The words fit the button (PBP-20, PBP-42): the last step says Finish, every other step Next.
+  const isLast = stepIdx + 1 === flow.steps.length;
+  const buttonLabel = stepButtonLabel(isLast);
 
   const advanceCopy = (() => {
     if (notFound) return null; // nothing to click — see the note instead
@@ -535,7 +576,8 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
       aria-modal="false"
       aria-label={flow.title}
     >
-      <div style={spotlightStyle} />
+      {/* key: a new step gets a new ring, so it is never seen sliding in from the last step's place (N-HELP-RING-SETTLE). */}
+      <div key={stepIdx} style={spotlightStyle} data-walk-ring={targetRect ? "on" : "off"} />
       {!ready && stuck && (
         <div
           className="fixed z-[9999] rounded-xl bg-white shadow-2xl border-2"
@@ -605,26 +647,25 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
           </div>
           <div className="p-4">
             <div className="text-sm font-bold text-slate-900 mb-1.5">{step.title}</div>
-            <div className="text-xs text-slate-600 leading-relaxed mb-3">{step.body}</div>
+            <div className="text-xs text-slate-600 leading-relaxed mb-3" data-walk-body>{buttonWords(step.body, isLast)}</div>
             {advanceCopy && (
               <div
                 className="text-[11px] font-semibold italic"
                 style={{ color: colorAsText(accent) }}
               >
-                {advanceCopy} to continue
+                {buttonWords(advanceCopy, isLast)} {isLast ? "to finish" : "to continue"}
               </div>
             )}
             {step.whenMissing && (notFound || fallbackOnly) && (
               <div className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-700" data-walk-when-missing>
-                {step.whenMissing} Click <span className="font-semibold">Next</span> to carry on.
+                {buttonWords(step.whenMissing, isLast)} Click <span className="font-semibold">{buttonLabel}</span> {isLast ? "to end the walkthrough" : "to carry on"}.
               </div>
             )}
             {notFound && !step.whenMissing && (
               <div className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] leading-relaxed text-amber-900">
                 I can't find that control on this screen: it may not be
                 available on your plan, or it may have moved. Click{" "}
-                <span className="font-semibold">Next</span> to carry on with the
-                walkthrough.
+                <span className="font-semibold">{buttonLabel}</span> {isLast ? "to end the walkthrough." : "to carry on with the walkthrough."}
               </div>
             )}
           </div>
@@ -655,7 +696,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
                 className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold disabled:opacity-40"
                 style={{ background: accent, color: textOnColor(accent) }}
               >
-                {stepIdx + 1 === flow.steps.length ? "Finish" : "Next"}
+                {buttonLabel}
               </button>
             </div>
           </div>

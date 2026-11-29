@@ -17,27 +17,24 @@
 // Anything without authored copy is reported by missingPageContent() rather
 // than quietly shipping filler.
 import { SUB_NAV_CONFIGS } from "../components/SubNav";
-import type { TourStep } from "../components/GuidedTour";
 import type { InteractiveStep } from "../components/walkthroughs/InteractiveWalkthroughRunner";
-import type { JourneyProduct, JourneyStep } from "./types";
+import type { JourneyProduct, JourneyStep, StopNeeds } from "./types";
 
 /** Hand-written teaching content for ONE nav page. */
 export interface PageContent {
   /** What this page is and why it exists. 1-2 sentences — the tour is a walk,
    *  not a manual. */
   body: string;
+  /** The rest of what there is to say, for the How To only: the Tour's card shows `body` (PBP-5, 28 Nov 2026). */
+  more?: string;
   /** Optional headline override; defaults to the nav label. */
   title?: string;
-  /** Extra stops ON this page — the specific things worth pointing at. */
-  onPage?: Array<{
-    title: string;
-    body: string;
-    targetSelector?: string;
-    placement?: TourStep["placement"];
-    waitMs?: number;
-    /** Said plainly while the target is not on the page (JourneyStep.onPage whenMissing). */
-    whenMissing?: string;
-  }>;
+  /** Extra stops ON this page — the specific things worth pointing at (JourneyStep.onPage: more, route, whenMissing, keepClear, needs). */
+  onPage?: JourneyStep["onPage"];
+  /** The whole page's step is only for a business that has this (JourneyStep.needs). */
+  needs?: StopNeeds;
+  /** No stop of its own in the group's Tour: a stop before it speaks for it (JourneyStep.foldInTour). */
+  foldInTour?: boolean;
   /** Hands-on sub-steps for the interactive walkthrough. */
   doIt?: InteractiveStep[];
   /**
@@ -104,6 +101,7 @@ export function buildPageSteps(
         explain: {
           title: c.title || item.label,
           body: c.body,
+          ...(c.more ? { more: c.more } : {}),
           // Spotlight the nav link itself — that's what teaches people WHERE
           // this page lives, which is the thing they actually forget. A page with
           // no menu row of its own: the link that opens it, on the page it opens from.
@@ -113,6 +111,8 @@ export function buildPageSteps(
         },
         onPage: c.onPage,
         doIt: c.readOnly ? undefined : c.doIt,
+        ...(c.needs ? { needs: c.needs } : {}),
+        ...(c.foldInTour ? { foldInTour: true } : {}),
       });
     }
   }

@@ -354,8 +354,8 @@ export const PLAN_PRICING_STEP: JourneyStep = {
     // HESTIA for Nonprofits (16 Nov 2026, sold on the pricing page and here). 19 Nov 2026 (approved FORGE Plan & Pricing
     // mockup): the FORGE card opens FORGE Plan & Pricing (Manage plan, or See FORGE plans); the plans live there.
     { title: "The FORGE card", body: "With HESTIA, the card says your HESTIA plan and when it renews, with Manage plan and Payment method & invoices. Without it, See FORGE plans. Both open FORGE Plan & Pricing: HESTIA for Nonprofits (Standard, Pro or Premium, with 5, 10 or 25 staff users; volunteers are free), IDA Visual Analytics & Custom Reports and FORGE Database, picked at the top.", targetSelector: '[data-plan-card="forge"]', placement: "right", whenMissing: "The FORGE card shows once the page has loaded your plan." },
-    { title: "The ARGUS card", body: "ARGUS Free comes with every IDA account. The card says your ARGUS plan, or the level your Pro or Business plan on any product already includes. See plans shows Free, Standard, Pro and Business, Monthly or Yearly (10% off yearly), each with Choose ARGUS and its plan; a paid plan can move to ARGUS Free at the end of its period.", targetSelector: '[data-plan-card="argus"]', placement: "right", whenMissing: "The ARGUS card shows once the page has loaded your plan." },
-    { title: "Add-ons", body: "Extras for the products you have, one card each for OLIVER, ARION and SPARK: extra users, storage, Booking pages, the custom domain (one purchase covers your website and SPARK), mailboxes and senders, Digital Marketing, the IDA Shop, Newsletter Studio and texts. Each goes on your plan's monthly bill. Instead of a button, some say why, with your plan's name: Included in Business (you have it already), Not on Pro (a higher plan has it), On your plan (you added it) or Coming soon. The Client Experience add-on is retired: the customer portal look and your own domain are on Invoicing & Administration, Customers, Customer & Crew Portals, Edit portal.", targetSelector: '[data-addons]', placement: "top", whenMissing: "Add-ons show here once your business has OLIVER, ARION or SPARK." },
+    { title: "The ARGUS card", body: "The card says your ARGUS plan. A Pro or Business plan on any product already includes ARGUS at the same level, so the card then shows that level at $0 and says which plan includes it; every other account has ARGUS Free. See plans shows Free, Standard, Pro and Business, Monthly or Yearly (10% off yearly), each with Choose ARGUS and its plan; a paid plan can move to ARGUS Free at the end of its period.", targetSelector: '[data-plan-card="argus"]', placement: "right", whenMissing: "The ARGUS card shows once the page has loaded your plan." },
+    { title: "Add-ons", body: "Extras for the products you have, one card each for OLIVER, ARION and SPARK: extra users, storage, Booking pages, the custom domain (one purchase covers your website and SPARK), mailboxes and senders, Digital Marketing, the IDA Shop, Newsletter Studio and texts. Each goes on your plan's monthly bill.", more: "Instead of a button, some say why, with your plan's name: Included in Business (you have it already), Not on Pro (a higher plan has it), On your plan (you added it) or Coming soon. The Client Experience add-on is retired: the customer portal look and your own domain are on Invoicing & Administration, Customers, Customer & Crew Portals, Edit portal.", targetSelector: '[data-addons]', placement: "top", whenMissing: "Add-ons show here once your business has OLIVER, ARION or SPARK." },
   ],
 };
 
@@ -420,9 +420,10 @@ export const SPARK_PLAN_STEP: JourneyStep = {
 // already has products changes plans; the Self Guided is Plan & Pricing's own practice (it never presses a button).
 const PLANS_ROUTE = "/app/settings/plan-pricing";
 const PLANS_SECTION = "Your account";
-const planStep = (id: string, label: string, title: string, body: string, keywords: string[]): JourneyStep => ({
+// `more`: the rest, for the How To only; the Tour's card shows `body` (PBP-40, 28 Nov 2026).
+const planStep = (id: string, label: string, title: string, body: string, keywords: string[], more?: string): JourneyStep => ({
   id: `settings.${id}`, label, sectionLabel: PLANS_SECTION, route: PLANS_ROUTE, keywords,
-  explain: { title, body, placement: "center" },
+  explain: { title, body, ...(more ? { more } : {}), placement: "center" },
 });
 export const PICK_PLANS_STEPS: JourneyStep[] = [
   planStep("plans_where", "Where you pick a plan", "Pick your plans: two places",
@@ -443,8 +444,9 @@ export const PICK_PLANS_STEPS: JourneyStep[] = [
   // After you pay (16 Nov 2026, PLAN_IDA_WORK 9.1, MOCKUP_SELF_SERVE_FIXES_2026-11-10): the page after payment waits for
   // the real product (src/pages/signup/OnboardingFlow.tsx WaitingForPayment) and a cart with ARION gets every product's steps.
   planStep("plans_after_payment", "After you pay", "After you pay: the steps for what you bought",
-    "Right after paying, the page says Your payment went through. We are setting up your account. It moves on by itself as soon as your account is ready, usually in under a minute, and Check again asks at once. After a Free plan it says We are setting up your account. Then the steps follow everything you bought. ARION alone: create your sign-in, then build your website. ARION with another product: 1 Create your sign-in, 2 Your company (Tell us about your business, once for every product), 3 Build your website (ARION), 4 Open my portal. Any other product: Tell us about your business, then create your sign-in.",
-    ["after payment", "after I pay", "setting up your account", "check again", "payment went through", "arion and spark together", "build your website after payment"]),
+    "Right after paying, the page says Your payment went through. We are setting up your account. It moves on by itself as soon as your account is ready, usually in under a minute, and Check again asks at once.",
+    ["after payment", "after I pay", "setting up your account", "check again", "payment went through", "arion and spark together", "build your website after payment"],
+    "After a Free plan it says We are setting up your account. Then the steps follow everything you bought. ARION alone: create your sign-in, then build your website. ARION with another product: 1 Create your sign-in, 2 Your company (Tell us about your business, once for every product), 3 Build your website (ARION), 4 Open my portal. Any other product: Tell us about your business, then create your sign-in."),
 ];
 
 export const ACCOUNT_STEPS: JourneyStep[] = [

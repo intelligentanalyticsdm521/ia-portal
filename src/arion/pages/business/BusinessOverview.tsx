@@ -460,12 +460,15 @@ function GbpConnectChooser({ siteId, connectedNoLocation, onDone }: {
   return (
     <div>
       {agencyClient && (
-        <ConsultingUpsell
-          headline="{agency} connects your Google Business Profile for you."
-          subtext="Press the button and they'll set it up with you, or connect it yourself below."
-          serviceType="Google Business Profile"
-          triggerPage="business-overview-connect"
-        />
+        // data-tour: the Tour's "If an agency looks after you" stop lights this card (PBP-51, 28 Nov 2026).
+        <div data-tour="gbp-agency-card">
+          <ConsultingUpsell
+            headline="{agency} connects your Google Business Profile for you."
+            subtext="Press the button and they'll set it up with you, or connect it yourself below."
+            serviceType="Google Business Profile"
+            triggerPage="business-overview-connect"
+          />
+        </div>
       )}
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'stretch', marginTop: 8 }}>
         <div data-tour="gbp-connect-have" style={{ flex: '1 1 320px', minWidth: 300, display: 'flex' }}>

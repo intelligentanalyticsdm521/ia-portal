@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { CONSULTING_CLIENT_V2, LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { HelpCircle, Menu, X } from "lucide-react";
 import { useBreakpoint } from "../hooks/useBreakpoint";
 import { MobileTabBar, TABBAR_HEIGHT } from "./mobile/MobileTabBar";
 import { QuickAddSheet } from "./mobile/QuickAddSheet";
@@ -33,6 +33,7 @@ import { clientMenuRows, useClientNav } from "./consulting/v2/clientConsultingNa
 // pending tasks. Co-exists with all existing setup banners.
 import { WalkthroughPanel } from "./walkthroughs/WalkthroughPanel";
 import { PageHelpButton } from "./PageHelpButton";
+import { openHelpMenu, PHONE_HELP_ROW } from "./walkthroughs/helpMenuBus";
 import { AutomaticWarningProvider } from "./ida/AutomaticWarning";
 import { IdaLearningNotice } from "./ida/IdaLearningNotice";
 import { agencyOrNeutral, useAgencyName } from "../lib/agencyName";
@@ -511,6 +512,20 @@ export function AppShell() {
                   <X className="h-5 w-5" />
                 </button>
               </div>
+              {/* PBP-37 (28 Nov 2026): Help on a phone. The top bar has no ? here, so the Menu carries a Help
+                  row that opens the same Help (walkthroughs/helpMenuBus.ts). */}
+              <button
+                type="button"
+                onClick={() => { closeNav(); openHelpMenu(); }}
+                className="flex min-h-[48px] shrink-0 items-center gap-3 border-b border-white/10 px-4 text-left hover:bg-white/10"
+                data-menu-help
+              >
+                <HelpCircle className="h-5 w-5 shrink-0 text-white/80" aria-hidden />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-white">{PHONE_HELP_ROW.label}</span>
+                  <span className="block truncate text-xs text-[#A8CDD8]">{PHONE_HELP_ROW.hint}</span>
+                </span>
+              </button>
               <div className="flex min-h-0 flex-1">
                 <IconRail activeProduct={activeProduct} onSelect={handleProductSelect} consultingTagline={consultingTagline} />
                 {subNavConfig ? (

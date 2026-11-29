@@ -14,6 +14,7 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { ChevronLeft, MousePointerClick, Play } from "lucide-react";
 import { launchJourneyStep } from "../../components/walkthroughs/walkthroughLaunchBus";
 import { useHelpTree } from "../../help/useHelpTree";
+import { useHelpIsOpen } from "../../help/useHelpBusiness";
 import { DOCS_ROUTE, docRoute, findDoc, groupDoc, sectionDoc, type SectionDoc } from "../../help/helpDocs";
 import type { HelpWalk } from "../../help/helpTree";
 import { howToRoute } from "../../help/topics";
@@ -91,6 +92,7 @@ function SectionGuide({ doc, heading = "h2" }: { doc: SectionDoc; heading?: "h1"
 export default function DocumentationPage() {
   const { group: groupKey, section: slug } = useParams();
   const tree = useHelpTree();
+  useHelpIsOpen();
   const wrap = "mx-auto max-w-3xl space-y-4 p-6";
 
   // The list of every guide is the Help page.

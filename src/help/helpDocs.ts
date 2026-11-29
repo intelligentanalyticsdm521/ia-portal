@@ -10,8 +10,8 @@
 // GENERATED from the journey steps themselves (the tree in help/helpTree.ts), so a
 // page can never say something the walkthrough does not:
 //   where         the step's route as the menu path ("CRM & Marketing → Leads → Lead Inbox")
-//   what it is    the Tour's first stop (explain.body)
-//   steps         "Open <menu path>", then each Tour stop on the page (onPage), in order
+//   what it is    the Tour's first stop (explain.body), then the rest it leaves for here (explain.more)
+//   steps         "Open <menu path>", then each Tour stop on the page (onPage, with its `more`), in order
 //   do it         the Self Guided steps (doIt), in order, when the walkthrough has them
 //
 // PURE: no React. Addresses: /app/help (the list of every guide; /app/help/docs
@@ -82,14 +82,22 @@ export interface DocPage {
   doIt: string[];
 }
 
+/**
+ * A stop's words for reading: what the Tour's card says, then the rest (`more`). A Tour stop is two or
+ * three sentences; everything else there is to say lives here (PBP-5, PBP-17, PBP-40, 28 Nov 2026).
+ */
+export function fullWords(stop: { body: string; more?: string }): string {
+  return stop.more ? `${stop.body} ${stop.more}` : stop.body;
+}
+
 /** One journey step as a page of the guide. */
 export function docPage(step: JourneyStep): DocPage {
   const path = menuPathForRoute(step.route);
   const steps: string[] = [];
   if (path) steps.push(`Open ${path.join(" → ")}.`);
-  for (const o of step.onPage || []) steps.push(`${plainTitle(o.title)}: ${plainText(o.body)}`);
+  for (const o of step.onPage || []) steps.push(`${plainTitle(o.title)}: ${plainText(fullWords(o))}`);
   const doIt = (step.doIt || []).map((d) => `${plainTitle(d.title)}: ${plainText(d.body)}`);
-  return { stepId: step.id, heading: step.label, path, about: plainText(step.explain.body), steps, doIt };
+  return { stepId: step.id, heading: step.label, path, about: plainText(fullWords(step.explain)), steps, doIt };
 }
 
 export interface SectionDoc {

@@ -45,6 +45,8 @@ import { HelpCircle, MousePointerClick } from "lucide-react";
 import { ALL_JOURNEYS } from "../journeys";
 import type { JourneyStep } from "../journeys/types";
 import { launchJourneyStep } from "./walkthroughs/walkthroughLaunchBus";
+import { stepForBusiness } from "../journeys/businessRules";
+import { useHelpBusiness } from "../help/useHelpBusiness";
 
 /** A step generated from a menu row (journeys/pageGuide.ts): its first stop lights that row. */
 function isMenuStep(step: JourneyStep): boolean {
@@ -95,7 +97,12 @@ export function findStepForPath(pathname: string, search = ""): JourneyStep | nu
 
 export function PageHelpButton({ compact = false }: { compact?: boolean }) {
   const { pathname, search } = useLocation();
-  const step = useMemo(() => findStepForPath(pathname, search), [pathname, search]);
+  const found = useMemo(() => findStepForPath(pathname, search), [pathname, search]);
+  // The step as THIS business is shown it (journeys/businessRules.ts, 28 Nov 2026): on a page the plan
+  // locks, Self Guided is not offered (PBP-39), and a page whose stops are all for a crew app version the
+  // business did not pick has no button at all.
+  const { business } = useHelpBusiness();
+  const step = useMemo(() => (found ? stepForBusiness(found, business) : null), [found, business]);
   if (!step) return null;
 
   const hasDoIt = Array.isArray(step.doIt) && step.doIt.length > 0;

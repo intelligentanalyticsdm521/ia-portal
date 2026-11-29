@@ -63,6 +63,9 @@ export const HANDOFF_STEPS: JourneyStep[] = [
   },
   {
     id: "arion.handoff_needs_you", label: "The batch in Needs you", sectionLabel: SECTION, route: "/app/services/argus_chat?view=needs",
+    // PBP-41 (28 Nov 2026): in Ask IDA; out of the Digital Presence Tour (foldInTour). Its How To and Self
+    // Guided keep it; it joins the Ask IDA Tour at that Tour's rewrite (PBP-22, PBP-49, held).
+    foldInTour: true,
     keywords: ["needs you batch card", "drafts from my ai in needs you", "not now on a batch", "one card per batch"],
     explain: {
       title: "Needs you: one card per batch",
@@ -77,6 +80,9 @@ export const HANDOFF_STEPS: JourneyStep[] = [
   },
   {
     id: "arion.handoff_brand_kit", label: "Brand kit: hashtags, emoji, link", sectionLabel: SECTION, route: `${KIT}?tab=voice`,
+    // PBP-41 (28 Nov 2026): in Settings; out of the Digital Presence Tour (foldInTour). The same words are a
+    // stop of Brand kit's own page now (Settings > ARION > Brand kit, journeys/content/arionPages.ts my_brand_voice).
+    foldInTour: true,
     keywords: ["hashtags per post", "emoji in my posts", "default link", "brand kit for the brand check", "avoid list brand check"],
     explain: {
       title: "Brand kit > Edit voice profile: the rules the check reads",
