@@ -628,7 +628,9 @@ describe("names and wiring a typecheck cannot see", () => {
   test("the guided tour teaches the Dashboard first, and its spotlights exist on the page", () => {
     const keys = Object.keys(STELLA_PAGES);
     assert.equal(keys[0], "stella_dashboard");
-    const html = render(stellaSetupSteps(NOTHING_DONE), NEEDS);
+    // 28 Nov 2026: the page is the glance cards over the tabbed view, so the Tour's first stop (the three
+    // numbers) is looked for in the cards' own markup.
+    const html = render(stellaSetupSteps(NOTHING_DONE), NEEDS) + read("pages/stella/StellaGlanceCards.tsx");
     for (const step of STELLA_PAGES.stella_dashboard.onPage) {
       const attr = step.targetSelector.match(/data-tour="([^"]+)"/)[1];
       assert.ok(html.includes(`data-tour="${attr}"`), attr);

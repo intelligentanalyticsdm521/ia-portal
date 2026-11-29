@@ -22,7 +22,7 @@ export const STELLA_PAGES: PageContentMap = {
         title: "Three numbers on top",
         body:
           "Profit & Loss for the month, Cash in the bank, and Customers owe you: the same total Billing > Invoices shows, with what is late. The third card shows once you have sent an invoice.",
-        targetSelector: "[data-stella-glance]",
+        targetSelector: '[data-tour="stella-dashboard-glance"]',
         placement: "bottom",
       },
       {

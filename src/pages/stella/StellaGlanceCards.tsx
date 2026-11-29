@@ -73,7 +73,7 @@ export function StellaGlanceCards({ overview, bankSyncLocked = false, customersO
   const net = overview.net != null ? Number(overview.net) : income - expenses;
   const cash = businessCash(overview.accounts);
   return (
-    <div data-stella-glance style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", marginBottom: 16 }}>
+    <div data-stella-glance data-tour="stella-dashboard-glance" style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", marginBottom: 16 }}>
       <section style={card} aria-label="Profit and loss this month">
         <div style={label}>Profit &amp; Loss · {monthLabel(overview.month)}</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
