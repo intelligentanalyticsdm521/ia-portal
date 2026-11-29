@@ -16,6 +16,7 @@
 //      Standard + OLIVER Pro);
 //   5. the product gate (kept from the 11 Oct file: ARGUS closes, FORGE has no
 //      node).
+import { stepForBusiness } from "../src/journeys/businessRules.ts";
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -212,7 +213,11 @@ describe("2. the wall runs on the catalog answer", () => {
     const features = { spark_quiet_hours: entry({ availability: "hidden" }), spark_tracking: entry({ availability: "hidden" }) };
     assert.deepEqual(stepsShown(steps, { features }).map((s) => s.id), ["settings.settings_profile"]);
     assert.equal(stepsShown(steps, { features: null }).length, 3, "no answer: nothing is cut");
-    assert.match(read("src/components/GuidedTourLauncher.tsx"), /steps: stepsShown\(j\.steps, \{ features \}\)/);
+    // 28 Nov 2026 (Help engine rules): the launcher reads the one answer, journeys/businessRules.ts, which cuts the same pages.
+    assert.match(read("src/components/GuidedTourLauncher.tsx"), /const \{ journeys, settled \} = useBusinessJourneys\(\);/);
+    const hidden = { id: "settings.spark_quiet_hours", label: "x", sectionLabel: "s", explain: { title: "t", body: "b" } };
+    assert.equal(stepForBusiness(hidden, { features }), null, "businessRules cuts it too");
+    assert.equal(stepForBusiness(hidden, { features: null }), hidden);
   });
   test("My Brand rows take the product lock only when BOTH ARION and SPARK are known locked", () => {
     assert.equal(myBrandLockedOnRail(true, false), false, "SPARK-only business pays for My Brand Standard");
