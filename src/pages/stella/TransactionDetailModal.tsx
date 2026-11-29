@@ -400,7 +400,11 @@ export function TransactionDetailModal({
         setSavedNote(null); changedRef.current = true; void loadOwed();
         // The header's status follows a match or an undo (it read "needs categorization" on a line
         // that had just been matched; found clicking, 28 Nov 2026).
-        get<{ status?: string }>(`/ledger/transactions/${txn.transaction_id}`).then((t) => { if (t?.status) setStatus(t.status); }).catch(() => {});
+        get<{ status?: string; memo?: string | null }>(`/ledger/transactions/${txn.transaction_id}`).then((t) => {
+        if (t?.status) setStatus(t.status);
+        // The memo a match wrote comes and goes with it; one the owner is typing is left alone.
+        setMemo((cur) => (cur === (txn.memo || "") || cur.startsWith("The bank's copy of ") ? (t?.memo || "") : cur));
+      }).catch(() => {});
       }}
     />
   ) : null;
