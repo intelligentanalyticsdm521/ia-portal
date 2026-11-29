@@ -14,7 +14,7 @@ test("an owner is not offered the founder-only Consulting pages", () => {
   for (const k of ["consulting_documents", "consulting_workspace", "consulting_projects", "consulting_tickets"]) {
     assert.equal(searchPageAllowed(k, "CONSULTING", owner), false, k);
   }
-  assert.equal(searchPageAllowed("consulting_overview", "CONSULTING", owner), true);
+  assert.equal(searchPageAllowed("consulting_overview", "CONSULTING", owner), false);
 });
 test("the founder keeps every page; other products' pages are never held back", () => {
   assert.equal(searchPageAllowed("consulting_documents", "CONSULTING", { isFounder: true, agencyWorkspace: false }), true);
