@@ -81,7 +81,7 @@ describe("RR-a4 ARION dashboard: four tabs, one site picker, plain words", () =>
     ["Site Count tile", "Hosting card, Hosting tab", () => has(DASH, "['Site count', String(siteCount)]") && has(DASH, "data?.permissions.siteCount ?? sites.length")],
     ["Console card (4 rows)", "Search tab", () => ["['Clicks',", "['Average position',"].every((k) => has(DASH, k))],
     ["SEO card (6 rows)", "Search tab", () => ["['Visibility',", "['Audit score',", "['Tracked keywords',", "['Tracked competitors',", "['Tracked models',"].every((k) => has(DASH, k))],
-    ["Hosting card (6 rows)", "Hosting tab", () => ["['Site status',", "['SSL',", "['WordPress',", "['PHP',", "['Plugin updates',", "['Performance score',"].every((k) => has(DASH, k))],
+    ["Hosting card (6 rows; SSL reads Certificate since the 29 Nov plain-words fix)", "Hosting tab", () => ["['Site status',", "['Certificate',", "['WordPress',", "['PHP',", "['Plugin updates',", "['Performance score',"].every((k) => has(DASH, k))],
     ["Integrations card (6 connections)", "Connections tab", () => /data-arion-dash-pane="connections"[\s\S]*title="Integrations"/.test(read(DASH)) && ["'Google Analytics'", "'Search Console'", "'Google Business'", "'Bing Webmaster'", "'Apple Business'", "'SEO Project'"].every((k) => has(DASH, `renderStatus(${k}`))],
     ["Five setup hints (Suggested next steps)", "Connections tab, counted in its label", () => ["arion_gsc_not_connected", "arion_gbp_not_connected", "arion_apple_not_claimed", "arion_no_seo", "arion_install_plugin"].every((id) => has(DASH, `id: "${id}"`)) && has(DASH, "<SetupHints hints={hints} onDismiss=") && has(DASH, "visibleHints(hints).length")],
     ["Workflows link", "kept, under the tabs", () => has(DASH, '<ProductWorkflowsLink product="arion"')],
