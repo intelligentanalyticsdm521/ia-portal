@@ -24,7 +24,7 @@ export const CLIENT_SECTION = "Your consulting";
 
 const step = (id: string, label: string, route: string, title: string, body: string, extra: Partial<JourneyStep> = {}, sectionLabel = CLIENT_SECTION, lit?: Lit): JourneyStep => ({
   id: `settings.${id}`, label, sectionLabel, route, keywords: [label.toLowerCase()],
-  explain: lit ? { title, body, placement: "bottom", targetSelector: lit.target, whenMissing: lit.whenMissing } : { title, body, placement: "center" },
+  explain: lit ? { title, body, placement: "bottom", targetSelector: lit.target, whenMissing: lit.whenMissing, keepClear: lit.keepClear } : { title, body, placement: "center" },
   needs: { audience: "client" },
   ...extra,
 });
@@ -34,8 +34,12 @@ const step = (id: string, label: string, route: string, title: string, body: str
  * card with no ring and no word of why). The page's heading names the page the words describe; a stop about one
  * part of the page lights that part, and its whenMissing says why when only a fallback is there.
  */
-interface Lit { target: string; whenMissing?: string }
+interface Lit { target: string; whenMissing?: string; keepClear?: string }
+/** The access page's buttons and its log: a card about the banner sits clear of them (768 re-click, 29 Nov 2026). */
+const ACCESS_KEEP_CLEAR = '[data-tour="consulting-access-turn-off"], [data-tour="consulting-access-enable"], [data-tour="consulting-access-log"]';
 const HEADING = '[data-tour="consulting-page-heading"]';
+/** A page with nothing in it yet shows its empty card instead of its heading (Projects, Files): that card is lit, saying so. */
+const HEADING_OR_EMPTY = `${HEADING}, [data-tour="consulting-empty"]`;
 
 /** The old client stops (switch off), word for word as they were. */
 export const CONSULTING_CLIENT_V1_STEPS: JourneyStep[] = [
@@ -92,7 +96,7 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
       doIt: [
         { targetSelector: '[data-tour="consulting-projects-cards"]', advance: "next", waitForMs: 6000, title: "Open a project", body: "Press a card to see its steps, files, requests and notes. On its page, Notes is where you write to the team; they only see notes marked Visible to client, and your note emails the project owner. Press Next to finish.", placement: "bottom" },
       ],
-    }, CLIENT_SECTION, { target: HEADING }),
+    }, CLIENT_SECTION, { target: HEADING_OR_EMPTY, whenMissing: "No projects yet, so this page says so. Your projects show here once we start one." }),
   step("consulting_client_files", "Files", "/app/consulting/files", "Files we sent you",
     "Every file we sent you, the date it was sent and its state: Waiting on you, Changes asked, Approved or Sent. Search, filter by project and state, Download, and each file's History.", {
       onPage: [
@@ -117,12 +121,12 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
     "Whether your agency manages consulting on your account, the names of the people who can work in it, and everything they did there, in plain words. Turn off and remove their access asks once before it does anything.", {
       onPage: [
         // D-TOUR768-CONSULTING-STOP20 (29 Nov 2026): the names; while managed consulting is off there are none, and the note says so.
-        { title: "Who can work here", body: "The people with access, by name.", targetSelector: '[data-tour="consulting-access-people"], [data-tour="consulting-access-banner"]', placement: "bottom", keepClear: '[data-tour="consulting-access-turn-off"], [data-tour="consulting-access-enable"]', whenMissing: "Managed consulting is off, so nobody from your agency can work in your account and no names are listed. Their names show here once it is on." },
+        { title: "Who can work here", body: "The people with access, by name.", targetSelector: '[data-tour="consulting-access-people"], [data-tour="consulting-access-banner"]', placement: "bottom", keepClear: ACCESS_KEEP_CLEAR, whenMissing: "Managed consulting is off, so nobody from your agency can work in your account and no names are listed. Their names show here once it is on." },
         { title: "The log", body: "When, who, what your agency did, and the detail. What you changed yourself is listed apart, under What you changed.", targetSelector: '[data-tour="consulting-access-log"]' },
       ],
       doIt: [
         { targetSelector: '[data-tour="consulting-access-banner"]', advance: "next", waitForMs: 6000, title: "Who has access", body: "The names here are who can work in your account. Press Next.", placement: "bottom" },
         { targetSelector: '[data-tour="consulting-access-turn-off"]', advance: "next", waitForMs: 4000, title: "Turning it off is your step", body: "Turn off and remove their access asks Turn off managed consulting? first. Yes, turn it off removes their access at once; Keep it on changes nothing. Press Next to finish.", placement: "bottom" },
       ],
-    }, CLIENT_SECTION, { target: '[data-tour="consulting-access-banner"]' }),
+    }, CLIENT_SECTION, { target: '[data-tour="consulting-access-banner"]', keepClear: ACCESS_KEEP_CLEAR }),
 ];
