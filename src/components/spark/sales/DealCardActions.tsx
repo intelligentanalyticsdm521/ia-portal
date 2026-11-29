@@ -25,6 +25,18 @@ export interface DealCardActionsProps {
 
 export function DealCardActions({ deal, stages, next, gates, measureWords, measureLocked, isPhone, onAction, onMove }: DealCardActionsProps) {
   const [open, setOpen] = useState(false);
+  // The menu sits on the page (position: fixed) at the button, so the board column's own scroll box never
+  // cuts it (it was clipped on the left at 1366, found clicking 29 Nov 2026, D-DEAL-MENU-CLIPPED).
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+  const MENU_W = 208;
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (open) { setOpen(false); return; }
+    const r = e.currentTarget.getBoundingClientRect();
+    const left = Math.max(8, Math.min(r.right - MENU_W, window.innerWidth - MENU_W - 8));
+    const below = window.innerHeight - r.bottom;
+    setAt({ top: below >= 330 ? r.bottom + 4 : Math.max(8, r.top - 334), left });
+    setOpen(true);
+  };
   const wrap = useRef<HTMLSpanElement | null>(null);
   useEffect(() => {
     if (!open || isPhone) return;
@@ -32,7 +44,9 @@ export function DealCardActions({ deal, stages, next, gates, measureWords, measu
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", away);
     document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
+    const away2 = () => setOpen(false);
+    window.addEventListener("scroll", away2, true);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); window.removeEventListener("scroll", away2, true); };
   }, [open, isPhone]);
 
   const groups = dealMenuGroups(gates);
@@ -95,14 +109,14 @@ export function DealCardActions({ deal, stages, next, gates, measureWords, measu
           aria-label={DEAL_WORDS.more}
           title={DEAL_WORDS.more}
           aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
+          onClick={toggle}
           className={`flex items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 ${isPhone ? "h-11 w-11" : "h-7 w-7"}`}
           data-deal-more={deal.id}
         >
           <MoreHorizontal className="h-4 w-4" />
         </button>
-        {open && !isPhone && (
-          <div role="menu" className="absolute right-0 top-full z-20 mt-1 w-52 rounded-lg bg-white shadow-lg ring-1 ring-slate-200">
+        {open && !isPhone && at && (
+          <div role="menu" className="z-40 rounded-lg bg-white shadow-lg ring-1 ring-slate-200" style={{ position: "fixed", top: at.top, left: at.left, width: MENU_W }}>
             {menuBody}
           </div>
         )}
