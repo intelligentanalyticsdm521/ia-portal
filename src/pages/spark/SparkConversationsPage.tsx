@@ -21,7 +21,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 // The ONE filter chip. An inline copy is a 24px tap target on a phone, which is
 // what pre-walk pass 2 found and what tap-targets.test.mjs now refuses.
-import { FilterChip, FilterChipRow } from "../../components/spark/FilterChip";
+import { FilterChip } from "../../components/spark/FilterChip";
 import {
   MessageSquare, Phone, Voicemail, Globe, Search, UserPlus, Check,
   ArrowRight, Send, Inbox, AlertTriangle,
@@ -224,7 +224,10 @@ export function SparkConversationsPage() {
       error={error}
       filters={
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          <FilterChipRow>
+          {/* D-PHONE390-CONVERSATIONS (29 Nov 2026): the strip scrolled sideways and cut "Calls & voicemails" at the edge with no
+              sign there was more. On a phone the chips wrap onto a second row (as the job window's tabs and STELLA's do);
+              a computer is unchanged (contents = no box of its own). */}
+          <div className="contents max-md:flex max-md:w-full max-md:flex-wrap max-md:items-center max-md:gap-2" data-conversation-tabs>
             {(["text", "chat", "call"] as Kind[]).map((k) => (
               <FilterChip key={k} active={kinds.includes(k)} onClick={() => toggleKind(k)}>
                 {kindChipLabel(k === "text" ? "Texts" : k === "chat" ? "Website chats" : "Calls & voicemails",
@@ -237,7 +240,7 @@ export function SparkConversationsPage() {
             <FilterChip active={mineOnly} onClick={() => setMineOnly((v) => !v)}>
               Taken by someone
             </FilterChip>
-          </FilterChipRow>
+          </div>
           <form
             className="ml-auto flex min-w-0 items-center gap-1 max-md:ml-0 max-md:w-full"
             onSubmit={(e) => { e.preventDefault(); setSearch(q); }}

@@ -372,6 +372,7 @@ export const TOPIC: HelpTopic = {
         "Open CRM & Marketing → Leads → Lead Inbox. Type in Search business, domain, email to find one lead.",
         "The Hot, Warm and Cold pills above the list show those leads, each with how many (without scoring the pills are All, Verified and Not verified).",
         "Click Filters for the rest. Show narrows the list to All, Verified only or Failed verification. Source narrows it to one place your leads come from, Lifecycle status to one status, Fit to one verdict, and Flagged for review to the leads your Lead Journey flagged. The button says how many are set, for example Filters (2); Clear all takes them off.",
+        "On a phone the leads show ten at a time: use Previous and Next under the list to go through all of them. A new filter, search or order starts again at the first ten.",
         "Click the Score heading to put the highest score first, the Fit heading for Strong fit first, or the Verified heading for verified first. Click it again, and once more, to go back to newest first.",
         "Click Export to download the leads you are looking at as a spreadsheet (CSV), with the filters above applied. With nothing matching it says Nothing to export yet.",
       ],
@@ -482,6 +483,7 @@ export const TOPIC: HelpTopic = {
         "Rotate key issues a new key; the old one stops working at once, so paste the new one into the platform.",
         "Disconnect stops new leads arriving from that platform. The leads you already have are untouched.",
         "Connecting a lead source is part of a SPARK Leads package. If the page says you have used all of your lead sources, disconnect one or move up a plan.",
+        "On a phone the page keeps the same sections in the same order; a long list of websites shows ten at a time and the chat workflows three at a time, with Previous and Next under each.",
       ],
     },
     {

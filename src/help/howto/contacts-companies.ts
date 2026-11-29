@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
       asks: ["what is the difference between a contact and a company", "do i need companies if i sell to households", "what does people not at a company mean", "why are companies listed first on contacts", "where is someone who works at a company in the list", "four people at one firm", "what are companies for", "why would i use companies", "what is the companies page for"],
       text: [
         "A contact is one person you can email, text or call. A company is the business they work for, so four people at one firm sit together under one company. If you sell to households, you can mostly ignore companies.",
-        "The Contacts list shows companies first, then a line that reads People not at a company, then those people (form fills, bookings, personal addresses). Someone who works at a company is reached through that company's row.",
+        "The Contacts list shows companies first, then a line that reads People not at a company, then those people (form fills, bookings, personal addresses). Someone who works at a company is reached through that company's row. On a phone each person or company is a card that uses the full width, and a person's card keeps its tick box at the left.",
         "The buttons above the list: List, Kanban and Companies switch what you see; Export downloads the rows on screen as a spreadsheet; Import brings in a file; Tags opens every tag (make, rename, merge or delete one); Bulk add opens a grid to type many people at once; New contact adds one person or business. Each has its own steps below.",
       ],
     },

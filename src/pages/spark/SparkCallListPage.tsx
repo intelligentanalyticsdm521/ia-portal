@@ -38,6 +38,7 @@ import {
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { type FitVerdict, fitPill } from "../../lib/leadFit";
 import { Phone } from "lucide-react";
+import { filtersButtonWords } from "../../lib/leadInboxView";
 
 const HEAT_CLASS: Record<string, string> = {
   hot: "bg-rose-100 text-rose-800",
@@ -102,6 +103,7 @@ export function SparkCallListPage() {
   const [busy, setBusy] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [rowError, setRowError] = useState<Record<number, string>>({});
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [open, setOpen] = useState<{ kind: "contact" | "lead"; id: number; taskId: number } | null>(null);
 
   const { filters, sort } = useMemo(() => readFilters(location.search), [location.search]);
@@ -162,7 +164,16 @@ export function SparkCallListPage() {
       loading={loading}
       error={error}
       filters={(
-        <div className="flex flex-wrap items-end gap-3" data-call-filters>
+        <>
+        {/* D-PHONE390-CALLLIST (29 Nov 2026): ten drop-downs filled the first screen before the first person. On a
+            phone they fold behind one Filters button (with the count of filters set); a computer shows them as before. */}
+        {isPhone && (
+          <button type="button" onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} aria-controls="call-filters-panel"
+            className="spark-btn spark-btn-secondary min-h-[44px]" data-call-filters-button>
+            {filtersButtonWords(filtersSet)} {filtersOpen ? "▴" : "▾"}
+          </button>
+        )}
+        <div id="call-filters-panel" className={`flex flex-wrap items-end gap-3 ${isPhone ? "mt-2" : ""} ${isPhone && !filtersOpen ? "hidden" : ""}`} data-call-filters>
           <FilterSelect label="Workflow" testId="workflow" value={filters.workflow} all={facets.totals.workflow} options={facets.workflow} onChange={(v) => setFilters({ workflow: v })} />
           <FilterSelect label="Source or saved search" testId="source" value={filters.source} all={facets.totals.source} options={facets.source} onChange={(v) => setFilters({ source: v })} />
           <FilterSelect label="Score" testId="band" value={filters.band} all={facets.totals.band} options={facets.band} onChange={(v) => setFilters({ band: v as CallFilters["band"] })} />
@@ -199,6 +210,7 @@ export function SparkCallListPage() {
             </button>
           )}
         </div>
+        </>
       )}
     >
       {notice && <div role="status" className="mb-3 rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-900 ring-1 ring-emerald-200">{notice}</div>}

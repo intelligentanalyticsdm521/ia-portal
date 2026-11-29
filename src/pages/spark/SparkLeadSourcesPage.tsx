@@ -44,6 +44,8 @@ import {
 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { Pager, PHONE_PAGE_SIZE } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { friendlyApiError } from "../../lib/leadgenBilling";
 import { ChatWorkflowCard, ChatOwnTools, ChatVisitorEmailsSwitch } from "../../components/spark/ChatWorkflowCard";
@@ -290,8 +292,17 @@ function CopyField({ label, value, once }: { label: string; value: string; once?
   );
 }
 
+/** Chat workflow cards a phone shows on one page (each card is several screens tall). */
+const PHONE_WORKFLOWS_PER_PAGE = 3;
+
 export function SparkLeadSourcesPage() {
   const { get, post, put, del, ready } = useSparkApi();
+  // D-PHONE390-LEADSOURCES (29 Nov 2026): the page ran to 14.7 screens at 390. Its long lists page on a phone only:
+  // the websites for Website chat ten at a time, the chat workflows three at a time (each one is a tall card).
+  // The sections themselves stay as they are, in the same order. A computer shows every row.
+  const { isPhone } = useBreakpoint();
+  const [sitesPage, setSitesPage] = useState(1);
+  const [workflowsPage, setWorkflowsPage] = useState(1);
 
   const [catalog, setCatalog] = useState<CatalogRow[]>([]);
   const [connections, setConnections] = useState<Connection[]>([]);
@@ -646,6 +657,7 @@ export function SparkLeadSourcesPage() {
             ) : (
               <ul className="mt-3 space-y-2">
                 {chatSites.map((site, index) => {
+                  if (isPhone && (index < (sitesPage - 1) * PHONE_PAGE_SIZE || index >= sitesPage * PHONE_PAGE_SIZE)) return null;
                   const hosted = site.kind !== "chat_property";
                   const emailsApply = emailSites.has(site.site_id);
                   const name = site.label || site.domain || "Your website";
@@ -755,6 +767,7 @@ export function SparkLeadSourcesPage() {
                 })}
               </ul>
             )}
+            {isPhone && <Pager page={sitesPage} total={chatSites.length} perPage={PHONE_PAGE_SIZE} onPage={setSitesPage} prevTitle="The websites before these" nextTitle="The next websites" testId="lead-sources-sites-pager" />}
 
             {addingSite ? (
               <div className="mt-3 rounded-lg border-2 border-[#EF6C33] bg-orange-50 p-3">
@@ -811,7 +824,7 @@ export function SparkLeadSourcesPage() {
 
             {/* Chat workflows (contract §F.1): the buttons-and-steps chat, one
                 card per workflow, and the business's own tools a step can run. */}
-            {playbooks && playbooks.map((pb) => (
+            {playbooks && playbooks.filter((_, i) => !isPhone || (i >= (workflowsPage - 1) * PHONE_WORKFLOWS_PER_PAGE && i < workflowsPage * PHONE_WORKFLOWS_PER_PAGE)).map((pb) => (
               <ChatWorkflowCard
                 key={pb.playbook_id}
                 playbook={pb}
@@ -823,6 +836,7 @@ export function SparkLeadSourcesPage() {
                 onZoneSaved={(ids, tz) => setChatSites((rows) => rows.map((r) => (ids.includes(r.site_id) ? { ...r, timezone: tz } : r)))}
               />
             ))}
+            {isPhone && playbooks && <Pager page={workflowsPage} total={playbooks.length} perPage={PHONE_WORKFLOWS_PER_PAGE} onPage={setWorkflowsPage} prevTitle="The workflows before these" nextTitle="The next workflows" testId="lead-sources-workflows-pager" />}
             {/* "Your own tools" only on an explicit yes from the server: its
                 package answer, or a workflow it marked allowed. A failed load,
                 no answer, or only refused workflows → not offered (fail closed). */}

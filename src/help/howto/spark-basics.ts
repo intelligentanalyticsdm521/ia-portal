@@ -174,6 +174,7 @@ export const TOPIC: HelpTopic = {
         "The code is dynamic: you can change where it points later without reprinting it, and every scan is counted.",
         "For a business card, click Business card. The form is filled in from your account and business profile, so edit anything that is wrong. Click Reset (or Fill from my profile) to put your profile's details back.",
         "Click View on a code to see it and download it as a PNG. A business card code also has Copy, for its link. Click Edit to change it, or Delete to remove it.",
+        "On a phone each code is a card; its buttons are large, with Delete on the left and View and Edit on the right.",
       ],
     },
     {
@@ -285,6 +286,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open CRM & Marketing → Outreach → Conversations. Every text, call, voicemail and website chat lands here, including the ones that have not become a lead.",
         "Narrow the list with Unread only, Taken by someone, or the kind (texts, Website chats, Calls & voicemails), or type a number, a name or words they said in Search. Show older loads more.",
+        "On a phone the kinds and filters wrap onto a second row, so Calls & voicemails is always in view.",
         "Click a conversation on the left to read it. They said shows their words.",
         "Type under Type your reply and click Send. A conversation that is closed says there is nowhere to reply.",
         "Click I'll take this so your team sees you have it. Open the lead goes to that person in your Lead Inbox.",

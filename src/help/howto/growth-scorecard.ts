@@ -39,6 +39,7 @@ export const TOPIC: HelpTopic = {
         "A new customer is someone whose first OLIVER invoice was paid last month. Their channel is where their first inquiry came from: Referral when a referral link or a referral brought them, Google Ads or Facebook when the inquiry came from an ad there, otherwise the lead source (Website form, Website chat, Text message and so on). Not recorded means nothing said where they came from.",
         "The four numbers at the top: New customers, Their revenue (what those customers paid last month), Ad spend we can see, and Cost per new customer. Cost per new customer is worked out only over the channels whose spend we can see, and says which ones.",
         "The table has one row per channel: New customers, Plan, Revenue, Spend, Cost per customer and Plan cost. Ahead of plan and under the planned cost read in green; behind plan and over the planned cost read in red.",
+        "On a phone each channel is a card: the channel and its New customers at the top, then Plan, Revenue, Spend, Cost per customer and Plan cost as lines under them.",
       ],
     },
     {

@@ -71,7 +71,7 @@ test("BASE-7: Campaigns sorts by Name, Status and Last sent; the whole list is s
     assert.ok(page.includes(k), k);
   }
   assert.ok(page.includes("const sortedRows = pinFirst(sortRows(shownRows, columns, sort),"), "the page sorts every matching campaign");
-  assert.ok(page.indexOf("sortRows(shownRows, columns, sort)") < page.indexOf("pageSlice(sortedRows, page, CAMPAIGN_PAGE_SIZE)"), "sort, then cut the page");
+  assert.ok(page.indexOf("sortRows(shownRows, columns, sort)") < page.indexOf("pageSlice(sortedRows, page, perPage)"), "sort, then cut the page");
   assert.match(page, /sort=\{sort\}\s*onSortChange=\{setSort\}/, "the table draws the arrows the page holds");
   assert.equal(CAMPAIGN_PAGE_SIZE, 25);
   const dt = read(`${UI}/DataTable.tsx`);

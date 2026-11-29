@@ -389,16 +389,19 @@ export function SparkQrCodesPage() {
           { key: "scans", header: "Scans", width: "narrow", align: "right",
             cell: q => <span className="font-semibold text-slate-900">{q.scan_count.toLocaleString()}</span>,
           },
-          { key: "actions", header: "", width: "compact", align: "right",
+          { key: "actions", header: "", width: "compact", align: "right", phone: "full",
+            // D-PHONE390-QRCODES (29 Nov 2026): on a phone each icon is a 44 x 44 tap target (the icon keeps its size)
+            // and Delete sits at the LEFT of the card's action row, apart from View and Edit on the right (danger left).
+            // A computer's row is exactly as it was.
             cell: q => (
-              <div className="flex items-center justify-end gap-1" onClick={e => e.stopPropagation()}>
-                <button onClick={() => setViewing(q)} title="View" className="p-1.5 hover:bg-slate-100 rounded">
+              <div className="flex items-center justify-end gap-1" onClick={e => e.stopPropagation()} data-qr-actions>
+                <button onClick={() => setViewing(q)} title="View" aria-label="View" className="p-1.5 hover:bg-slate-100 rounded max-md:inline-flex max-md:min-h-[44px] max-md:min-w-[44px] max-md:items-center max-md:justify-center">
                   <Eye className="h-3.5 w-3.5 text-slate-600" />
                 </button>
-                <button onClick={() => openEdit(q)} title="Edit" className="p-1.5 hover:bg-slate-100 rounded">
+                <button onClick={() => openEdit(q)} title="Edit" aria-label="Edit" className="p-1.5 hover:bg-slate-100 rounded max-md:inline-flex max-md:min-h-[44px] max-md:min-w-[44px] max-md:items-center max-md:justify-center">
                   <Pencil className="h-3.5 w-3.5 text-slate-600" />
                 </button>
-                <button onClick={() => deleteQr(q)} title="Delete" className="p-1.5 hover:bg-red-50 rounded">
+                <button onClick={() => deleteQr(q)} title="Delete" aria-label="Delete" data-qr-delete className="p-1.5 hover:bg-red-50 rounded max-md:order-first max-md:mr-auto max-md:inline-flex max-md:min-h-[44px] max-md:min-w-[44px] max-md:items-center max-md:justify-center">
                   <Trash2 className="h-3.5 w-3.5 text-red-500" />
                 </button>
               </div>
