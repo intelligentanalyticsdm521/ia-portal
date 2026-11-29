@@ -24,6 +24,7 @@ import { ProposalFlow } from "../../components/proposalFlow/ProposalFlow";
 import { getProposalsList, type ProposalsAnswer } from "../../lib/salesApi";
 import { money } from "../../lib/salesBoard";
 import { AUTHORITY_KEYS } from "../../lib/salesAuthority";
+import { DataTable, Pager, usePhonePaging, type Column } from "../../components/oliver/ui";
 import {
   PROPOSALS_WORDS as W, proposalRows, rowsInTab, tabsFor, type ChipTone, type ProposalTab,
 } from "../../lib/salesProposals";
@@ -36,6 +37,8 @@ const CHIP: Record<ChipTone, string> = {
   rose: "bg-rose-100 text-rose-800",
   emerald: "bg-emerald-100 text-emerald-800",
 };
+
+type PRow = ReturnType<typeof proposalRows>[number];
 
 export function SparkProposalsPage() {
   const spark = useSparkApi();
@@ -69,6 +72,35 @@ export function SparkProposalsPage() {
   const tabs = tabsFor(!approval.locked);
   const shown = rowsInTab(rows, tab);
 
+  // D-PHONE390-PROPOSALS (29 Nov 2026): at 390 the table was 640px wide in a 342px area (Status off the edge,
+  // names clipped, 11 screens tall). A phone gets one card per proposal with every column and both buttons, ten
+  // a page; a tablet or a computer keeps the table.
+  const phoneColumns: Column<PRow>[] = [
+    { key: "customer", header: W.head[0], phone: "title", render: (r) => r.customer },
+    { key: "title", header: W.head[1], render: (r) => r.title },
+    { key: "deal", header: W.head[2], render: (r) => r.dealTitle || W.noDeal },
+    { key: "total", header: W.head[3], phone: "amount", render: (r) => (r.perEvent ? (r.amountWords || W.perEvent) : r.total === null ? "-" : money(r.total)) },
+    { key: "status", header: W.head[4], phone: "status", render: (r) => <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${CHIP[r.chip.tone]}`} data-proposal-chip={r.chip.key}>{r.chip.label}</span> },
+    { key: "sent", header: W.head[5], render: (r) => r.sent },
+    { key: "actions", header: "Actions", phone: "full", render: (r) => (
+      <span className="flex flex-wrap gap-2">
+        <button type="button" className="spark-btn min-h-[44px]" data-tour="oliver-proposal-preview" data-preview-proposal={r.id}
+          title={r.chip.key === "draft" ? "See it as the customer will, with what is missing before it can be sent" : "See it as the customer saw it"}
+          onClick={() => { setReviewStart(null); setReviewId(r.id); }}>
+          Preview
+        </button>
+        {r.chip.key !== "draft" && (
+          <button type="button" className="spark-btn min-h-[44px]" data-tour="oliver-proposal-update-information" data-refresh-proposal={r.id}
+            title="Make a new draft of this proposal with today's prices, dates, maps and the customer's locations"
+            onClick={() => { setReviewStart("refresh"); setReviewId(r.id); }}>
+            Update information
+          </button>
+        )}
+      </span>
+    ) },
+  ];
+  const phonePage = usePhonePaging(shown, phoneColumns, null, tab);
+
   return (
     <SparkPageShell
       title={W.title}
@@ -94,6 +126,12 @@ export function SparkProposalsPage() {
       <div className="spark-mini-card overflow-x-auto" data-proposals-list>
         {shown.length === 0 ? (
           <p className="py-6 text-center text-sm text-slate-500">{W.empty}</p>
+        ) : phonePage.isPhone ? (
+          <div data-proposals-phone-cards>
+            <DataTable rows={phonePage.rows} {...phonePage.tableSort} columns={phoneColumns} rowKey={(r) => r.id}
+              onRowClick={(r) => setOpen(r.id)} rowAttrs={(r) => ({ "data-proposal-row": r.id })} />
+            <Pager {...phonePage.pager} prevTitle="The proposals before these" nextTitle="The next proposals" testId="proposals-pager" />
+          </div>
         ) : (
           <table className="w-full text-xs">
             <thead>

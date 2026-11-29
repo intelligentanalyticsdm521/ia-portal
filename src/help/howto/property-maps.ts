@@ -46,7 +46,7 @@ export const TOPIC: HelpTopic = {
         "where are all my saved maps listed",
       ],
       text: [
-        "One tool, used three ways: on its own in CRM & Marketing → Sales → Property Maps, from a deal card's Measure button, and as the Property Maps widget in Document Studio's widgets (a proposal). Every map you save is listed on the Property Maps page, so next season's quote starts from it.",
+        "One tool, used three ways: on its own in CRM & Marketing → Sales → Property Maps, from a deal card's Measure button, and as the Property Maps widget in Document Studio's widgets (a proposal). Every map you save is listed on the Property Maps page, so next season's quote starts from it. On a phone each map is a card and the list shows ten at a time: use Previous and Next under it.",
         "It comes with SPARK Pro (and SPARK Business and Enterprise). OLIVER Pro or ARION Pro alone does not include it. Without SPARK Pro, the Property Maps widget in Document Studio is greyed with a padlock and SPARK Pro, and says which plan it comes with when you click it. Property Maps comes with SPARK Pro and above, and the Measure button says Measure: comes with SPARK Pro. To move SPARK to Pro: Account menu (top right) → Business settings → Plan & Pricing.",
       ],
     },

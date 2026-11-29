@@ -33,7 +33,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 // Wave 5 (design decisions 28 Nov 2026, RR-k1): the base list page, as SPARK Campaigns has it.
-import { BulkBar, Button, DataTable, EmptyState, FilterBar, Pager, PageError, PageLoading, type Column } from "../../components/oliver/ui";
+import { BulkBar, Button, DataTable, EmptyState, FilterBar, Pager, PageError, PageLoading, PHONE_PAGE_SIZE, type Column } from "../../components/oliver/ui";
+import { pageSlice } from "../../lib/paging";
 import { RecordWindowFooter } from "../../components/RecordWindowFooter";
 import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
 import { TOUR_TARGET_EVENT, currentTourTarget, type TourTargetDetail } from "../../lib/tourTarget";
@@ -1156,6 +1157,20 @@ function LeadInboxTab() {
     red: "bg-rose-50 text-rose-900 ring-rose-200",
   };
   const pickedIds = useMemo(() => new Set([...picked].map(String)), [picked]);
+  // D-PHONE390-LEADINBOX (29 Nov 2026): 250 leads ran to 19 screens of cards. A phone shows ten at a time: the
+  // inbox still loads fifty a page (the server's page), and the phone pager walks them ten by ten across the whole
+  // inbox (the 6th phone page asks the server for its 2nd page). With a search typed, the pager walks the matches
+  // on the loaded page. A filter, a search or a sort starts again at the first ten. A computer keeps the fifty-row table.
+  const [phoneSub, setPhoneSub] = useState(1);
+  const [searchPhonePage, setSearchPhonePage] = useState(1);
+  useEffect(() => { setPhoneSub(1); setSearchPhonePage(1); }, [filterParams, sortMode, search]);
+  const searching = search.trim() !== "";
+  const phoneSlicePage = searching ? searchPhonePage : phoneSub;
+  const tableLeads = isPhone ? pageSlice(filteredLeads, phoneSlicePage, PHONE_PAGE_SIZE) : filteredLeads;
+  const phonePagerProps = searching
+    ? { page: searchPhonePage, total: filteredLeads.length, perPage: PHONE_PAGE_SIZE, onPage: setSearchPhonePage }
+    : { page: (page - 1) * (50 / PHONE_PAGE_SIZE) + phoneSub, total: meta?.total ?? leads.length, perPage: PHONE_PAGE_SIZE,
+        onPage: (g: number) => { const per = 50 / PHONE_PAGE_SIZE; setPage(Math.ceil(g / per)); setPhoneSub(((g - 1) % per) + 1); } };
   const anyFilter = tierFilter !== "all" || verifiedFilter !== "all" || sourceFilter !== "all" || stageFilter !== "all" || fitFilter !== "all" || flaggedOnly;
 
   if (loading && leads.length === 0) {
@@ -1469,7 +1484,7 @@ function LeadInboxTab() {
         />
       ) : (
         <DataTable
-          rows={filteredLeads}
+          rows={tableLeads}
           columns={columns}
           rowKey={(l) => String(l.id)}
           onRowClick={(l) => { dismissVisitPill(); setOpenLeadId(l.id); }}
@@ -1482,7 +1497,9 @@ function LeadInboxTab() {
         />
       )}
 
-      {meta && meta.total_pages > 1 && (
+      {isPhone ? (
+        <Pager {...phonePagerProps} prevTitle="The leads before these" nextTitle="The next leads" testId="lead-pager" />
+      ) : meta && meta.total_pages > 1 && (
         <Pager page={page} total={meta.total} perPage={50} onPage={setPage} prevTitle="The leads before these" nextTitle="The next leads" testId="lead-pager" />
       )}
 

@@ -149,7 +149,7 @@ export const TOPIC: HelpTopic = {
         "Type part of a name or subject in the search box on the right.",
         "Click Name, Status or Last sent at the top of the list to sort by it; click again to turn the order round, a third time to go back.",
         "Past 25 campaigns the list goes onto pages: use Previous and Next under it.",
-        "On a phone each campaign is a card; tap it to open it, and More shows the rest of its numbers.",
+        "On a phone each campaign is a card; tap it to open it, and More shows the rest of its numbers. A phone shows ten campaigns at a time; Previous and Next go through the rest.",
       ],
     },
     {

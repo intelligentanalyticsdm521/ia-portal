@@ -21,7 +21,7 @@ import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 // PBP-44 (28 Nov 2026): the list is the shared table, so a phone gets one card per map (the "What was
 // measured" column was about 65 px wide at 390, and Measured / Actions sat off the right edge).
-import { DataTable, type Column } from "../../components/oliver/ui";
+import { DataTable, Pager, usePhonePaging, type Column } from "../../components/oliver/ui";
 import { PropertyMapEditor } from "../../components/propertyMeasure/PropertyMapEditor";
 import {
   PROPERTY_MAPS_ROUTE, PROPERTY_MAPS_WORDS as W, addressLines, customerOrDeal, lookupsWords, mapMonthWords,
@@ -127,6 +127,10 @@ function PropertyMapsList({ notice }: { notice: string | null }) {
     },
   ];
 
+  // D-PHONE390-PROPERTYMAPS (29 Nov 2026): 9.5 screens of cards at 390. A phone pages the loaded maps ten at a time
+  // with the shared Pager (a new search or filter starts at the first page; Show more still loads the next batch).
+  const mapsPage = usePhonePaging(shown, mapColumns, null, `${find}|${unquoted}`);
+
   return (
     <SparkPageShell
       title={W.title}
@@ -165,13 +169,15 @@ function PropertyMapsList({ notice }: { notice: string | null }) {
           <div className="spark-mini-card"><p className="py-6 text-center text-sm text-slate-500">{find || unquoted ? W.emptyFiltered : W.empty}</p></div>
         ) : (
           <DataTable
-            rows={shown}
+            rows={mapsPage.rows}
+            {...mapsPage.tableSort}
             columns={mapColumns}
             rowKey={(r) => String(r.measure_id)}
             rowAttrs={(r) => ({ "data-property-map-row": String(r.measure_id) })}
           />
         )}
       </div>
+      {mapsPage.isPhone && shown.length > 0 && <Pager {...mapsPage.pager} prevTitle="The maps before these" nextTitle="The next maps" testId="property-maps-pager" />}
       {answer?.more && (
         <div className="mt-2 text-center">
           <button type="button" className="spark-btn spark-btn-secondary" onClick={() => void load(shown.length)} data-property-maps-more>{W.showMore}</button>

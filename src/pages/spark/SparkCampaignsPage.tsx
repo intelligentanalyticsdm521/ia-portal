@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HandoffHomeBar } from "../../components/myBrand/HandoffHomeBar";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 // The email-send half of the shared 60/75/90 banner (LOCKED 2026-09-04) — the
 // same component the contacts page and the Lead Inbox use.
@@ -21,7 +22,7 @@ import { brandColor } from "../../config/brand";
 // The base list page (design decisions 28 Nov 2026, BASE-2/4/5/6/7/9): the same
 // header, buttons, filters, table, sort, paging and empty card as OLIVER
 // Invoices and STELLA Ledger.
-import { Button, DataTable, EmptyState, FilterBar, FilterPills, Pager, sortRows, type Column, type SortState } from "../../components/oliver/ui";
+import { Button, DataTable, EmptyState, FilterBar, FilterPills, Pager, PHONE_PAGE_SIZE, sortRows, type Column, type SortState } from "../../components/oliver/ui";
 import {
   CAMPAIGN_STATUS_PILLS, CAMPAIGN_CHANNEL_PILLS, CAMPAIGN_PAGE_SIZE, LIFECYCLE_ORDER,
   campaignStatusCounts, filterCampaigns, lastSentSortValue, noCampaignsTitle, type CampaignStatusFilter,
@@ -87,6 +88,7 @@ export function SparkCampaignsPage() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortState>(null);
   const [page, setPage] = useState(1);
+  const { isPhone } = useBreakpoint();
   useEffect(() => { setPage(1); }, [tab, status, search, sort]);
   const navigate = useNavigate();
   // F-90 — dead "Create Campaign" button now opens the composer modal.
@@ -318,7 +320,9 @@ export function SparkCampaignsPage() {
   // pages of 25 it landed on page 2 and the Self Guided step "There it is: open
   // it back up" had no row to light; D-CAMPAIGNS-NEW-DRAFT-OFF-PAGE-1).
   const sortedRows = pinFirst(sortRows(shownRows, columns, sort), (c) => c.id === justCreatedId);
-  const pageRows = pageSlice(sortedRows, page, CAMPAIGN_PAGE_SIZE);
+  // D-PHONE390-CAMPAIGNS (29 Nov 2026): 25 cards a page ran to 8 screens at 390; a phone pages ten at a time.
+  const perPage = isPhone ? PHONE_PAGE_SIZE : CAMPAIGN_PAGE_SIZE;
+  const pageRows = pageSlice(sortedRows, page, perPage);
 
   const newCampaign = () => { setEditCampaignId(null); setComposerOpen(true); };
 
@@ -420,7 +424,7 @@ export function SparkCampaignsPage() {
           <Pager
             page={page}
             total={sortedRows.length}
-            perPage={CAMPAIGN_PAGE_SIZE}
+            perPage={perPage}
             onPage={setPage}
             prevTitle="The campaigns before these"
             nextTitle="The next campaigns"

@@ -82,9 +82,11 @@ export function SparkTable<T>({
     const visible = columns.filter((c) => !c.hideOnMobile && c.phone !== "hide");
     // A selection checkbox column (key "select", no header) sits at the card's
     // left edge, never in its title.
-    const isPick = (c: SparkTableColumn<T>) => c.key === "select" || c.header === "";
+    // A column that says phone: "full" is a foot control (the row's buttons), never the checkbox slot.
+    const isPick = (c: SparkTableColumn<T>) => c.phone !== "full" && (c.key === "select" || c.header === "");
     const pick = visible.filter(isPick);
     const title = visible.find((c) => c.phone === "title") ?? visible.find((c) => !c.phone && !isPick(c)) ?? null;
+    const pickCells = (row: T) => pick.map((c) => ({ c, node: c.cell(row) })).filter((x) => x.node != null && x.node !== false);
     const full = visible.filter((c) => c.phone === "full");
     const lines = visible.filter((c) => c !== title && c.phone !== "full" && !isPick(c));
     return (
@@ -99,9 +101,11 @@ export function SparkTable<T>({
                 <Fragment key={getRowKey(row)}>
                   {group && <div className="px-1 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{group}</div>}
                   <div data-card-row className="flex rounded-xl border border-slate-200 bg-white shadow-sm">
-                    {pick.length > 0 && (
+                    {/* The checkbox slot exists only for a row that has a checkbox: a company row's select cell is empty
+                        and used to leave a 45px blank gutter at the card's left (D-PHONE390-CONTACTS, 29 Nov 2026). */}
+                    {pickCells(row).length > 0 && (
                       <div className="flex shrink-0 items-start pl-3 pt-3" onClick={(e) => e.stopPropagation()}>
-                        {pick.map((c) => <span key={c.key} className="flex min-h-[44px] min-w-[32px] items-start">{c.cell(row)}</span>)}
+                        {pickCells(row).map(({ c, node }) => <span key={c.key} className="flex min-h-[44px] min-w-[32px] items-start">{node}</span>)}
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
@@ -126,7 +130,7 @@ export function SparkTable<T>({
                     </div>
                     {(full.length > 0 || rowActions) && (
                       <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-3 py-2" onClick={(e) => e.stopPropagation()}>
-                        {full.map((c) => <div key={c.key} className="min-w-0">{c.cell(row)}</div>)}
+                        {full.map((c) => <div key={c.key} className={`min-w-0 ${full.length === 1 && !rowActions ? "flex-1" : ""}`}>{c.cell(row)}</div>)}
                         {rowActions && <div className="spark-card-actions ml-auto flex items-center gap-1">{rowActions(row)}</div>}
                       </div>
                     )}

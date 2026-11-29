@@ -159,6 +159,7 @@ export const TOPIC: HelpTopic = {
         "New proposal opens the same start as Make a proposal on a deal card: pick a template or start from an empty page, then the customer. Nothing is sent until you press Send to customer.",
         "Gone quiet means no view or reply in 5 days: that is the tab to work first. Open the proposal's deal on CRM & Marketing → Sales → Deals and follow up from its card.",
         "Quotes are not here: a short priced offer with no deal behind it stays in Invoicing & Administration → Billing → Quotes & Proposals.",
+        "On a phone each proposal is a card with its Customer, Total and Status, then the Proposal, Deal and Sent lines, and Preview (and Update information on a sent one) at the foot. Previous and Next show ten at a time.",
       ],
     },
   ],
