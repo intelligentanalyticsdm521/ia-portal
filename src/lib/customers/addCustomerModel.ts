@@ -153,9 +153,15 @@ export interface AddCustomerState {
 }
 
 export const emptyAddress = (): AddressBoxes => ({ street: "", city: "", state: "", zip: "" });
-export const emptyPerson = (): PersonBoxes => ({
+/**
+ * RR-o3.1 (design decisions 28 Nov 2026): a person's own email is Personal; a business's main
+ * contact's is Work. The Individual's first row starts as Personal, the Business's as Work.
+ */
+export const INDIVIDUAL_EMAIL_LABEL = "Personal" as const;
+export const BUSINESS_EMAIL_LABEL = "Work" as const;
+export const emptyPerson = (firstEmailLabel: (typeof EMAIL_LABELS)[number] = BUSINESS_EMAIL_LABEL): PersonBoxes => ({
   first: "", last: "", title: "",
-  emails: [{ label: EMAIL_LABELS[0], value: "" }],
+  emails: [{ label: firstEmailLabel, value: "" }],
   phones: [{ label: PHONE_LABELS[0], value: "" }],
 });
 export const emptyLocation = (name = ""): LocationBoxes => ({
@@ -167,7 +173,7 @@ export const emptyLocation = (name = ""): LocationBoxes => ({
 export function initialAddState(door: AddDoor, seed?: Partial<AddCustomerState>): AddCustomerState {
   return {
     type: door.type,
-    person: emptyPerson(),
+    person: emptyPerson(INDIVIDUAL_EMAIL_LABEL),
     address: emptyAddress(),
     works: false, worksAccountId: null, worksAccountName: "", worksRole: "", worksTitle: "",
     businessName: "",
@@ -452,6 +458,24 @@ export function savedLines(s: AddCustomerState, answer: SavedAnswer): string[] {
   // Only when someone was made: "0 location contacts, role Site" named a role nobody got (found clicking, 19 Nov 2026).
   if (site) lines.push(`${count(site, "location contact", "location contacts")}, role Site`);
   return lines;
+}
+
+/**
+ * RR-o3.2 (design decisions 28 Nov 2026): the Saved screen from an OLIVER door offers the next step
+ * (the IDA done card's "Open it" pattern): Quote them and Schedule a job, then Add another and Done.
+ * Each opens the page that does it with the new customer already picked; nothing is sent or saved.
+ * Only when OLIVER gave the record its own id (legacy_oliver_uuid), which both pages pick by.
+ */
+export interface NextStep { key: "quote" | "job"; label: string; to: string; primary: boolean }
+export function savedNextSteps(door: AddDoor, answer: Pick<SavedAnswer, "legacy_oliver_uuid">): NextStep[] {
+  if (door.product !== "oliver" || /continue/i.test(door.save)) return [];
+  const id = String(answer.legacy_oliver_uuid || "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return [];
+  const q = encodeURIComponent(id);
+  return [
+    { key: "quote", label: "Quote them", to: `/app/services/oliver_quotes?for_customer=${q}`, primary: true },
+    { key: "job", label: "Schedule a job", to: `/app/services/oliver_job_board?for_customer=${q}`, primary: false },
+  ];
 }
 
 /** "… is a customer (and a SPARK contact)." / "… is a contact." */

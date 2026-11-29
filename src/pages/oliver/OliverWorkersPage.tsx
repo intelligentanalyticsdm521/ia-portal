@@ -290,12 +290,12 @@ export function OliverWorkersPage() {
   ];
 
   return (
-    <OliverPageWrapper title="Team" subtitle="Workers and availability" error={error} loading={loading}>
+    <OliverPageWrapper title="Workers" subtitle="Workers and availability" error={error} loading={loading}>
       <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
         { id: 'oliver_crew_roster', label: 'Crew and costs' },
       ]} />
       <PageHeader
-        title="Team"
+        title="Workers"
         subtitle="Manage your workers and their weekly availability"
         actions={
           <>

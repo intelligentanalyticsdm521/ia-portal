@@ -518,6 +518,8 @@ function modelMove(it: BIInsight): string {
   const size = `${Math.abs(pct) < 10 ? Math.abs(pct).toFixed(1) : Math.abs(pct).toFixed(0)}%`;
   const good = pct >= 0;
   if (kind === "anomaly") return good ? `unusually good this month (${size} past its normal range)` : `unusually weak this month (${size} outside its normal range)`;
+  // PBP-11: a move off a starting point of about nothing ("688250% of room to grow") says so in words.
+  if (good && Math.abs(pct) >= NEAR_ZERO_PCT) return "up from near zero";
   if (kind === "opportunity") return good ? `${size} of room to grow` : `${size} behind its recent average`;
   return good ? `heading the right way (${size} in 3 months)` : `heading the wrong way (${size} in 3 months)`;
 }
@@ -770,6 +772,21 @@ export interface Kpi {
 
 const MODEL_AGAINST: Record<string, string> = { forecast: "in 3 months", anomaly: "vs its normal range", opportunity: "vs its 3-month average" };
 
+/**
+ * PBP-11 (page by page 5a item 11, 28 Nov 2026): a model move this large is a number that started at
+ * about nothing ("Recurring Revenue: 688250% of room to grow"); the tile and the headline say
+ * "from near zero" in place of the percentage.
+ */
+export const NEAR_ZERO_PCT = 1000;
+
+/** An Intelligence tile's change, short: "52%", or "from near zero". */
+export function modelDeltaShort(changePct: number | null | undefined): string {
+  if (changePct == null || !isFinite(changePct)) return "";
+  if (changePct >= NEAR_ZERO_PCT) return "from near zero";
+  const a = Math.abs(changePct);
+  return `${a < 10 ? a.toFixed(1) : a.toFixed(0)}%`;
+}
+
 /** The card's words for a blank number: an account to connect, or nothing counting it yet. */
 export function unmeasuredLabel(u: { kind?: string } | null | undefined): string {
   return u?.kind === "data" ? "Not enough data yet" : "Not connected yet";
@@ -797,7 +814,10 @@ export function kpiOf(area: AreaModel, section: AreaSectionModel | null, dp: Dat
   if (dp.unmeasured) return { ...common, value: null, prior: null, changePct: null, points: null, good: null, unmeasured: dp.unmeasured.reason, unmeasuredLabel: unmeasuredLabel(dp.unmeasured) };
   if (area.group === "intelligence") {
     const ch = dp.movementPct;
-    return { ...common, value: dp.current, prior: null, changePct: ch, points: null, good: ch == null ? null : ch >= 0 };
+    // PBP-11: an opportunity tile is THIS month against its 3-month average, so it says so; beside the
+    // forecast tile of the same number ("Revenue Collected ... in 3 months") two tiles had one name.
+    const label = section && mirrorKindOf(section.key) === "opportunity" ? `${common.label} this month` : common.label;
+    return { ...common, label, value: dp.current, prior: null, changePct: ch, points: null, good: ch == null ? null : ch >= 0 };
   }
   const w = windowRead(dp.series, a.range, a.compare);
   return {

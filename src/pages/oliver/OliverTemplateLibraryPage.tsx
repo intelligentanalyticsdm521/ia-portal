@@ -70,9 +70,9 @@ export function OliverTemplateLibraryPage() {
   }
 
   return (
-    <OliverPageWrapper title="Template Library" subtitle="Invoice, quote, proposal & recurring templates" error={error} loading={loading}>
+    <OliverPageWrapper title="Document Design" subtitle="Invoice, quote, proposal & recurring templates" error={error} loading={loading}>
       <PageHeader
-        title="Template Library"
+        title="Document Design"
         subtitle="Build branded templates and choose which documents use each one."
         actions={
           <Button

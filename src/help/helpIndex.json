@@ -2541,7 +2541,7 @@
     "payment history"
    ],
    "synonyms": [
-    "Payments: every charge, in one place"
+    "Payments: every payment, in one place"
    ],
    "feature": {
     "key": "oliver_payments",
@@ -8870,7 +8870,7 @@
     "Team Members"
    ],
    "route": "/app/settings/team-members",
-   "answer": "Your team is in Account menu (top right) → Business settings → Team Members. That page (headed Team access) invites people by email, gives each a role (Admin, User or Read only) and chooses which products each can open. Your accountant can also get the read-only Accountant role in Settings (the gear) → OLIVER → Team Access.",
+   "answer": "Your team is in Account menu (top right) → Business settings → Team Members. That page (Team Members) invites people by email, gives each a role (Admin, User or Read only) and chooses which products each can open. Your accountant can also get the read-only Accountant role in Settings (the gear) → OLIVER → Team Access.",
    "asks": [
     "how do I invite my team",
     "how do I give my accountant access",

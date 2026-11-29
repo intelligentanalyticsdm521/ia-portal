@@ -134,6 +134,8 @@ export function OliverCrewPerformancePage() {
     },
     {
       key: "assigned",
+      // PBP-18 (28 Nov 2026): on a phone card the number keeps its column name.
+      phone: "line",
       header: "Assigned",
       align: "right",
       sortable: true,
@@ -142,6 +144,8 @@ export function OliverCrewPerformancePage() {
     },
     {
       key: "completed",
+      // PBP-18 (28 Nov 2026): on a phone card the number keeps its column name.
+      phone: "line",
       header: "Completed",
       align: "right",
       sortable: true,
@@ -150,6 +154,8 @@ export function OliverCrewPerformancePage() {
     },
     {
       key: "revenue",
+      // PBP-18 (28 Nov 2026): on a phone card the number keeps its column name.
+      phone: "line",
       header: "Revenue",
       align: "right",
       sortable: true,
@@ -160,6 +166,8 @@ export function OliverCrewPerformancePage() {
     },
     {
       key: "labor_cost",
+      // PBP-18 (28 Nov 2026): on a phone card the number keeps its column name.
+      phone: "line",
       header: "Labor cost",
       align: "right",
       sortable: true,
@@ -173,6 +181,8 @@ export function OliverCrewPerformancePage() {
     },
     {
       key: "profit",
+      // PBP-18 (28 Nov 2026): on a phone card the number keeps its column name.
+      phone: "line",
       header: "Profit",
       align: "right",
       sortable: true,
@@ -194,6 +204,8 @@ export function OliverCrewPerformancePage() {
     },
     {
       key: "avg_job",
+      // PBP-18 (28 Nov 2026): on a phone card the number keeps its column name.
+      phone: "line",
       header: "Avg job",
       align: "right",
       sortable: true,
@@ -231,12 +243,12 @@ export function OliverCrewPerformancePage() {
   ];
 
   return (
-    <OliverPageWrapper title="Team Performance" subtitle="Per-worker completion stats" error={error} loading={loading}>
+    <OliverPageWrapper title="Performance" subtitle="Per-worker completion stats" error={error} loading={loading}>
       <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
         { id: 'oliver_crew_roster', label: 'Crew and costs' },
       ]} />
       <PageHeader
-        title="Team Performance"
+        title="Performance"
         subtitle="See assignment volume and completion rate per team member"
         actions={
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>

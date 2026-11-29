@@ -521,6 +521,11 @@
     { "q": "when I schedule a job which lifecycle status does the customer move to", "intent": "howto", "expect": "spark-basics#steps-set-your-customer-lifecycle-lead-prospect-customer" },
     { "q": "how do I add QuickBooks to a workflow", "intent": "howto", "expect": "argus-basics#steps-add-a-connected-app-to-a-workflow" },
     { "q": "how do I use an outside app as a step in a workflow", "intent": "howto", "expect": "argus-basics#steps-add-a-connected-app-to-a-workflow" },
-    { "q": "I'm having problems with a connected app step in my workflow", "intent": "troubleshoot", "expect": "trouble:workflows" }
+    { "q": "I'm having problems with a connected app step in my workflow", "intent": "troubleshoot", "expect": "trouble:workflows" },
+    { "q": "what does customers owe you mean on the oliver dashboard", "intent": "howto", "expect": "oliver-basics#steps-read-the-invoicing-administration-dashboard" },
+    { "q": "where did the setup cards go on my invoicing dashboard", "intent": "howto", "expect": "oliver-basics#steps-read-the-invoicing-administration-dashboard" },
+    { "q": "where is calendar sync for booking", "intent": "howto", "expect": "booking-customer-portal#connect-your-own-calendar" },
+    { "q": "why is a completed job not under needs scheduling", "intent": "howto", "expect": "jobs-scheduling#steps-use-the-schedule-page" },
+    { "q": "I'm having problems finding coverage in the jobs menu", "intent": "troubleshoot", "expect": "trouble:coverage" }
   ]
 }

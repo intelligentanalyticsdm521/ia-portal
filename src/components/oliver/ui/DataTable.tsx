@@ -10,6 +10,9 @@
 //   lines    the other columns as label / value lines, three of them, then
 //            "More" opens the rest on that card
 //   full     phone: "full", always shown, full width at the foot of the card
+//   line     phone: "line", a label / value line even when it is right-aligned: a
+//            number that means nothing without its column name ("Assigned 4",
+//            "Not closed / Total 183 / 190"; PBP-18, 28 Nov 2026)
 //            (a row's controls: the STELLA Inbox's category picker, Categorize)
 //   hide     phone: "hide", left off the card
 //
@@ -21,7 +24,7 @@ import { ChevronDown } from "lucide-react";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
 
 /** Where a column goes on a phone card. See the header comment. */
-export type PhoneRole = "title" | "amount" | "status" | "full" | "hide";
+export type PhoneRole = "title" | "amount" | "status" | "full" | "hide" | "line";
 
 /** How many label / value lines a card shows before "More". */
 export const PHONE_CARD_LINES = 3;
@@ -48,7 +51,7 @@ export function phoneCardSlots<C extends { key: string; align?: string; phone?: 
     ?? visible.find((c) => !c.phone && c.align === "right" && c !== title) ?? null;
   const status = visible.filter((c) => c.phone === "status");
   const full = visible.filter((c) => c.phone === "full");
-  const lines = visible.filter((c) => !c.phone && c !== title && c !== amount);
+  const lines = visible.filter((c) => (!c.phone || c.phone === "line") && c !== title && c !== amount);
   return { title, amount, status, full, lines };
 }
 

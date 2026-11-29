@@ -6,6 +6,7 @@
 // passed (STELLA's view).
 import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import { brandColor } from "../../config/brand";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import {
   PAY_WORDS, money, moneyOrHidden, hrs, dayWords, shortDay, statusWords, needsLookWords, jobLabel, onListWords, sideBySide,
   recordedWords, bankLineWords, cadenceShort, CADENCE_OPTIONS,
@@ -145,11 +146,20 @@ export interface RowActions {
 }
 
 function LinesRow({ p, a, hide }: { p: PayPerson; a: RowActions; hide?: boolean }) {
-  const can = !p.locked;
   return (
     <tr>
       <td colSpan={8} style={{ padding: "0 8px 10px 22px", background: "#F8FBFF" }}>
-        <div style={{ borderLeft: `3px solid ${PE.oliver}`, padding: "6px 0 0 10px" }} data-tour="pay-estimate-lines">
+        <LinesBody p={p} a={a} hide={hide} />
+      </td>
+    </tr>
+  );
+}
+
+/** "Where <name>'s hours came from": the same block under a table row and inside a phone card. */
+function LinesBody({ p, a, hide }: { p: PayPerson; a: RowActions; hide?: boolean }) {
+  const can = !p.locked;
+  return (
+        <div style={{ borderLeft: `3px solid ${PE.oliver}`, padding: "6px 0 0 10px", overflowX: "auto" }} data-tour="pay-estimate-lines">
           <div style={{ fontSize: 11, fontWeight: 700, color: PE.muted, textTransform: "uppercase", letterSpacing: ".04em", margin: "4px 0" }}>Where {p.first_name}'s hours came from</div>
           {p.pay_type === "salary" && <div style={{ fontSize: 11, color: PE.muted, margin: "0 0 4px" }}>Paid a salary: {hide ? "the amount is hidden" : p.pay_basis || "no amount yet"}. Hours are shown for your records; they do not change the pay.</div>}
           {p.pay_type === "per_job" && <div style={{ fontSize: 11, color: PE.muted, margin: "0 0 4px" }}>Paid per job: {hide ? "the amount is hidden" : p.pay_basis || "no amount yet"}. A job pays once it is finished.</div>}
@@ -216,8 +226,6 @@ function LinesRow({ p, a, hide }: { p: PayPerson; a: RowActions; hide?: boolean 
             </div>
           )}
         </div>
-      </td>
-    </tr>
   );
 }
 
@@ -229,6 +237,70 @@ export function PeopleTable({ side, people, actions, readOnly, payHidden }: {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const mine = people.filter((p) => p.type === side);
   const sum = (k: "hours" | "pay_from_hours" | "extras_total" | "estimated") => mine.reduce((s, p) => s + Number(p[k] || 0), 0);
+  // PBP-19 (28 Nov 2026): on a phone the table scrolled sideways and Pay, the number that matters,
+  // started off screen. A phone gets a card per person: the name, then Estimated pay, then the rest.
+  const { isPhone } = useBreakpoint();
+  if (isPhone) {
+    return (
+      <div style={{ ...card, overflowX: "visible" }} data-tour={side === "employee" ? "pay-estimate-employees" : "pay-estimate-contractors"} data-pay-cards>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "baseline", justifyContent: "space-between", marginBottom: 6 }}>
+          <b style={{ fontSize: 14 }}>{side === "employee" ? PAY_WORDS.employees : PAY_WORDS.contractors}</b>
+          <span style={faint}>{side === "employee" ? PAY_WORDS.employeesNote : PAY_WORDS.contractorsNote}</span>
+        </div>
+        {mine.length === 0 && <div style={{ ...faint, padding: "8px 0" }}>No {side === "employee" ? "employees" : "contractors"} have hours in this pay period.</div>}
+        <div style={{ display: "grid", gap: 8 }}>
+          {mine.map((p) => {
+            const isOpen = !!open[p.worker_id];
+            const line = (label: string, value: ReactNode) => (
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13 }}>
+                <span style={{ color: PE.muted }}>{label}</span><span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{value}</span>
+              </div>
+            );
+            return (
+              <div key={p.worker_id} data-pay-card={p.worker_id} style={{ border: `1px solid ${PE.line}`, borderRadius: 10, padding: "10px 12px", background: isOpen ? "#F8FBFF" : "#fff" }}>
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: PE.ink, overflowWrap: "anywhere" }}>{p.name}</div>
+                    <div style={{ fontSize: 11, color: PE.faint, marginTop: 2 }}>
+                      <TypePill type={p.type} small /> <span style={{ color: PE.muted, fontWeight: 600 }}>{p.pay_type_words || "Hourly"}</span>
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right", flexShrink: 0 }}>
+                    <div style={{ fontSize: 11, color: PE.muted }}>Estimated pay</div>
+                    <div style={{ fontSize: 17, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{hide ? "Hidden" : p.estimated == null ? "" : money(p.estimated)}</div>
+                  </div>
+                </div>
+                {p.needs_look > 0 && <div style={{ color: PE.bad, fontWeight: 600, fontSize: 12, marginTop: 4 }}>{needsLookWords(p.needs_look)}</div>}
+                <div style={{ display: "grid", gap: 3, marginTop: 8 }}>
+                  {line("Hours", hrs(p.hours))}
+                  {line("Rate", hide ? "Hidden" : p.no_rate ? <span style={{ color: PE.bad, fontWeight: 600 }}>{p.missing_pay_words || "Add a rate"}</span> : p.pay_type && p.pay_type !== "hourly" ? p.pay_basis : money(p.rate))}
+                  {line("Pay from hours", hide ? "Hidden" : p.pay_from_hours == null ? "" : money(p.pay_from_hours))}
+                  {line("Extras", moneyOrHidden(p.extras_total, hide))}
+                  {line("Status", <span style={p.status === "paid" ? pill(PE.goodSoft, PE.good) : pill("#F1F5F9", "#334155")}>{hide && p.status === "paid" && p.payment ? `Paid, ${shortDay(p.payment.paid_on)}` : statusWords(p)}</span>)}
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+                  <button type="button" style={{ ...btn(), minHeight: 44 }} aria-expanded={isOpen} onClick={() => setOpen((o) => ({ ...o, [p.worker_id]: !isOpen }))}>
+                    {isOpen ? "Hide the hours" : "Where the hours came from"}
+                  </button>
+                  {!readOnly && actions.onAdjust && (
+                    <button type="button" style={{ ...btn(), minHeight: 44 }} onClick={() => actions.onAdjust!(p)} data-tour="pay-estimate-adjust">{p.locked ? "Open" : "Adjust"}</button>
+                  )}
+                </div>
+                {isOpen && <div style={{ marginTop: 8 }}><LinesBody p={p} a={readOnly ? {} : actions} hide={hide} /></div>}
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ display: "grid", gap: 3, borderTop: `1px solid ${PE.line}`, marginTop: 10, paddingTop: 8, fontSize: 13 }}>
+          <div style={{ display: "flex", justifyContent: "space-between" }}><b>{side === "employee" ? "Employees total" : "Contractors total"}</b><b>{moneyOrHidden(sum("estimated"), hide)}</b></div>
+          <div style={{ display: "flex", justifyContent: "space-between", color: PE.muted }}><span>Hours</span><span>{hrs(sum("hours"))}</span></div>
+          <div style={{ display: "flex", justifyContent: "space-between", color: PE.muted }}><span>Pay from hours</span><span>{moneyOrHidden(sum("pay_from_hours"), hide)}</span></div>
+          <div style={{ display: "flex", justifyContent: "space-between", color: PE.muted }}><span>Extras</span><span>{moneyOrHidden(sum("extras_total"), hide)}</span></div>
+        </div>
+        {side === "contractor" && <p style={{ ...faint, marginTop: 8 }}>{PAY_WORDS.contractorsFoot}</p>}
+      </div>
+    );
+  }
   return (
     <div style={card} data-tour={side === "employee" ? "pay-estimate-employees" : "pay-estimate-contractors"}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "baseline", justifyContent: "space-between", marginBottom: 6 }}>

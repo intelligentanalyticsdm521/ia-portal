@@ -33,7 +33,7 @@ export const TOPIC: HelpTopic = {
     "when is STELLA Payroll coming",
   ],
   minutes: 6,
-  updated: "2026-11-16",
+  updated: "2026-11-28",
   sections: [
     {
       heading: "What it is, and what it is not",
@@ -115,6 +115,7 @@ export const TOPIC: HelpTopic = {
         "where the hours came from",
         "lines that need a look before i pay",
         "total for employees before taxes",
+        "pay estimate on my phone",
       ],
       steps: [
         "Open Invoicing & Administration → Team → Pay estimate. It opens on the last finished pay period; the arrows step back and forward.",
@@ -122,6 +123,7 @@ export const TOPIC: HelpTopic = {
         "Click a name to open Where the hours came from: each job with its day, the hours counted and where they came from.",
         "For a line marked Check, press Fix hours and type the real hours. For Not logged: scheduled, press Use to count the scheduled time.",
         "A person with no rate shows Add a rate: press Adjust and enter one.",
+        "On a phone each person is a card: the name, then Estimated pay, then Hours, Rate, Pay from hours, Extras and Status. Where the hours came from opens the same lines, and Adjust is on the card.",
       ],
     },
     {

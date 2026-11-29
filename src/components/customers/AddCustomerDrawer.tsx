@@ -31,6 +31,7 @@
 // tested). Gate D: test/addCustomerParity.test.ts lists every control of the old
 // create forms and fails while one has no home here.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { IadmModal } from "../IadmModal";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -50,7 +51,7 @@ import { OliverExtras } from "./OliverExtras";
 import {
   ADD_DOORS, BUSINESS_POINT_LABELS, ROLE_OPTIONS, OLD_ADD_FORMS_KEPT,
   initialAddState, saveProblems, toSaveBody, matchKey, worthChecking, recordName,
-  savedLines, savedSentence, apiRefusal, mainContactUnknown,
+  savedLines, savedSentence, savedNextSteps, apiRefusal, mainContactUnknown,
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
@@ -93,6 +94,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
   const continues = /continue/i.test(door.save);
   const { post, ready } = useSparkApi();
   const oliverApi = useOliverApi();
+  const navigate = useNavigate();
 
   const [s, setS] = useState<AddCustomerState>(() => initialAddState(door, seed));
   const patch = useCallback((p: Partial<AddCustomerState>) => setS((cur) => ({ ...cur, ...p })), []);
@@ -214,6 +216,8 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
     ? { first: "customer-first-name", last: "customer-last-name", email: "customer-email", save: "save-customer" }
     : { first: "contact-first-name", last: "contact-last-name", email: "contact-email", save: "save-contact" };
 
+  // RR-o3.2: what to do next with the customer just saved (OLIVER's Contacts door).
+  const nextSteps = saved ? savedNextSteps(door, saved) : [];
   const footer = saved ? (
     <>
       <button type="button" className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800"
@@ -221,7 +225,10 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
           setS(initialAddState(door, { type: s.type })); setSaved(null); setMatches([]); setAnswers({}); setNote(null);
           checkedKey.current = ""; shown.current = new Set();
         }}>Add another</button>
-      <button type="button" className="rounded-md px-3 py-1.5 text-[13px] font-semibold text-white" style={{ background: accent }}
+      {/* One accent button per window: with the next steps showing, Quote them is it and Done is plain. */}
+      <button type="button"
+        className={nextSteps.length ? "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800" : "rounded-md px-3 py-1.5 text-[13px] font-semibold text-white"}
+        style={nextSteps.length ? undefined : { background: accent }}
         data-testid="add-done" data-tour="add-done" onClick={onClose}>Done</button>
     </>
   ) : (
@@ -258,6 +265,21 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
               </ul>
             </div>
             {note && <div className="text-[12.5px] text-slate-500" role="status">{note}</div>}
+            {nextSteps.length > 0 && (
+              <div className="flex flex-col gap-2" data-testid="add-next-steps" data-tour="add-next-steps">
+                <div className={addGroupHeadCls}><span>What next?</span></div>
+                <div className="flex flex-wrap gap-2">
+                  {nextSteps.map((n) => (
+                    <button key={n.key} type="button" data-testid={`add-next-${n.key}`} data-tour={`add-next-${n.key}`}
+                      className={n.primary ? "min-h-[36px] rounded-md px-3 py-1.5 text-[13px] font-semibold text-white" : "min-h-[36px] rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800"}
+                      style={n.primary ? { background: accent } : undefined}
+                      onClick={() => { onClose(); navigate(n.to); }}>
+                      {n.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </>
         ) : (
           <>

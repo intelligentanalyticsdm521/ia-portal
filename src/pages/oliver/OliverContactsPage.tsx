@@ -466,12 +466,12 @@ export function OliverContactsPage() {
   ];
 
   return (
-    <OliverPageWrapper title="Customers" subtitle="Customer database" error={error} loading={loading}>
+    <OliverPageWrapper title="Contacts" subtitle="Customer database" error={error} loading={loading}>
       <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
         { id: 'oliver_top_customers', label: 'Top customers' },
       ]} />
       <PageHeader
-        title="Customers"
+        title="Contacts"
         subtitle="Companies and people. Search a name, an email, or a street, and it finds the customer whose building it is."
         actions={
           <>

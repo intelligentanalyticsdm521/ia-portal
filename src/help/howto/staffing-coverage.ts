@@ -34,7 +34,7 @@ export const TOPIC: HelpTopic = {
     "avoid paying overtime",
   ],
   minutes: 7,
-  updated: "2026-11-19",
+  updated: "2026-11-28",
   sections: [
     {
       heading: "What it is",
@@ -43,10 +43,12 @@ export const TOPIC: HelpTopic = {
         "what is a post",
         "what is a site",
         "is coverage only for security",
+        "where is coverage in the jobs menu",
+        "i'm having problems finding coverage",
         "shifts filled open now overtime this week",
       ],
       text: [
-        "Coverage is for businesses whose crew app is the Staffing version (Settings, OLIVER, Your apps). A site is one of your client's locations; a post is a named spot at the site (Gate post, Lobby post, Patrol) with the qualifications it needs and the client's hourly rate; a shift is a post on a day with how many people it needs.",
+        "Coverage is for businesses whose crew app is the Staffing version (Settings, OLIVER, Your apps), and its row shows in the Jobs menu only when Staffing is the version picked there. A site is one of your client's locations; a post is a named spot at the site (Gate post, Lobby post, Patrol) with the qualifications it needs and the client's hourly rate; a shift is a post on a day with how many people it needs.",
         "The top of the board shows Shifts filled, Open now and Overtime this week. Each site card shows its posts (Gate post 6a-2p: 1 of 2) and its state: 1 short (someone called off), Client asked for more, open, or Covered.",
       ],
     },
@@ -134,7 +136,7 @@ export const TOPIC: HelpTopic = {
       ],
       text: [
         "Home shows Shift offered with the site, post, time and distance, and You would be at N h this week. Take it gets the shift; Can't says no.",
-        "The shift that is on now shows Clock in at post, then On the clock since <time> and Clock out. The hours land on the shift, where Pay estimate and Team Performance read them.",
+        "The shift that is on now shows Clock in at post, then On the clock since <time> and Clock out. The hours land on the shift, where Pay estimate and Performance read them.",
         "Call off a shift: pick the shift, add a reason if you like, press Send call-off. The office sees it on Coverage right away. Report says Coming (incident reports are later).",
         "The Open tab lists the shifts offered to you; the Shifts tab lists your shifts.",
       ],

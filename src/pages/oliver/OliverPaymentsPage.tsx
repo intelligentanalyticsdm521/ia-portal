@@ -208,8 +208,9 @@ export function OliverPaymentsPage() {
       render: (r) => <StatusBadge status={r.status} />,
     },
     {
+      // PBP-9 (28 Nov 2026, his words-to-remove list): no vendor name on the column.
       key: "stripe_id",
-      header: "Stripe ID",
+      header: "Payment ID",
       render: (r) => {
         const id = r.stripe_refund_id || r.stripe_charge_id || r.stripe_payment_intent_id;
         return id ? <span style={{ fontFamily: "monospace", fontSize: 10, color: "#5A7A8A" }}>{id.slice(0, 18)}…</span> : <span style={{ fontSize: 10, color: "#94A3B8" }}>—</span>;
@@ -221,7 +222,7 @@ export function OliverPaymentsPage() {
     <OliverPageWrapper title="Payments" subtitle="Payment & refund history" error={error} loading={loading}>
       <PageHeader
         title="Payments"
-        subtitle="Every charge and refund routed through your Stripe Connect account"
+        subtitle="Every payment and refund, however it was paid."
         actions={
           <>
             <Button variant="secondary" data-tour="oliver-record-payment" onClick={() => setManualOpen(true)}>+ Record payment</Button>
@@ -290,7 +291,7 @@ export function OliverPaymentsPage() {
             onPillChange={setFilter}
             search={search}
             onSearchChange={setSearch}
-            searchPlaceholder="Search customer, invoice, or Stripe ID…"
+            searchPlaceholder="Search customer, invoice, or payment ID…"
           />
           <DataTable
             rows={filtered}

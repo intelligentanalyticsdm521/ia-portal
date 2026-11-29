@@ -15,7 +15,7 @@ export const TOPIC: HelpTopic = {
   title: "Your team, their roles, and access for your accountant or agency",
   short: "Team, roles and agency access",
   answer:
-    "Your team is in {path}. That page (headed Team access) invites people by email, gives each a role (Admin, User or Read only) and chooses which products each can open. Your accountant can also get the read-only Accountant role in Settings (the gear) → OLIVER → Team Access.",
+    "Your team is in {path}. That page (Team Members) invites people by email, gives each a role (Admin, User or Read only) and chooses which products each can open. Your accountant can also get the read-only Accountant role in Settings (the gear) → OLIVER → Team Access.",
   learn: "To learn how to invite someone and set what they see:",
   path: ["Account menu (top right)", "Business settings", "Team Members"],
   open: { label: "Open Team Members", route: "/app/settings/team-members" },
@@ -34,7 +34,7 @@ export const TOPIC: HelpTopic = {
     "remove access to a product",
   ],
   minutes: 5,
-  updated: "2026-11-16",
+  updated: "2026-11-28",
   sections: [
     {
       heading: "What Team Members is",
@@ -49,7 +49,7 @@ export const TOPIC: HelpTopic = {
         "can a user see settings or billing",
       ],
       text: [
-        "Everyone who signs in to your business has their own sign-in. Team Members (the page is headed Team access) is where you invite them, give each a role, and choose which products each can open. Only an Admin can change these.",
+        "Everyone who signs in to your business has their own sign-in. Team Members is where you invite them, give each a role, and choose which products each can open. Only an Admin can change these.",
         "The roles: Admin has full access and can manage the team. User does the day-to-day work, without settings or billing. Read only can look but not change anything.",
       ],
     },

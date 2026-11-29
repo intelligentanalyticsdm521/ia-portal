@@ -82,7 +82,7 @@ export const TOPIC: HelpTopic = {
     "webhook deliveries",
   ],
   minutes: 4,
-  updated: "2026-11-25",
+  updated: "2026-11-28",
   sections: [
     {
       heading: "What ARGUS is",
@@ -295,7 +295,7 @@ export const TOPIC: HelpTopic = {
         "Moving your books over from QuickBooks is a different thing, with no connection: Ledger & Reporting → Ledger → Accounting, Move from QuickBooks.",
         "Your bank and cards: Settings (the gear) → STELLA → Bank and card accounts. Connect a bank or card, Sync now and Disconnect.",
         "Payroll (Gusto): Automations → Connections → Integrations, the Gusto tile in Payroll, opens the Payroll page. Connect Gusto, Reconnect Gusto and Disconnect are on that page.",
-        "Your calendar (Microsoft 365 or Google Calendar): Invoicing & Administration → Customers → Booking, under Calendar sync.",
+        "Your calendar (Microsoft 365 or Google Calendar): Invoicing & Administration → Customers → Booking, the Calendar sync button.",
         "Email: your sending domain is Account menu (top right) → Business settings → Email Sender Domain, your sender addresses are Settings (the gear) → SPARK → Senders, and business mailboxes are Digital Presence → Hosting → Mailboxes.",
         "A WordPress website: Settings (the gear) → ARION → Plugin Provisioning.",
         "Lead sources and the website chat: CRM & Marketing → Leads → Lead sources. Each source has Disconnect and Rotate key.",

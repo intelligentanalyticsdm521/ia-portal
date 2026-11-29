@@ -211,6 +211,17 @@ export function OliverJobBoardPage() {
     subject?: { kind: "company" | "person"; id: string } | null;
   } | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
+  // ?for_customer=<OLIVER customer id>: the new customer form's "Schedule a job" (RR-o3.2, 28 Nov
+  // 2026) opens that customer's new-job panel, the same panel "+ New job" reaches after its picker.
+  // Read once and cleared, so Back does not open it again.
+  useEffect(() => {
+    const id = searchParams.get("for_customer");
+    if (!id) return;
+    if (/^[0-9a-f-]{36}$/i.test(id)) setPendingNew({ customerId: id, kind: "job", subject: null });
+    const next = new URLSearchParams(searchParams);
+    next.delete("for_customer");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
   // The page-wide "Loading…" is for the FIRST load only. OliverPageWrapper
   // swaps the whole page for it, so showing it on every refetch unmounted the
   // open job panel — and threw the week bar back to this week (W-OB-05

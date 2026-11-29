@@ -15,6 +15,7 @@
 // app's starting template and its switches, "Add another crew app version" with its RECOMMENDED price
 // (pending; no Stripe price), the crew-member price line, and a read-only "What's on your app" (the
 // app as data) with "Change it in IDA Apps (coming)". Owner and admins (oliver-api /app-versions).
+import { forgetCrewAppPick } from "../../hooks/useCrewAppPick";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useOliverApi, isTierGateError } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
@@ -93,7 +94,8 @@ export function OliverAppVersionsPage() {
 
   const save = useCallback(async (path: string, body: unknown, done: string) => {
     setBusy(true); setNotice(null);
-    try { setData(await put<AppVersions>(path, body)); setNotice(done); }
+    // PBP-3: a new crew app pick changes the menu (Coverage is for Staffing), so the menu reads it again.
+    try { setData(await put<AppVersions>(path, body)); setNotice(done); forgetCrewAppPick(); }
     catch (e) { setNotice(apiErrorMessage(e)); }
     finally { setBusy(false); }
   }, [put]);
