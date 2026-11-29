@@ -249,7 +249,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open CRM & Marketing → Leads → Lead Inbox. When new leads arrive, the line above the list says how many are new since your last visit. Click Mark as seen and the count clears. An empty inbox says No leads yet: click New B2B Lead Run to start one (the steps are under Start a lead run).",
-        "A lead is cold when nobody has touched it for 90 days and it never became a contact. Nothing leaves the inbox on its own. Click Details at the end of the line above the list: it shows how much room your inbox has left (yellow from 60% full, orange from 75%, red from 90%; the line turns the same color), the monthly re-score and the last run. Click Move cold leads there.",
+        "A lead is cold when nobody has touched it for 90 days and it never became a contact. Nothing leaves the inbox on its own. Click Details at the end of the line above the list: it shows how much room your inbox has left (yellow from 60% full, orange from 75%, red from 90%; the line turns the same color), the monthly re-score and the last run. If the line says 248 of 350 leads (plus 2 already in your contacts), the 2 are people already in your Contacts who inquired again: the list shows them as All 250, but they use no room. Click Move cold leads there.",
         "A box called Move cold leads out opens. Choose Move to Contacts to put them on a list called Cold leads (they use your contact plan), or Remove to take them out of the inbox and add nothing to Contacts. Click Close when you are done.",
       ],
     },
