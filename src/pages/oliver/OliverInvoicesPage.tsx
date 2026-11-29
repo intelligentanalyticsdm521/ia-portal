@@ -14,7 +14,7 @@ import { useSearchParams } from "react-router-dom";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import {
-  PageHeader, FilterBar, DataTable, DetailDrawer, EmptyState, Button,
+  PageHeader, FilterBar, DataTable, DetailDrawer, EmptyState, Button, KPICard, NumberRow, BulkBar, Pager,
   StatusBadge, type Column,
 } from "../../components/oliver/ui";
 import { useMsal } from "@azure/msal-react";
@@ -517,28 +517,13 @@ export function OliverInvoicesPage() {
         </div>
       )}
 
-      <div className="stat-row">
-        <div className="stat-card">
-          <div className="stat-lbl">Paid all-time</div>
-          <div className="stat-val">{fmtMoney(kpis.paid)}</div>
-          <div className="stat-delta neu">{summary.paid_count} paid</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-lbl">Outstanding</div>
-          <div className="stat-val">{fmtMoney(kpis.outstanding)}</div>
-          <div className="stat-delta neu">{summary.outstanding_count} owed</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-lbl">Overdue</div>
-          <div className="stat-val" style={{ color: kpis.overdue > 0 ? "#D97706" : undefined }}>{fmtMoney(kpis.overdue)}</div>
-          <div className="stat-delta neu">{kpis.overdueCount} past due</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-lbl">Drafts</div>
-          <div className="stat-val">{counts["draft"] ?? 0}</div>
-          <div className="stat-delta neu">awaiting send</div>
-        </div>
-      </div>
+      {/* BASE-17 (28 Nov 2026): the shared number tiles; same four numbers, same look. */}
+      <NumberRow>
+        <KPICard label="Paid all-time" value={fmtMoney(kpis.paid)} hint={`${summary.paid_count} paid`} />
+        <KPICard label="Outstanding" value={fmtMoney(kpis.outstanding)} hint={`${summary.outstanding_count} owed`} />
+        <KPICard label="Overdue" value={fmtMoney(kpis.overdue)} valueColor={kpis.overdue > 0 ? "#D97706" : undefined} hint={`${kpis.overdueCount} past due`} />
+        <KPICard label="Drafts" value={counts["draft"] ?? 0} hint="awaiting send" />
+      </NumberRow>
 
       {showCreate && (
         /* Founder 2026-08-19: invoices get the same treatment as quotes — a
@@ -597,25 +582,16 @@ export function OliverInvoicesPage() {
             const draftCount = sel.filter((r) => r.status === "draft").length;
             const sentCount = sel.filter((r) => isOwedStatus(r.status)).length;
             return (
-              <div className="card" style={{ background: "#E8F4FB", border: "1px solid rgba(45,156,219,0.3)", marginBottom: 8, padding: "10px 14px" }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                  <div style={{ fontSize: 12, color: brandColor("#0C4A60") }}>
-                    <strong>{selected.size}</strong> selected
-                    <span style={{ color: "#5A7A8A", marginLeft: 8 }}>
-                      ({draftCount} draft{draftCount === 1 ? "" : "s"} · {sentCount} sent)
-                    </span>
-                  </div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    <Button variant="secondary" onClick={() => setSelected(new Set())} title="Untick every invoice">Clear</Button>
-                    <Button variant="secondary" onClick={bulkMarkPaid} disabled={!!bulkBusy || sentCount === 0} title="Record a payment on every sent invoice you have ticked">
-                      {bulkBusy === "mark-paid" ? "Marking…" : `Mark ${sentCount} as paid`}
-                    </Button>
-                    <Button variant="primary" onClick={bulkSendDrafts} disabled={!!bulkBusy || draftCount === 0} title="Email every draft invoice you have ticked">
-                      {bulkBusy === "send" ? "Sending…" : `Send ${draftCount} draft${draftCount === 1 ? "" : "s"}`}
-                    </Button>
-                  </div>
-                </div>
-              </div>
+              // BASE-16 (28 Nov 2026): the shared bulk bar; same words, same buttons.
+              <BulkBar count={selected.size} detail={`(${draftCount} draft${draftCount === 1 ? "" : "s"} · ${sentCount} sent)`}
+                onClear={() => setSelected(new Set())} clearTitle="Untick every invoice">
+                <Button variant="secondary" data-tour="invoices-bulk-paid" onClick={bulkMarkPaid} disabled={!!bulkBusy || sentCount === 0} title="Record a payment on every sent invoice you have ticked">
+                  {bulkBusy === "mark-paid" ? "Marking…" : `Mark ${sentCount} as paid`}
+                </Button>
+                <Button variant="primary" onClick={bulkSendDrafts} disabled={!!bulkBusy || draftCount === 0} title="Email every draft invoice you have ticked">
+                  {bulkBusy === "send" ? "Sending…" : `Send ${draftCount} draft${draftCount === 1 ? "" : "s"}`}
+                </Button>
+              </BulkBar>
             );
           })()}
 
@@ -631,13 +607,9 @@ export function OliverInvoicesPage() {
             isRowSelectable={(r) => r.status === "draft" || isOwedStatus(r.status)}
           />
 
-          {pageLabel && (
-            <div className="flex items-center justify-end gap-2 mt-3" data-testid="invoice-pager">
-              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} title="The newer invoices">Previous</Button>
-              <span className="text-sm text-slate-600 tabular-nums">{pageLabel}</span>
-              <Button variant="secondary" disabled={page * INVOICE_PAGE_SIZE >= summary.matching} onClick={() => setPage((p) => p + 1)} title="The older invoices">Next</Button>
-            </div>
-          )}
+          {/* BASE-6 (28 Nov 2026): the shared pager; same buttons, same label. */}
+          <Pager page={page} total={summary.matching} perPage={INVOICE_PAGE_SIZE} onPage={setPage}
+            prevTitle="The newer invoices" nextTitle="The older invoices" testId="invoice-pager" />
         </>
       )}
 
