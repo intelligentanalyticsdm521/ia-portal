@@ -239,5 +239,6 @@ test("D-PBP-S5-INSIGHTS-NAMES / INSIGHTS-PHONE: no repeated Overview breadcrumb;
     assert.match(s, /<em className="block text-\[12\.5px\] font-normal not-italic text-slate-500 sm:ml-2\.5 sm:inline">/, f);
   }
   assert.match(read("src/pages/insights/ManagerPlanPage.tsx"), /flex min-h-\[42px\] flex-wrap items-center gap-x-3/);
+  assert.match(bi, /mode === "phone" \? "flex-wrap gap-y-0\.5" : "h-4 overflow-hidden whitespace-nowrap"/, "a chart's legend wraps on a phone");
   assert.match(read("src/help/howto/reading-insights.ts"), /The first tile is the product's score, named for it \(ARION score on Digital Presence/);
 });
