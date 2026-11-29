@@ -25,7 +25,10 @@ test("live, scheduled, draft and trashed posts each land in their own count", ()
 test("Posts and the Overview tile both read the one rule", () => {
   const hub = readFileSync(new URL("../src/arion/sites/PostsHub.tsx", import.meta.url), "utf8");
   assert.match(hub, /return postCounts\(ps\)/);
-  assert.match(hub, /view !== 'published' \|\| \(p\.status === 'published' && !isScheduledPost\(p\)\)/);
+  // RR-a2 (28 Nov 2026): one rule for every view (postsWords.ts postViewOf), Scheduled its own link.
+  assert.match(hub, /filter\(\(p\) => postViewOf\(p, view\)/);
+  const words = readFileSync(new URL("../src/arion/sites/postsWords.ts", import.meta.url), "utf8");
+  assert.match(words, /if \(view === 'published'\) return p\.status === 'published' && !isScheduledPost\(p, now\);/);
   const ov = readFileSync(new URL("../src/arion/sites/StaticSiteOverview.tsx", import.meta.url), "utf8");
   assert.match(ov, /postCounts\(shown\)/);
   assert.doesNotMatch(ov, /shown\.filter\(\(p\) => p\.status === 'published'\)/);

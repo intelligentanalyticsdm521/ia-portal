@@ -57,7 +57,8 @@ import { SocialPlanTab } from "../../components/myBrand/SocialPlanTab";
 import { SocialDraftsTab } from "../../components/myBrand/SocialDraftsTab";
 import { openAskArgus } from "../../lib/askArgusOpen";
 import { PLAN_SOCIAL_START } from "../../lib/argusDo";
-import { APPROVALS_ROUTE, PLAN_WITH_IDA, SOCIAL_HUB_TABS, approvable, tabFrom } from "../../lib/socialHub";
+import { APPROVALS_ROUTE, PLAN_WITH_IDA, SOCIAL_HUB_TABS, approvable, approvalsLabel, tabFrom } from "../../lib/socialHub";
+import { SocialLimitsChip } from "../../components/myBrand/SocialLimitsChip";
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { useAgentKnowledge } from "../../hooks/useAgentKnowledge";
 import { useAppState } from "../../app/AppState";
@@ -277,18 +278,20 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
   // Window of posts to fetch. For calendar = grid window. For list = wide
   // 90-day window centered on today (paginated client-side, with intent
   // to swap to server pagination in v1.1 once volume warrants it).
+  // Posts and results (RR-a5.2) always reads the list's window; the Calendar tab reads its grid's.
+  const gridWindow = view === "calendar" && hubTab !== "posts";
   const fromDate = useMemo(() => {
-    if (view === "calendar") {
+    if (gridWindow) {
       return scope === "month" ? startOfGrid(cursor) : startOfWeek(cursor);
     }
     return addDays(new Date(), -30);
-  }, [view, scope, cursor]);
+  }, [gridWindow, scope, cursor]);
   const toDate = useMemo(() => {
-    if (view === "calendar") {
+    if (gridWindow) {
       return scope === "month" ? addDays(startOfGrid(cursor), 41) : endOfWeek(cursor);
     }
     return addDays(new Date(), 60);
-  }, [view, scope, cursor]);
+  }, [gridWindow, scope, cursor]);
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -334,28 +337,44 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
   // Bucket posts by YYYY-MM-DD of their scheduled_for / published_at — calendar
   // groups by intent: scheduled posts on the day they should fire, published
   // on the day they fired.
+  // RR-a5.2 (28 Nov 2026): the status filter lives inside Posts and results, so the Calendar shows every post.
   const postsByDay = useMemo(() => {
     const m: Record<string, SocialPost[]> = {};
-    for (const p of filtered) {
+    for (const p of posts) {
       const dt = p.scheduled_for || p.published_at;
       if (!dt) continue;
       const key = ymd(new Date(dt));
       (m[key] = m[key] || []).push(p);
     }
     return m;
-  }, [filtered]);
+  }, [posts]);
 
-  // List-view pagination (client-side until volume warrants server-side).
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  // List-view pagination (client-side until volume warrants server-side): the Posts and results tab lists
+  // the filtered posts, the Calendar tab's List view every post.
+  const listed = hubTab === "posts" ? filtered : posts;
+  const totalPages = Math.max(1, Math.ceil(listed.length / pageSize));
   const pagedPosts = useMemo(() => {
-    const sorted = [...filtered].sort((a, b) => {
+    const sorted = [...listed].sort((a, b) => {
       const av = (a.scheduled_for || a.published_at || a.created_at || "");
       const bv = (b.scheduled_for || b.published_at || b.created_at || "");
       return bv.localeCompare(av);
     });
     const start = (page - 1) * pageSize;
     return sorted.slice(start, start + pageSize);
-  }, [filtered, page]);
+  }, [listed, page]);
+  useEffect(() => { setPage(1); }, [hubTab]);
+
+  // RR-a5.3 (28 Nov 2026): Approvals is a header button with its count (SPARK > Approvals, what waits).
+  const [approvalsWaiting, setApprovalsWaiting] = useState<number | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    let gone = false;
+    get<{ items?: unknown[]; total?: number }>("/api/v1/approvals?status=pending").then(
+      (r) => { if (!gone) setApprovalsWaiting(typeof r?.total === "number" ? r.total : Array.isArray(r?.items) ? r.items.length : null); },
+      () => { if (!gone) setApprovalsWaiting(null); },
+    );
+    return () => { gone = true; };
+  }, [get, ready]);
 
   // ── Mutation handlers ───────────────────────────────────────────────────
   // Both throw on failure — PostDetailModal surfaces errors inline (no
@@ -412,13 +431,13 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
   // Social Content page) and the Google Business posts (the old Business
   // Profile > Posts page, gated on its own key as before).
   const pageTitle = "Social Hub";
-  const pageSubtitle = "This week's calendar, then every post across your channels";
+  const pageSubtitle = "Your posts across every channel.";
 
   // Tier gate — rendered through the shell so the sticky header survives,
   // mirroring the shell's own OliverUpgradeGate short-circuit shape.
   if (gate.locked("my_brand_social_calendar_list")) {
     return (
-      <SparkPageShell title={pageTitle} subtitle={pageSubtitle}>
+      <SparkPageShell title={pageTitle} subtitle={pageSubtitle} meters={<SocialLimitsChip />}>
         <MyBrandUpgradeGate
           featureName="Social Calendar"
           needs={gate.needs("my_brand_social_calendar_list")}
@@ -430,6 +449,8 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
   const goTab = (t: string) => {
     const next = new URLSearchParams(hubParams);
     if (t === "calendar") next.delete("tab"); else next.set("tab", t);
+    // Google Business posts (?posts=google) is a view inside Posts and results only.
+    if (t !== "posts") next.delete("posts");
     setHubParams(next);
   };
   const planWithIda = planOffered ? (
@@ -446,22 +467,17 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
   const hubTabs = (
     <div role="tablist" aria-label="Social Hub" className="mb-3 flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1" data-social-hub-tabs data-tour="social-hub-tabs">
       {SOCIAL_HUB_TABS.map((t) => {
-        if (t.key === "approvals") {
-          return <Link key={t.key} to={APPROVALS_ROUTE} className="rounded-md px-3 py-1 text-xs font-medium text-slate-500 hover:text-slate-700" data-hub-tab={t.key}>{t.label}</Link>;
-        }
-        const on = t.key === "posts" ? false : hubTab === t.key;
+        const on = hubTab === t.key;
         return (
           <button
             key={t.key}
             type="button"
             role="tab"
             aria-selected={on}
-            onClick={() => {
-              if (t.key === "posts") { goTab("calendar"); window.setTimeout(() => document.getElementById("every-post")?.scrollIntoView({ behavior: "smooth" }), 50); return; }
-              goTab(t.key);
-            }}
+            onClick={() => goTab(t.key)}
             className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${on ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
             data-hub-tab={t.key}
+            data-tour={`social-hub-tab-${t.key}`}
           >
             {t.label}{t.key === "drafts" && draftCount ? <span className="ml-1 rounded-full bg-amber-200 px-1.5 text-[10px] font-bold text-amber-900">{draftCount}</span> : null}
           </button>
@@ -470,113 +486,106 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
     </div>
   );
 
-  // Drafts and Plan (mockup sections 3 and 2): their own body under the same head.
-  if (hubTab === "drafts" || hubTab === "plan") {
-    return (
-      <SparkPageShell
-        title={pageTitle}
-        subtitle={hubTab === "plan" ? "Your Social plan: the document IDA reads before every draft" : "Next week's drafts: IDA writes, Canvas Studio draws, you approve"}
-        actions={
-          <>
-            <button type="button" onClick={() => setComposer({})} className="rounded-lg bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25] inline-flex items-center gap-1">
-              <Plus className="h-3.5 w-3.5" /> New post
-            </button>
-            {planWithIda}
-          </>
-        }
+  // The header (RR-a5.3): Approvals with its count, Social channels, Plan with IDA, then the one primary,
+  // + New post, right-most. The same on every tab.
+  const headerActions = (
+    <>
+      <Link
+        to={APPROVALS_ROUTE}
+        data-tour="social-approvals"
+        data-social-approvals
+        title="Posts and other work waiting for someone's OK (SPARK > Approvals)"
+        className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
       >
-        {hubTabs}
-        {hubTab === "plan" ? <SocialPlanTab businessName={businessName} onOpenDrafts={() => goTab("drafts")} /> : <SocialDraftsTab onCount={setDraftCount} />}
-        {composer && (
-          <SocialComposerModal
-            open
-            onClose={() => setComposer(null)}
-            onChanged={() => { setComposer(null); load(); }}
-            initialDestinations={composer.destinations}
-            initialAssetIds={composer.assetIds}
-            initialPost={composer.post || null}
-          />
-        )}
-      </SparkPageShell>
-    );
-  }
+        {approvalsLabel(approvalsWaiting)}
+      </Link>
+      {/* D-SOCIAL-CHANNELS-NO-ENTRY (16 Nov 2026): Social Channels had no way in once every network
+          was connected (the empty state's Connect a channel is the only other door). Connect, Change
+          pages, Reconnect and Disconnect live there. */}
+      <Link
+        to="/app/services/my_brand_social_channels"
+        data-tour="social-channels-link"
+        className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+      >
+        Social channels
+      </Link>
+      {planWithIda}
+      <button
+        type="button"
+        onClick={() => setComposer({})}
+        data-tour="social-new-post"
+        className="rounded-lg bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25] inline-flex items-center gap-1"
+      >
+        <Plus className="h-3.5 w-3.5" /> New post
+      </button>
+    </>
+  );
 
-  return (
-    <SparkPageShell
-      title={pageTitle}
-      subtitle={pageSubtitle}
-      help="One calendar for every scheduled, published, and failed post. Click a post to reschedule or cancel it; + New post opens the composer."
-      actions={
-        <>
-          <ViewToggle
-            view={view}
-            onChange={(v) => { setUserToggled(true); setView(v); }}
-            hasCalendar={hasCalendar}
-            calendarNeeds={gate.needs("my_brand_social_calendar_grid")}
-          />
-          {/* D-SOCIAL-CHANNELS-NO-ENTRY (16 Nov 2026): Social Channels had no way in once every network
-              was connected (the empty state's Connect a channel is the only other door). Connect, Change
-              pages, Reconnect and Disconnect live there. */}
-          <Link
-            to="/app/services/my_brand_social_channels"
-            data-tour="social-channels-link"
-            className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Social channels
-          </Link>
+  // Posts and results (RR-a5.2): the status filter row, inside the tab.
+  const statusFilterRow = (
+    <div className="mb-3 flex flex-wrap items-center gap-2" data-social-posts-filters data-tour="social-posts-filters">
+      {/* Status segmented control */}
+      <div className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1">
+        {STATUS_FILTERS.map((s) => (
           <button
+            key={s.key}
             type="button"
-            onClick={() => setComposer({})}
-            data-tour="social-new-post"
-            className="rounded-lg bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25] inline-flex items-center gap-1"
+            onClick={() => { setStatusFilter(s.key); setPage(1); }}
+            aria-pressed={statusFilter === s.key}
+            className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+              statusFilter === s.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
+            }`}
           >
-            <Plus className="h-3.5 w-3.5" /> New post
+            {s.label}
           </button>
-          {planWithIda}
-        </>
-      }
-      filters={
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Status segmented control */}
-          <div className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1">
-            {STATUS_FILTERS.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                onClick={() => { setStatusFilter(s.key); setPage(1); }}
-                className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
-                  statusFilter === s.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-          {/* Platform filter */}
-          <select
-            value={platformFilter}
-            onChange={(e) => { setPlatformFilter(e.target.value); setPage(1); }}
-            className="text-xs border border-slate-300 rounded-md px-2 py-1 bg-white"
-          >
-            <option value="all">All platforms</option>
-            {uniquePlatforms(posts).map((p) => (
-              <option key={p} value={p}>{platformMeta(p).label}</option>
-            ))}
-          </select>
-          {/* Search */}
-          <input
-            type="search"
-            placeholder="Search posts"
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            className="text-xs border border-slate-300 rounded-md px-2 py-1 w-44"
-          />
-        </div>
-      }
-      loading={loading}
-      error={error}
-    >
-      {hubTabs}
+        ))}
+      </div>
+      {/* Platform filter */}
+      <select
+        value={platformFilter}
+        onChange={(e) => { setPlatformFilter(e.target.value); setPage(1); }}
+        aria-label="Platform"
+        className="text-xs border border-slate-300 rounded-md px-2 py-1 bg-white"
+      >
+        <option value="all">All platforms</option>
+        {uniquePlatforms(posts).map((p) => (
+          <option key={p} value={p}>{platformMeta(p).label}</option>
+        ))}
+      </select>
+      {/* Search */}
+      <input
+        type="search"
+        placeholder="Search posts"
+        aria-label="Search posts"
+        value={search}
+        onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+        className="text-xs border border-slate-300 rounded-md px-2 py-1 w-44 max-w-full"
+      />
+    </div>
+  );
+
+  const listView = (
+    <ListView
+      posts={pagedPosts}
+      totalCount={listed.length}
+      page={page}
+      totalPages={totalPages}
+      onPageChange={setPage}
+      onRowClick={setOpenPost}
+    />
+  );
+
+  const calendarPane = (
+    <div role="tabpanel" data-social-hub-pane="calendar">
+      {/* List / Calendar (today's toggle), on the Calendar tab. */}
+      <div className="mb-3 flex justify-end">
+        <ViewToggle
+          view={view}
+          onChange={(v) => { setUserToggled(true); setView(v); }}
+          hasCalendar={hasCalendar}
+          calendarNeeds={gate.needs("my_brand_social_calendar_grid")}
+        />
+      </div>
       {/* 3.9: "This is post 8 of the 10 social posts a month your plan includes." after the post that reached 80%. */}
       <PlanLimitNotes kinds={["posts"]} className="mb-3" />
       {dragError && (
@@ -586,13 +595,8 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
           <button type="button" onClick={() => setDragError(null)} className="font-semibold hover:underline">Dismiss</button>
         </div>
       )}
-
       {posts.length === 0 ? (
         <EmptyState onNew={() => setComposer({})} />
-      ) : filtered.length === 0 ? (
-        <div className="py-10 text-center text-sm text-slate-500">
-          No posts match the current filters.
-        </div>
       ) : view === "calendar" && hasCalendar ? (
         // The Upcoming list sits beside the calendar only when the page column is 720 px wide (container query), not when
         // the window is: with Ask IDA docked the column is about 380 px and a 288 px list left the month a sliver
@@ -615,19 +619,43 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
               hasDrag={hasDrag}
             />
           </div>
-          <UpcomingRail posts={filtered} onOpen={setOpenPost} />
+          <UpcomingRail posts={posts} onOpen={setOpenPost} />
         </div>
         </div>
-      ) : (
-        <ListView
-          posts={pagedPosts}
-          totalCount={filtered.length}
-          page={page}
-          totalPages={totalPages}
-          onPageChange={setPage}
-          onRowClick={setOpenPost}
-        />
-      )}
+      ) : listView}
+    </div>
+  );
+
+  const postsPane = (
+    <div role="tabpanel" data-social-hub-pane="posts">
+      {statusFilterRow}
+      {posts.length === 0 ? (
+        <EmptyState onNew={() => setComposer({})} />
+      ) : filtered.length === 0 ? (
+        <div className="py-10 text-center text-sm text-slate-500">
+          No posts match the current filters.
+        </div>
+      ) : listView}
+      <SocialHubPosts />
+    </div>
+  );
+
+  const onPostsTabs = hubTab === "calendar" || hubTab === "posts";
+  return (
+    <SparkPageShell
+      title={pageTitle}
+      subtitle={hubTab === "plan" ? "Your Social plan: the document IDA reads before every draft" : hubTab === "drafts" ? "Next week's drafts: IDA writes, Canvas Studio draws, you approve" : pageSubtitle}
+      help={onPostsTabs ? "One calendar for every scheduled, published, and failed post. Click a post to reschedule or cancel it; + New post opens the composer." : undefined}
+      meters={<SocialLimitsChip />}
+      actions={headerActions}
+      loading={onPostsTabs ? loading : false}
+      error={onPostsTabs ? error : null}
+    >
+      {hubTabs}
+      {hubTab === "plan" ? <SocialPlanTab businessName={businessName} onOpenDrafts={() => goTab("drafts")} />
+        : hubTab === "drafts" ? <SocialDraftsTab onCount={setDraftCount} />
+          : hubTab === "posts" ? postsPane
+            : calendarPane}
 
       {openPost && (
         <PostDetailModal
@@ -638,8 +666,6 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
           onEdit={() => { setComposer({ post: openPost }); setOpenPost(null); }}
         />
       )}
-
-      <SocialHubPosts />
 
       {composer && (
         <SocialComposerModal
@@ -656,9 +682,9 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
 }
 
 /**
- * Under the Social Hub calendar: every post (Social Content, embedded) and the
- * Google Business posts. ?posts=google opens the second, which is where the old
- * Business Profile > Posts address lands.
+ * Inside Posts and results (RR-a5.2, 28 Nov 2026; it sat under the calendar before): every post (Social
+ * Content, embedded) and the Google Business posts. ?posts=google opens the second, which is where the old
+ * Business Profile > Posts address lands (lib/socialHub.ts tabFrom opens this tab for it).
  */
 function SocialHubPosts() {
   const [params, setParams] = useSearchParams();

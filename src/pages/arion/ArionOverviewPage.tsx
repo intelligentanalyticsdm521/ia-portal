@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GBP_ENABLED } from "../../config/featureFlags";
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Sparkles, ArrowUpRight, AlertCircle } from 'lucide-react';
 import type { PortalService, ServiceStatus } from '../../config/serviceCatalog';
 import { useAccessToken } from '../../auth/useAccessToken';
@@ -9,7 +9,8 @@ import { ArionApiError, getArionOverview, type OverviewResponse } from '../../li
 import { ArionCard, ArionServiceLayout, EmptyPanel } from './ArionServiceLayout';
 import { useArionSites } from './useArionSites';
 import { Sparkline } from '../../components/iainsights/Sparkline';
-import { SetupHints } from '../../components/SetupHints';
+import { SetupHints, visibleHints, type SetupHint } from '../../components/SetupHints';
+import { ARION_DASH_SUBTITLE, arionDashTabs, pickArionDashTab, type ArionDashTab } from '../../lib/arionDashboard';
 import { BrandActivityCallout } from '../../components/myBrand/BrandActivityCallout';
 import { EngagementAlertCallout } from '../../components/insights/EngagementAlertCallout';
 import { ProductWorkflowsLink } from '../../components/flows/ProductWorkflowsLink';
@@ -27,7 +28,7 @@ export function ArionOverviewPage({ service, status }: Props) {
   const apiBaseUrl = import.meta.env.VITE_ARION_API_BASE_URL;
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
-  const { sites, selectedSite, selectedSiteId, setSelectedSiteId, loading: loadingSites, error: sitesError, refresh } = useArionSites();
+  const { sites, selectedSite, selectedSiteId, loading: loadingSites, error: sitesError } = useArionSites();
   const [data, setData] = useState<OverviewResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,24 +93,102 @@ export function ArionOverviewPage({ service, status }: Props) {
     return () => { cancelled = true; };
   }, [activeTenantId, apiBaseUrl, getToken, selectedSiteId]);
 
-  const metrics = useMemo(() => [
-    { label: 'Users', value: data?.overview.users ?? '—' },
+  // RR-a4.2 (28 Nov 2026): the Overview tab's four numbers. Impressions and CTR are in the Console card
+  // (Search tab), SEO Package is the SEO card's Package (Search tab), Site count is on the Hosting tab.
+  const overviewNumbers = useMemo(() => [
     { label: 'Visits', value: data?.overview.sessions ?? '—' },
-    { label: 'Search Clicks', value: data?.overview.clicks ?? '—' },
-    { label: 'Impressions', value: data?.overview.impressions ?? '—' },
-    { label: 'CTR', value: formatPercent(data?.overview.ctr) },
-    { label: 'Avg Position', value: formatNumber(data?.overview.avgPosition) },
-    { label: 'Site Count', value: data?.permissions.siteCount ?? sites.length },
-    { label: 'SEO Package', value: data?.seo.seoPackageCode ?? 'Not enabled' }
-  ], [data, sites.length]);
+    { label: 'Users', value: data?.overview.users ?? '—' },
+    { label: 'Search clicks', value: data?.overview.clicks ?? '—' },
+    { label: 'Avg position', value: formatNumber(data?.overview.avgPosition) },
+  ], [data]);
+  const siteCount = data?.permissions.siteCount ?? sites.length;
+
+  const hints: SetupHint[] = [
+    {
+      id: "arion_gsc_not_connected",
+      icon: SearchIcon,
+      title: "Connect Google Search Console",
+      body: "Powers rankings, impressions, and AI Search results. Takes about 2 minutes if you have a Google account on the site.",
+      // D-ARION-CONNECT-GSC-GOES-HOME (17 Nov 2026): this pointed at
+      // /app/services/arion_onboarding, which only redirects to Home
+      // (that page was removed 17 Jun 2026). Search Console is
+      // connected on Connected Accounts, with the Google sign-in.
+      cta: { label: "Connect GSC", to: "/app/settings/integrations" },
+      // FIX B2 — was `!data?.overview.clicks && !data?.overview.impressions`
+      // which produced false positives on brand-new sites that ARE
+      // connected but haven't accumulated traffic yet. Read the
+      // actual integration boolean instead.
+      show: data ? !data.integrations.googleSearchConsole : false,
+      accent: "#38BDF8",
+    },
+    {
+      id: "arion_gbp_not_connected",
+      icon: MapPin,
+      title: "Claim & connect Google Business Profile",
+      body: "Unlocks reviews, local-pack rankings, and review-response automation. Skip if you're purely e-commerce.",
+      cta: { label: "Open Business Profile", to: "/app/services/arion_business_overview" },
+      // FIX B2 — was `show: true` (nagged everyone forever). Read
+      // the live googleBusinessProfile flag from /arion/overview.
+      show: GBP_ENABLED && data ? !data.integrations.googleBusinessProfile : false,
+      accent: "#16A34A",
+    },
+    {
+      // 2026-06-25 — Apple Business Connect has no OAuth/API, so the
+      // claim is recorded manually via a "Mark as Claimed" button on
+      // BusinessAppleOverview. This hint fades the moment that flag
+      // flips. ~1 in 6 Americans uses Apple Maps as their primary
+      // maps app (Siri, Spotlight, Mac Maps all read from the same
+      // Apple Business Connect listing).
+      id: "arion_apple_not_claimed",
+      icon: AppleIcon,
+      title: "Claim your Apple Maps listing",
+      body: "About 1 in 6 Americans uses Apple Maps as their primary maps app, and Siri, Spotlight, and Mac Maps all read from the same listing. Apple has no API, so we record the claim manually once you finish their signup.",
+      cta: { label: "Set up Apple Business", to: "/app/services/arion_business_listings?tab=apple" },
+      show: data ? !data.integrations.appleBusinessConnect : false,
+      accent: "#0B1C24",
+    },
+    {
+      id: "arion_no_seo",
+      icon: Layout,
+      title: "Add the SEO package",
+      body: "Without SEO you still get analytics, but rankings, audits, and AI Search visibility live behind the SEO add-on.",
+      cta: { label: "Choose SEO tier", to: "/app/services/arion_usage" },
+      show: !data?.seo.seoPackageCode || data?.seo.seoPackageCode === "Not enabled",
+      accent: "#7C3AED",
+    },
+    {
+      id: "arion_install_plugin",
+      icon: Globe,
+      title: "Install the IA plugin",
+      body: "The plugin pushes site data to ARION (security scans, plugin status, content health). Plugin Provisioning has the one-click installer.",
+      cta: { label: "Open plugin provisioning", to: "/app/services/arion_plugin_provisioning" },
+      // A3-2 (2026-07-03) — the backend field now exists:
+      // /arion/overview returns hosting.pluginConnected (=
+      // arion.site.plugin_status === 'connected'). Show the hint iff
+      // the plugin is NOT connected, so we nudge tenants who still
+      // need to install it and stay silent for those who already have.
+      show: !data?.hosting?.pluginConnected,
+      accent: "#1A3A4A",
+    },
+  ];
+  // Connections (n to do): the hints still showing (wanted by the data, not dismissed in this browser).
+  const [hintTick, setHintTick] = useState(0);
+  const toDo = useMemo(() => visibleHints(hints).length, [data, hintTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [params, setParams] = useSearchParams();
+  const tab: ArionDashTab = pickArionDashTab(params.get('tab'));
+  const tabs = arionDashTabs(toDo);
+  const openTab = (next: ArionDashTab) => {
+    const p = new URLSearchParams(params);
+    if (next === 'overview') p.delete('tab'); else p.set('tab', next);
+    setParams(p, { replace: false });
+  };
 
   return (
     <ArionServiceLayout
       service={service}
       status={status}
       sites={sites}
-      selectedSiteId={selectedSiteId}
-      onSelectSite={setSelectedSiteId}
+      subtitle={ARION_DASH_SUBTITLE}
       loading={loadingSites || loading}
       error={sitesError || error}
     >
@@ -125,149 +204,94 @@ export function ArionOverviewPage({ service, status }: Props) {
         <EmptyPanel title="No ARION sites found" body="Create your first ARION website to begin tracking analytics, console, hosting, maps, and SEO data." />
       ) : (
         <>
-          {/* Task #173 — ARION Get Started banner replacing the removed nav
-              entry. Hides itself when setup is genuinely complete OR the user
-              has dismissed it on this device (localStorage). */}
-
-          {/* F-118 — lightweight setup hints. Each hint is dismissable and
-              survives across pageloads via localStorage. */}
-          {/* FIX B2 (2026-06-22) — Real integration flags drive `show`. The
-              previous build hardcoded `show: true` on GBP/plugin/GSC which
-              caused the hints to nag tenants who had ALREADY connected
-              those integrations. Each hint now reads from
-              data?.integrations (booleans from /arion/overview) so it
-              hides itself the moment the integration goes live.
-              TODO(arion-overview): /arion/overview does NOT yet expose a
-              `plugin_connected` boolean. The signal we want is
-              `plugin_status === 'connected'` (see WebsiteOverview.tsx).
-              Until the overview endpoint adds that field, the
-              `arion_install_plugin` hint stays hidden (show: false) so we
-              don't nag tenants who actually have the plugin installed.
-              Add `plugin_connected` to OverviewResponse + the Express
-              route and flip this to `!data?.hosting?.pluginConnected`. */}
-          <SetupHints hints={[
-            {
-              id: "arion_gsc_not_connected",
-              icon: SearchIcon,
-              title: "Connect Google Search Console",
-              body: "Powers rankings, impressions, and AI Search results. Takes about 2 minutes if you have a Google account on the site.",
-              // D-ARION-CONNECT-GSC-GOES-HOME (17 Nov 2026): this pointed at
-              // /app/services/arion_onboarding, which only redirects to Home
-              // (that page was removed 17 Jun 2026). Search Console is
-              // connected on Connected Accounts, with the Google sign-in.
-              cta: { label: "Connect GSC", to: "/app/settings/integrations" },
-              // FIX B2 — was `!data?.overview.clicks && !data?.overview.impressions`
-              // which produced false positives on brand-new sites that ARE
-              // connected but haven't accumulated traffic yet. Read the
-              // actual integration boolean instead.
-              show: data ? !data.integrations.googleSearchConsole : false,
-              accent: "#38BDF8",
-            },
-            {
-              id: "arion_gbp_not_connected",
-              icon: MapPin,
-              title: "Claim & connect Google Business Profile",
-              body: "Unlocks reviews, local-pack rankings, and review-response automation. Skip if you're purely e-commerce.",
-              cta: { label: "Open Business Profile", to: "/app/services/arion_business_overview" },
-              // FIX B2 — was `show: true` (nagged everyone forever). Read
-              // the live googleBusinessProfile flag from /arion/overview.
-              show: GBP_ENABLED && data ? !data.integrations.googleBusinessProfile : false,
-              accent: "#16A34A",
-            },
-            {
-              // 2026-06-25 — Apple Business Connect has no OAuth/API, so the
-              // claim is recorded manually via a "Mark as Claimed" button on
-              // BusinessAppleOverview. This hint fades the moment that flag
-              // flips. ~1 in 6 Americans uses Apple Maps as their primary
-              // maps app (Siri, Spotlight, Mac Maps all read from the same
-              // Apple Business Connect listing).
-              id: "arion_apple_not_claimed",
-              icon: AppleIcon,
-              title: "Claim your Apple Maps listing",
-              body: "About 1 in 6 Americans uses Apple Maps as their primary maps app, and Siri, Spotlight, and Mac Maps all read from the same listing. Apple has no API, so we record the claim manually once you finish their signup.",
-              cta: { label: "Set up Apple Business", to: "/app/services/arion_business_listings?tab=apple" },
-              show: data ? !data.integrations.appleBusinessConnect : false,
-              accent: "#0B1C24",
-            },
-            {
-              id: "arion_no_seo",
-              icon: Layout,
-              title: "Add the SEO package",
-              body: "Without SEO you still get analytics, but rankings, audits, and AI Search visibility live behind the SEO add-on.",
-              cta: { label: "Choose SEO tier", to: "/app/services/arion_usage" },
-              show: !data?.seo.seoPackageCode || data?.seo.seoPackageCode === "Not enabled",
-              accent: "#7C3AED",
-            },
-            {
-              id: "arion_install_plugin",
-              icon: Globe,
-              title: "Install the IA plugin",
-              body: "The plugin pushes site data to ARION (security scans, plugin status, content health). Plugin Provisioning has the one-click installer.",
-              cta: { label: "Open plugin provisioning", to: "/app/services/arion_plugin_provisioning" },
-              // A3-2 (2026-07-03) — the backend field now exists:
-              // /arion/overview returns hosting.pluginConnected (=
-              // arion.site.plugin_status === 'connected'). Show the hint iff
-              // the plugin is NOT connected, so we nudge tenants who still
-              // need to install it and stay silent for those who already have.
-              show: !data?.hosting?.pluginConnected,
-              accent: "#1A3A4A",
-            },
-          ]} />
-
-          {/* v6.9 — IA Insights at-a-glance strip */}
-          <ArionIAInsightsGlance trendScore={iaTrendScore} trendHistory={iaTrendHistory} />
-
-          {/* Compact 4x2 stat grid for overview */}
-          <div className="grid gap-2 grid-cols-2 md:grid-cols-4 mb-4">
-            {metrics.map((item) => (
-              <div key={item.label} className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{item.label}</div>
-                <div className="mt-1 text-lg font-semibold text-slate-900">{item.value}</div>
-              </div>
+          {/* RR-a4.2 (28 Nov 2026): four tabs switch the pane (ArionPageTabs' look, ?tab= in the address). */}
+          <div className="ptabs" role="tablist" aria-label="Dashboard" data-tour="arion-dashboard-tabs" style={{ marginBottom: 16 }}>
+            {tabs.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.key}
+                data-tour={`arion-dashboard-tab-${t.key}`}
+                className={`ptab${tab === t.key ? ' active' : ''}`}
+                onClick={() => openTab(t.key)}
+              >
+                {t.label}
+              </button>
             ))}
           </div>
-          <div className="grid gap-4 xl:grid-cols-2">
-            <ArionCard title="Integrations" subtitle="Connection status across Google, Bing, Apple, and SEO providers">
-              <div className="grid gap-3 sm:grid-cols-2">
-                {renderStatus('Google Analytics', data?.integrations.googleAnalytics)}
-                {renderStatus('Search Console', data?.integrations.googleSearchConsole)}
-                {renderStatus('Google Business', data?.integrations.googleBusinessProfile)}
-                {renderStatus('Bing Webmaster', data?.integrations.bingWebmaster)}
-                {renderStatus('Apple Business', data?.integrations.appleBusinessConnect)}
-                {renderStatus('SEO Project', data?.integrations.seRankingProject)}
+
+          {tab === 'overview' && (
+            <div role="tabpanel" data-arion-dash-pane="overview">
+              {/* v6.9 — IA Insights at-a-glance strip */}
+              <ArionIAInsightsGlance trendScore={iaTrendScore} trendHistory={iaTrendHistory} />
+              <div className="grid gap-2 grid-cols-2 md:grid-cols-4 mb-4" data-arion-dash-numbers>
+                {overviewNumbers.map((item) => (
+                  <div key={item.label} className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                    <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{item.label}</div>
+                    <div className="mt-1 text-lg font-semibold text-slate-900">{item.value}</div>
+                  </div>
+                ))}
               </div>
-            </ArionCard>
-          </div>
-          <div className="grid gap-4 xl:grid-cols-3">
-            <ArionCard title="Hosting" subtitle="Website health and maintenance posture">
-              <SimpleList rows={[
-                ['Site status', data?.hosting.siteStatus || '—'],
-                ['SSL', data?.hosting.sslStatus || '—'],
-                ['WordPress', data?.hosting.wordpressVersion || '—'],
-                ['PHP', data?.hosting.phpVersion || '—'],
-                ['Plugin updates', formatNumber(data?.hosting.pluginUpdatesAvailable)],
-                ['Performance score', formatNumber(data?.hosting.performanceScore)]
-              ]} />
-            </ArionCard>
-            <ArionCard title="Console" subtitle="Search visibility summary from Google Search Console snapshots">
-              <SimpleList rows={[
-                ['Clicks', formatNumber(data?.overview.clicks)],
-                ['Impressions', formatNumber(data?.overview.impressions)],
-                ['CTR', formatPercent(data?.overview.ctr)],
-                ['Average position', formatNumber(data?.overview.avgPosition)]
-              ]} />
-            </ArionCard>
-            <ArionCard title="SEO" subtitle="SEO plan and most recent SEO snapshot">
-              <SimpleList rows={[
-                ['Package', data?.seo.seoPackageCode || '—'],
-                ['Visibility', formatNumber(data?.seo.visibilityScore)],
-                ['Audit score', formatNumber(data?.seo.auditScore)],
-                ['Tracked keywords', formatNumber(data?.seo.trackedKeywords)],
-                ['Tracked competitors', formatNumber(data?.seo.trackedCompetitors)],
-                ['Tracked models', formatNumber(data?.seo.trackedModels)]
-              ]} />
-            </ArionCard>
-          </div>
+            </div>
+          )}
+
+          {tab === 'search' && (
+            <div role="tabpanel" data-arion-dash-pane="search" className="grid gap-4 xl:grid-cols-2">
+              <ArionCard title="Console" subtitle="Search visibility summary from Google Search Console snapshots">
+                <SimpleList rows={[
+                  ['Clicks', formatNumber(data?.overview.clicks)],
+                  ['Impressions', formatNumber(data?.overview.impressions)],
+                  ['CTR', formatPercent(data?.overview.ctr)],
+                  ['Average position', formatNumber(data?.overview.avgPosition)]
+                ]} />
+              </ArionCard>
+              <ArionCard title="SEO" subtitle="SEO plan and most recent SEO snapshot">
+                <SimpleList rows={[
+                  ['Package', data?.seo.seoPackageCode || 'Not enabled'],
+                  ['Visibility', formatNumber(data?.seo.visibilityScore)],
+                  ['Audit score', formatNumber(data?.seo.auditScore)],
+                  ['Tracked keywords', formatNumber(data?.seo.trackedKeywords)],
+                  ['Tracked competitors', formatNumber(data?.seo.trackedCompetitors)],
+                  ['Tracked models', formatNumber(data?.seo.trackedModels)]
+                ]} />
+              </ArionCard>
+            </div>
+          )}
+
+          {tab === 'hosting' && (
+            <div role="tabpanel" data-arion-dash-pane="hosting" className="grid gap-4 xl:grid-cols-2">
+              <ArionCard title="Hosting" subtitle="Website health and maintenance posture">
+                <SimpleList rows={[
+                  ['Site status', data?.hosting.siteStatus || '—'],
+                  ['SSL', data?.hosting.sslStatus || '—'],
+                  ['WordPress', data?.hosting.wordpressVersion || '—'],
+                  ['PHP', data?.hosting.phpVersion || '—'],
+                  ['Plugin updates', formatNumber(data?.hosting.pluginUpdatesAvailable)],
+                  ['Performance score', formatNumber(data?.hosting.performanceScore)],
+                  ['Site count', String(siteCount)]
+                ]} />
+              </ArionCard>
+            </div>
+          )}
+
+          {tab === 'connections' && (
+            <div role="tabpanel" data-arion-dash-pane="connections">
+              {/* F-118: the setup hints. Each one goes once it is done (it reads the live connection) or dismissed. */}
+              <SetupHints hints={hints} onDismiss={() => setHintTick((n) => n + 1)} />
+              {toDo === 0 && <p className="mb-4 text-sm text-slate-500" data-arion-dash-nothing-to-do>Nothing left to connect right now.</p>}
+              <ArionCard title="Integrations" subtitle="Connection status across Google, Bing, Apple, and SEO providers">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {renderStatus('Google Analytics', data?.integrations.googleAnalytics)}
+                  {renderStatus('Search Console', data?.integrations.googleSearchConsole)}
+                  {renderStatus('Google Business', data?.integrations.googleBusinessProfile)}
+                  {renderStatus('Bing Webmaster', data?.integrations.bingWebmaster)}
+                  {renderStatus('Apple Business', data?.integrations.appleBusinessConnect)}
+                  {renderStatus('SEO Project', data?.integrations.seRankingProject)}
+                </div>
+              </ArionCard>
+            </div>
+          )}
         </>
       )}
       {/* 23 Oct 2026: ARION's workflows have no menu section; they are the one

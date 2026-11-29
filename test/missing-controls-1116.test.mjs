@@ -60,7 +60,8 @@ test("workers: Delete only when the worker has no history", () => {
 
 test("social: Social channels sits beside + New post, and is a Settings tile", () => {
   const src = read("src/pages/myBrand/SocialCalendarPage.tsx");
-  const actions = src.slice(src.indexOf("actions={"), src.indexOf("filters={"));
+  // RR-a5.3 (28 Nov 2026): the header's actions are one list, the same on every tab.
+  const actions = src.slice(src.indexOf("const headerActions = ("), src.indexOf("const statusFilterRow = ("));
   assert.match(actions, /<Link\s+to="\/app\/services\/my_brand_social_channels"\s+data-tour="social-channels-link"/);
   assert.match(actions, />\s+Social channels\s+<\/Link>/);
   const tiles = read("src/pages/settings/SettingsRoutes.tsx");

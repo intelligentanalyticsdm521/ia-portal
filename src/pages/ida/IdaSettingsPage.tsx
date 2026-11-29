@@ -41,6 +41,8 @@ import { useProductAccess } from "../../hooks/useProductAccess";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { DO_OFF_WORDS, doFailure, type ArgusDoApi } from "../../lib/argusDo";
 import { IdaPermissionsView } from "./IdaPermissionsView";
+import { DataTable, type Column } from "../../components/oliver/ui/DataTable";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { ConnectYourAiView } from "./ConnectYourAiView";
 import { useConnectAiSwitch, useConnectedAiApi } from "../../hooks/useConnectYourAi";
 import { BRAND } from "../../config/brand";
@@ -323,8 +325,18 @@ function IdaUsagePage() {
   );
 }
 
+/** What IDA did: one row's words (the same on the table and the phone card). */
+const historyWhat = (r: IdaHistoryRow) => `${r.what}${r.product && r.product !== "ida" ? ` (${IDA_PRODUCT_NAME[r.product]})` : ""}${r.status === "undone" ? " Undone." : r.status === "failed" ? " Not done." : ""}`;
+/** PBP-27 (28 Nov 2026): on a phone the history is DataTable's cards (What IDA did as the title, then When and Allowed by). */
+const HISTORY_COLUMNS: Column<IdaHistoryRow>[] = [
+  { key: "what", header: "What IDA did", phone: "title", render: (r) => historyWhat(r) },
+  { key: "when", header: "When", phone: "line", render: (r) => whenWords(r.at) },
+  { key: "allowedBy", header: "Allowed by", phone: "line", render: (r) => r.allowedBy },
+];
+
 function IdaHistoryPage({ api, enabled, offWords = null }: { api: Pick<ArgusDoApi, "history"> & { ready?: boolean }; enabled: boolean | null; offWords?: string | null }) {
   const [rows, setRows] = useState<IdaHistoryRow[] | null>(null);
+  const { isPhone } = useBreakpoint();
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (enabled !== true || api.ready === false) return;
@@ -336,6 +348,7 @@ function IdaHistoryPage({ api, enabled, offWords = null }: { api: Pick<ArgusDoAp
   if (error) return <p className={`rounded px-3 py-2 text-sm ring-1 ${TONE.bad.box} ${TONE.bad.ring}`} role="alert">{error}</p>;
   if (!rows) return <p className="text-sm text-slate-500" role="status">Loading...</p>;
   if (rows.length === 0) return <p className="text-sm text-slate-600" data-ida-history-empty>{HISTORY_EMPTY_WORDS}</p>;
+  if (isPhone) return <div data-ida-history data-ida-history-cards><DataTable columns={HISTORY_COLUMNS} rows={rows} rowKey={(r) => r.id} /></div>;
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white" data-ida-history>
       <table className="w-full min-w-[520px] border-collapse text-sm">
@@ -350,7 +363,7 @@ function IdaHistoryPage({ api, enabled, offWords = null }: { api: Pick<ArgusDoAp
           {rows.map((r) => (
             <tr key={r.id} className="border-t border-slate-100" data-ida-history-row>
               <td className="py-2 pl-3.5 pr-3 whitespace-nowrap text-slate-700">{whenWords(r.at)}</td>
-              <td className="py-2 pr-3 text-slate-900">{r.what}{r.product && r.product !== "ida" ? ` (${IDA_PRODUCT_NAME[r.product]})` : ""}{r.status === "undone" ? " Undone." : r.status === "failed" ? " Not done." : ""}</td>
+              <td className="py-2 pr-3 text-slate-900">{historyWhat(r)}</td>
               <td className="py-2 pr-3 text-[13px] text-slate-600">{r.allowedBy}</td>
             </tr>
           ))}

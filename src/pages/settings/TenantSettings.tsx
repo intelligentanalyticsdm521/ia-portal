@@ -1542,7 +1542,9 @@ export function ConnectedAccountsTab() {
                 >
                   {gaConnecting ? 'Connecting...' : int.connected ? 'Reconnect' : 'Connect'}
                 </button>
-              ) : (
+              ) : int.comingSoon ? null : (
+                // PBP-29 (28 Nov 2026): a Connect that only said "Coming soon" goes behind the label; the card
+                // keeps its "Coming soon" line until the connection is built.
                 <button
                   type="button"
                   onClick={() => setToast('Coming soon')}

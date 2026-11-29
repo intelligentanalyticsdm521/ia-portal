@@ -170,8 +170,11 @@ describe("3. the phone: Home, Reports, +, Ask, Menu", () => {
     assert.match(read("src/components/mobile/MobileTabBar.tsx"), /export const ASK_TAB_LABEL = "Ask IDA";/, "plan 1.9: the chat is Ask IDA");
     assert.match(read("src/components/HeaderBar.tsx"), /data-phone-search/, "Search moved from the bar to the header");
   });
-  test("Creative Studio says Open this on a tablet or computer on a phone; the rest of ARION does not", () => {
-    assert.deepEqual(Object.keys(PHONE_STOP_PAGES).sort(), ["my_brand_assets", "my_brand_calendar", "my_brand_compose", "my_brand_image_studio", "my_brand_templates"]);
+  test("Creative Studio's editors say Open this on a tablet or computer on a phone; the rest of ARION does not", () => {
+    // PBP-27 (28 Nov 2026): Social Hub's calendar and the Media library open on a phone; only the editors stop.
+    assert.deepEqual(Object.keys(PHONE_STOP_PAGES).sort(), ["my_brand_compose", "my_brand_image_studio", "my_brand_templates"]);
+    assert.equal(phoneStopForPage("my_brand_calendar"), null, "Social Hub opens on a phone");
+    assert.equal(phoneStopForPage("my_brand_assets"), null, "the Media library opens on a phone");
     assert.equal(phoneStopForPage("arion_business_reviews"), null);
     assert.equal(phoneStopForPage("argus_workflows"), null, "the workflow list stays; its canvas stops in FlowBuilderModal");
     assert.match(STOP_TITLE, /^Open this on a tablet or computer$/);

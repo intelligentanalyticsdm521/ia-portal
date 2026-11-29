@@ -49,7 +49,8 @@ function pct(used: number, limit: number | null) {
   return !limit ? 0 : Math.min(100, Math.round((used / limit) * 100));
 }
 
-function MetricPill({ label, used, limit, icon: Icon, hover, meter }: MetricProps) {
+/** One meter (exported so another product's own limits use the same look: components/myBrand/SocialLimitsChip.tsx). */
+export function MetricPill({ label, used, limit, icon: Icon, hover, meter }: MetricProps) {
   const p = pct(used, limit);
   // Color the number itself by saturation so the chip telegraphs "near
   // cap" without needing a second visual element (kept compact for the

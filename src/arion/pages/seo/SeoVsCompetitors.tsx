@@ -16,6 +16,16 @@ export function vsCompetitorsBusy(loading: boolean, read: unknown, error: unknow
 /** How many competitors get a column (the ones holding the most of page one). */
 const COLUMNS = 4;
 
+/**
+ * PBP-50 (design decisions 28 Nov 2026, "Empty state: one line"): with the SEO Tools add-on off the box
+ * says so in one line (the banner under it says how to switch it on), never an empty box.
+ */
+export const ADDON_OFF_WORDS = "Competitor places show once SEO Tools is on.";
+/** The add-on is off: the site has no SEO tier, or the read was refused as needing the add-on. PURE. */
+export function seoToolsOff(site: { seoAddonTier?: unknown } | null | undefined): boolean {
+  return !!site && site.seoAddonTier == null;
+}
+
 const place = (p: number | null | undefined) => (p == null ? '—' : String(p));
 const tone = (p: number | null | undefined) => (p == null ? '#94A3B8' : p <= 3 ? '#1D9E75' : p <= 10 ? brandColor('#0C4A60') : '#5A7A8A');
 
@@ -27,7 +37,7 @@ const tone = (p: number | null | undefined) => (p == null ? '#94A3B8' : p <= 3 ?
  * readings (GET /arion/seo/competitors); nothing is bought to show it.
  */
 export function SeoVsCompetitors() {
-  const { activeSiteId, arionApi } = useArionContext();
+  const { activeSiteId, arionApi, selectedSite } = useArionContext();
   const [, setParams] = useSearchParams();
   // D-SEO-RANKINGS-LOADING-FOREVER (page-by-page pre-walk, fifth pass, 27 Nov 2026): a read that failed
   // (403 while the SEO Tools add-on is off) or had no website to ask about came back as "no data", and
@@ -62,6 +72,9 @@ export function SeoVsCompetitors() {
         </button>
       </div>
       {busy && <div style={{ fontSize: 12, color: '#5A7A8A' }}>Loading…</div>}
+      {!busy && !data && seoToolsOff(selectedSite as { seoAddonTier?: unknown } | null) && (
+        <div style={{ fontSize: 12, color: '#5A7A8A' }} data-vs-competitors-off>{ADDON_OFF_WORDS}</div>
+      )}
       {!loading && error && <div style={{ fontSize: 12, color: '#B42318' }}>{error}</div>}
       {!loading && !error && data && comps.length === 0 && (
         <div style={{ fontSize: 12, color: '#5A7A8A' }}>No competitors are tracked yet. Choose up to your plan's number and their places show beside yours after the next rank check.</div>

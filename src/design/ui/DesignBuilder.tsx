@@ -29,6 +29,7 @@ import { compilePage, pagePathOf, previewHtml } from "../compile";
 import { brandChecks } from "../brandChecks";
 import { socialChecks, type PlanItem } from "../social";
 import { effectCosts, weightReadout } from "../effects";
+import { weightRows, speedChipTitle, SPEED_WORDS, SPEED_DETAILS_TITLE } from "../speedWords";
 import {
   addColumn, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
   removeNode, setAmbient, setAnimation, setOption, setSlot, setPanelsHold, setStyle, setTheme, setFrame, setSize,
@@ -1582,9 +1583,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         <button type="button" style={ghost} onClick={redo} disabled={!future.length}>Redo</button>
         {themeButton}
         {!isCanvas && <button type="button" style={ghost} aria-pressed={structureOpen} title="Structure: everything on the page (Ctrl+Shift+I)" data-testid="ds-structure-open" onClick={() => setStructureOpen((o) => !o)}>Structure</button>}
+        {/* RR-a1.1 (28 Nov 2026): a web page's chip is the same light in plain words; the numbers are under
+            the page's Advanced tab (RR-a1.3). Document Studio keeps its numbers until RR-a1.2 is answered. */}
         {weight && (
-          <span data-testid="ds-weight" title="What this page weighs as published, before pictures" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: weight.verdict === "light" ? "#14532D" : weight.verdict === "medium" ? "#713F12" : "#7F1D1D" }}>
-            {weight.totalKb} KB · CSS {weight.cssKb} KB · JS {weight.jsKb} KB{weight.lcpMs ? ` · effects +${weight.lcpMs} ms` : ""}
+          <span data-testid="ds-weight" data-speed={weight.verdict} title={isPage ? "What this page weighs as published, before pictures" : speedChipTitle(weight)} style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: weight.verdict === "light" ? "#14532D" : weight.verdict === "medium" ? "#713F12" : "#7F1D1D" }}>
+            {isPage
+              ? <>{weight.totalKb} KB · CSS {weight.cssKb} KB · JS {weight.jsKb} KB{weight.lcpMs ? ` · effects +${weight.lcpMs} ms` : ""}</>
+              : SPEED_WORDS[weight.verdict]}
           </span>
         )}
         <span data-testid="ds-brand" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: findings.length ? "#7C2D12" : "#14532D" }}>
@@ -1992,7 +1997,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                         <span style={{ fontSize: 11, color: "#64748B" }}>They show when you press Print / Save as PDF.</span>
                       </Group>
                     )}
-                    <Readouts weight={weight} costs={costs} findings={findings} unknown={compiled?.unknown ?? []} onPick={setSelected} />
+                    <Readouts weight={weight} weightTable={isPage} costs={costs} findings={findings} unknown={compiled?.unknown ?? []} onPick={setSelected} />
                     <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the page to change it. Right-click for Copy, Paste and Delete.</p>
                   </>
                 )}
@@ -2009,14 +2014,24 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                   </>
                 )}
                 {tab === "advanced" && (
-                  <Group title="Search engines">
-                    <label style={label}>Canonical address (the one address search engines should list)
-                      <input style={field} value={doc.meta?.canonical ?? ""} placeholder="https://example.com/page/" onChange={(e) => setMeta({ canonical: e.target.value.trim() })} />
-                    </label>
-                    <label style={label}>Language (for example en, es, fr)
-                      <input style={field} value={doc.meta?.lang ?? ""} placeholder={site.lang ?? "en"} onChange={(e) => setMeta({ lang: e.target.value.trim().slice(0, 12) })} />
-                    </label>
-                  </Group>
+                  <>
+                    <Group title="Search engines">
+                      <label style={label}>Canonical address (the one address search engines should list)
+                        <input style={field} value={doc.meta?.canonical ?? ""} placeholder="https://example.com/page/" onChange={(e) => setMeta({ canonical: e.target.value.trim() })} />
+                      </label>
+                      <label style={label}>Language (for example en, es, fr)
+                        <input style={field} value={doc.meta?.lang ?? ""} placeholder={site.lang ?? "en"} onChange={(e) => setMeta({ lang: e.target.value.trim().slice(0, 12) })} />
+                      </label>
+                    </Group>
+                    {/* RR-a1.3 (28 Nov 2026): a web page's seven page-weight rows, closed, one click deeper. All rows kept. */}
+                    {!isPage && weight && (
+                      <details data-testid="ds-speed-details" style={{ fontSize: 12 }}>
+                        <summary style={{ cursor: "pointer", fontWeight: 700, padding: "6px 0" }}>{SPEED_DETAILS_TITLE}</summary>
+                        <p style={{ fontSize: 12, color: "#475569", margin: "4px 0 6px" }}>{SPEED_WORDS[weight.verdict]}. What this page weighs as published, before pictures.</p>
+                        <WeightTable weight={weight} />
+                      </details>
+                    )}
+                  </>
                 )}
               </>
             );
@@ -3032,8 +3047,23 @@ function ImageSlotLike({ label: l, value, pick, onChange }: { label: string; val
   );
 }
 
-function Readouts({ weight, costs, findings, unknown, onPick }: {
+/** The seven page-weight rows (design/effects.ts weightRows). */
+function WeightTable({ weight }: { weight: ReturnType<typeof weightReadout> }) {
+  return (
+    <table data-testid="ds-weight-rows" style={{ fontSize: 12, width: "100%", borderCollapse: "collapse" }}>
+      <tbody>
+        {weightRows(weight).map(([k, v]) => (
+          <tr key={k}><td style={{ padding: "3px 0", color: "#475569" }}>{k}</td><td style={{ padding: "3px 0", textAlign: "right", fontWeight: 600 }}>{v}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Readouts({ weight, weightTable, costs, findings, unknown, onPick }: {
   weight: ReturnType<typeof weightReadout> | null;
+  /** Document Studio keeps "Page weight (as published)" here; a web page has it under Advanced (RR-a1.3). */
+  weightTable: boolean;
   costs: ReturnType<typeof effectCosts>;
   findings: ReturnType<typeof brandChecks>;
   unknown: string[];
@@ -3042,14 +3072,12 @@ function Readouts({ weight, costs, findings, unknown, onPick }: {
   if (!weight) return null;
   return (
     <>
-      <h4 style={h4}>Page weight (as published)</h4>
-      <table style={{ fontSize: 12, width: "100%", borderCollapse: "collapse" }}>
-        <tbody>
-          {[["Page (HTML)", `${weight.htmlKb} KB`], ["CSS", `${weight.cssKb} KB (${weight.criticalKb} KB inline for the first screen)`], ["Script", weight.jsKb ? `${weight.jsKb} KB` : "none"], ["Total before pictures", `${weight.totalKb} KB`], ["Requests before pictures", String(weight.requests)], ["Pictures", String(weight.images)], ["Loaded later by embeds", weight.laterKb ? `${weight.laterKb} KB` : "none"]].map(([k, v]) => (
-            <tr key={k}><td style={{ padding: "3px 0", color: "#475569" }}>{k}</td><td style={{ padding: "3px 0", textAlign: "right", fontWeight: 600 }}>{v}</td></tr>
-          ))}
-        </tbody>
-      </table>
+      {weightTable && (
+        <>
+          <h4 style={h4}>Page weight (as published)</h4>
+          <WeightTable weight={weight} />
+        </>
+      )}
       <h4 style={h4}>Effects and their speed cost</h4>
       {costs.length === 0 && <p style={{ fontSize: 12, margin: 0 }}>No effects on this page.</p>}
       {costs.map((c, i) => (

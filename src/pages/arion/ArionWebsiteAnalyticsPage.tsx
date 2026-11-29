@@ -15,7 +15,7 @@ export function ArionWebsiteAnalyticsPage({ service, status }: Props) {
   const apiBaseUrl = import.meta.env.VITE_ARION_API_BASE_URL;
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
-  const { sites, selectedSite, selectedSiteId, setSelectedSiteId, loading: loadingSites, error: sitesError } = useArionSites();
+  const { sites, selectedSite, selectedSiteId, loading: loadingSites, error: sitesError } = useArionSites();
   const [tab, setTab] = useState<'google' | 'bing'>('google');
   const [data, setData] = useState<WebsiteAnalyticsResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -52,8 +52,6 @@ export function ArionWebsiteAnalyticsPage({ service, status }: Props) {
       service={service}
       status={status}
       sites={sites}
-      selectedSiteId={selectedSiteId}
-      onSelectSite={setSelectedSiteId}
       loading={loadingSites || loading}
       error={sitesError || error}
       actions={<div className="flex flex-wrap gap-2"><ArionTabBar tabs={[{ key: 'google', label: 'Google' }, { key: 'bing', label: 'Bing' }]} activeTab={tab} onChange={(value) => setTab(value as 'google' | 'bing')} /> <SiteActionLink href={selectedSite?.wpUrl}>Go To Website</SiteActionLink> <a href={`${ARION_CLIENT_URL}/analytics?tenant=${activeTenantId}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white shadow-sm hover:bg-slate-800">Open in ARION</a></div>}

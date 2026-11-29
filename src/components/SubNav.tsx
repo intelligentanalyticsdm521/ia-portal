@@ -489,7 +489,8 @@ const ARION_NAV: SubNavConfig = {
       // Studio ("Social Hub still belongs in Creative Studio"; nothing sits on its own
       // under Dashboard). Same key and address, so every old link still opens it.
       label: "Creative Studio", icon: Palette, collapsible: true, sectionId: "arion_my_brand",
-      landingRoute: "/app/services/my_brand_templates",
+      // PBP-55 (28 Nov 2026, "a heading opens its first row"): the heading opens Social Hub, its first row.
+      landingRoute: "/app/services/my_brand_calendar",
       items: [
         // 6 Nov 2026 (Brandon): "Creative Studio is pro+": all its pages start at
         // ARION Pro (platform-api migration 120); Business adds depth INSIDE the

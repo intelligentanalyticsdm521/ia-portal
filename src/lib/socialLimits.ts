@@ -1,0 +1,62 @@
+// lib/socialLimits.ts - the header meters on Social Hub and Canvas Studio (RR-a5.1 and PBP-54, design
+// decisions 28 Nov 2026: "The SPARK chips leave Social Hub and Canvas Studio and stay on SPARK pages; in
+// their place the page's own limits: networks connected and posts this month.").
+//
+//   Networks           the social networks connected now (platform-api social-oauth connections, active ones,
+//                      one per network: lib/planStatus.ts usedFromConnections) over the plan's number
+//                      (feature my_brand_social_networks .limit; none = the count alone)
+//   Posts this month   the posts made since the 1st (LUMEN my-brand social posts: lib/planStatus.ts
+//                      usedFromPosts) over the plan's number (feature my_brand_social_posts_month .limit)
+//   View plan          Plan & Pricing at the ARION card (lib/planLimit.ts planPricingHref)
+//
+// A meter that could not be read is left out (never a made-up 0). PURE.
+import { planPricingHref } from "./planLimit";
+
+export interface SocialMeter {
+  key: "networks" | "posts";
+  label: string;
+  used: number;
+  /** null = the plan has no number for it. */
+  limit: number | null;
+  hover: string;
+}
+
+export const SOCIAL_LIMITS_HREF = planPricingHref("arion");
+export const NETWORKS_LABEL = "Networks";
+export const POSTS_LABEL = "Posts this month";
+
+/** A plan number from a feature answer's limit (a whole number of 1 or more), else null. PURE. */
+export function planNumber(limit: unknown): number | null {
+  const n = Number(limit);
+  return limit != null && limit !== "" && Number.isInteger(n) && n >= 1 ? n : null;
+}
+
+/** The meters to show, in order; one that was not read is left out. PURE. */
+export function socialMeters(r: { networksUsed: number | null; networksLimit: unknown; postsUsed: number | null; postsLimit: unknown }): SocialMeter[] {
+  const out: SocialMeter[] = [];
+  if (r.networksUsed != null) {
+    const limit = planNumber(r.networksLimit);
+    out.push({
+      key: "networks", label: NETWORKS_LABEL, used: r.networksUsed, limit,
+      hover: limit == null
+        ? `${r.networksUsed} social network${r.networksUsed === 1 ? "" : "s"} connected. Your plan has no limit on how many you connect.`
+        : `${r.networksUsed} of the ${limit} social network${limit === 1 ? "" : "s"} your plan connects.`,
+    });
+  }
+  if (r.postsUsed != null) {
+    const limit = planNumber(r.postsLimit);
+    out.push({
+      key: "posts", label: POSTS_LABEL, used: r.postsUsed, limit,
+      hover: limit == null
+        ? `${r.postsUsed} social post${r.postsUsed === 1 ? "" : "s"} made this month. Your plan has no monthly limit.`
+        : `${r.postsUsed} of the ${limit} social posts a month your plan includes.`,
+    });
+  }
+  return out;
+}
+
+/** The 1st of this month (UTC), as LUMEN's posts list reads it (?from=YYYY-MM-DD). PURE. */
+export function monthStartYmd(now: number = Date.now()): string {
+  const d = new Date(now);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0, 10);
+}

@@ -989,7 +989,9 @@ describe("15. the site picker names a site, never its id (559358DB-...)", () => 
     assert.deepEqual(siteLabels([sites[0]]), ["Untitled site"]);
   });
   test("every site picker uses it (no picker falls back to the id)", () => {
-    for (const f of ["src/arion/components/ArionPageHeader.tsx", "src/pages/arion/ArionServiceLayout.tsx", "src/pages/arion/ArionPluginProvisioningPage.tsx"]) {
+    // RR-a4.1 (28 Nov 2026): ArionServiceLayout's second "Active site" picker went (the site bar's is the one picker).
+    assert.doesNotMatch(read("src/pages/arion/ArionServiceLayout.tsx"), /<select/, "no second picker on Dashboard, My Business, Website Analytics");
+    for (const f of ["src/arion/components/ArionPageHeader.tsx", "src/pages/arion/ArionPluginProvisioningPage.tsx"]) {
       const src = read(f);
       assert.match(src, /siteLabels\(/, f);
       assert.doesNotMatch(src, /primaryDomain \|\| s(ite)?\.siteId/, f);
