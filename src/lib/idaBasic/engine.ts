@@ -938,12 +938,12 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     // Asked on the page one of them is about: that one is the answer (o.here, 29 Nov 2026).
     // ...except S5's deliberate "both" (pageRunnerUp: the top is another page's job asked word for word, the runner-up is
     // this page's): that "Do you mean" names both on purpose (D-PBP-S5-LOCATIONS-IDA).
-    const here = pageRunnerUp && top.why.includes("ask") ? null : pagePick(options, o.here);
+    const here = pageRunnerUp ? null : pagePick(options, o.here);
     if (here) return answerOf(here, q, meta, confidence, options.find((d) => d !== here) || null);
     // Every option is about this page (one How To, one page: Connect your AI's connect, choose who may connect, disconnect):
     // asked on that page, the best of them is the answer and the next one rides along as "also" (D-PBP-S2-AGENTS-IDA,
     // 29 Nov 2026: "how do i connect my claude app to ida" on Connect your AI asked back).
-    if (o.here && !(pageRunnerUp && top.why.includes("ask")) && options.every((d) => onPage(d, o.here))) {
+    if (o.here && !pageRunnerUp && options.every((d) => onPage(d, o.here))) {
       return answerOf(top.doc, q, meta, confidence, second.doc);
     }
     const text = third
