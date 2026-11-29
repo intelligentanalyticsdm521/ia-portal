@@ -524,12 +524,13 @@ function BillDetailModal({
     } finally { setBusy(false); }
   }
 
-  // Undoing a payment deletes it, so it asks first, naming the payment (30 Nov 2026: it did not ask).
+  // Undoing a payment deletes it, so it asks first, naming the payment (28 Nov 2026: it did not ask).
   const [confirmAsk, setConfirmAsk] = useState<ConfirmAsk | null>(null);
   function askUndoPayment(p: BillPayment) {
     setConfirmAsk({
-      title: `Undo the ${fmtMoney(p.amount)} payment to ${bill.vendor_name || "this supplier"} on ${shortDay(p.paid_on)}?`,
-      body: "The bill goes back to owing that amount.",
+      // The title bar cuts a long line short, so the title is short and the body names the payment in full.
+      title: "Undo this payment?",
+      body: `Undo the ${fmtMoney(p.amount)} payment to ${bill.vendor_name || "this supplier"} on ${shortDay(p.paid_on)}? The bill goes back to owing that amount.`,
       confirmLabel: "Yes, undo it",
       onConfirm: () => { void undoPayment(p.bill_payment_id); },
     });
