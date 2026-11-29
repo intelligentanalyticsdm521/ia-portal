@@ -30,7 +30,7 @@ export function AnalyticsConversions() {
   const { data, loading, error } = useAnalyticsData(activeSiteId, period, compare);
 
   // A3-1 — no blank page when GA4 isn't connected yet.
-  if (data?.connected === false) return <AnalyticsNotConnected />;
+  if (data?.connected === false) return <AnalyticsNotConnected page="conversions" />;
 
   if (loading) {
     return <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)' }}>Loading conversion data...</div>;

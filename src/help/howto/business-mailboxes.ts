@@ -46,6 +46,9 @@ export const TOPIC: HelpTopic = {
       heading: "What you get",
       asks: [
         "does my plan come with email",
+        // D-PBP-S5-MAILBOXES-IDA (29 Nov 2026): while the page says Coming Soon, IDA says so first (idaBasic/route.ts comingSoonLine).
+        "are business mailboxes available yet",
+        "the mailboxes page says coming soon",
         "mailboxes on standard pro and business",
         "does the free plan include a mailbox",
         "how much mail does a mailbox hold",

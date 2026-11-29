@@ -60,3 +60,38 @@ export function monthStartYmd(now: number = Date.now()): string {
   const d = new Date(now);
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0, 10);
 }
+
+// -- Media Studio's own meter (D-PBP-S5-MEDIA-METERS, 29 Nov 2026) ------------------------------------------------
+// Media Studio showed SPARK's EMAILS / SMS / CONTACTS / LEAD INBOX / LEAD GEN, and no storage, while its own limit is
+// storage (arion_storage: 1 GB Free, 10 GB Standard, 50 GB Pro, 200 GB Business; every upload counts, a note shows at
+// 80%). The meter is that existing limit and its existing reader (arion-api GET /arion/sites/storage, the one Ask IDA's
+// "how much storage do I have" reads): no new number, no new price.
+
+export interface StorageMeter {
+  key: "storage";
+  label: string;
+  /** GB used, to one decimal. */
+  used: number;
+  /** The plan's GB, or null when it has none. */
+  limit: number | null;
+  hover: string;
+}
+
+export const STORAGE_LABEL = "Storage (GB)";
+const GB = 1024 ** 3;
+
+/** The storage meter from arion-api's storage answer ({ data: { usedBytes, limitGb } }); null when it was not read. PURE. */
+export function storageMeter(body: unknown): StorageMeter | null {
+  const o = (body && typeof body === "object" && "data" in (body as Record<string, unknown>) ? (body as { data: unknown }).data : body) as Record<string, unknown> | null;
+  const bytes = Number(o?.usedBytes ?? o?.used_bytes);
+  if (!o || o.usedBytes == null && o.used_bytes == null || !Number.isFinite(bytes) || bytes < 0) return null;
+  const used = Math.round((bytes / GB) * 10) / 10;
+  const lim = Number(o.limitGb ?? o.limit_gb);
+  const limit = o.limitGb == null && o.limit_gb == null ? null : Number.isFinite(lim) && lim > 0 ? lim : null;
+  return {
+    key: "storage", label: STORAGE_LABEL, used, limit,
+    hover: limit == null
+      ? `${used} GB of pictures, videos and website files kept. Your plan has no storage limit.`
+      : `${used} GB of the ${limit} GB your plan keeps (pictures, videos and website files). A note shows at 80%.`,
+  };
+}

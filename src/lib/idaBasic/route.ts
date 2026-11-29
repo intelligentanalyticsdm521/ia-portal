@@ -79,7 +79,7 @@ export interface RouteDeps {
   meaning?: ReadonlyMap<string, number> | null;
   /** The product lines the business has (lib/idaBasic/ownedLines.ts); null = not known, ranked as before. */
   owns?: Owns | null;
-  /** The page the question was asked on (engine.ts DecideOptions.here); null = not known. */
+  /** The page the chat is open on (a pathname): its own How To sections lead (engine.ts HERE_BOOST). null = not known. */
   here?: string | null;
 }
 
@@ -138,13 +138,31 @@ export function ticketPrefill(question: string, area: string, tried: string[], d
   };
 }
 
+/**
+ * The line in front of an answer whose page is not switched on yet (D-PBP-S5-MAILBOXES-IDA, 29 Nov 2026: "does my plan
+ * come with email", asked on Hosting > Mailboxes, gave the plan counts and never said what the page says, Business
+ * mailboxes: Coming Soon). The How To's topic carries its catalog row (help index feature.availability); the business's
+ * own answer wins when it has one. null: the page is live (or nobody knows). PURE.
+ */
+export function comingSoonLine(doc: Pick<SectionDoc, "topicId">, deps: Pick<RouteDeps, "index" | "features">): string | null {
+  const e = prepareIndex(deps.index).byId.get(`topic:${doc.topicId}`);
+  const key = e?.feature?.key;
+  const mine = key ? deps.features?.[key]?.availability : null;
+  const availability = String(mine || e?.feature?.availability || "").toLowerCase();
+  if (availability !== "coming_soon") return null;
+  return `Coming soon: ${e?.name || "this page"}. Its page is there to look around, and what you ask for there waits until it is switched on. Here is how it will work:`;
+}
+
 /** IDA Basic's result as a chat message. */
 export function messageOf(r: BasicResult, question: string, deps: RouteDeps): Message {
   switch (r.kind) {
     case "answer": {
       const pages = cardsFor(r.doc, r.network, deps);
       const can = ADVANCED_CAN_DO[r.doc.id];
-      return { text: r.text, pages, ...(can ? { cta: { label: can, to: ADVANCED_ROUTE } } : {}), basic: { ...r.meta, state: r.state, network: r.network, ...(r.state === "profit" ? { asked: question } : {}) } } as Message;
+      const soon = comingSoonLine(r.doc, deps);
+      return { text: soon ? `${soon}
+
+${r.text}` : r.text, pages, ...(can ? { cta: { label: can, to: ADVANCED_ROUTE } } : {}), basic: { ...r.meta, state: r.state, network: r.network, ...(r.state === "profit" ? { asked: question } : {}) } } as Message;
     }
     case "choose":
       return { text: r.text, suggestions: r.suggestions, basic: { ...r.meta, offered: r.suggestions } } as Message;

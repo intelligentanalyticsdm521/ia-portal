@@ -37,6 +37,8 @@ export function BrandKitPage() {
   return (
     <SparkPageShell
       title="Brand kit"
+      // A brand has no plan meter: no SPARK emails, texts or contacts here (D-PBP-S5-BRANDKIT-METERS).
+      meters={false}
       subtitle="Your logo, colors, text styles and voice. Every builder and every page reads them from here."
     >
       <div role="tablist" aria-label="Brand kit" className="mb-4 inline-flex rounded-lg border border-slate-200 bg-white p-0.5">

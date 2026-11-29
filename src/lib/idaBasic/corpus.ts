@@ -80,10 +80,10 @@ export interface SectionDoc {
   /** The page its steps start on, when it is not its topic's Open page (HowToSection.open). */
   open: { label: string; route: string } | null;
   /**
-   * The page this section is about: its own open page, else its topic's (D-PBP-S1/S3 IDA asks back, 29 Nov 2026).
-   * Asked on that page, IDA Basic answers with it instead of asking "Do you mean" (engine.ts DecideOptions.here).
+   * The topic's own Open page (HelpTopic.open.route), or null. With `open` it says which page a section is about, so
+   * IDA Basic can lean to the page the owner is on (engine.ts retrieve `here`, D-PBP-S5-INSIGHTS-ANSWER, 29 Nov 2026).
    */
-  page: string;
+  topicRoute: string | null;
   /** Actions, objects and products its heading (and for objects, its title) names. */
   actions: string[];
   objects: string[];
@@ -226,7 +226,7 @@ function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionD
     asks: s.asks || [],
     askWords: [labelOf(heading), ...(s.asks || [])].map((a) => [...new Set(tokens(a).filter((w) => !w.startsWith("§")))]).filter((a) => a.length > 0),
     open: s.open || null,
-    page: (s.open?.route || t.open?.route || ""),
+    topicRoute: t.open?.route || null,
     actions: headConcepts.filter((c) => ACTION_IDS.has(c)),
     headObjects: headConcepts.filter((c) => OBJECT_IDS.has(c)),
     overview: /-basics$|^find-your-way-around$/.test(t.id),

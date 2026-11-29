@@ -29,9 +29,9 @@ const ask = (q, here) => basicRoute(q, [], { index: INDEX, features: null, flowN
 const idOf = (r) => (r?.kind === "answer" ? r.doc.id : r?.kind === "choose" ? `choose:${r.options.map((d) => d.id).join("|")}` : r?.kind);
 
 test("every How To section knows the page it is about", () => {
-  for (const d of corpus.docs) assert.ok(typeof d.page === "string", d.id);
+  for (const d of corpus.docs) assert.ok(d.topicRoute === null || typeof d.topicRoute === "string", d.id);
   const dispatch = corpus.byId.get("jobs-scheduling#steps-offer-a-job-to-a-worker-on-dispatch");
-  assert.equal(dispatch.page, "/app/services/oliver_dispatch");
+  assert.equal(dispatch.open?.route, "/app/services/oliver_dispatch");
   assert.equal(onPage(dispatch, "/app/services/oliver_dispatch/"), true);
   assert.equal(onPage(dispatch, "/app/services/oliver_job_board"), false);
   assert.equal(onPage(dispatch, null), false);

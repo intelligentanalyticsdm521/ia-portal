@@ -58,14 +58,14 @@ export function ArionPluginProvisioningPage(_: Props) {
         <div className="card-hdr">
           <div>
             <div className="card-ttl">Plugin Provisioning</div>
-            <div className="card-sub">Mint a one-time code so the IA plugin can self-configure</div>
+            <div className="card-sub">Make a one-time code that connects your WordPress website's plugin to this business</div>
           </div>
         </div>
 
         <div className="px-1 pb-3 text-xs text-slate-600">
           <strong className="text-slate-800">How it works:</strong>{" "}
-          A provisioning code maps the plugin to this business + site + tier. Codes are single-use and expire in 7 days.
-          Hostinger sites can use the WP-CLI snippet during first-boot for zero-touch setup. Manual sites can paste the code into the plugin Settings page.
+          The code ties the plugin to this business, this website and its plan. Each code works once and expires in 7 days.
+          Paste it into the plugin's Settings page on your website, send the link below, or give your web host the command (for a website your host sets up for you).
         </div>
 
         <div className="px-1 pb-3">
@@ -80,7 +80,7 @@ export function ArionPluginProvisioningPage(_: Props) {
         <div className="px-1 pb-4">
           <button disabled={!selectedSiteId || busy} onClick={doMint}
             className="text-sm px-4 py-1.5 rounded bg-[#1A7DB5] text-white disabled:opacity-50 flex items-center gap-1">
-            <Sparkles className="h-4 w-4" /> {busy ? "Minting…" : "Mint code"}
+            <Sparkles className="h-4 w-4" /> {busy ? "Making the code…" : "Make code"}
           </button>
           {error && <div className="text-xs text-rose-700 mt-2">{error}</div>}
         </div>
@@ -105,22 +105,22 @@ export function ArionPluginProvisioningPage(_: Props) {
           </div>
 
           {/* Option 1: Zero-touch via WP-CLI */}
-          <Option icon={Terminal} title="Zero-touch (Hostinger / WP-CLI)" badge="recommended"
-            body="Run this WP-CLI command during site creation. The plugin auto-redeems on first admin pageview."
+          <Option icon={Terminal} title="For your web host: the setup command (WP-CLI)" badge="recommended"
+            body="Your web host runs this when it creates the website. The plugin connects itself the first time someone signs in to WordPress."
             value={mint.install_options.zero_touch_wp_cli} copyKey="wp-cli" copied={copied} onCopy={copy} />
 
-          <Option icon={Terminal} title="Zero-touch (alternate via wp eval)"
-            body="If wp option doesn't accept the value cleanly (e.g. unusual escaping in your pipeline), use this form."
+          <Option icon={Terminal} title="For your web host: the other form of the command"
+            body="If the command above does not work on your host, this one does the same thing."
             value={mint.install_options.zero_touch_wp_cli_alt} copyKey="wp-eval" copied={copied} onCopy={copy} />
 
           {/* Option 2: Magic link */}
-          <Option icon={LinkIcon} title="Magic link"
-            body="Send this URL to the customer. One click opens WP-admin and redeems the code automatically."
+          <Option icon={LinkIcon} title="Connect link"
+            body="Open this link (or send it to whoever runs the website). One click opens WordPress and connects the plugin."
             value={mint.install_options.magic_link} copyKey="magic" copied={copied} onCopy={copy} />
 
           {/* Option 3: Manual */}
           <Option icon={Globe} title="Manual paste"
-            body="If WP-CLI and email aren't options, the customer can paste this code into plugin Settings → Connect to ARION."
+            body="Or paste this code into the plugin on your website: Settings → Connect to ARION."
             value={mint.install_options.manual_code} copyKey="manual" copied={copied} onCopy={copy} />
         </>
       )}

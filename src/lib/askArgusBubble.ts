@@ -247,7 +247,7 @@ export function routeBubble(text: string, pathname: string, deps: BubbleDeps): B
     }
     if (old.kind !== "answer" || realAnswer(old)) return old;
   }
-  const b = basicRoute(t, turns, { index: deps.help.index, features: deps.help.features ?? null, flowNames: deps.help.flowNames || [], business: deps.business ?? null, meaning: deps.meaning ?? null, owns: deps.help.owns ?? null, here: pathname });
+  const b = basicRoute(t, turns, { index: deps.help.index, features: deps.help.features ?? null, flowNames: deps.help.flowNames || [], business: deps.business ?? null, meaning: deps.meaning ?? null, owns: deps.help.owns ?? null, here: pathname || null });
   if (b.kind === "ticket") return { kind: "ticket" };
   if (b.kind === "data") return { kind: "data", intent: b.intent, asked: b.asked, ...(b.flowName ? { flowName: b.flowName } : {}), ...(b.limit ? { limit: b.limit } : {}) };
   if (b.kind === "answer") {

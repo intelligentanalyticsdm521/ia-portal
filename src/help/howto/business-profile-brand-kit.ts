@@ -81,7 +81,7 @@ export const TOPIC: HelpTopic = {
         "Fill Website, Contact email and Phone. Billing email and Support email are optional; empty, they use the contact email. EIN (employer identification number) is only needed for your 1099 filing file.",
         "Type your Address: street, the second line, City, State and ZIP. It is printed on invoices, quotes and the 1099 payer block. When your business has no time zone yet, saving the address sets it from your state and ZIP; Account menu (top right) → Business settings → Your business → What time zone is your business in? shows it, and you can pick another there. Every date your screens, emails and PDFs show (a quote accepted, an invoice issued, IDA's today and yesterday) is a day on that time zone.",
         "Set your Business hours, or Closed for a day you don't work (the How To Set your business hours has the detail).",
-        "Change the Logo, and Brand Colors if you want.",
+        "Your logo and brand colors show under Logo and brand colors, with Edit on Brand Identity: they have one home, Brand Identity (Account menu (top right) → Business settings → Brand Identity, the same page as Settings (the gear) → ARION → Brand kit), and every invoice, quote, portal, email and website reads them from there. See the next section.",
         "Press Save business profile.",
       ],
     },
@@ -107,6 +107,9 @@ export const TOPIC: HelpTopic = {
         "start a new banner or icon",
         "where is brand identity",
         "where is the brand kit",
+        // D-PBP-S5-BIZPROFILE-DUP (29 Nov 2026): Business Profile shows them with Edit on Brand Identity.
+        "why can't i change my logo on business profile",
+        "where did the brand colors on business profile go",
       ],
       open: { label: "Open Brand Identity", route: "/app/settings/brand-identity" },
       steps: [

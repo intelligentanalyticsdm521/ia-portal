@@ -138,6 +138,12 @@ function EditRecordRow({ rec, onSave, onCancel, saving, errorMsg }: { rec: any; 
   );
 }
 
+/** The DNS list's empty words: a search that matched nothing, or no records read yet. PURE. */
+export function dnsEmptyWords(term: string, total: number): string {
+  if (term && total > 0) return 'No DNS records match your search.';
+  return "No DNS records to show yet. They show here once your domain's records have been read.";
+}
+
 export function HostingDomainDns() {
   const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { selectedSite, activeSiteId, arionApi } = useArionContext();
@@ -382,7 +388,9 @@ export function HostingDomainDns() {
             </tbody>
           </table>
         ) : (
-          <EmptyPanel message="No DNS records match your search." />
+          // D-PBP-S5-HOSTING-AGENCY-CARD (29 Nov 2026): with no search typed it said "No DNS records match your search"
+          // beside "Not checked yet". The words say which it is.
+          <EmptyPanel message={dnsEmptyWords(term, dnsRecords.length)} />
         )}
 
         {!isPro && (

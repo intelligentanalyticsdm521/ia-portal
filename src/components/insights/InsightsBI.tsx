@@ -374,7 +374,7 @@ function Tabs({ a, m, locked }: { a: BIAddress; m: ProductInsightsModel; locked:
   const tabs = tabLinks(m, a);
   if (tabs.length < 2) return null;
   return (
-    <div role="tablist" aria-label={`${m.name} Insights`} data-tour="insights-tabs" className="flex flex-shrink-0 gap-0.5 rounded-[9px] border bg-white p-[3px]" style={{ borderColor: LINE }}>
+    <div role="tablist" aria-label={`${m.name} Insights`} data-tour="insights-tabs" className="flex max-w-full flex-shrink-0 flex-wrap gap-0.5 rounded-[9px] border bg-white p-[3px]" style={{ borderColor: LINE }}>
       {tabs.map((t) => {
         const on = cur === t.key;
         const cls = "inline-flex items-center gap-1 rounded-md px-3 py-[5px] text-[13px] font-medium";
@@ -1033,7 +1033,9 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
     const t = data.tiles.find((x) => x.key === (pulse ? "pulse" : "platform"));
     title = `${m.name} Insights`;
     question = pulse ? "How the whole business is doing, across your products" : "What matters right now";
-    crumbs = [{ label: m.name }, { label: "Insights" }, { label: "Overview" }];
+    // No crumbs on the Overview (D-PBP-S5-INSIGHTS-NAMES, 29 Nov 2026): "ARION > Insights > Overview" sat under the page's
+    // own breadcrumb with the same words and no link. Trends, Intelligence and an area keep theirs (they link back).
+    crumbs = [];
     const hero: Tile[] = scored ? [{ k: null, hero: { label: pulse ? "Business Pulse" : `${m.name} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: (data.history || []).map((h) => h.score) }, to: shared ? undefined : biHref(groupAddress(a, "trends")) }] : [];
     tiles = [...hero, ...overviewKpiKeys(m.product as BIProduct).map(tileFor).filter((x) => x.k)];
     specs = overviewVisuals(m, a);
@@ -1109,9 +1111,9 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
       <div className="flex flex-shrink-0 flex-wrap items-end gap-x-3 gap-y-2">
         {backTo && <Link to={backTo} className="inline-flex h-[30px] flex-shrink-0 items-center gap-1 self-center rounded-lg border bg-white px-2.5 text-[12.5px] text-slate-700 hover:text-slate-900" style={{ borderColor: LINE }} data-bi-back><ChevronLeft className="h-3.5 w-3.5" />Back</Link>}
         <div className="min-w-0 flex-1 basis-full sm:basis-auto">
-          <Crumbs parts={crumbs} />
-          <h1 className="m-0 mt-px truncate text-[19px] font-semibold leading-6 tracking-tight text-slate-900">
-            {title}<em className="ml-2.5 text-[12.5px] font-normal not-italic text-slate-500">{question}</em>
+          {crumbs.length > 0 && <Crumbs parts={crumbs} />}
+          <h1 className="m-0 mt-px text-[19px] font-semibold leading-6 tracking-tight text-slate-900 sm:truncate">
+            {title}<em className="block text-[12.5px] font-normal not-italic text-slate-500 sm:ml-2.5 sm:inline">{question}</em>
           </h1>
         </div>
         {sample && <span className="self-center rounded-full border px-2.5 py-0.5 text-[11px]" style={{ color: INSIGHT_COLORS.focus, background: INSIGHT_COLORS.focusTint, borderColor: INSIGHT_COLORS.focusFill }} data-bi-sample>Sample data, not your numbers</span>}
@@ -1485,7 +1487,7 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
         <Link to={back} className="inline-flex h-[30px] flex-shrink-0 items-center gap-1 self-center rounded-lg border bg-white px-2.5 text-[12.5px] text-slate-700" style={{ borderColor: LINE }} data-bi-back><ChevronLeft className="h-3.5 w-3.5" />Back</Link>
         <div className="min-w-0 flex-1 basis-full sm:basis-auto">
           <Crumbs parts={crumbs} />
-          <h1 className="m-0 mt-px truncate text-[19px] font-semibold leading-6 tracking-tight text-slate-900">{title}{em && <em className="ml-2.5 text-[12.5px] font-normal not-italic text-slate-500">{em}</em>}</h1>
+          <h1 className="m-0 mt-px text-[19px] font-semibold leading-6 tracking-tight text-slate-900 sm:truncate">{title}{em && <em className="block text-[12.5px] font-normal not-italic text-slate-500 sm:ml-2.5 sm:inline">{em}</em>}</h1>
         </div>
         {scoped && area ? <Link to={biHref(catalogueAddress(a, area, report || undefined))} className="inline-flex h-8 items-center rounded-lg border bg-white px-3 text-[13px] font-medium text-slate-800" style={{ borderColor: LINE }}>Show reports from every area</Link>
           : area && report ? <Link to={biHref(reportAddress(a, area, report))} className="inline-flex h-8 items-center rounded-lg border bg-white px-3 text-[13px] font-medium text-slate-800" style={{ borderColor: LINE }}>Only {area.label}</Link> : null}
