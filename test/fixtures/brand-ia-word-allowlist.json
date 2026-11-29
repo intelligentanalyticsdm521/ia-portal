@@ -134,11 +134,6 @@
     "group": "d",
     "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
   },
-  "src/pages/arion/ArionPluginProvisioningPage.tsx": {
-    "count": 1,
-    "group": "d",
-    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
-  },
   "src/pages/consulting/ConsultingOnboardClientPageV2.tsx": {
     "count": 1,
     "group": "c",

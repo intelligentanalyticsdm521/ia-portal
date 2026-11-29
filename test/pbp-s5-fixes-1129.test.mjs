@@ -181,7 +181,7 @@ test("D-PBP-S5-ANALYTICS-CONNECT: every Website Analytics page has one Connect G
 });
 
 test("D-PBP-S5-SETTINGS-JARGON: plain words on Service Area and Plugin Provisioning; two sites with one name are told apart", () => {
-  assert.doesNotMatch(code("src/arion/pages/iainsights/ArionServiceAreaPage.tsx"), /trend engine uses this/);
+  assert.doesNotMatch(code("src/arion/pages/iainsights/ArionServiceAreaPage.tsx"), /trend engine uses this|Insights engines compare|Visibility &amp; Reach engine|Visibility & Reach engine/);
   const prov = code("src/pages/arion/ArionPluginProvisioningPage.tsx");
   assert.doesNotMatch(prov, /Mint a one-time code|"Mint code"|WP-CLI snippet|Magic link/);
   assert.match(prov, /"Make code"/);

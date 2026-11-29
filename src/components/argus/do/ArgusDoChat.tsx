@@ -203,8 +203,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   // meaning: the meaning model's near sections already fetched for IDA Basic, so the help leads with IDA Basic's own
   // sections (D-ASK-IDA-PANEL-MISSES-QUESTIONS-THE-BANK-PASSES, 27 Nov 2026).
   const ask = (text: string, meaning: ReturnType<typeof semanticMap> = null) => {
+    // The page the chat is open on leads the help too (pathname, D-PBP-S5-INSIGHTS-ANSWER).
     const page = { path: pathname, ...(entry?.name ? { title: entry.name } : {}) };
-    // The page the chat is open on leads the help too (D-PBP-S5-INSIGHTS-ANSWER).
     const help = helpExcerptsFor(text, HELP_INDEX, meaning, pathname);
     setFreeBusy(true);
     void contentFor().catch(() => null).then((content) => {

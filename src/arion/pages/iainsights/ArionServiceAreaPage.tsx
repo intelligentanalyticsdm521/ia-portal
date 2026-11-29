@@ -98,7 +98,7 @@ export function ArionServiceAreaPage() {
   }
 
   async function clear() {
-    if (!confirm("Clear all service-area config? The Visibility & Reach engine will treat all US traffic as local until reconfigured.")) return;
+    if (!confirm("Clear your service area? Until you set it again, your Insights count every visit from the US as local.")) return;
     setForm({ city: "", state: "", regions: [], zips: [] });
     setRegionsInput("");
     setZipsInput("");
@@ -151,7 +151,7 @@ export function ArionServiceAreaPage() {
           <Briefcase className="h-4 w-4 text-[#1A7DB5]" />
           <h2 className="text-sm font-bold text-slate-900">Service Category</h2>
         </div>
-        <p className="text-xs text-slate-500 mb-2">Drives which industry benchmarks the {BRAND.platformShortName} Insights engines compare your performance against (e.g. typical impression-to-visit %, mobile share, form-conversion rate).</p>
+        <p className="text-xs text-slate-500 mb-2">Picks the businesses like yours your Insights compare you with (for example how many people who see you in search visit, how many visit on a phone, and how many fill in a form).</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
           {SERVICE_CATEGORIES.map((c) => (
             <label key={c.value} className={`flex items-start gap-2 cursor-pointer rounded border p-2 text-xs ${serviceCategory === c.value ? "border-[#1A7DB5] bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
@@ -227,7 +227,7 @@ export function ArionServiceAreaPage() {
       </div>
 
       <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
-        <strong>How this is used:</strong> The Visibility &amp; Reach engine compares GA4's geography breakdown against your service area. Sessions from outside the area are quantified ("37% of sessions came from geographies outside your service area"), excluded from the effective impression-to-visit ratio, and surfaced as recommended actions ("Add a country filter to your GA4 reports").
+        <strong>How this is used:</strong> Your Insights compare where your website visitors are (from Google Analytics) with your service area. They say how many visits came from outside it ("37% of visits came from outside your service area"), leave those out when they judge how well search brings you visitors, and suggest what to do about it.
       </div>
     </div>
   );

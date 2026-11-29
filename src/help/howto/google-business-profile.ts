@@ -200,7 +200,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "To connect or create your listing first, see the How To called Connect your Google Business Profile.",
-        "To see each place on its own, open Digital Presence → Business Profile → Locations. If it is not connected yet, click Connect Google Business Profile, which opens Business Profile → Overview, where Connect Google is.",
+        "To see each place on its own, open Digital Presence → Business Profile → Locations. If it is not connected yet, click Connect Google Business Profile, which opens Digital Presence → Business Profile → Overview, where Connect Google is.",
         "Re-sync from Google refreshes what you see. A second shop or office is added on Google itself, in your Google Business Profile account; press Re-sync from Google afterwards and it shows here as its own row.",
         "Your business has one Primary location: its row says Primary and Current primary, and Business Profile's Overview, Reviews, Performance and Services show it. To make another one the main one, press Set as primary on its row. That button is grey when your plan does not have multiple locations; point at it and it names the plan that does.",
         "These are your Google listings. A branch of your business that jobs, workers and invoices belong to is something else: Settings (the gear) → OLIVER → Locations (see OLIVER basics).",
