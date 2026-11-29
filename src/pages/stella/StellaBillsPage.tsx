@@ -20,6 +20,7 @@ import { Plus, AlertTriangle } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { DataTable, EmptyState, FilterBar, type Column } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
+import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 
 // IadmModal's body has no padding of its own; each window pads its content (27 Nov 2026: these did not).
@@ -85,6 +86,11 @@ function fmtDate(d?: string | null) {
   const [y, m, day] = String(d).slice(0, 10).split("-").map(Number);
   if (y && m && day) return new Date(y, m - 1, day).toLocaleDateString();
   return String(d).slice(0, 10);
+}
+// "11/19" - the month and day of a payment, for the question that names it.
+function shortDay(d?: string | null) {
+  const [, m, day] = String(d || "").slice(0, 10).split("-").map(Number);
+  return m && day ? `${m}/${day}` : "that day";
 }
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -507,6 +513,16 @@ function BillDetailModal({
     } finally { setBusy(false); }
   }
 
+  // Undoing a payment deletes it, so it asks first, naming the payment (30 Nov 2026: it did not ask).
+  const [confirmAsk, setConfirmAsk] = useState<ConfirmAsk | null>(null);
+  function askUndoPayment(p: BillPayment) {
+    setConfirmAsk({
+      title: `Undo the ${fmtMoney(p.amount)} payment to ${bill.vendor_name || "this supplier"} on ${shortDay(p.paid_on)}?`,
+      body: "The bill goes back to owing that amount.",
+      confirmLabel: "Yes, undo it",
+      onConfirm: () => { void undoPayment(p.bill_payment_id); },
+    });
+  }
   async function undoPayment(id: string) {
     setBusy(true); setErr(null);
     try {
@@ -518,6 +534,7 @@ function BillDetailModal({
   }
 
   return (
+    <>
     <IadmModal
       open
       onClose={onClose}
@@ -575,7 +592,7 @@ function BillDetailModal({
                   </td>
                   <td style={{ padding: "6px 0", fontSize: 12, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(p.amount)}</td>
                   <td style={{ padding: "6px 0", textAlign: "right" }}>
-                    <button onClick={() => undoPayment(p.bill_payment_id)} disabled={busy}
+                    <button onClick={() => askUndoPayment(p)} disabled={busy}
                       style={{ fontSize: 10, color: "#94A3B8", background: "none", border: "none", cursor: "pointer" }}>
                       undo
                     </button>
@@ -629,6 +646,8 @@ function BillDetailModal({
       ) : null}
       </div>
     </IadmModal>
+    <ConfirmDialog ask={confirmAsk} product="stella" onClose={() => setConfirmAsk(null)} busy={busy} />
+    </>
   );
 }
 
