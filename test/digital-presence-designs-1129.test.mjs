@@ -356,3 +356,19 @@ describe("the five small ones", () => {
     for (const k of ['label="Engaged Sessions"', 'label="Pages / Session"', 'label="Engagement Rate"', 'label="Scrolled Users"', "<ConsultingUpsell", "<ReportBar"]) assert.ok(s.includes(k), k);
   });
 });
+
+// ── The SPARK builder's two phone notes ─────────────────────────────────────────────────────────────
+describe("phone notes: Map a property and the Insights tile names at 390", () => {
+  test("Map a property is one column below 720 px of page, two above (container query, no overlap)", () => {
+    const e = read("src/components/propertyMeasure/PropertyMapEditor.tsx");
+    assert.ok(e.includes('<div className="[container-type:inline-size]">'));
+    assert.ok(e.includes('className="grid gap-3 grid-cols-1 [@container(min-width:720px)]:grid-cols-[minmax(0,3fr)_minmax(300px,2fr)]" data-map-grid'));
+    assert.doesNotMatch(e, /style=\{\{ gridTemplateColumns: "minmax\(0, 3fr\) minmax\(300px, 2fr\)" \}\}/, "the fixed two columns are gone");
+  });
+  test("an Insights tile's name takes up to two lines on a phone; wider screens keep one line", () => {
+    const b = read("src/components/insights/InsightsBI.tsx");
+    assert.ok(b.includes('const nameCls = phone ? "col-span-2 line-clamp-2 [overflow-wrap:anywhere] text-[11.5px] leading-4" : "col-span-2 truncate text-[11.5px]";'));
+    assert.ok(b.includes('${phone ? "min-h-[76px] grid-rows-[auto_1fr_16px]" : "h-[76px] grid-rows-[16px_1fr_16px]"}'));
+    assert.ok(b.includes("<span className={nameCls} style={{ color: SLATE }}>{k.label}</span>"));
+  });
+});
