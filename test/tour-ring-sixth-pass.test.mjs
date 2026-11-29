@@ -37,7 +37,10 @@ test("Your website, step 1 of 5 lights the first page in the list, not + New pag
   // The list marks its first page's row, and only that one.
   const list = read("src/arion/sites/PlatformPages.tsx");
   assert.match(list, /<tr data-testid="platform-page-row" data-tour=\{r\.path === rows\[0\]\.path \? 'pages-first-page' : undefined\}>/);
-  assert.equal((list.match(/pages-first-page/g) || []).length, 1);
+  // Twice in the code since D-PBP-S5-PAGES-PHONE (29 Nov 2026): the table row, and the phone card's title (a phone
+  // draws the cards instead of the table, so the page only ever shows one mark).
+  assert.equal((list.match(/pages-first-page/g) || []).length, 2);
+  assert.match(list, /<strong data-testid="platform-page-row" data-tour=\{r\.path === rows\[0\]\.path \? 'pages-first-page' : undefined\}>/);
   // Step 2 still lights the row's Edit, and the + New page button keeps its own mark.
   assert.match(list, /data-testid="platform-page-edit" data-tour="pages-row-edit"/);
   assert.match(read("src/arion/pages/website/WebsitePages.tsx"), /data-testid="pages-new" data-tour="pages-new"/);

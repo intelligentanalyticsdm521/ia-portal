@@ -95,7 +95,7 @@ export function PlatformPages({ siteId, env, domain, onEdit, reload = 0 }: { sit
     ];
     return (
       <Card title="Pages" subtitle="Every page on your website. Edit one to open it in Website Studio. Each page is checked the way search engines and browsers will see it once it is published.">
-        <div data-testid="platform-pages" data-phone-cards="">
+        <div data-testid="platform-pages-cards">
           <DataTable rows={rows} columns={columns} rowKey={(r) => r.path} />
         </div>
       </Card>
