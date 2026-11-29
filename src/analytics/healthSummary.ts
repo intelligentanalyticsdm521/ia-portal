@@ -153,6 +153,17 @@ export interface DemoPulse {
 }
 
 /**
+ * OLIVER's Trend score, the one number (D-OLIVER-DASH-TREND-SCORE-NOT-YET, 29 Nov 2026, PBP-26): the roll-up
+ * Home's OLIVER card and the Insights Overview show (the OLIVER row of demoBusinessPulse over the product's own
+ * metrics). The Dashboard's chip and Money strip used to read LUMEN's prior-scores table, which is empty until a
+ * monthly snapshot is written, and said "not yet" beside 66. null = no numbers to score. PURE.
+ */
+export function oliverTrendScore(oliverPayload: import("./arionDashboards").MetricsPayload | null | undefined): number | null {
+  if (!oliverPayload) return null;
+  return demoBusinessPulse("oliver", { oliverPayload }).components.oliver ?? null;
+}
+
+/**
  * Business Pulse across the three product platforms, from each product's real
  * payload: the ARION server payload (useArionInsightsPayload, so the ARION
  * component matches the ARION pages exactly; Brandon caught home 69 vs ARION
