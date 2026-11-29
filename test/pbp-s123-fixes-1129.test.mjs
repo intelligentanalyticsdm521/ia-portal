@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { basicRoute } from "../src/lib/idaBasic/route.ts";
-import { onPage, pagePick, PAGE_BAND } from "../src/lib/idaBasic/engine.ts";
+import { onPage, pagePick } from "../src/lib/idaBasic/engine.ts";
 import { buildCorpus } from "../src/lib/idaBasic/corpus.ts";
 import { INDEX } from "../scripts/ida-basic-eval.mjs";
 import { ownerUsageWords, usageByAgent } from "../src/lib/usagePlan.ts";
@@ -35,7 +35,6 @@ test("every How To section knows the page it is about", () => {
   assert.equal(onPage(dispatch, "/app/services/oliver_dispatch/"), true);
   assert.equal(onPage(dispatch, "/app/services/oliver_job_board"), false);
   assert.equal(onPage(dispatch, null), false);
-  assert.ok(PAGE_BAND > 0.5 && PAGE_BAND < 1);
 });
 
 test("pagePick: the ONE option about this page, never a guess between several", () => {

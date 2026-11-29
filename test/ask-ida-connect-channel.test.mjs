@@ -226,7 +226,8 @@ describe("4. not covered: IDA's AI answers, with the help that fits", () => {
     await api.ask("hello", { help: [] });
     assert.equal("help" in sent[1].body, false, "no help, no field");
     const chat = read("src/components/argus/do/ArgusDoChat.tsx");
-    assert.match(chat, /const page = \{ path: pathname, [^\n]*\};\n\s*const help = helpExcerptsFor\(text, HELP_INDEX, meaning, pathname\);[\s\S]{0,300}store\.ask\(api, text, page, help, /);
+    // 29 Nov 2026 (D-PBP-S1-INSIGHTS-*-IDA): on an Insights page what is on screen leads the help (withOnScreen).
+    assert.match(chat, /const page = \{ path: pathname, [^\n]*\};[\s\S]{0,400}const help = withOnScreen\(helpExcerptsFor\(text, HELP_INDEX, meaning, pathname\), screen\);[\s\S]{0,300}store\.ask\(api, text, page, help, /);
   });
 });
 

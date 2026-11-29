@@ -759,13 +759,11 @@ export interface DecideOptions {
    * The page the chat is open on (a pathname); null = not known, every section ranks as before (HERE_BOOST).
    * D-PBP-S1-DISPATCH-IDA and six more (29 Nov 2026): asked on Dispatch, "how do i offer a job to a worker" is Dispatch's
    * section, not "Do you mean offer, or assign?": of a "Do you mean"'s options, the ONE about this page is the answer
-   * (pagePick), and a section about this page that scores within PAGE_BAND of the top one answers in its place.
+   * (pagePick), and when every option is about this page the best one answers.
    */
   here?: string | null;
 }
 
-/** How close to the top section a section about the page you are on must score to answer in its place. */
-export const PAGE_BAND = 0.8;
 const pagePath = (r: string | null | undefined) => String(r || "").split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase();
 /** Is this section about the page the question was asked on (isHere), never the Ask IDA page itself or Home? */
 export function onPage(doc: Pick<SectionDoc, "open" | "topicRoute">, here: string | null | undefined): boolean {
@@ -952,12 +950,9 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
       : `Do you mean ${lower(top.doc.label)}, or ${lower(second.doc.label)}?`;
     return { kind: "choose", options, text, suggestions: options.map((d) => d.label), meta, confidence };
   }
-  // A section about the page the question was asked on, close to the top one, answers in its place (o.here): asked on
-  // Service Requests, "where do i see new service requests" is that page, not the Dashboard's Do today list.
-  if (o.here && !onPage(top.doc, o.here) && !top.why.includes("label") && !top.why.includes("label-in-question")) {
-    const near = hits.slice(1).find((h) => onPage(h.doc, o.here) && h.doc.kind !== "trouble" && h.score >= top.score * PAGE_BAND && h.score >= D.minScore);
-    if (near) return answerOf(near.doc, q, { ...meta, section: near.doc.id }, confidence, top.doc);
-  }
+  // (29 Nov 2026) No "answer with a section about this page instead of the top one" step: S5's HERE_BOOST already leans
+  // to the page, and a stronger lean took questions about another page ("which cities visit my website" on the
+  // Dashboard) away from their page (ask-ida-misses-1129).
   return answerOf(top.doc, q, meta, confidence, second?.doc || null);
 }
 
