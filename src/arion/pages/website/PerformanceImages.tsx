@@ -6,6 +6,7 @@ import { ReportButton } from '../../../components/insights/ReportButton';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import { StudioSiteNotice } from '../../components/StudioSiteNotice';
 import { isPluginSite } from '../../arionNavMap';
+import { pluginStatusWords } from '../../pluginStatusWords';
 
 /**
  * Media — LiteSpeed image-optimization status + one-click bulk optimize.
@@ -91,7 +92,7 @@ function PluginMedia() {
 
       {!pluginConnected && (
         <div style={{ background: '#FEF3C7', borderLeft: '4px solid #D97706', padding: '12px 16px', marginBottom: 16, borderRadius: 4, fontSize: 13 }}>
-          <strong>Plugin not reachable.</strong> Image optimization stats require the IA Plugin. Status: <code>{pluginStatus || 'unknown'}</code>
+          <strong>Image numbers are not available yet.</strong> {pluginStatusWords(pluginStatus)}
         </div>
       )}
 
