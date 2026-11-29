@@ -128,9 +128,14 @@ export function periodsFor<T extends { status: string }>(rows: T[], filter: Peri
   return rows.filter((r) => (filter === "closed" ? r.status === "closed" : r.status !== "closed"));
 }
 
-/** The Reopen question, asked in the app's own box. */
+/** "July 2001" for a period inside one month, else "7/1/2001 to 8/15/2001": a closed period can be any year. */
+export function periodNameWithYear(p: { start: string; end: string }): string {
+  return p.start.slice(0, 7) === p.end.slice(0, 7) ? `${periodName(p)} ${p.start.slice(0, 4)}` : periodName(p);
+}
+
+/** The Reopen question, asked in the app's own box. It names the year (29 Nov 2026: "Reopen July?" did not). */
 export function reopenAsk(p: { period_start: string; period_end: string }): { title: string; body: string; confirmLabel: string; cancelLabel: string } {
-  const name = periodName({ start: String(p.period_start).slice(0, 10), end: String(p.period_end).slice(0, 10) });
+  const name = periodNameWithYear({ start: String(p.period_start).slice(0, 10), end: String(p.period_end).slice(0, 10) });
   return {
     title: `Reopen ${name}?`,
     body: "Everything in it becomes editable again. This is recorded.",

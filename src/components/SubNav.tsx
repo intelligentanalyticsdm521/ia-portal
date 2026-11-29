@@ -1030,6 +1030,10 @@ const STELLA_NAV: SubNavConfig = {
       // of the Accounting page's own address (?view=month_end), so it is the same catalog page with the
       // same plan answer: no new page key, and reconciliation stays on every STELLA plan.
       label: "Month end", icon: CreditCard, collapsible: true, sectionId: "stella_month_end",
+      // 29 Nov 2026 (found on the Wave 1 click pass: the heading opened the group, not a page, while Ledger's
+      // opens its Overview): the heading lands on the Month end page itself, on 1 Review, the group's own
+      // page as Ledger's Overview is; never on its first row (Brandon, walk 11 Nov 2026).
+      landingRoute: "/app/services/stella_ledger_accounting?view=month_end&step=review",
       items: [
         { key: "stella_ledger_accounting", id: "stella_month_end_reconcile", label: "Reconcile", route: "/app/services/stella_ledger_accounting?view=month_end&step=reconcile" },
         { key: "stella_ledger_accounting", id: "stella_month_end_close", label: "Close the month", route: "/app/services/stella_ledger_accounting?view=month_end&step=close" },
@@ -1414,6 +1418,21 @@ export function sectionLandingRoute(group: { landingRoute?: string; items: { rou
   if (group.landingRoute) return group.landingRoute;
   const first = group.items[0];
   return first && /^overview$/i.test(first.label.trim()) ? first.route : undefined;
+}
+
+/**
+ * Whether a header's landing page is another page than the one open: a click then navigates; on the
+ * landing page itself it opens or closes the list. A landing with no query is another page when the open
+ * page names a ?view= (Settings > ARGUS vs Settings > IDA, 11 Nov 2026). A landing WITH a query (Month end,
+ * 29 Nov 2026: ?view=month_end&step=review) is the open page only when every one of its values matches.
+ */
+export function isOtherPage(landingRoute: string, pathname: string, search: string): boolean {
+  const [path, query] = landingRoute.split("?");
+  if (pathname !== path) return true;
+  const open = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  if (!query) return open.get("view") !== null;
+  for (const [k, v] of new URLSearchParams(query)) if (open.get(k) !== v) return true;
+  return false;
 }
 
 // Determine which section should auto-expand based on current path.
@@ -1863,10 +1882,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
    */
   // A header whose landing shares its path with the page open but names another ?view= (Settings >
   // ARGUS's ARGUS settings vs Settings > IDA, 11 Nov 2026) is another page: it navigates too.
-  const otherPage = (landingRoute: string) => {
-    if (location.pathname !== landingRoute) return true;
-    return new URLSearchParams(location.search).get("view") !== null;
-  };
+  const otherPage = (landingRoute: string) => isOtherPage(landingRoute, location.pathname, location.search);
   const toggleSection = (sectionId: string, landingRoute?: string) => {
     if (landingRoute && otherPage(landingRoute)) {
       setActiveSection(sectionId);

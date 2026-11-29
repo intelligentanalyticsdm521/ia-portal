@@ -24,8 +24,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Lock } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
-import { DataTable, EmptyState, type Column } from "../../components/oliver/ui";
-import { StellaShell, StellaTabs, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
+import { DataTable, EmptyState, FilterBar, KPICard, NumberRow, type Column, type FilterPill } from "../../components/oliver/ui";
+import { StellaShell, StellaTabs, STELLA_RASPBERRY, fmtMoney } from "./StellaShell";
 import type { CoaAccount } from "./RecordTransactionModal";
 import { TransactionDetailModal } from "./TransactionDetailModal";
 import { RecurringTab } from "./RecurringTab";
@@ -398,28 +398,30 @@ export function StellaTransactionsPage() {
     },
   ];
 
-  const moneyTile = (label: string, value: number, targetTab: string, color?: string) => {
-    const active = tab === targetTab;
-    return (
-      <button
-        onClick={() => setTab(targetTab)}
-        style={{
-          background: "#fff",
-          border: `1px solid ${active ? STELLA_RASPBERRY : STELLA_PETAL}`,
-          boxShadow: active ? `0 0 0 1px ${STELLA_RASPBERRY}` : undefined,
-          borderRadius: 12,
-          padding: "12px 16px",
-          textAlign: "left",
-          cursor: "pointer",
-        }}
-      >
-        <div style={{ fontSize: 11, fontWeight: 600, color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.4 }}>{label}</div>
-        <div style={{ fontSize: 20, fontWeight: 700, color: color || "#0B1C24", marginTop: 3, fontVariantNumeric: "tabular-nums" }}>
-          {fmtMoney(value)}
-        </div>
-        <div style={{ fontSize: 10, color: "#94A3B8", marginTop: 2 }}>{rangeFooter(range)}</div>
-      </button>
-    );
+  // The money bar on the shared number tiles (BASE-17, 29 Nov 2026): a tile still picks its tab.
+  const moneyTile = (label: string, value: number, targetTab: string, color?: string) => (
+    <KPICard
+      label={label}
+      value={fmtMoney(value)}
+      valueColor={color}
+      hint={rangeFooter(range)}
+      onClick={() => setTab(targetTab)}
+      active={tab === targetTab}
+    />
+  );
+
+  // The filter pills on the shared FilterBar (BASE-5, 29 Nov 2026): All, Reimbursable (with what is
+  // owed), Personal; one at a time, as every pill row is. Reimbursable keeps its own tour hook.
+  const owed = money != null ? toNum(money.owedToYou) : 0;
+  const listPill = reimbOnly ? "reimbursable" : personalOnly ? "personal" : "all";
+  const listPills: FilterPill[] = [
+    { key: "all", label: "All" },
+    { key: "reimbursable", label: "Reimbursable", note: owed > 0 ? `${fmtMoney(owed)} owed` : undefined, dataTour: "stella-reimbursable-pill", title: "Show only personal-card expenses awaiting reimbursement" },
+    { key: "personal", label: "Personal", title: "Show personal charges you've excluded from your business books" },
+  ];
+  const pickListPill = (key: string) => {
+    setReimbOnly(key === "reimbursable");
+    setPersonalOnly(key === "personal");
   };
 
   return (
@@ -449,11 +451,11 @@ export function StellaTransactionsPage() {
 
       {/* Money bar — the range's totals, click to filter by direction */}
       {money && (
-        <div data-tour="stella-money-bar" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10, marginBottom: 14 }}>
+        <NumberRow dataTour="stella-money-bar" columns={3}>
           {moneyTile("Money in", toNum(money.income), "income", "#047857")}
           {moneyTile("Money out", Math.abs(toNum(money.expenses)), "expenses")}
           {moneyTile("Net", toNum(money.net), "all", toNum(money.net) >= 0 ? "#047857" : "#B91C1C")}
-        </div>
+        </NumberRow>
       )}
 
       {/* "Group into a deposit" (STELLA pack 2, item 5) is off this page since
@@ -480,137 +482,88 @@ export function StellaTransactionsPage() {
         />
       ) : (
         <>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by counterparty, account, or memo…"
-              style={{ width: 320, maxWidth: "100%", padding: "7px 10px", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, color: "#0B1C24" }}
-            />
-            <button
-              data-tour="stella-reimbursable-pill"
-              onClick={() => setReimbOnly(!reimbOnly)}
-              title="Show only personal-card expenses awaiting reimbursement"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "6px 12px",
-                fontSize: 11,
-                fontWeight: 600,
-                borderRadius: 99,
-                border: `1px solid ${reimbOnly ? STELLA_RASPBERRY : STELLA_PETAL}`,
-                background: reimbOnly ? STELLA_RASPBERRY : "#fff",
-                color: reimbOnly ? "#fff" : "#0B1C24",
-                cursor: "pointer",
-              }}
-            >
-              Reimbursable
-              {money != null && toNum(money.owedToYou) > 0 && (
+          <FilterBar
+            pills={listPills}
+            activePill={listPill}
+            onPillChange={pickListPill}
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search by counterparty, account, or memo…"
+            rightSlot={(coaFilter || jobFilter) ? (
+              <>
+              {coaFilter && (
                 <span
                   style={{
-                    fontSize: 10,
-                    fontWeight: 700,
-                    padding: "1px 7px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 7,
+                    padding: "6px 12px",
+                    fontSize: 11,
+                    fontWeight: 600,
                     borderRadius: 99,
-                    background: reimbOnly ? "rgba(255,255,255,0.22)" : `${STELLA_RASPBERRY}14`,
-                    color: reimbOnly ? "#fff" : STELLA_RASPBERRY,
+                    border: `1px solid ${STELLA_RASPBERRY}`,
+                    background: `${STELLA_RASPBERRY}14`,
+                    color: STELLA_RASPBERRY,
                   }}
                 >
-                  {fmtMoney(toNum(money.owedToYou))} owed
+                  Account: {coaFilterLabel}
+                  <button
+                    onClick={clearCoaFilter}
+                    aria-label="Clear account filter"
+                    title="Clear account filter"
+                    style={{
+                      background: "transparent",
+                      border: 0,
+                      padding: 0,
+                      lineHeight: 1,
+                      fontSize: 14,
+                      fontWeight: 700,
+                      color: STELLA_RASPBERRY,
+                      cursor: "pointer",
+                    }}
+                  >
+                    ×
+                  </button>
                 </span>
               )}
-            </button>
-            <button
-              onClick={() => setPersonalOnly(!personalOnly)}
-              title="Show personal charges you've excluded from your business books"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "6px 12px",
-                fontSize: 11,
-                fontWeight: 600,
-                borderRadius: 99,
-                border: `1px solid ${personalOnly ? "#475569" : STELLA_PETAL}`,
-                background: personalOnly ? "#475569" : "#fff",
-                color: personalOnly ? "#fff" : "#0B1C24",
-                cursor: "pointer",
-              }}
-            >
-              Personal
-            </button>
-            {coaFilter && (
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 7,
-                  padding: "6px 12px",
-                  fontSize: 11,
-                  fontWeight: 600,
-                  borderRadius: 99,
-                  border: `1px solid ${STELLA_RASPBERRY}`,
-                  background: `${STELLA_RASPBERRY}14`,
-                  color: STELLA_RASPBERRY,
-                }}
-              >
-                Account: {coaFilterLabel}
-                <button
-                  onClick={clearCoaFilter}
-                  aria-label="Clear account filter"
-                  title="Clear account filter"
+              {jobFilter && (
+                <span
                   style={{
-                    background: "transparent",
-                    border: 0,
-                    padding: 0,
-                    lineHeight: 1,
-                    fontSize: 14,
-                    fontWeight: 700,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 7,
+                    padding: "6px 12px",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    borderRadius: 99,
+                    border: `1px solid ${STELLA_RASPBERRY}`,
+                    background: `${STELLA_RASPBERRY}14`,
                     color: STELLA_RASPBERRY,
-                    cursor: "pointer",
                   }}
                 >
-                  ×
-                </button>
-              </span>
-            )}
-            {jobFilter && (
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 7,
-                  padding: "6px 12px",
-                  fontSize: 11,
-                  fontWeight: 600,
-                  borderRadius: 99,
-                  border: `1px solid ${STELLA_RASPBERRY}`,
-                  background: `${STELLA_RASPBERRY}14`,
-                  color: STELLA_RASPBERRY,
-                }}
-              >
-                Job: {jobFilterLabel}
-                <button
-                  onClick={() => setJobFilter(null)}
-                  aria-label="Clear job filter"
-                  title="Clear job filter"
-                  style={{
-                    background: "transparent",
-                    border: 0,
-                    padding: 0,
-                    lineHeight: 1,
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: STELLA_RASPBERRY,
-                    cursor: "pointer",
-                  }}
-                >
-                  ×
-                </button>
-              </span>
-            )}
-          </div>
+                  Job: {jobFilterLabel}
+                  <button
+                    onClick={() => setJobFilter(null)}
+                    aria-label="Clear job filter"
+                    title="Clear job filter"
+                    style={{
+                      background: "transparent",
+                      border: 0,
+                      padding: 0,
+                      lineHeight: 1,
+                      fontSize: 14,
+                      fontWeight: 700,
+                      color: STELLA_RASPBERRY,
+                      cursor: "pointer",
+                    }}
+                  >
+                    ×
+                  </button>
+                </span>
+              )}
+              </>
+            ) : undefined}
+          />
           {filtered.length === 0 && reimbOnly ? (
             <EmptyState
               title="Nothing awaiting reimbursement"

@@ -18,6 +18,7 @@ import {
 import { CreditCard, Landmark, Lock } from "lucide-react";
 import { stellaLockLine } from "../../lib/stellaPlans";
 import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./stellaTheme";
+import { KPICard, NumberRow } from "../../components/oliver/ui/KPICard";
 
 // GET /ledger/overview?month=YYYY-MM (stella-api; { data } envelope unwrapped
 // by stellaApi). accounts/upcomingRecurring stay [] until Plaid / ingestion.
@@ -109,24 +110,25 @@ export function StellaOverviewView({
 }) {
   return (
     <>
-      {/* KPI row — the four money numbers */}
-      <div data-tour="stella-overview-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, marginBottom: 16 }}>
-        <KpiTile label="Money in" value={fmtMoney(ov.income)} hint={monthLabel(ov.month || month)} />
-        <KpiTile label="Money out" value={fmtMoney(Math.abs(ov.expenses))} hint={monthLabel(ov.month || month)} />
-        <KpiTile
+      {/* The four money numbers, on the shared number tiles (BASE-17, 29 Nov 2026): the same tile and
+          row as OLIVER Invoices; same four numbers, words and colours as before. */}
+      <NumberRow dataTour="stella-overview-kpis">
+        <KPICard label="Money in" value={fmtMoney(ov.income)} hint={monthLabel(ov.month || month)} />
+        <KPICard label="Money out" value={fmtMoney(Math.abs(ov.expenses))} hint={monthLabel(ov.month || month)} />
+        <KPICard
           label="Net"
           value={fmtMoney(ov.net)}
-          color={ov.net > 0 ? "#047857" : ov.net < 0 ? "#B91C1C" : undefined}
+          valueColor={ov.net > 0 ? "#047857" : ov.net < 0 ? "#B91C1C" : undefined}
           hint={ov.net >= 0 ? "in the black" : "in the red"}
         />
-        <KpiTile
+        <KPICard
           label="Owed to you"
           value={fmtMoney(ov.owedToYou)}
-          color={ov.owedToYou > 0 ? STELLA_RASPBERRY : undefined}
+          valueColor={ov.owedToYou > 0 ? STELLA_RASPBERRY : undefined}
           hint="personal-card expenses"
           dataTour="stella-owed-tile"
         />
-      </div>
+      </NumberRow>
 
       <HeroCard ov={ov} isCurrentMonth={isCurrentMonth} />
 
@@ -345,16 +347,6 @@ function HeroCard({ ov, isCurrentMonth }: { ov: LedgerOverview; isCurrentMonth: 
           {action.label} →
         </Link>
       </div>
-    </div>
-  );
-}
-
-function KpiTile({ label, value, hint, color, dataTour }: { label: string; value: string; hint?: string; color?: string; dataTour?: string }) {
-  return (
-    <div data-tour={dataTour} style={card}>
-      <div style={{ fontSize: 11, fontWeight: 600, color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.4 }}>{label}</div>
-      <div style={{ fontSize: 22, fontWeight: 700, color: color || "#0B1C24", marginTop: 4, fontVariantNumeric: "tabular-nums" }}>{value}</div>
-      {hint && <div style={{ fontSize: 10, color: "#94A3B8", marginTop: 3 }}>{hint}</div>}
     </div>
   );
 }

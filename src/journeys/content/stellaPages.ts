@@ -174,7 +174,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Clear many at once",
         body:
-          "Bulk assign puts a checkbox on every line. Tick them, or click one and shift-click another to pick everything between, then assign them all to one category or mark them all personal in one go.",
+          "Bulk assign puts a checkbox on every line and opens the blue bar above the list, the same bar as on Invoices. Tick them, or click one and shift-click another to pick everything between, then assign them all to one category or mark them all personal in one go. The Inbox shows 100 lines a page: Previous and Next at the foot turn the pages.",
         targetSelector: '[data-tour="stella-inbox-bulk-assign"]',
         placement: "bottom",
       },
@@ -231,7 +231,7 @@ export const STELLA_PAGES: PageContentMap = {
         waitForMs: 1500,
         title: "The rest of the Inbox",
         body:
-          "Personal on a row takes a line out of your business books (with Undo). Approve all suggestions applies STELLA's guesses. Bulk assign clears many lines at once. Open a bank line to Match it to payments already in your books. Keep going until the Inbox says Inbox zero, then click Finish.",
+          "Personal on a row takes a line out of your business books (with Undo). Approve all suggestions applies STELLA's guesses. Bulk assign clears many lines at once. Open a bank line to Match it to payments already in your books. More than 100 lines? Next at the foot of the list shows the next page. Keep going until the Inbox says Inbox zero, then click Finish.",
         placement: "bottom",
       },
     ],
@@ -258,7 +258,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Reimbursable: what the business owes you",
         body:
-          "One click shows only personal-card expenses still waiting to be paid back, with the owed total on the pill. Rows carry a Personal card tag, and job-tagged lines show a job chip: click a chip to see everything for that job.",
+          "The pills above the list read All, Reimbursable and Personal, one at a time. Reimbursable shows only personal-card expenses still waiting to be paid back, with the owed total on the pill; Personal shows the lines you took out of your books. Rows carry a Personal card tag, and job-tagged lines show a job chip: click a chip to see everything for that job.",
         targetSelector: '[data-tour="stella-reimbursable-pill"]',
         placement: "bottom",
       },

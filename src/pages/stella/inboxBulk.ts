@@ -481,11 +481,6 @@ export function queueLine(total: number, loaded: number): string {
   return `${total} to review: showing ${loaded}`;
 }
 
-/** How many the "Show more" control would add (0 = nothing left to load). */
-export function moreToLoad(total: number, loaded: number, pageSize = INBOX_PAGE_SIZE): number {
-  return Math.max(0, Math.min(pageSize, total - loaded));
-}
-
 /**
  * Read a GET /ledger/inbox answer kept whole (getFull): the rows and the real
  * total. An answer without pagination counts what it sent.
@@ -497,38 +492,26 @@ export function readInboxEnvelope<T>(env: unknown): { rows: T[]; total: number }
   return { rows, total: Number.isFinite(t) && t >= rows.length ? t : rows.length };
 }
 
-/** Append a page, skipping any row already loaded (the queue can shift between reads). */
-export function mergePage<T extends { transaction_id: string }>(loaded: T[], page: T[]): T[] {
-  const seen = new Set(loaded.map((r) => r.transaction_id));
-  return [...loaded, ...page.filter((r) => !seen.has(r.transaction_id))];
+/**
+ * The Inbox pages like Invoices (BASE-6, 29 Nov 2026): Previous / "101-200 of 305" / Next, 100 lines a
+ * page, in place of "Show N more". After a read, the page to show: the one asked for, or, when the lines on
+ * it were all just cleared (a batch, Approve all), the last page there still is. null = keep this read.
+ */
+export function pageAfterRead(asked: number, got: { rows: unknown[]; total: number }, pageSize = INBOX_PAGE_SIZE): number | null {
+  if (got.rows.length > 0 || asked <= 1) return null;
+  const last = Math.max(1, Math.ceil(got.total / pageSize));
+  return last < asked ? last : null;
 }
 
 /**
- * What "Show more" does with the page it read.
- *  - New rows: append them; the total never drops below what is on screen.
- *  - No new rows although the queue says there are more: the queue moved
- *    under us (a bank sync added lines at the top, so this offset returned
- *    rows already shown). Reload from the top instead of leaving a "Show more"
- *    that adds nothing and new lines that never appear.
+ * The note beside the list when the search box or a filter hides some of the
+ * page on screen, and, while the queue has other pages, that they are not
+ * searched or filtered with it. Never fewer lines than exist without saying so.
  */
-export function showMoreOutcome<T extends { transaction_id: string }>(
-  loaded: T[],
-  page: { rows: T[]; total: number }
-): { kind: "append"; rows: T[]; total: number } | { kind: "reload" } {
-  const rows = mergePage(loaded, page.rows);
-  if (rows.length === loaded.length && page.total > loaded.length) return { kind: "reload" };
-  return { kind: "append", rows, total: Math.max(page.total, rows.length) };
-}
-
-/**
- * The note beside the list when the search box or a filter hides some of what
- * is loaded — and, while not all of the queue is loaded, that the rest is not
- * searched or filtered yet. Never fewer lines than exist without saying so.
- */
-export function shownNote(s: { search: string; filterLabel: string | null; shown: number; loaded: number; more: number }): string {
+export function shownNote(s: { search: string; filterLabel: string | null; shown: number; loaded: number; otherPages: boolean }): string {
   const searching = s.search.trim().length > 0;
   if (!searching && !s.filterLabel) return "";
-  const rest = s.more > 0 ? `: Show more below to ${searching ? "search" : "see"} the rest` : "";
+  const rest = s.otherPages ? ": this page only; Previous and Next show the others" : "";
   if (searching) return `${s.shown} of the ${s.loaded} shown match${rest}`;
   return `${s.shown} of the ${s.loaded} shown ${plural(s.shown, "is", "are")} ${String(s.filterLabel).toLowerCase()}${rest}`;
 }

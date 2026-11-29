@@ -95,7 +95,7 @@ describe("Gate D: the Inbox kept everything it had", () => {
     const had = [
       "<FilterBar pills={FILTER_PILLS}", "queueLine(total, rows.length)", "Edit categories", 'data-tour="stella-inbox-approve"', 'data-tour="stella-inbox-bulk-assign"',
       "<InboxBulkBar", 'data-tour="stella-inbox-quick-categorize"', 'data-tour="stella-inbox-categorize"', "<CoaCombobox", "markPersonal(r)", "canMarkPersonal(r)",
-      'header: "What we think"', 'header: "Reason"', "Show ${more} more", "<TransactionDetailModal", "showRecord", "suggestionTitle(r.suggestion)",
+      'header: "What we think"', 'header: "Reason"', "<Pager page={page}", "<TransactionDetailModal", "showRecord", "suggestionTitle(r.suggestion)",
     ];
     for (const piece of had) assert.ok(s.includes(piece), `the Inbox lost: ${piece}`);
   });

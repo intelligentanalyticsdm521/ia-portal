@@ -493,7 +493,7 @@ export const TOPIC: HelpTopic = {
       ],
       open: { label: "Open Transactions", route: "/app/services/stella_ledger_transactions" },
       steps: [
-        "Open Ledger & Reporting → Ledger → Transactions and click the Reimbursable chip above the list. It shows only the personal-card and cash expenses still waiting to be paid back; their total is Owed to you on the Overview.",
+        "Open Ledger & Reporting → Ledger → Transactions and click the Reimbursable pill above the list (it shows what is owed; All shows every line again). It shows only the personal-card and cash expenses still waiting to be paid back; their total is Owed to you on the Overview.",
         "Pay yourself back from the business account the way you normally do, then click the line and press Mark reimbursed. It saves at once and the line stops counting toward Owed to you. Undo reimbursed puts it back.",
         "To flag a line as paid personally in the first place, open it and switch on Needs reimbursement, then Save changes.",
         "If the transfer that paid you back shows in the Inbox, open it there and under A reimbursement to you? press Find the lines, tick them and press Match, so the money leaves your books once.",

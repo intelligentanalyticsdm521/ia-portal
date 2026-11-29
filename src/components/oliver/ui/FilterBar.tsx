@@ -10,6 +10,12 @@ export interface FilterPill {
   key: string;
   label: string;
   count?: number;
+  /** Grey words after the label, where a count would sit ("$326.15 owed" on Reimbursable). */
+  note?: string;
+  /** This pill's own guided-tour hook, kept when a page moves onto these pills. */
+  dataTour?: string;
+  /** Hover words for the pill. */
+  title?: string;
 }
 
 /** One segmented group of pills. A count of 0 is left off, as it always was. */
@@ -27,13 +33,15 @@ export function FilterPills({ pills, active, onChange, dataTour }: {
           key={p.key}
           className={`ptab${active === p.key ? " active" : ""}`}
           onClick={() => onChange?.(p.key)}
-          data-tour={dataTour ? `${dataTour}-${p.key}` : undefined}
+          data-tour={p.dataTour ?? (dataTour ? `${dataTour}-${p.key}` : undefined)}
           aria-pressed={active === p.key}
+          title={p.title}
         >
           {p.label}
           {p.count != null && p.count > 0 && (
             <span style={{ marginLeft: 6, opacity: 0.7, fontSize: 11 }}>{p.count}</span>
           )}
+          {p.note && <span style={{ marginLeft: 6, opacity: 0.7, fontSize: 11 }}>{p.note}</span>}
         </button>
       ))}
     </div>

@@ -55,14 +55,18 @@ test("3. on a phone a menu-row stop does not wait four seconds for a menu that i
   assert.equal(isMenuRowSelector('[data-tour="oliver-workers-list"]'), false);
   assert.equal(isMenuRowSelector(undefined), false);
   assert.equal(targetSearchMs("a[href='/app/services/oliver_workers']", 390), PHONE_MENU_ROW_SEARCH_MS);
+  // 29 Nov: a portrait tablet folds the menu too (icons): no 3+ s of dim at 768x1024; a landscape tablet and a computer keep the full wait.
+  assert.equal(targetSearchMs("a[href='/app/services/oliver_workers']", 768, 1024), PHONE_MENU_ROW_SEARCH_MS);
+  assert.equal(targetSearchMs("a[href='/app/services/oliver_workers']", 1024, 768), TARGET_SEARCH_MS);
+  assert.equal(targetSearchMs("a[href='/app/services/oliver_workers']", 1366, 800), TARGET_SEARCH_MS);
   assert.equal(targetSearchMs("a[href='/app/services/oliver_workers']", 767), PHONE_MENU_ROW_SEARCH_MS);
-  assert.equal(targetSearchMs("a[href='/app/services/oliver_workers']", 768), TARGET_SEARCH_MS, "a tablet has its rail");
+  assert.equal(targetSearchMs('[data-tour="left-rail"]', 768, 1024), TARGET_SEARCH_MS, "a tablet has its rail");
   assert.equal(targetSearchMs('[data-tour="oliver-workers-list"]', 390), TARGET_SEARCH_MS, "a thing on the page is still waited for");
   assert.ok(PHONE_MENU_ROW_SEARCH_MS < 1000);
 });
 
 test("4. the Tour uses it, and still says the engine's own line", () => {
   const tour = read("src/components/GuidedTour.tsx");
-  assert.match(tour, /if \(elapsed < targetSearchMs\(step\.targetSelector, window\.innerWidth\)\) \{/);
+  assert.match(tour, /if \(elapsed < targetSearchMs\(step\.targetSelector, window\.innerWidth, window\.innerHeight\)\) \{/);
   assert.match(tour, /This one isn't visible on your screen right now: the description above still applies\./);
 });

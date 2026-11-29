@@ -39,7 +39,7 @@ export function KPICard({ label, value, hint, valueColor, onClick, active, dataT
   );
 }
 
-/** The row the tiles sit in: four across, two on a phone. */
-export function NumberRow({ children }: { children: ReactNode }) {
-  return <div className="stat-row number-row">{children}</div>;
+/** The row the tiles sit in: four across, two on a phone. A row of three (Ledger > Transactions) is three across. */
+export function NumberRow({ children, dataTour, columns }: { children: ReactNode; dataTour?: string; columns?: 3 }) {
+  return <div className={`stat-row number-row${columns === 3 ? " number-row-3" : ""}`} data-tour={dataTour}>{children}</div>;
 }

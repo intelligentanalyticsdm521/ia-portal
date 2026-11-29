@@ -2,8 +2,9 @@
 //
 // The needs-review queue (status IN needs_categorization / flagged) — the core
 // bookkeeping UX. Reads GET /ledger/inbox kept whole (getFull) so the real
-// total in pagination.total is the number on screen, 100 rows at a time with
-// "Show N more".
+// total in pagination.total is the number on screen, 100 rows a page with the
+// shared Pager (Previous / "101-200 of 305" / Next), as Invoices pages (BASE-6,
+// 29 Nov 2026; it was "Show N more", which kept adding to one long list).
 //
 // One line at a time: every needs_categorization row carries an inline
 // SEARCHABLE category picker (Brandon's walkthrough, 2026-08-13: "a search
@@ -23,7 +24,8 @@
 // a request with the bar counting how far it has got; the answer is said in
 // one line (in the sticky bar, so it is on screen wherever the owner has
 // scrolled) from the per-row reasons, the list reloads, and selection mode
-// stays on for the next batch.
+// stays on for the next batch. The bar is the shared BulkBar (BASE-16, 29 Nov
+// 2026): in the page flow above the list, never sticky over it.
 //
 // Never a dead control: if there are no categories, or they failed to load,
 // the row says so in words with the way to the categories page — never a
@@ -32,7 +34,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useStellaApi } from "../../hooks/useStellaApi";
-import { DataTable, EmptyState, Button, FilterBar, type Column } from "../../components/oliver/ui";
+import { DataTable, EmptyState, Button, FilterBar, Pager, type Column } from "../../components/oliver/ui";
 import { CheckCircle2, ListChecks } from "lucide-react";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
@@ -47,8 +49,8 @@ import {
   INBOX_PAGE_SIZE, EMPTY_SELECTION, MONEY_IN_PERSONAL_RULE,
   canMarkPersonal, plainReason, personalSplit, assignSplit, assignSkipRule,
   clickRow, selectAllShown, allShownSelected, selectedShown,
-  sendBulk, bulkResultSentence, queueLine, moreToLoad, showMoreOutcome, shownNote,
-  readInboxEnvelope, mergePage, undoPersonalBody, categoryProblem,
+  sendBulk, bulkResultSentence, queueLine, shownNote, pageAfterRead,
+  readInboxEnvelope, undoPersonalBody, categoryProblem,
   approveTargets, approveLabel, approveBody, suggestionTitle,
   type BulkAction, type InboxSelection,
 } from "./inboxBulk";
@@ -300,7 +302,8 @@ export function StellaLedgerInboxPage() {
   const [coa, setCoa] = useState<CoaAccount[]>([]);
   const [coaState, setCoaState] = useState<"loading" | "ok" | "failed">("loading");
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
+  // The page of the queue on screen (BASE-6): 100 lines a page.
+  const [page, setPage] = useState(1);
   const [error, setError] = useState<unknown>(null);
   const [filter, setFilter] = useState("all");
   const [busy, setBusy] = useState<string | null>(null);
@@ -317,7 +320,7 @@ export function StellaLedgerInboxPage() {
       const r = await post<{ message?: string; categorized?: number; personal?: number; refused?: number; left?: number }>(
         "/ledger/inbox/apply-suggestions", approveBody(targets, wholeInbox));
       setNotice({ tone: r?.refused ? "problem" : "ok", text: r?.message || "Approved." });
-      await load(Math.max(INBOX_PAGE_SIZE, rows.length));
+      await loadPage(page);
     } catch (e) {
       setNotice({ tone: "problem", text: sentenceOf(e, "The suggestions couldn't be approved. Please try again.") });
     } finally {
@@ -356,24 +359,23 @@ export function StellaLedgerInboxPage() {
     [getFull]
   );
 
-  // Load the queue from the top, 100 at a time, until `want` rows are on
-  // screen or the queue ends — so a reload after a batch keeps as much of the
-  // list showing as before.
-  const load = useCallback(async (want: number) => {
+  // Read one page of the queue. When the lines on it were all just cleared (a
+  // batch, Approve all), show the last page there still is.
+  const loadPage = useCallback(async (asked: number) => {
     setLoading(true);
     setError(null);
     try {
-      let all: InboxItem[] = [];
-      let queueTotal = 0;
-      for (let offset = 0; offset < want; offset += INBOX_PAGE_SIZE) {
-        const page = await inboxPage(offset);
-        all = mergePage(all, page.rows);
-        queueTotal = page.total;
-        if (page.rows.length < INBOX_PAGE_SIZE) break;
+      let p = Math.max(1, asked);
+      let got = await inboxPage((p - 1) * INBOX_PAGE_SIZE);
+      const back = pageAfterRead(p, got);
+      if (back != null) {
+        p = back;
+        got = await inboxPage((p - 1) * INBOX_PAGE_SIZE);
       }
-      setRows(all);
-      setTotal(Math.max(queueTotal, all.length));
-      preselect(all);
+      setRows(got.rows);
+      setTotal(Math.max(got.total, got.rows.length));
+      setPage(p);
+      preselect(got.rows);
     } catch (e) {
       setError(e);
     } finally {
@@ -382,8 +384,8 @@ export function StellaLedgerInboxPage() {
   }, [inboxPage, preselect]);
 
   useEffect(() => {
-    if (ready) load(INBOX_PAGE_SIZE);
-  }, [ready, load]);
+    if (ready) loadPage(1);
+  }, [ready, loadPage]);
 
   // Categories once per page — feed every row's picker, the bulk bar, AND the
   // detail modal (which skips its own fetch when handed a list). The API
@@ -438,26 +440,6 @@ export function StellaLedgerInboxPage() {
   const categoryNote = pickerProblem ? (
     <CategoryNote problem={pickerProblem} onRetry={coaState === "failed" ? loadCoa : undefined} />
   ) : null;
-
-  async function showMore() {
-    setLoadingMore(true);
-    try {
-      const page = await inboxPage(rows.length);
-      const next = showMoreOutcome(rows, page);
-      if (next.kind === "reload") {
-        // The queue moved under us (new lines at the top): read it again from the top.
-        await load(rows.length + INBOX_PAGE_SIZE);
-        return;
-      }
-      setRows(next.rows);
-      setTotal(next.total);
-      preselect(page.rows);
-    } catch (e) {
-      setNotice({ tone: "problem", text: `We couldn't load more lines: ${sentenceOf(e, "please try again")}` });
-    } finally {
-      setLoadingMore(false);
-    }
-  }
 
   // A line that leaves the queue on screen; the total follows it.
   function dropRow(id: string) {
@@ -550,7 +532,7 @@ export function StellaLedgerInboxPage() {
     try {
       await patch(`/ledger/transactions/${r.transaction_id}`, undoPersonalBody(r));
       setNotice({ tone: "ok", text: `"${r.description || "That line"}" is back in your inbox.` });
-      await load(Math.max(INBOX_PAGE_SIZE, rows.length + 1));
+      await loadPage(page);
     } catch (e) {
       setNotice({ tone: "problem", text: `We couldn't put it back: ${sentenceOf(e, "please try again")}` });
     } finally {
@@ -586,7 +568,7 @@ export function StellaLedgerInboxPage() {
     setSel(EMPTY_SELECTION);
     setBulkBusy(null);
     setBulkProgress(null);
-    await load(Math.max(INBOX_PAGE_SIZE, rows.length));
+    await loadPage(page);
   }
 
   function toggle(r: InboxItem, shift: boolean) {
@@ -812,10 +794,9 @@ export function StellaLedgerInboxPage() {
     };
   }
 
-  const more = moreToLoad(total, rows.length);
   const bulkDirection = picked.length && picked.every((r) => r.direction === "inflow") ? "inflow" : "outflow";
   const filterLabel = filter === "all" ? null : FILTER_PILLS.find((p) => p.key === filter)?.label || null;
-  const note = shownNote({ search, filterLabel, shown: filtered.length, loaded: rows.length, more });
+  const note = shownNote({ search, filterLabel, shown: filtered.length, loaded: rows.length, otherPages: total > rows.length });
   const noticeBox = notice ? (
     <div
       role="status"
@@ -847,7 +828,7 @@ export function StellaLedgerInboxPage() {
       subtitle="Review new transactions: pick a category for each line, or use Bulk assign to clear many at once."
       showRecord
       onRecorded={() => {
-        load(Math.max(INBOX_PAGE_SIZE, rows.length + 1));
+        loadPage(page);
         setNotice({ tone: "ok", text: "Recorded." });
       }}
       error={error}
@@ -950,25 +931,20 @@ export function StellaLedgerInboxPage() {
               emptyMessage={search.trim() ? "No inbox rows match your search." : "Nothing to review in this filter."}
             />
           </div>
-          {more > 0 && (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 12 }}>
-              <span style={{ fontSize: 11, color: "#5A7A8A" }}>{queueLine(total, rows.length)}</span>
-              <Button variant="secondary" size="sm" onClick={showMore} disabled={loadingMore} loading={loadingMore}>
-                {loadingMore ? "Loading…" : `Show ${more} more`}
-              </Button>
-            </div>
-          )}
+          {/* BASE-6 (29 Nov 2026): the shared pager, as on Invoices; the queue line above keeps the total. */}
+          <Pager page={page} total={total} perPage={INBOX_PAGE_SIZE} onPage={(p) => void loadPage(p)}
+            prevTitle="The lines before these" nextTitle="The next lines to review" testId="inbox-pager" />
         </>
       )}
 
-      {learnedOpen && <LearnedRulesWindow onClose={() => { setLearnedOpen(false); loadLearnedCount(); }} onChanged={() => { void load(Math.max(INBOX_PAGE_SIZE, rows.length)); }} />}
+      {learnedOpen && <LearnedRulesWindow onClose={() => { setLearnedOpen(false); loadLearnedCount(); }} onChanged={() => { void loadPage(page); }} />}
       {detail && (
         <TransactionDetailModal
           txn={toDetailTxn(detail)}
           coa={coa.length ? coa : undefined}
           onClose={(changed) => {
             setDetail(null);
-            if (changed) load(Math.max(INBOX_PAGE_SIZE, rows.length));
+            if (changed) loadPage(page);
           }}
         />
       )}
