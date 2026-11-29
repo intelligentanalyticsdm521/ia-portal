@@ -166,6 +166,7 @@ test("11. D-TOUR-TABLET-MENU-ROW-NO-RING: on a portrait tablet a menu-row stop o
   assert.equal(opensFoldedMenu("a[href='/app/services/spark_contacts']", "icons"), true);
   assert.equal(opensFoldedMenu('[data-subnav-header="website"]', "icons"), true);
   assert.equal(opensFoldedMenu('[data-subnav-group="settings_ida"]', "icons"), true);
+  assert.equal(opensFoldedMenu('[data-tour="forge-software-picker"]', "icons"), true, "Custom Software's picker is in the menu");
   assert.equal(opensFoldedMenu("a[href='/app/services/spark_contacts']", "full"), false, "the menu is already there");
   assert.equal(opensFoldedMenu("a[href='/app/services/spark_contacts']", "sheet"), false, "a phone is its own design item");
   assert.equal(opensFoldedMenu('[data-tour="left-rail-spark"]', "icons"), false, "the rail itself is on screen");
