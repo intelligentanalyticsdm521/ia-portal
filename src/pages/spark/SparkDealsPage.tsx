@@ -28,6 +28,7 @@ import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { TOUR_TARGET_EVENT, currentTourTarget, type TourTargetDetail } from "../../lib/tourTarget";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useActiveAccount } from "../../auth/useAccessToken";
+import { useAppState } from "../../app/AppState";
 import { Button, DataTable, EmptyState, FilterPills, type Column } from "../../components/oliver/ui";
 import { DealCardActions } from "../../components/spark/sales/DealCardActions";
 import { DealWindow } from "../../components/spark/sales/DealWindow";
@@ -185,8 +186,11 @@ export function SparkDealsPage() {
   // The deal whose record window is open (a click on its card or its row).
   const [openDealId, setOpenDealId] = useState<number | null>(null);
   // RR-k4.2: the team (OLIVER /tenant-users, the list Authority settings already reads) and you.
+  // You = the person signed in to this business (its own user record), else the sign-in's name; the dev
+  // sign-in's stand-in account is not on any team, which is why the business's user comes first.
   const account = useActiveAccount();
-  const you = String(account?.username || "").toLowerCase();
+  const { active } = useAppState();
+  const you = String(active?.user?.email || account?.username || "").toLowerCase();
   const [team, setTeam] = useState<TeamMember[]>([]);
   useEffect(() => {
     if (!ready) return;
