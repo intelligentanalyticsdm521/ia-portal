@@ -1368,7 +1368,7 @@ function LeadInboxTab() {
         <div className="card space-y-3 p-3" data-lead-filters-panel data-tour="lead-filters-panel">
           {showIntel && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="w-28 shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Show</span>
+              <span className="w-full shrink-0 sm:w-28 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Show</span>
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 {([
                   { value: "all", label: "All" },
@@ -1387,7 +1387,7 @@ function LeadInboxTab() {
           )}
           {sourceFacets.length > 1 && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="w-28 shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Source</span>
+              <span className="w-full shrink-0 sm:w-28 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Source</span>
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 <FilterChip active={sourceFilter === "all"} onClick={() => { setSourceFilter("all"); setPage(1); }}>All sources</FilterChip>
                 {sourceFacets.map((f) => (
@@ -1400,7 +1400,7 @@ function LeadInboxTab() {
           )}
           {/* 20 Oct 2026: the customer-lifecycle stage of the people still in the Lead Inbox. */}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="w-28 shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Lifecycle status</span>
+            <span className="w-full shrink-0 sm:w-28 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Lifecycle status</span>
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               <FilterChip active={stageFilter === "all"} onClick={() => { setStageFilter("all"); setPage(1); }}>Any lifecycle status</FilterChip>
               {ladder.filter((st) => st === stageFilter || (meta?.stage_counts?.[st] ?? 0) > 0 || st === "lead" || st === "prospect").map((st) => (
@@ -1413,7 +1413,7 @@ function LeadInboxTab() {
           {/* 18 Nov 2026 — the Fit chips, Pro and up, exactly like Hot / Warm / Cold. */}
           {showIntel && (
             <div className="flex flex-wrap items-center gap-2" data-lead-fit-chips>
-              <span className="w-28 shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Fit</span>
+              <span className="w-full shrink-0 sm:w-28 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Fit</span>
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 {FIT_FILTERS.map((k) => (
                   <FilterChip key={k} active={fitFilter === k} onClick={() => { setFitFilter(k); setPage(1); }} title={k === "all" ? "Every lead, whatever its fit" : `Only the leads whose fit is ${fitChipLabel(k, null)}`}>
@@ -1425,7 +1425,7 @@ function LeadInboxTab() {
           )}
           {/* 28 Oct 2026 (D5): the leads your Lead Journey flagged for review (never opened any email). */}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="w-28 shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Review</span>
+            <span className="w-full shrink-0 sm:w-28 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Review</span>
             <FilterChip active={flaggedOnly} onClick={() => { setFlaggedOnly((v) => !v); setPage(1); }} dataTour="lead-flagged-chip"
               title="Only the leads your Lead Journey flagged for review. Remove the ones you do not want; nobody is removed for you.">
               <Flag className="h-3 w-3" /> Flagged for review
