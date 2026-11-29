@@ -1050,10 +1050,11 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
   }
   // What the numbers on this page are read against: the comparison picked at the top, never a second baseline.
   const sub = g === "intelligence" || area?.group === "intelligence"
-    ? "What the models read from your last 12 months"
+    // D-PBP-S1-INSIGHTS-INTEL-UI (29 Nov): Intelligence looks ahead, Overview and Trends look back; each says which.
+    ? "Where your numbers are heading over the next 3 months, read from your last 12 months (Overview and Trends look back)"
     // "From your books" is STELLA's (its numbers are the books); ARION's website numbers never said so (D-ARION-INSIGHTS-FROM-BOOKS, 20 Nov 2026).
     : !scored && m.product === "stella" ? `From your books, ${RANGE_LABEL[a.range].toLowerCase()} ${AGAINST[a.compare]}`
-    : `${RANGE_LABEL[a.range]} ${AGAINST[a.compare]}`;
+    : `${RANGE_LABEL[a.range]} ${AGAINST[a.compare]} (looking back; Intelligence forecasts ahead)`;
   const visuals = specs.map((s) => ({ s, v: buildVisual(s, ctx, answers, gi) })).filter((x): x is { s: VisualSpec; v: VizModel } => !!x.v);
 
   // Slicers

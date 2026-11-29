@@ -519,7 +519,9 @@ function modelMove(it: BIInsight): string {
   const good = pct >= 0;
   if (kind === "anomaly") return good ? `unusually good this month (${size} past its normal range)` : `unusually weak this month (${size} outside its normal range)`;
   if (kind === "opportunity") return good ? `${size} of room to grow` : `${size} behind its recent average`;
-  return good ? `heading the right way (${size} in 3 months)` : `heading the wrong way (${size} in 3 months)`;
+  // D-PBP-S1-INSIGHTS-INTEL-UI (29 Nov): a forecast looks AHEAD, so it says so; Overview's "down 90%" looks back
+  // (the last months against the months before), and an owner read the two as one number going two ways.
+  return good ? `heading the right way (forecast ${size} better over the next 3 months)` : `heading the wrong way (forecast ${size} worse over the next 3 months)`;
 }
 
 export interface Meaning {
@@ -768,7 +770,7 @@ export interface Kpi {
   unmeasuredLabel?: string;
 }
 
-const MODEL_AGAINST: Record<string, string> = { forecast: "in 3 months", anomaly: "vs its normal range", opportunity: "vs its 3-month average" };
+const MODEL_AGAINST: Record<string, string> = { forecast: "over the next 3 months", anomaly: "vs its normal range", opportunity: "vs its 3-month average" };
 
 /** The card's words for a blank number: an account to connect, or nothing counting it yet. */
 export function unmeasuredLabel(u: { kind?: string } | null | undefined): string {

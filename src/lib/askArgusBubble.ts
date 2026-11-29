@@ -185,6 +185,14 @@ function realAnswer(r: BubbleRoute): boolean {
  * smalltalk, tours and page names, kept free by freeOnly. Never "I couldn't find a page" when a
  * How To covers it: IDA Basic answers first, and asks one question back when nothing fits.
  */
+/** Does the question name this page ("new service requests" names Service Requests)? Two words or more, whole words. PURE. */
+export function namesPage(text: string, name: string | null | undefined): boolean {
+  const norm = (x: string) => ` ${String(x || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const n = norm(name || "");
+  if (n.trim().split(" ").length < 2) return false;
+  return norm(text).includes(n) || norm(text).replace(/s /g, " ").includes(n.replace(/s /g, " "));
+}
+
 export function routeBubble(text: string, pathname: string, deps: BubbleDeps): BubbleRoute {
   const t = text.trim();
   if (!t) return { kind: "answer", message: { text: BUBBLE_INTRO } };
@@ -198,7 +206,14 @@ export function routeBubble(text: string, pathname: string, deps: BubbleDeps): B
   if (!inTrouble && ((m.smalltalk && t.split(/\s+/).length <= 4) || (/\btour\b/i.test(t) && m.intent?.tour && m.score >= 10))) return freeOnly(routeLocally(t, false, deps), t, deps);
   // "Where is X": the page finder names the page and opens it; IDA Basic when it can't.
   if (!turns.length && intentOf(t, turns).intent === "whereis") {
+    // Asked on the page it names ("where do i see new service requests" on Service Requests): you're on it, never another
+    // page's card (D-PBP-S1-SERVREQ-IDA, 29 Nov 2026: it answered with the Dashboard's Do today list).
     const old = freeOnly(routeLocally(t, false, deps), t, deps);
+    const hereEntry = pageEntryFor(pathname, deps.help.index);
+    if (old.kind === "answer" && hereEntry && namesPage(t, hereEntry.name)) {
+      const m = thisPageMessage(hereEntry, deps.help.index, deps.help.features);
+      return { kind: "answer", message: { ...m, text: m.text.replace(/^You're on /, "You're on it: ") } };
+    }
     if (old.kind !== "answer" || realAnswer(old)) return old;
   }
   const b = basicRoute(t, turns, { index: deps.help.index, features: deps.help.features ?? null, flowNames: deps.help.flowNames || [], business: deps.business ?? null });
