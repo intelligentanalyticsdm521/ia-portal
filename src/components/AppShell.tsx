@@ -395,6 +395,10 @@ export function AppShell() {
   // opened from the menu began wherever the last one was left (Plan & Pricing, scrolled down). A different
   // page (a different path; a tab or filter in the address does not count) starts at the top.
   useEffect(() => { if (mainRef.current) mainRef.current.scrollTop = 0; }, [location.pathname]);
+  // A menu row whose address differs only after the "?" is a page change too (Month end > Reconcile vs
+  // Close the month, Settings > IDA's rows): the phone Menu closes on it as on any other row
+  // (D-PHONE-MENU-STAYS-OPEN-SAME-PATH, found at 390 on 29 Nov 2026: the sheet stayed over the page).
+  useEffect(() => { setMobileNavOpen(false); }, [location.search]);
   const isPhoneNav = navMode === "sheet";
   const isIconNav = navMode === "icons";
   // Closing the menu without choosing puts the rail back on the page you are on.
