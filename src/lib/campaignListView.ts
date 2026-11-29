@@ -1,0 +1,66 @@
+// lib/campaignListView.ts — what SPARK -> Campaigns shows, as the base list page
+// (design decisions 28 Nov 2026: BASE-4 the shared table, BASE-5 status pills
+// with counts and a search box, BASE-6 paging, BASE-7 sort by Name, Status and
+// Last sent). Pure, so a test can ask it without drawing the page.
+import type { Lifecycle } from "./campaignWindow";
+import type { RowNumbers } from "./campaignListRow";
+
+export type CampaignStatusFilter = "all" | Lifecycle;
+
+/** The status pills, in order: All, Draft, Ready, Archived. */
+export const CAMPAIGN_STATUS_PILLS: Array<{ key: CampaignStatusFilter; label: string }> = [
+  { key: "all", label: "All" },
+  { key: "draft", label: "Draft" },
+  { key: "ready", label: "Ready" },
+  { key: "archived", label: "Archived" },
+];
+
+/** Email first, then SMS: the first pill group, as before 28 Nov. */
+export const CAMPAIGN_CHANNEL_PILLS: Array<{ key: "email" | "sms"; label: string }> = [
+  { key: "email", label: "Email" },
+  { key: "sms", label: "SMS" },
+];
+
+/** Campaigns on one page of the list. */
+export const CAMPAIGN_PAGE_SIZE = 25;
+
+/** Status order for the Status column's sort: Draft, Ready, Archived. */
+export const LIFECYCLE_ORDER: Record<Lifecycle, number> = { draft: 0, ready: 1, archived: 2 };
+
+export interface ShownCampaign {
+  name: string;
+  subject?: string | null;
+  life: Lifecycle;
+  nums: RowNumbers;
+}
+
+/** How many campaigns each pill would show (the channel's rows, before search). */
+export function campaignStatusCounts(rows: Array<Pick<ShownCampaign, "life">>): Record<CampaignStatusFilter, number> {
+  const out: Record<CampaignStatusFilter, number> = { all: rows.length, draft: 0, ready: 0, archived: 0 };
+  for (const r of rows) out[r.life] += 1;
+  return out;
+}
+
+/** The search box matches the campaign's name or its subject, any case. */
+export function campaignMatchesSearch(c: Pick<ShownCampaign, "name" | "subject">, q: string): boolean {
+  const needle = q.trim().toLowerCase();
+  if (!needle) return true;
+  return `${c.name || ""} ${c.subject || ""}`.toLowerCase().includes(needle);
+}
+
+/** The rows a pill and the search box leave. */
+export function filterCampaigns<T extends Pick<ShownCampaign, "name" | "subject" | "life">>(rows: T[], status: CampaignStatusFilter, q: string): T[] {
+  return rows.filter((r) => (status === "all" || r.life === status) && campaignMatchesSearch(r, q));
+}
+
+/** The Last sent column's sort value: the time, or nothing (never sent sorts last). */
+export function lastSentSortValue(n: Pick<RowNumbers, "lastSentAt">): number | null {
+  if (!n.lastSentAt) return null;
+  const t = Date.parse(n.lastSentAt);
+  return Number.isFinite(t) ? t : null;
+}
+
+/** The empty card's title when a channel has no campaigns at all. */
+export function noCampaignsTitle(tab: "email" | "sms"): string {
+  return tab === "email" ? "No email campaigns yet" : "No SMS campaigns yet";
+}

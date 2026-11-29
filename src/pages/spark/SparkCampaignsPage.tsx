@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HandoffHomeBar } from "../../components/myBrand/HandoffHomeBar";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 // The email-send half of the shared 60/75/90 banner (LOCKED 2026-09-04) — the
@@ -18,6 +18,17 @@ import { isSystemCampaign, rowNumbers, openRateText, clickRateText, loadAllCampa
 import { lifecycleOf, lifecycleBadgeClass, LIFECYCLE_WORDS, sendStateNote, usedByText } from "../../lib/campaignWindow";
 import { SparkCampaignWindow } from "../../components/spark/SparkCampaignWindow";
 import { brandColor } from "../../config/brand";
+// The base list page (design decisions 28 Nov 2026, BASE-2/4/5/6/7/9): the same
+// header, buttons, filters, table, sort, paging and empty card as OLIVER
+// Invoices and STELLA Ledger.
+import { Button, DataTable, EmptyState, FilterBar, FilterPills, Pager, sortRows, type Column, type SortState } from "../../components/oliver/ui";
+import {
+  CAMPAIGN_STATUS_PILLS, CAMPAIGN_CHANNEL_PILLS, CAMPAIGN_PAGE_SIZE, LIFECYCLE_ORDER,
+  campaignStatusCounts, filterCampaigns, lastSentSortValue, noCampaignsTitle, type CampaignStatusFilter,
+} from "../../lib/campaignListView";
+import { pageSlice, pinFirst } from "../../lib/paging";
+import type { Lifecycle } from "../../lib/campaignWindow";
+import type { RowNumbers } from "../../lib/campaignListRow";
 
 /** lumen.campaign_ab_test rows, as GET /api/v1/ab-tests returns them. */
 interface AbTestRow {
@@ -50,6 +61,9 @@ interface Campaign extends CampaignListRowData {
   subject?: string | null;
 }
 
+/** A campaign as the list shows it: its numbers (both halves of a folded A/B test) and Draft / Ready / Archived. */
+type CampaignRow = Campaign & { nums: RowNumbers; life: Lifecycle };
+
 export function SparkCampaignsPage() {
   // Reports covering THIS function (Brandon 2026-08-14). Above any early
   // return — a hook below one runs on some renders only.
@@ -62,7 +76,19 @@ export function SparkCampaignsPage() {
   const [abTests, setAbTests] = useState<AbTestRow[]>([]);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
+  // "Loading…" replaces the list on the FIRST read only. A reload after a save,
+  // a delete or a status move keeps the list (and an open window) on screen
+  // while it reads; it took the whole list away for a moment, which is what
+  // the Self Guided reopen step tripped over (28 Nov 2026).
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const [tab, setTab] = useState<"email" | "sms">("email");
+  // Status pills, search, sort and paging (BASE-5/6/7, 28 Nov 2026).
+  const [status, setStatus] = useState<CampaignStatusFilter>("all");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<SortState>(null);
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [tab, status, search, sort]);
+  const navigate = useNavigate();
   // F-90 — dead "Create Campaign" button now opens the composer modal.
   const [composerOpen, setComposerOpen] = useState(false);
   // 2026-06-20 — click a row to open the composer in edit mode. Brandon
@@ -123,6 +149,7 @@ export function SparkCampaignsPage() {
       setError(err);
     } finally {
       setLoading(false);
+      setLoadedOnce(true);
     }
   }, [get, ready]);
 
@@ -154,6 +181,27 @@ export function SparkCampaignsPage() {
   }, [abTests, byId]);
   // System sends (TRANSACTIONAL / Welcome rows) are not campaigns, whatever the API sends.
   const filtered = campaigns.filter((c) => c.type === tab && !foldedB.has(c.id) && !isSystemCampaign(c));
+  const channelRows: CampaignRow[] = filtered.map((c) => {
+    // The A row of a folded A/B test counts both halves.
+    const t0 = abByA.get(c.id);
+    const nums = rowNumbers(c, !!t0 && foldedB.has(Number(t0.variant_b_campaign_id)));
+    // Draft / Ready / Archived: a campaign that went out (either half of its
+    // A/B test) is never Draft.
+    const life = lifecycleOf({ ...c, sent_count: nums.sent });
+    return { ...c, nums, life };
+  });
+  // The pill counts follow the search box, as Invoices' do.
+  const counts = campaignStatusCounts(filterCampaigns(channelRows, "all", search));
+  const shownRows = filterCampaigns(channelRows, status, search);
+  // A draft made from the SMS tab as Email Basic (or the other way round) lives
+  // on the other channel: the list moves there once, so the new row is on screen.
+  const madeChannel = justCreatedId != null ? campaigns.find((c) => c.id === justCreatedId)?.type : undefined;
+  const shownFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (justCreatedId == null || !madeChannel || shownFor.current === justCreatedId) return;
+    shownFor.current = justCreatedId;
+    if (madeChannel !== tab) setTab(madeChannel);
+  }, [justCreatedId, madeChannel, tab]);
 
   // v7.2 — Embedded campaign performance chart. Fetcher closes over the
   // current tab (email vs sms) so toggling the tab refreshes the chart.
@@ -170,22 +218,152 @@ export function SparkCampaignsPage() {
     { key: "bounces", label: "Bounces", color: "#DC2626", bars: true },
   ]), []);
 
+  const openRow = (c: CampaignRow) => {
+    if (c.life === "draft") { setEditCampaignId(c.id); setComposerOpen(true); }
+    else setWindowId(c.id);
+  };
+
+  const columns: Column<CampaignRow>[] = [
+    {
+      key: "name", header: "Name", sortable: true, phone: "title",
+      sortAccessor: (c) => (c.name || "").toLowerCase(),
+      render: (c) => (
+        <div>
+          <span className="font-medium text-slate-900">{c.name}</span>
+          {bNote.has(c.id) && (
+            <div className="mt-0.5 text-xs font-normal text-amber-700" data-tour="campaign-ab-b-unsent">
+              {bNote.get(c.id)}
+            </div>
+          )}
+          {(() => {
+            const t = abByA.get(c.id);
+            if (!t) return null;
+            const b = byId.get(Number(t.variant_b_campaign_id));
+            return (
+              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-normal text-slate-500" data-tour="campaign-ab-badge">
+                <span
+                  className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                  style={{ color: PRODUCT_COLORS.spark, border: `1px solid ${PRODUCT_COLORS.spark}` }}
+                >
+                  A/B
+                </span>
+                <span>
+                  {(c.subject || "No subject")} / {(b?.subject || "No subject")}, winner by {t.winner_metric === "click_rate" ? "clicks" : "opens"}
+                </span>
+                <Link
+                  to={`/app/services/spark_ab_tests?test=${t.id}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="font-medium hover:underline"
+                  style={{ color: PRODUCT_COLORS.spark }}
+                >
+                  Results
+                </Link>
+              </div>
+            );
+          })()}
+        </div>
+      ),
+    },
+    {
+      key: "status", header: "Status", sortable: true, phone: "status",
+      sortAccessor: (c) => LIFECYCLE_ORDER[c.life],
+      render: (c) => {
+        const note = sendStateNote(c);
+        return (
+          <span data-tour="campaign-status" className="inline-block">
+            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${lifecycleBadgeClass(c.life)}`}>
+              {LIFECYCLE_WORDS[c.life]}
+            </span>
+            {note && <span className="mt-0.5 block text-[11px] text-slate-500">{note}</span>}
+          </span>
+        );
+      },
+    },
+    {
+      key: "usedBy", header: "Used by",
+      render: (c) => (
+        <span className="text-xs text-slate-600" data-tour="campaign-in-journey" title={c.journeys?.length ? "A journey sends this campaign one person at a time" : undefined}>
+          {usedByText(c.journeys)}
+        </span>
+      ),
+    },
+    {
+      key: "sent", header: "Sent to",
+      render: ({ nums }) => <span data-tour="campaign-sent-count">{nums.sent.toLocaleString()}</span>,
+    },
+    {
+      key: "open", header: "Open rate",
+      render: ({ nums }) => (
+        <span
+          data-tour="campaign-open-rate"
+          title={nums.tracked === 0 && nums.sent ? "These emails carried no open or click tracking, so opens cannot be known for them." : undefined}
+        >
+          {openRateText(nums)}
+        </span>
+      ),
+    },
+    {
+      key: "click", header: "Click rate",
+      render: ({ nums }) => <span data-tour="campaign-click-rate">{clickRateText(nums)}</span>,
+    },
+    {
+      key: "lastSent", header: "Last sent", sortable: true,
+      sortAccessor: (c) => lastSentSortValue(c.nums),
+      render: ({ nums }) => <span className="text-xs text-slate-500">{nums.lastSentAt ? new Date(nums.lastSentAt).toLocaleDateString() : "—"}</span>,
+    },
+  ];
+  // Sort every matching campaign, THEN cut the page: a header click sorts the whole list.
+  // The draft just made comes first on page 1, whatever the sort (found on the
+  // 28 Nov click-through: a new draft sorts after the sent campaigns, so with
+  // pages of 25 it landed on page 2 and the Self Guided step "There it is: open
+  // it back up" had no row to light; D-CAMPAIGNS-NEW-DRAFT-OFF-PAGE-1).
+  const sortedRows = pinFirst(sortRows(shownRows, columns, sort), (c) => c.id === justCreatedId);
+  const pageRows = pageSlice(sortedRows, page, CAMPAIGN_PAGE_SIZE);
+
+  const newCampaign = () => { setEditCampaignId(null); setComposerOpen(true); };
+
   return (
-    <SparkPageShell title="Campaigns" subtitle="Email and SMS campaign management" error={error} loading={loading}>
+    <SparkPageShell
+      frame="base"
+      title="Campaigns"
+      subtitle="Email and SMS campaign management"
+      error={error}
+      loading={loading && !loadedOnce}
+      above={
+        <ReportBar product="spark" detail={insightsPayload?.detail} reports={[
+          { id: 'spark_campaigns', label: 'Campaign results' },
+          { id: 'spark_send_times', label: 'Best send times' },
+          { id: 'spark_bounce_domains', label: 'Bounces by domain' },
+        ]} />
+      }
+      actions={
+        <>
+          {/* Templates is a campaign tool, not a top-level destination — the
+              map moves it out of nav and opens it from here. Without this
+              button, hiding the nav item would strand the library. */}
+          <Button
+            variant="secondary"
+            data-tour="campaign-templates"
+            onClick={() => navigate("/app/services/spark_templates")}
+            title="Your saved email layouts"
+          >
+            Templates
+          </Button>
+          <Button variant="primary" data-tour="new-campaign" onClick={newCampaign} title="Start a new email or SMS campaign">
+            + New campaign
+          </Button>
+        </>
+      }
+    >
       <SparkUsageCapacityBanner metric="emails" className="mb-3" />
-      <ReportBar product="spark" detail={insightsPayload?.detail} reports={[
-        { id: 'spark_campaigns', label: 'Campaign results' },
-        { id: 'spark_send_times', label: 'Best send times' },
-        { id: 'spark_bounce_domains', label: 'Bounces by domain' },
-      ]} />
-      <div className="p-6 space-y-4">
-        {/* AI hand-off batches (16 Nov 2026): ?batch=<id> from the Needs you card shows that batch's email drafts here. */}
-        <HandoffHomeBar home="email_campaign" onOpen={(id) => { const n = Number(id); if (Number.isFinite(n)) { setEditCampaignId(n); setComposerOpen(true); } }} />
-        {/* v7.2 — Embedded Campaign Performance from the IA Insights Trends
-            engine. Date toggles + "View full report" link to the full
-            Campaign Performance trend on the SPARK Trends page. */}
-        {/* compact: this page exists to work your campaign LIST — the chart is
-            context. Full size pushed the table below the fold. */}
+      {/* AI hand-off batches (16 Nov 2026): ?batch=<id> from the Needs you card shows that batch's email drafts here. */}
+      <HandoffHomeBar home="email_campaign" onOpen={(id) => { const n = Number(id); if (Number.isFinite(n)) { setEditCampaignId(n); setComposerOpen(true); } }} />
+
+      {/* The number row's place (BASE-17): SPARK keeps its Campaign performance
+          chart here, from the IA Insights Trends engine (date toggles, the
+          four totals, "View full report"). compact: this page exists to work
+          the campaign LIST; the chart is context. */}
+      <div style={{ marginBottom: 14 }} data-tour="campaign-performance">
         <EmbeddedReportChart
           title="Campaign performance"
           subtitle={`Daily engagement for ${tab.toUpperCase()} campaigns`}
@@ -196,148 +374,58 @@ export function SparkCampaignsPage() {
           initialRange="last30"
           compact
         />
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-1 rounded-lg bg-gray-100 p-1">
-            {(["email", "sms"] as const).map((t) => (
-              <button
-                key={t}
-                onClick={() => setTab(t)}
-                className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${tab === t ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
-              >
-                {t === "email" ? "Email" : "SMS"}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2">
-            {/* Templates is a campaign tool, not a top-level destination — the
-                map moves it out of nav and opens it from here. Without this
-                link, hiding the nav item would strand the library. */}
-            <Link
-              to="/app/services/spark_templates"
-              data-tour="campaign-templates"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Templates
-            </Link>
-            <button
-              data-tour="new-campaign"
-              onClick={() => { setEditCampaignId(null); setComposerOpen(true); }}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-            >
-              + New campaign
-            </button>
-          </div>
-        </div>
-
-        {/* Phone (mobile app scope, Phase 2): Name, Status and Open rate fit a
-            phone; Sent to and Last sent hide below 768px, and anything wider
-            scrolls inside the card rather than pushing the page. */}
-        <div className="rounded-xl bg-white ring-1 ring-gray-200 overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-gray-50 text-xs text-slate-500 uppercase tracking-wide">
-              <tr>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Used by</th>
-                <th className="px-4 py-3 max-md:hidden">Sent to</th>
-                <th className="px-4 py-3">Open rate</th>
-                <th className="px-4 py-3">Click rate</th>
-                <th className="px-4 py-3 max-md:hidden">Last sent</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filtered.map((c) => {
-                // The A row of a folded A/B test counts both halves.
-                const t0 = abByA.get(c.id);
-                const nums = rowNumbers(c, !!t0 && foldedB.has(Number(t0.variant_b_campaign_id)));
-                // Draft / Ready / Archived: a campaign that went out (either
-                // half of its A/B test) is never Draft.
-                const life = lifecycleOf({ ...c, sent_count: nums.sent });
-                const note = sendStateNote(c);
-                return (
-                <tr
-                  key={c.id}
-                  // Walkthrough hook: ONLY the draft this session just created.
-                  // Not "the first draft" (which could be someone else's work)
-                  // and not name-matched (which broke when the user typed their
-                  // own name). If the save failed there's no marked row, so the
-                  // runner stops rather than pointing at the wrong campaign.
-                  data-tour={c.status === "draft" && c.id === justCreatedId ? "campaign-open" : undefined}
-                  onClick={() => {
-                    if (life === "draft") { setEditCampaignId(c.id); setComposerOpen(true); }
-                    else setWindowId(c.id);
-                  }}
-                  className="hover:bg-gray-50 cursor-pointer"
-                  title={life === "draft" ? "Open to edit + send" : "Open to see its sends, what went out and its revisions"}
-                >
-                  <td className="px-4 py-3 font-medium text-slate-900">
-                    {c.name}
-                    {bNote.has(c.id) && (
-                      <div className="mt-0.5 text-xs font-normal text-amber-700" data-tour="campaign-ab-b-unsent">
-                        {bNote.get(c.id)}
-                      </div>
-                    )}
-                    {(() => {
-                      const t = abByA.get(c.id);
-                      if (!t) return null;
-                      const b = byId.get(Number(t.variant_b_campaign_id));
-                      return (
-                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-normal text-slate-500" data-tour="campaign-ab-badge">
-                          <span
-                            className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
-                            style={{ color: PRODUCT_COLORS.spark, border: `1px solid ${PRODUCT_COLORS.spark}` }}
-                          >
-                            A/B
-                          </span>
-                          <span>
-                            {(c.subject || "No subject")} / {(b?.subject || "No subject")}, winner by {t.winner_metric === "click_rate" ? "clicks" : "opens"}
-                          </span>
-                          <Link
-                            to={`/app/services/spark_ab_tests?test=${t.id}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="font-medium hover:underline"
-                            style={{ color: PRODUCT_COLORS.spark }}
-                          >
-                            Results
-                          </Link>
-                        </div>
-                      );
-                    })()}
-                  </td>
-                  <td className="px-4 py-3" data-tour="campaign-status">
-                    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${lifecycleBadgeClass(life)}`}>
-                      {LIFECYCLE_WORDS[life]}
-                    </span>
-                    {note && <div className="mt-0.5 text-[11px] text-slate-500">{note}</div>}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600 text-xs" data-tour="campaign-in-journey" title={c.journeys?.length ? "A journey sends this campaign one person at a time" : undefined}>
-                    {usedByText(c.journeys)}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600 max-md:hidden" data-tour="campaign-sent-count">{nums.sent.toLocaleString()}</td>
-                  <td
-                    className="px-4 py-3 text-slate-600"
-                    data-tour="campaign-open-rate"
-                    title={nums.tracked === 0 && nums.sent ? "These emails carried no open or click tracking, so opens cannot be known for them." : undefined}
-                  >
-                    {openRateText(nums)}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600" data-tour="campaign-click-rate">{clickRateText(nums)}</td>
-                  <td className="px-4 py-3 text-slate-400 text-xs max-md:hidden">{nums.lastSentAt ? new Date(nums.lastSentAt).toLocaleDateString() : "—"}</td>
-                </tr>
-                );
-              })}
-              {filtered.length === 0 && !loading && (
-                <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-400">
-                    No {tab} campaigns yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
       </div>
+
+      {/* Email / SMS first, then the status pills with counts, search on the right. */}
+      <FilterBar
+        leading={<FilterPills pills={CAMPAIGN_CHANNEL_PILLS} active={tab} onChange={(k) => setTab(k as "email" | "sms")} dataTour="campaign-list-channel" />}
+        pills={CAMPAIGN_STATUS_PILLS.map((p) => ({ ...p, count: counts[p.key] }))}
+        activePill={status}
+        onPillChange={(k) => setStatus(k as CampaignStatusFilter)}
+        pillsDataTour="campaign-status-pills"
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search name or subject…"
+        searchDataTour="campaign-search"
+      />
+
+      {channelRows.length === 0 ? (
+        <EmptyState
+          title={noCampaignsTitle(tab)}
+          description="A campaign is one message to a group of people: write it, then send it now or at a time you pick."
+          action={<Button variant="primary" onClick={newCampaign}>+ New campaign</Button>}
+        />
+      ) : (
+        <>
+          <DataTable
+            rows={pageRows}
+            columns={columns}
+            rowKey={(c) => String(c.id)}
+            onRowClick={openRow}
+            sort={sort}
+            onSortChange={setSort}
+            emptyMessage="No campaigns match these filters."
+            rowAttrs={(c) => ({
+              // Walkthrough hook: ONLY the draft this session just created.
+              // Not "the first draft" (which could be someone else's work)
+              // and not name-matched (which broke when the user typed their
+              // own name). If the save failed there's no marked row, so the
+              // runner stops rather than pointing at the wrong campaign.
+              "data-tour": c.status === "draft" && c.id === justCreatedId ? "campaign-open" : undefined,
+              title: c.life === "draft" ? "Open to edit + send" : "Open to see its sends, what went out and its revisions",
+            })}
+          />
+          <Pager
+            page={page}
+            total={sortedRows.length}
+            perPage={CAMPAIGN_PAGE_SIZE}
+            onPage={setPage}
+            prevTitle="The campaigns before these"
+            nextTitle="The next campaigns"
+            testId="campaign-pager"
+          />
+        </>
+      )}
 
       <SparkCampaignComposerModal
         open={composerOpen}
@@ -346,11 +434,20 @@ export function SparkCampaignsPage() {
           // Remember the new draft's id so its row carries the walkthrough
           // hook. Deleting it clears the mark (the row is gone), and editing
           // an existing draft passes its own id, which is harmless.
-          if (id) setJustCreatedId(id);
+          if (id) {
+            setJustCreatedId(id);
+            // Nothing may hide it: every status, no search, page 1, its own channel.
+            setStatus("all");
+            setSearch("");
+            setPage(1);
+          }
           setComposerOpen(false);
           setEditCampaignId(null);
           load();
         }}
+        // Deleted: its row goes at once (the list kept it on screen until it had
+        // read every page again, 28 Nov 2026 click-through).
+        onDeleted={(id) => setCampaigns((prev) => prev.filter((c) => c.id !== id))}
         editCampaignId={editCampaignId}
       />
 

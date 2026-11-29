@@ -273,6 +273,14 @@ body {
 .arion-page .stat-delta { font-size: 11px; color: var(--arion-sky-dark); margin-top: 2px; }
 .arion-page .stat-delta.neg { color: var(--error); }
 .arion-page .stat-delta.neu { color: var(--text-muted); }
+/* BASE-17 (28 Nov 2026): the number tile (components/oliver/ui/KPICard.tsx)
+   looks the same outside .arion-page (STELLA pages are not in it). Inside
+   .arion-page the rules above already apply, so nothing there changes. */
+.number-row:not(.arion-page .number-row) { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 14px; }
+.number-tile:not(.arion-page .number-tile) { background: #fff; border: 1px solid rgba(45,156,219,0.14); border-top: 2px solid #2D9CDB; border-radius: 8px; padding: 11px 13px; }
+.number-tile:not(.arion-page .number-tile) .stat-lbl { font-size: 10px; color: #5A7A8A; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+.number-tile:not(.arion-page .number-tile) .stat-val { font-size: 20px; font-weight: 600; color: #0B1C24; }
+.number-tile:not(.arion-page .number-tile) .stat-delta { font-size: 11px; color: #5A7A8A; margin-top: 2px; }
 
 /* Metric cards */
 .arion-page .mcards { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 14px; }
@@ -529,6 +537,7 @@ body {
 @media (max-width: 980px) {
   .arion-page .stat-row { grid-template-columns: repeat(2, 1fr); }
   .arion-page .two-col { grid-template-columns: 1fr; }
+  .number-row:not(.arion-page .number-row) { grid-template-columns: repeat(2, 1fr); }
   .arion-page .mcards { grid-template-columns: repeat(2, 1fr); }
   .arion-page .quick-links { grid-template-columns: repeat(2, 1fr); }
   .arion-page .dash-layout { grid-template-columns: 1fr; }

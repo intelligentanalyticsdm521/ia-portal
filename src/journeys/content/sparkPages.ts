@@ -225,10 +225,18 @@ export const SPARK_PAGES: PageContentMap = {
       "Pick who, write it, send or schedule. Because you organized first, you're mailing a segment that makes sense rather than blasting everyone. Start smaller than feels right: a good email to 200 engaged people beats a generic one to 2,000.",
     onPage: [
       {
-        title: "Email and SMS, then + New campaign",
+        // 28 Nov 2026 (base structure): the header is the one every list page has.
+        title: "+ New campaign, top right",
         body:
-          "The Email and SMS tabs split your campaigns by channel. + New campaign starts one: Email Basic (a quick text email), Email Studio (a designed, branded email) or SMS. Templates opens your saved layouts.",
+          "+ New campaign starts one: Email Basic (a quick text email), Email Studio (a designed, branded email) or SMS. Templates, beside it, opens your saved layouts. They sit where + Create invoice sits on Invoices.",
         targetSelector: '[data-tour="new-campaign"]',
+        placement: "bottom",
+      },
+      {
+        title: "Email or SMS, the status pills and search",
+        body:
+          "Email and SMS split your campaigns by channel. All, Draft, Ready and Archived show how many campaigns each has; click one to see only those. The search box finds a campaign by its name or subject. Click Name, Status or Last sent at the top of the list to sort it; past 25 campaigns the list goes onto pages with Previous and Next.",
+        targetSelector: '[data-tour="campaign-status-pills"], [data-tour="new-campaign"]',
         placement: "bottom",
       },
       {
@@ -327,9 +335,12 @@ export const SPARK_PAGES: PageContentMap = {
         // resolves whatever the user named it and can never point at another
         // campaign. If the save failed there's no marked row and the runner
         // stops instead of guessing.
-        targetSelector: 'tr[data-tour="campaign-open"]',
+        // tr or, on a phone, the row's card (28 Nov 2026: the list is the shared table).
+        // 8 s: reading every page of campaigns after the save can take longer than
+        // 2.5 s, and the step said it could not find the new row while it was on its way.
+        targetSelector: '[data-tour="campaign-open"]',
         advance: "click",
-        waitForMs: 2500,
+        waitForMs: 8000,
         title: "There it is: open it back up",
         body: "Your new draft is highlighted in the list. Click it to go back in: everything stays editable right up until you send.",
         placement: "bottom",
@@ -347,7 +358,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 1500,
         title: "Confirm, and we're done",
-        body: "Click Delete draft. That's the full loop: created, saved, reopened and removed, with nothing left behind and nothing ever sent.",
+        body: "A Just checking window asks first. Click Delete draft (Keep it goes back). That's the full loop: created, saved, reopened and removed, with nothing left behind and nothing ever sent.",
         placement: "top",
       },
     ],

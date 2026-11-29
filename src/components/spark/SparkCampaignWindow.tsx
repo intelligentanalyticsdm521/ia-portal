@@ -232,6 +232,10 @@ export function SparkCampaignWindow({ campaignId, open, onClose, onEdit, onChang
         </>
       ) : undefined}
     >
+      {/* The window's body has no padding of its own (IadmModal leaves it to the
+          window): the tiles and tabs sat against the window's edge, on a phone
+          flush with the screen (D-CAMPAIGN-WINDOW-NO-PADDING, 28 Nov 2026). */}
+      <div className="p-4 sm:p-5" data-campaign-window-body>
       {error && <p className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {statusNote && <p className="mb-3 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-tour="campaign-window-status-note">{statusNote}</p>}
       {!detail ? (
@@ -419,6 +423,7 @@ export function SparkCampaignWindow({ campaignId, open, onClose, onEdit, onChang
           )}
         </div>
       )}
+      </div>
     </IadmModal>
   );
 }

@@ -1,10 +1,43 @@
 // FilterBar using ARION's .ptabs pattern (segmented control). Search on right.
+//
+// The base list page's filters (BASE-5, design decisions 28 Nov 2026): status
+// pills with counts on the left, one search box on the right, anything more
+// behind a "Filters" button. `leading` is a first pill group before the status
+// pills (SPARK Campaigns' Email / SMS); `FilterPills` is one group on its own.
 import type { ReactNode } from "react";
 
-interface FilterPill {
+export interface FilterPill {
   key: string;
   label: string;
   count?: number;
+}
+
+/** One segmented group of pills. A count of 0 is left off, as it always was. */
+export function FilterPills({ pills, active, onChange, dataTour }: {
+  pills: FilterPill[];
+  active?: string;
+  onChange?: (key: string) => void;
+  /** A guided-tour hook on the group; each pill gets "<hook>-<key>". */
+  dataTour?: string;
+}) {
+  return (
+    <div className="ptabs" data-tour={dataTour}>
+      {pills.map((p) => (
+        <button
+          key={p.key}
+          className={`ptab${active === p.key ? " active" : ""}`}
+          onClick={() => onChange?.(p.key)}
+          data-tour={dataTour ? `${dataTour}-${p.key}` : undefined}
+          aria-pressed={active === p.key}
+        >
+          {p.label}
+          {p.count != null && p.count > 0 && (
+            <span style={{ marginLeft: 6, opacity: 0.7, fontSize: 11 }}>{p.count}</span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 interface Props {
@@ -15,30 +48,23 @@ interface Props {
   onSearchChange?: (q: string) => void;
   searchPlaceholder?: string;
   rightSlot?: ReactNode;
+  /** A pill group before the status pills (Email / SMS on SPARK Campaigns). */
+  leading?: ReactNode;
+  /** Guided-tour hooks on the status pills and the search box. */
+  pillsDataTour?: string;
+  searchDataTour?: string;
 }
 
 export function FilterBar({
   pills, activePill, onPillChange,
   search, onSearchChange, searchPlaceholder = "Search…",
-  rightSlot,
+  rightSlot, leading, pillsDataTour, searchDataTour,
 }: Props) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14, flexWrap: "wrap" }}>
+      {leading}
       {pills && pills.length > 0 && (
-        <div className="ptabs">
-          {pills.map((p) => (
-            <button
-              key={p.key}
-              className={`ptab${activePill === p.key ? " active" : ""}`}
-              onClick={() => onPillChange?.(p.key)}
-            >
-              {p.label}
-              {p.count != null && p.count > 0 && (
-                <span style={{ marginLeft: 6, opacity: 0.7, fontSize: 11 }}>{p.count}</span>
-              )}
-            </button>
-          ))}
-        </div>
+        <FilterPills pills={pills} active={activePill} onChange={onPillChange} dataTour={pillsDataTour} />
       )}
 
       {onSearchChange && (
@@ -47,6 +73,8 @@ export function FilterBar({
           value={search ?? ""}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder}
+          aria-label={searchPlaceholder}
+          data-tour={searchDataTour}
           style={{
             marginLeft: "auto",
             width: 240,
