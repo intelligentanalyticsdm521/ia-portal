@@ -11,6 +11,7 @@ import { useLocation } from "react-router-dom";
 import { useOliverApi, isTierGateError } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { IadmModal } from "../../components/IadmModal";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import {
   PAY_WORDS, CADENCE_OPTIONS, METHOD_OPTIONS, EXTRA_KIND_OPTIONS, HOURS_RULES, money, hrs, jobLabel, defaultPaid, dateWords, payAmountField,
@@ -222,7 +223,7 @@ function AdjustDrawer({ est, person, onClose, busy, api, act }: {
             <Banner tone="plain">Paid {money(person.payment.amount)} on {person.payment.paid_on} by {person.payment.method_words.toLowerCase()}{person.payment.recorded_by_name ? `, recorded by ${person.payment.recorded_by_name}` : ""}. These numbers are locked.</Banner>
           )}
           <h5 style={h5}>Hours on each job</h5>
-          <div style={rowf}>
+          <div style={rowf} data-tour="pay-estimate-hours">
             {editable.map((l) => (
               <label key={l.assignment_id} style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                 <span style={label}>{jobLabel(l)}</span>
@@ -316,6 +317,8 @@ function RecordPaidModal({ est, onClose, onSave, busy }: {
     worker_id: p.worker_id, amount: defaultPaid(p), paid_on: p.payment?.paid_on || today(), method: p.payment?.method || "",
   })));
   const set = (i: number, k: keyof PaidRow, v: string) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
+  // D-PAY-ESTIMATE-RECORD-PHONE-SIDEWAYS (29 Nov 2026): the 760 px table of boxes scrolled sideways at 390. A phone gets one card per person.
+  const { isPhone } = useBreakpoint();
   const estTotal = est.people.reduce((s, p) => s + Number(p.estimated || 0), 0);
   const paidTotal = rows.reduce((s, r) => s + (Number(String(r.amount).replace(/[$,]/g, "")) || 0), 0);
   const th: CSSProperties = { textAlign: "left", fontSize: 11, fontWeight: 600, color: PE.muted, padding: "7px 8px", borderBottom: `1px solid ${PE.line}`, whiteSpace: "nowrap" };
@@ -332,6 +335,31 @@ function RecordPaidModal({ est, onClose, onSave, busy }: {
         </div>
       )}>
       <div style={{ ...detailCard, margin: MODAL_BODY_PAD }} data-tour="pay-estimate-record-details">
+      {isPhone ? (
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }} data-tour="pay-estimate-record-table" data-record-cards>
+          {est.people.map((p, i) => (
+            <div key={p.worker_id} data-record-card={p.worker_id} style={{ minWidth: 0, border: `1px solid ${PE.line}`, borderRadius: 10, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "flex-start" }}>
+                <div style={{ minWidth: 0 }}><div style={{ fontWeight: 600, fontSize: 13 }}>{p.name}</div><TypePill type={p.type} small /></div>
+                <div style={{ textAlign: "right", fontSize: 12 }}><div style={faint}>Estimate</div>{p.estimated == null ? "Add a rate" : money(p.estimated)}</div>
+              </div>
+              <label style={{ display: "flex", flexDirection: "column", gap: 3 }}><span style={label}>You paid</span>
+                <input aria-label={`What you paid ${p.name}`} style={{ ...input, width: "100%", boxSizing: "border-box", textAlign: "right" }} inputMode="decimal" value={rows[i].amount} onChange={(e) => set(i, "amount", e.target.value)} />
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: 3 }}><span style={label}>Paid on</span>
+                <input aria-label={`Day you paid ${p.name}`} type="date" style={{ ...input, width: "100%", boxSizing: "border-box" }} value={rows[i].paid_on} onChange={(e) => set(i, "paid_on", e.target.value)} />
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: 3 }}><span style={label}>How</span>
+                <select aria-label={`How you paid ${p.name}`} style={{ ...input, width: "100%", boxSizing: "border-box" }} value={rows[i].method} onChange={(e) => set(i, "method", e.target.value)}>
+                  <option value="">Pick one</option>
+                  {METHOD_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </label>
+            </div>
+          ))}
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12 }}><b>Total</b><span><b>{money(paidTotal)}</b> paid of <b>{money(estTotal)}</b> estimated</span></div>
+        </div>
+      ) : (
       <div style={{ overflowX: "auto" }} data-tour="pay-estimate-record-table">
         <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
           <thead><tr><th style={th}>Person</th><th style={{ ...th, textAlign: "right" }}>Estimate</th><th style={{ ...th, textAlign: "right" }}>You paid</th><th style={th}>Paid on</th><th style={th}>How</th></tr></thead>
@@ -360,6 +388,7 @@ function RecordPaidModal({ est, onClose, onSave, busy }: {
           </tbody>
         </table>
       </div>
+      )}
       <div style={{ ...faint, marginTop: 8 }}>{PAY_WORDS.recordFoot}</div>
       <div style={{ ...faint, marginTop: 4 }}>Saving this adds nothing to your books: the expense is the bank line that paid them.</div>
       </div>

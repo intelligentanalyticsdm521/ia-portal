@@ -752,7 +752,10 @@ export const OLIVER_PAGES: PageContentMap = {
         whenMissing: "No one has hours in this pay period. Step back a period with the arrow, then come back to this step.",
       },
       {
-        targetSelector: '[data-tour="pay-estimate-hours-input"]',
+        // D-PAY-ESTIMATE-SG-STEP2-CARD-COVERS-BOXES (29 Nov 2026): the step is about EVERY job's box, so it lights the
+        // whole row of boxes (it used to light the first box and the card sat on the rest) and the card keeps clear of it.
+        targetSelector: '[data-tour="pay-estimate-hours"]',
+        keepClear: '[data-tour="pay-estimate-hours"]',
         advance: "next",
         waitForMs: 2000,
         title: "Hours on each job",
