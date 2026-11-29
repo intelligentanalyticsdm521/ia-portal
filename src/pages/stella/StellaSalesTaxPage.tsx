@@ -162,6 +162,7 @@ export function SalesTaxRates({ rates, onToggle, onRemove }: {
 }) {
   const { isPhone } = useBreakpoint();
   const toggleLabel = (r: TaxRate) => (r.is_active ? "switch off" : "switch on");
+  const howOften = (r: TaxRate) => r.filing_frequency || "—";
   if (isPhone) {
     const tap = { minHeight: 44, padding: "0 14px", fontSize: 13, fontWeight: 600, borderRadius: 8, background: "#fff", cursor: "pointer" } as const;
     const columns: Column<TaxRate>[] = [
@@ -169,7 +170,7 @@ export function SalesTaxRates({ rates, onToggle, onRemove }: {
       { key: "rate_percent", header: "Percent", phone: "amount", align: "right", render: (r) => percentWords(r.rate_percent) },
       { key: "active", header: "Switched off", phone: "status", render: (r) => (r.is_active ? null : <span style={{ fontSize: 12, color: "#94A3B8" }}>switched off</span>) },
       { key: "jurisdiction", header: "You file it to", render: (r) => r.jurisdiction },
-      { key: "filing_frequency", header: "How often", render: (r) => r.filing_frequency || "—" },
+      { key: "filing_frequency", header: "How often", render: howOften },
       { key: "used_on_invoices", header: "Used on", render: (r) => `${r.used_on_invoices} invoice(s)` },
       { key: "actions", header: "", phone: "full", render: (r) => (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }} data-sales-tax-controls>
@@ -208,7 +209,7 @@ export function SalesTaxRates({ rates, onToggle, onRemove }: {
                   </td>
                   <td style={{ padding: "9px 14px", fontSize: 12, color: "#334155" }}>{r.jurisdiction}</td>
                   <td style={{ padding: "9px 14px", fontSize: 12, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{percentWords(r.rate_percent)}</td>
-                  <td style={{ padding: "9px 14px", fontSize: 12, color: "#5A7A8A" }}>{r.filing_frequency || "—"}</td>
+                  <td style={{ padding: "9px 14px", fontSize: 12, color: "#5A7A8A" }}>{howOften(r)}</td>
                   <td style={{ padding: "9px 14px", fontSize: 12, textAlign: "right", color: "#5A7A8A" }}>{r.used_on_invoices} invoice(s)</td>
                   <td style={{ padding: "9px 14px", textAlign: "right", whiteSpace: "nowrap" }}>
                     <button onClick={() => onToggle(r)} style={{ fontSize: 11, color: STELLA_RASPBERRY, background: "none", border: "none", cursor: "pointer", marginRight: 10 }}>

@@ -243,7 +243,8 @@ export function DbTable({ columns, rows, onRowClick, sort, dir, onSort, empty, p
           columns={columns.map((c) => ({
             key: c.key, header: c.label, phone: c.phone,
             align: c.type === "decimal" || c.type === "int" ? "right" as const : undefined,
-            render: (x: { r: Record<string, unknown> }) => renderCell(x.r[c.key], c.type),
+            // A row with nothing in its controls column (a booked receipt) leaves the card's foot empty, not a dash.
+            render: (x: { r: Record<string, unknown> }) => (c.phone === "full" && (x.r[c.key] == null || x.r[c.key] === "") ? null : renderCell(x.r[c.key], c.type)),
           }))}
         />
       </div>
