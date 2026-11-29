@@ -473,7 +473,9 @@ export function savedNextSteps(door: AddDoor, answer: Pick<SavedAnswer, "legacy_
   if (!/^[0-9a-f-]{36}$/i.test(id)) return [];
   const q = encodeURIComponent(id);
   return [
-    { key: "quote", label: "Quote them", to: `/app/services/oliver_quotes?for_customer=${q}`, primary: true },
+    // Both open the customer's own window at its create panel (the Job Board's "+ New job" path):
+    // Quotes & Proposals does not read ?for_customer (D-QUOTE-FOR-CUSTOMER-LINK-IGNORED, 28 Nov 2026).
+    { key: "quote", label: "Quote them", to: `/app/services/oliver_job_board?for_customer=${q}&create=quote`, primary: true },
     { key: "job", label: "Schedule a job", to: `/app/services/oliver_job_board?for_customer=${q}`, primary: false },
   ];
 }

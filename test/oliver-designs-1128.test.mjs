@@ -175,7 +175,7 @@ test("RR-o3.1: an Individual's first email is Personal; a Business's main contac
 test("RR-o3.2: the Saved screen offers Quote them and Schedule a job (OLIVER's Contacts door), then Add another and Done", () => {
   const id = "3f0c2a10-1111-4a2b-9c3d-123456789abc";
   assert.deepEqual(savedNextSteps(ADD_DOORS["oliver-customers"], { legacy_oliver_uuid: id }), [
-    { key: "quote", label: "Quote them", to: `/app/services/oliver_quotes?for_customer=${id}`, primary: true },
+    { key: "quote", label: "Quote them", to: `/app/services/oliver_job_board?for_customer=${id}&create=quote`, primary: true },
     { key: "job", label: "Schedule a job", to: `/app/services/oliver_job_board?for_customer=${id}`, primary: false },
   ]);
   assert.deepEqual(savedNextSteps(ADD_DOORS["spark-contacts"], { legacy_oliver_uuid: id }), [], "SPARK's door: no OLIVER steps");
@@ -187,8 +187,8 @@ test("RR-o3.2: the Saved screen offers Quote them and Schedule a job (OLIVER's C
   assert.ok(d.includes("{savedLines(s, saved).map((line) => ("), "GATE D: the Saved lines stay");
   assert.ok(d.includes('{OLD_ADD_FORMS_KEPT && onOpenOld && ('), "RR-o3.3: Compare with the old form stays until he passes both");
   const board = strip(read("src/pages/oliver/OliverJobBoardPage.tsx"));
-  assert.ok(board.includes('const id = searchParams.get("for_customer");') && board.includes('setPendingNew({ customerId: id, kind: "job", subject: null })'), "the Job Board opens that customer's new-job panel");
-  assert.ok(read("src/pages/oliver/OliverQuotesPage.tsx").includes('const forCustomer = searchParams.get("for_customer");'), "Quotes already opens a quote for ?for_customer");
+  assert.ok(board.includes('const id = searchParams.get("for_customer");') && board.includes('setPendingNew({ customerId: id, kind, subject: null })'), "the Job Board opens that customer's window");
+  assert.ok(board.includes('const kind = searchParams.get("create") === "quote" ? "quote" : "job";'), "at New quote for Quote them, New job for Schedule a job");
 });
 
 // ══ PBP-2, PBP6-3: page titles say the menu's words ═══════════════════════════════════════════
