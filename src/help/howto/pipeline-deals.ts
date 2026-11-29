@@ -54,7 +54,7 @@ export const TOPIC: HelpTopic = {
       heading: "Move it along",
       asks: ["move a deal to the next column", "mark a deal won", "mark a deal lost when it closes", "proposal button on a deal card", "change which column a deal is in", "push a card across the board", "advance a sale to the next step", "what is the blue button on a deal card", "where are the other buttons on a deal card", "open a deal's window", "the three dots on a deal card", "one stage at a time on my phone"],
       steps: [
-        "Each card has one blue button: the next step, picked from its proposal. No proposal yet: Make a proposal. Sent and not opened, or gone quiet: Follow up. Opened: Call. Signed: Mark won.",
+        "Each card has one main button, named for the next step and picked from its proposal. No proposal yet: Make a proposal. Sent and not opened, or gone quiet: Follow up. Opened: Call. Signed: Mark won.",
         "To move the deal, pick another column in the card's Move to list.",
         "The card's ... button holds the rest in four groups: Close it (Won, Lost), Reach out (Call, Follow up, Booking link, Draft my next email), Proposal (Make a proposal, Measure) and About this deal (Summarize this deal, History).",
         "Click the card itself to open the deal's window: who it is for, the value, close date, win chance, owner and stage. Its foot has Lost on the left, the next step on the right, Won and Move to beside it, and More for the rest.",
@@ -90,8 +90,8 @@ export const TOPIC: HelpTopic = {
       heading: "Call and Follow up (SPARK Pro)",
       asks: ["call button on a deal card", "log how a sales call went", "connected voicemail no answer or call back", "follow up button on a deal", "start the follow-up", "when does a follow-up stop by itself", "pause a deal's follow-up", "renewals and upsells card", "find them now button", "ring a prospect from their deal", "does the call go on the deal's history"],
       steps: [
-        "In a card's ... menu, under Reach out, click Call (it is the card's blue button when they have opened the proposal). Your phone or computer dials the number; then choose how it went (Connected, Voicemail, No answer or Call back), add the next step and notes, and save. The call goes on the deal's history.",
-        "In a card's ... menu, under Reach out, click Follow up (the card's blue button when the proposal has gone quiet), pick one of the Sales templates and click Start the follow-up. It emails as the deal's owner and stops by itself when they reply, book, sign the proposal, or the deal is won or lost. It shows in Journeys, where you can pause it.",
+        "In a card's ... menu, under Reach out, click Call (it is the card's main button when they have opened the proposal). Your phone or computer dials the number; then choose how it went (Connected, Voicemail, No answer or Call back), add the next step and notes, and save. The call goes on the deal's history.",
+        "In a card's ... menu, under Reach out, click Follow up (the card's main button when the proposal has gone quiet), pick one of the Sales templates and click Start the follow-up. It emails as the deal's owner and stops by itself when they reply, book, sign the proposal, or the deal is won or lost. It shows in Journeys, where you can pause it.",
         "With SPARK Business, the renewals button above the board opens Renewals and upsells, which makes Renewal deals before a yearly OLIVER plan renews and suggests upsells; Find them now runs it at once.",
       ],
     },
@@ -141,7 +141,7 @@ export const TOPIC: HelpTopic = {
       asks: ["what is the difference between a deal and a quote", "where do I write a proposal", "is a proposal the same as a quote", "deal vs proposal vs quote", "make a proposal on a deal card", "where are quotes kept", "does an accepted quote turn into an invoice", "is a lead a deal yet", "does document studio open from a deal", "accepted or declined on a proposal"],
       steps: [
         "A deal is one sale you are chasing, with a value and a stage. It lives on CRM & Marketing → Sales → Deals.",
-        "A proposal is the document you send for a deal. Click Make a proposal on a deal card (its blue button when there is no proposal yet, or the ... menu under Proposal): Document Studio opens with that person picked. Every proposal and where it stands (Sent, Opened, Viewed again, Gone quiet, Accepted or Declined) is listed on CRM & Marketing → Sales → Proposals.",
+        "A proposal is the document you send for a deal. Click Make a proposal on a deal card (its main button when there is no proposal yet, or the ... menu under Proposal): Document Studio opens with that person picked. Every proposal and where it stands (Sent, Opened, Viewed again, Gone quiet, Accepted or Declined) is listed on CRM & Marketing → Sales → Proposals.",
         "A quote is a short priced offer with no deal behind it. Quotes are made and kept in Invoicing & Administration → Billing → Quotes & Proposals, where an accepted one turns into an invoice.",
         "A lead is a person who is not a deal yet: CRM & Marketing → Leads → Lead Inbox, where a row's menu has Make a deal.",
       ],

@@ -17,7 +17,9 @@ export const ARION_PAGES: PageContentMap = {
   arion_dashboard: {
     title: "Your website at a glance",
     body:
-      "Start here: how your website and listings are doing. Pick the website in the bar at the top. Four tabs: Overview (your Trend Score and Visits, Users, Search clicks, Avg position), Search (the Console and SEO cards), Hosting (the Hosting card and how many sites you have) and Connections (what is left to connect, counted in the tab's name, and the six connections). Everything below in the menu is the detail behind one of these numbers.",
+      // D-PREWALK-DP-STEP-T1 (29 Nov 2026): the Tour card shows whole sentences up to 60 words (lib/tourWords.ts),
+      // so the four tabs are named in the first sentences, not after the 60th word where the card cut them off.
+      "Start here: how your website and listings are doing, in four tabs: Overview, Search, Hosting and Connections. Pick the website in the bar at the top. Overview has your Trend Score and Visits, Users, Search clicks and Avg position; Search the Console and SEO cards; Hosting the Hosting card and how many sites you have; Connections what is left to connect, counted in the tab's name, and the six connections. Everything below in the menu is the detail behind one of these numbers.",
     onPage: [
       {
         title: "The site you're working on",
@@ -1188,8 +1190,9 @@ export const ARION_PAGES: PageContentMap = {
     onPage: [
       {
         title: "Start a post here",
-        body: "+ New post starts a blog post: set it up, pick a post template or an empty post, then write it in Website Studio. Nothing is on your website until you press Publish.",
-        more: "On a WordPress website the button reads Add New Post. With no blog page yet, + New post first offers two ways to make one: Make it and start my post (IDA makes the blog page in one click and opens your post), or Let me choose the look (Website Studio opens with IDA's guide to the blog page).",
+        // D-PREWALK-DP-STEP-T3 (29 Nov 2026): the card names the two answers to "Your posts need a blog page" (they were in `more`, which the Tour card does not show).
+        body: "+ New post starts a blog post: set it up, pick a template, then write it in Website Studio. With no blog page yet it first asks: Make it and start my post (IDA makes the blog page in one click) or Let me choose the look (IDA's four-step guide). Nothing is on your website until you press Publish.",
+        more: "On a WordPress website the button reads Add New Post. Make it and start my post makes the blog page and then opens your post on it; Let me choose the look opens Website Studio with IDA's guide to the blog page, in four steps.",
         targetSelector: '[data-tour="posts-new"]',
         placement: "bottom",
       },

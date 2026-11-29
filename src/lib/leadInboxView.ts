@@ -149,3 +149,15 @@ export function wantsFiltersPanel(selector: string | null | undefined): boolean 
   const first = String(selector || "").split(",")[0].trim().replace(/"/g, "'");
   return !!first && FILTERS_PANEL_HOOKS.includes(first);
 }
+
+// ── D-PREWALK-SPARK-COLD-73-VS-129 (29 Nov 2026) ─────────────────────────────
+// "Move cold leads out" said "You have 73 cold leads" while the Cold pill above the list said 129. Both numbers
+// are right and count different things: the box counts leads nobody has touched for 90 days that never became
+// a contact (LUMEN GET /leads/cold); the pill counts leads whose SCORE is Cold. The line says which, and that
+// the pill is the other one.
+/** The count line in "Move cold leads out". PURE. */
+export function coldLeadsLine(n: number): string {
+  if (n === 0) return "You have no leads untouched for 90 days right now.";
+  const s = n === 1 ? "" : "s";
+  return `You have ${n.toLocaleString("en-US")} lead${s} nobody has touched for 90 days. That is not the Cold pill above the list: Cold there is the lead's score.`;
+}

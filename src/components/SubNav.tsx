@@ -11,6 +11,7 @@ import type { ProductKey } from "./IconRail";
 import {
   featureContext,
   groupIsExpanded,
+  groupIndexForTourTarget,
   isHiddenFeature,
   myBrandLockedOnRail,
   planBadgeLabel,
@@ -18,6 +19,7 @@ import {
   type VisibilityRules,
 } from "./navVisibility";
 import { useAppState } from "../app/AppState";
+import { TOUR_TARGET_EVENT, type TourTargetDetail } from "../lib/tourTarget";
 import { useCrewAppPick } from "../hooks/useCrewAppPick";
 import { rowShownForCrewApp } from "../lib/crewAppPick";
 import { useEffectiveTenantId } from "../lib/tenantContext";
@@ -1871,6 +1873,32 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
     });
     return initial;
   });
+
+  // D-PREWALK-DP-STEP-S1 (29 Nov 2026): a Tour or Self Guided stop on a row of a folded group opens that group
+  // (navVisibility groupIndexForTourTarget). The stop waits for the menu to draw (preventDefault, TOUR_TARGET_OPEN_MS).
+  const groupsRef = useRef(config.groups);
+  groupsRef.current = config.groups;
+  const sectionIdsRef = useRef(hasSectionIds);
+  sectionIdsRef.current = hasSectionIds;
+  useEffect(() => {
+    function onTarget(e: Event) {
+      const sel = (e as CustomEvent<TourTargetDetail>).detail?.selector;
+      const groups = groupsRef.current;
+      const gi = groupIndexForTourTarget(groups, sel);
+      if (gi < 0) return;
+      const g = groups[gi];
+      if (!g.collapsible) return;
+      if (sectionIdsRef.current && g.sectionId) {
+        const sid = g.sectionId;
+        setActiveSection((prev) => (prev === sid ? prev : sid));
+      } else {
+        setExpanded((prev) => (prev.has(gi) ? prev : new Set([...prev, gi])));
+      }
+      e.preventDefault();
+    }
+    window.addEventListener(TOUR_TARGET_EVENT, onTarget);
+    return () => window.removeEventListener(TOUR_TARGET_EVENT, onTarget);
+  }, []);
 
   /**
    * Section-header click handler (global landing pattern).

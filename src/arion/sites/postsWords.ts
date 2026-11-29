@@ -44,5 +44,7 @@ export const NEED_BLOG_WORDS = Object.freeze({
   title: 'Your posts need a blog page',
   make: 'Make it and start my post',
   choose: 'Let me choose the look (4 steps)',
-  body: (domain: string | null) => `IDA can make one that matches your website: Blog at ${domain ? `${domain}/blog/` : '/blog/'}, with your colors and fonts and IDA's suggestions for what it shows. Then your post opens. Or choose the look yourself in Website Studio, in four steps.`,
+  // D-PREWALK-DP-STEP-P2 (29 Nov 2026): the address is the one the click will really use (design/blogPage.ts
+  // blogPageAddress), never a fixed /blog/ (null while it is read: no address is promised): a site with a page at /blog/ already got /blog-2/ under a box saying /blog/.
+  body: (domain: string | null, slug: string | null = 'blog') => `IDA can make one that matches your website: ${slug === null ? 'a Blog page' : `Blog at ${domain ? `${domain}/${slug}/` : `/${slug}/`}`}, with your colors and fonts and IDA's suggestions for what it shows. Then your post opens. Or choose the look yourself in Website Studio, in four steps.`,
 });
