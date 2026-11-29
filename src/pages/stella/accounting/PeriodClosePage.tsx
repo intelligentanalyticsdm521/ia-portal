@@ -97,9 +97,13 @@ export function PeriodCloseBody({ onChanged }: { onChanged?: () => void } = {}) 
   return (
     <>
       <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
-        <DbButton data-tour="stella-close-period" onClick={() => setClosing(true)}>
+        {/* The Tour's hook is on a wrapper: DbButton does not pass data-tour to its button (the "Close a
+            period" stop had no ring; found running the Tour, 28 Nov 2026). */}
+        <span data-tour="stella-close-period" style={{ display: "inline-flex" }}>
+        <DbButton onClick={() => setClosing(true)}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Lock size={13} /> Close a period</span>
         </DbButton>
+        </span>
       </div>
       <DbNotice text={notice} />
       <DbError error={error} />
