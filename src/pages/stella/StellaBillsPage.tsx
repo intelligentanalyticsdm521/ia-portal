@@ -21,6 +21,7 @@ import { useStellaApi } from "../../hooks/useStellaApi";
 import { DataTable, EmptyState, FilterBar, type Column } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { bankChipWords } from "./matchMoneyOutWords";
+import { SupplierPicker } from "./SupplierPicker";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import { localDayIso } from "../../lib/localDay";
 
@@ -61,7 +62,7 @@ interface BillPayment {
 }
 interface BillDetail extends Bill { lines: BillLine[]; payments: BillPayment[] }
 interface Account { coa_account_id: string; code: string; name: string; type: string }
-interface Vendor { counterparty_id: string; display_name: string; type: string | null }
+interface Vendor { counterparty_id: string; display_name: string; type: string | null; source?: string | null }
 
 const STATUS_PILL: Record<string, { bg: string; color: string; label: string }> = {
   draft: { bg: "#F1F5F9", color: "#475569", label: "Draft" },
@@ -282,6 +283,8 @@ export function StellaBillsPage() {
         <BillForm
           accounts={expenseAccounts}
           vendors={vendors}
+          bills={bills}
+          onVendorAdded={(v) => setVendors((prev) => (prev.some((x) => x.counterparty_id === v.counterparty_id) ? prev : [...prev, v]))}
           onClose={() => setShowCreate(false)}
           onSaved={(msg) => { setShowCreate(false); setNotice(msg); reload(); }}
           post={post}
@@ -305,10 +308,14 @@ export function StellaBillsPage() {
 /* ── The form ─────────────────────────────────────────────────────────────── */
 
 function BillForm({
-  accounts, vendors, onClose, onSaved, post,
+  accounts, vendors, bills, onVendorAdded, onClose, onSaved, post,
 }: {
   accounts: Account[];
   vendors: Vendor[];
+  /** The bills already on the page: each supplier's second line ("2 bills, last 10/28/2026"). */
+  bills: Bill[];
+  /** "+ New supplier" added one in the window on top. */
+  onVendorAdded: (v: Vendor) => void;
   onClose: () => void;
   onSaved: (msg: string) => void;
   post: <T>(path: string, body?: unknown) => Promise<T>;
@@ -375,18 +382,18 @@ function BillForm({
       {err && (
         <div style={{ padding: 10, marginBottom: 12, fontSize: 12, background: "#FEF2F2", color: "#991B1B", border: "1px solid #FECACA", borderRadius: 8 }}>{err}</div>
       )}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 12, marginBottom: 12 }}>
         <div>
           <label style={label}>Supplier</label>
-          <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} style={input}>
-            <option value="">Choose a supplier…</option>
-            {vendors.map((v) => <option key={v.counterparty_id} value={v.counterparty_id}>{v.display_name}</option>)}
-          </select>
-          {!vendors.length && (
-            <div style={{ fontSize: 10, color: "#B4531F", marginTop: 4 }}>
-              You have no suppliers yet: add one under Vendors &amp; Customers first.
-            </div>
-          )}
+          {/* RR-s7.1 / RR-s7.2 (28 Nov 2026): the search box New invoice uses for a customer. Your suppliers
+              first, bank-feed names second, and "+ New supplier" opens the full Add vendor window on top. */}
+          <SupplierPicker
+            suppliers={vendors}
+            bills={bills}
+            value={vendorId}
+            onChange={setVendorId}
+            onCreated={(v) => onVendorAdded({ counterparty_id: v.counterparty_id, display_name: v.display_name, type: v.type, source: v.source })}
+          />
         </div>
         <div>
           <label style={label}>Their bill number (optional)</label>

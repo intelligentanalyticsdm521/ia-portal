@@ -84,6 +84,12 @@ export interface CustomerLocationPickerProps {
   createDoor?: AddDoorKey;
   /** Told whenever the locations load, so a caller can pre-fill its own state. */
   onLocationsLoaded?: (locations: CustomerLocation[]) => void;
+  /**
+   * Only "who": the same search box and "+ New customer", with no location pane (28 Nov 2026, RR-o2.1).
+   * For a form whose record has no place of work, a subscription: asking "which location?" there would be
+   * a question whose answer goes nowhere.
+   */
+  customerOnly?: boolean;
 }
 
 const inputS: React.CSSProperties = {
@@ -112,7 +118,7 @@ interface LocationHit {
 
 export function CustomerLocationPicker({
   value, onChange, multi = false, lockedCustomer = null,
-  scope = "all", showSummary = true, onCreateCustomer, createDoor, onLocationsLoaded,
+  scope = "all", showSummary = true, onCreateCustomer, createDoor, onLocationsLoaded, customerOnly = false,
 }: CustomerLocationPickerProps) {
   const [adding, setAdding] = useState(false);
   const { get, ready } = useSparkApi();
@@ -243,7 +249,7 @@ export function CustomerLocationPicker({
     return () => { live = false; };
   }, [chosenLocation, get, ready]);
 
-  const forced = mustPickLocation(locations);
+  const forced = !customerOnly && mustPickLocation(locations);
   const siteContact = siteContactFor(roles, selectedIds[0] || null);
   const billTo = resolveBillTo(customerProfile, locProfile);
   const billingContactName = useMemo(() => {
@@ -400,11 +406,12 @@ export function CustomerLocationPicker({
         {err && <div style={{ fontSize: 11, color: "#991B1B" }}>{err}</div>}
         {!customer && (
           <p style={{ fontSize: 11, color: "#5A7A8A", lineHeight: 1.4, margin: 0 }}>
-            Type a name, an email, a company or an address. Picking a location fills in its customer too.
-            A homeowner has one location, so the location pane never appears for them.
+            {customerOnly
+              ? "Type a name, an email, a company or an address."
+              : "Type a name, an email, a company or an address. Picking a location fills in its customer too. A homeowner has one location, so the location pane never appears for them."}
           </p>
         )}
-        {customer && !forced && !loadingSites && (
+        {customer && !forced && !loadingSites && !customerOnly && (
           <p style={{ fontSize: 11, color: "#5A7A8A", margin: 0 }}>
             {locations.length === 1
               ? `One location: ${locations[0].name}.`
@@ -479,7 +486,7 @@ export function CustomerLocationPicker({
 
       {/* One location and nothing to choose: the summary still says what will
           happen, because "no picker" must not mean "no answer shown". */}
-      {!forced && showSummary && chosenLocation && (
+      {!forced && showSummary && chosenLocation && !customerOnly && (
         <div style={{
           padding: "10px 12px", borderRadius: 8, background: "#F2F6F9",
           fontSize: 12, color: "#334155", display: "flex", flexDirection: "column", gap: 2,
