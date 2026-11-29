@@ -33,6 +33,8 @@ export interface PageContent {
   onPage?: JourneyStep["onPage"];
   /** The whole page's step is only for a business that has this (JourneyStep.needs). */
   needs?: StopNeeds;
+  /** Said plainly on the page's menu stop while its menu row is not there (a row shown only where a switch is on). */
+  whenMissing?: string;
   /** No stop of its own in the group's Tour: a stop before it speaks for it (JourneyStep.foldInTour). */
   foldInTour?: boolean;
   /** Hands-on sub-steps for the interactive walkthrough. */
@@ -102,6 +104,7 @@ export function buildPageSteps(
           title: c.title || item.label,
           body: c.body,
           ...(c.more ? { more: c.more } : {}),
+          ...(c.whenMissing ? { whenMissing: c.whenMissing } : {}),
           // Spotlight the nav link itself — that's what teaches people WHERE
           // this page lives, which is the thing they actually forget. A page with
           // no menu row of its own: the link that opens it, on the page it opens from.

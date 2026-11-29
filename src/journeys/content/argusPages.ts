@@ -403,6 +403,8 @@ export const ARGUS_PAGES: PageContentMap = {
   // The Self Guided copies nothing and disconnects nothing.
   ida_connect: {
     title: "Connect your AI: use IDA from the AI app you already use",
+    // Clicked 28 Nov 2026: where Connect your AI is not switched on for the business its menu row is not there, and the stop said only "isn't visible".
+    whenMissing: "Connect your AI is in the Settings menu, under IDA, once it is switched on for your business.",
     body:
       "If you already work in your own AI app, add IDA to it as a connector. Your app can then look at this business and ask IDA to do work, under the same rules as IDA. It only ever sees this one business.",
     more:
