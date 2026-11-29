@@ -69,7 +69,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Export, Tags and Bulk add",
         body:
-          "Export downloads the rows on screen as a spreadsheet (CSV): narrow the list with search or a pill first to get only those. Tags opens every tag you have: make one, rename it, merge two that mean the same, or delete one. Bulk add opens a grid to type many people at once, like a spreadsheet, then Save all; for hundreds, use Import.",
+          "Export downloads the rows on screen as a spreadsheet; search or pick a pill first to get only those. Tags opens every tag: make, rename, merge or delete one. Bulk add opens a grid to type many people at once, then Save all; for hundreds, use Import.",
         targetSelector: 'button[data-tour="contact-export"], button[data-tour="contact-tags"], button[data-tour="contact-bulk-add"]',
         placement: "bottom",
       },
@@ -748,7 +748,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Hot, Warm, Cold, and Filters",
         body:
-          "The pills show the hot, warm or cold leads, with how many of each (without scoring: Verified and Not verified). Search finds a business, domain or email. Filters opens the rest: verified, source, lifecycle status, fit and flagged for review; it says how many are set. Export, beside Filters, downloads the leads you are looking at as a spreadsheet (CSV), with the filters applied.",
+          "The pills show the hot, warm or cold leads, with how many of each (without scoring: Verified and Not verified). Search finds a business, domain or email. Filters opens the rest: verified, source, lifecycle status, fit and flagged for review; it says how many are set. Export downloads the leads you see as a spreadsheet.",
         targetSelector: "[data-tour='lead-band-pills'], [data-tour='lead-filters'], [data-tour='lead-tab-inbox']",
         placement: "bottom",
       },

@@ -9,6 +9,7 @@ import { segmentTotal } from "../src/pages/spark/SparkSegmentsPage.tsx";
 import { segmentsWithRules } from "../src/pages/spark/SparkAudienceSyncPage.tsx";
 import { pipelineTotals } from "../src/pages/spark/SparkPipelinesPage.tsx";
 import { pageEntryFor, thisPageMessage } from "../src/lib/askArgusBubble.ts";
+import { tourCardWords } from "../src/lib/tourWords.ts";
 import { TOPIC as SPARK_BASICS } from "../src/help/howto/spark-basics.ts";
 import { TOPIC as ARGUS_BASICS } from "../src/help/howto/argus-basics.ts";
 import { TOPIC as CONTACTS } from "../src/help/howto/contacts-companies.ts";
@@ -134,5 +135,11 @@ test("D-PBP-S4-CONTACTS-DOC / LEADINBOX-DOC / LISTS-DOC: the How Tos and Tours n
   assert.match(tours, /title: "Export, Tags and Bulk add"/);
   assert.match(tours, /title: "Conversations and Lead Use Terms"/);
   assert.match(tours, /title: "Send on a list's row"/);
-  assert.match(tours, /Export, beside Filters, downloads the leads you are looking at/);
+  assert.match(tours, /Export downloads the leads you see as a spreadsheet\./);
+  // Every stop the S4 change wrote or grew fits a Tour card whole (tourCardWords cuts past TOUR_CARD_WORDS).
+  for (const title of ["Export, Tags and Bulk add", "Conversations and Lead Use Terms", "Send on a list's row", "Hot, Warm, Cold, and Filters"]) {
+    const at = tours.indexOf(`title: "${title}"`);
+    const body = /body:\s*"((?:[^"\\]|\\.)*)"/.exec(tours.slice(at))[1];
+    assert.equal(tourCardWords(body), body, `${title}: the whole body shows on the card`);
+  }
 });
