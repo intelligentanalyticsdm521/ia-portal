@@ -141,12 +141,13 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: search, sort and filter a report's full table",
       open: { label: "Open Insights Overview", route: "/app/services/spark_ia_insights_health" },
-      asks: ["sort a report by biggest first", "search inside an insights report", "see the detail of one row", "search this table", "all rows box", "filter the rows in a report", "click a column heading to sort", "turn the sort order around", "full analysis vs table", "the records are on link", "how many rows are showing"],
+      asks: ["sort a report by biggest first", "search inside an insights report", "see the detail of one row", "search this table", "all rows box", "filter the rows in a report", "click a column heading to sort", "turn the sort order around", "sort a report on my phone", "how do i see the months of a row on my phone", "full analysis vs table", "the records are on link", "how many rows are showing"],
       steps: [
         "Open CRM & Marketing → Insights → Overview (or the same page in another product's menu), click All reports and pick a report from the list on the left. It opens as a full table.",
         "Type in Search this table to find a row. The line above the table says how many of the rows are showing.",
         "Use the box beside the search (All rows) to show only one kind of row.",
         "Click a column heading to sort by it; click again to turn the order around.",
+        "On a phone each row is a card: its number and its change on top, the other columns as lines, and More on the card for the months. The Sort picker above the cards sorts by any column, either way round.",
         "Click a row for its detail: its numbers for this period and the one you compare with, the change, and its own trend. Show only (the row's name) on the dashboard filters the area page to it, and The records are on opens the page where those records live.",
         "Table and Full analysis switch between the rows and the report's longer reading. The question mark opens What is this? for the report.",
       ],
