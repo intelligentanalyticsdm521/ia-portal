@@ -20,6 +20,7 @@ import {
   AreaChart, Area, Legend,
 } from 'recharts';
 import { BRAND } from "../../../config/brand";
+import { sslStatusLabel } from '../../pluginStatusWords';
 
 /**
  * Website Overview — visual-first "home" for the Website section.
@@ -511,7 +512,7 @@ function WordPressSiteOverview() {
           />
           <SidebarCard
             label="Certificate"
-            value={checks?.certificate.daysLeft != null ? (checks.certificate.daysLeft > 0 ? `${checks.certificate.daysLeft} days left` : 'Expired') : (health.sslStatus || '--')}
+            value={checks?.certificate.daysLeft != null ? (checks.certificate.daysLeft > 0 ? `${checks.certificate.daysLeft} days left` : 'Expired') : (health.sslStatus ? sslStatusLabel(health.sslStatus) : '--')}
             valueClass={checks?.certificate.daysLeft != null ? (checks.certificate.daysLeft > 14 ? 'success' : 'warning') : undefined}
           />
         </div>
