@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { quoteLinkSeed } from "../../lib/oliver/quoteLinkSeed";
 import { useSearchParams } from "react-router-dom";
 import { FileText, ScrollText } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -120,6 +121,20 @@ export function OliverQuotesProposalsPage() {
     setEditProposalId(id);
     const next = new URLSearchParams(linkParams);
     next.delete("edit");
+    setLinkParams(next, { replace: true });
+  }, [linkParams, setLinkParams]);
+  // D-QUOTE-FOR-CUSTOMER-LINK-IGNORED (28 Nov 2026): the customer window's "+ Quote" (?for_customer=<id>)
+  // and Service Requests' "Create quote" (?from_job=<id>) landed here and nothing opened: the page read
+  // neither. Create a quote now opens on that customer or that job, the way Invoices already does.
+  const [quoteFor, setQuoteFor] = useState<{ contactId?: string; jobId?: string }>({});
+  useEffect(() => {
+    const seed = quoteLinkSeed(linkParams);
+    if (!seed) return;
+    setQuoteFor(seed);
+    setCreateOpen("quote");
+    const next = new URLSearchParams(linkParams);
+    next.delete("for_customer");
+    next.delete("from_job");
     setLinkParams(next, { replace: true });
   }, [linkParams, setLinkParams]);
   /** D-14 — nothing is destroyed without being named first. */
@@ -523,8 +538,10 @@ export function OliverQuotesProposalsPage() {
           <div style={{ padding: 20, background: "#EEF3F6" }}>
             <DocumentBrandFrame get={get} docLabel="QUOTE">
               <QuoteCreateForm
-                onCreated={(msg) => { setCreateOpen(null); setFlash(msg || "Quote created."); reload(); }}
-                onCancel={() => setCreateOpen(null)}
+                initialContactId={quoteFor.contactId}
+                initialJobId={quoteFor.jobId}
+                onCreated={(msg) => { setCreateOpen(null); setQuoteFor({}); setFlash(msg || "Quote created."); reload(); }}
+                onCancel={() => { setCreateOpen(null); setQuoteFor({}); }}
               />
             </DocumentBrandFrame>
           </div>
