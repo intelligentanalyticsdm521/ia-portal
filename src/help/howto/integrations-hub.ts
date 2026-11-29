@@ -121,14 +121,14 @@ export const TOPIC: HelpTopic = {
     "app not listed",
   ],
   minutes: 5,
-  updated: "2026-11-25",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "Browse: find an app",
       asks: ["find an app to connect", "search the integrations", "which outside apps does ida connect to", "integration categories", "is square coming", "which integrations are coming", "not set up yet on an app tile", "coming on an app tile", "import now on adp"],
       steps: [
-        "Open Automations → Connections → Integrations. It opens on Browse.",
-        "Type an app's name or what you need (QuickBooks, Gusto, payroll, my bank, taxes) in Search apps, or click a category chip. Each chip shows how many apps it has.",
+        "Open Automations → Connections → Integrations. It opens on Browse, on the Your apps chip: the apps your business has connected, plus Accounting. Each chip is its own pane. Typing in Search apps looks through every app.",
+        "Type an app's name or what you need (QuickBooks, Gusto, payroll, my bank, taxes) in Search apps, or click a chip. Each chip switches to its own pane (Your apps, All, then one per category such as Payroll or Payments) and shows how many apps it has.",
         "Each tile has the app's logo, what it does for you, which products use it and its state: Connected (Open), Needs reconnect (Fix), Not connected (Connect), Not set up yet (Why? says what IDA is waiting on), Import now (import its report today), Ready or Always on for file imports, and Coming with the quarter it is planned for.",
         ON
           ? "Open on a working app goes to its own page for QuickBooks Online, Google Analytics, Search Console, Bing Webmaster Tools, Google Business Profile, Stripe and the Lead intake address. The others open the screen that manages them: Booking for calendars; Social Channels for LinkedIn, Facebook and Instagram; Bank and card accounts for your bank; the Payroll page for payroll."

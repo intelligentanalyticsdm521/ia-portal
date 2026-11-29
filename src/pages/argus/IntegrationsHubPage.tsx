@@ -32,7 +32,7 @@ import type { QboStatus } from "../../lib/quickbooksConnection";
 import type { CalendarStatus } from "../../lib/calendarConnections";
 import type { PayrollOverview } from "../../lib/payrollRuns";
 import {
-  HUB, appByKey, searchApps, categoryChips, groupByCategory, tileView, connectedRows, stripCounts,
+  HUB, appByKey, searchApps, categoryChips, groupByCategory, paneChips, paneApps, DEFAULT_PANE, type BrowsePane, tileView, connectedRows, stripCounts,
   requestStatus, notifyStatusWords, askedKeys, shortDate, qboLive, stripeLive, calendarLive, banksLive,
   gustoLive, socialLive, googleLive, bingLive, leadIntakeLive, customLive,
   routedApps, lastCheckWords, reconnectPlan, socialStartUrl, APP_PAGE_ROUTE,
@@ -59,7 +59,7 @@ export function IntegrationsHubPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const tab: Tab = (["connected", "requests"].includes(params.get("tab") || "") ? params.get("tab") : "browse") as Tab;
-  const category = (params.get("category") || "all") as "all" | CategoryKey;
+  const category = (params.get("category") || DEFAULT_PANE) as BrowsePane;
   const [query, setQuery] = useState(params.get("q") || "");
 
   const oliver = useOliverApi();
@@ -152,11 +152,12 @@ export function IntegrationsHubPage() {
   const rows = useMemo(() => connectedRows(live, CATALOG), [live]);
   const strip = stripCounts(rows);
   const found = useMemo(() => searchApps(query, CATALOG), [query]);
-  const shown = category === "all" ? found : found.filter((a) => a.category === category);
+  // A search looks through every app, so it never hides an app that is not on Your apps.
+  const shown = paneApps(query.trim() && category === DEFAULT_PANE ? "all" : category, found, live);
   const needsYou = rows.filter((r) => r.group === "needs_you");
 
   const setTab = (t: Tab) => { setNotice(null); const n = new URLSearchParams(params); if (t === "browse") n.delete("tab"); else n.set("tab", t); setParams(n, { replace: true }); };
-  const setCategory = (c: "all" | CategoryKey) => { const n = new URLSearchParams(params); if (c === "all") n.delete("category"); else n.set("category", c); setParams(n, { replace: true }); };
+  const setCategory = (c: BrowsePane) => { const n = new URLSearchParams(params); if (c === DEFAULT_PANE) n.delete("category"); else n.set("category", c); setParams(n, { replace: true }); };
 
   async function tellMe(app: HubApp) {
     if (!oliver.ready) return;
@@ -241,7 +242,7 @@ export function IntegrationsHubPage() {
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={HUB.searchPlaceholder} aria-label={HUB.searchPlaceholderShort} data-hub-search />
             </label>
             <div className="ih-chips" data-tour="integrations-hub-chips">
-              {categoryChips(found).map((c) => (
+              {paneChips(found, live).map((c) => (
                 <button key={c.key} type="button" className={category === c.key ? "on" : ""} onClick={() => setCategory(c.key)} data-hub-chip={c.key}>{c.label}<em>{c.count}</em></button>
               ))}
             </div>
