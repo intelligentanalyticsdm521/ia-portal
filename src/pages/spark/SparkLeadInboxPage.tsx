@@ -59,7 +59,7 @@ import { StageChip, MoveToContactsDialog, SetStageDialog, asksProspectFirst, mov
 import { stageLabel } from "../../lib/lifecycleStages";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { SparkCapacityBanner } from "../../components/spark/SparkCapacityBanner";
-import { FilterChip, FilterChipRow, TAB_STRIP_ROW, TAB_STRIP_ITEM } from "../../components/spark/FilterChip";
+import { FilterChip, TAB_STRIP_ROW, TAB_STRIP_ITEM } from "../../components/spark/FilterChip";
 import { rowSourceLabel, rowChannelLabel, sourceFacetLabel } from "../../lib/leadSource";
 import { useLeadgenAccess } from "../../hooks/useLeadgenAccess";
 import { SavedSearchesList } from "../../components/spark/SavedSearchesList";
@@ -1364,11 +1364,12 @@ function LeadInboxTab() {
       />
 
       {filtersOpen && (
+        // Inside the panel the chips wrap (no sideways strip on a phone: the panel is opened on purpose, so it can take the room).
         <div className="card space-y-3 p-3" data-lead-filters-panel data-tour="lead-filters-panel">
           {showIntel && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="w-28 shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Show</span>
-              <FilterChipRow>
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 {([
                   { value: "all", label: "All" },
                   { value: "true", label: "Verified only" },
@@ -1381,45 +1382,45 @@ function LeadInboxTab() {
                     {v.label}
                   </FilterChip>
                 ))}
-              </FilterChipRow>
+              </div>
             </div>
           )}
           {sourceFacets.length > 1 && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="w-28 shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Source</span>
-              <FilterChipRow>
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 <FilterChip active={sourceFilter === "all"} onClick={() => { setSourceFilter("all"); setPage(1); }}>All sources</FilterChip>
                 {sourceFacets.map((f) => (
                   <FilterChip key={f.key} active={sourceFilter === f.key} onClick={() => { setSourceFilter(f.key); setPage(1); }} title={`Only leads from ${f.label}`}>
                     {f.label} ({f.count})
                   </FilterChip>
                 ))}
-              </FilterChipRow>
+              </div>
             </div>
           )}
           {/* 20 Oct 2026: the customer-lifecycle stage of the people still in the Lead Inbox. */}
           <div className="flex flex-wrap items-center gap-2">
             <span className="w-28 shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Lifecycle status</span>
-            <FilterChipRow>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               <FilterChip active={stageFilter === "all"} onClick={() => { setStageFilter("all"); setPage(1); }}>Any lifecycle status</FilterChip>
               {ladder.filter((st) => st === stageFilter || (meta?.stage_counts?.[st] ?? 0) > 0 || st === "lead" || st === "prospect").map((st) => (
                 <FilterChip key={st} active={stageFilter === st} onClick={() => { setStageFilter(st); setPage(1); }} title={`Only the people in your Lead Inbox who are ${stageLabel(st)}`}>
                   {stageLabel(st)}{meta?.stage_counts ? ` (${meta.stage_counts[st] ?? 0})` : ""}
                 </FilterChip>
               ))}
-            </FilterChipRow>
+            </div>
           </div>
           {/* 18 Nov 2026 — the Fit chips, Pro and up, exactly like Hot / Warm / Cold. */}
           {showIntel && (
             <div className="flex flex-wrap items-center gap-2" data-lead-fit-chips>
               <span className="w-28 shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Fit</span>
-              <FilterChipRow>
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 {FIT_FILTERS.map((k) => (
                   <FilterChip key={k} active={fitFilter === k} onClick={() => { setFitFilter(k); setPage(1); }} title={k === "all" ? "Every lead, whatever its fit" : `Only the leads whose fit is ${fitChipLabel(k, null)}`}>
                     {fitChipLabel(k, meta?.fit_counts)}
                   </FilterChip>
                 ))}
-              </FilterChipRow>
+              </div>
             </div>
           )}
           {/* 28 Oct 2026 (D5): the leads your Lead Journey flagged for review (never opened any email). */}
