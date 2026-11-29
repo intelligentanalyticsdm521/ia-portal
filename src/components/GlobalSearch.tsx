@@ -24,6 +24,7 @@ import { useAgencyWorkspace } from "../hooks/useAgencyWorkspace";
 // Help lists (help/helpTree.ts): the walkthroughs and their sections, each with Tour,
 // Self Guided and Read it (its How To page).
 import { searchHelpTree } from "../help/helpTree";
+import { wantHelpBusiness } from "../help/useHelpBusiness";
 import { useHelpTree } from "../help/useHelpTree";
 import { docRoute } from "../help/helpDocs";
 import { launchJourneyStep, type RunScope } from "./walkthroughs/walkthroughLaunchBus";
@@ -159,6 +160,8 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   const helpTree = useHelpTree();
   const help = useMemo(() => searchHelpTree(query, helpTree), [query, helpTree]);
   const helpCount = help.groups.length + help.sections.length;
+  // Listing walkthroughs is using Help: ask what is still unknown about the business (help/useHelpBusiness.ts).
+  useEffect(() => { if (helpCount > 0) wantHelpBusiness(); }, [helpCount]);
   const run = (stepId: string | null, mode: "explain" | "doIt", scope?: RunScope) => {
     if (!stepId) return;
     onClose();

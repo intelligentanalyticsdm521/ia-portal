@@ -683,5 +683,20 @@ export const TOPIC: HelpTopic = {
         "A bank connection is different: it reads your bank and card lines into your books so you can categorize them. It is on Settings (the gear) → STELLA → Bank and card accounts, and it never moves money.",
       ],
     },
+    {
+      heading: "Mark as paid: the Record payment window",
+      asks: ["record a check number on a payment", "mark several invoices as paid", "mark a draft invoice as paid", "I'm having problems with mark as paid"],
+      open: { label: "Open Invoices", route: "/app/services/oliver_invoices" },
+      steps: [
+        "Open Invoicing & Administration → Billing → Invoices and click the invoice. Its status is at the top right of the window; what you can do with it is along the bottom.",
+        "Click Mark as paid. The Record payment window opens with the invoice already set and the amount filled in with what it owes.",
+        "Pick the Method. For a check, type the Check number; for anything else the box reads Reference. Set Date received and add a Note if you like.",
+        "Click Record payment. The message says how much was recorded, how it was paid, the check number, and that the invoice is marked paid.",
+        "On a draft the window says This invoice was never sent, so you know the customer gets no email.",
+        "An invoice with nothing owed (a 100% off invoice) shows Mark as paid (nothing owed): one press, with no payment to record.",
+        "For several at once, tick them in the list and click Mark as paid in the bar. A box asks for the Method and the Date received once, then marks each one paid in full.",
+        "Void, Mark uncollectible and Refund are the red-outline buttons on the left of the window and each asks first. Download PDF and Open in Stripe are under More.",
+      ],
+    },
   ],
 };

@@ -48,7 +48,7 @@ const listStops = (plural: string, singular: string) => [
   },
   {
     title: "Search",
-    body: `Type any part of a name to narrow the list of ${plural.toLowerCase()}. The boxes beside it filter by status and type.`,
+    body: `Type any part of a name to narrow the list of ${plural.toLowerCase()}. The boxes beside it narrow the list.`,
     targetSelector: T("forge-list-search"),
     placement: "bottom" as const,
   },
@@ -78,7 +78,7 @@ export const HESTIA_PICKER_STEP: JourneyStep = {
   explain: {
     title: "HESTIA: your non-profit software",
     body:
-      "The box at the top of the menu says which software you are in: HESTIA, Non-Profit. Below it the menu reads Home, Programs, Fundraising, Grants, Contacts and Settings. If your organization has more than one piece of software, click the box to switch. Integrations sits under the line at the bottom.",
+      "The box at the top of the menu says which software you are in: HESTIA, Non-Profit. Below it the menu reads Home, Programs, Fundraising, Grants, Contacts and Settings. If your organization has more than one piece of software, click the box to switch.",
     targetSelector: T("forge-software-picker"),
     placement: "right",
   },
@@ -117,6 +117,9 @@ export const HESTIA_PAGES: PageContentMap = withPlanWords({
         body:
           "With board review on, this tile counts the assistance awards set to Pending Approval that are not on a review yet. Click it to open Programs > Board review.",
         targetSelector: T("forge-tile-board"),
+        // PBP-53 (28 Nov 2026): Board review comes with HESTIA Pro (hestiaPlanLadder.json switch_board_review).
+        needs: { hestia: "switch_board_review" },
+        whenMissing: "The tile shows once Board review is switched on in Settings > Customize.",
         placement: "bottom",
       },
     ],
@@ -262,7 +265,7 @@ export const HESTIA_PAGES: PageContentMap = withPlanWords({
       {
         title: "Waiting for the board",
         body:
-          "Open an award that is Pending Approval and its Overview says Waiting for the board, with a link to Programs > Board review, where the board sees it.",
+          "Open any award. One that is Pending Approval says Waiting for the board on its Overview, with a link to Programs > Board review, where the board sees it.",
         targetSelector: T("forge-row-open"),
         placement: "left",
       },

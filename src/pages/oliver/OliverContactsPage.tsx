@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { contactsOwedCards, type InvoiceTotalsInput } from "../../lib/oliver/contactsTotals";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMsal } from "@azure/msal-react";
 import { useActiveAccount } from "../../auth/useAccessToken";
@@ -253,6 +254,7 @@ export function OliverContactsPage() {
   // quiet: refresh the rows without the page's loading state. The page wrapper swaps its
   // children for a spinner while loading, which unmounted the open Add drawer and threw away
   // its "Saved." box (found clicking the shared Add drawer, 19 Nov 2026).
+  const [businessTotals, setBusinessTotals] = useState<InvoiceTotalsInput | null>(null);
   const reload = useCallback(async (opts?: { quiet?: boolean }) => {
     if (!opts?.quiet) setLoading(true);
     setError(null);
@@ -274,6 +276,8 @@ export function OliverContactsPage() {
       ]);
       setContacts(rows || []);
       setSummary(sum || null);
+      // PBP-1 (28 Nov 2026): the business total, from the same read Invoices and the STELLA Dashboard use.
+      get<InvoiceTotalsInput>("/invoices/summary").then((s) => setBusinessTotals(s || null)).catch(() => setBusinessTotals(null));
       setTotal(sum?.total ?? (rows?.length || 0));
       setMixed(mix.data || []);
     } catch (e) { setError(e); }
@@ -326,9 +330,11 @@ export function OliverContactsPage() {
 
   const filtered = contacts;
 
-  const totalOutstanding = summary?.outstanding ?? 0;
-  const totalOverdue = summary?.overdue ?? 0;
-  const withOverdue = summary?.with_overdue ?? 0;
+  // PBP-1: no filter on, the cards are the business total (one number, one rule); with a filter, the
+  // cards are about the customers listed and say so.
+  const owed = contactsOwedCards(!!queryString, summary, businessTotals);
+  const totalOutstanding = owed.outstanding.value;
+  const totalOverdue = owed.overdue.value;
   const activePaying = summary?.active_paying ?? 0;
 
   // ── the three bulk actions ────────────────────────────────────────────────
@@ -543,13 +549,13 @@ export function OliverContactsPage() {
             </div>
             <div className="stat-card">
               <div className="stat-lbl">Outstanding</div>
-              <div className="stat-val">{fmtMoneyShort(totalOutstanding)}</div>
-              <div className="stat-delta neu">across all customers</div>
+              <div className="stat-val" data-owed-from={owed.from}>{fmtMoneyShort(totalOutstanding)}</div>
+              <div className="stat-delta neu">{owed.outstanding.note}</div>
             </div>
             <div className="stat-card">
               <div className="stat-lbl">Overdue</div>
               <div className="stat-val" style={{ color: totalOverdue > 0 ? "#DC2626" : undefined }}>{fmtMoneyShort(totalOverdue)}</div>
-              <div className="stat-delta neu">{withOverdue} customer{withOverdue === 1 ? "" : "s"}</div>
+              <div className="stat-delta neu">{owed.overdue.note}</div>
             </div>
           </div>
 

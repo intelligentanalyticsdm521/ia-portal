@@ -98,7 +98,8 @@ export const STELLA_DASHBOARD_ROUTES = {
   billsOverdue: "/app/services/stella_bills?filter=overdue",
   billsOwed: "/app/services/stella_bills?filter=open",
   owed: "/app/services/stella_ledger_transactions?reimbursable=open",
-  periodClose: "/app/services/stella_settings_period_close",
+  // 28 Nov 2026 (RR-s2.1): closing a month lives under Month end.
+  periodClose: "/app/services/stella_ledger_accounting?view=month_end&step=close",
 } as const;
 
 /** Days ahead that count as "due this week". */
@@ -223,26 +224,66 @@ export function billsTile(apAging: ApAgingInput | null, today: string): NeedTile
   return { ...base, state: "clear", headline: "No bills owed", detail: "Record a bill when one arrives and its due date shows up here." };
 }
 
+// RR-s1.2 (28 Nov 2026): this tile read "Owed to you" / "You're owed $X", which sounds like what
+// CUSTOMERS owe. It is business costs the owner paid personally, so it says that; what customers owe is
+// its own card beside Profit & Loss and Cash (customersOweCard below).
 export function owedTile(overview: OverviewInput | null): NeedTile {
-  const base = { key: "owed" as const, title: "Owed to you", route: STELLA_DASHBOARD_ROUTES.owed, linkLabel: "Ledger → Transactions" };
+  const base = { key: "owed" as const, title: "You paid out of pocket", route: STELLA_DASHBOARD_ROUTES.owed, linkLabel: "Ledger → Transactions" };
   if (!overview) {
-    return { ...base, state: "unknown", headline: COULD_NOT_CHECK, detail: "What you're owed didn't load: open Transactions to see it." };
+    return { ...base, state: "unknown", headline: COULD_NOT_CHECK, detail: "What the business owes you didn't load: open Transactions to see it." };
   }
   const owed = num(overview.owedToYou);
   if (owed > 0) {
     return {
       ...base,
       state: "needs_you",
-      headline: `You're owed ${fmtMoney(owed)}`,
-      detail: "Business costs you paid yourself and haven't paid yourself back for yet.",
+      headline: `The business owes you ${fmtMoney(owed)}`,
+      detail: "Costs you paid yourself and have not paid back.",
     };
   }
   return {
     ...base,
     state: "clear",
-    headline: "Nothing owed to you",
+    headline: "The business owes you nothing",
     detail: "Mark a cost as paid personally and it adds up here until you pay yourself back.",
   };
+}
+
+/* ── Customers owe you (RR-s1.1, 28 Nov 2026) ───────────────────────────────
+   The first money question of an owner was not on this page. One number, one rule: the card reads the
+   SAME total Billing > Invoices shows (OLIVER GET /invoices/summary: outstanding, overdue), so the two
+   pages can never disagree. Hidden when the business has no OLIVER invoices, or the read did not answer. */
+export interface InvoiceSummaryInput {
+  total?: number | string | null;
+  outstanding?: number | string | null;
+  outstanding_count?: number | string | null;
+  overdue?: number | string | null;
+  overdue_count?: number | string | null;
+}
+export interface CustomersOweCard { owed: number; late: number; lateCount: number; owedCount: number; route: string; linkLabel: string }
+export const CUSTOMERS_OWE_ROUTE = "/app/services/oliver_invoices";
+export function customersOweCard(summary: InvoiceSummaryInput | null | undefined): CustomersOweCard | null {
+  if (!summary || !(num(summary.total) > 0)) return null;
+  return {
+    owed: num(summary.outstanding), late: num(summary.overdue),
+    lateCount: num(summary.overdue_count), owedCount: num(summary.outstanding_count),
+    route: CUSTOMERS_OWE_ROUTE, linkLabel: "Open Invoices",
+  };
+}
+
+/* ── The Dashboard's tabs (RR-s1.3, 28 Nov 2026): panes, not a long scroll ── */
+export type DashboardTab = "needs" | "setup" | "goto";
+export const DASHBOARD_TABS: readonly DashboardTab[] = ["needs", "setup", "goto"];
+export function dashboardTabs(needs: NeedTile[]): { key: DashboardTab; label: string }[] {
+  const n = needs.filter((t) => t.state === "needs_you").length;
+  return [
+    { key: "needs", label: n ? `Needs you (${n})` : "Needs you" },
+    { key: "setup", label: "Set up" },
+    { key: "goto", label: "Go to" },
+  ];
+}
+export function dashboardTabFrom(asked: string | null | undefined): DashboardTab {
+  return (DASHBOARD_TABS as readonly string[]).includes(String(asked || "")) ? (asked as DashboardTab) : "needs";
 }
 
 /**
@@ -284,10 +325,10 @@ export function closeTile(periods: PeriodInput[] | null, lastMonthCount: number 
     key: "close" as const,
     title: "Month-end close",
     route: STELLA_DASHBOARD_ROUTES.periodClose,
-    linkLabel: "Settings → Period Close",
+    linkLabel: "Month end → Close the month",
   };
   if (!Array.isArray(periods)) {
-    return { ...base, state: "unknown", headline: COULD_NOT_CHECK, detail: "Your closed months didn't load: open Period Close to see them." };
+    return { ...base, state: "unknown", headline: COULD_NOT_CHECK, detail: "Your closed months didn't load: open Month end to see them." };
   }
   if (monthClosed(periods, lm.start, lm.end)) {
     return { ...base, state: "clear", headline: `${lm.label} is closed`, detail: "Nothing dated in it can change unless you reopen it." };
@@ -312,7 +353,7 @@ export function closeLockedTile(needs: string): NeedTile {
     key: "close",
     title: "Month-end close",
     route: STELLA_DASHBOARD_ROUTES.periodClose,
-    linkLabel: "Settings > Period Close",
+    linkLabel: "Month end > Close the month",
     state: "locked",
     headline: `Comes with ${needs}`,
     detail: "Period Close locks a finished month so your reports stop moving.",

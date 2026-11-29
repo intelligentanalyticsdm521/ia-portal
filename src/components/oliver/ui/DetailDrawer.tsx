@@ -35,6 +35,9 @@ interface Props {
   size?: "fluid" | "fixed";
   headerActions?: ReactNode;
   footer?: ReactNode;
+  /** BASE-15 (28 Nov 2026): passed straight to IadmModal, which asks before closing with unsaved changes. */
+  dirty?: boolean;
+  onSaveBeforeClose?: () => boolean | void | Promise<boolean | void>;
   children: ReactNode;
 }
 
@@ -49,7 +52,7 @@ function mapSize(_width: NonNullable<Props["width"]>, _size: NonNullable<Props["
 
 export function DetailDrawer({
   open, onClose, title, subtitle, width = "lg", size = "fluid",
-  headerActions, footer, children,
+  headerActions, footer, dirty, onSaveBeforeClose, children,
 }: Props) {
   return (
     <IadmModal
@@ -60,6 +63,8 @@ export function DetailDrawer({
       subtitle={subtitle}
       headerActions={headerActions}
       footer={footer}
+      dirty={dirty}
+      onSaveBeforeClose={onSaveBeforeClose}
       size={mapSize(width, size)}
     >
       {/* Preserve the old DetailDrawer body padding so every existing OLIVER

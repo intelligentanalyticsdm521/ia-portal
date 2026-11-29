@@ -11,6 +11,9 @@
 import type { PageContentMap } from "../pageGuide";
 import { MANAGER_NAMES } from "../../lib/managerNames";
 
+/** Accounting's Move from QuickBooks tab (pages/stella/accounting/AccountingPage.tsx, ?tab=move). */
+const MOVE_TAB = "/app/services/stella_ledger_accounting?tab=move";
+
 export const STELLA_PAGES: PageContentMap = {
   // ── Dashboard (2 Oct 2026) ──────────────────────────────────────────────
   stella_dashboard: {
@@ -19,30 +22,44 @@ export const STELLA_PAGES: PageContentMap = {
       "Start here. The Dashboard pulls together what cuts across all of STELLA: what's left to set up, what's waiting on you, and a way into every part. Each feature still has its own page: this is the one that tells you which to open first.",
     onPage: [
       {
+        title: "Three numbers on top",
+        body:
+          "Profit & Loss for the month, Cash in the bank, and Customers owe you: the same total Billing > Invoices shows, with what is late. The third card shows once you have sent an invoice.",
+        targetSelector: '[data-tour="stella-dashboard-glance"]',
+        placement: "bottom",
+      },
+      {
+        title: "Three tabs, one pane at a time",
+        body:
+          "Needs you opens first, with a count when something is waiting. Set up holds the Finish setting up checklist. Go to holds a tile for each part of STELLA. Press a tab to switch the pane.",
+        targetSelector: '[data-tour="stella-dashboard-tabs"]',
+        placement: "bottom",
+      },
+      {
         title: "Finish setting up",
         body:
           "Six steps that check themselves off from your own books: Connect your bank and card, Mark your personal card, Confirm your chart of accounts, Set your sales-tax rate, Review your first statement, and Give your accountant access. Each row takes you straight to the page where it's done, and the card folds away once all six are finished. Moving from QuickBooks? The line on top opens Move from QuickBooks, which brings your customers, vendors, products, open invoices, unpaid bills and balances over in one go.",
-        targetSelector: '[data-tour="stella-finish-setup"]',
+        targetSelector: '[data-tour="stella-dashboard-tabs-setup"]',
         placement: "bottom",
       },
       {
         title: "On STELLA Free: import first",
         body:
           "STELLA Free (no card, no cost) keeps real books, and your bank data comes in by importing a statement. So on Free the first setup step is Import a statement: download a statement from your bank and use + Record > Import a statement. There is no Mark your personal card step until a bank is connected. The practice in Self Guided starts with exactly that import.",
-        targetSelector: '[data-tour="stella-finish-setup"]',
+        targetSelector: '[data-tour="stella-dashboard-tabs-setup"]',
         placement: "bottom",
       },
       {
         title: "Locked pages, explained once",
         body:
           "On STELLA Free, the parts that come with STELLA Standard and up stay in the menu with a small lock (Requires STELLA Standard): automatic bank sync, recurring and journal entries, the Audit Log, Period Close, Assets, Budgets, Unit Economics, Insights Overview and Trends, and Compliance Reminders. Open one and you see the real page grayed out with a Not in your plan card, View plans and Ask a question. Every standard report stays yours: Insights > Reports opens them.",
-        targetSelector: '[data-tour="stella-dashboard-shortcuts"]',
+        targetSelector: '[data-tour="stella-dashboard-tabs-goto"]',
         placement: "top",
       },
       {
         title: "What needs you",
         body:
-          "Four answers in one row: transactions waiting in the Ledger inbox, bills overdue or due this week, money you're owed for costs you paid yourself, and whether last month is closed. Each tile says plainly whether it needs you, it's clear, or we couldn't check it, and clicking it opens the page that sorts it out.",
+          "Four answers in one row: transactions waiting in the Ledger inbox, bills overdue or due this week, what the business owes you for costs you paid out of pocket, and whether last month is closed. Each tile says plainly whether it needs you, it's clear, or we couldn't check it, and clicking it opens the page that sorts it out.",
         targetSelector: '[data-tour="stella-dashboard-needs"]',
         placement: "top",
       },
@@ -50,14 +67,14 @@ export const STELLA_PAGES: PageContentMap = {
         title: "Go to",
         body:
           "One tile for each main part of STELLA, the Ledger, Bills, Assets, Budgets, Unit Economics, Reports and Settings, named exactly as they are in the menu on the left, and Custom reports, which open in FORGE (IDA Visual Analytics & Custom Reports). A plan badge names the plan the part comes with, the same badge the menu shows.",
-        targetSelector: '[data-tour="stella-dashboard-shortcuts"]',
+        targetSelector: '[data-tour="stella-dashboard-tabs-goto"]',
         placement: "top",
       },
       {
         title: "Workflows for your books",
         body:
           "Steps that run on their own when an expense is booked, a month is closed or a scheduled report is due, like emailing your accountant the month's reports. They are built in the one Workflow Builder, and this opens it showing STELLA's.",
-        targetSelector: '[data-tour="stella-dashboard-workflows"]',
+        targetSelector: '[data-tour="stella-dashboard-tabs-goto"]',
         placement: "top",
       },
     ],
@@ -150,7 +167,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Approve the suggestions",
         body:
-          "When What we think is right, Approve all suggestions applies every guess in one press: categories and Personal alike. Lines with no guess stay for you.",
+          "When What we think is right, Approve all suggestions applies every guess in one press: categories and Personal alike. Lines with no guess stay for you. A line that is already in your books, or a transfer, is never approved into a category.",
         targetSelector: '[data-tour="stella-inbox-approve"]',
         placement: "bottom",
       },
@@ -159,6 +176,20 @@ export const STELLA_PAGES: PageContentMap = {
         body:
           "Bulk assign puts a checkbox on every line. Tick them, or click one and shift-click another to pick everything between, then assign them all to one category or mark them all personal in one go.",
         targetSelector: '[data-tour="stella-inbox-bulk-assign"]',
+        placement: "bottom",
+      },
+      {
+        title: "A line that is already in your books",
+        body:
+          "When a bank line is a bill you already paid here, or a receipt you already booked, What we think says so and the row's button reads Match, not Categorize. A payment to your card, or a move between your own accounts, offers Mark as a transfer. Neither is a cost, so neither is offered a category, and Approve leaves both alone. These show once such a line is in your Inbox.",
+        targetSelector: ".tbl",
+        placement: "top",
+      },
+      {
+        title: "What STELLA learned",
+        body:
+          "Every category you pick teaches a rule. This link lists them, one row each, with Forget. Forget a rule and STELLA stops suggesting it until you choose it again.",
+        targetSelector: '[data-tour="stella-inbox-learned"]',
         placement: "bottom",
       },
       {
@@ -361,10 +392,10 @@ export const STELLA_PAGES: PageContentMap = {
     ],
   },
   stella_ledger_mileage_materials: {
-    // P3 surface — tour explains it exists, no hands-on until capture lands.
-    title: "Mileage & Materials: coming in a later phase",
+    // PBP-48 (28 Nov 2026): the page works (accounting/MileageMaterialsPage.tsx); the stop said "coming in a later phase".
+    title: "Mileage & Materials: business miles and what a job used",
     body:
-      "Per-job mileage and material capture lands here in a later build phase. Until then, record material costs as ordinary expenses and tag them to a job: they'll count as direct job cost in Margins already.",
+      "Two tabs, Mileage and Materials. Log business miles at the IRS rate and the materials a job used; both post to your books, so the deduction and the job cost show in your reports and in each job's margin.",
   },
 
   // ── Unit Economics ──────────────────────────────────────────────────────
@@ -429,7 +460,7 @@ export const STELLA_PAGES: PageContentMap = {
       `Your ${MANAGER_NAMES.stella.plan}, run by your ${MANAGER_NAMES.stella.name}, part of IDA Ultra. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. The Report holds the run's findings (costs rising quarter over quarter, spending against your budget), each with its one verdict, then What your jobs earn: each kind of job ranked by the profit it makes for every hour of work it takes, with One job type when you click one. Your plan's steps and How it's counted are on Ask IDA's Strategic Business Plan. Only your business's numbers, never another business's. Without IDA Ultra the page says Comes with IDA Ultra and See IDA Ultra opens Plan & Pricing.`,
     onPage: [
       { title: "Four buttons", body: "Report opens first: the run's findings and What your jobs earn. Strategy, Adjustments and Needs you are the Finance Manager's, as on the other strategy pages.", targetSelector: '[data-tour="manager-plan-tabs"]', placement: "bottom", whenMissing: `The ${MANAGER_NAMES.stella.plan} shows once it is switched on for your business and it has IDA Ultra.` },
-      { title: "The Report", body: "Each finding has one verdict, On track, Keep an eye on or Needs attention, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. IDA comments on an expense account only when it is 5% or more of your spending for the quarter; smaller accounts are under Detailed report with their numbers and no comment. Report opens on a summary: the headline numbers, then On track and Needs attention, or keep an eye on, the top five each by money at stake. A row opens the full report at that finding; Open the full report holds every finding, the small accounts, What your jobs earn and what IDA could not read. Back to the summary returns. The line at the top says Same run as your Strategic Business Plan, Open the plan and Run again.", targetSelector: '[data-tour="manager-report"], [data-tour="manager-report-full"]', placement: "top", whenMissing: "The Report shows once the page is switched on." },
+      { title: "The Report", body: "Each finding has one verdict, On track, Keep an eye on or Needs attention, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. IDA comments on an expense account only when it is 5% or more of your spending for the quarter; smaller accounts are under Detailed report with their numbers and no comment.", more: "Report opens on a summary: the headline numbers, then On track and Needs attention, or keep an eye on, the top five each by money at stake. A row opens the full report at that finding; Open the full report holds every finding, the small accounts, What your jobs earn and what IDA could not read. Back to the summary returns. The line at the top says Same run as your Strategic Business Plan, Open the plan and Run again.", targetSelector: '[data-tour="manager-report"], [data-tour="manager-report-full"]', placement: "top", whenMissing: "The Report shows once the page is switched on." },
       { title: "Open the full report", body: "Everything else is one press away: every finding as a full card with IDA's note, and this strategy's own results. The line beside the button says what is inside. Back to the summary, top left, returns; so does your browser's Back.", targetSelector: '[data-tour="manager-report-open-full"], [data-tour="manager-report-full"]', placement: "top", whenMissing: "The button shows under the two columns once the page is switched on. Press Next." },
       { title: "What IDA found", body: "One or two sentences: the kinds of job that earn the most and the least for every hour of work. When crew hours are known on fewer than half the finished jobs, it says it cannot say yet, why, and what to do instead. Show the math for opens the one that earns least; See the plan opens your Strategic Business Plan.", targetSelector: '[data-tour="profit-plan-headline"]', placement: "bottom", whenMissing: "What IDA found is in What your jobs earn on the Report." },
       { title: "Which jobs pay best for the work they take", body: "Each kind of job, ranked by Profit per hour of work, with its Jobs, Profit per job, Work per job, Calls and emails per job won and Margin after everything. A gray row says Too few to judge. Jobs with no service are left out of the ranking; How sure IDA is counts them. A row marked estimated has crew hours or crew pay that are a guess on most of its jobs. Click a kind of job to open it.", targetSelector: '[data-tour="profit-plan-ranking"]', placement: "top", whenMissing: "The ranking is in What your jobs earn on the Report." },
@@ -468,7 +499,9 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ia_insights_trends: {
     title: "Insights Overview: your books on one screen",
     body:
-      "Insights is the last group of the STELLA menu: Insights, then Overview. STELLA Insights fits on one screen, like the other products' Insights. At the top: Open an area, the date range and what to compare it with, and under them the month your reports end on and Cash or Accrual basis. Then your key numbers from the books (Income, Expenses, Net profit, Change in cash and Cash from operations), each with its last 12 months: click one for its trend over the year against the months you compare with. Doing well and Focus are what your statements themselves say (the books balance, what you are owed and how much of it is late); a Focus item says what to do about it. Then six charts: Income and expenses, Net profit, Biggest changes, Expenses by account, Income by account and Cash. Full table opens any report with its Export (CSV, Excel, PDF) and Print. STELLA has no score yet; that needs monthly snapshots of the books.",
+      "Insights is the last group of the STELLA menu: Insights, then Overview. STELLA Insights fits on one screen, like the other products' Insights. At the top: Open an area, the date range and what to compare it with, and under them the month your reports end on and Cash or Accrual basis.",
+    more:
+      "Then your key numbers from the books (Income, Expenses, Net profit, Change in cash and Cash from operations), each with its last 12 months: click one for its trend over the year against the months you compare with. Doing well and Focus are what your statements themselves say (the books balance, what you are owed and how much of it is late); a Focus item says what to do about it. Then six charts: Income and expenses, Net profit, Biggest changes, Expenses by account, Income by account and Cash. Full table opens any report with its Export (CSV, Excel, PDF) and Print. STELLA has no score yet; that needs monthly snapshots of the books.",
     onPage: [
       { title: "Your month and basis", body: "Month sets where the reports end; Cash basis counts money when it moves, Accrual basis when you invoice or are billed. Every number, chart and report follows, and the links keep them.", targetSelector: '[data-tour="stella-report-period"]', placement: "bottom" },
       { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months, and compare with the months before or the same months last year. Every change on the page uses this one comparison.", targetSelector: '[data-tour="insights-slicers"]', placement: "bottom" },
@@ -535,19 +568,102 @@ export const STELLA_PAGES: PageContentMap = {
       "Connect an account and transactions flow in automatically instead of being typed. Everything then lands in the Inbox for you to categorize, which is the difference between books that stay current and books you rebuild in a panic each quarter. On STELLA Free this page shows Import a statement and the automatic bank sync add-on (a monthly add-on for one bank login), which is included with STELLA Standard and up.",
   },
   stella_settings_period_close: {
-    title: "Period Close: drawing a line under a month",
+    title: "Period Close: it lives under Month end now",
     body:
-      "Closing a period locks it, so a stray edit can't quietly change a month you've already reported on. It checks the ledger balances before it will let you close, and reopening is deliberate and recorded. Close a month once you're confident in it, not before.",
+      "Closing a month moved next to reconciling it: Ledger & Reporting > Month end > Close the month. This page is the old door, kept so nobody loses their way.",
     onPage: [
       {
-        title: "Is it safe to close?",
+        title: "Open Month end",
         body:
-          "The line at the top says whether your ledger balances (debits equal credits). If it is out, STELLA refuses to close, because closing would freeze the mistake in place.",
+          "Press the button to open Month end on its third step, Close the month. Everything this page had is there: the balance line, Close a period, the list of periods and Reopen.",
+        targetSelector: '[data-tour="stella-period-close-moved"]',
+        placement: "bottom",
       },
+    ],
+  },
+
+  // Month end (28 Nov 2026, RR-s2.1): the two rows of STELLA's Month end group are one page opened on its
+  // step, a view of the Accounting page's own address. Keyed by each row's own id, so each has its Tour.
+  stella_month_end_reconcile: {
+    title: "Month end: Reconcile",
+    body:
+      "Month end is three steps in order: Review, Reconcile, Close. Reconciling ticks off what cleared your bank statement, account by account, and will not finish while there is a difference.",
+    onPage: [
+      {
+        title: "The three steps",
+        body:
+          "1 Review says how many bank lines from the month still need a category. 2 Reconcile lists your bank and card accounts. 3 Close locks the month. Each tab says what is left on it.",
+        targetSelector: '[data-tour="stella-month-end-steps"]',
+        placement: "bottom",
+      },
+      {
+        title: "Your bank and card accounts",
+        body:
+          "Each account says the day it is reconciled through. Reconcile, with the month's name, starts one for that account with the statement dates already set to the day after the last one. Done means it is reconciled through the month's last day. The list shows once your chart has a bank or card account.",
+        targetSelector: '[data-tour="stella-month-end-accounts"]',
+        placement: "bottom",
+      },
+      {
+        title: "Start one, and the worksheet",
+        body:
+          "Start one opens Start a reconciliation: bank and card accounts first, Show other accounts for the rest, the statement dates, and the closing balance from your statement. In the worksheet tick each line that is on the statement; Finish unlocks when the difference is zero.",
+        targetSelector: '[data-tour="stella-month-end-steps"]',
+        placement: "top",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="stella-month-end-steps-reconcile"]',
+        advance: "click",
+        title: "Open step 2, Reconcile",
+        body: "Press 2 Reconcile. The pane under the tabs switches to your accounts and your reconciliations.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="stella-month-end-accounts"]',
+        advance: "next",
+        waitForMs: 2500,
+        title: "Find the account your statement is for",
+        body: "Read the line under its name: Last reconciled through, with a date. Press its Reconcile button when your statement is in hand, or Next to carry on looking.",
+        placement: "bottom",
+      },
+    ],
+  },
+  stella_month_end_close: {
+    title: "Month end: Close the month",
+    body:
+      "Closing a period locks it, so a stray edit cannot quietly change a month you have already reported on. STELLA checks that the ledger balances before it will close, and reopening is deliberate and recorded.",
+    onPage: [
       {
         title: "Close a period",
         body:
-          "Press Close a period, set From and To (the first and last day of the month), add Notes on what you reviewed, then Close the period. Everything dated inside is locked; a correction afterward is an adjusting entry. Periods lists each one, and Reopen unlocks it.",
+          "Press Close a period, set From and To (the first and last day of the month), add Notes on what you reviewed, then Close the period. Everything dated inside is locked; a correction afterward is an adjusting entry.",
+        targetSelector: '[data-tour="stella-close-period"]',
+        placement: "bottom",
+      },
+      {
+        title: "Periods you closed",
+        body:
+          "Closed lists the months that are locked, each with Reopen. Reopened lists the ones you unlocked again. Reopen asks first, and it is recorded. The two pills show once you have closed a period.",
+        targetSelector: '[data-tour="stella-periods-filter"]',
+        placement: "top",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="stella-month-end-steps-close"]',
+        advance: "click",
+        title: "Open step 3, Close",
+        body: "Press 3 Close. The line at the top says whether your ledger balances; if it does not, STELLA refuses to close.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="stella-close-period"]',
+        advance: "next",
+        waitForMs: 2500,
+        title: "Close a period, when you are ready",
+        body: "Close a period opens the From, To and Notes boxes. Nothing is locked until you press Close the period in that box. Press Next to finish here without closing anything.",
+        placement: "bottom",
       },
     ],
   },
@@ -639,13 +755,16 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ledger_accounting: {
     title: "Accounting: moving from QuickBooks, journal entries and reconciling",
     body:
-      "The bookkeeper's drawer: Move from QuickBooks, Opening Balances, Journal Entries, Bank Reconciliation, Audit Log, Document Library and Compliance Reminders. Journal entries cover what a bank line can't explain, and every change records who made it. On STELLA Free, Move from QuickBooks, Opening Balances and Bank Reconciliation are yours; Journal Entries and the Audit Log come with STELLA Standard (their tabs show Not in your plan), so the page opens on Opening Balances.",
+      "Tools your bookkeeper uses: Move from QuickBooks, Opening Balances, Journal Entries, Audit Log, Document Library and Compliance Reminders. Bank Reconciliation is still a tab here; it opens Month end, where reconciling and closing the month now live. Journal entries cover what a bank line can't explain, and every change records who made it. The page opens on Journal Entries. On STELLA Free, Move from QuickBooks, Opening Balances and Bank Reconciliation are yours; Journal Entries and the Audit Log come with STELLA Standard (their tabs show Not in your plan), so there the page opens on Opening Balances.",
+    // PBP-41 (28 Nov 2026): these eight stops open the Move from QuickBooks tab (route: MOVE_TAB). They used
+    // to describe it while the page showed Journal Entries, each with a "Press Next" note.
     onPage: [
       {
         title: "Move from QuickBooks",
         body:
           "The first tab. Moving from QuickBooks Online? It brings your accounts, customers, vendors, products, open invoices, unpaid bills and balances over in one pass, in the right order, then checks that your books in IDA match QuickBooks. Every plan, Free included.",
         targetSelector: '[data-tour="stella-accounting-tabs-move"]',
+        route: MOVE_TAB,
         placement: "bottom",
       },
       {
@@ -653,6 +772,7 @@ export const STELLA_PAGES: PageContentMap = {
         body:
           "1 Start date and files, 2 Check, 3 Bring it in, 4 Do the totals match? Nothing comes over until you press Bring it all in, and you can come back to this tab any time.",
         targetSelector: '[data-tour="move-qbo-steps"]',
+        route: MOVE_TAB,
         placement: "bottom",
         whenMissing: "Open the Move from QuickBooks tab to see its four steps: Start date and files, Check, Bring it in, Do the totals match? Press Next.",
       },
@@ -661,6 +781,7 @@ export const STELLA_PAGES: PageContentMap = {
         body:
           "Books start on: pick the first day of the month after the last month you reconciled in QuickBooks. Everything before it comes over as opening balances or history; everything on or after it is a normal IDA record. Run each QuickBooks report as of the day before.",
         targetSelector: '[data-tour="move-qbo-start"]',
+        route: MOVE_TAB,
         placement: "bottom",
         whenMissing: "Once a move has come over, the tab shows its totals instead of the start date. Press Next.",
       },
@@ -670,6 +791,7 @@ export const STELLA_PAGES: PageContentMap = {
         body:
           "Connect QuickBooks (recommended): you sign in on Intuit's page and pick your company, and IDA reads it for you, no exports. It reads only, changes nothing in QuickBooks, and nothing comes over until you press Bring it all in. Then What we read lists each part with its count, and Check them opens the same check as the files. Upload files is today's way: nine reports, dropped here.",
         targetSelector: '[data-tour="move-qbo-ways"]',
+        route: MOVE_TAB,
         placement: "bottom",
         whenMissing: "Connect QuickBooks shows here once it is switched on for your business. Until then, upload the files below. Press Next.",
       },
@@ -678,6 +800,7 @@ export const STELLA_PAGES: PageContentMap = {
         body:
           "Upload files: nine reports, each with the clicks in QuickBooks to export it to Excel: Account List, Customer Contact List, Vendor Contact List, Product/Service List, Open Invoices, Unpaid Bills, Trial Balance, the 1099 Transactions detail report (only if you pay contractors) and the Invoice List (optional). Copy steps puts the list on your clipboard.",
         targetSelector: '[data-tour="move-qbo-files"]',
+        route: MOVE_TAB,
         placement: "top",
         whenMissing: "The list of QuickBooks files shows before anything has come over. Press Next.",
       },
@@ -686,6 +809,7 @@ export const STELLA_PAGES: PageContentMap = {
         body:
           "Excel or CSV, in any order: we work out which is which, then check every file at once and show what will happen. A file opens only when it needs you, and the bank card takes your statement's ending balance and any checks or deposits that had not cleared.",
         targetSelector: '[data-tour="move-qbo-drop"]',
+        route: MOVE_TAB,
         placement: "top",
         whenMissing: "The drop shows before anything has come over. Press Next.",
       },
@@ -694,6 +818,7 @@ export const STELLA_PAGES: PageContentMap = {
         body:
           "After Bring it all in: what customers owe, what you owe suppliers, every account, the bank and the lists, each checked against your QuickBooks files to the cent. A difference you can explain gets a note. The carried-over invoices have their reminders off until you press Start reminders, and Undo the move takes back what nothing uses yet.",
         targetSelector: '[data-tour="move-qbo-totals"]',
+        route: MOVE_TAB,
         placement: "top",
         whenMissing: "The totals show once your files have come over. Press Next.",
       },
@@ -702,6 +827,7 @@ export const STELLA_PAGES: PageContentMap = {
         body:
           "When the move was read from QuickBooks, this line says so under the checks. Disconnect QuickBooks ends the connection at Intuit; if you leave it, IDA disconnects by itself once Undo the move is no longer available (the start date's month is closed).",
         targetSelector: '[data-tour="move-qbo-connection"]',
+        route: MOVE_TAB,
         placement: "top",
         whenMissing: "A move read from QuickBooks shows its read-only connection here, with Disconnect QuickBooks. Press Next.",
       },

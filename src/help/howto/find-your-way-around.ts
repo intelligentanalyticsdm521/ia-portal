@@ -86,6 +86,7 @@ export const TOPIC: HelpTopic = {
         "Click your name at the top right. The account menu has My account (Account Settings, Tutorials and Install the app), then Business settings: Your business, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts, Email Sender Domain and IDA Learning. Data & Privacy, All settings and Sign out are at the bottom.",
         "Click the gear at the bottom of the rail. Settings opens with one group per product (ARION, OLIVER, SPARK, STELLA, ARGUS): the pages you set up once, like Settings (the gear) → SPARK → Senders.",
         "Click Help (the ? at the top). Every topic is listed by product, each with Tour, Self Guided and How To.",
+        "On a phone the top bar has no ?: press Menu at the bottom, then Help at the top of the menu. It opens the same Help.",
         "Click Ask IDA at the bottom right and ask in your own words, for example \"how do I create an email campaign\". It says what the thing is and where it lives, then offers Tour, Self Guided, Read it and a button to open the page. Read it opens that How To, for example When you reach a plan limit, written out with its steps. It is free (IDA Basic).",
         "To read every How To, click Help (the ? at the top), then Every How To, to read at the foot of the list. Each product lists its walkthroughs and sections, then its How Tos (How To: When you reach a plan limit, How To: Add or remove an add-on, and so on).",
         "To go back to where you started, click Home at the top of the rail.",

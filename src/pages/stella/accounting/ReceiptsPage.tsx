@@ -61,6 +61,8 @@ type Receipt = {
   effective_date: string | null;
   ready_to_book: boolean;
   promoted_to_transaction_id: string | null;
+  /** G1 (28 Nov 2026): the booked row is matched to its bank line in the Inbox. */
+  bank_line_matched?: boolean | null;
   error_message: string | null;
   created_at: string;
 };
@@ -267,7 +269,7 @@ export function StellaReceiptsPage() {
               vendor: r.effective_vendor || <span style={{ color: "#C7D0DB" }}>—</span>,
               category: r.coa_code ? `${r.coa_code} · ${r.coa_name}` : <span style={{ color: "#C7D0DB" }}>—</span>,
               state: r.promoted_to_transaction_id
-                ? <Pill tone="good">booked</Pill>
+                ? <Pill tone="good">{r.bank_line_matched ? "booked · bank line matched" : "booked"}</Pill>
                 : r.ready_to_book ? <Pill tone="brand">ready</Pill>
                 : <Pill tone="warn">needs details</Pill>,
               action: r.promoted_to_transaction_id ? null : (

@@ -45,8 +45,11 @@ test("every page of sent invoices", async () => {
   assert.equal(asked.filter((p) => p.startsWith("/invoices?status=sent&")).length, 2);
 });
 
+// 28 Nov 2026: the Record payment drawer became the standard record window, shared with Invoices >
+// Mark as paid (components/oliver/RecordPaymentWindow.tsx). The rule moved with it.
 test("the drawer uses it", () => {
-  const s = readFileSync(new URL("../src/pages/oliver/OliverPaymentsPage.tsx", import.meta.url), "utf8");
+  const s = readFileSync(new URL("../src/components/oliver/RecordPaymentWindow.tsx", import.meta.url), "utf8");
+  assert.match(readFileSync(new URL("../src/pages/oliver/OliverPaymentsPage.tsx", import.meta.url), "utf8"), /<RecordPaymentWindow/, "Payments opens the shared window");
   assert.ok(s.includes("loadOpenInvoices("), "Record payment does not read open invoices through loadOpenInvoices");
   assert.ok(!s.includes('"/invoices?status=sent")'), "Record payment still reads one page in the old shape");
 });
@@ -55,6 +58,6 @@ test("Date received is the owner's own day, not the UTC day (D-RECORD-PAYMENT-DA
   const { todayForDateBox } = await import("../src/lib/oliver/openInvoices.ts");
   const d = new Date(2026, 10, 19, 18, 55); // 19 Nov, 6:55 PM local
   assert.equal(todayForDateBox(d), "2026-11-19");
-  const s = readFileSync(new URL("../src/pages/oliver/OliverPaymentsPage.tsx", import.meta.url), "utf8");
-  assert.ok(s.includes("useState<string>(todayForDateBox())"), "the drawer's date box does not start on the owner's day");
+  const s = readFileSync(new URL("../src/components/oliver/RecordPaymentWindow.tsx", import.meta.url), "utf8");
+  assert.ok(s.includes("useState<string>(todayForDateBox())"), "the window's date box does not start on the owner's day");
 });

@@ -235,9 +235,15 @@ export function StellaVendorsPage() {
 // ── Add vendor or customer (create modal) ────────────────────────────────────
 // Mirrors the RecordTransactionModal chrome — small centered card, house
 // field styles. POSTs /ledger/vendors.
-function AddCounterpartyModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+// Exported 28 Nov 2026 (RR-s7.2): Record a bill's supplier box opens THIS window on top for "+ New supplier"
+// and comes back with the supplier picked, the way "+ New customer" does. `initialName` is what was typed.
+export function AddCounterpartyModal({ onClose, onCreated, initialName = "" }: {
+  onClose: () => void;
+  onCreated: (created?: { counterparty_id: string; display_name: string; type: string; source: string }) => void;
+  initialName?: string;
+}) {
   const { post } = useStellaApi();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName);
   const [type, setType] = useState("vendor");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -258,7 +264,7 @@ function AddCounterpartyModal({ onClose, onCreated }: { onClose: () => void; onC
     setErr(null);
     setSaving(true);
     try {
-      await post("/ledger/vendors", {
+      const made = await post<{ counterparty_id: string }>("/ledger/vendors", {
         display_name: name.trim(),
         type,
         email: email.trim() || null,
@@ -271,7 +277,7 @@ function AddCounterpartyModal({ onClose, onCreated }: { onClose: () => void; onC
         address_state: state.trim() || null,
         address_postal_code: zip.trim() || null,
       });
-      onCreated();
+      onCreated(made?.counterparty_id ? { counterparty_id: made.counterparty_id, display_name: name.trim(), type, source: "manual" } : undefined);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Failed to add the counterparty. Please try again.");
     } finally {

@@ -21,13 +21,13 @@
 // nav-dump tours of derivedTours.ts are gone: every tour is a journey's steps
 // (src/journeys), reached from Help, Ask ARGUS, Explain this page and the
 // welcome walk-through.
-import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, sideScrollParentBox, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, TOUR_TARGET_OPEN_MS } from "../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, sideScrollParentBox, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, TOUR_TARGET_OPEN_MS, targetSearchMs } from "../lib/tourTarget";
 
 /** How long a stop waits for its own target before lighting a fallback. */
 export const FALLBACK_GRACE_MS = 1500;
 /** A stop that opened another page waits longer: that page still has to load its data. */
 export const FALLBACK_GRACE_AFTER_ROUTE_MS = 4000;
-/** How long the highlight keeps re-checking where its target is after a stop opens. */
+/** How long a stop may bring its target back into view by itself after it opens (the ring follows the target for as long as the stop is open). */
 export const TARGET_FOLLOW_MS = 6000;
 /** A stop that has shown no card for this long could not be shown (its page was never reached). The
  *  longest honest wait is the 4 s target search plus the 4 s grace after a page change. */
@@ -40,7 +40,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { atRoute } from "../lib/routeMatch";
 import { X, ChevronRight, ChevronLeft, Play } from "lucide-react";
 import { useSparkApi } from "../hooks/useSparkApi";
-import { placeTooltip, type Placement } from "./walkthroughs/placeTooltip";
+import { boxesChanged, keepClearBoxes, placeTooltip, type Box, type Placement } from "./walkthroughs/placeTooltip";
+import { buttonWords, stepButtonLabel } from "../lib/tourWords";
 
 export interface TourStep {
   targetSelector?: string;             // CSS selector; omit for centered hero step
@@ -58,6 +59,8 @@ export interface TourStep {
    *  fallback, or nothing, is): "This opens once your sending domain is ready."
    *  Replaces the generic "isn't visible" line. */
   whenMissing?: string;
+  /** Things the card must not sit on, beside its target: a CSS selector list (placeTooltip `avoid`). */
+  keepClear?: string;
 }
 
 export interface TourDef {
@@ -109,6 +112,8 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   /** Measured card height — see tooltipStyle; an assumed one was the bug. */
   const cardEl = useRef<HTMLDivElement | null>(null);
   const [cardH, setCardH] = useState(0);
+  /** What the card keeps clear of, beside its target (the step's keepClear), as boxes on screen. */
+  const [avoid, setAvoid] = useState<Box[]>([]);
   const accent = tour.accent || PLATFORM_BLUE;
 
   const step = tour.steps[stepIdx];
@@ -207,7 +212,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       const elapsed = performance.now() - start;
       if (!el) {
         // Lazy-loaded chunks can take a moment; keep trying up to 4s.
-        if (elapsed < 4000) {
+        if (elapsed < targetSearchMs(step.targetSelector, window.innerWidth)) {
           raf = window.setTimeout(measure, 16);
           return;
         }
@@ -271,11 +276,17 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     if (opened) raf = window.setTimeout(measure, TOUR_TARGET_OPEN_MS);
     else measure();
 
+    function readAvoid() {
+      const boxes = keepClearBoxes(step.keepClear);
+      setAvoid((prev) => (boxesChanged(prev, boxes) ? boxes : prev));
+    }
     function onResize() {
       if (cancelled) return;
       const r = captureRect();
       if (r) setTargetRect(r);
+      readAvoid();
     }
+    readAvoid();
     window.addEventListener("resize", onResize);
     window.addEventListener("scroll", onResize, true);
     // The page keeps laying out after the stop is lit (a card above fills in
@@ -288,19 +299,26 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     // While following, a target that the page pushed off screen (a row above it
     // opened) is brought back into view, a few times at most; a person's own
     // scrolling is never fought (this runs on the timer, not on scroll).
+    // 28 Nov 2026 (N-HELP-RING-SETTLE): the ring follows its target for as long as the stop is open, as Self
+    // Guided's does. It used to stop after TARGET_FOLLOW_MS, so a page that finished moving later (a slow
+    // load, a long smooth scroll, a tab in the background) left an empty ring where the target had been.
+    // Only the scrolling into view is still limited to the first seconds and to three tries.
     let followScrolls = 0;
+    let mayScroll = true;
     function followTick() {
-      if (cancelled || !step.targetSelector) return;
+      if (cancelled) return;
+      readAvoid();
+      if (!step.targetSelector) return;
       const el = findTourTarget(step.targetSelector);
       if (!el) return;
       const r = el.getBoundingClientRect();
       setTargetRect(r);
       const off = tourTargetOffScreen(r, scrollParentBox(el), window.innerHeight);
       const offSide = tourTargetOffSideways(r, sideScrollParentBox(el), window.innerWidth);
-      if ((off || offSide) && followScrolls < 3) { followScrolls += 1; el.scrollIntoView(tourScrollOptions(off, offSide)); }
+      if (mayScroll && (off || offSide) && followScrolls < 3) { followScrolls += 1; el.scrollIntoView(tourScrollOptions(off, offSide)); }
     }
     const followTimer = window.setInterval(followTick, 250);
-    const followStop = window.setTimeout(() => clearInterval(followTimer), TARGET_FOLLOW_MS);
+    const followStop = window.setTimeout(() => { mayScroll = false; }, TARGET_FOLLOW_MS);
     return () => {
       cancelled = true;
       clearTimeout(raf);
@@ -362,6 +380,9 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     if (h && Math.abs(h - cardH) > 1) setCardH(h);
   }, [ready, stepIdx, cardH, step?.title, step?.body]);
 
+  // The words fit the button (PBP-20, PBP-42): the last stop says Finish, every other stop Next.
+  const isLast = stepIdx + 1 === tour.steps.length;
+
   // Tooltip position.
   //
   // The height used to be `180; // approx`, and the approximation was the bug:
@@ -377,11 +398,14 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       width: w,
       height: cardH || 200,
       placement: step.placement as Placement | undefined,
+      avoid,
     })
     ?? { left: `calc(50% - ${w / 2}px)`, top: `calc(50% - ${(cardH || 200) / 2}px)`, width: w };
 
   // Spotlight cut-out via box-shadow (covers entire viewport with a hole).
-  const spotlightStyle: React.CSSProperties = targetRect ? {
+  // While a stop is still looking for its target the page is dimmed with no ring: the last stop's ring is
+  // not left lit in the old place (N-HELP-RING-SETTLE, 28 Nov 2026).
+  const spotlightStyle: React.CSSProperties = ready && targetRect ? {
     position: "fixed",
     top: targetRect.top - 6,
     left: targetRect.left - 6,
@@ -402,7 +426,11 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
 
   return (
     <div className="fixed inset-0 z-[9997]" role="dialog" aria-modal="true" aria-label={tour.title}>
-      <div style={spotlightStyle} />
+      {/* key: a new stop gets a new ring, and the ring and the plain dim are two different elements. One element
+          switched between `inset: 0` (the dim) and top/left/width/height (the ring) lost its top and left when
+          the shorthand was cleared, so the ring was drawn at the corner of the screen until something moved it:
+          the real cause of N-HELP-RING-SETTLE "the ring is briefly drawn in the wrong place" (28 Nov 2026). */}
+      <div key={`${stepIdx}:${ready && targetRect ? "ring" : "dim"}`} style={spotlightStyle} data-tour-ring={ready && targetRect ? "on" : "off"} />
       {!ready && stuck && (
         <div
           className="fixed z-[9999] rounded-xl bg-white shadow-2xl border-2"
@@ -493,10 +521,10 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
           </div>
           <div className="p-4">
             <div className="text-sm font-bold text-slate-900 mb-1.5">{step.title}</div>
-            <div className="text-xs text-slate-600 leading-relaxed">{step.body}</div>
+            <div className="text-xs text-slate-600 leading-relaxed" data-tour-body>{buttonWords(step.body, isLast)}</div>
             {step.whenMissing && !ownTarget && step.placement !== "center" && (
               <div className="mt-2 rounded bg-slate-50 border border-slate-200 px-2 py-1 text-[11px] text-slate-700" data-tour-when-missing>
-                {step.whenMissing}
+                {buttonWords(step.whenMissing, isLast)}
               </div>
             )}
             {step.targetSelector && !targetRect && !step.whenMissing && step.placement !== "center" && (
@@ -526,7 +554,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
                 className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold text-white"
                 style={{ background: accent, color: textOnColor(accent) }}
               >
-                {stepIdx + 1 === tour.steps.length ? "Finish" : <>Next <ChevronRight className="h-3 w-3" /></>}
+                {isLast ? stepButtonLabel(true) : <>{stepButtonLabel(false)} <ChevronRight className="h-3 w-3" /></>}
               </button>
             </div>
           </div>

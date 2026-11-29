@@ -38,6 +38,10 @@ export type HelpLaunchMode = "explain" | "doIt";
 
 /** Why a Self Guided is off. */
 export const NO_SELF = "This part has no hands-on steps yet. The Tour shows it.";
+/** Why a walk has no Self Guided: the plan's lock when that is the reason, else NO_SELF. */
+export function noSelfReason(walk: Pick<HelpWalk, "selfLocked">): string {
+  return walk.selfLocked || NO_SELF;
+}
 
 export interface TourDates {
   last_taken_at: string | null;
@@ -65,6 +69,11 @@ const TOUR_BTN = "bg-iadm-darkBlue hover:bg-iadm-blue80 text-white";
 const SELF_BTN = "bg-iadm-orange hover:opacity-90 text-white";
 const ROW_BTN = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 max-md:min-h-[40px]";
 const READ = "inline-flex items-center gap-1 text-xs font-medium text-iadm-darkBlue underline hover:text-iadm-blue80";
+
+/** "87 stops · 7 sections": the Tour's own count, the number its card shows as 1/87 (PBP-13, PBP-36). */
+export function tourCountLine(g: Pick<HelpTreeGroup, "tourStops" | "sections">): string {
+  return `${g.tourStops} ${g.tourStops === 1 ? "stop" : "stops"} · ${g.sections.length} ${g.sections.length === 1 ? "section" : "sections"}`;
+}
 
 function lastTakenLine(loading: boolean, d: TourDates): string {
   if (loading) return "Loading…";
@@ -156,7 +165,7 @@ export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, lo
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" data-help-full={g.key}>
                     <TourCell
                       title="Tour"
-                      subtitle={`${g.journey.steps.length} stops · ${g.sections.length} ${g.sections.length === 1 ? "section" : "sections"}`}
+                      subtitle={tourCountLine(g)}
                       icon={<Sparkles className="h-3.5 w-3.5" />}
                       kind="tour"
                       dates={guided}
@@ -167,7 +176,7 @@ export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, lo
                     />
                     <TourCell
                       title="Self Guided"
-                      subtitle={g.selfStepId ? g.journey.oneLiner : NO_SELF}
+                      subtitle={g.selfStepId ? g.journey.oneLiner : noSelfReason(g)}
                       icon={<MousePointer2 className="h-3.5 w-3.5" />}
                       kind="self"
                       dates={walked}
@@ -196,9 +205,9 @@ export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, lo
                             type="button"
                             onClick={() => s.selfStepId && onStart(g, s, "doIt")}
                             disabled={!s.selfStepId}
-                            title={s.selfStepId ? undefined : NO_SELF}
+                            title={s.selfStepId ? undefined : noSelfReason(s)}
                             className={`${ROW_BTN} ${SELF_BTN}`}
-                            aria-label={s.selfStepId ? `Self Guided: ${s.label}` : `Self Guided: ${s.label}. ${NO_SELF}`}
+                            aria-label={s.selfStepId ? `Self Guided: ${s.label}` : `Self Guided: ${s.label}. ${noSelfReason(s)}`}
                             data-help-start={s.selfStepId ? `${s.selfStepId}:doIt` : undefined}
                           >
                             <MousePointer2 className="h-3 w-3" /> Self Guided

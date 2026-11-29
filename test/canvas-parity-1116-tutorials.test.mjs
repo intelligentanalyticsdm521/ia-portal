@@ -16,7 +16,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 describe("Canvas Studio's tutorials teach the new tools", () => {
   const t = ARION_PAGES.my_brand_templates;
   test("Tour: the intro names the new widgets and the page's settings; the not-yet stop is gone", () => {
-    for (const w of ["Line", "Graphic", "Table", "Text combination", "Review card", "Product card", "Countdown", "Mockup", "Drawing", "Template", "Your designs", "Copy into other sizes", "Layouts", "Styles", "Guides", "Page notes", "Download settings", "Present"]) assert.ok(t.body.includes(w), w);
+    for (const w of ["Line", "Graphic", "Table", "Text combination", "Review card", "Product card", "Countdown", "Mockup", "Drawing", "Template", "Your designs", "Copy into other sizes", "Layouts", "Styles", "Guides", "Page notes", "Download settings", "Present"]) assert.ok(`${t.body} ${t.more ?? ""}`.includes(w), w); // 28 Nov 2026 (PBP-40): the Tour's card is short; the rest is the How To's (more)
     assert.ok(!(t.onPage ?? []).some((s) => /canvas-not-yet/.test(s.targetSelector ?? "")));
   });
   test("Self Guided: it points at the widgets and the page's settings inside the canvas, and changes nothing", () => {

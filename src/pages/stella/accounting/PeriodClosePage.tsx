@@ -5,8 +5,12 @@
 // which is precisely why the lock exists and why reopening is deliberate,
 // audited, and never silent.
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Lock, Unlock, ShieldCheck, AlertTriangle } from "lucide-react";
-import { StellaShell, fmtMoney } from "../StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "../StellaShell";
+import { FilterBar } from "../../../components/oliver/ui";
+import { ConfirmDialog, type ConfirmAsk } from "../../../components/ConfirmDialog";
+import { MONTH_END_WORDS, monthEndRoute, periodPills, periodsFor, reopenAsk, type PeriodFilter } from "./monthEndWords";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { businessDayIso, addDaysIso, monthEndIso } from "../../../lib/businessDates";
 import {
@@ -28,8 +32,26 @@ function lastMonth(today: string = businessDayIso()) {
   return { start: `${end.slice(0, 7)}-01`, end: monthEndIso(end) };
 }
 
+// RR-s2.2 (28 Nov 2026): Settings > STELLA > Period Close stays as a door; it opens Month end.
 export function StellaPeriodClosePage() {
+  return (
+    <StellaShell title="Period Close" subtitle="Close a month so the books stop moving, and keep a record of when, by whom, and why.">
+      <div data-tour="stella-period-close-moved" style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "18px 20px" }}>
+        <div style={{ fontSize: 13, color: "#0B1C24", marginBottom: 12 }}>{MONTH_END_WORDS.movedClose.text}</div>
+        <Link to={monthEndRoute("close")} style={{ display: "inline-flex", alignItems: "center", minHeight: 36, padding: "7px 13px", fontSize: 12, fontWeight: 600, borderRadius: 6, background: STELLA_RASPBERRY, color: "#fff", textDecoration: "none" }}>
+          {MONTH_END_WORDS.movedClose.button}
+        </Link>
+      </div>
+    </StellaShell>
+  );
+}
+
+/** The Period Close screen itself, every control kept; drawn by STELLA > Month end > Close the month. */
+export function PeriodCloseBody({ onChanged }: { onChanged?: () => void } = {}) {
   const api = useStellaApi();
+  const [ask, setAsk] = useState<ConfirmAsk | null>(null);
+  // RR-s4.2: "Periods you closed", with the reopened ones behind their own pill.
+  const [filter, setFilter] = useState<PeriodFilter>("closed");
   const [rows, setRows] = useState<Period[] | null>(null);
   const [tb, setTb] = useState<{ debit: number; credit: number; balanced: boolean; difference: number } | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -52,34 +74,33 @@ export function StellaPeriodClosePage() {
         period_start: form.period_start, period_end: form.period_end, notes: form.notes.trim() || null,
       });
       showNotice(`Closed: ${r.entries_locked} entries and ${r.transactions_locked} transactions locked.`);
-      setClosing(false); load();
+      setClosing(false); setFilter("closed"); load(); onChanged?.();
     } catch (e) {
       const d = (e as { details?: string })?.details;
       setError(d ? { message: d } : e);
     } finally { setBusy(false); }
   }
 
-  async function reopen(p: Period) {
-    if (!window.confirm(
-      `Reopen ${String(p.period_start).slice(0, 10)} → ${String(p.period_end).slice(0, 10)}?\n\n` +
-      `Everything in it becomes editable again. This is recorded in the audit log.`
-    )) return;
+  // RR-s4.2: Reopen asks in the app's own box.
+  function reopen(p: Period) {
+    setAsk({ ...reopenAsk(p), onConfirm: () => void runReopen(p) });
+  }
+  async function runReopen(p: Period) {
     setBusy(true); setError(null);
     try {
       await api.post(`/ledger/periods/${p.accounting_period_id}/reopen`, {});
       showNotice("Period reopened.");
-      load();
+      load(); onChanged?.();
     } catch (e) { setError(e); } finally { setBusy(false); }
   }
 
   return (
-    <StellaShell
-      title="Period Close"
-      subtitle="Close a month so the books stop moving, and keep a record of when, by whom, and why."
-      actions={<DbButton onClick={() => setClosing(true)}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Lock size={13} /> Close a period</span>
-      </DbButton>}
-    >
+    <>
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
+        <DbButton data-tour="stella-close-period" onClick={() => setClosing(true)}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Lock size={13} /> Close a period</span>
+        </DbButton>
+      </div>
       <DbNotice text={notice} />
       <DbError error={error} />
 
@@ -101,7 +122,12 @@ export function StellaPeriodClosePage() {
         </div>
       )}
 
-      <DbCard title="Periods">
+      <DbCard title={MONTH_END_WORDS.periodsTitle}>
+        {rows && rows.length > 0 && (
+          <div data-tour="stella-periods-filter">
+            <FilterBar pills={periodPills(rows)} activePill={filter} onPillChange={(k) => setFilter(k as PeriodFilter)} />
+          </div>
+        )}
         {!rows ? <DbLoading /> : (
           <DbTable
             columns={[
@@ -111,7 +137,7 @@ export function StellaPeriodClosePage() {
               { key: "notes", label: "Notes" },
               { key: "action", label: "" },
             ]}
-            rows={rows.map((p) => ({
+            rows={periodsFor(rows, filter).map((p) => ({
               ...p,
               period: `${String(p.period_start).slice(0, 10)} → ${String(p.period_end).slice(0, 10)}`,
               state: p.status === "closed" ? <Pill tone="good">closed</Pill> : <Pill tone="warn">open</Pill>,
@@ -121,10 +147,12 @@ export function StellaPeriodClosePage() {
                   </DbButton>
                 : null,
             })) as never}
-            empty={<DbEmpty
-              title="No periods closed yet"
-              reason="Once a month is reconciled and reviewed, close it so nothing shifts underneath your reports."
-            />}
+            empty={rows.length > 0
+              ? <DbEmpty title={filter === "closed" ? "No period is closed right now" : "No period was reopened"} reason={filter === "closed" ? "The ones you reopened are under Reopened." : "A period you reopen shows here until you close it again."} />
+              : <DbEmpty
+                  title="No periods closed yet"
+                  reason="Once a month is reconciled and reviewed, close it so nothing shifts underneath your reports."
+                />}
           />
         )}
       </DbCard>
@@ -152,6 +180,7 @@ export function StellaPeriodClosePage() {
           </div>
         </DbModal>
       )}
-    </StellaShell>
+      <ConfirmDialog ask={ask} product="stella" onClose={() => setAsk(null)} z={1100} />
+    </>
   );
 }

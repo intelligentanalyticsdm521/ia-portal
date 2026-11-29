@@ -5208,7 +5208,7 @@
     "open mileage & materials"
    ],
    "synonyms": [
-    "Mileage & Materials: coming in a later phase"
+    "Mileage & Materials: business miles and what a job used"
    ],
    "feature": {
     "key": "stella_ledger_mileage_materials",
@@ -7345,7 +7345,7 @@
     "lock last month"
    ],
    "synonyms": [
-    "Period Close: drawing a line under a month"
+    "Period Close: it lives under Month end now"
    ],
    "feature": {
     "key": "stella_settings_period_close",

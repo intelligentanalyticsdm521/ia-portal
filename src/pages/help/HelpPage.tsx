@@ -16,10 +16,12 @@
 import { Link } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
 import { useHelpTree } from "../../help/useHelpTree";
+import { useHelpIsOpen } from "../../help/useHelpBusiness";
 import { HowToIndex } from "./HowToIndex";
 
 export default function HelpPage() {
   const tree = useHelpTree();
+  useHelpIsOpen();
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-6">
       <div>
@@ -36,7 +38,7 @@ export default function HelpPage() {
           would rather read it. Open a full walkthrough, one section, or a How To.
         </p>
         <p className="mt-2 text-sm text-slate-600">
-          To take a Tour or do it Self Guided, press Help (the ? at the top of every page).
+          To take a Tour or do it Self Guided, press Help (the ? at the top of every page; on a phone, Menu, then Help).
         </p>
       </section>
       <HowToIndex tree={tree} />

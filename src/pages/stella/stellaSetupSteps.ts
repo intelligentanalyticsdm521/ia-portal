@@ -103,7 +103,8 @@ export interface StellaSetupStep {
 
 export const STELLA_SETUP_ROUTES = {
   bank: "/app/services/stella_settings_bank",
-  statementImport: "/app/services/stella_ledger_accounting?tab=reconcile",
+  // 28 Nov 2026: bank reconciliation (where the statement import lives) moved to Month end.
+  statementImport: "/app/services/stella_ledger_accounting?view=month_end&step=reconcile",
   coa: "/app/services/stella_ledger_coa",
   salesTax: "/app/services/stella_settings_sales_tax",
   inbox: "/app/services/stella_ledger_inbox",

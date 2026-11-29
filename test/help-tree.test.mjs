@@ -31,7 +31,7 @@ import { ALL_JOURNEYS, journeyToTour, journeyToInteractive } from "../src/journe
 import { LEADGEN_SECTIONS, LEADGEN_STEPS } from "../src/journeys/leadgenSetupJourney.ts";
 import { HELP_TOPICS } from "../src/help/topics.ts";
 import { buildHelpTree, railGroups, searchHelpTree, GEAR_LABEL } from "../src/help/helpTree.ts";
-import { docPage, docRoute, docRouteForTopic, findDoc, groupDoc, menuPathForRoute, sectionDoc, sectionSlug, plainText, plainTitle } from "../src/help/helpDocs.ts";
+import { docPage, docRoute, docRouteForTopic, findDoc, fullWords, groupDoc, menuPathForRoute, sectionDoc, sectionSlug, plainText, plainTitle } from "../src/help/helpDocs.ts";
 import { tourSections } from "../src/lib/tourTarget.ts";
 import { isValidElement } from "react";
 import { Link } from "react-router-dom";
@@ -83,7 +83,8 @@ function docProblems(tree, make = sectionDoc) {
       for (const p of doc.pages) {
         const step = want.find((x) => x.id === p.stepId);
         if (!step) continue;
-        if (p.about !== plainText(step.explain.body)) bad.push(`${p.stepId}: the guide does not say the Tour's words`);
+        // 28 Nov 2026 (PBP-5): a Tour stop is two or three sentences (explain.body); the guide says those AND the rest (explain.more).
+        if (p.about !== plainText(fullWords(step.explain))) bad.push(`${p.stepId}: the guide does not say the Tour's words`);
         if ((step.onPage || []).length + (p.path ? 1 : 0) !== p.steps.length) bad.push(`${p.stepId}: a Tour stop is missing from the steps`);
         if ((step.doIt || []).length !== p.doIt.length) bad.push(`${p.stepId}: a Self Guided step is missing`);
       }

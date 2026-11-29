@@ -345,7 +345,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
 
       {offerings.length > 0 && (
         <Field label="Add from your service catalog (optional)">
-          <select onChange={(e) => { if (e.target.value) { addPriceLine(e.target.value); e.target.value = ""; } }} style={selectStyle} defaultValue="">
+          <select data-tour="oliver-line-catalog" onChange={(e) => { if (e.target.value) { addPriceLine(e.target.value); e.target.value = ""; } }} style={selectStyle} defaultValue="">
             <option value="">Add offering as line item</option>
             {offerings.map((o) => {
               const ps = o.prices ?? [];

@@ -37,6 +37,20 @@ import type {
 // "ida" (11 Nov 2026): Ask IDA, its own entry at the top of the left rail (journeys/askIdaJourney.ts).
 export type JourneyProduct = "spark" | "oliver" | "arion" | "stella" | "consulting" | "argus" | "forge" | "settings" | "platform" | "ida";
 
+/**
+ * What a business must have for a stop to be shown (Help engine rules, 28 Nov 2026: PBP-16, PBP-39, PBP-53).
+ * A stop about something the business did not pick, or that its plan does not include, is left out
+ * (journeys/businessRules.ts decides; the same answer feeds Help's counts, the Tour and Self Guided).
+ */
+export interface StopNeeds {
+  /** The crew app version picked in Settings > OLIVER > Your apps: "staffing" or "front_desk". */
+  crewApp?: string;
+  /** A feature catalog key the plan must include (platform-api features). */
+  feature?: string;
+  /** A row of HESTIA's plan table (pages/forge/hestiaPlanLadder.json), by its key. */
+  hestia?: string;
+}
+
 export interface JourneyStep {
   /** Stable, addressable id — e.g. "spark.contacts". Survives content edits;
    *  alerts and ARGUS deep-link to these, so never renumber them. */
@@ -47,10 +61,24 @@ export interface JourneyStep {
   sectionLabel: string;
   /** Route to land on before the step renders. */
   route?: string;
+  /** The whole step (its menu stop, its on-page stops and its practice) is only for a business that has this. */
+  needs?: StopNeeds;
+  /**
+   * No stop of its own in the group's Tour or its section's Tour: a stop before it speaks for it (PBP-41,
+   * 28 Nov 2026: ten agent-role stops showed the same paragraph, and a group's Tour left its group for
+   * Ask IDA and Settings). The step keeps its id, its How To and its Self Guided, and its own page's
+   * Explain this page still shows it; a Tour that is started ON it starts with it.
+   */
+  foldInTour?: boolean;
+  /** Set by journeys/businessRules.ts on a page this business's plan locks: the plan that has it ("HESTIA Pro"). */
+  lockedNeeds?: string;
   /** TOUR mode — the consultant explaining. */
   explain: {
     title: string;
+    /** What the Tour's card says: two or three sentences (PBP-5, 28 Nov 2026). */
     body: string;
+    /** The rest, for the How To only (Read it): the Tour never shows it. */
+    more?: string;
     /** Where this stop lands when it is not the step's route (a page opened from another page's link, 12 Nov 2026). */
     route?: string;
     targetSelector?: string;
@@ -58,6 +86,8 @@ export interface JourneyStep {
     waitMs?: number;
     /** Said plainly while the target is not on the page yet (see TourStep.whenMissing). */
     whenMissing?: string;
+    /** Things the card must not sit on, beside its target (a CSS selector list; see placeTooltip). */
+    keepClear?: string;
   };
   /**
    * TOUR mode, continued — extra stops ON THE PAGE after landing there.
@@ -73,10 +103,24 @@ export interface JourneyStep {
   onPage?: Array<{
     title: string;
     body: string;
+    /** The rest, for the How To only (see explain.more). */
+    more?: string;
+    /** Where this stop is shown when it is not the step's own route: a tab of the same page (PBP-41, PBP-51). */
+    route?: string;
     targetSelector?: string;
     placement?: TourStep["placement"];
     waitMs?: number;
     whenMissing?: string;
+    /** Things the card must not sit on, beside its target (a CSS selector list; see placeTooltip). */
+    keepClear?: string;
+    /** Left out unless the business has this. */
+    needs?: StopNeeds;
+    /**
+     * Words to read, not a Tour stop: listed in the How To, never shown by the Tour (PBP-51, 28 Nov 2026).
+     * For a stop that had nothing on the page to light because it describes another screen (the post
+     * window, Social Channels); the stop that lights the way there carries it.
+     */
+    howToOnly?: boolean;
   }>;
 
   /** INTERACTIVE mode — the click-by-click the user performs themselves.
@@ -133,16 +177,18 @@ export function stepsToTourSteps(steps: JourneyStep[]): TourStep[] {
       route: s.explain.route ?? s.route,
       waitMs: s.explain.waitMs,
       whenMissing: s.explain.whenMissing,
+      keepClear: s.explain.keepClear,
     },
-    ...(s.onPage || []).map((o): TourStep => ({
+    ...(s.onPage || []).filter((o) => !o.howToOnly).map((o): TourStep => ({
       title: o.title,
       body: o.body,
       sectionLabel: s.sectionLabel,
       targetSelector: o.targetSelector,
       placement: o.placement,
-      route: s.route,
+      route: o.route ?? s.route,
       waitMs: o.waitMs,
       whenMissing: o.whenMissing,
+      keepClear: o.keepClear,
     })),
   ]);
 }
@@ -188,6 +234,11 @@ function scopedRunId(id: string, steps: JourneyStep[], scope: RunScope): string 
   return `${id}.${scope}.${String(part || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 }
 
+/** The steps that have stops in a group's (or a section's) Tour: every step but the folded ones; a Tour started on a folded step keeps it. */
+export function tourSteps(steps: JourneyStep[], fromStepId?: string): JourneyStep[] {
+  return steps.filter((s) => !s.foldInTour || s.id === fromStepId);
+}
+
 /**
  * TOUR mode: the whole journey, opened on `fromStepId` (or the beginning), with
  * "Jump to a section" in its header. "Get to a step individually" means jump
@@ -201,22 +252,24 @@ export function journeyToTour(journey: Journey, fromStepId?: string, scope?: Run
       id: scopedRunId(journey.tourId, steps, scope),
       title: journey.tourTitle,
       accent: journey.accent,
-      steps: stepsToTourSteps(steps),
+      // A page's own Tour is that page, folded or not; a section's Tour leaves the folded steps out.
+      steps: stepsToTourSteps(scope === "page" ? steps : tourSteps(steps, fromStepId)),
       sections: false,
       startAt: 0,
     };
   }
-  const from = startIndex(journey.steps, fromStepId);
+  const shown = tourSteps(journey.steps, fromStepId);
+  const from = startIndex(shown, fromStepId);
   // Each journey step contributes its nav-level stop, then any on-page
-  // stops � which is what turns a 12-stop skim into a real 5-8 minute
+  // stops, which is what turns a 12-stop skim into a real 5-8 minute
   // walkthrough of the actual screens.
   return {
     id: journey.tourId,
     title: journey.tourTitle,
     accent: journey.accent,
-    steps: stepsToTourSteps(journey.steps),
+    steps: stepsToTourSteps(shown),
     sections: true,
-    startAt: stepsToTourSteps(journey.steps.slice(0, from)).length,
+    startAt: stepsToTourSteps(shown.slice(0, from)).length,
   };
 }
 
