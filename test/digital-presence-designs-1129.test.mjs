@@ -164,6 +164,7 @@ describe("RR-a5 + PBP-54 Social Hub: its own limits, real tabs, Approvals with i
     ["Approvals (a link dressed as a tab)", "header button with its count (RR-a5.3)", () => has(HUB, "to={APPROVALS_ROUTE}") && APPROVALS_ROUTE === "/app/services/spark_approvals"],
     ["SPARK usage chips", "replaced by the page's own limits (RR-a5.1)", () => has(HUB, "meters={<SocialLimitsChip />}")],
     ["Phone: Open this on a tablet or computer", "opens on a phone (PBP-27); the list opens first on a phone", () => phoneStopForPage("my_brand_calendar") === null && has(HUB, 'setView(hasCalendar && !isPhone ? "calendar" : "list")')],
+    ["The list on a phone", "DataTable's cards with every column (PBP-27)", () => has(HUB, "<DataTable columns={POST_PHONE_COLUMNS} rows={posts}") && ['header: "Body", phone: "title"', 'header: "Status", phone: "status"', 'header: "When", phone: "line"', 'header: "Platforms", phone: "line"', 'header: "Why it failed", phone: "status"'].every((k) => has(HUB, k))],
   ];
   for (const [what, now, check] of HUB_PARITY) test(`Gate D, Social Hub: ${what} -> ${now}`, () => assert.ok(check(), what));
   test("a post's window follows the record-window rule (as Invoices): danger left asks first, one accent, status in the header", () => {
