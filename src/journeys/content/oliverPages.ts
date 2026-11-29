@@ -78,7 +78,7 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         title: "Workflows for your office",
-        body: "On the Activity tab. \"When this happens, do that\": a booking is confirmed, a job is finished, an invoice is paid, and the next steps run on their own. It opens the one Workflow Builder showing OLIVER's, with the ready-made ones (the booking and invoice emails, the quote follow-up, the overdue reminders, the review request).",
+        body: "On the Activity tab. \"When this happens, do that\": a booking is confirmed, a job is finished, an invoice is paid, and the next steps run on their own. It opens the one Workflow Builder showing OLIVER's, with the ready-made ones (the booking and invoice emails, the quote follow-up, the overdue invoice reminders, the review request).",
         targetSelector: '[data-tour="oliver-dashboard-tab-activity"]',
         placement: "bottom",
       },
