@@ -35,7 +35,7 @@ interface QuoteAnswer {
 }
 interface SearchAnswer { ok: boolean; results: SendingQuote[]; message: string | null; pick_own: { monthly_cents: number; active: boolean } }
 
-export function SendingDomainCard() {
+export function SendingDomainCard({ onState }: { onState?: (s: SendingDomainState | null) => void } = {}) {
   const { get, post, ready } = useSparkApi();
   const [state, setState] = useState<SendingDomainState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -60,7 +60,10 @@ export function SendingDomainCard() {
   const load = useCallback(async () => {
     setLoadError(null);
     try {
-      setState(await get<SendingDomainState>("/api/v1/sending-domain"));
+      const next = await get<SendingDomainState>("/api/v1/sending-domain");
+      setState(next);
+      // The Senders header names this domain too (PBP-46, D-SENDERS-HEADER-COUNT, 29 Nov 2026).
+      onState?.(next);
     } catch (e) {
       setLoadError(refusalMessage(e, "We couldn't load your sending domain just now. Try again in a minute."));
     }

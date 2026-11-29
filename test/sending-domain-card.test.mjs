@@ -48,7 +48,8 @@ test("a refusal shows the server's sentence; a pick that changed carries the new
 test("the Senders page carries the card, and the card says what it buys and never says tenant", () => {
   const page = read("src/pages/spark/SparkSenderDomainsPage.tsx");
   assert.match(page, /import \{ SendingDomainCard \} from "\.\.\/\.\.\/components\/spark\/SendingDomainCard";/);
-  assert.match(page, /<SendingDomainCard \/>/);
+  // PBP-46 (29 Nov 2026): the card also tells the header what it read.
+  assert.match(page, /<SendingDomainCard onState=\{setColdState\} \/>/);
   const card = read("src/components/spark/SendingDomainCard.tsx");
   assert.match(card, /"\/api\/v1\/sending-domain"/);
   assert.match(card, /"\/api\/v1\/sending-domain\/quote"/);
