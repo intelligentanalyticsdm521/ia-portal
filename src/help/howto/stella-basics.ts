@@ -1016,7 +1016,7 @@ export const TOPIC: HelpTopic = {
         "Cash flow: last 8 weeks compares money in and money out week by week. Expenses by account: this month shows where the money went.",
         "Accounts lists your connected bank and card accounts with their balances; a card you marked as personal says Personal. Upcoming recurring lists what repeats next.",
         "Record, at the top right, opens Record income, Record expense and Import a statement, so you can add a line by hand without leaving the page.",
-        "What is left to set up is on Ledger & Reporting → Dashboard, and every statement is on Ledger & Reporting → Insights → Reports.",
+        "What is left to set up is on Ledger & Reporting → Dashboard, under its Set up tab, and every statement is on Ledger & Reporting → Insights → Reports.",
       ],
     },
   ],
