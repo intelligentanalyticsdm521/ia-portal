@@ -106,7 +106,7 @@ const GATE_D = [
     file: "src/components/insights/InsightsBI.tsx",
     phone: ["data-bi-phone-cards>", "</div>"],
     table: ['<table className="w-full border-separate border-spacing-0 text-[12.5px]"', "</table>"],
-    features: ["head.map", "cell(r, h)", "navigate(biHref({ ...a, item: r.name }), { replace: true })", "data-bi-row", "mon.long", "No rows match."],
+    features: ["head.map", "cell(r, h)", "openRow(r.name)", "data-bi-row", "mon.long", "No rows match."],
   },
 ];
 
@@ -215,4 +215,17 @@ test("Budgets, Categories, Service Categories, Connect your AI and the bank chec
   assert.match(b, /key: `m\$\{i\}`, header: m, phone: "line"/);
   // Connect your AI: the person sits under the app's name, so Can, Connected and Last used all show without More.
   assert.match(read("src/pages/ida/ConnectYourAiView.tsx"), /key: "person", header: CONNECTED_HEADS\[1\], phone: "status"/);
+});
+
+test("a report's row opens its detail even on the report that opens first (the address carries the report)", async () => {
+  const src = read("src/components/insights/InsightsBI.tsx");
+  assert.match(src, /const openRow = \(name: string\) => navigate\(biHref\(\{ \.\.\.a, report: a\.report \|\| report\.id, item: name \}\), \{ replace: true \}\)/);
+  assert.equal((src.match(/onClick=\{\(\) => openRow\(r\.name\)\}|onRowClick=\{\(r\) => openRow\(r\.name\)\}/g) || []).length, 2, "the table row and the phone card both use it");
+  // biHref drops an item with no report: the reason the report must ride along.
+  const { biHref } = await import("../src/analytics/insightsBI.ts");
+  const base = { product: "stella", view: "catalogue", range: 3, compare: "prev" };
+  assert.doesNotMatch(biHref({ ...base, item: "Meals" }), /item=/);
+  assert.match(biHref({ ...base, report: "stella_expenses_by_account", item: "Meals" }), /item=Meals/);
+  // A phone has no columns to click, so the count line does not say to click one.
+  assert.match(src, /hasSeries && mode !== "phone" \? " · click a column to sort" : ""/);
 });
