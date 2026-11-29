@@ -257,3 +257,15 @@ describe("FilterBar's search on a phone", () => {
     assert.match(read("styles/index.css"), /@media \(max-width: 767px\) \{ input\.filter-bar-search \{ width: 100% !important; margin-left: 0 !important;/);
   });
 });
+
+// Found running the Reconcile Tour (29 Nov 2026): "Start one, and the worksheet" ringed the step tabs, because
+// DbButton does not pass data-tour. The hook sits on a wrapper, as Close a period's does.
+// MUTATION CHECK: the stop's selector back to stella-month-end-steps -> this test RED.
+describe("the Reconcile Tour's Start one stop rings Start one", () => {
+  test("the hook is on a wrapper around Start one, and the stop points at it", () => {
+    assert.match(read("pages/stella/accounting/AccountingPage.tsx"), /<span data-tour="stella-reconcile-start" style=\{\{ display: "inline-flex" \}\}><DbButton onClick=\{\(\) => setCreating\(true\)\}>/);
+    const j = read("journeys/content/stellaPages.ts");
+    const stop = j.slice(j.indexOf('title: "Start one, and the worksheet"'), j.indexOf('title: "Start one, and the worksheet"') + 600);
+    assert.match(stop, /targetSelector: '\[data-tour="stella-reconcile-start"\]'/);
+  });
+});

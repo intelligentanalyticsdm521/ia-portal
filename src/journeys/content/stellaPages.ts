@@ -607,8 +607,8 @@ export const STELLA_PAGES: PageContentMap = {
         title: "Start one, and the worksheet",
         body:
           "Start one opens Start a reconciliation: bank and card accounts first, Show other accounts for the rest, the statement dates, and the closing balance from your statement. In the worksheet tick each line that is on the statement; Finish unlocks when the difference is zero.",
-        targetSelector: '[data-tour="stella-month-end-steps"]',
-        placement: "top",
+        targetSelector: '[data-tour="stella-reconcile-start"]',
+        placement: "left",
       },
     ],
     doIt: [

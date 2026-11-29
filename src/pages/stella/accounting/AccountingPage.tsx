@@ -482,9 +482,11 @@ export function ReconcileTab({ monthEnd = null, startFor = null, onStartHandled,
       {!open ? (
         <DbCard
           title="Reconciliations"
-          actions={<DbButton onClick={() => setCreating(true)}>
+          // The Tour's hook is on a wrapper, as on Close a period: DbButton does not pass data-tour (the
+          // "Start one, and the worksheet" stop ringed the step tabs instead; found running the Tour, 29 Nov 2026).
+          actions={<span data-tour="stella-reconcile-start" style={{ display: "inline-flex" }}><DbButton onClick={() => setCreating(true)}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Plus size={13} /> Start one</span>
-          </DbButton>}
+          </DbButton></span>}
         >
           <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 12 }}>
             Tick off what cleared your bank statement. STELLA will not let you finish one that does not balance: 
