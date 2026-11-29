@@ -208,7 +208,7 @@ test("10. re-click follow-ups: Send now first on 191, a person's NAME on stop 8,
   assert.match(read("src/components/spark/SparkCampaignComposerModal.tsx"), /data-tour="campaign-send-now"/);
   assert.match(byTitle(crm, "A person's window: calls and lifecycle status").targetSelector, /:has\(\[data-tour="contact-row-menu"\], \[data-tour="contact-menu"\]\) > td:first-child/);
   const src = read("src/components/GuidedTour.tsx");
-  assert.match(src, /else if \(mayScroll && roomScrolled && sc && followScrolls < 3 && scrollForRoom\(r, sc\)\)/);
+  assert.match(src, /else if \(mayScroll && roomScrolled && sc && roomRescrolls < 3 && scrollForRoom\(r, sc\)\)/);
 });
 
 test("11. Consulting re-click follow-ups: an empty Projects page lights its empty card and says so; the access cards keep clear of the buttons and the log", () => {
