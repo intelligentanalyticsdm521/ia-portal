@@ -6,6 +6,7 @@ import { ReportButton } from '../../../components/insights/ReportButton';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import type { PluginAutoUpdateToggleBody } from '../../../lib/arionApi';
 import { ConfirmDialog, type ConfirmAsk } from '../../../components/ConfirmDialog';
+import { pluginStatusWords, updateLogStatusLabel } from '../../pluginStatusWords';
 import { brandColor } from "../../../config/brand";
 
 type UpdateItem = {
@@ -211,7 +212,7 @@ export function WebsiteUpdates() {
       {/* Plugin connection banner */}
       {!pluginConnected && (updatesLoading || autoCfgLoading ? null : (
         <div style={{ background: '#FEF3C7', borderLeft: '4px solid #D97706', padding: '12px 16px', marginBottom: 16, borderRadius: 4, fontSize: 13 }}>
-          <strong>Plugin not reachable.</strong> ARION can't reach the IA Plugin on this site (status: {pluginStatus || 'unknown'}). Update management requires the plugin to be installed, activated, and connected.
+          <strong>Updates are not available yet.</strong> {pluginStatusWords(pluginStatus)}
         </div>
       ))}
 
@@ -447,7 +448,7 @@ export function WebsiteUpdates() {
                       fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 3,
                       background: e.status === 'success' ? '#F0FDF4' : e.status === 'failure' ? '#FEF2F2' : '#F1F5F9',
                       color: e.status === 'success' ? '#065F46' : e.status === 'failure' ? '#991B1B' : '#64748B',
-                    }}>{e.status}</span>
+                    }}>{updateLogStatusLabel(e.status)}</span>
                   </td>
                   <td style={{ fontSize: 10, color: '#5A7A8A' }}>{e.triggered_by || 'system'}</td>
                 </tr>

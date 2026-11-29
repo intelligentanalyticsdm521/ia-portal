@@ -15,6 +15,7 @@ import { EngagementAlertCallout } from '../../components/insights/EngagementAler
 import { ProductWorkflowsLink } from '../../components/flows/ProductWorkflowsLink';
 import { Globe, Search as SearchIcon, MapPin, Layout, Apple as AppleIcon } from 'lucide-react';
 import { BRAND } from "../../config/brand";
+import { siteStatusLabel, sslStatusLabel } from '../../arion/pluginStatusWords';
 // Task #173 — dashboard onboarding banner that replaced the removed
 // "Get Started" nav entry. Self-gating (checks checklist + localStorage dismiss).
 // ArionDashboardSetupBanner removed 2026-06-17 — single onboarding nag
@@ -241,8 +242,8 @@ export function ArionOverviewPage({ service, status }: Props) {
           <div className="grid gap-4 xl:grid-cols-3">
             <ArionCard title="Hosting" subtitle="Website health and maintenance posture">
               <SimpleList rows={[
-                ['Site status', data?.hosting.siteStatus || '—'],
-                ['SSL', data?.hosting.sslStatus || '—'],
+                ['Site status', siteStatusLabel(data?.hosting.siteStatus)],
+                ['Certificate', sslStatusLabel(data?.hosting.sslStatus)],
                 ['WordPress', data?.hosting.wordpressVersion || '—'],
                 ['PHP', data?.hosting.phpVersion || '—'],
                 ['Plugin updates', formatNumber(data?.hosting.pluginUpdatesAvailable)],
