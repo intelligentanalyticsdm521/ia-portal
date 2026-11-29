@@ -45,7 +45,9 @@ import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { MyBrandUpgradeGate } from "../../components/MyBrandUpgradeGate";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { PlanLimitNotes } from "../../components/planLimit/PlanLimit";
-import { IadmModal, IadmButton } from "../../components/IadmModal";
+import { IadmModal } from "../../components/IadmModal";
+import { RecordWindowFooter } from "../../components/RecordWindowFooter";
+import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
 import { AskArgusButton } from "../../components/argus/AskArgusButton";
 import {
   SocialComposerModal,
@@ -1128,64 +1130,68 @@ function PostDetailModal({
     const pad = (n: number) => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   });
-  const [confirmCancel, setConfirmCancel] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState<ConfirmAsk | null>(null);
+  const [busy, setBusy] = useState<"reschedule" | "cancel" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const meta = STATUS_META[post.status];
+  const statusWord = meta?.label || post.status;
 
   async function doReschedule() {
-    setBusy(true); setError(null);
+    setBusy("reschedule"); setError(null);
     try {
       await onReschedule(new Date(newWhen).toISOString());
     } catch (e) {
       setError(`Reschedule failed: ${(e as Error).message}`);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
   async function doCancel() {
-    setBusy(true); setError(null);
+    setBusy("cancel"); setError(null);
     try {
       await onCancel();
-      setConfirmCancel(false);
     } catch (e) {
-      setConfirmCancel(false);
       setError(`Cancel failed: ${(e as Error).message}`);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
+  // The standard record window (design decisions 28 Nov 2026: "A post's window follows the same record-window
+  // rule as Invoices"; BASE-11 to BASE-14): ARION's eyebrow, the post's own words as its title, its two key
+  // facts under it, the status on the right of the header; the footer says what you can do with this post:
+  // Cancel post on the left (asks first, ConfirmDialog), the next step as the one accent button, Close.
   return (
     <IadmModal
       open
       onClose={onClose}
-      product="spark"
-      eyebrow="MY BRAND · SOCIAL POST"
-      title="Social post"
-      subtitle={meta?.label || post.status}
+      product="arion"
+      eyebrow="ARION · SOCIAL POST"
+      title={postWindowTitle(post.body)}
+      subtitle={`${statusWord} · ${formatWhen(post)}`}
+      headerActions={<span data-social-post-status className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta?.className || "bg-slate-100 text-slate-700"}`}>{statusWord}</span>}
       size="info"
       footer={
-        <>
-          {isScheduled && (
-            <button
-              type="button"
-              onClick={() => setConfirmCancel(true)}
-              disabled={busy}
-              className="mr-auto text-xs text-rose-600 hover:text-rose-700 inline-flex items-center gap-1"
-            >
-              Cancel post
-            </button>
-          )}
-          {/* "Ask about this post": a new Ask ARGUS chat with this post in it. */}
-          <AskArgusButton context={{ kind: "post", id: post.id, title: (post.body || "").slice(0, 60) || "Social post", text: post.body || null, route: "/app/services/my_brand_calendar" }} />
-          <IadmButton variant="ghost" onClick={onClose}>Close</IadmButton>
-          {isScheduled && (
-            <IadmButton variant="accent" product="spark" onClick={doReschedule} disabled={busy}>
-              {busy ? "Working…" : "Reschedule"}
-            </IadmButton>
-          )}
-        </>
+        <RecordWindowFooter
+          product="arion"
+          note={<AskArgusButton context={{ kind: "post", id: post.id, title: (post.body || "").slice(0, 60) || "Social post", text: post.body || null, route: "/app/services/my_brand_calendar" }} />}
+          actions={[
+            isScheduled && {
+              key: "cancel-post", label: "Cancel post", tone: "danger", busy: busy === "cancel", tour: "social-post-cancel",
+              title: "Take this post out of the queue so it never publishes",
+              onClick: () => setAsk({
+                title: "Cancel this post?",
+                body: "It comes out of the queue and will not publish. This cannot be undone.",
+                confirmLabel: "Yes, cancel it",
+                cancelLabel: "Keep post",
+                onConfirm: () => void doCancel(),
+              }),
+            },
+            isScheduled && { key: "reschedule", label: "Reschedule", tone: "accent", busy: busy === "reschedule", onClick: () => void doReschedule(), tour: "social-post-reschedule", title: "Move it to the date and time above" },
+            { key: "edit", label: "Edit in composer", tone: isScheduled ? "ghost" : "accent", onClick: onEdit, tour: "social-post-edit", title: "Open this post in the composer, as it is" },
+            { key: "close", label: "Close", closes: true },
+          ]}
+        />
       }
     >
       <div className="p-5 space-y-4">
@@ -1207,6 +1213,7 @@ function PostDetailModal({
                 {platformMeta(plat).label}
               </span>
             ))}
+            {(post.platforms || []).length === 0 && <span className="text-sm text-slate-500">No network picked yet</span>}
           </div>
         </div>
         <div>
@@ -1240,7 +1247,7 @@ function PostDetailModal({
           </div>
         )}
         {isScheduled && (
-          <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 flex items-center gap-2">
+          <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 flex flex-wrap items-center gap-2">
             <CalendarIcon className="h-4 w-4 text-blue-700 flex-shrink-0" />
             <label className="text-xs font-medium text-blue-900">Reschedule to:</label>
             <input
@@ -1251,47 +1258,17 @@ function PostDetailModal({
             />
           </div>
         )}
-        <div className="flex items-center justify-end pt-2">
-          <button
-            type="button"
-            onClick={onEdit}
-            className="text-xs font-semibold text-[#EF6C33] hover:underline"
-          >
-            Edit in composer →
-          </button>
-        </div>
       </div>
-
-      {/* Cancel-post confirm — IadmModal size="confirm" replaces window.confirm */}
-      {confirmCancel && (
-        <IadmModal
-          open
-          onClose={() => setConfirmCancel(false)}
-          product="spark"
-          eyebrow="MY BRAND · SOCIAL POST"
-          title="Cancel this post?"
-          size="confirm"
-          footer={
-            <>
-              <IadmButton variant="ghost" onClick={() => setConfirmCancel(false)}>Keep post</IadmButton>
-              <button
-                type="button"
-                onClick={doCancel}
-                disabled={busy}
-                className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors disabled:opacity-50"
-              >
-                {busy ? "Canceling…" : "Cancel post"}
-              </button>
-            </>
-          }
-        >
-          <div className="p-5 text-sm text-slate-700">
-            The scheduled post will be removed from the queue and will not publish. This cannot be undone.
-          </div>
-        </IadmModal>
-      )}
+      <ConfirmDialog ask={ask} product="arion" onClose={() => setAsk(null)} z={60} />
     </IadmModal>
   );
+}
+
+/** A post's window title: its own first words (a post has no name), else "Social post". PURE. */
+export function postWindowTitle(body: string | null | undefined): string {
+  const first = String(body || "").split(/\r?\n/)[0].trim();
+  if (!first) return "Social post";
+  return first.length > 60 ? `${first.slice(0, 57).trimEnd()}...` : first;
 }
 
 // ComingSoonOverlay HOC removed 2026-06-22 — see VoicePage.tsx note.
