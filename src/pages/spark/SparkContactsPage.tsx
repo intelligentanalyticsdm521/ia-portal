@@ -582,7 +582,8 @@ export function SparkContactsPage() {
     {
       key: "name", header: <SortHeader label="Name" col="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />,
       cell: c => (
-        <div className="flex items-center gap-2 min-w-0">
+        // data-contact-name: the Tour's "A person's window" stop lights a PERSON's name (the list shows companies first).
+        <div className="flex items-center gap-2 min-w-0" data-contact-name={c.customer_kind === "company" ? "company" : "person"}>
           {c.customer_kind === "company" ? (
             <div className="h-7 w-7 rounded-md bg-[#E8F4FB] flex items-center justify-center flex-shrink-0">
               <Building2 className="h-3.5 w-3.5 text-[#0C4A60]" />

@@ -77,9 +77,9 @@ export const SPARK_PAGES: PageContentMap = {
         title: "A person's window: calls and lifecycle status",
         body:
           "Click a person to open their window. Under Call list, Add to call list puts them on your calls for today; if they are already on it you see the call and the five outcome buttons. Their lifecycle status, tags and notes are there too, so the whole picture is one click away.",
-        // D-TOUR768-CRM-STOP8 (29 Nov 2026): lights a PERSON's name (the list shows companies first; a person's row has the
-        // person ... menu), the thing the words say to click; the name cell, so a table scrolled sideways comes back to it.
-        targetSelector: '.spark-table-row:has([data-tour="contact-row-menu"], [data-tour="contact-menu"]) > td:first-child, .spark-table-row > td:first-child, [data-card-row]',
+        // D-TOUR768-CRM-STOP8 (29 Nov 2026): lights a PERSON's name (the list shows companies first), the thing the words say
+        // to click; the name itself, so a table scrolled sideways comes back to it.
+        targetSelector: '[data-contact-name="person"], [data-contact-name], [data-card-row]',
         placement: "bottom",
         whenMissing: "No people here yet. Once you add one, click their row to open their window.",
       },

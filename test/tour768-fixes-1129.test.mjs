@@ -59,7 +59,7 @@ test("2. tourNoRingNote: own words on a fallback or with no ring, the isn't-visi
 test("3. each stop lights what its words name (first choice), and the hook is on its screen", () => {
   const first = (s) => splitSelectorList(s.targetSelector)[0];
   const want = [
-    [crm, "A person's window: calls and lifecycle status", '.spark-table-row:has([data-tour="contact-row-menu"], [data-tour="contact-menu"]) > td:first-child'],
+    [crm, "A person's window: calls and lifecycle status", '[data-contact-name="person"]'],
     [crm, "A company's page", ".spark-table-row > td:first-child"],
     [crm, "Write with AI", "[data-ai-write]"],
     [crm, "More widgets in Newsletter Studio", '[data-tour="ds-widgets"]'],
@@ -206,7 +206,7 @@ test("9. Self Guided: a step on the same page with words for a missing control s
 test("10. re-click follow-ups: Send now first on 191, a person's NAME on stop 8, and the room re-made when the page grows above", () => {
   assert.equal(splitSelectorList(byTitle(crm, "A send bigger than what is left today").targetSelector)[0], '[data-tour="campaign-send-now"]');
   assert.match(read("src/components/spark/SparkCampaignComposerModal.tsx"), /data-tour="campaign-send-now"/);
-  assert.match(byTitle(crm, "A person's window: calls and lifecycle status").targetSelector, /:has\(\[data-tour="contact-row-menu"\], \[data-tour="contact-menu"\]\) > td:first-child/);
+  assert.match(read("src/pages/spark/SparkContactsPage.tsx"), /data-contact-name=\{c\.customer_kind === "company" \? "company" : "person"\}/);
   const src = read("src/components/GuidedTour.tsx");
   assert.match(src, /else if \(mayScroll && roomScrolled && sc && roomRescrolls < 3 && scrollForRoom\(r, sc\)\)/);
 });
