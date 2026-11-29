@@ -107,6 +107,20 @@ export const STUCK_CARD_MS = 4000;
  * fallback and then jumped (the Tour has had the same grace since 1 Nov, GuidedTour FALLBACK_GRACE_MS).
  */
 export const SELF_FALLBACK_GRACE_MS = 1500;
+/**
+ * D-TOUR768-DEALSSG-STOP17 (29 Nov 2026): a step whose control is not on the page (Property Maps' Attach to, county
+ * facts and shapes before any property is found) left the screen dimmed with no card for its whole wait (up to 10 s),
+ * so it looked frozen. A step that has its own words for that case (whenMissing) now shows its card with them after
+ * this long, and keeps looking: when the control appears, the note goes and the control is lit (the track re-wires).
+ */
+export const SELF_EARLY_NOTE_MS = 1500;
+/** How long a step looks for its control before it shows its card without it (selfNoteAfterMs). */
+export function selfNoteAfterMs(step: { waitForMs?: number; whenMissing?: string; route?: string }): number {
+  const maxWait = step.waitForMs ?? 4000;
+  // Only on the page the walk is already on: a step that opens another page keeps its full wait, so a page still
+  // loading never flashes its "not here" words (Map a property's "your plan does not include" while Property Maps loads).
+  return step.whenMissing && !step.route ? Math.min(maxWait, SELF_EARLY_NOTE_MS) : maxWait;
+}
 export const STUCK_WORDS = "This step could not be shown";
 export const END_TOUR_LABEL = "End tour";
 
@@ -205,7 +219,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
     let raf = 0;
     let advanceListenerCleanup: (() => void) | null = null;
     const start = performance.now();
-    const maxWait = step.waitForMs ?? 4000;
+    const maxWait = selfNoteAfterMs(step);
     const advance = step.advance ?? "click";
 
     // N-HELP-RING-SETTLE: the search gave up ("I can't find that control") and the listener was never wired.

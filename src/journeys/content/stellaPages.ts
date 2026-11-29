@@ -193,8 +193,10 @@ export const STELLA_PAGES: PageContentMap = {
         title: "A line that is already in your books",
         body:
           "When a bank line is a bill you already paid here, or a receipt you already booked, What we think says so and the row's button reads Match, not Categorize. A payment to your card, or a move between your own accounts, offers Mark as a transfer. Neither is a cost, so neither is offered a category, and Approve leaves both alone. These show once such a line is in your Inbox.",
-        targetSelector: ".tbl",
-        placement: "top",
+        // D-TOUR768-LEDGER-STOP19 (29 Nov 2026): a row's Match (or Mark as a transfer), else a row's Categorize, never the whole table.
+        targetSelector: '[data-tour="stella-inbox-match"], [data-tour="stella-inbox-transfer"], [data-tour="stella-inbox-categorize"]',
+        placement: "bottom",
+        whenMissing: "No line in your Inbox is already in your books right now, so no row shows Match yet. A row's Categorize is lit instead when there is one.",
       },
       {
         title: "What STELLA learned",
@@ -207,8 +209,10 @@ export const STELLA_PAGES: PageContentMap = {
         title: "Open a row: details and Match",
         body:
           "Click any row for the full detail: fix the date, add a memo, flag it as paid personally so it lands in Owed to you, or mark it purely personal. A bank line that is already in your books gets matched instead of categorized: a deposit shows Already in your books? (Find the payments), and a transfer to you shows A reimbursement to you? (Find the lines). Tick the rows and press Match, so the money is counted once. A payroll service's debit shows This looks like your payroll paid (a date): press Match to payroll so it clears Payroll Liabilities instead of counting the wages twice, or Not this. Undo match puts it back.",
-        targetSelector: ".tbl",
-        placement: "top",
+        // D-TOUR768-LEDGER-STOP21 (29 Nov 2026): one row (its first cell, so a table scrolled sideways comes back to it), not the whole table.
+        targetSelector: ".tbl tbody tr > td:first-child, [data-card-row]",
+        placement: "bottom",
+        whenMissing: "Your Inbox has no lines right now, so there is no row to open.",
       },
       {
         title: "Bring a statement in",
@@ -497,6 +501,9 @@ export const STELLA_PAGES: PageContentMap = {
         title: "The method is a judgment, not a fact",
         body:
           "There is no single correct way to split overhead. Choose the one that matches how the cost is actually driven, spread by hours if it's time-driven, by revenue if it scales with size, and stay consistent, because the comparison between months is what you're really after.",
+        // D-TOUR768-LEDGER-STOP68 (29 Nov 2026): New rule, where the method is picked.
+        targetSelector: '[data-tour="stella-alloc-new-rule"]',
+        placement: "bottom",
       },
     ],
   },
@@ -855,11 +862,17 @@ export const STELLA_PAGES: PageContentMap = {
         title: "Document Library",
         body:
           "Receipts, signed contracts, W-9s and insurance papers, kept with the books they belong to. Give a document an expiry date and it shows when renewal is near. Comes with STELLA Pro and up.",
+        // D-TOUR768-LEDGER-STOP44 (29 Nov 2026): its own tab (a Tour stop on a closed tab presses it).
+        targetSelector: '[data-tour="stella-accounting-tabs-documents"]',
+        placement: "bottom",
       },
       {
         title: "Compliance Reminders",
         body:
           "The dates a business can't afford to miss: filings, renewals, licenses. This tab keeps the list and counts the days; it does not email you, so check it rather than wait for a message.",
+        // D-TOUR768-LEDGER-STOP45 (29 Nov 2026): its own tab.
+        targetSelector: '[data-tour="stella-accounting-tabs-compliance"]',
+        placement: "bottom",
       },
     ],
     doIt: [

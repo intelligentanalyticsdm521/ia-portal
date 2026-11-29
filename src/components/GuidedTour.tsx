@@ -314,8 +314,12 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       // Only a target inside a scrolling area (a page that scrolls under the top bar) can be moved; the top bar and the rail never are.
       if (!sc || !scrollForRoom(el.getBoundingClientRect(), sc)) return false;
       el.scrollIntoView({ behavior: "instant" as ScrollBehavior, block: "start", inline: "nearest" });
+      roomScrolled = true;
       return true;
     }
+    // A page that finishes loading above the target AFTER the room was made (Lead sources' preview, 29 Nov 2026
+    // re-click) pushes it back down under the card: in the stop's first seconds it is scrolled up again.
+    let roomScrolled = false;
     // The card and ring are drawn once the target has stopped moving (a window still opening, a page still
     // laying out): until then the page stays dimmed with no card, so Next is never pressed on a card that is
     // about to jump (tourTargetSettled; D-TOUR-DP-STOP15-RING-LATE, D-TOUR-TABLET-RING-SETTLE-SLOW).
@@ -388,6 +392,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       const off = tourTargetOffScreen(r, sc, window.innerHeight);
       const offSide = tourTargetOffSideways(r, sideScrollParentBox(el), window.innerWidth);
       if (mayScroll && (off || offSide) && followScrolls < 3) { followScrolls += 1; el.scrollIntoView(tourScrollOptions(off, offSide, tallerThanRoom(r, sc, window.innerHeight))); }
+      else if (mayScroll && roomScrolled && sc && followScrolls < 3 && scrollForRoom(r, sc)) { followScrolls += 1; el.scrollIntoView({ behavior: "instant" as ScrollBehavior, block: "start", inline: "nearest" }); }
     }
     const followTimer = window.setInterval(followTick, 250);
     const followStop = window.setTimeout(() => { mayScroll = false; }, TARGET_FOLLOW_MS);
