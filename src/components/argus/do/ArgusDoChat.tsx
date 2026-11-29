@@ -204,7 +204,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   // sections (D-ASK-IDA-PANEL-MISSES-QUESTIONS-THE-BANK-PASSES, 27 Nov 2026).
   const ask = (text: string, meaning: ReturnType<typeof semanticMap> = null) => {
     const page = { path: pathname, ...(entry?.name ? { title: entry.name } : {}) };
-    const help = helpExcerptsFor(text, HELP_INDEX, meaning);
+    // The page the chat is open on leads the help too (D-PBP-S5-INSIGHTS-ANSWER).
+    const help = helpExcerptsFor(text, HELP_INDEX, meaning, pathname);
     setFreeBusy(true);
     void contentFor().catch(() => null).then((content) => {
       setFreeBusy(false);

@@ -51,7 +51,8 @@ interface SparkPageShellProps {
   above?: ReactNode;
   /** The header's meters in place of SPARK's usage chip: a page outside SPARK shows its own limits
    *  (RR-a5.1 / PBP-54, 28 Nov 2026: Social Hub and Canvas Studio show networks connected and posts
-   *  this month, never SPARK's emails, texts and contacts). Left out = SPARK's UsageChip, as before. */
+   *  this month, never SPARK's emails, texts and contacts). Left out = SPARK's UsageChip, as before.
+   *  false = no meters at all (Brand kit, D-PBP-S5-BRANDKIT-METERS, 29 Nov 2026); Media Studio passes its storage. */
   meters?: ReactNode;
 }
 

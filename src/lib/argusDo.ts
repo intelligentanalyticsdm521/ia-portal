@@ -1127,6 +1127,13 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   // WORK / CONVERSATION (lib/idaUnderstand.ts, D-IDA-ROUTERS-BEFORE-MODEL 20 Nov 2026): content work, several asks in one
   // message, "where would you like to start", a reply about the rows on screen. IDA's server reads it whole; IDA Basic's
   // canned How To never answers it (Brandon's 90-word "work through my blog and social posts" got a How To).
+  // A plan or limit question is the business's own numbers, free, before the work test: "how many social networks can i
+  // connect on my plan" read as content work ("social" and "plan") and IDA's AI answered "I can't see which plan you're
+  // on" with no Open card (D-PBP-S5-SOCIALHUB-IDA, 29 Nov 2026). Several asks in one message stay IDA's.
+  if (!basicTurn && !multiPart(t) && accountQuestion(t)) {
+    const route = routeBubble(t, pathname, deps);
+    if (route.kind === "data") return { kind: "free", route };
+  }
   if (isWorkMessage(t, { inContent: deps.inContent === true }) && (!basicTurn || multiPart(t))) return { kind: "do" };
   if (!basicTurn && (TODAY.test(t) || it.intent === "insight")) return { kind: "do" };
   // "What's my plan", "how many social accounts can I connect", "am I near my limit": the business's own

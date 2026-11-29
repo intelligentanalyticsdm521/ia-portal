@@ -84,6 +84,8 @@ export const BUSINESS_HOURS_STEP: JourneyStep = {
     { title: "Your business hours", body: "One row per day: an opening time, a closing time, or Closed. They are kept here once for every product.", targetSelector: '[data-tour="business-hours"]', placement: "top" },
     { title: "Opening and closing time", body: "Set when you open and when you close for each day.", targetSelector: '[data-tour="business-hours-day"]', placement: "bottom" },
     { title: "Closed", body: "Tick Closed for a day you don't work.", targetSelector: '[data-tour="business-hours-closed"]', placement: "left" },
+    // D-PBP-S5-BIZPROFILE-DUP (29 Nov 2026): one home for the logo and the brand colors.
+    { title: "Logo and brand colors", body: "Your logo and brand colors show here so you can see them, but they are changed in one place: Edit on Brand Identity. Invoices, quotes, portals, emails and your website all read them from there.", targetSelector: '[data-tour="business-profile-brand"]', placement: "top" },
     { title: "Save business profile", body: "Press it to keep your hours. Booking pages, the customer portal, invoices and email signatures then show them.", targetSelector: '[data-tour="business-profile-save"]', placement: "top" },
   ],
 };
@@ -452,7 +454,7 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   step("settings_hub", "All settings", "/app/settings", "All settings: one page for your business's setup", "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, Social Channels, sender domain, phone and texting, Data & Privacy and Close account. Open any tile to change it."),
   step("settings_your_business", "Your business", "/app/settings/your-business", "Your business: what every agent reads", "What a new hire would ask: what you do, what you sell, where you work, your hours, how you talk and your time zone. Fill it in once; every agent and every draft reads it."),
   step("settings_responder", "The Responder", "/app/settings/responder", "The Responder: your receptionist", "Who it answers, what it drafts, and what it may send on its own when a message comes in."),
-  step("settings_business_profile", "Business Profile", "/app/settings/business-profile", "Business Profile: name, address, phone, logo", "The details that show on your emails, invoices and pages. Change them here once."),
+  step("settings_business_profile", "Business Profile", "/app/settings/business-profile", "Business Profile: name, address, phone, hours", "The details that show on your emails, invoices and pages. Change them here once. Your logo and brand colors show here too, with Edit on Brand Identity: Brand Identity is their one home."),
   BUSINESS_HOURS_STEP,
   step("settings_brand_identity", "Brand Identity", "/app/settings/brand-identity", "Brand Identity: your look everywhere", "Your logo, colors, fonts, voice and tagline. Designs, emails and images use them."),
   PLAN_PRICING_STEP,

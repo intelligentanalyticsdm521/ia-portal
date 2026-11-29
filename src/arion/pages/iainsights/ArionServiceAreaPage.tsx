@@ -131,7 +131,7 @@ export function ArionServiceAreaPage() {
           <MapPin className="h-6 w-6 text-[#1A7DB5]" /> Service Area
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Where your business actually serves customers. The Visibility &amp; Reach trend engine uses this to flag traffic from outside your service area: that traffic doesn't convert for a local service business, so its presence inflates impression counts without contributing real opportunity.
+          Where your business serves customers. Your Insights use it to point out website visits from outside that area: for a local business those visits rarely turn into customers, so they make your numbers look bigger than the work they bring.
         </p>
       </div>
 

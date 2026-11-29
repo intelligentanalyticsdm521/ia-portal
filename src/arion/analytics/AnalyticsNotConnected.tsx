@@ -9,19 +9,39 @@
 //
 // The CTA points at the ARION Integrations surface (/app/arion/integrations),
 // which hosts the Google (GA4/GSC/GBP) connect flow — NOT /app/settings.
+//
+// D-PBP-S5-ANALYTICS-CONNECT (29 Nov 2026): Overview and Traffic drew their own copy with "Go to Settings" (to
+// /app/settings, not where Google connects) while Audience, Content and Conversions showed this one with the same
+// words on all three. Every Website Analytics page now shows this one, with ONE button (Connect Google, to
+// Connected Accounts) and its own sentence: what that page shows once Google is connected (ANALYTICS_CONNECT_WORDS).
 import React from 'react';
 import { ARION_COLORS } from './chartConfig';
 
+/** Each Website Analytics page's sentence: what it shows once Google Analytics is connected. */
+export const ANALYTICS_CONNECT_WORDS = Object.freeze({
+  overview: 'Connect Google Analytics to see your visits, users, bounce rate and visit length, with where visitors come from and the devices they use.',
+  traffic: 'Connect Google Analytics to see where your visitors come from: each channel, referring site and campaign, and when people visit.',
+  audience: 'Connect Google Analytics to see who your visitors are: new and returning, their city and country, and the devices and browsers they use.',
+  content: 'Connect Google Analytics to see which pages get read: your top pages, the pages people arrive on, and how long they stay.',
+  conversions: 'Connect Google Analytics to see what visitors do on your website: form sends, engaged visits and pages per visit, by source.',
+  crossPlatform: 'Connect Google Analytics and Search Console to see sessions, users, channels and search performance here.',
+} as const);
+export type AnalyticsPage = keyof typeof ANALYTICS_CONNECT_WORDS;
+/** Where Connect Google goes: Connected Accounts, where the Google Analytics card's Connect is. */
+export const ANALYTICS_CONNECT_HREF = '/app/settings/integrations';
+
 export function AnalyticsNotConnected({
+  page = 'crossPlatform',
   title = 'Connect Google Analytics',
-  body = 'Link your GA4 property and Search Console to see sessions, users, channels, and search performance here.',
-}: { title?: string; body?: string }) {
+  body,
+}: { page?: AnalyticsPage; title?: string; body?: string }) {
+  const words = body ?? ANALYTICS_CONNECT_WORDS[page];
   return (
     <div style={{ padding: '48px 16px', textAlign: 'center' }}>
       <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: '#0B1C24' }}>{title}</div>
-      <p style={{ fontSize: 13, color: '#5A7A8A', maxWidth: 420, margin: '0 auto 20px' }}>{body}</p>
+      <p data-testid="analytics-connect-words" style={{ fontSize: 13, color: '#5A7A8A', maxWidth: 420, margin: '0 auto 20px' }}>{words}</p>
       <a
-        href="/app/settings/integrations"
+        href={ANALYTICS_CONNECT_HREF}
         style={{
           display: 'inline-block',
           padding: '8px 24px',

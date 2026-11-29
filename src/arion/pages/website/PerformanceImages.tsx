@@ -152,7 +152,9 @@ function PluginMedia() {
       <div style={{ marginTop: 16 }}>
         <Card title="LiteSpeed image optimization">
           {!ls?.installed ? (
-            <EmptyInline message="LiteSpeed Cache is not installed. LiteSpeed's built-in image optimization converts JPEG/PNG to WebP automatically and serves responsive sizes: install it from the Hosting → Plugins section." />
+            // D-PBP-S5-MEDIA-WEBSITE (29 Nov 2026): this sent owners to a "Hosting → Plugins section" that does not exist
+            // (Hosting is Overview, Domain & DNS, Security, Backups, Mailboxes). Same words as Site speed's LiteSpeed card.
+            <EmptyInline message="Image optimization is not switched on for your website. It turns your pictures into lighter WebP files and the right size for each screen, and it is part of what we look after: tell us and we will switch it on for you." />
           ) : (
             <div>
               <HealthRow status={ls.image_optimization ? 'ok' : 'warn'} label="Image optimization" value={ls.image_optimization ? 'Enabled' : 'Disabled'} />

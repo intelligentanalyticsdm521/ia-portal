@@ -72,15 +72,15 @@ export const ENGINE_LEAD_MAX = 2;
  * IDA Basic's sections for the question, best first: its answer (and the section beside it), or the sections of its
  * "Do you mean", or a troubleshooting section; then its next best by the same search. [] when it has none.
  */
-function engineSections(q: string, meaning: ReadonlyMap<string, number> | null): { lead: SectionDoc[]; next: SectionDoc[] } {
+function engineSections(q: string, meaning: ReadonlyMap<string, number> | null, here: string | null = null): { lead: SectionDoc[]; next: SectionDoc[] } {
   try {
     const corpus = buildCorpus();
     const lead: SectionDoc[] = [];
-    const r = idaBasic(q, [], { corpus, meaning });
+    const r = idaBasic(q, [], { corpus, meaning, here });
     if (r.kind === "answer") { lead.push(r.doc); if (r.also) lead.push(r.also); }
     else if (r.kind === "choose") lead.push(...r.options);
     else if (r.kind === "trouble" && r.doc) lead.push(r.doc);
-    const next = retrieve(resolve(q, [], corpus), corpus, { limit: HELP_EXCERPTS_MAX, meaning }).map((h) => h.doc);
+    const next = retrieve(resolve(q, [], corpus), corpus, { limit: HELP_EXCERPTS_MAX, meaning, here }).map((h) => h.doc);
     return { lead, next };
   } catch {
     return { lead: [], next: [] };
@@ -91,7 +91,7 @@ function engineSections(q: string, meaning: ReadonlyMap<string, number> | null):
  * The help that fits a question, at most HELP_EXCERPTS_MAX pieces; [] when nothing fits. `meaning`: the meaning model's
  * near sections the panel already fetched for IDA Basic (lib/idaBasic/serverCorpus.ts semanticMap), or null.
  */
-export function helpExcerptsFor(question: string, index: HelpIndex, meaning: ReadonlyMap<string, number> | null = null): HelpExcerpt[] {
+export function helpExcerptsFor(question: string, index: HelpIndex, meaning: ReadonlyMap<string, number> | null = null, here: string | null = null): HelpExcerpt[] {
   const q = String(question || "").trim();
   if (!q) return [];
   const out: HelpExcerpt[] = [];
@@ -101,7 +101,7 @@ export function helpExcerptsFor(question: string, index: HelpIndex, meaning: Rea
     seen.add(p.title);
     out.push(p);
   };
-  const engine = engineSections(q, meaning);
+  const engine = engineSections(q, meaning, here);
   for (const d of engine.lead.slice(0, ENGINE_LEAD_MAX)) add(sectionExcerpt(d));
   // No answer and no "Do you mean" from the engine: its best section still leads (the word search can find nothing).
   if (!engine.lead.length && engine.next.length) add(sectionExcerpt(engine.next[0]));

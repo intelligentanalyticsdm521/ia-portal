@@ -40,9 +40,22 @@ function createdDay(iso: string | null | undefined): string {
 export function siteLabels(sites: SiteLike[]): string[] {
   const untitled = sites.filter((s) => !siteName(s));
   const seen = new Map<string, number>();
+  // Two sites with one name (D-PBP-S5-SETTINGS-JARGON, 29 Nov 2026: Settings > ARION > Plugin Provisioning listed
+  // localhost:8084 twice) are told apart the same way: the day each was made, then a number.
+  const named = new Map<string, number>();
+  for (const s of sites) { const n = siteName(s); if (n) named.set(n, (named.get(n) || 0) + 1); }
+  const namedSeen = new Map<string, number>();
   return sites.map((s) => {
     const n = siteName(s);
-    if (n) return n;
+    if (n && (named.get(n) || 0) < 2) return n;
+    if (n) {
+      const day = createdDay(s.createdAt);
+      const base = day ? `${n}, created ${day}` : n;
+      const k = (namedSeen.get(base) || 0) + 1;
+      namedSeen.set(base, k);
+      const same = sites.filter((u) => siteName(u) === n && (createdDay(u.createdAt) ? `${n}, created ${createdDay(u.createdAt)}` : n) === base).length;
+      return same > 1 ? `${base} (${k})` : base;
+    }
     if (untitled.length < 2) return "Untitled site";
     const day = createdDay(s.createdAt);
     const base = day ? `Untitled site, created ${day}` : "Untitled site";
