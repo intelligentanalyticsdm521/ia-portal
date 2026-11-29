@@ -105,7 +105,7 @@
     "why": "Iowa, the US state abbreviation"
   },
   "src/journeys/content/arionPages.ts": {
-    "count": 8,
+    "count": 7,
     "group": "d",
     "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release | 22 Nov 2026: 7 more, the Strategic Business Plan \"Who does what\" / \"Ask IA about this\" steps; same open question as lib/strategyFlow.ts, waiting on Brandon (D-TESTS-RED-ON-MAIN-1122)"
   },

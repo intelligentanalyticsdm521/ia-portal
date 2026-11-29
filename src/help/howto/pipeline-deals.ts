@@ -47,7 +47,7 @@ export const TOPIC: HelpTopic = {
         "Under Who is this deal for?, search by name or email and click the person. They come from your Lead Inbox or your contacts, so nothing is typed twice. The line under each name (their email, or phone when there is no email, then their town and the day they were added) tells two people with one name apart.",
         "Type the Deal (its name; the box asks What are you selling them?), the Value (USD) and the Close date.",
         "Owner is a list of your team and starts as you; pick someone else, or Nobody yet to let round robin choose. Win chance is optional; leave it empty to use the column's own chance.",
-        "Pick the column it starts in, and click Make the deal.",
+        "Pick the Starting stage (the column it starts in), and click Make the deal.",
       ],
     },
     {
