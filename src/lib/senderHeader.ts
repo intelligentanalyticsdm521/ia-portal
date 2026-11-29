@@ -4,7 +4,7 @@
 // to send" above a cold email domain marked "Ready to send" with two mailboxes. Cause: the line counted
 // the sender DOMAINS and called them senders, and left the cold email domain out. It now counts the
 // sending addresses (the list the page leads with) and the ones ready to send, and names the cold email
-// domain with its own state and mailboxes. Decision RR PBP-46 (28 Nov 2026): FIX flow for the count;
+// domain's state and mailboxes. Decision RR PBP-46 (28 Nov 2026): FIX flow for the count;
 // on a phone, where the detail sits under the list, the hint reads "Pick a sender above".
 // PURE: test/sender-header.test.mjs.
 import type { SendingDomainState } from "./sendingDomain";
@@ -24,7 +24,9 @@ export function senderHeaderLine(
   const parts = [`${n} sending ${n === 1 ? "address" : "addresses"}`, `${ready} ready to send`];
   if (cold?.domain) {
     const m = (cold.mailboxes || []).length;
-    parts.push(`cold email from ${cold.domain.domain}: ${coldDomainReady(cold) ? "ready to send" : "setting up"}${m ? `, ${m} ${m === 1 ? "mailbox" : "mailboxes"}` : ""}`);
+    // Short enough for the header's one line at 1366 (the domain's name is on the card right under it;
+    // the long form was cut off with "..." on the 29 Nov click-through).
+    parts.push(`cold email ${coldDomainReady(cold) ? "ready" : "setting up"}${m ? `, ${m} ${m === 1 ? "mailbox" : "mailboxes"}` : ""}`);
   }
   return parts.join(" · ");
 }
