@@ -4,7 +4,7 @@
  * PHP files; this is that idea with types, real pagination and a proper form.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Download, Plus, Rows3, Upload } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { IadmModal } from '../../components/IadmModal';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { returnToFromState } from './forgeSearch';
@@ -18,7 +18,8 @@ import {
   FORGE_ENTITIES, cellValue, humanizeValue, isNumericField, money, moneyExact, shortDate, type FieldDef,
 } from './forgeConfig';
 import { ForgeEntityPicker } from './ForgeEntityPicker';
-import { ForgeExportButton } from './ForgeExportButton';
+import { HeaderMoreMenu } from '../../components/HeaderMoreMenu';
+import { HEADER_MORE_CLASS, listMoreItems } from './forgeListMore';
 import { ForgeImportModal } from './ForgeImportModal';
 import { ForgeBulkAddModal } from './ForgeBulkAddModal';
 import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv';
@@ -259,6 +260,22 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
     );
   }, [withParams, entity, q, sort, includeArchived, filters, cfg, mine, reviewOnly, ownDefs]);
 
+  /* The More menu's Export CSV: the same work ForgeExportButton did (on click only, one at a time, a failure
+     said on the page), with "Preparing..." on the menu row while the file is made. */
+  const [exporting, setExporting] = useState(false);
+  const runExport = useCallback(async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      await exportCsv();
+    } catch (err) {
+      setError(describeError(err, `the ${cfg.title.toLowerCase()} export`));
+      console.error(err);
+    } finally {
+      setExporting(false);
+    }
+  }, [exporting, exportCsv, cfg.title]);
+
   const save = useCallback(async (values: Record<string, unknown>, id?: string | number) => {
     /* SHOW THE USER THE RECORD THEY JUST MADE.
        Saving used to close the form and refresh the list, and that was the end
@@ -357,34 +374,20 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
       title={cfg.title}
       subtitle={cfg.subtitle}
       error={error}
-      /* Export · Import · Bulk add · New X — the same order, left to right, as
-         SPARK Contacts. One header shape across the platform means a person who
-         has learned one list screen has learned all of them. */
+      /* PBP-57 (design decisions 28 Nov 2026, Wave 7; the base list page header): one line at 1366. The
+         primary + New X is right-most; Export CSV, Import and Bulk add sit in the header's More menu
+         (components/HeaderMoreMenu.tsx, the same More as Website > Posts), so the header never breaks
+         onto a second line with the dark button alone under the grey ones. */
       actions={(
         <>
-          <ForgeExportButton
-            subject={`the ${cfg.title.toLowerCase()} export`}
-            label={<><Download className="h-3.5 w-3.5" /> Export CSV</>}
-            busyLabel={<><Download className="h-3.5 w-3.5" /> Preparing…</>}
-            /* Nothing to write a file about — and the list has not arrived at
-               all until `result` does. */
-            disabled={!result || result.total === 0}
-            onExport={exportCsv}
-            onError={setError}
-          />
-          {/* Import and Bulk add both write through the import route; New
-              through the record route. A role that cannot do either is not
-              offered them (the API would refuse — see the notice below). */}
-          {canImport && (
-            <Button onClick={() => setImporting(true)}>
-              <Upload className="h-3.5 w-3.5" /> Import
-            </Button>
-          )}
-          {canImport && (
-            <Button onClick={() => setBulkAdding(true)}>
-              <Rows3 className="h-3.5 w-3.5" /> Bulk add
-            </Button>
-          )}
+          <HeaderMoreMenu tour="forge-list-more" className={HEADER_MORE_CLASS} items={listMoreItems({
+            canExport: !!result && result.total > 0,
+            exporting,
+            canImport,
+            onExport: runExport,
+            onImport: () => setImporting(true),
+            onBulkAdd: () => setBulkAdding(true),
+          })} />
           {canWrite && (
             <Button variant="primary" onClick={() => setCreating(true)} dataTour="forge-list-new">
               <Plus className="h-3.5 w-3.5" /> New {cfg.singular}

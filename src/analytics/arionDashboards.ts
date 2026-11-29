@@ -53,10 +53,10 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
         m("kw_top30", "Keywords in Top 30", "count", "line", true, 0.15, "Everything with a foothold worth improving.", undefined, 2),
       ]},
       { key: "search_traffic", label: "Search Traffic", weight: 0.30, metrics: [
-        m("gsc_clicks", "Search Clicks", "number", "line", true, 0.45, "Visits earned from Google search.", undefined, 10),
-        m("gsc_impressions", "Search Impressions", "number", "line", true, 0.30, "How often you appeared in search results."),
-        m("bing_clicks", "Bing Clicks", "number", "line", true, 0.15, "Visits from Bing search.", undefined, 5),
-        m("bing_impressions", "Bing Impressions", "number", "line", true, 0.10, "Appearances in Bing results."),
+        m("gsc_clicks", "Search Clicks", "count", "line", true, 0.45, "Visits earned from Google search.", undefined, 10),
+        m("gsc_impressions", "Search Impressions", "count", "line", true, 0.30, "How often you appeared in search results."),
+        m("bing_clicks", "Bing Clicks", "count", "line", true, 0.15, "Visits from Bing search.", undefined, 5),
+        m("bing_impressions", "Bing Impressions", "count", "line", true, 0.10, "Appearances in Bing results."),
       ]},
       { key: "click_through", label: "Click-Through", weight: 0.15, metrics: [
         m("gsc_ctr", "Click-Through Rate", "percent", "gauge", true, 0.6, "Of everyone who saw you, how many clicked.", { value: 2.5, kind: "cohort" }),
@@ -72,7 +72,7 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
       ]},
       { key: "domain_authority", label: "Link Strength", weight: 0.10, metrics: [
         m("referring_domains", "Referring Domains", "count", "line", true, 0.6, "Distinct sites linking to you: the strongest ranking signal.", undefined, 5),
-        m("backlinks", "Total Backlinks", "number", "line", true, 0.4, "Total inbound links."),
+        m("backlinks", "Total Backlinks", "count", "line", true, 0.4, "Total inbound links."),
       ]},
     ],
   },
@@ -81,9 +81,9 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
     question: "Am I found and trusted locally?",
     sections: [
       { key: "discovery", label: "Discovery", weight: 0.25, metrics: [
-        m("gbp_impressions", "Profile Views", "number", "line", true, 0.6, "How often your Google Business Profile was shown."),
-        m("gbp_impr_maps", "Maps Views", "number", "line", true, 0.2, "Views from Google Maps: high local intent."),
-        m("gbp_impr_search", "Search Views", "number", "line", true, 0.2, "Views from Google Search."),
+        m("gbp_impressions", "Profile Views", "count", "line", true, 0.6, "How often your Google Business Profile was shown."),
+        m("gbp_impr_maps", "Maps Views", "count", "line", true, 0.2, "Views from Google Maps: high local intent."),
+        m("gbp_impr_search", "Search Views", "count", "line", true, 0.2, "Views from Google Search."),
       ]},
       { key: "customer_actions", label: "Customer Actions", weight: 0.35, metrics: [
         m("gbp_action_rate", "Action Rate", "percent", "gauge", true, 0.4, "Of everyone who found you, how many called, got directions, or clicked through.", { value: 5, kind: "cohort" }),
@@ -132,7 +132,7 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
     question: "Is my content earning its place?",
     sections: [
       { key: "page_performance", label: "Page Performance", weight: 0.40, metrics: [
-        m("content_pageviews", "Page Views", "number", "line", true, 0.5, "Total content views."),
+        m("content_pageviews", "Page Views", "count", "line", true, 0.5, "Total content views."),
         m("content_engaged_pages", "Engaged Pages", "count", "line", true, 0.3, "Pages actually earning engagement.", undefined, 2),
         m("content_top_page_share", "Top-Page Concentration", "percent", "donut", false, 0.2, "Share of traffic on your single top page: high concentration is fragile."),
       ]},
@@ -170,7 +170,7 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
       ]},
       { key: "security", label: "Security", weight: 0.15, metrics: [
         m("security_vulns", "Known Vulnerabilities", "count", "bar", false, 0.45, "Unpatched security holes.", { value: 0, kind: "absolute" }),
-        m("security_blocked", "Threats Blocked", "number", "line", true, 0.2, "Attacks stopped by your firewall."),
+        m("security_blocked", "Threats Blocked", "count", "line", true, 0.2, "Attacks stopped by your firewall."),
         m("ssl_valid", "SSL Valid", "score", "stat", true, 0.35, "Whether your certificate is valid.", { value: 100, kind: "absolute" }),
       ]},
       // Website Upkeep (2026-08-14) — Brandon's Website question #1: "are you
@@ -210,15 +210,15 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
     question: "Is my brand growing socially?",
     sections: [
       { key: "reach", label: "Reach", weight: 0.35, metrics: [
-        m("social_reach", "Reach", "number", "line", true, 0.6, "Distinct people who saw your posts."),
-        m("social_impressions", "Impressions", "number", "line", true, 0.4, "Total times your posts were shown."),
+        m("social_reach", "Reach", "count", "line", true, 0.6, "Distinct people who saw your posts."),
+        m("social_impressions", "Impressions", "count", "line", true, 0.4, "Total times your posts were shown."),
       ]},
       { key: "engagement", label: "Engagement", weight: 0.35, metrics: [
         m("social_engagement_rate", "Engagement Rate", "percent", "gauge", true, 0.6, "Share of reach that liked, commented or shared.", { value: 2, kind: "cohort" }),
         m("social_engagements", "Total Engagements", "count", "line", true, 0.4, "Likes, comments and shares.", undefined, 5),
       ]},
       { key: "audience_growth", label: "Audience Growth", weight: 0.30, metrics: [
-        m("social_followers", "Followers", "number", "line", true, 0.5, "Your total audience."),
+        m("social_followers", "Followers", "count", "line", true, 0.5, "Your total audience."),
         m("social_follower_growth", "Follower Growth", "percent", "line", true, 0.3, "Month-over-month audience change."),
         m("social_posts", "Posts Published", "count", "bar", true, 0.2, "Posts this month; cadence drives reach.", { value: 8, kind: "cohort" }, 1),
       ]},

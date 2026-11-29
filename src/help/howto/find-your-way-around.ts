@@ -53,7 +53,7 @@ export const TOPIC: HelpTopic = {
     "why can't I edit on my phone",
   ],
   minutes: 3,
-  updated: "2026-11-17",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What you see",
@@ -133,12 +133,13 @@ export const TOPIC: HelpTopic = {
         "next step strip under the top bar",
         "the tour is stuck",
         "this stop could not be shown",
+        "skip a tour stop that could not be shown",
         "i need a new site built in setup",
       ],
       text: [
         "Most pages also have Explain this page at the top: it tours just that screen.",
         "A tour never changes anything. Self Guided waits for you to click and type; it stops before anything is sent or paid.",
-        "If a Tour stop cannot be shown (its page did not open, or it needs a plan you do not have), a small card says This stop could not be shown, with End tour. Press End tour, or Escape at any time, to leave the Tour; nothing on the page has changed.",
+        "If a Tour stop cannot be shown (its page did not open, or it needs a plan you do not have), a small card says This stop could not be shown, with Next and End tour. Next goes on to the next stop; End tour (or Escape at any time) leaves the Tour. Nothing on the page has changed.",
         "Home shows a Finish setup card until your business is set up: press Finish setup (Continue setup once you have saved a step) and go through your business profile, your own details, how your sales work and each product's setup. What you entered anywhere in the Portal is already filled in, every step saves as you go, and the product steps are optional. Press Save & Finish on the last step and the card goes away. Nothing is emailed. On the website step, picking I need a new site built starts building your site, so leave it unpicked to do it later.",
         "The name, logo, colors, tab icon and sign-in page follow the web address you opened the Portal from, so IDA's address shows IDA AI and an agency's address shows that agency's logo and its own sign-in words. It is the same Portal: your sign-in, your businesses and your data are the same on either, and the pages and steps in every Tour and How To are the same.",
         "Your plans live in one place: click your name, then Plan & Pricing (a product you do not have yet is bought on the pricing page; the How To Pick your plans shows both). Each product's card shows its plan; STELLA's card, for example, shows Free with See paid plans, or a paid plan with Move to STELLA Free (the move happens when the paid period ends, and your books stay).",
@@ -342,12 +343,13 @@ export const TOPIC: HelpTopic = {
         "find a page by its name",
         "can search find a contact or an invoice",
         "look up a walkthrough by name",
+        "search shows a walkthrough i do not have",
       ],
       steps: [
         "Press Search in the header at the top of any page, or press Ctrl and K together (Command and K on a Mac). On a narrow screen it is the magnifying glass.",
         "The box asks Where do you want to go? Type a page or a walkthrough, for example Contacts, cold email or agents.",
         "Use the up and down arrows and press Enter to open the page.",
-        "Under Walkthroughs each result has Tour, Self Guided and Read it.",
+        "Under Walkthroughs each result has Tour, Self Guided and Read it. It lists only the walkthroughs of what your own menu has: a custom software your business does not have is not listed.",
         "It finds pages and walkthroughs. It does not look through your contacts, invoices or other records: open that list, or ask IDA.",
       ],
     },

@@ -4716,7 +4716,7 @@
     "open overview"
    ],
    "synonyms": [
-    "Consulting: the work we're doing for you"
+    "Consulting Overview: what needs you today"
    ],
    "feature": {
     "key": "consulting_overview",
@@ -4743,7 +4743,7 @@
     "Work"
    ],
    "route": "/app/admin/consulting/requests",
-   "answer": "The ongoing work that repeats: blog posts, monthly SEO reviews, quarterly refreshes. Closing one automatically raises the next on its cadence, which is what stops recurring work quietly lapsing when everyone gets busy.",
+   "answer": "Every task, as a board by stage or a list, with search and filters (release, person, priority, tag). New task adds one; Releases sets the release schedule; client-raised requests wait here to be picked up.",
    "asks": [
     "where is work",
     "how do I use work",
@@ -4751,7 +4751,7 @@
    ],
    "synonyms": [
     "Service Requests",
-    "Work: the recurring jobs"
+    "Work: every task across your clients"
    ],
    "feature": {
     "key": "consulting_tickets",
@@ -4785,7 +4785,7 @@
     "open projects"
    ],
    "synonyms": [
-    "Projects: work with a beginning and an end"
+    "Projects: the project hub"
    ],
    "feature": {
     "key": "consulting_projects",
@@ -4819,7 +4819,7 @@
     "open deliverables"
    ],
    "synonyms": [
-    "Deliverables: your library of finished work"
+    "Deliverables: every document sent to every client"
    ],
    "feature": {
     "key": "consulting_deliverables",
@@ -4846,7 +4846,7 @@
     "Document Library"
    ],
    "route": "/app/admin/consulting/document-library",
-   "answer": "Where intake forms, proposals, reports and scopes of work are authored once and reused. The intake builder is drag-and-drop with scoring; the rest are rich-text with merge tags, so a client's name and details fill themselves in rather than being retyped into every document.",
+   "answer": "Intake forms, proposals and report templates, written once and reused. A client's name and details fill themselves in rather than being typed into every document.",
    "asks": [
     "where is document library",
     "how do I use document library",

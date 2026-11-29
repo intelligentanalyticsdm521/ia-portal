@@ -21,6 +21,10 @@ import type { AppVersions } from "../lib/appVersions";
 import { crewAppOf } from "./crewApp";
 import { FORGE_SOFTWARE } from "../pages/forge/forgeSoftware";
 import { useForgePlanState } from "../pages/forge/ForgePlanLock";
+import { VISUAL_ANALYTICS_KEY } from "../components/SubNav";
+import { forgeReportsSection } from "../lib/customReportsHome";
+import { isActingAsClient } from "../lib/actingAsClient";
+import { useAgencyWorkspace } from "../hooks/useAgencyWorkspace";
 
 // ── Has Help been used yet? ─────────────────────────────────────────────────
 let wanted = false;
@@ -63,7 +67,7 @@ function useCrewApp(load: boolean, tenantId: string | null): { crewApp: string |
 export function useHelpBusiness(): { business: HelpBusiness; settled: boolean } {
   const isWanted = useSyncExternalStore(subscribe, () => wanted, () => false);
   const { features } = useEnabledServices();
-  const { activeTenantId, ownedProducts } = useAppState();
+  const { activeTenantId, ownedProducts, bootstrap } = useAppState();
   const hasOliver = ownedProducts.has("oliver");
   const hasForge = FORGE_SOFTWARE.some((sw) => ownedProducts.has(sw.serviceKey));
   // On a Custom Software page the menu has already asked for the plan (one cached read), so the page's
@@ -73,9 +77,21 @@ export function useHelpBusiness(): { business: HelpBusiness; settled: boolean } 
   const forge = useForgePlanState((isWanted || onForge) && hasForge);
   const crew = useCrewApp(isWanted && hasOliver, activeTenantId ?? null);
   const crewApp = !isWanted ? undefined : crew.crewApp;
+  // PBP-34 (28 Nov 2026): the FORGE software groups this business's menu shows (SubNav forgeGroupShown):
+  // a build it owns, and IDA Visual Analytics & Custom Reports when it has it or is on its pages.
+  const onReports = forgeReportsSection(pathname) !== null;
+  const menuSoftware = useMemo<ReadonlySet<string>>(() => new Set([
+    ...FORGE_SOFTWARE.filter((sw) => ownedProducts.has(sw.serviceKey)).map((sw) => sw.serviceKey),
+    ...(ownedProducts.has(VISUAL_ANALYTICS_KEY) || onReports ? [VISUAL_ANALYTICS_KEY] : []),
+  ]), [ownedProducts, onReports]);
+  // PBP-38 + PBP6-5 (28 Nov 2026): the Consulting walkthrough's audience is the menu's own rule (AppShell):
+  // IA (the founder in its own business) and an agency's people get the agency menu; everyone else is a client.
+  const isFounder = !!bootstrap?.user?.isFounder && !isActingAsClient(!!bootstrap?.user?.isFounder, activeTenantId ?? null, bootstrap?.homeTenantId);
+  const agencyWorkspace = useAgencyWorkspace().agencyTenantId !== null;
+  const consultingAudience: "client" | "agency" | undefined = !bootstrap?.user ? undefined : isFounder || agencyWorkspace ? "agency" : "client";
   const business = useMemo<HelpBusiness>(
-    () => ({ features, crewApp, hestiaPlan: forge.plan }),
-    [features, crewApp, forge.plan],
+    () => ({ features, crewApp, hestiaPlan: forge.plan, menuSoftware, consultingAudience }),
+    [features, crewApp, forge.plan, menuSoftware, consultingAudience],
   );
   const settled = isWanted && crew.settled && (!hasForge || forge.settled);
   return { business, settled };

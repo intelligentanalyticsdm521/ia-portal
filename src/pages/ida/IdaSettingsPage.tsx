@@ -53,7 +53,7 @@ import {
   AGENTS_PAGE_INTRO, BRIEF_LINE, BRIEF_OPEN_WORDS, BRIEF_TITLE, COMING_WORDS, HISTORY_EMPTY_WORDS, IDA_AGENTS, IDA_AGENT_LINE, IDA_AGENT_NAME,
   IDA_PLAN_WORDS, IDA_PRODUCT_NAME, IDA_SEES_WORDS, IDA_SETTINGS_CRUMB, IDA_TALKS_WORDS, IDA_VOICE_WORDS, IN_ASK_IDA_WORDS,
   NO_JOBS_WORDS, USAGE_FREE_WORDS, USAGE_FULL_RULE, idaPageLabel, idaTabFrom, jobsWords, readHistory, whenWords,
-  type IdaAgent, type IdaHistoryRow, type IdaTab,
+  historyWords, type IdaAgent, type IdaHistoryRow, type IdaTab,
 } from "../../lib/idaSettings";
 import { AGENT_FEATURE_KEY, YOUR_BUSINESS_ROUTE, agentOfJobView, agentRow, roleCards, waitingByJob, type AgentKey, type JobView, type NeedsSource, type TeamEmployee } from "../../lib/team";
 import { ROLE_NAV, roleNavOf, roleNavRoute } from "../../lib/agentNav";
@@ -326,7 +326,7 @@ function IdaUsagePage() {
 }
 
 /** What IDA did: one row's words (the same on the table and the phone card). */
-const historyWhat = (r: IdaHistoryRow) => `${r.what}${r.product && r.product !== "ida" ? ` (${IDA_PRODUCT_NAME[r.product]})` : ""}${r.status === "undone" ? " Undone." : r.status === "failed" ? " Not done." : ""}`;
+const historyWhat = (r: IdaHistoryRow) => historyWords(r);
 /** PBP-27 (28 Nov 2026): on a phone the history is DataTable's cards (What IDA did as the title, then When and Allowed by). */
 const HISTORY_COLUMNS: Column<IdaHistoryRow>[] = [
   { key: "what", header: "What IDA did", phone: "title", render: (r) => historyWhat(r) },

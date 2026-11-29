@@ -17,9 +17,9 @@ export const SPARK_DASHBOARDS: DashboardDef[] = [
     question: "Is my list growing, reachable, and clean?",
     sections: [
       { key: "growth", label: "List Growth", weight: 0.4, metrics: [
-        met("contacts_total", "Total Contacts", "number", "line", true, 0.4, "The size of your marketable audience."),
+        met("contacts_total", "Total Contacts", "count", "line", true, 0.4, "The size of your marketable audience."),
         met("contacts_new", "New Contacts", "count", "line", true, 0.4, "Contacts added this month: new demand entering your list.", undefined, 5),
-        met("contacts_active", "Active Contacts", "number", "line", true, 0.2, "Contacts who engaged in the last 90 days."),
+        met("contacts_active", "Active Contacts", "count", "line", true, 0.2, "Contacts who engaged in the last 90 days."),
       ]},
       { key: "reachability", label: "Reachability", weight: 0.35, metrics: [
         met("email_coverage", "Email Coverage", "percent", "gauge", true, 0.5, "Share of contacts you can email.", { value: 90, kind: "cohort" }),
@@ -64,12 +64,12 @@ export const SPARK_DASHBOARDS: DashboardDef[] = [
     question: "Are my emails landing and getting engagement?",
     sections: [
       { key: "reach", label: "Send Volume", weight: 0.25, metrics: [
-        met("emails_sent", "Emails Sent", "number", "line", true, 0.6, "Total emails delivered this month."),
+        met("emails_sent", "Emails Sent", "count", "line", true, 0.6, "Total emails delivered this month."),
         met("campaigns_run", "Campaigns Run", "count", "bar", true, 0.4, "Distinct campaigns sent.", undefined, 1),
       ]},
       { key: "opens", label: "Open Performance", weight: 0.4, metrics: [
         met("open_rate", "Open Rate", "percent", "gauge", true, 0.6, "Share of delivered emails that were opened.", { value: 21, kind: "cohort" }),
-        met("unique_opens", "Unique Opens", "number", "line", true, 0.4, "Distinct people who opened."),
+        met("unique_opens", "Unique Opens", "count", "line", true, 0.4, "Distinct people who opened."),
       ]},
       { key: "clicks", label: "Click Performance", weight: 0.35, metrics: [
         met("click_rate", "Click Rate", "percent", "gauge", true, 0.5, "Share of delivered emails that were clicked.", { value: 2.6, kind: "cohort" }),
@@ -97,7 +97,7 @@ export const SPARK_DASHBOARDS: DashboardDef[] = [
     sections: [
       { key: "automation", label: "Automation", weight: 0.5, metrics: [
         met("automations_active", "Active Automations", "count", "bar", true, 0.4, "Automated flows currently running.", undefined, 1),
-        met("automation_executions", "Executions", "number", "line", true, 0.3, "Times your automations fired this month."),
+        met("automation_executions", "Executions", "count", "line", true, 0.3, "Times your automations fired this month."),
         met("automation_conversion", "Automation Conversion", "percent", "gauge", true, 0.3, "Share of automation touches that led to a goal.", { value: 8, kind: "cohort" }),
       ]},
       { key: "retention", label: "Retention", weight: 0.5, metrics: [

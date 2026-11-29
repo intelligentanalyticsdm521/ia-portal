@@ -393,5 +393,20 @@ export function whenWords(iso: string | null, now: Date = new Date()): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+/**
+ * What IDA did: one row's words, the same on the table and the phone card. PURE.
+ * PBP-31 (28 Nov 2026 decisions, Wave 7): a failed step reads "SPARK could not be reached. Not done.", never
+ * "connect ECONNREFUSED 127.0.0.1:4999 (SPARK) Not done." LUMEN says it in plain words (doer/plainFailure.js);
+ * this says it too for a row that still carries a system's error, and names the product once.
+ */
+export function historyWords(r: Pick<IdaHistoryRow, "what" | "product" | "status">): string {
+  const name = r.product && r.product !== "ida" ? IDA_PRODUCT_NAME[r.product] : null;
+  const what = r.status === "failed" && RAW_ERROR_RE.test(r.what) ? `${name || "That product"} could not be reached.` : r.what;
+  const named = name && !what.includes(name) ? ` (${name})` : "";
+  return `${what}${named}${r.status === "undone" ? " Undone." : r.status === "failed" ? " Not done." : ""}`;
+}
+/** A system's error, not words for a person (LUMEN doer/plainFailure.js RAW_ERROR, the same signs). */
+const RAW_ERROR_RE = /\bE(?:CONNREFUSED|CONNRESET|CONNABORTED|TIMEDOUT|HOSTUNREACH|NETUNREACH|NOTFOUND|AI_AGAIN|PIPE|PROTO)\b|\bfetch failed\b|\bsocket hang up\b|\b(?:\d{1,3}\.){3}\d{1,3}:\d{2,5}\b|\blocalhost:\d{2,5}\b|^(?:TypeError|RangeError|SyntaxError|ReferenceError|AbortError|FetchError|Error):/i;
+
 export const HISTORY_EMPTY_WORDS = "Nothing yet. When IDA does work for you, it shows here with what allowed it.";
 export const HISTORY_PATH = "/api/v1/argus/do/actions?limit=50";

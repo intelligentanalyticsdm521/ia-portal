@@ -2,8 +2,14 @@
 // Consulting (Gate B for the approved client mockup, 17 Nov 2026; its
 // Walkthroughs screen lists the seven topics: Home, Requests board and New
 // request, Approve or request changes, Projects and steps, Files, Forms to fill
-// in, Who can work in your account). They sit in the Settings walkthrough's
-// "Consulting" section, where the client's three old stops were.
+// in, Who can work in your account).
+//
+// PBP-38 + PBP6-5 (design decisions 28 Nov 2026, Wave 7): these ARE the Consulting walkthrough for a client
+// (Help > Consulting > Tour / Self Guided). They moved out of the Settings walkthrough into the Consulting
+// one, and each carries needs.audience "client", so a client is never sent to the agency's pages (the old
+// first stop, Consulting Overview, sends a client on to Home and could never be shown) and IA and agency
+// people get their own short walkthrough (consultingPages.ts). The step ids stay settings.* so every link,
+// How To and help index row that names them still opens them.
 //
 // The switch (CONSULTING_CLIENT_V2) picks which set runs, so a Tour never teaches
 // a screen that is switched off: V2 with the redesign on, V1 (the old three
@@ -19,6 +25,7 @@ export const CLIENT_SECTION = "Your consulting";
 const step = (id: string, label: string, route: string, title: string, body: string, extra: Partial<JourneyStep> = {}, sectionLabel = CLIENT_SECTION): JourneyStep => ({
   id: `settings.${id}`, label, sectionLabel, route, keywords: [label.toLowerCase()],
   explain: { title, body, placement: "center" },
+  needs: { audience: "client" },
   ...extra,
 });
 

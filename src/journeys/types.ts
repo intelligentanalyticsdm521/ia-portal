@@ -50,6 +50,14 @@ export interface StopNeeds {
   feature?: string;
   /** A row of HESTIA's plan table (pages/forge/hestiaPlanLadder.json), by its key. */
   hestia?: string;
+  /**
+   * The FORGE software whose menu group the stop sits in (the group's softwareKey: "forge_hestia",
+   * "visual_analytics"). PBP-34 (28 Nov 2026): Search and Help list a walkthrough only when the business's
+   * menu has that group (SubNav forgeGroupShown). Set by journeys/pageGuide.ts from the menu itself.
+   */
+  software?: string;
+  /** Who the stop is for in Consulting (PBP-38 + PBP6-5): "client" or "agency". */
+  audience?: "client" | "agency";
 }
 
 export interface JourneyStep {

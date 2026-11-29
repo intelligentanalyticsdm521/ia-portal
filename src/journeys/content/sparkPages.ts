@@ -1484,7 +1484,7 @@ export const SPARK_PAGES: PageContentMap = {
     body:
       "The modeled view, in the same one-screen shape as Trends: the Intelligence score, the Doing well and Focus section from what the models read, and a small chart per area (Churn Prediction, Campaign ROI, Pipeline & Customer Value, and List Growth Forecast) with its history and the next three months projected, the likely range shaded. An area shows its forecast, the months that were unusual and its reports as full tables. A projection is a reading of your last 12 months, not a promise.",
     onPage: [
-      { title: "Each area", body: "Its score, its main number and the next three months projected. Click one to open the area.", targetSelector: "[data-tour=\"insights-first-visual\"]", placement: "bottom" },
+      { title: "Each area", body: "Its score, its main number and the next three months projected. Click one to open the area. The cards above it say what each number is: in 3 months is the projection, this month is the latest month.", targetSelector: "[data-tour=\"insights-first-visual\"]", placement: "bottom" },
       { title: "What the models read", body: "What is heading the right way, and what is heading the wrong way, with what to do about it.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
     ],
   },
