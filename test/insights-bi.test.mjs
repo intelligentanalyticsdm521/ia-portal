@@ -649,9 +649,14 @@ describe("9. the pages draw the mockup's rows and Brandon's five changes", () =>
     assert.ok(used.size >= 8, `only ${used.size} Insights hooks in the journeys`);
     for (const h of used) assert.ok(src.includes(`data-tour="${h}"`) || src.includes(`"${h}"`), `the journeys point at ${h}, which the page does not draw`);
   });
-  test("phone: the KPI band swipes, the visuals stack and the page may scroll; desktop never scrolls", () => {
+  // PBP-44 (28 Nov 2026): the band no longer swipes on a phone (the third tile was cut at the edge);
+  // the tiles sit two to a row, the slicers wrap and a visual's footer wraps to two lines.
+  test("phone: the KPI band is two to a row, the visuals stack and the page may scroll; desktop never scrolls", () => {
     const src = read("src/components/insights/InsightsBI.tsx");
-    assert.match(src, /snap-x snap-mandatory gap-2 overflow-x-auto/);
+    assert.doesNotMatch(src, /snap-x snap-mandatory gap-2 overflow-x-auto/);
+    assert.match(src, /className=\{mode === "phone" \? "grid grid-cols-2 gap-2" : /);
+    assert.match(src, /\$\{mode === "phone" \? "flex-wrap py-1\.5" : "h-\[42px\] overflow-x-auto \[scrollbar-width:none\]"\}/);
+    assert.match(src, /mode === "phone" \? "\[&>span:last-child\]:line-clamp-2 \[&>span:last-child\]:whitespace-normal"/);
     assert.match(src, /mode === "phone" \? 1/);
     assert.match(src, /mode === "desk" && height \? \{ height, overflow: "hidden" \}/);
   });
