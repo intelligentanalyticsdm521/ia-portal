@@ -76,6 +76,11 @@ export function SparkCampaignsPage() {
   const [abTests, setAbTests] = useState<AbTestRow[]>([]);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
+  // "Loading…" replaces the list on the FIRST read only. A reload after a save,
+  // a delete or a status move keeps the list (and an open window) on screen
+  // while it reads; it took the whole list away for a moment, which is what
+  // the Self Guided reopen step tripped over (28 Nov 2026).
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const [tab, setTab] = useState<"email" | "sms">("email");
   // Status pills, search, sort and paging (BASE-5/6/7, 28 Nov 2026).
   const [status, setStatus] = useState<CampaignStatusFilter>("all");
@@ -144,6 +149,7 @@ export function SparkCampaignsPage() {
       setError(err);
     } finally {
       setLoading(false);
+      setLoadedOnce(true);
     }
   }, [get, ready]);
 
@@ -184,7 +190,8 @@ export function SparkCampaignsPage() {
     const life = lifecycleOf({ ...c, sent_count: nums.sent });
     return { ...c, nums, life };
   });
-  const counts = campaignStatusCounts(channelRows);
+  // The pill counts follow the search box, as Invoices' do.
+  const counts = campaignStatusCounts(filterCampaigns(channelRows, "all", search));
   const shownRows = filterCampaigns(channelRows, status, search);
   // A draft made from the SMS tab as Email Basic (or the other way round) lives
   // on the other channel: the list moves there once, so the new row is on screen.
@@ -321,7 +328,7 @@ export function SparkCampaignsPage() {
       title="Campaigns"
       subtitle="Email and SMS campaign management"
       error={error}
-      loading={loading}
+      loading={loading && !loadedOnce}
       above={
         <ReportBar product="spark" detail={insightsPayload?.detail} reports={[
           { id: 'spark_campaigns', label: 'Campaign results' },
