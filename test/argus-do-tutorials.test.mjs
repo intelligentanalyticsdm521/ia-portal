@@ -16,7 +16,7 @@ import { topicById } from "../src/help/topics.ts";
 import { ALL_JOURNEYS } from "../src/journeys/index.ts";
 import { ARGUS_DO_STEPS, ARGUS_DO_SECTION } from "../src/journeys/argusDoJourney.ts";
 import { ARGUS_PAGES } from "../src/journeys/content/argusPages.ts";
-import { IDA_PRODUCTS, OWNER_ALWAYS_NOTE, idaTabRoute } from "../src/lib/idaSettings.ts";
+import { IDA_AGENTS, IDA_PRODUCTS, OWNER_ALWAYS_NOTE, idaTabRoute } from "../src/lib/idaSettings.ts";
 import {
   DO_CHANGE_PLACEHOLDER, permissionButtons, PERMISSIONS_TITLE, MODE_LABELS,
 } from "../src/lib/argusDo.ts";
@@ -50,6 +50,8 @@ function drawn({ attr, value }) {
   // 12 Nov 2026: no tab strip; the Settings menu draws each page's row (SubNav data-subnav-group={sid ...}).
   if (attr === "data-subnav-group" && value) return read("src/components/SubNav.tsx").includes("data-subnav-group={sid || group.label || undefined}") && value === "settings_ida";
   if (attr === "data-ida-job" && value) return SCREENS.includes("data-ida-job={c.key}");
+  // 29 Nov 2026: the agent cards draw data-ida-agent={a} over IDA_AGENTS (the Business Manager card is the literal "ida").
+  if (attr === "data-ida-agent" && value && value !== "ida") return SCREENS.includes("data-ida-agent={a}") && IDA_AGENTS.includes(value);
   if (value) return SCREENS.includes(`${attr}="${value}"`);
   return SCREENS.includes(attr);
 }
