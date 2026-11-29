@@ -14,8 +14,8 @@ test("the undo button asks first; it never calls the delete itself", () => {
   assert.doesNotMatch(src, /onClick=\{\(\) => undoPayment\(/);
 });
 test("the question names the amount, supplier and day, and uses the shared wording", () => {
-  assert.match(src, /title: `Undo the \$\{fmtMoney\(p\.amount\)\} payment to \$\{bill\.vendor_name \|\| "this supplier"\} on \$\{shortDay\(p\.paid_on\)\}\?`/);
-  assert.match(src, /body: "The bill goes back to owing that amount\."/);
+  assert.match(src, /title: "Undo this payment\?"/);
+  assert.match(src, /body: `Undo the \$\{fmtMoney\(p\.amount\)\} payment to \$\{bill\.vendor_name \|\| "this supplier"\} on \$\{shortDay\(p\.paid_on\)\}\? The bill goes back to owing that amount\.`/);
   assert.match(src, /confirmLabel: "Yes, undo it"/);
   // the delete (undoPayment) is only reached from onConfirm
   assert.match(src, /onConfirm: \(\) => \{ void undoPayment\(p\.bill_payment_id\); \}/);
