@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { ScheduleJobModal } from "../../components/oliver/ScheduleJobModal";
 import { IadmModal } from "../../components/IadmModal";
 import { DocumentBrandFrame } from "../../components/oliver/DocumentBrandFrame";
 import { useSearchParams } from "react-router-dom";
@@ -56,7 +57,33 @@ interface QuoteDetail {
   accepted_at?: string | null;
   created_at: string;
   line_items?: QuoteLineItem[];
+  quote_number?: string | null;
+  /** The sites the quote covers (GET /quotes/:id). */
+  locations?: Array<{ location_id: string; name?: string | null; address_line_1?: string | null; address_line_2?: string | null; city?: string | null; state?: string | null; postal_code?: string | null }>;
+  /** Who it is for (7 Dec 2026, Brandon: "add the customer information to the quote modal"). */
+  customer?: QuoteCustomer | null;
+  /** The job it became once accepted (7 Dec 2026: "a link once accepted to view the job"). */
+  job?: QuoteJob | null;
 }
+
+export interface QuoteCustomer { contact_id: string; name: string | null; company_name: string | null; email: string | null; phone: string | null; address: string | null }
+export interface QuoteJob { job_id: string; job_number: string | null; title: string | null; status: string; scheduled_start: string | null; scheduled_end: string | null; service_address: string | null }
+
+/** Where the work is: the quote's sites, else the job's service address, else the customer's address. PURE. */
+export function quoteServiceAddresses(q: Pick<QuoteDetail, "locations" | "customer" | "job">): string[] {
+  const line = (l: NonNullable<QuoteDetail["locations"]>[number]) => {
+    const city = [l.city, [l.state, l.postal_code].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+    const addr = [l.address_line_1, l.address_line_2, city].filter((x) => x && String(x).trim()).join(", ");
+    return [l.name, addr].filter((x) => x && String(x).trim()).join(": ");
+  };
+  const sites = (q.locations || []).map(line).filter(Boolean);
+  if (sites.length) return sites;
+  const one = q.job?.service_address || q.customer?.address;
+  return one ? [one] : [];
+}
+
+/** The customer window, loaded when "View job" is first pressed (it lazy-loads this page's drawer itself). */
+const CustomerModalLazy = lazy(() => import("../../components/oliver/customer/CustomerModal").then((m) => ({ default: m.CustomerModal })));
 
 const FILTER_PILLS = [
   { key: "", label: "All" },
@@ -554,6 +581,10 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged, api }: { quoteI
   const [editItems, setEditItems] = useState<Array<{ description: string; quantity: number; unit_price: number }>>([]);
   const [editValidUntil, setEditValidUntil] = useState<string>("");
   const [editNotes, setEditNotes] = useState<string>("");
+  // An accepted quote's job: open it, or schedule it, from this window (7 Dec 2026).
+  const [viewJob, setViewJob] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
+  const [scheduledSaid, setScheduledSaid] = useState<string | null>(null);
 
   // ── Payment Splits (F2) ────────────────────────────────────────────────
   const [splitKind, setSplitKind] = useState<PaymentSplitKind>("");
@@ -768,7 +799,7 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged, api }: { quoteI
   return (
     <DetailDrawer
       open onClose={onClose}
-      title={`Quote · ${fmtMoney(q.total)}`}
+      title={[q.quote_number ? `Quote ${q.quote_number}` : "Quote", q.customer?.name, fmtMoney(q.total)].filter(Boolean).join(" · ")}
       subtitle={`${fmtDate(q.created_at)} · ${q.line_items?.length ?? 0} line item${q.line_items?.length === 1 ? "" : "s"}`}
       width="xl"
       footer={
@@ -783,10 +814,78 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged, api }: { quoteI
               Mark accepted
             </Button>
           )}
+          {q.status === "accepted" && q.job && (
+            <Button variant="secondary" onClick={() => setViewJob(true)} data-quote-view-job>View job</Button>
+          )}
+          {q.status === "accepted" && q.job && (
+            <Button variant="primary" onClick={() => setScheduling(true)} data-quote-schedule-it>
+              {q.job.scheduled_start ? "Reschedule" : "Schedule it"}
+            </Button>
+          )}
           {q.status === "accepted" && <Button variant="secondary" loading={busy === "convert"} onClick={convert}>Convert to invoice</Button>}
         </>
       }
     >
+      {scheduling && q.job && (
+        <ScheduleJobModal
+          jobId={q.job.job_id}
+          jobTitle={q.job.title}
+          jobNumber={q.job.job_number}
+          customerName={q.customer?.name ?? null}
+          currentStart={q.job.scheduled_start}
+          suggestedDuration={(q.line_items ?? []).reduce((sum, li) => sum + (Number((li as { duration_minutes?: number }).duration_minutes) || 0), 0) || null}
+          onClose={() => setScheduling(false)}
+          onScheduled={async (startIso, _endIso, lifecycleWords, emailWords) => {
+            setScheduling(false);
+            setScheduledSaid(`${q.job?.job_number || "The job"} is on the schedule for ${new Date(startIso).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. ${emailWords || ""}${lifecycleWords ? ` ${lifecycleWords}` : ""}`.trim());
+            await reload();
+            onChanged();
+          }}
+        />
+      )}
+      {viewJob && q.job && (
+        <Suspense fallback={null}>
+          <CustomerModalLazy
+            focusJobId={q.job.job_id}
+            onClose={() => { setViewJob(false); void reload(); }}
+            onChanged={onChanged}
+            api={api}
+          />
+        </Suspense>
+      )}
+      {scheduledSaid && <div className="mb-4 rounded-lg bg-emerald-50 ring-1 ring-emerald-200 px-4 py-2 text-sm text-emerald-900" data-quote-scheduled-said>{scheduledSaid}</div>}
+
+      {/* WHO the quote is for (7 Dec 2026, Brandon: "I clicked on a bunch to find
+          one with line items then I wasn't sure which one I ended up clicking"). */}
+      <div className="mb-4 rounded-xl ring-1 ring-gray-200 bg-white p-4 text-sm" data-quote-customer>
+        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Customer</div>
+        {q.customer ? (
+          <div className="grid gap-0.5">
+            <div className="text-base font-semibold text-slate-900">{q.customer.name || "(no name)"}</div>
+            {q.customer.company_name && q.customer.company_name !== q.customer.name && <div className="text-slate-700">{q.customer.company_name}</div>}
+            <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-slate-600">
+              {q.customer.email ? <a href={`mailto:${q.customer.email}`} className="text-[#1A7DB5] hover:underline">{q.customer.email}</a> : <span className="text-slate-400">No email</span>}
+              {q.customer.phone ? <a href={`tel:${q.customer.phone}`} className="text-[#1A7DB5] hover:underline">{q.customer.phone}</a> : <span className="text-slate-400">No phone</span>}
+            </div>
+            {quoteServiceAddresses(q).map((a) => <div key={a} className="text-slate-600">Service address: {a}</div>)}
+            {quoteServiceAddresses(q).length === 0 && <div className="text-slate-400">No service address yet</div>}
+          </div>
+        ) : (
+          <div className="text-slate-500">No customer on this quote.</div>
+        )}
+        {q.status === "accepted" && q.job && (
+          <div className="mt-2 border-t border-gray-100 pt-2 text-slate-700" data-quote-job-line>
+            Job{" "}
+            <button type="button" className="font-semibold text-[#1A7DB5] hover:underline" onClick={() => setViewJob(true)}>
+              {q.job.job_number || "View job"}
+            </button>
+            {q.job.scheduled_start
+              ? <> is on the schedule for {new Date(q.job.scheduled_start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.</>
+              : <> is ready to schedule: press Schedule it.</>}
+          </div>
+        )}
+      </div>
+
       {err && <div className="mb-4 rounded-lg bg-red-50 ring-1 ring-red-200 px-4 py-2 text-sm text-red-800">{err}</div>}
       <div className="flex items-center gap-2 mb-5">
         <StatusBadge status={q.status} size="md" />

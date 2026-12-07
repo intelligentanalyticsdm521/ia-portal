@@ -147,11 +147,16 @@ export const TOPIC: HelpTopic = {
         "the customer approved my estimate now what",
         "make a job from an accepted quote",
         "quote won what is next",
+        "which customer is this quote for",
+        "view the job from an accepted quote",
+        "schedule the job from the quote",
+        "schedule it button on a quote",
       ],
       steps: [
-        "Click the quote in the list to open it.",
+        "Click the quote in the list to open it. The Customer card at the top says who it is for: name, company, email, phone and the service address, above the line items.",
         "If they said yes by phone or email, click Mark accepted. If they accepted online, it already shows Accepted.",
-        "Click Convert to invoice to bill it, or make the job on Invoicing & Administration → Jobs → Job Board to schedule the work first.",
+        "Once accepted, the card says which job it became (JOB- and a number). Click View job to open that job, or Schedule it to put it on the calendar now: the scheduler opens on this week; pick a day, then a time under Available times, keep or untick Email the customer the time, and click Confirm this time.",
+        "Click Convert to invoice to bill it.",
       ],
     },
     {
