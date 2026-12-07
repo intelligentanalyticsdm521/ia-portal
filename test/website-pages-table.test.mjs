@@ -199,7 +199,8 @@ test('the screen is WordPress’s, element for element', () => {
   assert.match(LIVE, /add: 'Add New Post'/);
   assert.match(LIVE, /className="wpp-status"/, 'the status links');
   assert.match(LIVE, /Search \{words\.many\.toLowerCase\(\)\}/, 'the search box');
-  assert.match(LIVE, /<th>Title<\/th>\s*<th>Author<\/th>\s*<th>Date<\/th>/, 'the three columns');
+  // A list of posts adds a Status column (Codex re-run, 7 Dec 2026); a list of pages keeps the three.
+  assert.match(LIVE, /<th>Title<\/th>\s*\{kind === 'post' && <th>Status<\/th>\}\s*<th>Author<\/th>\s*<th>Date<\/th>/, 'the columns: Title, Status on posts, Author, Date');
   assert.match(LIVE, /bulkActions\(view\)/, 'bulk actions');
   assert.match(LIVE, /wpp-pagination/, 'pagination');
   assert.match(LIVE, /type="checkbox"/, 'a tick box per row');

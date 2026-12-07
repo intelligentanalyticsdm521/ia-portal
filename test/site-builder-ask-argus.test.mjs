@@ -250,7 +250,9 @@ test('Drafts counts the drafts and the pending, and All counts every page', () =
   assert.deepEqual(ids('all'), [1, 2, 3, 4, 5], 'a private or scheduled page is still on the list');
   // The bin link is not even drawn when the bin is empty, exactly as WordPress
   // does not draw it - a door to nothing is a door nobody opens twice.
-  assert.deepEqual(statusLinks(pages).map((l) => l.label), ['All', 'Published', 'Drafts']);
+  // A scheduled page adds the Scheduled link (7 Dec 2026), between Published and Drafts.
+  assert.deepEqual(statusLinks(pages).map((l) => l.label), ['All', 'Published', 'Scheduled', 'Drafts']);
+  assert.deepEqual(statusLinks(pages.filter((p) => p.status !== 'future')).map((l) => l.label), ['All', 'Published', 'Drafts']);
   assert.deepEqual(statusLinks([]).map((l) => l.count), [0, 0, 0]);
 });
 

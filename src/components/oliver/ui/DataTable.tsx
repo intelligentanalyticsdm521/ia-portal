@@ -74,10 +74,10 @@ export function sortRows<T>(rows: T[], columns: Array<Pick<Column<T>, "key" | "s
   });
 }
 
-/** A header click: ascending, then descending, then back to the list's own order. */
-export function nextSort(cur: SortState, key: string): SortState {
-  if (!cur || cur.key !== key) return { key, direction: "asc" };
-  if (cur.direction === "asc") return { key, direction: "desc" };
+/** A header click: the first direction (ascending; a right-aligned money / number column opens descending, largest first), then the other, then back to the list's own order. */
+export function nextSort(cur: SortState, key: string, firstDirection: "asc" | "desc" = "asc"): SortState {
+  if (!cur || cur.key !== key) return { key, direction: firstDirection };
+  if (cur.direction === firstDirection) return { key, direction: firstDirection === "asc" ? "desc" : "asc" };
   return null;
 }
 
@@ -127,8 +127,10 @@ export function DataTable<T>({
   const sortedRows = useMemo(() => (held ? rows : sortRows(rows, columns, sort)), [rows, sort, columns, held]);
 
   function toggleSort(key: string) {
-    if (held) { onSortChange!(nextSort(sort, key)); return; }
-    setSort((cur) => nextSort(cur, key));
+    // A money / number column (right-aligned) opens largest first.
+    const first = columns.find((c) => c.key === key)?.align === "right" ? "desc" : "asc";
+    if (held) { onSortChange!(nextSort(sort, key, first)); return; }
+    setSort((cur) => nextSort(cur, key, first));
   }
 
   if (!rows.length) {

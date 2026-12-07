@@ -70,3 +70,39 @@ export function siteLabels(sites: SiteLike[]): string[] {
 export function siteLabel(site: SiteLike | null | undefined): string {
   return siteName(site) || "Untitled site";
 }
+
+type PrimarySiteLike = Pick<ArionSiteSummary, "siteId" | "primaryDomain" | "wpUrl" | "createdAt" | "status"> & { platform?: string | null };
+
+/** A host a visitor cannot reach: this computer, a test address, or a host's temporary preview address. */
+function isTestHost(site: PrimarySiteLike): boolean {
+  const host = (hostOf(site.primaryDomain) || hostOf(site.wpUrl) || "").toLowerCase().replace(/:\d+$/, "");
+  if (!host) return true;
+  return host === "localhost" || /^127\./.test(host) || host.endsWith(".localhost") || host.endsWith(".test")
+    || /(^|\.)example\.(com|org|net)$/.test(host) || host.endsWith(".example") || host.endsWith(".hostingersite.com");
+}
+
+/** Connected: the plugin address is known (a WordPress website), or the website lives on the platform (a static one). */
+function isConnected(site: PrimarySiteLike): boolean {
+  return String(site.platform || "").toLowerCase() === "static" || !!String(site.wpUrl || "").trim();
+}
+
+/**
+ * The business's primary (live) website (Codex re-run, 7 Dec 2026: Site speed and Posts opened on the first site in the list,
+ * a test address, and nothing said which website is the live one). The first website that is live (status active), has a
+ * is connected, has a domain a visitor can reach, and is the oldest of those; none like that, the best of the rest in that
+ * order (live, connected, reachable), then the first in the list. PURE.
+ */
+export function primarySiteId(sites: PrimarySiteLike[]): string | null {
+  if (!sites.length) return null;
+  const when = (s: PrimarySiteLike) => { const t = Date.parse(s.createdAt || ""); return isNaN(t) ? Number.MAX_SAFE_INTEGER : t; };
+  const live = (s: PrimarySiteLike) => String(s.status || "").toLowerCase() === "active";
+  const rank = (s: PrimarySiteLike) => (live(s) ? 0 : 4) + (isConnected(s) ? 0 : 2) + (isTestHost(s) ? 1 : 0);
+  const ordered = sites.map((s, i) => ({ s, i })).sort((a, b) => rank(a.s) - rank(b.s) || when(a.s) - when(b.s) || a.i - b.i);
+  return ordered[0].s.siteId;
+}
+
+/** The site to show when none is picked: the primary one. */
+export function defaultSite<T extends PrimarySiteLike>(sites: T[]): T | null {
+  const id = primarySiteId(sites);
+  return (id && sites.find((s) => s.siteId === id)) || null;
+}

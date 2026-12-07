@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
+import { HomePageSize } from './HomePageSize';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import {
@@ -233,6 +234,9 @@ export function PerformanceCache() {
           See Full Details →
         </button>
       </div>
+
+      {/* How big the home page is, beside the speed results (the number the Pages list shows). */}
+      <HomePageSize siteId={activeSiteId} domain={selectedSite.primaryDomain ?? null} snapshot={latestSnapshot} />
 
       {/* Real visitors (Chrome field data from the stored speed tests) */}
       <RealVisitorVitals siteId={activeSiteId} />

@@ -1,5 +1,5 @@
 import { useArionContext } from '../useArionContext';
-import { siteLabels } from '../siteLabel';
+import { siteLabels, primarySiteId } from '../siteLabel';
 import { useArionData } from '../useArionData';
 import { AddWebsiteLink } from './AddWebsiteLink';
 
@@ -76,8 +76,8 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
                   borderRadius: 6, padding: '2px 6px', cursor: 'pointer', maxWidth: '100%',
                 }}
               >
-                {(() => { const labels = siteLabels(sites); return sites.map((s, i) => (
-                  <option key={s.siteId} value={s.siteId}>{labels[i]}</option>
+                {(() => { const labels = siteLabels(sites); const primary = primarySiteId(sites); return sites.map((s, i) => (
+                  <option key={s.siteId} value={s.siteId}>{labels[i]}{s.siteId === primary ? ' (main website)' : ''}</option>
                 )); })()}
               </select>
             ) : domain ? (

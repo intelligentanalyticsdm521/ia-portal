@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAppState } from '../app/AppState';
 import { useAccessToken } from '../auth/useAccessToken';
 import { getViewAsTenantId } from '../lib/viewAsTenant';
+import { defaultSite } from './siteLabel';
 import {
   ArionApiError,
   type ArionSiteSummary,
@@ -208,7 +209,7 @@ export function useArionContext() {
   const selectedSiteId = urlSiteId || storedSiteId;
 
   const selectedSite = useMemo(
-    () => sites.find((site) => norm(site.siteId) === norm(selectedSiteId)) || sites[0] || null,
+    () => sites.find((site) => norm(site.siteId) === norm(selectedSiteId)) || defaultSite(sites),
     [selectedSiteId, sites],
   );
 
@@ -252,19 +253,21 @@ export function useArionContext() {
       // selectedSite memo above so a real stored selection isn't
       // mistakenly considered "missing" + reset to sites[0].
       const current = searchParams.get('siteId') || (storageKey ? localStorage.getItem(storageKey) : null);
-      if (!current && nextSites[0]?.siteId) {
+      // Nothing picked (or the pick is gone): the business's primary website, not the first in the list.
+      const fallbackId = defaultSite(nextSites)?.siteId;
+      if (!current && fallbackId) {
         const next = new URLSearchParams(searchParams);
-        next.set('siteId', nextSites[0].siteId);
+        next.set('siteId', fallbackId);
         setSearchParams(next, { replace: true });
         if (storageKey) {
-          try { localStorage.setItem(storageKey, nextSites[0].siteId); } catch { /* ignore */ }
+          try { localStorage.setItem(storageKey, fallbackId); } catch { /* ignore */ }
         }
-      } else if (current && !nextSites.some((site) => norm(site.siteId) === norm(current)) && nextSites[0]?.siteId) {
+      } else if (current && !nextSites.some((site) => norm(site.siteId) === norm(current)) && fallbackId) {
         const next = new URLSearchParams(searchParams);
-        next.set('siteId', nextSites[0].siteId);
+        next.set('siteId', fallbackId);
         setSearchParams(next, { replace: true });
         if (storageKey) {
-          try { localStorage.setItem(storageKey, nextSites[0].siteId); } catch { /* ignore */ }
+          try { localStorage.setItem(storageKey, fallbackId); } catch { /* ignore */ }
         }
       } else if (current && !searchParams.get('siteId')) {
         // Hydrate URL from localStorage so deep-linkable URLs stay correct.

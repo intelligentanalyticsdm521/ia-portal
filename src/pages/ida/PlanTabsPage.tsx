@@ -45,6 +45,7 @@ import { NeedsYouTab } from "../insights/ManagerPlanPage";
 import { InsightSeries, type SeriesState } from "../../components/ida/planTabs/PlanCharts";
 import { BudgetTab, DaysTab, ForecastTab, ReviewTab } from "../../components/ida/planTabs/TabsB";
 import { StandTab, StrategyTab, SummaryTab } from "../../components/ida/planTabs/TabsA";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { Any, Btn, INK, LINE, LinkBtn, MUTED, Tag, TINT, UV, UVT, docSection, type PlanCtx } from "../../components/ida/planTabs/parts";
 
 export interface PlanTabsPageProps {
@@ -112,6 +113,9 @@ export function PlanTabsPage({ chat, onAsk }: PlanTabsPageProps) {
   const piece: Piece | null = plan === "whole" ? null : plan;
   const yearParam = Number(params.get("year")) || null;
   const wide = useWide();
+  // A phone gets the mockup's compact header (7 Dec 2026): the title, one row of buttons, the plan pills and the tabs one
+  // sideways row each. The run's stamp line and PDF move out of the way (PDF into More).
+  const { isPhone } = useBreakpoint();
   const brand = useBusinessBrand();
   const { isLockedOnRail } = useProductAccess();
   const writer = useJobWriter();
@@ -321,6 +325,12 @@ export function PlanTabsPage({ chat, onAsk }: PlanTabsPageProps) {
     );
   }
 
+  const statusTags = (
+    <span className="flex flex-none items-center gap-1.5">
+      {status && <button type="button" onClick={() => go({ plan: null, tab: "strategy", sub: "history" }, { push: true })} title="Open the history" data-sbp-status data-plan-version><Tag tone={planRow?.status === "approved" && !piece ? "ok" : planRow?.status === "draft" && !piece ? "warn" : "gray"}>{status}</Tag></button>}
+      {strategy && <Tag tone={strategy.focus === "focus" ? "uv" : "gray"}>{FOCUS_WORDS[strategy.focus]}</Tag>}
+    </span>
+  );
   const stamp = piece ? sameRunLine(page.plan?.runAt) : planStamp(page);
   const idaShown = wide ? idaOpen || panel === "interview" : panel === "ida" || panel === "interview";
   const closeIda = () => { if (wide) setIdaOpen(false); if (panel === "ida" || panel === "interview") go({ panel: null }); };
@@ -357,35 +367,35 @@ export function PlanTabsPage({ chat, onAsk }: PlanTabsPageProps) {
       return (
         <div ref={top} className="flex flex-col gap-3" data-plan-tabs data-strategic-business-plan data-plan={plan} data-plan-tab={tab} data-tour="pt-page">
           <div className="flex flex-col gap-2.5 rounded-xl border bg-white px-3.5 pt-3" style={{ borderColor: LINE }} data-plan-head>
-            {crumb}
+            {isPhone ? <div className="flex items-center justify-between gap-2"><div className="min-w-0 flex-1">{crumb}</div>{statusTags}</div> : crumb}
             <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
               <div className="min-w-0">
                 <h1 className="m-0 flex flex-wrap items-center gap-2 text-[19px] font-semibold leading-6 tracking-tight text-slate-900" data-sbp-title>
                   {planTitle(plan, year)}
-                  {status && <button type="button" onClick={() => go({ plan: null, tab: "strategy", sub: "history" }, { push: true })} title="Open the history" data-sbp-status data-plan-version><Tag tone={planRow?.status === "approved" && !piece ? "ok" : planRow?.status === "draft" && !piece ? "warn" : "gray"}>{status}</Tag></button>}
-                  {strategy && <Tag tone={strategy.focus === "focus" ? "uv" : "gray"}>{FOCUS_WORDS[strategy.focus]}</Tag>}
+                  {!isPhone && statusTags}
                 </h1>
-                <div className="text-[12.5px]" style={{ color: MUTED }} data-plan-question>{PLAN_ASKS[plan]}</div>
+                <div className={`text-[12.5px] ${isPhone ? "truncate" : ""}`} style={{ color: MUTED }} data-plan-question>{PLAN_ASKS[plan]}</div>
                 {/* The line under the title: the run's stamp, Open the plan, Run again. */}
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px]" style={{ color: MUTED }} data-same-run data-sbp-stamp>
-                  {stamp && <span>{stamp}</span>}
+                <div className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] ${isPhone && !piece ? "hidden" : "mt-0.5"}`} style={{ color: MUTED }} data-same-run data-sbp-stamp>
+                  {stamp && !isPhone && <span>{stamp}</span>}
                   {piece && <LinkBtn onClick={() => go({ plan: null, tab: null, sub: null }, { push: true })} data={{ "data-open-plan": "" }}>{PT_WORDS.openPlan}</LinkBtn>}
                   {piece && <button type="button" className="underline disabled:opacity-50" disabled={busy === "run"} onClick={runAgain} data-action="run-again">{"Run again runs all five"}</button>}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5" data-plan-controls data-tour="pt-controls">
+              <div className={`flex items-center gap-1.5 ${isPhone ? "w-full flex-nowrap gap-1" : "flex-wrap"}`} data-plan-controls data-tour="pt-controls">
                 <label className="sr-only" htmlFor="pt-year">Year</label>
-                <select id="pt-year" value={year} onChange={(e) => go({ year: e.target.value })} className="rounded-lg border bg-white px-2 py-[5px] text-[12.5px]" style={{ borderColor: "#D3D9E8", color: INK }} data-sbp-year data-tour="pt-year">
+                <select id="pt-year" value={year} onChange={(e) => go({ year: e.target.value })} className={`rounded-lg border bg-white text-[12.5px] ${isPhone ? "h-[30px] px-1 py-0 text-[12px]" : "px-2 py-[5px]"}`} style={{ borderColor: "#D3D9E8", color: INK, ...(isPhone ? { minHeight: 30, height: 30 } : {}) }} data-sbp-year data-tour="pt-year">
                   {[...new Set([...planYears(), year])].sort((a, b) => b - a).map((y) => <option key={y} value={y}>{y}</option>)}
                 </select>
                 {planRow?.status === "draft" && !notNow && <Btn primary disabled={busy === "approve"} onClick={() => void doing("approve", () => approveBusinessPlan(lumen, planRow.id), HOME_WORDS.approved)} data={{ "data-sbp-approve-plan": "" }}>{BP_WORDS.approvePlan}</Btn>}
-                <Btn onClick={() => go({ panel: panel === "needs" ? null : "needs" })} data={{ "data-plan-needs": "", "data-tour": "pt-needs" }}>{PT_WORDS.needs}{needsN > 0 && <span className="ml-1.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10.5px] text-white" style={{ background: "#E64A28" }} data-plan-needs-count>{needsN}</span>}</Btn>
-                <Btn onClick={() => (wide ? setIdaOpen((v) => !v) : go({ panel: panel === "ida" ? null : "ida" }))} data={{ "data-plan-ida": "", "data-tour": "pt-ida" }}>{PT_WORDS.ida}</Btn>
-                <Btn onClick={() => pdf(series)} title={PT_WORDS.pdfTitle} data={{ "data-plan-pdf": "", "data-tour": "pt-pdf" }}>{PT_WORDS.pdf}</Btn>
+                <Btn small={isPhone} onClick={() => go({ panel: panel === "needs" ? null : "needs" })} data={{ "data-plan-needs": "", "data-tour": "pt-needs" }}>{PT_WORDS.needs}{needsN > 0 && <span className="ml-1.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10.5px] text-white" style={{ background: "#E64A28" }} data-plan-needs-count>{needsN}</span>}</Btn>
+                <Btn small={isPhone} onClick={() => (wide ? setIdaOpen((v) => !v) : go({ panel: panel === "ida" ? null : "ida" }))} data={{ "data-plan-ida": "", "data-tour": "pt-ida" }}>{PT_WORDS.ida}</Btn>
+                {!isPhone && <Btn onClick={() => pdf(series)} title={PT_WORDS.pdfTitle} data={{ "data-plan-pdf": "", "data-tour": "pt-pdf" }}>{PT_WORDS.pdf}</Btn>}
                 <div className="relative">
-                  <Btn onClick={() => setMenu((v) => !v)} data={{ "data-plan-more": "", "aria-expanded": String(menu), "data-tour": "pt-more" }}>{PT_WORDS.more}</Btn>
+                  <Btn small={isPhone} onClick={() => setMenu((v) => !v)} data={{ "data-plan-more": "", "aria-expanded": String(menu), "data-tour": "pt-more" }}>{PT_WORDS.more}</Btn>
                   {menu && (
                     <div role="menu" className="absolute right-0 top-full z-20 mt-1 flex w-[230px] flex-col rounded-lg border bg-white p-1 text-[12.5px] shadow-lg" style={{ borderColor: "#D3D9E8" }} data-plan-menu>
+                      {isPhone && <button role="menuitem" type="button" className="rounded-md px-2.5 py-1.5 text-left hover:bg-slate-50" onClick={() => { setMenu(false); pdf(series); }} data-plan-pdf data-tour="pt-pdf">{PT_WORDS.pdf}<span className="block text-[11px]" style={{ color: MUTED }}>{PT_WORDS.pdfTitle}</span></button>}
                       <button role="menuitem" type="button" disabled={busy === "run"} className="rounded-md px-2.5 py-1.5 text-left hover:bg-slate-50 disabled:opacity-50" onClick={() => { setMenu(false); runAgain(); }} data-sbp-run-again>{PT_WORDS.runAgain}<span className="block text-[11px]" style={{ color: MUTED }}>{BP_WORDS.runAgainNote}</span></button>
                       <button role="menuitem" type="button" className="rounded-md px-2.5 py-1.5 text-left hover:bg-slate-50" onClick={() => { setMenu(false); go({ panel: "counted" }); }} data-plan-counted>{PT_WORDS.counted}</button>
                       <Link role="menuitem" to={piece ? oldStrategyRoute(piece) : OLD_PLAN_ROUTE} className="rounded-md px-2.5 py-1.5 text-left hover:bg-slate-50" style={{ color: INK }} data-plan-old>{piece ? PT_WORDS.oldStrategy : PT_WORDS.oldPage}</Link>

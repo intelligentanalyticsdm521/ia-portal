@@ -2973,6 +2973,8 @@ export interface ArionSitePage {
   status: PageStatus | string;
   type: string;
   modified: string | null;
+  /** The website's post date: a scheduled post's planned publish date, a published post's publish date. Sent when the website knows it. */
+  date?: string | null;
   permalink: string | null;
   /** True when at least one section on the page is one we can edit here. */
   iaManaged: boolean;

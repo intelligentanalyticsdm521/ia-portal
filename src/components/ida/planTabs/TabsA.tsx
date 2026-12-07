@@ -23,7 +23,7 @@ import {
   PLAN_INSIGHTS, PLAN_SHORT, PT_WORDS, STAND_CHARTS, TASK_TONE, TASK_WORDS, WHOLE_CHARTS, measuredMonths, planManager, seriesFacts, type PlanTask,
 } from "../../../lib/planTabs";
 import { ChartNote, MonthBars, SourceLine } from "./PlanCharts";
-import { Btn, Card, Eyebrow, Facts, INK, LINE, LinkBtn, MUTED, Quiet, Seg, SubPills, Tag, TINT, UV, UVT, docSection, docStrategy, type PlanCtx } from "./parts";
+import { Btn, Card, Eyebrow, Facts, INK, LINE, LinkBtn, MUTED, PhoneFold, Quiet, Seg, SubPills, Tag, TINT, UV, UVT, docSection, docStrategy, type PlanCtx } from "./parts";
 
 const pieceFindings = (c: PlanCtx, piece: Piece): RankedFinding[] => (c.page.findings || []).filter((f) => f.piece === piece) as RankedFinding[];
 const strategyOf = (c: PlanCtx, piece: Piece) => c.page.strategies.find((s) => s.piece === piece) || null;
@@ -73,17 +73,17 @@ export function SummaryTab({ c }: { c: PlanCtx }) {
               {sum && sum.stand.length ? sum.stand.map((l, i) => <p key={l} className={`m-0 ${i === 0 ? "text-[14.5px] font-semibold" : "text-[12.5px]"}`} style={{ color: INK }} data-pt-stand-line>{l}</p>)
                 : <p className="m-0 text-[13px]" style={{ color: MUTED }} data-pt-stand-empty>{sum?.standEmpty || c.page.plan?.summary || "Your plan is not written yet. Work on it with IDA: she asks, you answer, and she writes it from your answers and your own numbers."}</p>}
             </Card>
-            <HeadlineRow cards={headlineCards(PLAN_HEADLINES, findings)} />
+            <HeadlineRow phoneCols={2} cards={headlineCards(PLAN_HEADLINES, findings)} />
             {findings.length > 0 && <p className="m-0 text-[11.5px]" style={{ color: MUTED }} data-pt-period>{PLAN_PERIOD_WORDS}</p>}
             <div className="grid gap-3 min-[761px]:grid-cols-2">
-              <Card title={`Your ${c.year} goals`} data={{ "data-pt-goals": "" }}>
+              <PhoneFold label={`your ${c.year} goals`}><Card title={`Your ${c.year} goals`} data={{ "data-pt-goals": "" }}>
                 {sum && sum.goals.length ? sum.goals.map((g) => (
                   <div key={g.piece} className="flex flex-wrap items-baseline gap-x-2 border-t pt-1.5 text-[12.5px] first:border-t-0 first:pt-0" style={{ borderColor: LINE }} data-pt-goal={g.piece}>
                     <b className="text-[15px]" style={{ color: INK }}>{g.big || PLAN_SHORT[g.piece]}</b><span style={{ color: MUTED }}>{g.label}</span>
                     <span className="basis-full" style={{ color: INK }}>{g.headline}</span>
                   </div>
                 )) : <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{sum?.goalsEmpty || "Your goals show here once a strategy has one."}</p>}
-              </Card>
+              </Card></PhoneFold>
               <Card title="Three priorities" data={{ "data-pt-priorities": "" }} tour="pt-moves">
                 {sum && sum.priorities.length ? sum.priorities.slice(0, 3).map((p, i) => (
                   <div key={`${p.name}${i}`} className="grid grid-cols-[26px_minmax(0,1fr)] gap-2.5 text-[12.5px]" data-pt-move={i + 1}>
@@ -146,7 +146,7 @@ export function SummaryTab({ c }: { c: PlanCtx }) {
             <p className="m-0 text-[14.5px] leading-[1.55]" style={{ color: INK }} data-pt-verdict-words>{part?.oneLine || (s ? strategyLine(s, c.page.findings) : null) || doc?.empty || PT_WORDS.notWritten}</p>
             {part?.goal && <p className="m-0 text-[12.5px]" style={{ color: MUTED }} data-pt-goal-line><b style={{ color: INK }}>The goal:</b> {part.goal}</p>}
           </Card>
-          <HeadlineRow cards={headlineCards(HEADLINES[piece], findings)} />
+          <HeadlineRow phoneCols={2} cards={headlineCards(HEADLINES[piece], findings)} />
           {findings.length > 0 && <p className="m-0 text-[11.5px]" style={{ color: MUTED }} data-pt-period>Findings cover {PERIOD_WORDS[piece]}.</p>}
           <Card title={PT_WORDS.topMoves} data={{ "data-pt-moves": piece }} tour="pt-moves">
             {tasks.length === 0 && <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{PT_WORDS.noTasks}</p>}
