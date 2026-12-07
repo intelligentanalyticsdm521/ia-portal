@@ -69,18 +69,20 @@ describe("1. STELLA's Insights is the dropdown, the last group of the menu, like
   });
   // 16 Nov 2026 (Brandon, after this went live: "Insights only has overview for STELLA where are the
   // trending and reporting?"): Overview, Trends and Reports; Intelligence stays a merged row.
-  test("Overview, Trends and Reports; Intelligence keeps its address as a merged row that lights Overview", () => {
+  // 7 Dec 2026 (Brandon: "this should be exactly like the other insights"): Intelligence is a row of its own.
+  test("Overview, Trends, Intelligence and Reports, like the other products", () => {
     const g = last("stella");
     assert.deepEqual(shown(g).map((i) => [i.label, i.key, i.route]), [
       ["Overview", K.home, `/app/services/${K.home}`],
       ["Trends", K.home, `/app/services/${K.home}?g=trends`],
+      ["Intelligence", "stella_ia_insights_intelligence", "/app/services/stella_ia_insights_intelligence"],
       // 17 Nov 2026: IDA Ultra's Profit Analyst, on the planned Books plan key (MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17).
       ["Financial Strategy", "stella_ia_insights_books_plan", "/app/services/stella_ia_insights_books_plan"],
       ["Reports", K.reports, `/app/services/${K.reports}`],
     ]);
     const intel = g.items.find((i) => i.key === "stella_ia_insights_intelligence");
-    assert.equal(intel.merged, true);
-    assert.ok(shown(g)[0].activeRoutes.includes("/app/services/stella_ia_insights_intelligence"));
+    assert.notEqual(intel.merged, true);
+    assert.equal(K.intelligence, "stella_ia_insights_intelligence");
   });
 });
 

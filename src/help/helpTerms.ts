@@ -119,7 +119,8 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   oliver_ia_insights_trends: T("OLIVER Trends: what you are doing well and what to focus on, then each area such as Revenue & Cash or Jobs & Operations with its sections, filters, charts and every report.", ["revenue trend", "who owes me money report"], { synonyms: ["trends"] }),
   oliver_ia_insights_intelligence: T("OLIVER Intelligence: cash pressure, demand, churn and crew use, modeled, each area with its reports.", ["cash flow forecast", "demand forecast"], { synonyms: ["intelligence", "forecast"] }),
   oliver_ia_insights_reports: T("Every OLIVER report in one list, searchable; each opens in its area under Trends or Intelligence.", ["operations reports", "find a report"]),
-  stella_ia_insights_trends: T("STELLA Insights Overview: your books on one screen. Income, expenses, net profit and cash with their last 12 months, Doing well and Focus from your statements, six charts, the month and Cash or Accrual basis, and Open an area for its reports as full tables with Export and Print.", ["stella insights", "financial reports by area", "how are my books doing"], { name: "Insights Overview", synonyms: ["insights", "overview", "books dashboard"] }),
+  stella_ia_insights_intelligence: T("STELLA Intelligence: where profit and cash are heading over the next three months, the months that were unusual and where the room is, modeled from your last 12 months, each area with its reports.", ["profit forecast", "cash forecast for my books", "where is my profit heading"], { synonyms: ["intelligence", "forecast"] }),
+  stella_ia_insights_trends: T("STELLA Insights Overview: your books on one screen, exactly like the other products' Insights. Your STELLA score, income, expenses, net profit and cash with their last 12 months, Doing well and Focus from your statements, Score by area and the charts, Trends and Intelligence beside it, the month and Cash or Accrual basis, and Open an area for its reports as full tables with Export and Print.", ["stella insights", "financial reports by area", "how are my books doing"], { name: "Insights Overview", synonyms: ["insights", "overview", "books dashboard"] }),
   spark_anomaly_alerts: T("Warnings when something looks wrong: bounces jumping, sign-ups dropping, a webhook failing.", ["alert me when bounces spike", "marketing alerts"], { synonyms: ["alerts", "warnings"] }),
   spark_customer_lifecycle: T("Where you choose the lifecycle statuses people move through (Basic: Lead, Prospect, Customer, Past customer, Re-engaged customer; Moderate and Advanced add more) and switch on or off the rules that move people by themselves.", ["where do I change my lifecycle", "how do I change a customer's lifecycle status", "lead to customer", "customer status settings", "how does the lifecycle work"], {
     synonyms: ["lifecycle status", "lifecycle settings", "customer status", "lead status", "funnel"],
@@ -319,7 +320,6 @@ export const MERGED_INTO: Record<string, string> = {
   spark_ia_insights_reports: "spark_ia_insights_health",
   arion_ia_insights_reports: "arion_ia_insights_health",
   oliver_ia_insights_reports: "oliver_ia_insights_health",
-  stella_ia_insights_intelligence: "stella_ia_insights_trends",
   stella_ledger_reports: "stella_ia_insights_trends",
   argus_trends: "argus_health",
   argus_cross_platform: "argus_health",

@@ -551,9 +551,9 @@ describe("9. the pages draw the mockup's rows and Brandon's five changes", () =>
       const idx = order.map((x) => html.indexOf(x));
       for (let i = 0; i < idx.length; i++) assert.ok(idx[i] >= 0, `${order[i]} missing`);
       for (let i = 1; i < idx.length; i++) assert.ok(idx[i - 1] < idx[i], `${order[i - 1]} is not before ${order[i]}`);
-      const scored = p !== "stella";
-      assert.equal(count(html, /data-bi-kpi="/g), scored ? 6 : 5, "the KPI band: the score (STELLA: none yet) and five numbers");
-      if (scored) assert.match(html, /data-bi-kpi="score"/);
+      // 7 Dec 2026 (Brandon: STELLA Insights "should be exactly like the other insights"): every product is scored.
+      assert.equal(count(html, /data-bi-kpi="/g), 6, "the KPI band: the score and five numbers, on every product");
+      assert.match(html, /data-bi-kpi="score"/);
       const ins = panelInsights(model.trends, groupInsights(model.trends, a));
       assert.equal(count(html, /data-bi-insight="well"/g), ins.well.length);
       assert.equal(count(html, /data-bi-insight="(focus|major)"/g), ins.focus.length);
@@ -913,17 +913,18 @@ describe("14. STELLA and ARGUS on the BI pages (2.8, 2.9)", () => {
     assert.match(ar, /argusData\(/);
     assert.doesNotMatch(src, /<InsightsView\b/);
   });
-  test("STELLA: its statements' numbers, Raspberry, no score card, month and basis kept, its statements' facts as Doing well and Focus", () => {
+  test("STELLA: its statements' numbers, Raspberry, its score card like the others (7 Dec 2026), month and basis kept, its statements' facts as Doing well and Focus", () => {
     const m = DATA.stella.model;
     assert.deepEqual(overviewKpiKeys("stella").filter((k) => findDataPoint(m.trends, k)), overviewKpiKeys("stella"));
     const a = at("stella", "home", "?month=2026-10&basis=accrual");
     assert.deepEqual(a.keep, { month: "2026-10", basis: "accrual" });
     const html = draw("stella", a);
-    assert.doesNotMatch(html, /data-bi-kpi="score"/);
+    assert.match(html, /data-bi-kpi="score"/);
+    assert.match(html, /STELLA score/);
     assert.match(html, /data-insights-product="stella"/);
     const ins = panelInsights(m.trends, groupInsights(m.trends, a));
     assert.ok(ins.well.length >= 1 && ins.focus.length >= 1, "the facts fill both columns");
-    assert.ok([...ins.well, ...ins.focus].filter((i) => i.report).every((i) => i.kind !== "major"), "a statement's warning is Focus, never Major (no score yet)");
+    assert.ok([...ins.well, ...ins.focus].filter((i) => i.report).every((i) => i.kind !== "major"), "a statement's warning is Focus, never Major (Major is the engine's scored drop)");
     assert.match(html, /You are owed \$12,307\.93/);
     // An area is the same key with ?area= (STELLA's Overview and Trends are one key).
     assert.ok(sharesHomeKey("stella"));

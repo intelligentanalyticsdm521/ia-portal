@@ -1097,9 +1097,11 @@ const STELLA_NAV: SubNavConfig = {
         // with ?g=trends (analytics/insightsBI parseBIAddress); Reports is the accountant's statements on
         // the BI full table (P&L, balance sheet, cash flow, trial balance, general ledger, aging, sales
         // tax, 1099, budget vs actual, the accountant pack), a menu row of its own again.
-        { key: "stella_ia_insights_trends", label: "Overview", route: "/app/services/stella_ia_insights_trends", activeRoutes: ["/app/services/stella_ia_insights_intelligence"] },
+        // 7 Dec 2026 (Brandon: "this should be exactly like the other insights"): Intelligence is a row of its own,
+        // as on ARION, SPARK and OLIVER (it was merged while STELLA had no scores).
+        { key: "stella_ia_insights_trends", label: "Overview", route: "/app/services/stella_ia_insights_trends" },
         { key: "stella_ia_insights_trends", id: "stella_insights_trends_view", label: "Trends", route: "/app/services/stella_ia_insights_trends?g=trends" },
-        { key: "stella_ia_insights_intelligence", label: "Intelligence", route: "/app/services/stella_ia_insights_intelligence", merged: true },
+        { key: "stella_ia_insights_intelligence", label: "Intelligence", route: "/app/services/stella_ia_insights_intelligence" },
         // IDA Ultra's Profit Analyst (approved by Brandon 17 Nov 2026, MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17, question 2):
         // STELLA's plan page, in place of the planned row of 191 and on its catalog key, like the other three managers'
         // plan rows (its catalog row locks it; until oliver-api's switch is on the page says it is not switched on yet).

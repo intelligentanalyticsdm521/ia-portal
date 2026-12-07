@@ -31,8 +31,8 @@ import { buildOliverDashboards, demoOliverMetrics } from "./oliverDashboards";
 import { demoOliverDetail } from "./oliverDetail";
 import { buildArgusDashboards, demoArgusMetrics, argusMetricsFrom, hasAnyNumber, NO_METRICS, type PlatformRollup } from "./argusDashboards";
 import { demoArgusDetail, argusDetailFrom } from "./argusDetail";
-import { STELLA_DASHBOARDS } from "./stellaDashboards";
-import { buildIntelligenceMirror, ARION_MIRROR, SPARK_MIRROR, OLIVER_MIRROR, ARGUS_MIRROR, type MirrorConfig } from "./intelligenceMirror";
+import { STELLA_DASHBOARDS, buildStellaDashboards, stellaMetricsFrom } from "./stellaDashboards";
+import { buildIntelligenceMirror, ARION_MIRROR, SPARK_MIRROR, OLIVER_MIRROR, STELLA_MIRROR, ARGUS_MIRROR, type MirrorConfig } from "./intelligenceMirror";
 import { platformHealth, priorIntelligence, demoBusinessPulse, rollupScore, blend5050, withoutLastMonth, type DemoPulse } from "./healthSummary";
 import { monthLabels } from "./deepReport";
 import { businessPulse } from "./scoring";
@@ -264,14 +264,28 @@ export function oliverData(
 
 // ── STELLA ──────────────────────────────────────────────────────────────────
 
-/** STELLA: its report areas, unscored, holding the statements from /ledger/insights-detail. */
+/**
+ * STELLA, exactly like the other products (7 Dec 2026): its statements from /ledger/insights-detail, with the five
+ * numbers they carry month by month scored by the same engine (stellaDashboards buildStellaDashboards), the same
+ * Intelligence models over them (STELLA_MIRROR) and the same score strip and history. Books with no monthly series
+ * yet (a new business) have nothing to score: the areas hold the statements and what they say, unscored, as before.
+ */
 export function stellaData(detail: DetailPayload | undefined, keep?: Record<string, string>): ProductInsightsData {
-  const model: ProductInsightsModel = {
-    product: "stella", name: "STELLA", keep,
-    trends: buildAreas("stella", "trends", unscoredDashboards(STELLA_DASHBOARDS), detail, [], { scored: false }),
-    intelligence: [],
-  };
-  return { model, tiles: [] };
+  const metrics = stellaMetricsFrom(detail);
+  if (!metrics) {
+    const model: ProductInsightsModel = {
+      product: "stella", name: "STELLA", keep,
+      trends: buildAreas("stella", "trends", unscoredDashboards(STELLA_DASHBOARDS), detail, [], { scored: false }),
+      intelligence: [],
+    };
+    return { model, tiles: [] };
+  }
+  // The models read the statements' series only; the statements themselves stay in the Trends areas.
+  const { intel, prior } = mirror({ ...metrics, detail: undefined }, STELLA_MIRROR, {});
+  const data = productData("stella", buildStellaDashboards(metrics), detail, intel, prior, null);
+  data.model.keep = keep;
+  data.history = platformHistory(lastMonthsOf({ ...metrics, detail: undefined }), buildStellaDashboards, STELLA_MIRROR);
+  return data;
 }
 
 // ── ARGUS ───────────────────────────────────────────────────────────────────

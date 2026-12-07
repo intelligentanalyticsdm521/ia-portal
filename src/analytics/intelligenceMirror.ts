@@ -381,6 +381,33 @@ export const OLIVER_MIRROR: MirrorConfig = {
   ],
 };
 
+/**
+ * STELLA (7 Dec 2026: its Insights works exactly like the other products'). The same models over the
+ * five numbers its statements carry month by month: where profit and cash are heading, what is out
+ * of range, and where the room is.
+ */
+export const STELLA_MIRROR: MirrorConfig = {
+  labels: {
+    stella_income: "Income", stella_expenses: "Expenses", stella_net_profit_amount: "Net profit",
+    stella_cash_change: "Change in cash", stella_cash_operating: "Cash from operations",
+  },
+  formats: {
+    stella_income: "currency", stella_expenses: "currency", stella_net_profit_amount: "currency",
+    stella_cash_change: "currency", stella_cash_operating: "currency",
+  },
+  dashboards: [
+    { key: "profit_outlook", label: "Profit Outlook", question: "Where is profit heading?", sections: [
+      { key: "profit_forecast", label: "Profit Forecast", kind: "forecast", metrics: [{ k: "stella_net_profit_amount" }, { k: "stella_income" }, { k: "stella_expenses", hib: false }] },
+      { key: "profit_anomalies", label: "Profit Anomalies", kind: "anomaly", metrics: [{ k: "stella_net_profit_amount" }, { k: "stella_expenses" }] },
+      { key: "profit_opportunities", label: "Profit Opportunities", kind: "opportunity", metrics: [{ k: "stella_income" }, { k: "stella_net_profit_amount" }] },
+    ]},
+    { key: "cash_outlook", label: "Cash Outlook", question: "Will the cash be there?", sections: [
+      { key: "cash_forecast", label: "Cash Forecast", kind: "forecast", metrics: [{ k: "stella_cash_change" }, { k: "stella_cash_operating" }] },
+      { key: "cash_anomalies", label: "Cash Anomalies", kind: "anomaly", metrics: [{ k: "stella_cash_change" }, { k: "stella_cash_operating" }] },
+    ]},
+  ],
+};
+
 export const ARGUS_MIRROR: MirrorConfig = {
   labels: {
     // PBP-26: "Leads Captured", as the Overview's tile and the Customer Journey call this number ("Leads 67.9" read as another one).

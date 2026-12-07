@@ -53,7 +53,7 @@ export const INSIGHTS_KEYS: Readonly<Record<InsightsProduct, ProductInsightsKeys
   oliver: { name: "OLIVER", home: "oliver_ia_insights_health", trends: "oliver_ia_insights_trends", intelligence: "oliver_ia_insights_intelligence", reports: "oliver_ia_insights_reports" },
   // STELLA has no Health key: its Insights home is the Trends key, and its
   // Reports are the financial statements page (month, basis, export, print).
-  stella: { name: "STELLA", home: "stella_ia_insights_trends", trends: "stella_ia_insights_trends", intelligence: null, reports: "stella_ledger_reports" },
+  stella: { name: "STELLA", home: "stella_ia_insights_trends", trends: "stella_ia_insights_trends", intelligence: "stella_ia_insights_intelligence", reports: "stella_ledger_reports" },
   // ARGUS: Health is the home (Business Pulse first, every product's areas),
   // Cross-Platform is its Intelligence key, and argus_ia_insights (the old
   // six-card page) is its Reports catalogue.
@@ -158,8 +158,6 @@ export function insightsRedirect(serviceKey: string | null | undefined, search =
   if (serviceKey === "argus_cross_channel" || serviceKey === "argus_intelligence") return `${SERVICES}argus_cross_platform${qs}`;
   // SPARK's Attribution page moved into the reports system (Sept-A F5).
   if (serviceKey === "spark_attribution") return insightsHref({ product: "spark", view: "area", group: "trends", area: "lead_pipeline", tab: "attribution" });
-  // STELLA's Intelligence has no areas yet: its address opens STELLA Insights.
-  if (serviceKey === "stella_ia_insights_intelligence") return `${SERVICES}${INSIGHTS_KEYS.stella.home}`;
   // Every product's Insights is on the BI pages (ARION, SPARK and OLIVER since
   // 1 Nov 2026; STELLA and ARGUS since 11 Nov 2026): Trends and Intelligence
   // with no area open are their own summary pages (analytics/insightsBI), so
@@ -231,11 +229,14 @@ export function buildAreas(
     const delta = d.score != null && prior != null ? d.score - prior : null;
     const sections: AreaSectionModel[] = d.sections.map((s) => {
       const measuredN = s.dataPoints.filter((dp) => !dp.unmeasured).length;
+      // A statement section (STELLA's aging, tax, ledger): it declares no metric, so there is nothing to measure or
+      // connect; it holds its reports and what they say (7 Dec 2026: STELLA is scored where its statements carry a series).
+      const statementOnly = scored && s.dataPoints.length === 0;
       return {
         key: s.key, label: s.label, score: s.score, movementPct: s.movementPct,
-        measured: !scored ? "" : `${measuredN} of ${s.dataPoints.length} measured${s.score == null ? " · not connected" : ""}`,
+        measured: !scored || statementOnly ? "" : `${measuredN} of ${s.dataPoints.length} measured${s.score == null ? " · not connected" : ""}`,
         reports: all.filter((r) => r.section === `${d.key}.${s.key}`).sort((a, b) => a.label.localeCompare(b.label)),
-        section: scored ? s : null,
+        section: scored && !statementOnly ? s : null,
       };
     });
     return {

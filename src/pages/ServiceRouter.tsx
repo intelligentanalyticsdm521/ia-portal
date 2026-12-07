@@ -354,7 +354,6 @@ const StellaLedgerInboxPage = lazyNamed(() => import('./stella/StellaLedgerInbox
 const StellaTransactionsPage = lazyNamed(() => import('./stella/StellaTransactionsPage'), 'StellaTransactionsPage');
 const StellaCoaPage = lazyNamed(() => import('./stella/StellaCoaPage'), 'StellaCoaPage');
 const StellaVendorsPage = lazyNamed(() => import('./stella/StellaVendorsPage'), 'StellaVendorsPage');
-const StellaComingSoonPage = lazyNamed(() => import('./stella/StellaComingSoonPage'), 'StellaComingSoonPage');
 // STELLA pack 2 — what you owe, what you own, what you planned, and the tax you
 // charge. All four are real pages over real routes; none of them is a sheet.
 const StellaBillsPage = lazyNamed(() => import('./stella/StellaBillsPage'), 'StellaBillsPage');
@@ -816,11 +815,10 @@ function ServiceRouterInner() {
       // IA Insights — Trends + Intelligence build AFTER the Aug-6 insights
       // redesign, following that structure (founder direction 2026-07-30).
       // Reports (stella_ledger_reports) is the live financial-statements page.
-      // 23 Oct 2026: Trends is STELLA Insights (its report areas, unscored);
-      // Intelligence has no areas yet and redirects there (insightsRedirect).
+      // 7 Dec 2026 (Brandon: "this should be exactly like the other insights"): STELLA Insights is scored by the
+      // same engine as the other products, and Intelligence is its own page of the same BI view, like theirs.
       case 'stella_ia_insights_trends': stellaPage = <StellaIAInsights />; break;
-      case 'stella_ia_insights_intelligence':
-        stellaPage = <StellaComingSoonPage service={service} minTier={features?.[service.key]?.min_tier ?? null} />; break;
+      case 'stella_ia_insights_intelligence': stellaPage = <StellaIAInsights />; break;
       // The planned Books plan row is the Financial Strategy (the Strategic Business Plan, approved 17 Nov 2026,
       // question 5 A): the managers' page, Report first; its Report holds the Profit Analyst's What your jobs earn and
       // One job type; the Profit plan's Your plan and How it's counted moved to Ask IDA > Strategic Business Plan.

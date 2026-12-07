@@ -223,8 +223,8 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // STELLA IA Insights (2026-07-30) — reports + insights follow the platform
   // IA Insights pattern. Trends/Intelligence build AFTER the Aug-6 insights
   // redesign lands, following THAT structure (founder direction).
-  { key: 'stella_ia_insights_trends', displayName: 'Trends', section: 'STELLA', route: '/app/services/stella_ia_insights_trends', description: 'Income vs expenses, spend trajectory, and margin trends over time. Follows the platform insights redesign.' },
-  { key: 'stella_ia_insights_intelligence', displayName: 'Intelligence', section: 'STELLA', route: '/app/services/stella_ia_insights_intelligence', description: 'IL-generated financial insights: anomalies, cost variance, and cash-flow signals. Follows the platform insights redesign.' },
+  { key: 'stella_ia_insights_trends', displayName: 'Trends', section: 'STELLA', route: '/app/services/stella_ia_insights_trends', description: 'Your STELLA score and how income, expenses, net profit and cash are moving, by area, with every statement as a full table.' },
+  { key: 'stella_ia_insights_intelligence', displayName: 'Intelligence', section: 'STELLA', route: '/app/services/stella_ia_insights_intelligence', description: 'Where profit and cash are heading over the next three months, the months that were unusual, and where the room is: modeled from your last 12 months.' },
   { key: 'stella_ia_insights_books_plan', displayName: MANAGER_NAMES.stella.plan, section: 'STELLA', route: '/app/services/stella_ia_insights_books_plan', description: `Your ${MANAGER_NAMES.stella.name}, part of IDA Ultra: what each kind of job really earns per hour of work, and a plan you approve step by step.` },
   // DATABASE MANAGER — retired 22 Oct 2026 (Brandon: customers never add or
   // change platform data except through the products' own screens); its keys

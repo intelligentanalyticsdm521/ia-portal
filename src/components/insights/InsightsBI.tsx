@@ -1022,6 +1022,8 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
   // A product with no scores yet (STELLA) has no score card; ARGUS leads with the Business Pulse.
   const scored = [...m.trends, ...m.intelligence].some((x) => x.score != null);
   const shared = sharesHomeKey(m.product as BIProduct);
+  /** An area with reports whose sections declare no metric: statements only, never scored. */
+  const statementOnlyArea = (x: AreaModel) => x.score == null && areaReportCount(x) > 0 && x.dash.sections.every((s) => s.dataPoints.length === 0);
 
   // Specs, KPIs and the panel for this page.
   let title = "", question = "";
@@ -1141,8 +1143,9 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
             <span className="h-[22px] w-px flex-shrink-0 bg-slate-200" />
           </>
         )}
-        {level === 1 && !scored && groupAreasList.length > 0 && (
-          // No score yet (STELLA): no Score by area or area charts to click, so the areas open from here.
+        {level === 1 && groupAreasList.length > 0 && (!scored || groupAreasList.some(statementOnlyArea)) && (
+          // An area that holds statements and no score (STELLA's Revenue Quality, The books) is not on Score by area,
+          // so the areas open from here; with no score at all (new books) this is the only way in.
           <>
             <select aria-label="Open an area" value="" data-tour="insights-area-select" data-bi-area-open onChange={(e) => { const x = findBIArea(m, "trends", e.target.value); if (x) navigate(biHref(areaAddress(a, x))); }}
               className="h-7 max-w-[180px] flex-shrink-0 rounded-[7px] border bg-white px-1.5 text-[12.5px] font-semibold" style={{ borderColor: LINE }}>

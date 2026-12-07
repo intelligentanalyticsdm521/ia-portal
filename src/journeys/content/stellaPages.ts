@@ -529,16 +529,16 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ia_insights_trends: {
     title: "Insights Overview: your books on one screen",
     body:
-      "Insights is the last group of the STELLA menu: Insights, then Overview. STELLA Insights fits on one screen, like the other products' Insights. At the top: Open an area, the date range and what to compare it with, and under them the month your reports end on and Cash or Accrual basis.",
+      "Insights is the last group of the STELLA menu: Insights, then Overview. STELLA Insights works exactly like the other products' Insights: Overview, Trends and Intelligence at the top right, with All reports. At the top: the date range and what to compare it with, and under them the month your reports end on and Cash or Accrual basis.",
     more:
-      "Then your key numbers from the books (Income, Expenses, Net profit, Change in cash and Cash from operations), each with its last 12 months: click one for its trend over the year against the months you compare with. Doing well and Focus are what your statements themselves say (the books balance, what you are owed and how much of it is late); a Focus item says what to do about it. Then six charts: Income and expenses, Net profit, Biggest changes, Expenses by account, Income by account and Cash. Full table opens any report with its Export (CSV, Excel, PDF) and Print. STELLA has no score yet; that needs monthly snapshots of the books.",
+      "Then your STELLA score (out of 100, from how those numbers are moving, the same way every product is scored) and your key numbers from the books (Income, Expenses, Net profit, Change in cash and Cash from operations), each with its last 12 months: click one for its trend over the year against the months you compare with. Doing well and Focus are what your statements themselves say (the books balance, what you are owed and how much of it is late); a Focus item says what to do about it. Then six charts: Income and expenses, Net profit, Biggest changes, Expenses by account, Income by account and Cash. Full table opens any report with its Export (CSV, Excel, PDF) and Print. STELLA has no score yet; that needs monthly snapshots of the books.",
     onPage: [
       { title: "Your month and basis", body: "Month sets where the reports end; Cash basis counts money when it moves, Accrual basis when you invoice or are billed. Every number, chart and report follows, and the links keep them.", targetSelector: '[data-tour="stella-report-period"]', placement: "bottom" },
       { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months, and compare with the months before or the same months last year. Every change on the page uses this one comparison.", targetSelector: '[data-tour="insights-slicers"]', placement: "bottom" },
       { title: "Your key numbers", body: "Income, expenses, net profit and cash, each with its last 12 months. Over 3, 6 or 12 months a card says a month (Income a month): the monthly average, not the month itself; 1 mo shows the month you picked. Click one for its trend: the 12 months, the months you compare with in gray, and what the change means in plain words.", targetSelector: '[data-tour="insights-kpis"]', placement: "bottom" },
       { title: "Doing well and Focus", body: "What your statements say: green when the books balance or nothing is overdue, Focus when money is late or the month made a loss. What to do on a Focus item gives a small change to try and a bigger rethink.", targetSelector: '[data-tour="insights-ida-says"]', placement: "right" },
       { title: "The charts", body: "Six charts of your books. The question mark says what each shows; Full table opens the report with its Export and Print.", targetSelector: '[data-tour="insights-visuals"]', placement: "left" },
-      { title: "Open an area", body: "Profitability, Cash Flow, Revenue Quality and The books: each opens on one screen with its numbers, its statements' call-outs and its reports.", targetSelector: '[data-tour="insights-area-select"]', placement: "bottom" },
+      { title: "Open an area", body: "Open an area lists every area: Profitability and Cash Flow, which are scored and also open from Score by area, and Unit Economics, Revenue Quality and The books, which hold statements and no score. Each opens on one screen with its numbers, its statements' call-outs and its reports.", targetSelector: '[data-tour="insights-area-select"]', placement: "bottom" },
     ],
     // Self Guided (Help, "STELLA basics" and "Close the month"): look and open only, nothing in the books changes.
     doIt: [
@@ -577,8 +577,15 @@ export const STELLA_PAGES: PageContentMap = {
     ],
   },
   stella_ia_insights_intelligence: {
+    title: "Intelligence: where your profit and cash are heading",
     body:
-      "The modeled read on your finances: unusual spend, costs drifting from their norm, and early cash-flow signals. Not built yet: its address opens STELLA Insights.",
+      "The modeled view, in the same one-screen shape as Trends and as every other product's Intelligence: the Intelligence score, the Doing well and Focus section from what the models read, and a small chart per area with its history and the next three months projected. A projection is a reading of your last 12 months, not a promise.",
+    more:
+      "The areas are Profit Outlook (profit forecast, the months that were unusual, where the room is) and Cash Outlook (cash forecast and unusual months); the likely range is shaded. It reads the same five numbers your statements carry: Income, Expenses, Net profit, Change in cash and Cash from operations, for the month and basis you picked.",
+    onPage: [
+      { title: "Each area", body: "Its score, its main number and the next three months projected. Click one to open the area.", targetSelector: "[data-tour=\"insights-first-visual\"]", placement: "bottom" },
+      { title: "What the models read", body: "What is heading the right way, and what is heading the wrong way, with what to do about it.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
+    ],
   },
 
   // The Database Manager is retired (22 Oct 2026): the View Registry is the

@@ -329,7 +329,8 @@ export function groupInsights(areas: AreaModel[], a?: BIAddress): Record<string,
   for (const area of areas) {
     const well: BIInsight[] = [];
     const focus: BIInsight[] = [];
-    if (area.score == null) for (const f of factInsights(area)) (f.kind === "well" ? well : focus).push(f);
+    // What the statements themselves say (STELLA: "Your books add up", what you are owed), scored area or not.
+    for (const f of factInsights(area)) (f.kind === "well" ? well : focus).push(f);
     for (const p of areaInsightPairs(area)) {
       const [, sk, dk] = p.id.split(":");
       const it: BIInsight = {
@@ -1380,7 +1381,8 @@ export function withReportDataPoints(m: ProductInsightsModel): ProductInsightsMo
         const r = sec?.reports.find((x) => x.id === d.report);
         const it = r?.items.find((x) => x.name === d.item);
         const series = it?.series || [];
-        if (!r || !it || real(series).length < 2) continue;
+        // A number the section already scores (stellaDashboards metrics) is not listed a second time.
+        if (!r || !it || real(series).length < 2 || s.dataPoints.some((x) => x.key === d.key)) continue;
         const cur = series[series.length - 1] ?? null;
         dps.push({
           key: d.key, label: d.label, format: "currency", visual: "line", what: d.what, series,
