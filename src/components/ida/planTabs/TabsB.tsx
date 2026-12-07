@@ -75,7 +75,7 @@ export function DaysTab({ c }: { c: PlanCtx }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Seg label="Month" value={first.includes(month) ? month : ""} onPick={(k) => c.go({ sub: k === first[0] ? null : k })} items={first.map((m) => ({ key: m, label: m }))} tour="pt-months" />
-          <label className="flex items-center gap-1.5 text-[12px]" style={{ color: MUTED }}>Rest of the year
+          <label className="flex items-center gap-1.5 text-[12px]" style={{ color: MUTED }}><span className="hidden min-[641px]:inline">Rest of the year</span>
             <select aria-label="Rest of the year" value={rest.includes(month) ? month : ""} onChange={(e) => c.go({ sub: e.target.value || null })} className="rounded-lg border bg-white px-2 py-1 text-[12.5px]" style={{ borderColor: "#D3D9E8", color: INK }} data-pt-month-picker>
               <option value="">Pick a month</option>
               {rest.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -327,38 +327,40 @@ export function ReviewTab({ c }: { c: PlanCtx }) {
         </div>
       </div>
       <ManagerNote c={c} piece={piece} />
-      {sub === "month" && (
-        <>
-          <ChartNote state={st.status} />
-          {st.status === "ready" && rows.length > 0 && (
-            <Card data={{ "data-pt-review-table": month }}>
-              {isPhone ? (
-                <PhoneStepper rows={rows} noun="Measure" render={(r) => (
-                  <div key={r.key} className="flex flex-col gap-1 text-[12.5px]" data-pt-review-row={r.key}>
-                    <b className="text-[14px]" style={{ color: INK }}>{r.measure}</b>
-                    <span style={{ color: MUTED }}>Forecast {r.forecast}</span>
-                    <span>Actual <b className="text-[16px]">{r.actual}</b></span>
-                    <span><Tag tone={TRACK_TONE[r.onTrack]}>{r.words}</Tag></span>
-                  </div>
-                )} />
-              ) : (
-                <>
-                  <div className="overflow-x-auto"><table className="w-full min-w-[440px] text-[12.5px]">
-                    <thead><tr className="text-left text-[11px] uppercase tracking-wide" style={{ color: MUTED }}><th className="py-1 pr-2">Measure</th><th className="py-1 pr-2 text-right">Forecast</th><th className="py-1 pr-2 text-right">Actual</th><th className="py-1">On track?</th></tr></thead>
-                    <tbody>{rows.map((r) => <tr key={r.key} className="border-t" style={{ borderColor: LINE }} data-pt-review-row={r.key}><td className="py-1.5 pr-2">{r.measure}</td><td className="py-1.5 pr-2 text-right">{r.forecast}</td><td className="py-1.5 pr-2 text-right"><b>{r.actual}</b></td><td className="py-1.5"><Tag tone={TRACK_TONE[r.onTrack]}>{r.words}</Tag></td></tr>)}</tbody>
-                  </table></div>
-                  <p className="m-0 text-[11.5px]" style={{ color: MUTED }}>{PT_WORDS.reviewForecast}</p>
-                  <SourceLine chart={charts[0]} />
-                </>
-              )}
-            </Card>
-          )}
-          <PhonePanes label="This month in three parts"
-            panes={[{ key: "happened", label: "What happened", node: happened }, { key: "changed", label: "What we changed", node: changedCard }, { key: "next", label: "Next month", node: nextCard }]}
-            desktop={<div className="grid gap-2.5 min-[761px]:grid-cols-3" data-pt-review-three>{happened}{changedCard}{nextCard}</div>} />
-          <Quiet data={{ "data-pt-review-next": "" }}><span className="text-[12.5px]">{PT_WORDS.reviewNext(track?.day ?? c.page.parts?.[piece]?.checkInDay ?? null)}</span></Quiet>
-        </>
-      )}
+      {sub === "month" && (() => {
+        const measures = st.status === "ready" && rows.length > 0 ? (
+          <Card data={{ "data-pt-review-table": month }}>
+                      {isPhone ? (
+                        <PhoneStepper rows={rows} noun="Measure" render={(r) => (
+                          <div key={r.key} className="flex flex-col gap-1 text-[12.5px]" data-pt-review-row={r.key}>
+                            <b className="text-[14px]" style={{ color: INK }}>{r.measure}</b>
+                            <span style={{ color: MUTED }}>Forecast {r.forecast}</span>
+                            <span>Actual <b className="text-[16px]">{r.actual}</b></span>
+                            <span><Tag tone={TRACK_TONE[r.onTrack]}>{r.words}</Tag></span>
+                          </div>
+                        )} />
+                      ) : (
+                        <>
+                          <div className="overflow-x-auto"><table className="w-full min-w-[440px] text-[12.5px]">
+                            <thead><tr className="text-left text-[11px] uppercase tracking-wide" style={{ color: MUTED }}><th className="py-1 pr-2">Measure</th><th className="py-1 pr-2 text-right">Forecast</th><th className="py-1 pr-2 text-right">Actual</th><th className="py-1">On track?</th></tr></thead>
+                            <tbody>{rows.map((r) => <tr key={r.key} className="border-t" style={{ borderColor: LINE }} data-pt-review-row={r.key}><td className="py-1.5 pr-2">{r.measure}</td><td className="py-1.5 pr-2 text-right">{r.forecast}</td><td className="py-1.5 pr-2 text-right"><b>{r.actual}</b></td><td className="py-1.5"><Tag tone={TRACK_TONE[r.onTrack]}>{r.words}</Tag></td></tr>)}</tbody>
+                          </table></div>
+                          <p className="m-0 text-[11.5px]" style={{ color: MUTED }}>{PT_WORDS.reviewForecast}</p>
+                          <SourceLine chart={charts[0]} />
+                        </>
+                      )}
+                    </Card>
+        ) : null;
+        const nextLine = <Quiet data={{ "data-pt-review-next": "" }}><span className="text-[12.5px]">{PT_WORDS.reviewNext(track?.day ?? c.page.parts?.[piece]?.checkInDay ?? null)}</span></Quiet>;
+        return (
+          <>
+            <ChartNote state={st.status} />
+            <PhonePanes label="This month in parts"
+              panes={[{ key: "measures", label: "Measures", node: measures }, { key: "happened", label: "What happened", node: happened }, { key: "changed", label: "What we changed", node: changedCard }, { key: "next", label: "Next month", node: <>{nextCard}{nextLine}</> }]}
+              desktop={<>{measures}<div className="grid gap-2.5 min-[761px]:grid-cols-3" data-pt-review-three>{happened}{changedCard}{nextCard}</div>{nextLine}</>} />
+          </>
+        );
+      })()}
       {/* Check-ins: day N each month, changes waiting, your decisions. */}
       {sub === "checkins" && (
         <Card title={track ? `${track.short}: day ${track.day} of each month` : "Check-ins"} data={{ "data-pt-checkins": piece }}>

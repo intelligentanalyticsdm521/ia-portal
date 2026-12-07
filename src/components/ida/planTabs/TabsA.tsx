@@ -37,7 +37,7 @@ export function WatchCard({ c, piece }: { c: PlanCtx; piece: Piece }) {
   return (
     <Quiet data={{ "data-plan-watch": piece }}>
       <div className="flex flex-wrap items-center gap-2"><b>{s.strategyName}</b><Tag tone="gray">{FOCUS_WORDS[s.focus]}</Tag></div>
-      <span className="text-[12.5px]">{s.focus === "off" ? PT_WORDS.offLine : PT_WORDS.watchLine(s.strategyName, s.managerName)}</span>
+      <span className="text-[12.5px]">{s.focus === "off" ? PT_WORDS.offLine : isPhone ? `On Watch: the ${s.managerName} reads it every month and only flags a big move.` : PT_WORDS.watchLine(s.strategyName, s.managerName)}</span>
       {!isPhone && <span className="text-[12px]" style={{ color: MUTED }}>Same seven tabs, same order. Also opens from {PLAN_INSIGHTS[piece].path}.</span>}
       <div className="flex flex-wrap items-center gap-2">
         <Btn small disabled={c.busy === `focus:${piece}`} onClick={() => c.pickFocus(s, "focus")} data={{ "data-plan-set-focus": piece }}>{PT_WORDS.setFocus}</Btn>
