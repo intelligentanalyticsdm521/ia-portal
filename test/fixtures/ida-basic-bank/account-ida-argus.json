@@ -994,6 +994,10 @@
     {"q":"where do I tell you what my business does and who I work for","intent":"whereis","expect":"business-profile-brand-kit#steps-fill-in-your-business-what-your-agents-know-and-set-your-time-zone","page":"Account menu > Business settings > Your business","split":"test","added":"29 Nov: pre-walk S6 (fix/pbp-s6-1129)"},
     {"q":"where do i say who my customers are","intent":"whereis","expect":"business-profile-brand-kit#steps-fill-in-your-business-what-your-agents-know-and-set-your-time-zone","page":"Account menu > Business settings > Your business","split":"test","added":"29 Nov: pre-walk S6 (fix/pbp-s6-1129)"},
     {"q":"I want to close my account","intent":"howto","expect":"choose-your-plans#steps-close-your-account","page":"Account menu > Business settings > Close account","split":"test","added":"29 Nov: pre-walk S6 (fix/pbp-s6-1129)"},
-    {"q":"how do i close my whole account","intent":"howto","expect":"choose-your-plans#steps-close-your-account","page":"Account menu > Business settings > Close account","split":"train","added":"29 Nov: pre-walk S6 (fix/pbp-s6-1129)"}
+    {"q":"how do i close my whole account","intent":"howto","expect":"choose-your-plans#steps-close-your-account","page":"Account menu > Business settings > Close account","split":"train","added":"29 Nov: pre-walk S6 (fix/pbp-s6-1129)"},
+    {"q":"who does the ask about this button go to","intent":"howto","expect":"strategic-business-plan#ask-ida-or-your-agency-to-do-it-for-you-consultant-work","page":"Ask IDA (full chat)","split":"test","added":"7 Dec: Brandon's decisions (feat/decisions-1207)"},
+    {"q":"ask my agency about this button","intent":"howto","expect":"strategic-business-plan#ask-ida-or-your-agency-to-do-it-for-you-consultant-work","page":"Ask IDA (full chat)","split":"test","added":"7 Dec: Brandon's decisions (feat/decisions-1207)"},
+    {"q":"find my consulting pages in search","intent":"howto","expect":"consulting-home#what-it-is","page":"Consulting > Home","split":"test","added":"7 Dec: Brandon's decisions (feat/decisions-1207)"},
+    {"q":"i'm having problems finding my consulting pages in search","intent":"troubleshoot","expect":"consulting-home#what-it-is","page":"Consulting > Home","split":"test","added":"7 Dec: Brandon's decisions (feat/decisions-1207)"}
   ]
 }

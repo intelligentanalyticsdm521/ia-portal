@@ -30,8 +30,9 @@ export const CONSULTING_HOME: HelpTopic = {
   minutes: 3,
   updated: "2026-11-29",
   sections: [
-    { heading: "What it is", asks: ["what is consulting home", "what is on my consulting home page"], text: [
+    { heading: "What it is", asks: ["what is consulting home", "what is on my consulting home page", "find my consulting pages in search", "search for my requests projects and files", "i'm having problems finding my consulting pages in search"], text: [
       "Home is the first page of Consulting. It puts what needs you first, then what your agency is working on, then the dates coming up.",
+      "Search at the top of every page finds your Consulting pages by name: type Home, Requests, Projects, Files or Access and click the row marked Consulting. A page that is not open to you yet is left out of Search, as it is left out of the menu.",
     ] },
     { heading: "Steps", asks: ["what needs me in consulting", "what is waiting on me from my agency", "what are you working on for me", "when is my next call"], steps: [
       "Press Consulting on the left rail. Home opens (Consulting → Home).",

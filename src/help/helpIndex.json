@@ -5600,7 +5600,7 @@
     "Overview"
    ],
    "route": "/app/services/stella_ia_insights_trends",
-   "answer": "STELLA Insights Overview: your books on one screen. Income, expenses, net profit and cash with their last 12 months, Doing well and Focus from your statements, six charts, the month and Cash or Accrual basis, and Open an area for its reports as full tables with Export and Print.",
+   "answer": "STELLA Insights Overview: your books on one screen, exactly like the other products' Insights. Your STELLA score, income, expenses, net profit and cash with their last 12 months, Doing well and Focus from your statements, Score by area and the charts, Trends and Intelligence beside it, the month and Cash or Accrual basis, and Open an area for its reports as full tables with Export and Print.",
    "asks": [
     "stella insights",
     "financial reports by area",
@@ -5623,6 +5623,7 @@
     "plan": "STELLA Standard"
    },
    "related": [
+    "stella_ia_insights_intelligence",
     "stella_ia_insights_books_plan",
     "stella_ledger_reports"
    ],
@@ -5640,17 +5641,19 @@
    "path": [
     "Ledger & Reporting",
     "Insights",
-    "Overview",
     "Intelligence"
    ],
    "route": "/app/services/stella_ia_insights_intelligence",
-   "answer": "IL-generated financial insights: anomalies, cost variance, and cash-flow signals. Follows the platform insights redesign.",
+   "answer": "STELLA Intelligence: where profit and cash are heading over the next three months, the months that were unusual and where the room is, modeled from your last 12 months, each area with its reports.",
    "asks": [
-    "where is intelligence",
-    "how do I use intelligence",
-    "open intelligence"
+    "profit forecast",
+    "cash forecast for my books",
+    "where is my profit heading"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "forecast",
+    "Intelligence: where your profit and cash are heading"
+   ],
    "feature": {
     "key": "stella_ia_insights_intelligence",
     "product": "stella",
@@ -5664,9 +5667,9 @@
     "stella_ia_insights_books_plan",
     "stella_ledger_reports"
    ],
-   "tourStep": "stella.stella_ia_insights_trends",
-   "inMenu": false,
-   "parent": "stella_ia_insights_trends"
+   "tourStep": "stella.stella_ia_insights_intelligence",
+   "inMenu": true,
+   "parent": null
   },
   {
    "id": "stella_ia_insights_books_plan",
@@ -5700,6 +5703,7 @@
    },
    "related": [
     "stella_ia_insights_trends",
+    "stella_ia_insights_intelligence",
     "stella_ledger_reports"
    ],
    "tourStep": "stella.stella_ia_insights_books_plan",
@@ -5741,6 +5745,7 @@
    },
    "related": [
     "stella_ia_insights_trends",
+    "stella_ia_insights_intelligence",
     "stella_ia_insights_books_plan"
    ],
    "tourStep": "stella.stella_ledger_reports",
