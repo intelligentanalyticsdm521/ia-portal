@@ -199,7 +199,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "A line that is already in your books",
         body:
-          "When a bank line is a bill you already paid here, or a receipt you already booked, What we think says so and the row's button reads Match, not Categorize. A payment to your card, or a move between your own accounts, offers Mark as a transfer. Neither is a cost, so neither is offered a category, and Approve leaves both alone. These show once such a line is in your Inbox.",
+          "When a bank line is a bill you already paid here, or a receipt you already booked, What we think says so and the row's button reads Match, not Categorize. A payment to your card, or a move between your own accounts, offers Mark as a transfer. Neither is a cost, so neither is offered a category, and Approve leaves both alone. These show once such a line is in your Inbox. A line dated in a month you have closed offers neither: its row says the month is closed and links to Month end, where you reopen it first.",
         // D-TOUR768-LEDGER-STOP19 (29 Nov 2026): a row's Match (or Mark as a transfer), else a row's Categorize, never the whole table.
         targetSelector: '[data-tour="stella-inbox-match"], [data-tour="stella-inbox-transfer"], [data-tour="stella-inbox-categorize"]',
         placement: "bottom",
@@ -681,7 +681,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Close a period",
         body:
-          "Press Close a period, set From and To (the first and last day of the month), add Notes on what you reviewed, then Close the period. The box lists anything still left and says what closing anyway does; the button then reads Close anyway. Everything dated inside is locked; a correction afterward is an adjusting entry.",
+          "Press Close a period, set From and To (the first and last day of the month), add Notes on what you reviewed, then Close the period. The box lists anything still left for the dates in From and To (change the dates and the list changes with them) and says what closing anyway does; the button then reads Close anyway. A range that is already closed says so and tells you to pick another range or reopen it first. Everything dated inside is locked; a correction afterward is an adjusting entry.",
         targetSelector: '[data-tour="stella-close-period"]',
         placement: "bottom",
       },

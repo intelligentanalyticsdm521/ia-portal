@@ -10,7 +10,7 @@ import { Lock, Unlock, AlertTriangle } from "lucide-react";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "../StellaShell";
 import { FilterBar } from "../../../components/oliver/ui";
 import { ConfirmDialog, type ConfirmAsk } from "../../../components/ConfirmDialog";
-import { MONTH_END_WORDS, monthEndRoute, periodPills, periodsFor, reopenAsk, type PeriodFilter, type CloseReadiness } from "./monthEndWords";
+import { MONTH_END_WORDS, monthEndRoute, periodPills, periodsFor, reopenAsk, closeReadiness, periodIsClosed, type PeriodFilter, type CloseReadiness, type MonthEndData } from "./monthEndWords";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { businessDayIso, addDaysIso, monthEndIso } from "../../../lib/businessDates";
 import {
@@ -66,6 +66,22 @@ export function PeriodCloseBody({ onChanged, ready }: { onChanged?: () => void; 
     api.get<{ totals: typeof tb }>("/ledger/trial-balance?basis=cash").then((r) => setTb(r.totals)).catch(() => setTb(null));
   }, [api]);
   useEffect(() => { load(); }, [load]);
+
+  // D-CODEX-CLOSE-DIALOG-NO-LIST (7 Dec 2026): the dialog lists what is left for the dates IN ITS From and To
+  // boxes, read for those dates, not for the month the page happened to open on. A month already closed, or a
+  // different range picked, used to show no list at all although the Tour says the dialog lists what is left.
+  const [rangeData, setRangeData] = useState<MonthEndData | null>(null);
+  useEffect(() => {
+    if (!closing || !api.ready) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.period_start) || !/^\d{4}-\d{2}-\d{2}$/.test(form.period_end) || form.period_end < form.period_start) { setRangeData(null); return; }
+    let live = true;
+    api.get<MonthEndData>(`/ledger/month-end?start=${form.period_start}&end=${form.period_end}`)
+      .then((d) => { if (live) setRangeData(d); }).catch(() => { if (live) setRangeData(null); });
+    return () => { live = false; };
+  }, [api, closing, form.period_start, form.period_end]);
+  const dialogReady: CloseReadiness | undefined = rangeData
+    ? closeReadiness(rangeData, tb, periodIsClosed(rangeData.period, rows))
+    : ready;
 
   async function close() {
     setBusy(true); setError(null);
@@ -166,22 +182,22 @@ export function PeriodCloseBody({ onChanged, ready }: { onChanged?: () => void; 
               Everything dated inside this range is locked. To correct something afterwards, post an adjusting entry: 
               that is how the change stays visible instead of quietly rewriting history.
             </div>
-            {ready && (
+            {dialogReady && (
               <div data-tour="stella-close-dialog-left" style={{ fontSize: 12, lineHeight: 1.55 }}>
-                {ready.closed ? (
-                  <div data-close-status="closed" style={{ color: "#0B1C24" }}>{ready.month} is already closed. Closing a different range is fine.</div>
-                ) : ready.safe ? (
-                  <div data-close-status="safe" style={{ color: "#047857", fontWeight: 700 }}>Safe to close {ready.month}: nothing is left.</div>
-                ) : ready.safe === false ? (
+                {dialogReady.closed ? (
+                  <div data-close-status="closed" style={{ color: "#0B1C24" }}>{dialogReady.month} is already closed and locked. Pick another range in From and To, or reopen it first under Periods you closed (below).</div>
+                ) : dialogReady.safe ? (
+                  <div data-close-status="safe" style={{ color: "#047857", fontWeight: 700 }}>Safe to close {dialogReady.month}: nothing is left.</div>
+                ) : dialogReady.safe === false ? (
                   <div data-close-status="left" style={{ background: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: 8, padding: "9px 11px", color: "#92400E" }}>
-                    <div style={{ fontWeight: 700, marginBottom: 4 }}>Still to do for {ready.month}:</div>
-                    {ready.items.map((it) => (
+                    <div style={{ fontWeight: 700, marginBottom: 4 }}>Still to do for {dialogReady.month}:</div>
+                    {dialogReady.items.map((it) => (
                       <div key={it.key} style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", padding: "3px 0" }}>
                         <span>{it.text}</span>
                         <Link to={it.route} onClick={() => setClosing(false)} style={{ fontWeight: 700, color: STELLA_RASPBERRY, whiteSpace: "nowrap" }}>{it.button}</Link>
                       </div>
                     ))}
-                    <div style={{ marginTop: 6 }}>{ready.ifYouCloseAnyway}</div>
+                    <div style={{ marginTop: 6 }}>{dialogReady.ifYouCloseAnyway}</div>
                   </div>
                 ) : null}
               </div>
@@ -195,7 +211,7 @@ export function PeriodCloseBody({ onChanged, ready }: { onChanged?: () => void; 
             </DbField>
             <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
               <DbButton onClick={close} disabled={busy || !form.period_start || !form.period_end}>
-                {busy ? "Closing…" : ready && ready.safe === false ? "Close anyway" : "Close the period"}
+                {busy ? "Closing…" : dialogReady && dialogReady.safe === false ? "Close anyway" : "Close the period"}
               </DbButton>
               <DbButton variant="ghost" onClick={() => setClosing(false)}>Cancel</DbButton>
             </div>

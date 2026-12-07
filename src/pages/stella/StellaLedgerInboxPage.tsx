@@ -39,7 +39,8 @@ import { CheckCircle2, ListChecks } from "lucide-react";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { CoaPicker } from "./CoaPicker";
-import { INBOX_WORDS } from "./inboxWords";
+import { INBOX_WORDS, CLOSED_MONTH_WORDS } from "./inboxWords";
+import { monthEndRoute } from "./accounting/monthEndWords";
 import { TransactionDetailModal, type DetailTxn } from "./TransactionDetailModal";
 import type { CoaAccount } from "./RecordTransactionModal";
 import { CategoryNote, InboxBulkBar } from "./InboxBulkBar";
@@ -53,7 +54,7 @@ import {
   clickRow, selectAllShown, allShownSelected, selectedShown,
   sendBulk, bulkResultSentence, queueLine, shownNote, pageAfterRead,
   readInboxEnvelope, undoPersonalBody, categoryProblem,
-  approveTargets, approveLabel, approveBody, suggestionTitle,
+  approveTargets, approveLabel, approveBody, suggestionTitle, monthList,
   type BulkAction, type InboxSelection,
 } from "./inboxBulk";
 
@@ -81,6 +82,8 @@ interface InboxItem {
   // applied until somebody presses Categorize, because setting the category is
   // what puts the line in the books.
   /** G1 (28 Nov 2026): this money-out bank line is surely already in the books (a bill payment, a receipt). */
+  /** The line's date is in a month the owner closed (the server reads the closed periods). */
+  in_closed_period?: boolean | null;
   match_hint?: { kind: "bill_payment" | "receipt" | "pay_bill"; label: string } | null;
   /** RR-s6.2 (28 Nov 2026): a payment to a card, or a move between own accounts: never offered an expense. */
   transfer_hint?: TransferHint | null;
@@ -534,6 +537,17 @@ export function StellaLedgerInboxPage() {
       render: (r) => {
         if (r.status !== "needs_categorization") {
           return <span style={{ fontSize: 11, color: "#94A3B8" }}>Open to review</span>;
+        }
+        // A line in a closed month offers nothing that would be refused: it says the month is closed and where
+        // to reopen it (D-CODEX-INBOX-MATCH-CLOSED-MONTH, 7 Dec 2026).
+        if (r.in_closed_period) {
+          return (
+            <div data-inbox-closed-month style={{ display: "grid", gap: 4, justifyItems: isPhone ? "stretch" : "end", textAlign: isPhone ? "left" : "right", maxWidth: 260 }} onClick={(e) => e.stopPropagation()} title={CLOSED_MONTH_WORDS.title}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: "#92400E", lineHeight: 1.35 }}>{CLOSED_MONTH_WORDS.note(monthList([r.posted_date]).text)}</span>
+              <span style={{ fontSize: 10, color: "#5A7A8A", lineHeight: 1.4 }}>{CLOSED_MONTH_WORDS.what}</span>
+              <Link to={monthEndRoute("close")} style={{ fontSize: 11, fontWeight: 700, color: STELLA_RASPBERRY }}>{CLOSED_MONTH_WORDS.button}</Link>
+            </div>
+          );
         }
         // G1 decision 6: a line that is already in the books offers Match (it opens the line's window,
         // where the Match box shows the answer), never a category: a category would count it twice.
