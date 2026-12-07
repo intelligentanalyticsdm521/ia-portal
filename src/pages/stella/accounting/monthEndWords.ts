@@ -172,15 +172,28 @@ export interface CloseReadiness {
   items: CloseLeftItem[];
   /** Said in the Close dialog when something is left: what happens if you close anyway. */
   ifYouCloseAnyway: string | null;
+  /** This month is already locked (a closed period covers it): nothing is left to do for it. */
+  closed: boolean;
+}
+
+/** Is the month already inside a closed period? Periods come from GET /ledger/periods. */
+export function periodIsClosed(
+  period: { start: string; end: string } | null | undefined,
+  periods: Array<{ period_start: string; period_end: string; status: string }> | null | undefined,
+): boolean {
+  if (!period || !periods) return false;
+  return periods.some((p) => p.status === "closed" && String(p.period_start).slice(0, 10) <= period.start && String(p.period_end).slice(0, 10) >= period.end);
 }
 
 /** What is left before this month can be closed, in plain words, each with the button that goes to it. */
 export function closeReadiness(
   d: MonthEndData | null,
   tb: { balanced: boolean; difference: number } | null,
+  closed = false,
 ): CloseReadiness {
-  if (!d) return { safe: null, month: periodName(null), items: [], ifYouCloseAnyway: null };
+  if (!d) return { safe: null, month: periodName(null), items: [], ifYouCloseAnyway: null, closed: false };
   const month = periodName(d.period);
+  if (closed) return { safe: null, month, items: [], ifYouCloseAnyway: null, closed: true };
   const items: CloseLeftItem[] = [];
   if (d.unreviewed > 0) {
     items.push({
@@ -211,6 +224,7 @@ export function closeReadiness(
     safe,
     month,
     items,
+    closed: false,
     ifYouCloseAnyway: safe ? null
       : `If you close ${month} anyway, the lines above are locked as they are. Costs that were never categorized stay missing from your profit and tax numbers until you reopen the month (it is recorded) or post an adjusting entry.`,
   };

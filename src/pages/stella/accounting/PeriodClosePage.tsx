@@ -168,7 +168,9 @@ export function PeriodCloseBody({ onChanged, ready }: { onChanged?: () => void; 
             </div>
             {ready && (
               <div data-tour="stella-close-dialog-left" style={{ fontSize: 12, lineHeight: 1.55 }}>
-                {ready.safe ? (
+                {ready.closed ? (
+                  <div data-close-status="closed" style={{ color: "#0B1C24" }}>{ready.month} is already closed. Closing a different range is fine.</div>
+                ) : ready.safe ? (
                   <div data-close-status="safe" style={{ color: "#047857", fontWeight: 700 }}>Safe to close {ready.month}: nothing is left.</div>
                 ) : ready.safe === false ? (
                   <div data-close-status="left" style={{ background: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: 8, padding: "9px 11px", color: "#92400E" }}>
