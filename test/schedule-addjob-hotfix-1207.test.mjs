@@ -55,3 +55,8 @@ test("every create panel names the picked customer, never 'This customer' when t
     assert.match(MODAL, re, `${p} gets the customer's name from the customer window`);
   }
 });
+
+test("a window asked to open at New quote (or any section) opens there, not at the tab remembered for that customer", () => {
+  assert.match(MODAL, /const asked = !!\(initialCreating \|\| initialSection\);/);
+  assert.match(MODAL, /const stored = !asked && typeof window/, "the remembered tab is read only when nothing was asked for");
+});
