@@ -122,7 +122,7 @@ function PersonWindow({ workerId, onClose, onSaved }: { workerId: string; onClos
   const employee = p?.type === "employee";
   return (
     <IadmModal open onClose={onClose} product="stella" size="lg" eyebrow="PEOPLE" title={p?.name || "Person"}
-      subtitle={p ? `${employee ? "Employee (W-2)" : "Contractor (1099)"} · ${personLine({ ...p, status: "ready", needs_words: null }).replace(/ · direct deposit$/, "")} · ${p.words}` : undefined}
+      subtitle={p ? `${employee ? "Employee (W-2)" : "Contractor (1099)"} · ${personLine({ ...p, status: "blocked", needs_words: null })} · ${p.words}` : undefined}
       footer={tab === "Payroll details" && data?.details ? (
         <div style={{ display: "flex", gap: 6 }}>
           <button type="button" style={btn("primary", busy)} disabled={busy} onClick={save} data-tour="payroll-person-save">Save</button>

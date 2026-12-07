@@ -170,7 +170,7 @@ const OFFSETS = [
 function ScheduleModal({ data, busy, onClose, onSave }: { data: PayrollOverviewData; busy: boolean; onClose: () => void; onSave: (off: number) => void }) {
   const [off, setOff] = useState<number>(data.addon?.payday_offset_days ?? 6);
   return (
-    <IadmModal open onClose={onClose} product="stella" size="md" eyebrow="SET UP PAYROLL" title="Pay schedule"
+    <IadmModal open onClose={onClose} product="stella" size="confirm" eyebrow="SET UP PAYROLL" title="Pay schedule"
       footer={<div style={{ display: "flex", gap: 6 }}><button type="button" style={btn("primary", busy)} disabled={busy} onClick={() => onSave(off)} data-tour="payroll-schedule-save">{data.addon?.pay_schedule_confirmed ? "Save" : "Confirm"}</button><button type="button" style={btn()} onClick={onClose}>{W.cancel}</button></div>}>
       <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px 20px", fontSize: 12 }} data-tour="payroll-schedule-form">
         <div>{data.schedule_words} First payday {longDay(data.first_payday)}.</div>
@@ -190,7 +190,7 @@ function EarlierPayModal({ data, busy, onClose, onSave }: { data: PayrollOvervie
   const [a, setA] = useState<"none" | "yes" | null>(data.addon?.earlier_pay ?? null);
   const year = String(data.first_payday || data.today).slice(0, 4);
   return (
-    <IadmModal open onClose={onClose} product="stella" size="md" eyebrow="SET UP PAYROLL" title="Pay earlier this year"
+    <IadmModal open onClose={onClose} product="stella" size="confirm" eyebrow="SET UP PAYROLL" title="Pay earlier this year"
       footer={<div style={{ display: "flex", gap: 6 }}><button type="button" style={btn("primary", busy || !a)} disabled={busy || !a} onClick={() => a && onSave(a)} data-tour="payroll-earlier-save">Save</button><button type="button" style={btn()} onClick={onClose}>{W.cancel}</button></div>}>
       <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px 20px", fontSize: 12 }} data-tour="payroll-earlier-form">
         <div>Did you pay anyone in {year} before switching? Their totals are needed for W-2s.</div>
