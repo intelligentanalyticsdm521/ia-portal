@@ -89,7 +89,7 @@ export function useAgentKnowledge() {
       patchArionContentPlanItem({ ...(await arion()), itemId, patch }),
     [arion],
   );
-  const write = useCallback(async (itemIds: string[]) => writeAnswerWords(await postArionContentPlanWrite({ ...(await arion()), itemIds })), [arion]);
+  const write = useCallback(async (itemIds: string[], opts?: { asked?: boolean }) => writeAnswerWords(await postArionContentPlanWrite({ ...(await arion()), itemIds, asked: opts?.asked === true })), [arion]);
   const makeImage = useCallback(async (outputId: string) => postArionPlannedDraftImage({ ...(await arion()), outputId }), [arion]);
   // Social Hub > Drafts (IDA runs your social media, 16 Nov 2026).
   const socialWeek = useCallback(async (start?: string | null) => readWeek(await getArionSocialWeek({ ...(await arion()), start })), [arion]);

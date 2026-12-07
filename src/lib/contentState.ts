@@ -76,11 +76,32 @@ export function earlierOf(kept: ReadonlyArray<{ from: string; text?: string }> |
   return (kept || []).filter((m) => typeof m.text === "string" && m.text.trim()).slice(-12).map((m) => ({ from: m.from === "you" ? "you" : "ida", text: m.text!.slice(0, 800) }));
 }
 
-/** What the chat says it did, per row. PURE. */
+/**
+ * What the chat says it did, per row. PURE. A write says how many ARION STARTED, and "Nothing was started" when none
+ * did (D-IDA-WRITE-NEVER-STARTED, 7 Dec 2026: the card read "Sent to ARION to write: 0 of 2." and nothing started).
+ */
 export function actionDoneWords(action: string, ok: number, failed: string[], total: number): string {
-  const verb: Record<string, string> = { approve: "Approved", move: "Moved", remove: "Taken out", write: "Sent to ARION to write", answer: "Sent your answers for", change: "Asked ARION to change", show: "Showing" };
-  const head = action === "show" ? "" : `${verb[action] || "Done"}: ${ok} of ${total}.`;
+  const verb: Record<string, string> = { approve: "Approved", move: "Moved", remove: "Taken out", answer: "Sent your answers for", change: "Asked ARION to change", show: "Showing" };
+  const head = action === "show" ? ""
+    : action === "write" ? (ok > 0 ? `ARION started writing ${ok} of ${total}.` : "Nothing was started.")
+    : `${verb[action] || "Done"}: ${ok} of ${total}.`;
   return [head, ...failed.map((f) => `Not done: ${f}`)].filter(Boolean).join(" ");
+}
+
+/** The card's rows still on their way to a draft (waiting their turn, or being written): the card reads again while any is. PURE. */
+export function writingRows<T extends { status: string }>(rows: ReadonlyArray<T>): T[] {
+  return rows.filter((r) => r.status === "approved" || r.status === "drafting");
+}
+
+/** One row's state in plain words (the write card's line under each topic). PURE. */
+export function rowStateWords(status: string, error: string | null | undefined): string {
+  if (status === "removed") return "taken out of the plan";
+  if (status === "proposed") return "topic only, nothing written yet";
+  if (status === "approved") return "waiting its turn: ARION writes one piece at a time";
+  if (status === "drafting") return "ARION is writing it now";
+  if (status === "questions") return "first draft written: your questions are below";
+  if (status === "failed") return `couldn't be written. ${error || "Ask again to try once more."}`.trim();
+  return "written";
 }
 
 /**
