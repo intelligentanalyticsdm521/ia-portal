@@ -272,7 +272,7 @@ describe("the standard record window's footer (BASE-11, BASE-12, BASE-14)", () =
     const had = {
       "Duplicate": 'key: "duplicate", label: "Duplicate"',
       "Void": 'key: "void", label: "Void", tone: "danger"',
-      "Mark as paid": '"Mark as paid"',
+      "Record payment (7 Dec 2026: was Mark as paid)": "RECORD_PAYMENT_WORDS.recordButton",
       "Send invoice": 'key: "send", label: "Send invoice", tone: "accent"',
       "Mark uncollectible": 'key: "uncollectible", label: "Mark uncollectible", tone: "danger"',
       "Partial refund": 'key: "partial-refund"',

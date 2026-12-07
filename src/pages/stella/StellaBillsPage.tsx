@@ -22,6 +22,7 @@ import { DataTable, EmptyState, FilterBar, type Column } from "../../components/
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { bankChipWords } from "./matchMoneyOutWords";
 import { SupplierPicker } from "./SupplierPicker";
+import { CoaPicker } from "./CoaPicker";
 import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import { localDayIso } from "../../lib/localDay";
@@ -418,14 +419,15 @@ function BillForm({
       <div style={{ fontSize: 11, fontWeight: 700, color: "#0B1C24", marginBottom: 6 }}>What it is for</div>
       {lines.map((l, i) => (
         <div key={i} style={{ display: "grid", gridTemplateColumns: "1.4fr 1.4fr 0.8fr auto", gap: 8, marginBottom: 8, alignItems: "center" }}>
-          <select
+          <CoaPicker
+            accounts={accounts}
             value={l.coa_account_id}
-            onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, coa_account_id: e.target.value } : x)))}
-            style={input}
-          >
-            <option value="">Category…</option>
-            {accounts.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} · {a.name}</option>)}
-          </select>
+            onChange={(id) => setLines(lines.map((x, j) => (j === i ? { ...x, coa_account_id: id } : x)))}
+            preferredType="expense"
+            placeholder="Type to find a category (fuel, supplies…)"
+            dataTour={i === 0 ? "stella-bill-category" : undefined}
+            inputStyle={input}
+          />
           <input
             value={l.description}
             placeholder="Description"

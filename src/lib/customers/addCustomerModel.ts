@@ -63,7 +63,8 @@ export const ADD_DOORS: Record<AddDoorKey, AddDoor> = {
   },
   "oliver-customer-search": {
     key: "oliver-customer-search", product: "oliver", path: "OLIVER > invoice, quote or proposal > customer search > + New customer",
-    title: "New customer", save: "Create customer and continue", saving: "Creating…", type: "business",
+    // 7 Dec 2026 (Brandon): New customer from New invoice starts on Individual, as New job does.
+    title: "New customer", save: "Create customer and continue", saving: "Creating…", type: "individual",
   },
   "proposal-start": {
     key: "proposal-start", product: "oliver", path: "OLIVER > Quotes & Proposals > Create a proposal > 1 Customer > + New customer",
@@ -169,6 +170,20 @@ export const emptyLocation = (name = ""): LocationBoxes => ({
   contact: { first: "", last: "", email: "", phone: "", title: "" },
   gateCode: "", accessNotes: "",
 });
+
+/**
+ * 7 Dec 2026 (Brandon): the name typed into the customer search carries into the New customer boxes.
+ * A person's name splits at the last space (first / last); a business keeps it whole.
+ */
+export function seedFromTyped(type: CustomerKind, typed: string): Partial<AddCustomerState> {
+  const name = String(typed || "").trim().replace(/\s+/g, " ");
+  if (!name) return {};
+  if (type === "business") return { businessName: name };
+  const at = name.lastIndexOf(" ");
+  const first = at > 0 ? name.slice(0, at) : name;
+  const last = at > 0 ? name.slice(at + 1) : "";
+  return { person: { ...emptyPerson(INDIVIDUAL_EMAIL_LABEL), first, last } };
+}
 
 export function initialAddState(door: AddDoor, seed?: Partial<AddCustomerState>): AddCustomerState {
   return {

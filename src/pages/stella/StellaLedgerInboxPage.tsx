@@ -38,6 +38,8 @@ import { DataTable, EmptyState, Button, FilterBar, Pager, type Column } from "..
 import { CheckCircle2, ListChecks } from "lucide-react";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { CoaPicker } from "./CoaPicker";
+import { INBOX_WORDS } from "./inboxWords";
 import { TransactionDetailModal, type DetailTxn } from "./TransactionDetailModal";
 import type { CoaAccount } from "./RecordTransactionModal";
 import { CategoryNote, InboxBulkBar } from "./InboxBulkBar";
@@ -127,10 +129,6 @@ function toNum(v: number | string | null | undefined): number {
   return Number.isFinite(n as number) ? (n as number) : 0;
 }
 
-function coaLabel(a: CoaAccount): string {
-  return a.code ? `${a.code}: ${a.name}` : a.name;
-}
-
 function sentenceOf(e: unknown, fallback: string): string {
   return plainReason(e) || fallback;
 }
@@ -139,155 +137,13 @@ function leftLine(n: number): string {
   return n <= 0 ? "Inbox zero: all caught up." : `${n} left to review.`;
 }
 
-/**
- * Inline searchable category combobox (house style, no dependency): a text
- * input filtering the category list, dropdown of matches (row-direction
- * categories first), ArrowUp/ArrowDown + Enter selection, Escape/click-away
- * closes.
- */
-function CoaCombobox({
-  accounts,
-  direction,
-  value,
-  onChange,
-  disabled,
-}: {
-  accounts: CoaAccount[];
-  direction: string;
-  value: string;
-  onChange: (id: string) => void;
-  disabled?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [hi, setHi] = useState(0);
-  // Phone (mobile app scope): a thumb-sized picker, 16px text so iOS does not
-  // zoom the page, 44px choices.
+/** The inbox row's category box: the shared CoaPicker (type fuel, rent, payroll), compact on a computer. */
+function CoaCombobox({ accounts, direction, value, onChange, disabled }: { accounts: CoaAccount[]; direction: string; value: string; onChange: (id: string) => void; disabled?: boolean }) {
   const { isPhone } = useBreakpoint();
-
-  const selected = accounts.find((a) => a.coa_account_id === value) || null;
-  const preferredType = direction === "inflow" ? "revenue" : "expense";
-
-  // Filtered matches, preferred type first — one flat list for keyboard nav,
-  // with group boundaries marked for the tiny headers.
-  const { matches, preferredCount } = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const hit = (a: CoaAccount) => !q || coaLabel(a).toLowerCase().includes(q);
-    const preferred = accounts.filter((a) => a.type === preferredType && hit(a));
-    const others = accounts.filter((a) => a.type !== preferredType && hit(a));
-    return { matches: [...preferred, ...others], preferredCount: preferred.length };
-  }, [accounts, preferredType, query]);
-
-  useEffect(() => {
-    setHi(0);
-  }, [query, open]);
-
-  function pick(a: CoaAccount) {
-    onChange(a.coa_account_id);
-    setQuery("");
-    setOpen(false);
-  }
-
-  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (!open && (e.key === "ArrowDown" || e.key === "Enter")) {
-      setOpen(true);
-      e.preventDefault();
-      return;
-    }
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setHi((h) => Math.min(h + 1, matches.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setHi((h) => Math.max(h - 1, 0));
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (matches[hi]) pick(matches[hi]);
-    } else if (e.key === "Escape") {
-      setQuery("");
-      setOpen(false);
-    }
-  }
-
-  const groupHeader = (text: string) => (
-    <div style={{ padding: "5px 10px 2px", fontSize: 9, fontWeight: 700, color: "#94A3B8", textTransform: "uppercase", letterSpacing: 0.4 }}>
-      {text}
-    </div>
-  );
-
   return (
-    <div
-      style={{ position: "relative", width: isPhone ? "100%" : 190 }}
-      onBlur={(e) => {
-        // Click-away close — ignore focus moving within the combobox.
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setQuery("");
-          setOpen(false);
-        }
-      }}
-    >
-      <input
-        role="combobox"
-        aria-expanded={open}
-        aria-label="Search categories"
-        value={open ? query : selected ? coaLabel(selected) : ""}
-        placeholder={selected ? coaLabel(selected) : "Search categories…"}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          if (!open) setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onKeyDown={onKeyDown}
-        disabled={disabled}
-        style={{
-          width: "100%",
-          padding: isPhone ? "10px 12px" : "5px 8px",
-          fontSize: isPhone ? 16 : 11,
-          color: "#0B1C24",
-          background: "#fff",
-          border: `1px solid ${open ? STELLA_RASPBERRY : STELLA_PETAL}`,
-          borderRadius: 6,
-        }}
-      />
-      {open && (
-        <div
-          style={{
-            position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 40,
-            maxHeight: isPhone ? 300 : 230, overflowY: "auto", background: "#fff",
-            border: `1px solid ${STELLA_PETAL}`, borderRadius: 8,
-            boxShadow: "0 8px 24px rgba(11,28,36,0.14)",
-          }}
-        >
-          {matches.length === 0 ? (
-            <div style={{ padding: "8px 10px", fontSize: 11, color: "#94A3B8" }}>No categories match "{query}"</div>
-          ) : (
-            matches.map((a, i) => (
-              <div key={a.coa_account_id}>
-                {i === 0 && preferredCount > 0 && groupHeader(preferredType === "revenue" ? "Income" : "Expenses")}
-                {i === preferredCount && groupHeader("Other categories")}
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    pick(a);
-                  }}
-                  onMouseEnter={() => setHi(i)}
-                  style={{
-                    display: "block", width: "100%", textAlign: "left", padding: isPhone ? "12px 12px" : "6px 10px",
-                    fontSize: isPhone ? 15 : 11, color: "#0B1C24", border: 0, cursor: "pointer",
-                    background: i === hi ? "#FDF1F7" : "transparent",
-                    fontWeight: a.coa_account_id === value ? 700 : 500,
-                  }}
-                >
-                  {coaLabel(a)}
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-      )}
-    </div>
+    <CoaPicker accounts={accounts} value={value} onChange={onChange} disabled={disabled}
+      preferredType={direction === "inflow" ? "revenue" : "expense"}
+      width={isPhone ? "100%" : 220} placeholder="Search categories… (fuel, rent)" />
   );
 }
 
@@ -732,7 +588,7 @@ export function StellaLedgerInboxPage() {
                   style={isPhone ? { minHeight: 44, width: "100%", justifyContent: "center", fontSize: 14 } : undefined}
                   onClick={() => categorize(r)}
                   disabled={busy === r.transaction_id || !picks[r.transaction_id]}
-                  title={picks[r.transaction_id] ? undefined : "Pick a category first"}
+                  title={picks[r.transaction_id] ? INBOX_WORDS.categorizeTitle : INBOX_WORDS.categorizeFirst}
                 >
                   <CheckCircle2 size={11} color="#059669" /> {busy === r.transaction_id ? "Saving…" : "Categorize"}
                 </Button>
@@ -747,7 +603,7 @@ export function StellaLedgerInboxPage() {
                 type="button"
                 onClick={() => personalOk && markPersonal(r)}
                 disabled={!personalOk || busy === r.transaction_id}
-                title={personalOk ? "This is personal: take it out of your business books" : undefined}
+                title={personalOk ? INBOX_WORDS.personalTitle : undefined}
                 style={{
                   padding: isPhone ? "0 16px" : "5px 10px", minHeight: isPhone ? 44 : undefined,
                   fontSize: isPhone ? 14 : 11, fontWeight: 600, borderRadius: 6,
@@ -825,7 +681,7 @@ export function StellaLedgerInboxPage() {
   return (
     <StellaShell
       title="Inbox"
-      subtitle="Review new transactions: pick a category for each line, or use Bulk assign to clear many at once."
+      subtitle={INBOX_WORDS.subtitle}
       showRecord
       onRecorded={() => {
         loadPage(page);
@@ -837,6 +693,16 @@ export function StellaLedgerInboxPage() {
       {/* In selection mode the answer is said inside the sticky bar instead,
           so it is on screen wherever the owner has scrolled to. */}
       {noticeBox && !selecting && <div style={{ marginBottom: 12 }}>{noticeBox}</div>}
+
+      {/* 7 Dec 2026: what this page is for, in plain words (Brandon: "If I'm confused clients will be confused"). */}
+      <div data-tour="stella-inbox-purpose" data-inbox-purpose="1"
+        style={{ marginBottom: 12, padding: "11px 14px", borderRadius: 8, background: "#FDF1F7", border: `1px solid ${STELLA_PETAL}`, fontSize: isPhone ? 14 : 12, lineHeight: 1.55, color: "#0B1C24" }}>
+        <div style={{ fontWeight: 700, marginBottom: 2 }}>{INBOX_WORDS.purposeTitle}</div>
+        <div>{INBOX_WORDS.purpose}</div>
+        <ul style={{ margin: "6px 0 0", paddingLeft: 18, color: "#334155" }}>
+          {INBOX_WORDS.how.map((h) => <li key={h}>{h}</li>)}
+        </ul>
+      </div>
 
       {!rows.length && !loading ? (
         <EmptyState

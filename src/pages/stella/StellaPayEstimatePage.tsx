@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useStellaApi, isTierGateError } from "../../hooks/useStellaApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
+import { businessDayIso } from "../../lib/businessDates";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { StellaShell } from "./StellaShell";
 import { PAY_WORDS, type PayEstimate, type BankCheck } from "../../lib/payEstimate";
@@ -18,7 +19,7 @@ import { PE, btn, Banner, EstimateBanner, PeriodBar, SummaryTiles, PeopleTable, 
 export function StellaPayEstimatePage() {
   const { get, post, del, ready } = useStellaApi();
   const { download } = useOliverApi();
-  const [start, setStart] = useState<string | null>(null);
+  const [start, setStart] = useState<string | null>(() => businessDayIso());
   const [est, setEst] = useState<PayEstimate | null>(null);
   const [check, setCheck] = useState<BankCheck | null>(null);
   const [loading, setLoading] = useState(true);

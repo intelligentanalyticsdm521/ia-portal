@@ -24,6 +24,7 @@ import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./stellaTheme";
 // STELLA pack 1, item 9 — one charge, several accounts.
 import { SplitEditor, emptySplit, splitsReady, splitsForApi, type SplitLine } from "./SplitEditor";
 import { localDayIso } from "../../lib/localDay";
+import { CoaPicker } from "./CoaPicker";
 
 export interface CoaAccount {
   coa_account_id: string;
@@ -184,11 +185,8 @@ export function RecordTransactionModal({
           {!splitting && (
             <label>
               <span style={mLabel}>Account</span>
-              <select data-tour="stella-record-account" style={mInput} value={coaAccountId} onChange={(e) => setCoaAccountId(e.target.value)}>
-                <option value="">Select an account…</option>
-                {preferred.length > 0 && <optgroup label={isIncome ? "Revenue" : "Expenses"}>{preferred.map(optionFor)}</optgroup>}
-                {others.length > 0 && <optgroup label="Other accounts">{others.map(optionFor)}</optgroup>}
-              </select>
+              <CoaPicker dataTour="stella-record-account" inputStyle={mInput} accounts={accounts} value={coaAccountId}
+                onChange={setCoaAccountId} preferredType={preferredType} placeholder="Type to find an account (fuel, rent…)" ariaLabel="Search accounts" />
             </label>
           )}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>

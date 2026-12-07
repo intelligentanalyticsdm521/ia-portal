@@ -533,7 +533,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Send it, then get paid",
         body:
-          "Open an invoice. Send invoice emails it to the customer with a pay link, and they pay by card through Stripe. Paid by check or cash? Mark as paid records it. Paid invoices show on Payments, which is the last step of the flow. Refunds are on a paid invoice and send real money back, so this tour only points at them.",
+          "Open an invoice. Send invoice emails it to the customer with a pay link, and they pay by card through Stripe. Paid by check or cash? Record payment records it. Paid invoices show on Payments, which is the last step of the flow. Refunds are on a paid invoice and send real money back, so this tour only points at them.",
       },
     ],
     doIt: [
@@ -693,7 +693,7 @@ export const OLIVER_PAGES: PageContentMap = {
     onPage: [
       {
         title: "The pay period",
-        body: "Opens on the last finished pay period. The arrows step back and forward. Pay period settings sets how often you pay (weekly, every two weeks, twice a month or monthly), the first day of a period and the federal overtime line.",
+        body: "Opens on the pay period that includes today, labelled This pay period. The arrows step to earlier and later ones. Pay period settings sets how often you pay (weekly, every two weeks, twice a month or monthly), the first day of a period and the federal overtime line.",
         targetSelector: '[data-tour="pay-estimate-period"]',
         placement: "bottom",
       },

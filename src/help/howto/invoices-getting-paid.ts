@@ -225,7 +225,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "A customer says they never got the invoice: open Invoicing & Administration → Billing → Invoices, open the invoice and check the customer's email address, then send it again. Ask them to look in their spam folder.",
         "The customer can't pay by card: your payments must be connected first. Follow Connect Stripe (once) above; until it is done, invoices go out without a way to pay by card.",
-        "Money was paid but the invoice still shows Sent: payments by card mark the invoice paid by themselves. A check or cash payment does not, so open the invoice and press Mark as paid.",
+        "Money was paid but the invoice still shows Sent: payments by card mark the invoice paid by themselves. A check or cash payment does not, so open the invoice and press Record payment.",
         "Money was paid but has not reached your bank: open Account menu (top right) → Business settings → Plan & Pricing and find Payments & payouts. When you get paid shows your payout schedule; if it says Your money isn't being sent to your bank, click Daily. A first payout can take a few days while the payment company checks your details.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
@@ -307,7 +307,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Settings (the gear) → OLIVER → Business Setup and look at the Payments: Stripe Connect card. Once Stripe is connected the card shows your account, Charges enabled, Payouts enabled and Onboarding submitted, with Refresh status (and Continue setup while Stripe still needs something). There is no Disconnect button. The Stripe (Payments) card on Account menu (top right) → Business settings → Connected Accounts has Connect, Continue setup and Manage, and no Disconnect either.",
-        "To stop taking card payments for now, you do not need to disconnect: send invoices and mark them paid by hand with Mark as paid, and do not send payment links.",
+        "To stop taking card payments for now, you do not need to disconnect: send invoices and mark them paid by hand with Record payment on each invoice, and do not send payment links.",
         "To change the bank account your money goes to, open Account menu (top right) → Business settings → Plan & Pricing, find Payments & payouts and use Update bank information (or Open your Stripe dashboard if you connected your own Stripe account).",
         "To have Stripe disconnected, or to move to a different Stripe account, ask IDA \"disconnect Stripe\" and press Open a support ticket under the answer: our team does it with you, so no payment is lost on the way.",
         "This is not your bank connection for your books. That one does have a Disconnect button: Settings (the gear) → STELLA → Bank and card accounts.",
@@ -359,7 +359,7 @@ export const TOPIC: HelpTopic = {
         "how much is still left on the invoice after a part payment",
       ],
       steps: [
-        "The quick way, for the whole amount in cash or by check: open the invoice in Invoicing & Administration → Billing → Invoices and click Mark as paid. This is Record a payment you took outside the system: it records money you took in cash or by check and does not charge anyone.",
+        "The quick way, for the whole amount in cash or by check: open the invoice in Invoicing & Administration → Billing → Invoices and click Record payment. This is Record a payment you took outside the system: it records money you took in cash or by check and does not charge anyone.",
         "For a part payment, or to keep the method and date: open Invoicing & Administration → Billing → Payments and click + Record payment.",
         "Under Invoice, pick the open invoice. Type the Amount (USD): it can be less than the invoice for a part payment.",
         "Pick the Method: Check, Cash, Wire transfer, ACH (manual) or Other. Set the Date received and add a Note (optional), such as the check number.",
@@ -708,7 +708,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Invoices", route: "/app/services/oliver_invoices" },
       steps: [
         "Open Invoicing & Administration → Billing → Invoices and click the invoice. Its status is at the top right of the window; what you can do with it is along the bottom.",
-        "Click Mark as paid. The Record payment window opens with the invoice already set and the amount filled in with what it owes.",
+        "Click Record payment (the button used to read Mark as paid). The Record payment window opens with the invoice already set and the amount filled in with what it owes.",
         "Pick the Method. For a check, type the Check number; for anything else the box reads Reference. Set Date received and add a Note if you like.",
         "Click Record payment. The message says how much was recorded, how it was paid, the check number, and that the invoice is marked paid.",
         "On a draft the window says This invoice was never sent, so you know the customer gets no email.",

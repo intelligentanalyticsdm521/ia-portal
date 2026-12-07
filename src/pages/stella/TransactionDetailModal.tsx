@@ -34,6 +34,7 @@ import { SplitEditor, emptySplit, splitsReady, splitsForApi, type SplitLine } fr
 // 23 Oct 2026: a transaction's tags, added and taken off right here (TagsTab.tsx).
 import { TransactionTags } from "./TagsTab";
 import { canMarkPersonal } from "./inboxBulk";
+import { CoaPicker } from "./CoaPicker";
 
 /** Minimal row shape the modal needs — Transactions rows satisfy it directly;
  *  Inbox items are mapped into it by the caller. */
@@ -495,10 +496,9 @@ export function TransactionDetailModal({
           </label>
           <label>
             <span style={fLabel}>Account</span>
-            <select style={fInput} value={coaAccountId} onChange={(e) => setCoaAccountId(e.target.value)} disabled={locked || splitting}>
-              <option value="">Uncategorized</option>
-              {activeAccounts.map(optionFor)}
-            </select>
+            <CoaPicker inputStyle={fInput} accounts={activeAccounts} value={coaAccountId} onChange={setCoaAccountId}
+              disabled={locked || splitting} emptyLabel="Uncategorized" placeholder="Uncategorized: type to find an account (fuel, rent…)"
+              preferredType={Number(txn.amount_signed) >= 0 ? "revenue" : "expense"} ariaLabel="Search accounts" />
             {splitting && (
               <span style={{ display: "block", fontSize: 10, color: "#94A3B8", marginTop: 3, lineHeight: 1.4 }}>
                 This charge is split: the accounts are on the split lines below.

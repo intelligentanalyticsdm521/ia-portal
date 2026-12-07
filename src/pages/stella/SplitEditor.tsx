@@ -17,6 +17,7 @@
 // button is refused until it is zero. "Split evenly" and "Put the rest here"
 // exist because those are the two things people actually want to do.
 import { Plus, Trash2, Split as SplitIcon } from "lucide-react";
+import { CoaPicker } from "./CoaPicker";
 import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./stellaTheme";
 import { jobOptionLabel, type CoaAccount, type JobLite } from "./RecordTransactionModal";
 
@@ -120,19 +121,9 @@ export function SplitEditor({
         {lines.map((l, i) => (
           <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 96px auto", gap: 6, alignItems: "start" }}>
             <div style={{ display: "grid", gap: 4 }}>
-              <select
-                value={l.coa_account_id}
-                disabled={disabled}
-                onChange={(e) => set(i, { coa_account_id: e.target.value })}
-                style={sInput}
-              >
-                <option value="">Select an account…</option>
-                {active.map((a) => (
-                  <option key={a.coa_account_id} value={a.coa_account_id}>
-                    {a.code ? `${a.code}: ${a.name}` : a.name}
-                  </option>
-                ))}
-              </select>
+              <CoaPicker accounts={active} value={l.coa_account_id} disabled={disabled}
+                onChange={(id) => set(i, { coa_account_id: id })} inputStyle={sInput}
+                placeholder="Type to find an account (fuel, rent…)" ariaLabel="Search accounts" />
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                 <select value={l.job_id} disabled={disabled} onChange={(e) => set(i, { job_id: e.target.value })} style={{ ...sInput, fontSize: 11 }}>
                   <option value="">No job</option>

@@ -6,11 +6,11 @@
 // audited, and never silent.
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Lock, Unlock, ShieldCheck, AlertTriangle } from "lucide-react";
+import { Lock, Unlock, AlertTriangle } from "lucide-react";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "../StellaShell";
 import { FilterBar } from "../../../components/oliver/ui";
 import { ConfirmDialog, type ConfirmAsk } from "../../../components/ConfirmDialog";
-import { MONTH_END_WORDS, monthEndRoute, periodPills, periodsFor, reopenAsk, type PeriodFilter } from "./monthEndWords";
+import { MONTH_END_WORDS, monthEndRoute, periodPills, periodsFor, reopenAsk, type PeriodFilter, type CloseReadiness } from "./monthEndWords";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { businessDayIso, addDaysIso, monthEndIso } from "../../../lib/businessDates";
 import {
@@ -47,7 +47,7 @@ export function StellaPeriodClosePage() {
 }
 
 /** The Period Close screen itself, every control kept; drawn by STELLA > Month end > Close the month. */
-export function PeriodCloseBody({ onChanged }: { onChanged?: () => void } = {}) {
+export function PeriodCloseBody({ onChanged, ready }: { onChanged?: () => void; ready?: CloseReadiness } = {}) {
   const api = useStellaApi();
   const [ask, setAsk] = useState<ConfirmAsk | null>(null);
   // RR-s4.2: "Periods you closed", with the reopened ones behind their own pill.
@@ -108,20 +108,18 @@ export function PeriodCloseBody({ onChanged }: { onChanged?: () => void } = {}) 
       <DbNotice text={notice} />
       <DbError error={error} />
 
-      {tb && (
+      {/* 7 Dec 2026: "Safe to close" is said ONLY when nothing is left (Brandon: it read Safe while lines were
+          still uncategorized). What is left, with a button each, is on this page's top card and in the dialog. */}
+      {tb && !tb.balanced && (
         <div style={{
           display: "flex", gap: 10, alignItems: "flex-start", marginBottom: 16, padding: "11px 13px", borderRadius: 8,
           background: tb.balanced ? "#ECFDF3" : "#FEF3F2",
           border: `1px solid ${tb.balanced ? "#A6F4C5" : "#FDA29B"}`,
         }}>
-          {tb.balanced
-            ? <ShieldCheck size={15} color="#027A48" style={{ flexShrink: 0, marginTop: 1 }} />
-            : <AlertTriangle size={15} color="#B42318" style={{ flexShrink: 0, marginTop: 1 }} />}
+          <AlertTriangle size={15} color="#B42318" style={{ flexShrink: 0, marginTop: 1 }} />
           <div style={{ fontSize: 11, color: tb.balanced ? "#027A48" : "#B42318", lineHeight: 1.5 }}>
-            {tb.balanced
-              ? <>Your ledger balances: debits {fmtMoney(tb.debit)} equal credits {fmtMoney(tb.credit)}. Safe to close.</>
-              : <>Your ledger is out by {fmtMoney(Math.abs(tb.difference))}. STELLA will refuse to close a period over an
-                 unbalanced ledger: closing would freeze the mistake in place. Check the Trial Balance first.</>}
+            Your ledger is out by {fmtMoney(Math.abs(tb.difference))}. STELLA will refuse to close a period over an
+            unbalanced ledger: closing would freeze the mistake in place. Check the Trial Balance first.
           </div>
         </div>
       )}
@@ -168,6 +166,24 @@ export function PeriodCloseBody({ onChanged }: { onChanged?: () => void } = {}) 
               Everything dated inside this range is locked. To correct something afterwards, post an adjusting entry: 
               that is how the change stays visible instead of quietly rewriting history.
             </div>
+            {ready && (
+              <div data-tour="stella-close-dialog-left" style={{ fontSize: 12, lineHeight: 1.55 }}>
+                {ready.safe ? (
+                  <div data-close-status="safe" style={{ color: "#047857", fontWeight: 700 }}>Safe to close {ready.month}: nothing is left.</div>
+                ) : ready.safe === false ? (
+                  <div data-close-status="left" style={{ background: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: 8, padding: "9px 11px", color: "#92400E" }}>
+                    <div style={{ fontWeight: 700, marginBottom: 4 }}>Still to do for {ready.month}:</div>
+                    {ready.items.map((it) => (
+                      <div key={it.key} style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", padding: "3px 0" }}>
+                        <span>{it.text}</span>
+                        <Link to={it.route} onClick={() => setClosing(false)} style={{ fontWeight: 700, color: STELLA_RASPBERRY, whiteSpace: "nowrap" }}>{it.button}</Link>
+                      </div>
+                    ))}
+                    <div style={{ marginTop: 6 }}>{ready.ifYouCloseAnyway}</div>
+                  </div>
+                ) : null}
+              </div>
+            )}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <DbField label="From"><DbInput type="date" value={form.period_start} onChange={(e) => setForm({ ...form, period_start: e.target.value })} /></DbField>
               <DbField label="To"><DbInput type="date" value={form.period_end} onChange={(e) => setForm({ ...form, period_end: e.target.value })} /></DbField>
@@ -177,7 +193,7 @@ export function PeriodCloseBody({ onChanged }: { onChanged?: () => void } = {}) 
             </DbField>
             <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
               <DbButton onClick={close} disabled={busy || !form.period_start || !form.period_end}>
-                {busy ? "Closing…" : "Close the period"}
+                {busy ? "Closing…" : ready && ready.safe === false ? "Close anyway" : "Close the period"}
               </DbButton>
               <DbButton variant="ghost" onClick={() => setClosing(false)}>Cancel</DbButton>
             </div>

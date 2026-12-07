@@ -132,7 +132,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Bills", route: "/app/services/stella_bills" },
       steps: [
         "Open Ledger & Reporting → Bills, Assets & Budgets → Bills and click Record a bill.",
-        "Type in the Supplier box to find them: your suppliers are listed first, names that only came from your bank feed second under Seen on your bank feed. Not there? Click + New supplier, fill in the Add vendor or customer window and it comes back picked. Then type Their bill number if it has one, the Bill date and the Due date. Add each line with What it is for (a Category), a Description and the amount, with the tax included.",
+        "Type in the Supplier box to find them: your suppliers are listed first, names that only came from your bank feed second under Seen on your bank feed. Not there? Click + New supplier, fill in the Add vendor or customer window and it comes back picked. Then type Their bill number if it has one, the Bill date and the Due date. Add each line with What it is for (a Category: type to search, so typing fuel finds Vehicle & Fuel, no scrolling), a Description and the amount, with the tax included.",
         "Add a Note if you want to remember anything, then save. The bill goes straight into your books as money you owe, and shows under Owed right now (and Overdue when it is past its due date).",
         "When you pay it, open the bill. Under Pay this bill, enter the Amount, the date under Paid on, the account under From, and a Check / reference, then click the Pay button, which shows the amount. The bill shows This bill is settled once it is paid in full.",
         "A bill entered by mistake can be removed with Void this bill, which shows only on a bill with no payment on it.",
