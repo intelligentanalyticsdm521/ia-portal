@@ -27,6 +27,11 @@ const OLD = {
 };
 const NOW = {
   picker: src("src/components/oliver/scheduling/SlotPicker.tsx"),
+  // Since the scheduler-everywhere change (7 Dec 2026) the calendar card and the
+  // times grid are the SHARED component, byte-identical in the booking site and
+  // the customer app (test/scheduler-everywhere-1207.test.mjs).
+  calendar: src("src/components/oliver/scheduling/SchedulingCalendar.tsx"),
+  calendarLib: src("src/components/oliver/scheduling/calendarLib.ts"),
   pickerLib: src("src/lib/oliver/slotPicker.ts"),
   schedule: src("src/components/oliver/ScheduleJobModal.tsx"),
   panels: src("src/components/oliver/customer/CreatePanels.tsx"),
@@ -44,12 +49,12 @@ const PARITY = [
   ["Schedule job", "How long will it take? 30 min to 8 hr in half hours", /How long will it take\?/, ["picker", /How long will it take\?/], "port"],
   ["Schedule job", "length suggested from what was quoted", /Suggested from what was quoted\./, ["schedule", /Suggested from what was quoted\./], "port"],
   ["Schedule job", "quoted length rounded onto the 30-minute grid", /Math\.round\(s \/ 30\) \* 30/, ["pickerLib", /Math\.round\(n \/ 30\) \* 30/], "port"],
-  ["Schedule job", "previous / next week", /setWeekStart\(\(d\) => \{ const n = new Date\(d\); n\.setDate\(d\.getDate\(\) - 7\)/, ["picker", /aria-label=\{view === "week" \? "Previous week"/], "port"],
-  ["Schedule job", "the week's dates as a label", /weekLabel/, ["picker", /cursorLabel\(cursor, view\)/], "port"],
+  ["Schedule job", "previous / next week", /setWeekStart\(\(d\) => \{ const n = new Date\(d\); n\.setDate\(d\.getDate\(\) - 7\)/, ["calendar", /aria-label=\{cal\.view === "week" \? "Previous week"/], "port"],
+  ["Schedule job", "the week's dates as a label", /weekLabel/, ["calendar", /cursorLabel\(cal\.cursor, cal\.view\)/], "port"],
   ["Schedule job", "business hours not set: says Mon-Fri 8-5 is assumed", /because your business hours aren't set yet/, ["picker", /because your business hours aren't set yet/], "port"],
   ["Schedule job", "a failed week is an error, never 'fully booked'", /Couldn't load your availability\. Try again in a moment\./, ["picker", /Couldn't load your availability\. Try again in a moment\./], "port"],
-  ["Schedule job", "a day that failed says so", /Couldn't load this day\./, ["picker", /Couldn't load this day\./], "port"],
-  ["Schedule job", "each day's open count", /`\$\{free\.length\} open`/, ["picker", /`\$\{n\} open`/], "port"],
+  ["Schedule job", "a day that failed says so", /Couldn't load this day\./, ["picker", /errorText="Couldn't load this day\."/], "port"],
+  ["Schedule job", "each day's open count", /`\$\{free\.length\} open`/, ["calendarLib", /`\$\{c\} open`/], "port"],
   ["Schedule job", "a day with nothing open says why", /Fully booked or outside your hours\./, ["picker", /Fully booked or outside your hours\./], "port"],
   ["Schedule job", "today is marked", /today<\/span>/, ["picker", />today<\/span>/], "port"],
   ["Schedule job", "a click selects (and unselects); nothing saves until confirm", /setSelected\(selected\?\.startUtc === s\.startUtc \? null : s\)/, ["picker", /onChange\(on \? null : \{ startUtc: s\.startUtc, endUtc: s\.endUtc \}\)/], "port"],
@@ -93,7 +98,7 @@ test("Gate D: every port row is on the new screens (blocks the switch while one 
 
 test("one picker: Schedule job, Reschedule, New job and the recurring first visit all use SlotPicker; the quote's Schedule it opens Schedule job", () => {
   assert.match(NOW.schedule, /<SlotPicker/);
-  assert.equal((NOW.panels.match(/<SlotPicker/g) || []).length, 2, "New job one-time and recurring");
+  assert.equal((NOW.panels.match(/<SlotPicker/g) || []).length, 3, "New job one-time and recurring, and New subscription's first job (7 Dec, scheduler everywhere)");
   assert.doesNotMatch(NOW.panels.slice(NOW.panels.indexOf("export function JobCreatePanel"), NOW.panels.indexOf("export function QuoteCreatePanel")), /type="datetime-local"/,
     "New job has no bare date boxes left (typed times live inside the picker)");
   assert.match(NOW.quote, /<ScheduleJobModal[\s\S]*jobId=\{q\.job\.job_id\}/);
@@ -101,11 +106,12 @@ test("one picker: Schedule job, Reschedule, New job and the recurring first visi
 });
 
 test("the picker is the booking page's shape: Week | Month calendar, pick a day, Available times, <day>", () => {
-  assert.match(NOW.picker, /useState<PickerView>\("week"\)/, "opens on the week");
-  assert.match(NOW.picker, /data-slot-picker-view=\{v\}/);
-  assert.match(NOW.picker, /\{v === "week" \? "Week" : "Month"\}/);
-  assert.match(NOW.picker, /Available times, \{day\.toLocaleDateString/);
-  assert.match(NOW.picker, /monthGrid\(cursor\)/, "the month grid is the booking page's 6-week grid");
+  assert.match(NOW.calendar, /useState<CalendarView>\(opts\.initialView \|\| "week"\)/, "opens on the week");
+  assert.match(NOW.picker, /<SchedulingCalendar\s/);
+  assert.match(NOW.calendar, /data-scheduling-calendar-view=\{v\}/);
+  assert.match(NOW.calendar, /\{v === "week" \? "Week" : "Month"\}/);
+  assert.match(NOW.picker, /Available times, \{longDay\(day\)\}/);
+  assert.match(NOW.calendar, /monthGrid\(cal\.cursor\)/, "the month grid is the booking page's 6-week grid");
 });
 
 test("Email the customer the time: a tick, on by default, sent as notify_customer", () => {

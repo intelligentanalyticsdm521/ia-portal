@@ -20,13 +20,15 @@
 // they had are listed in test/shared-scheduling-picker-1207.test.mjs, which
 // fails while one is missing.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Clock, Info } from "lucide-react";
+import { Clock, Info } from "lucide-react";
 import { useOliverApi } from "../../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import {
-  type PickerSlot, type PickerView, PICKER_DURATIONS, durationLabel, ymd, sameDay, stripTime,
-  weekStartOf, weekDays, monthGrid, stepCursor, cursorLabel, openTimes, pickedLabel, localInput,
+  type PickerSlot, PICKER_DURATIONS, durationLabel, ymd, sameDay, stripTime,
+  openTimes, pickedLabel, localInput,
 } from "../../../lib/oliver/slotPicker";
+import { SchedulingCalendar, TimesGrid, useSchedulingCalendar } from "./SchedulingCalendar";
+import { longDay } from "./calendarLib";
 
 interface SlotsResp {
   date: string;
@@ -56,24 +58,15 @@ export interface SlotPickerProps {
   showDuration?: boolean;
 }
 
-const BRAND = "#1A7DB5";
-const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
 export function SlotPicker({
   duration, onDuration, durationNote, value, onChange, initialDay, allowTypedTime, allowNone,
   disabled, showDuration = true,
 }: SlotPickerProps) {
   const { get } = useOliverApi();
   const today = useMemo(() => stripTime(new Date()), []);
-  const firstDay = useMemo(
-    () => stripTime(initialDay || (value ? new Date(value.startUtc) : new Date())),
-    // Only the first render decides where the calendar opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
-  const [view, setView] = useState<PickerView>("week");
-  const [cursor, setCursor] = useState<Date>(() => weekStartOf(firstDay));
-  const [day, setDay] = useState<Date>(firstDay);
+  // The calendar opens on the picked time's day, else the day handed in, else today.
+  const cal = useSchedulingCalendar({ initialDay: initialDay || (value ? new Date(value.startUtc) : new Date()) });
+  const { view, day } = cal;
   const [cache, setCache] = useState<Record<string, SlotsResp | "error">>({});
   const [loadingDays, setLoadingDays] = useState<Set<string>>(new Set());
   const [typed, setTyped] = useState(false);
@@ -104,29 +97,19 @@ export function SlotPicker({
 
   // The week shows each day's count, so the whole week loads; the month grid
   // (like the booking page) loads only the day that is picked.
+  const visibleKey = cal.visible.map(ymd).join(",");
   useEffect(() => {
-    if (view === "week") void loadDays(weekDays(cursor));
+    if (view === "week") void loadDays(cal.visible);
     else void loadDays([day]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, cursor, day, duration]);
+  }, [view, visibleKey, day, duration]);
 
   const dayResp = cache[key(day)];
   const times = dayResp && dayResp !== "error" ? openTimes(dayResp.slots) : [];
   const dayLoading = loadingDays.has(key(day)) || dayResp === undefined;
   const usingDefaults = Object.values(cache).some((r) => r !== "error" && r.using_default_hours);
-  const weekFailed = view === "week" && weekDays(cursor).every((d) => cache[key(d)] === "error");
+  const weekFailed = view === "week" && cal.visible.every((d) => cache[key(d)] === "error");
 
-  function pickDay(d: Date) {
-    setDay(stripTime(d));
-  }
-  function switchView(v: PickerView) {
-    setView(v);
-    setCursor(v === "week" ? weekStartOf(day) : new Date(day.getFullYear(), day.getMonth(), 1));
-  }
-  function goToday() {
-    setDay(today);
-    setCursor(view === "week" ? weekStartOf(today) : new Date(today.getFullYear(), today.getMonth(), 1));
-  }
   function applyTyped(s: string, e: string) {
     setTypedStart(s); setTypedEnd(e);
     if (!s) { onChange(null); return; }
@@ -157,87 +140,17 @@ export function SlotPicker({
 
       {!typed && (
         <>
-          {/* The calendar card: the booking page's, opening on the week. */}
-          <div className="rounded-xl border-2 border-slate-200 bg-white p-3 sm:p-4" data-slot-picker-calendar>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1">
-                <button type="button" onClick={() => setCursor((c) => stepCursor(c, view, -1))}
-                  aria-label={view === "week" ? "Previous week" : "Previous month"}
-                  className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100" disabled={disabled}>
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <div className="min-w-[9rem] text-center text-sm font-semibold text-slate-900" data-slot-picker-label>
-                  {cursorLabel(cursor, view)}
-                </div>
-                <button type="button" onClick={() => setCursor((c) => stepCursor(c, view, 1))}
-                  aria-label={view === "week" ? "Next week" : "Next month"}
-                  className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100" disabled={disabled}>
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={goToday} className="rounded-md border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50" disabled={disabled}>
-                  Today
-                </button>
-                <div role="tablist" aria-label="Calendar view" className="inline-flex rounded-md bg-slate-100 p-0.5 text-[11px]">
-                  {(["week", "month"] as const).map((v) => (
-                    <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => switchView(v)}
-                      data-slot-picker-view={v}
-                      className={`rounded px-2.5 py-1 font-semibold ${view === v ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}>
-                      {v === "week" ? "Week" : "Month"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="mb-1 grid grid-cols-7 gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-              {DOW.map((d) => <div key={d} className="py-1 text-center">{d}</div>)}
-            </div>
-
-            {view === "week" ? (
-              <div className="grid grid-cols-7 gap-1" data-slot-picker-week>
-                {weekDays(cursor).map((d) => {
-                  const r = cache[key(d)];
-                  const n = r && r !== "error" ? openTimes(r.slots).length : null;
-                  const selected = sameDay(d, day);
-                  const isToday = sameDay(d, today);
-                  return (
-                    <button key={ymd(d)} type="button" onClick={() => pickDay(d)} disabled={disabled}
-                      aria-pressed={selected}
-                      aria-label={`${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}${n === null ? "" : `, ${n} open`}`}
-                      className={`flex min-h-[3.5rem] flex-col items-center justify-center rounded-md text-sm font-medium transition ${
-                        selected ? "text-white" : "text-slate-900 hover:bg-slate-100"} ${isToday && !selected ? "ring-1 ring-[#1A7DB5]" : ""}`}
-                      style={selected ? { background: BRAND } : undefined}>
-                      <span>{d.getDate()}</span>
-                      <span className={`text-[10px] font-normal ${selected ? "text-white/90" : n ? "text-slate-500" : "text-slate-400"}`}>
-                        {r === undefined ? "…" : r === "error" ? "?" : n ? `${n} open` : "full"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="grid grid-cols-7 gap-1" data-slot-picker-month>
-                {monthGrid(cursor).map((d, i) => {
-                  const inMonth = d.getMonth() === cursor.getMonth();
-                  const selected = sameDay(d, day);
-                  const isToday = sameDay(d, today);
-                  return (
-                    <button key={i} type="button" disabled={disabled || !inMonth} onClick={() => pickDay(d)}
-                      aria-pressed={selected}
-                      aria-label={d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-                      className={`h-10 rounded-md text-sm font-medium transition ${
-                        selected ? "text-white" : !inMonth ? "cursor-not-allowed text-slate-300" : d < today ? "text-slate-400 hover:bg-slate-100" : "text-slate-900 hover:bg-slate-100"
-                      } ${isToday && !selected ? "ring-1 ring-[#1A7DB5]" : ""}`}
-                      style={selected ? { background: BRAND } : undefined}>
-                      {d.getDate()}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          {/* The calendar card: the booking page's, opening on the week (shared
+              with book.getida.ai and the customer app). */}
+          <SchedulingCalendar
+            cal={cal}
+            countOf={(d) => {
+              const r = cache[key(d)];
+              return r === undefined ? undefined : r === "error" ? "error" : openTimes(r.slots).length;
+            }}
+            today={today}
+            disabled={disabled}
+          />
 
           {usingDefaults && (
             <div className="flex items-start gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-2 text-[11px] text-blue-900">
@@ -255,35 +168,20 @@ export function SlotPicker({
           )}
 
           {/* Available times: the booking page's grid of buttons. */}
-          <div data-slot-picker-times>
-            <h3 className="mb-2 text-sm font-semibold text-slate-700">
-              Available times, {day.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-              {sameDay(day, today) && <span className="ml-1.5 text-[11px] font-normal text-[#1A7DB5]">today</span>}
-            </h3>
-            {dayLoading ? (
-              <p className="text-xs text-slate-500">Loading times…</p>
-            ) : dayResp === "error" ? (
-              <p className="text-xs text-red-700">Couldn't load this day.</p>
-            ) : times.length === 0 ? (
-              <p className="text-xs text-slate-500">Fully booked or outside your hours. Pick another day.</p>
-            ) : (
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
-                {times.map((s) => {
-                  const on = value?.startUtc === s.startUtc;
-                  return (
-                    <button key={s.startUtc} type="button" disabled={disabled}
-                      aria-pressed={on}
-                      onClick={() => onChange(on ? null : { startUtc: s.startUtc, endUtc: s.endUtc })}
-                      className={`rounded-md border px-2 py-2 text-sm font-medium transition ${
-                        on ? "border-[#1A7DB5] text-white" : "border-slate-200 bg-white text-slate-900 hover:border-[#1A7DB5] hover:shadow-sm"}`}
-                      style={on ? { background: BRAND } : undefined}>
-                      {new Date(s.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <TimesGrid
+            heading={<>Available times, {longDay(day)}{sameDay(day, today) && <span className="ml-1.5 text-[11px] font-normal text-[#1A7DB5]">today</span>}</>}
+            state={dayLoading ? "loading" : dayResp === "error" ? "error" : "ready"}
+            errorText="Couldn't load this day."
+            emptyText="Fully booked or outside your hours. Pick another day."
+            times={times.map((s) => ({ key: s.startUtc, label: new Date(s.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }), on: value?.startUtc === s.startUtc }))}
+            onPick={(k) => {
+              const s = times.find((t) => t.startUtc === k);
+              if (!s) return;
+              const on = value?.startUtc === s.startUtc;
+              onChange(on ? null : { startUtc: s.startUtc, endUtc: s.endUtc });
+            }}
+            disabled={disabled}
+          />
         </>
       )}
 

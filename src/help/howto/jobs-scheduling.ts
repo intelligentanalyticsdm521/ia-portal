@@ -91,7 +91,7 @@ export const TOPIC: HelpTopic = {
         "Under Quick actions, click Schedule job (Reschedule once it has a date). Pick How long will it take?, then a day on the calendar: it opens on this week and each day says how many times are open; Month shows the whole month, like your booking page. The open times for that day show under Available times; click one.",
         "Email the customer the time is ticked: untick it to book without emailing them.",
         "Click Confirm this time. The customer is emailed (unless you unticked it), a job that was an Inquiry or Quoted moves to Scheduled on the Job Board, and the customer moves to the lifecycle status you chose under Settings (the gear) → SPARK → Customer lifecycle (the row 4. When a job is scheduled, Customer unless you changed it). The green line says what moved.",
-        "Or open Invoicing & Administration → Jobs → Schedule and drag the job from Needs scheduling onto a day.",
+        "Or open Invoicing & Administration → Jobs → Schedule and drag the job from Needs scheduling onto a day. On a phone, click Schedule on the job under Needs scheduling: the same calendar and Available times open.",
       ],
     },
     {
@@ -231,7 +231,8 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Jobs → Reschedule Queue. When a customer asks to move a scheduled job from their customer portal, the request lands here for you. Workers do not ask here: a worker who cannot make a job tells you, and you move it yourself (the last step).",
         "Approve it to move the job, or click Decline. Declining asks Decline and keep the original time? and you click Yes, decline (or Keep to go back).",
-        "To move a job yourself, open the job or service request, click Reschedule, pick the New start time and click Send new time. The customer gets the new time.",
+        "To move a job yourself, open the job, click Reschedule, pick a day on the calendar and a time under Available times, and click Confirm the new time.",
+        "For a service request, open it on Invoicing & Administration → Customers → Service Requests, click Reschedule, pick a day and a time under Available times (Type a time instead takes any time) and click Send new time. The customer gets the new time.",
       ],
     },
     {
@@ -410,6 +411,8 @@ export const TOPIC: HelpTopic = {
         "change the job title",
         "fix the notes on a job",
         "change a job's scheduled start and end",
+        "edit details calendar",
+        "I'm having problems changing a job's time in Edit details",
         "team notes (internal)",
         "save details",
         "update a job's info",
@@ -417,7 +420,11 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Invoicing & Administration → Jobs → Job Board and click the job.",
-        "Edit details, under Quick actions, changes the Title, Scheduled start, Scheduled end and the Team notes (internal). Click Save details.",
+        "Edit details, under Quick actions, changes the Title, the time and the Team notes (internal).",
+        "Under Scheduled start and end, pick How long will it take?, a day on the calendar (Week, or Month for further out) and a time under Available times. Type a time instead takes any start and end; No time yet takes the time off the job.",
+        "When the time moves, Email the customer the new time is ticked: untick it to change it without emailing them.",
+        "Click Save details. The green line says whether the customer was emailed.",
+        "If no times show for a day, it is fully booked or outside your hours: pick another day, or click Type a time instead.",
       ],
     },
     {

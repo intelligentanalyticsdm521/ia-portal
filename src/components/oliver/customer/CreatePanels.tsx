@@ -802,6 +802,8 @@ export function SubscriptionCreatePanel({
   const [lines, setLines] = useState<RecurringLine[]>([]);
   const [trialDays, setTrialDays] = useState("");
   const [startDate, setStartDate] = useState<string>(defaultStartDate());
+  // How long the first job takes, for the open times the picker offers (7 Dec 2026: the ONE picker).
+  const [startDuration, setStartDuration] = useState(60);
   // Founder spec 2026-05-26: never let a sub end up 'incomplete'. Two
   // explicit billing paths — pick one before submit.
   const [collectionMethod, setCollectionMethod] = useState<"charge_automatically" | "send_invoice">("charge_automatically");
@@ -944,10 +946,16 @@ export function SubscriptionCreatePanel({
           </div>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12, marginTop: 12 }}>
           <div>
             <label style={labelS}>First job start date *</label>
-            <input type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={inputS} />
+            <SlotPicker
+              duration={startDuration}
+              onDuration={setStartDuration}
+              value={startDate ? { startUtc: new Date(startDate).toISOString(), endUtc: new Date(new Date(startDate).getTime() + startDuration * 60000).toISOString() } : null}
+              onChange={(t) => setStartDate(t ? localInput(t.startUtc) : "")}
+              allowTypedTime
+            />
             <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 4 }}>
               A scheduled job will be auto-created for this date when the subscription is saved.
             </div>

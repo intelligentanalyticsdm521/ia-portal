@@ -238,7 +238,17 @@ export function OliverSchedulePage() {
           <NeedsSchedulingRail
             reloadKey={reloadKey}
             locationId={loc.selectedLocationId}
-            onPickDate={(jobId, dateYmd) => { void scheduleJobOnDay(jobId, dateYmd); }}
+            onScheduled={(jobId, startIso, words) => {
+              const start = new Date(startIso);
+              setReloadKey((k) => k + 1);
+              loadKpis();
+              // Out of the queue: offer who should take it, as a drop does.
+              setJustScheduled({ jobId, dateYmd: ymd(start) });
+              setScheduleNote({
+                kind: "ok",
+                text: `Scheduled for ${start.toLocaleDateString()} at ${start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${words ? ` ${words}` : ""}`,
+              });
+            }}
           />
         </div>
       ) : (

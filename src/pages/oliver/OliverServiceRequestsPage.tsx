@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useOliverApi } from "../../hooks/useOliverApi";
+import { SlotPicker, type PickedTime } from "../../components/oliver/scheduling/SlotPicker";
 import { useOliverLocations } from "../../hooks/useOliverLocations";
 import { withLocation } from "../../lib/oliverLocations";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
@@ -760,7 +761,12 @@ function BookingDetailDrawer({
   // some browsers and every embedded pane swallow (the click then did nothing
   // and said nothing). The question now sits in the drawer, like Reschedule.
   const [ask, setAsk] = useState<"confirm" | "decline" | null>(null);
-  const [newStart, setNewStart] = useState("");
+  // The new time is picked in the ONE scheduling picker (7 Dec 2026), at the
+  // request's own length; Type a time instead keeps any time, as the old box did.
+  const [newTime, setNewTime] = useState<PickedTime | null>(null);
+  const originalMinutes = row.scheduledDate && row.slot_end_utc
+    ? Math.max(1, Math.round((new Date(row.slot_end_utc).getTime() - new Date(row.scheduledDate).getTime()) / 60_000))
+    : 30;
   const [error, setError] = useState<string | null>(null);
 
   async function doConfirm() {
@@ -793,11 +799,11 @@ function BookingDetailDrawer({
   }
 
   async function doReschedule() {
-    if (!newStart) { setError("Pick a new start time."); return; }
+    if (!newTime) { setError("Pick a new start time."); return; }
     setBusy("reschedule"); setError(null);
     try {
       // Compute end from start + same duration as original.
-      const start = new Date(newStart);
+      const start = new Date(newTime.startUtc);
       const originalDuration = row.scheduledDate && row.slot_end_utc
         ? new Date(row.slot_end_utc).getTime() - new Date(row.scheduledDate).getTime()
         : 30 * 60_000;
@@ -880,16 +886,19 @@ function BookingDetailDrawer({
       {rescheduleMode ? (
         <div className="card" style={{ background: "#FEF3C7" }}>
           <div className="card-ttl">Reschedule</div>
-          <Row label="New start time" value={
-            <input
-              type="datetime-local"
-              value={newStart}
-              onChange={(e) => setNewStart(e.target.value)}
-              style={{ padding: "4px 8px", border: "1px solid #d1d5db", borderRadius: 4, fontSize: 13 }}
-            />
-          } />
+          <div style={{ fontSize: 12, color: "#5A7A8A", margin: "2px 0 8px" }}>New start time ({originalMinutes} min, the length they asked for)</div>
+          <SlotPicker
+            duration={originalMinutes}
+            onDuration={() => { /* the request keeps its own length */ }}
+            showDuration={false}
+            value={newTime}
+            onChange={setNewTime}
+            initialDay={row.scheduledDate && new Date(row.scheduledDate) > new Date() ? new Date(row.scheduledDate) : null}
+            allowTypedTime
+            disabled={busy === "reschedule"}
+          />
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-            <Button variant="primary" onClick={doReschedule} disabled={busy === "reschedule" || !newStart}>
+            <Button variant="primary" onClick={doReschedule} disabled={busy === "reschedule" || !newTime}>
               {busy === "reschedule" ? "Saving…" : "Send new time"}
             </Button>
             <Button variant="secondary" onClick={() => { setRescheduleMode(false); setError(null); }}>

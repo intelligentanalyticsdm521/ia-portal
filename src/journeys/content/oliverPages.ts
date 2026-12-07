@@ -210,7 +210,7 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   oliver_service_requests: {
     body:
-      "Inbound asks that haven't become jobs yet: booking-page submissions, contact forms, phone notes. Work this list daily; requests go cold within about 24 hours and speed of reply wins more of them than price does.",
+      "Inbound asks that haven't become jobs yet: booking-page submissions, contact forms, phone notes. Open a booking to Confirm booking, Decline it, or Reschedule it on the same calendar as Schedule job (a day, then a time under Available times). Work this list daily; requests go cold within about 24 hours and speed of reply wins more of them than price does.",
   },
   oliver_booking: {
     title: "Booking: your booking pages",
@@ -312,7 +312,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Open a job: schedule it, assign it, invoice it",
         body:
-          "Click any job. Quick actions has Schedule job (a calendar that opens on the week, Month for further out: pick a day, then a time under Available times, and Email the customer the time is a tick you can clear), Edit details and + Create invoice. Workers & Time has + Add worker to assign someone. The status pill at the top moves the job along. When it is done, + Create invoice opens Invoices with the customer and the job filled in: that is the hand-off to billing.",
+          "Click any job. Quick actions has Schedule job (a calendar that opens on the week, Month for further out: pick a day, then a time under Available times, and Email the customer the time is a tick you can clear), Edit details (the title, the notes, and the time on the same calendar) and + Create invoice. Workers & Time has + Add worker to assign someone. The status pill at the top moves the job along. When it is done, + Create invoice opens Invoices with the customer and the job filled in: that is the hand-off to billing.",
       },
     ],
     doIt: [
@@ -362,7 +362,7 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_schedule: {
     title: "Schedule: the calendar",
     body:
-      "Jobs and booking-page reservations by day. Drag a job from Needs scheduling onto a day, then open the job to set the time or assign a worker. Click a day to see it hour by hour: click a free time, Add job, pick the customer and New job, and the job form opens with that time filled in; nothing is saved until Create job. One rule makes this work: if it isn't on here, it doesn't exist. The moment half the crew works off texts, you've lost the thread.",
+      "Jobs and booking-page reservations by day. Drag a job from Needs scheduling onto a day, then open the job to set the time or assign a worker; on a phone, click Schedule on the job and pick a day and a time on the scheduling calendar. Click a day to see it hour by hour: click a free time, Add job, pick the customer and New job, and the job form opens with that time filled in; nothing is saved until Create job. One rule makes this work: if it isn't on here, it doesn't exist. The moment half the crew works off texts, you've lost the thread.",
   },
   oliver_jobs_archive: {
     body:

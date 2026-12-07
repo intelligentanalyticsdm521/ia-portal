@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, StatusBadge } from "../ui";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
+import { SchedulingCalendar, useSchedulingCalendar } from "../scheduling/SchedulingCalendar";
 
 interface SubItem {
   item_id: string;
@@ -149,8 +150,15 @@ export function SubscriptionDetailPanel({ subscriptionId, api, onChanged, topSlo
   // Bug #35 — Reschedule next billing date. Opens an inline date picker
   // when the admin clicks "Reschedule"; submit posts to the new
   // /subscriptions/:id/reschedule endpoint which syncs to Stripe.
+  // 7 Dec 2026 (Brandon: "All scheduling should follow the same trusted UI"):
+  // the date is picked on the ONE scheduling calendar (Week | Month), date only,
+  // from tomorrow (Stripe refuses a date that has passed) to five years out.
+  // The charge keeps the current period end's time of day.
   const [reschedOpen, setReschedOpen] = useState(false);
-  const [reschedDate, setReschedDate] = useState<string>("");
+  const [reschedDay, setReschedDay] = useState<Date | null>(null);
+  const reschedMin = useMemo(() => { const d = new Date(); d.setDate(d.getDate() + 1); return d; }, []);
+  const reschedMax = useMemo(() => { const d = new Date(); d.setFullYear(d.getFullYear() + 5); d.setDate(d.getDate() - 1); return d; }, []);
+  const reschedCal = useSchedulingCalendar({ minDay: reschedMin, maxDay: reschedMax });
 
   const reload = useCallback(async () => {
     setLoading(true); setErr(null);
@@ -314,11 +322,9 @@ export function SubscriptionDetailPanel({ subscriptionId, api, onChanged, topSlo
                 // starts somewhere sensible.
                 const seed = new Date(sub.current_period_end || Date.now());
                 seed.setDate(seed.getDate() + 7);
-                // datetime-local needs "YYYY-MM-DDTHH:MM" with no Z.
-                const pad = (n: number) => String(n).padStart(2, "0");
-                setReschedDate(
-                  `${seed.getFullYear()}-${pad(seed.getMonth() + 1)}-${pad(seed.getDate())}T${pad(seed.getHours())}:${pad(seed.getMinutes())}`,
-                );
+                const day = seed < reschedMin ? reschedMin : seed;
+                reschedCal.setDay(day);
+                setReschedDay(new Date(day.getFullYear(), day.getMonth(), day.getDate()));
                 setReschedOpen((v) => !v);
               }}>
               {reschedOpen ? "Cancel reschedule" : "Reschedule next billing"}
@@ -337,15 +343,22 @@ export function SubscriptionDetailPanel({ subscriptionId, api, onChanged, topSlo
               Pick a future date. The next charge moves to this date and the
               billing cadence keeps running from there: no pro-rating.
             </div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              <input type="datetime-local" value={reschedDate}
-                onChange={(e) => setReschedDate(e.target.value)}
-                style={{ padding: "6px 8px", border: "1px solid #D1D5DB", borderRadius: 4, fontSize: 12 }} />
-              <Button variant="primary" disabled={busy === "reschedule" || !reschedDate}
+            <div data-resched-billing-calendar>
+              <SchedulingCalendar cal={reschedCal} minDay={reschedMin} maxDay={reschedMax}
+                onPickDay={(d) => setReschedDay(d)} disabled={busy === "reschedule"} />
+            </div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
+              <span style={{ fontSize: 12, color: "#0B1C24", marginRight: "auto" }}>
+                {reschedDay ? <>Next charge: <b>{reschedDay.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</b></> : "Pick a day."}
+              </span>
+              <Button variant="primary" disabled={busy === "reschedule" || !reschedDay}
                 onClick={async () => {
-                  if (!reschedDate) return;
+                  if (!reschedDay) return;
+                  // The picked day at the current period end's time of day.
+                  const at = new Date(sub.current_period_end || Date.now());
+                  const when = new Date(reschedDay.getFullYear(), reschedDay.getMonth(), reschedDay.getDate(), at.getHours(), at.getMinutes());
                   await doAction("reschedule", {
-                    body: { next_billing_date: new Date(reschedDate).toISOString() },
+                    body: { next_billing_date: when.toISOString() },
                   });
                   setReschedOpen(false);
                 }}>
