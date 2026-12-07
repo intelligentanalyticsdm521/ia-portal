@@ -98,10 +98,14 @@ test("Strategic Business Plan on a phone: compact header, one row of buttons, ti
   assert.match(p, /data-plan-tabs-row/);
   const a = read("src/components/ida/planTabs/TabsA.tsx");
   assert.match(a, /HeadlineRow phoneCols=\{2\}/);
-  assert.match(a, /<PhoneFold label=\{`your \$\{c\.year\} goals`\}>/);
+  assert.match(a, /<PhonePanes label="Summary parts"/, "Round 2: the Summary's parts are panes behind a switch, not a Show fold");
   const b = read("src/components/ida/planTabs/TabsB.tsx");
-  assert.match(b, /<PhoneList rows=\{tasks\} n=\{3\}/);
+  assert.match(b, /<PhoneStepper rows=\{tasks\} noun="Task"/, "one task at a time with Back / Next");
   const parts = read("src/components/ida/planTabs/parts.tsx");
-  assert.match(parts, /export function PhoneFold/);
-  assert.match(parts, /if \(!isPhone\) return <>\{children\}<\/>;/, "a computer and a tablet draw every part as before");
+  assert.doesNotMatch(parts, /PhoneFold|PhoneList|Show \{open/, "no Show / Hide folds that grow the page");
+  assert.match(parts, /export function PhonePanes/);
+  assert.match(parts, /export function PhoneStepper/);
+  assert.match(parts, /if \(!isPhone && desktop !== undefined\) return <>\{desktop\}<\/>;/, "a computer and a tablet draw every part as before");
+  assert.match(parts, /data-phone-back/);
+  assert.match(parts, /data-phone-next/);
 });

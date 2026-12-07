@@ -365,7 +365,7 @@ export function PlanTabsPage({ chat, onAsk }: PlanTabsPageProps) {
         stellaPut: stella.put, reloadProfit: loadProfit, quarter: { year: qy, quarter: qq },
       };
       return (
-        <div ref={top} className="flex flex-col gap-3" data-plan-tabs data-strategic-business-plan data-plan={plan} data-plan-tab={tab} data-tour="pt-page">
+        <div ref={top} className={`flex flex-col gap-3 ${isPhone ? "pb-16" : ""}`} data-plan-tabs data-strategic-business-plan data-plan={plan} data-plan-tab={tab} data-tour="pt-page">
           <div className="flex flex-col gap-2.5 rounded-xl border bg-white px-3.5 pt-3" style={{ borderColor: LINE }} data-plan-head>
             {isPhone ? <div className="flex items-center justify-between gap-2"><div className="min-w-0 flex-1">{crumb}</div>{statusTags}</div> : crumb}
             <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
