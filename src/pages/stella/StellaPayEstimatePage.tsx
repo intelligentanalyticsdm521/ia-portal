@@ -6,6 +6,10 @@
 // recorded as paid next to the bank lines in Wages & Salaries and Subcontractor Labor dated in the
 // next pay period. Hours, rates and who was paid change in OLIVER ("Open in OLIVER"). The one thing
 // written from here is "Mark the difference explained" (a note kept with the period).
+//
+// Decision D6 (7 Dec 2026): STELLA > Payroll > Start a payroll run is the whole editable page
+// (pages/oliver/OliverPayEstimatePage home="stella"); this read-only view is what it shows someone who may read
+// payroll but not change hours (`asStartRun`), so nothing this page did is lost (test/pay-estimate-folded-parity).
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useStellaApi, isTierGateError } from "../../hooks/useStellaApi";
@@ -16,7 +20,7 @@ import { StellaShell } from "./StellaShell";
 import { PAY_WORDS, type PayEstimate, type BankCheck } from "../../lib/payEstimate";
 import { PE, btn, Banner, EstimateBanner, PeriodBar, SummaryTiles, PeopleTable, BankCheckCards } from "../oliver/PayEstimateParts";
 
-export function StellaPayEstimatePage() {
+export function StellaPayEstimatePage({ asStartRun = false }: { asStartRun?: boolean } = {}) {
   const { get, post, del, ready } = useStellaApi();
   const { download } = useOliverApi();
   const [start, setStart] = useState<string | null>(() => businessDayIso());
@@ -40,8 +44,8 @@ export function StellaPayEstimatePage() {
 
   const p0 = est?.period.start || "";
   return (
-    <StellaShell title={PAY_WORDS.title} subtitle={PAY_WORDS.stellaSub} error={error} loading={loading && !est}
-      actions={<Link to={`/app/services/oliver_pay_estimate${p0 ? `?start=${p0}` : ""}`} style={btn({ stella: true, big: true })} data-tour="stella-pay-estimate-open-oliver">{PAY_WORDS.openInOliver}</Link>}>
+    <StellaShell title={asStartRun ? "Start a payroll run" : PAY_WORDS.title} subtitle={asStartRun ? "Read only: the owner or an admin changes hours and starts payroll." : PAY_WORDS.stellaSub} error={error} loading={loading && !est}
+      actions={asStartRun ? undefined : <Link to={`/app/services/oliver_pay_estimate${p0 ? `?start=${p0}` : ""}`} style={btn({ stella: true, big: true })} data-tour="stella-pay-estimate-open-oliver">{PAY_WORDS.openInOliver}</Link>}>
       {est && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12, fontSize: 13, color: PE.ink }} data-tour="stella-pay-estimate-page">
           <PeriodBar est={est} onGo={(s) => setStart(s)}

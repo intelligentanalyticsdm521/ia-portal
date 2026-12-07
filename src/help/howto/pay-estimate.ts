@@ -7,18 +7,20 @@ import type { HelpTopic } from "./types";
 // stop (journeys/content/oliverPages.ts oliver_pay_estimate) and STELLA's (stellaPages.ts
 // stella_pay_estimate). Self Guided: OLIVER's stop, which opens one person's Adjust and leaves with
 // Cancel (nothing saved). No step records a payment or moves money.
+// Decision D6 (7 Dec 2026): the page moved to STELLA > Payroll > Start a payroll run (OLIVER's row and address open it
+// there); the Tour and Self Guided start on STELLA's stop now, OLIVER's stop stays for the old way in.
 export const TOPIC: HelpTopic = {
   id: "pay-estimate",
   group: "oliver",
   title: "Estimate what you owe your team this pay period",
   short: "Pay estimate",
   answer:
-    "The Pay estimate shows what each person earned in a pay period, from their hours on your jobs and their rate. It lives in {path}. It is an estimate: IDA does not pay anyone, hold back taxes or file anything. You can fix hours and rates, add a bonus or reimbursement, record who was paid, and export a CSV for your accountant. STELLA shows the same page read only, with a check that what you recorded adds up with your bank lines.",
+    "The Pay estimate shows what each person earned in a pay period, from their hours on your jobs and their rate. It lives in {path}; the Pay estimate row under Invoicing & Administration → Team opens it there too. Until STELLA Payroll is on it is an estimate: IDA does not pay anyone, hold back taxes or file anything. You can fix hours and rates, add a bonus or reimbursement, record who was paid, export a CSV for your accountant, see whether what you recorded adds up with your bank lines, and start a payroll from these hours once STELLA Payroll is set up.",
   learn: "To learn how to check it and record who was paid:",
-  path: ["Invoicing & Administration", "Team", "Pay estimate"],
-  open: { label: "Open Pay estimate", route: "/app/services/oliver_pay_estimate" },
-  tour: ["oliver.oliver_pay_estimate", "stella.stella_pay_estimate"],
-  selfGuided: ["oliver.oliver_pay_estimate"],
+  path: ["Ledger & Reporting", "Payroll", "Start a payroll run"],
+  open: { label: "Open Start a payroll run", route: "/app/services/stella_pay_estimate" },
+  tour: ["stella.stella_pay_estimate", "oliver.oliver_pay_estimate"],
+  selfGuided: ["stella.stella_pay_estimate"],
   asks: [
     "pay estimate",
     "how much do I owe my crew",
@@ -31,6 +33,8 @@ export const TOPIC: HelpTopic = {
     "does my payroll add up",
     "export hours for my accountant",
     "when is STELLA Payroll coming",
+    "start a payroll run",
+    "where did pay estimate go",
   ],
   minutes: 6,
   updated: "2026-12-07",
@@ -119,7 +123,7 @@ export const TOPIC: HelpTopic = {
         "pay estimate on my phone",
       ],
       steps: [
-        "Open Invoicing & Administration → Team → Pay estimate. It opens on the pay period that includes today, labelled This pay period; the arrows step to earlier and later ones.",
+        "Open Ledger & Reporting → Payroll → Start a payroll run (Invoicing & Administration → Team → Pay estimate opens it too). It opens on the pay period that includes today, labelled This pay period; the arrows step to earlier and later ones.",
         "Read the totals: estimated for everyone, employees (before taxes), contractors, the hours counted, and how many lines need a look before you pay.",
         "Click a name to open Where the hours came from: each job with its day, the hours counted and where they came from.",
         "For a line marked Needs a look, press Fix hours and type the real hours. For Not logged: scheduled, press Use to count the scheduled time.",
@@ -202,7 +206,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Do they add up? (with STELLA)",
-      open: { label: "Open Pay estimate", route: "/app/services/stella_pay_estimate" },
+      open: { label: "Open Start a payroll run", route: "/app/services/stella_pay_estimate" },
       asks: [
         "what does adds up mean",
         "pay does not add up why",
@@ -219,10 +223,10 @@ export const TOPIC: HelpTopic = {
         "compare what i recorded with my bank lines",
         "not counted in this pay period undo",
         "moved here by hand",
-        "pay estimate in ledger & reporting is read only",
+        "pay estimate in ledger & reporting",
       ],
       steps: [
-        "Open Ledger & Reporting → Payroll → Pay estimate (or scroll to the bottom of the OLIVER page). It is read only; Open in OLIVER takes you to the one place to change anything.",
+        "Open Ledger & Reporting → Payroll → Start a payroll run and scroll to the bottom: Do they add up? sits under the tables. Someone who may read payroll but not change hours sees it read only.",
         "Each side shows what you recorded as paid next to the bank lines in Wages & Salaries (employees) or Subcontractor Labor (contractors) dated in the next pay period.",
         "Adds up means within one dollar. When it does not add up, read the likely reasons: a payroll service's one debit usually also holds the taxes it pays for you and its fee, which belong in Payroll Taxes and a fee category.",
         "Use Open the bank line in STELLA, Change what you recorded, or Mark the difference explained (it asks for a note and keeps it with the period). IDA never changes either side by itself.",
@@ -285,8 +289,8 @@ export const TOPIC: HelpTopic = {
         "when is payday and approve by",
       ],
       steps: [
-        "With STELLA Payroll added and set up, the banner on Pay estimate shows this pay period's payday and the day to approve by.",
-        "Check the hours. While lines need a look the button reads Fix N lines first and is greyed out: fix them first.",
+        "With STELLA Payroll added and set up, the banner on Start a payroll run shows this pay period's payday and the day to approve by (4 banking days before; a payday on a weekend or bank holiday moves to the banking day before).",
+        "Look over the hours. While lines need a look the button reads Fix N lines first and is greyed out: fix them first.",
         "Press Start payroll from these hours. What goes to payroll lists each person: regular and overtime hours with their rates, salary, per-job pay with the hours worked, bonus, and contractor payments (no taxes held back). Someone who has not finished their own setup gets a paper check this time.",
         "Press Create the draft. Run payroll opens on Review and approve; nothing is paid until you press Approve payroll there.",
       ],
@@ -305,8 +309,8 @@ export const TOPIC: HelpTopic = {
         "which page is which for paying people",
       ],
       steps: [
-        "Pay estimate is what each person earned in a pay period, from their hours and rate. Open Invoicing & Administration → Team → Pay estimate. It does not pay anyone.",
-        "Paying your people is done the way you do it today (your bank, a check, or your payroll service), or with STELLA Payroll once your business adds it (Ledger & Reporting → Payroll → Run payroll). Paying outside payroll? Afterwards, press Record who was paid on Pay estimate so the period is marked Paid.",
+        "Pay estimate is what each person earned in a pay period, from their hours and rate. Open Ledger & Reporting → Payroll → Start a payroll run. Until STELLA Payroll is on, it does not pay anyone.",
+        "Paying your people is done the way you do it today (your bank, a check, or your payroll service), or with STELLA Payroll once your business adds it (Ledger & Reporting → Payroll → Run payroll). Paying outside payroll? Afterwards, press Record who was paid on Start a payroll run so the period is marked Paid.",
         "Payroll runs are what your payroll service (for example Gusto or ADP) already ran, read into your books. Open Ledger & Reporting → Payroll → Payroll runs and click Import a report.",
         "Performance is how much work each person did, not what they are owed: Invoicing & Administration → Team → Performance.",
         "A price for a customer is a quote, not a pay estimate: Invoicing & Administration → Billing → Quotes & Proposals.",

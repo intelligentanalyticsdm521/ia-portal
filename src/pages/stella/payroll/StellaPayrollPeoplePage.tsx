@@ -1,10 +1,11 @@
 // StellaPayrollPeoplePage - Ledger & Reporting > Payroll > People (/app/services/stella_payroll_runs?view=people).
 //
 // Mockup walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html (approved 7 Dec 2026): screen 5 (People: everyone on
-// OLIVER > Team > Workers with Check's status words) and screen 15 (a person's record window: Pay stubs, Tax forms,
-// Payroll details). Payroll details collects what Check must have and OLIVER workers lack: date of birth and
-// start date (employees), and the home or mailing address (the same address as Team > the person).
-// IDA never stores Social Security or bank numbers: each person enters those in Check's own setup (screen 6).
+// OLIVER > Team > Workers with their payroll status) and screen 15 (a person's record window: Pay stubs, Tax forms,
+// Payroll details). Payroll details collects what OLIVER workers lack: date of birth and start date (employees),
+// the home or mailing address (the same address as Team > the person), "Pay only" for office staff, and pay
+// earlier this year (a mid-year start). Each person sets up the rest in the crew app's Pay area (decision D5,
+// 7 Dec 2026): SSN (kept encrypted, shown masked), W-4s or W-9, bank by Plaid or paper check. Check is dropped (D7).
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useStellaApi, isTierGateError } from "../../../hooks/useStellaApi";
@@ -13,15 +14,15 @@ import { stellaPayrollChanged } from "../../../hooks/useStellaPayroll";
 import { StellaShell } from "../StellaShell";
 import { IadmModal } from "../../../components/IadmModal";
 import {
-  PAYROLL_WORDS as W, splitPeople, personLine, statusTone, type PayrollPerson, type PersonDetails,
+  PAYROLL_WORDS as W, splitPeople, personLine, statusTone, money, type PayrollPerson, type PersonDetails, type PersonSetup,
 } from "../../../lib/stellaPayroll";
-import { P, card, h3, faint, btn, pill, Notice, PayrollFooter, GetPayrollHelp, CheckComponentFrame } from "./PayrollParts";
+import { P, card, h3, faint, btn, pill, Notice, PayrollFooter, GetPayrollHelp, PayrollFrame } from "./PayrollParts";
 
 interface PeopleData { viewer: { can_write: boolean; pay_hidden: boolean }; people: PayrollPerson[]; needs_reminder: number }
-interface PersonData { viewer: { can_write: boolean }; person: PayrollPerson; details: PersonDetails | null; pay_stubs: unknown[] | null; tax_forms: unknown[] | null; provider_note: string | null }
+interface PersonData { viewer: { can_write: boolean }; person: PayrollPerson; details: PersonDetails | null; setup: PersonSetup | null; pay_stubs: unknown[] | null; tax_forms: unknown[] | null; provider_note: string | null }
 
 export function StellaPayrollPeoplePage() {
-  const { get, post, ready } = useStellaApi();
+  const { get, postFull, ready } = useStellaApi();
   const [params, setParams] = useSearchParams();
   const open = params.get("person");
   const [data, setData] = useState<PeopleData | null>(null);
@@ -38,8 +39,12 @@ export function StellaPayrollPeoplePage() {
 
   const remind = async () => {
     setNotice(null);
-    try { await post("/ledger/payroll/stella/people/reminders", {}); }
-    catch (e) { setNotice({ tone: "stella", text: apiErrorMessage(e) }); }
+    try {
+      const r = await postFull<{ data: { invited: number }; message?: string }>("/ledger/payroll/stella/people/reminders", {});
+      setNotice({ tone: "stella", text: r?.message || "Invites recorded. No text or email was sent: tell each person to open Pay in your crew app." });
+      void load(); stellaPayrollChanged();
+    }
+    catch (e) { setNotice({ tone: "bad", text: apiErrorMessage(e) }); }
   };
   const lists = splitPeople(data?.people || []);
   const canWrite = !!data?.viewer.can_write;
@@ -82,13 +87,22 @@ export function StellaPayrollPeoplePage() {
   );
 }
 
+/** Pay earlier this year (a mid-year start): what the old payroll's report shows. */
+const OPENING_FIELDS: ReadonlyArray<readonly [string, string]> = [
+  ["gross_wages", "Gross wages"], ["federal_income_tax", "Federal income tax withheld"], ["social_security_tax", "Social security withheld"],
+  ["medicare_tax", "Medicare withheld"], ["iowa_income_tax", "Iowa income tax withheld"], ["social_security_wages", "Social security wages"],
+  ["medicare_wages", "Medicare wages"], ["futa_wages", "FUTA wages"], ["iowa_unemployment_wages", "Iowa unemployment wages"],
+];
+
 const input: CSSProperties = { border: "1px solid #CBD5E1", borderRadius: 6, padding: "7px 9px", background: "#fff", fontSize: 13, minHeight: 32, width: "100%", boxSizing: "border-box" };
 const label: CSSProperties = { fontSize: 11, color: P.muted, fontWeight: 600 };
 
 /** Screen 15: the person's record window with three tabs. */
 function PersonWindow({ workerId, onClose, onSaved }: { workerId: string; onClose: () => void; onSaved: () => void }) {
-  const { get, put, ready } = useStellaApi();
+  const { get, put, postFull, ready } = useStellaApi();
   const [data, setData] = useState<PersonData | null>(null);
+  const [payOnly, setPayOnly] = useState(false);
+  const [opening, setOpening] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<(typeof W.personTabs)[number]>("Pay stubs");
   const [form, setForm] = useState<Partial<PersonDetails>>({});
   const [busy, setBusy] = useState(false);
@@ -99,6 +113,11 @@ function PersonWindow({ workerId, onClose, onSaved }: { workerId: string; onClos
       const d = await get<PersonData>(`/ledger/payroll/stella/people/${encodeURIComponent(workerId)}`);
       setData(d);
       if (d.details) setForm(d.details);
+      if (d.setup) {
+        setPayOnly(!!d.setup.pay_only);
+        const o = d.setup.opening || {};
+        setOpening(Object.fromEntries(OPENING_FIELDS.map(([k]) => [k, o[k] ? String(o[k]) : ""])));
+      }
       if (d.person.status === "blocked") setTab("Payroll details");
     } catch (e) { setNote({ tone: "bad", text: apiErrorMessage(e) }); }
   }, [get, workerId]);
@@ -111,15 +130,38 @@ function PersonWindow({ workerId, onClose, onSaved }: { workerId: string; onClos
         home_address_line1: form.home_address_line1 ?? "", home_city: form.home_city ?? "", home_state: form.home_state ?? "", home_postal_code: form.home_postal_code ?? "",
       };
       if (data?.person.type === "employee") { body.birth_date = form.birth_date || null; body.start_date = form.start_date || null; }
+      if (data?.setup) body.pay_only = payOnly;
       await put(`/ledger/payroll/stella/people/${encodeURIComponent(workerId)}`, body);
-      setNote({ tone: "ok", text: "Saved. Payroll details are kept for Check and never shown in a list." });
+      setNote({ tone: "ok", text: "Saved. Payroll details are kept for payroll only and never shown in a list." });
       await load(); onSaved();
+    } catch (e) { setNote({ tone: "bad", text: apiErrorMessage(e) }); }
+    finally { setBusy(false); }
+  };
+
+  const invite = async () => {
+    setBusy(true); setNote(null);
+    try {
+      const r = await postFull<{ message?: string }>(`/ledger/payroll/stella/people/${encodeURIComponent(workerId)}/invite`, {});
+      setNote({ tone: "ok", text: r?.message || "Invited." });
+      await load(); onSaved();
+    } catch (e) { setNote({ tone: "bad", text: apiErrorMessage(e) }); }
+    finally { setBusy(false); }
+  };
+  const saveOpening = async () => {
+    setBusy(true); setNote(null);
+    try {
+      const body: Record<string, unknown> = { tax_year: data?.setup?.year };
+      for (const [k] of OPENING_FIELDS) body[k] = opening[k] === "" ? 0 : Number(opening[k]);
+      await put(`/ledger/payroll/stella/people/${encodeURIComponent(workerId)}/ytd`, body);
+      setNote({ tone: "ok", text: "Saved. IDA counts this pay in the year's wage bases and on the W-2." });
+      await load();
     } catch (e) { setNote({ tone: "bad", text: apiErrorMessage(e) }); }
     finally { setBusy(false); }
   };
 
   const p = data?.person;
   const employee = p?.type === "employee";
+  const su = data?.setup;
   return (
     <IadmModal open onClose={onClose} product="stella" size="lg" eyebrow="PEOPLE" title={p?.name || "Person"}
       subtitle={p ? `${employee ? "Employee (W-2)" : "Contractor (1099)"} · ${personLine({ ...p, status: "blocked", needs_words: null })} · ${p.words}` : undefined}
@@ -138,14 +180,14 @@ function PersonWindow({ workerId, onClose, onSaved }: { workerId: string; onClos
         </div>
         {note && <Notice tone={note.tone}>{note.text}</Notice>}
         {p && tab === "Pay stubs" && (
-          <CheckComponentFrame name={employee ? "Employee Paystubs" : "Contractor Paystubs"} note={data?.provider_note || undefined}>
-            <div style={faint}>{p.first_name} gets their own copy each payday, by text and email to "Your pay".</div>
-          </CheckComponentFrame>
+          <PayrollFrame name={employee ? "Employee Paystubs" : "Contractor Paystubs"} note={data?.provider_note || undefined}>
+            <div style={faint}>{p.first_name} sees their own stub each payday in the crew app's Pay tab.</div>
+          </PayrollFrame>
         )}
         {p && tab === "Tax forms" && (
-          <CheckComponentFrame name="Employee Tax Documents" note={data?.provider_note || undefined}>
-            <div style={faint}>{employee ? "W-2 each January." : "1099-NEC each January, filed by Check."}</div>
-          </CheckComponentFrame>
+          <PayrollFrame name="Employee Tax Documents" note={data?.provider_note || undefined}>
+            <div style={faint}>{employee ? "W-2 each January, filed by IDA." : "1099-NEC each January, filed by IDA."} {su?.e_delivery === "electronic" ? `${p.first_name} gets it electronically in the crew app.` : su?.e_delivery === "paper" ? `${p.first_name} asked for paper, mailed to the home address.` : ""}</div>
+          </PayrollFrame>
         )}
         {p && tab === "Payroll details" && (
           data?.details ? (
@@ -166,8 +208,42 @@ function PersonWindow({ workerId, onClose, onSaved }: { workerId: string; onClos
                 <input aria-label="State" placeholder="State" style={input} value={form.home_state || ""} onChange={(e) => setForm((f) => ({ ...f, home_state: e.target.value }))} />
                 <input aria-label="ZIP" placeholder="ZIP" inputMode="numeric" style={input} value={form.home_postal_code || ""} onChange={(e) => setForm((f) => ({ ...f, home_postal_code: e.target.value }))} />
               </div>
-              <div style={faint}>The address is the same one on Team &gt; {p.first_name} (Home address). {employee ? "Date of birth and start date are kept for Check only, never shown in a list." : ""}</div>
-              <div style={faint}>{W.neverStored} {p.first_name} enters their Social Security number, {employee ? "W-4" : "W-9"} and bank in Check's own setup.</div>
+              <div style={faint}>The address is the same one on Team &gt; {p.first_name} (Home address). {employee ? "Date of birth and start date are kept for payroll only, never shown in a list." : ""}</div>
+              {su && (
+                <div style={{ ...card, display: "flex", flexDirection: "column", gap: 6 }} data-tour="payroll-person-crew-setup">
+                  <div style={{ ...h3, margin: 0 }}>{p.first_name}'s own setup (crew app &gt; Pay)</div>
+                  <div style={{ fontSize: 12 }}>
+                    {su.invite_accepted_at ? `Accepted ${String(su.invite_accepted_at).slice(0, 10)}.` : su.invite_sent_at ? `Invited ${String(su.invite_sent_at).slice(0, 10)}, not accepted yet.` : "Not invited yet."}
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,180px),1fr))", gap: 4, fontSize: 12 }}>
+                    <span>Legal name: {su.legal_name || "not yet"}</span>
+                    <span>{su.tin_kind === "ein" ? "EIN" : "SSN"}: {su.tin_masked || "not yet"}</span>
+                    {employee ? <><span>Federal W-4: {su.federal_w4 ? `signed ${String(su.federal_w4.signed_at).slice(0, 10)}` : "not yet"}</span>
+                      <span>Iowa W-4: {su.iowa_w4 ? `signed ${String(su.iowa_w4.signed_at).slice(0, 10)}` : "not yet"}</span></>
+                      : <span>W-9: {su.w9 ? `signed ${String(su.w9.signed_at).slice(0, 10)}` : "not yet"}</span>}
+                    <span>Paid by: {su.payment_method === "paper_check" ? "paper check" : su.bank_words || "not chosen yet"}</span>
+                  </div>
+                  <div style={faint}>{su.crew_pay_words} {W.neverStored}</div>
+                  <div><button type="button" style={btn(su.invite_sent_at ? "plain" : "primary", busy)} disabled={busy} onClick={invite} data-tour="payroll-person-invite">{su.invite_sent_at ? W.inviteAgain : W.invite}</button></div>
+                  <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12 }}>
+                    <input type="checkbox" checked={payOnly} onChange={(e) => setPayOnly(e.target.checked)} data-tour="payroll-person-pay-only" /> {W.payOnly}
+                  </label>
+                </div>
+              )}
+              {su && employee && (
+                <div style={{ ...card, display: "flex", flexDirection: "column", gap: 6 }} data-tour="payroll-person-earlier-pay">
+                  <div style={{ ...h3, margin: 0 }}>{W.earlierPay} ({su.year})</div>
+                  <div style={faint}>Only if {p.first_name} was paid in {su.year} before STELLA Payroll (another payroll or by hand): the totals from that payroll's report. Wage bases left blank are the same as gross wages.</div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,150px),1fr))", gap: 6 }}>
+                    {OPENING_FIELDS.map(([k, t]) => (
+                      <label key={k} style={{ display: "flex", flexDirection: "column", gap: 2 }}><span style={label}>{t}</span>
+                        <input inputMode="decimal" style={input} value={opening[k] || ""} onChange={(e) => setOpening((o) => ({ ...o, [k]: e.target.value }))} data-opening={k} /></label>
+                    ))}
+                  </div>
+                  <div><button type="button" style={btn("plain", busy)} disabled={busy} onClick={saveOpening} data-tour="payroll-person-earlier-save">Save earlier pay</button></div>
+                  {su.ytd && <div style={faint}>Year to date before the next payday: social security wages {money(su.ytd.social_security_wages)}, Medicare wages {money(su.ytd.medicare_wages)}, FUTA wages {money(su.ytd.futa_wages)}, Iowa unemployment wages {money(su.ytd.iowa_unemployment_wages)}.</div>}
+                </div>
+              )}
             </div>
           ) : <div style={faint}>Only the owner and admins can see and change payroll details.</div>
         )}

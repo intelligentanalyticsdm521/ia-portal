@@ -1,20 +1,23 @@
-// lib/stellaPayroll.ts - STELLA Payroll on Check: the words, the types and the small rules the screens share.
+// lib/stellaPayroll.ts - STELLA Payroll: the words, the types and the small rules the screens share.
 //
 // Mockup walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html, approved by Brandon 7 Dec 2026 ("payroll
 // mockup approved. Proceed with your recommendations"), built row for row. The words are the
 // mockup's. The data is oliver-api routes/stellaPayrollAddon.js (/ledger/payroll/stella) and
 // routes/payEstimate.js (/pay-estimate/payroll-draft).
 //
-// What waits for Check (nothing here calls Check): the bank and tax setup (Company Onboard), each
-// person's own setup (Employee / Contractor Onboard), Check's tax numbers on Review and approve,
-// approving, pay stubs, tax forms and filed forms. Until then each place says so in words.
+// Check is DROPPED (decision D7, 7 Dec 2026): IDA AI provides payroll and works the taxes out with its own
+// engine. Each person sets up their own pay (details, SSN, W-4s or W-9, bank) in the crew app's Pay area
+// (decision D5). Still waiting: moving money (Plaid Transfer), deposits (EFTPS, Iowa) and filing; each place
+// says so in words. Pay estimate folded into STELLA Payroll as "Start a payroll run" (decision D6).
 
 export const PAYROLL_ROUTES = {
   run: "/app/services/stella_payroll_runs?view=run",
   people: "/app/services/stella_payroll_runs?view=people",
   taxes: "/app/services/stella_payroll_runs?view=taxes",
   runs: "/app/services/stella_payroll_runs",
-  payEstimate: "/app/services/oliver_pay_estimate",
+  // Decision D6: the Pay estimate is STELLA Payroll's "Start a payroll run" (the old OLIVER address redirects here).
+  payEstimate: "/app/services/stella_pay_estimate",
+  startRun: "/app/services/stella_pay_estimate",
   planPricing: "/app/settings/plan-pricing",
   draft: (id: string) => `/app/services/stella_payroll_runs?view=run&draft=${encodeURIComponent(id)}`,
 } as const;
@@ -24,7 +27,9 @@ export type PayrollView = "run" | "people" | "taxes";
 export const payrollViewFrom = (v: string | null): PayrollView | null => (v === "run" || v === "people" || v === "taxes" ? v : null);
 
 export const PAYROLL_WORDS = {
-  footer: "Payroll services provided by Check",
+  footer: "Payroll services provided by IDA AI",
+  startRunTitle: "Start a payroll run",
+  startRunSub: "What each person earned this pay period, from their hours on your jobs and their rate. Look it over, then start payroll; nothing is paid until you approve.",
   getHelp: "Get payroll help",
   // Plan & Pricing (screens 1 and 2)
   addonName: "STELLA Payroll",
@@ -57,27 +62,31 @@ export const PAYROLL_WORDS = {
   // Run payroll / setup (screen 3)
   setupTitle: "Set up payroll",
   setupSub: "Five steps. You can leave and come back; what you entered is kept.",
-  setupFoot: "Run payroll opens here when all five are done. Until then OLIVER's Pay estimate works as it does today.",
+  setupFoot: "Run payroll opens here when all five are done. Until then Start a payroll run works as the Pay estimate always did.",
   bankTitle: "Bank account and payroll taxes",
   bankStep: "Step 2 of 5",
   backToSetup: "Back to setup",
-  bankParts: ["Terms", "Company details", "Bank account", "Tax setup", "Filing authorization"],
-  bankNext: "Next: Tax setup asks for your federal EIN and your state withholding and unemployment account numbers and rates. Filing authorization asks you to sign Form 8655 so taxes can be filed for you.",
+  bankParts: ["Payroll bank account", "Federal EIN", "Iowa withholding account", "Iowa unemployment account", "Form 8655 and Iowa authorization"],
+  bankNext: "Next: the bank account payroll is paid from, your Iowa withholding and unemployment account numbers, and Form 8655 and Iowa's authorization so IDA can pay and file for you. These open once IDA moves payroll money; nothing is sent yet.",
   // People (screen 5)
   peopleTitle: "People",
   peopleSub: "From your OLIVER Team. Change names, pay type and rate in OLIVER > Team > Workers.",
   sendReminders: (n: number) => `Send reminders (${n})`,
   employees: "Employees (W-2)",
   contractors: "Contractors (1099)",
-  peopleFoot: "What Check needs. Employees: date of birth, start date, home address, Social Security number, W-4, bank for direct deposit. Contractors: person or business, address, SSN or EIN, W-9.",
-  neverStored: "IDA never stores Social Security numbers or bank account numbers; Check holds them.",
+  peopleFoot: "What payroll needs. You add: date of birth, start date and home address (Payroll details). Each person adds in the crew app's Pay area: Social Security number, W-4 and Iowa W-4 (contractors: W-9) and their bank or paper check.",
+  neverStored: "Social Security numbers are kept encrypted and only the last 4 digits ever show. Bank accounts are linked by the person signing in to their own bank; nobody sees the account number.",
+  invite: "Invite to set up pay",
+  inviteAgain: "Invite again",
+  payOnly: "Office staff: the crew app shows Pay only",
+  earlierPay: "Pay earlier this year",
   personTabs: ["Pay stubs", "Tax forms", "Payroll details"] as const,
   // Pay estimate (screens 7 and 8)
   startPayroll: "Start payroll from these hours",
   startLead: "STELLA Payroll",
-  startBody: "Check the hours, then start payroll; nothing is paid until you approve.",
+  startBody: "Look over the hours, then start payroll; nothing is paid until you approve.",
   createDraft: "Create the draft",
-  taxesNext: "Taxes are worked out by Check on the next screen.",
+  taxesNext: "IDA works out the taxes on the next screen.",
   beforeTaxes: "Before taxes",
   // Review and approve (screen 9)
   changeHours: "Change hours or pay",
@@ -86,10 +95,10 @@ export const PAYROLL_WORDS = {
   theMoney: "The money",
   yourBank: "Your bank",
   inYourBooks: (d: string) => `In your books on ${d}`,
-  workedOutByCheck: "Worked out by Check",
+  workedOutByIda: "Worked out by IDA",
   // Taxes & forms (screen 17)
   taxesTitle: "Taxes & forms",
-  taxesSub: "Check pays and files these for you.",
+  taxesSub: "IDA pays and files these for you.",
   openEftps: "Open EFTPS",
   letter: "A letter from the IRS or your state? Get payroll help: the specialists answer it.",
   // Get payroll help (screen 18)
@@ -101,14 +110,14 @@ export const PAYROLL_WORDS = {
   helpAppBody: "IDA support, or ask IDA.",
   helpContact: "Contact IDA support",
   helpAskIda: "Ask IDA",
-  notConnected: "STELLA Payroll is not connected to Check yet. This opens once it is; nothing was sent and nothing was paid.",
+  notConnected: "Moving money and filing are not connected yet (bank transfers, IRS and Iowa deposits, tax forms). This opens once they are; nothing was sent and nothing was paid.",
 } as const;
 
 export interface SetupStep { key: string; n: number; title: string; done: boolean; words: string; action: string }
 export interface PayrollOverviewData {
   on_sale: boolean;
   provider: { name: string; connected: boolean; line: string };
-  addon: null | { status: "setting_up" | "on"; added_at: string; added_by_name: string | null; payday_offset_days: number; earlier_pay: "none" | "yes" | null; pay_schedule_confirmed: boolean; first_payday: string | null };
+  addon: null | { status: "setting_up" | "on"; added_at: string; added_by_name: string | null; payday_offset_days: number; earlier_pay: "none" | "yes" | null; pay_schedule_confirmed: boolean; first_payday: string | null; iowa_ui_rate_percent?: number | null };
   today: string;
   setup?: { steps: SetupStep[]; all_done: boolean; done_count: number };
   first_payday?: string;
@@ -125,6 +134,16 @@ export interface PayrollPerson {
   worker_id: string; name: string; first_name: string; type: "employee" | "contractor"; pay_type: string; pay_words: string | null;
   status: "ready" | "paid_not_finished" | "blocked"; words: string; needs: string[]; needs_words: string | null;
   payment_method?: string; setup_link_sent_at: string | null; has_email: boolean; has_phone: boolean;
+}
+/** What the person did in the crew app's Pay area (never a number: the SSN shows masked). */
+export interface PersonSetup {
+  pay_only: boolean; invite_sent_at: string | null; invite_accepted_at: string | null; legal_name: string | null;
+  tin_masked: string | null; tin_kind: "ssn" | "ein" | null;
+  federal_w4: null | { form_year: number; signed_at: string }; iowa_w4: null | { form_year: number; signed_at: string }; w9: null | { form_year: number; signed_at: string };
+  payment_method: "direct_deposit" | "paper_check" | null; bank_words: string | null; e_delivery: "electronic" | "paper" | null;
+  opening: null | Record<string, number | string | null>; year: number;
+  ytd: null | { social_security_wages: number; medicare_wages: number; futa_wages: number; iowa_unemployment_wages: number };
+  crew_pay_words: string;
 }
 export interface PersonDetails {
   worker_id: string; type: string; birth_date: string | null; start_date: string | null;
@@ -152,6 +171,7 @@ export interface ReviewData {
     employer_taxes: number | null; before_taxes: number; total_cost: number | null; team_gets: number | null; leaves_bank: number;
     bank: null | { name: string; mask: string | null; current: number; as_of: string | null; after: number; enough: boolean; taxes_left_out: boolean } };
   taxes_note: string | null;
+  tax_lines?: Array<{ key: string; words: string; amount: number }>;
   people_words: string;
   can_be_paid: string;
   books: { rows: Array<{ code: string; name: string; debit: number | null; credit: number | null }>; balanced: boolean; date: string };

@@ -710,43 +710,133 @@ export const STELLA_PAGES: PageContentMap = {
   },
   // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16 screen 4): read only here, the first
   // row of STELLA's Payroll section (Brandon 16 Nov 2026: "I'd add it's own section for this").
+  // Decision D6 (7 Dec 2026): the Pay estimate folded into STELLA Payroll as "Start a payroll run": the whole editable
+  // page (the same stops as OLIVER's old Pay estimate), plus the bank check that was this row's own stop.
   stella_pay_estimate: {
-    title: "Pay estimate: does what you paid add up?",
+    title: "Start a payroll run",
     body:
-      "Payroll is its own section of STELLA; STELLA Payroll will live here when it is ready. Pay estimate is your OLIVER team's pay estimate, read only, with a check under it: what you recorded as paid next to the bank lines in Wages & Salaries (employees) and Subcontractor Labor (contractors) dated in the next pay period. Within one dollar counts as adding up. Hours, rates and who was paid are changed in OLIVER.",
+      "Where every payroll starts: what each person earned this pay period, from their hours on your jobs and their rate. Look it over, fix anything that needs a look, then press Start payroll from these hours once STELLA Payroll is set up. This was OLIVER > Team > Pay estimate; that row still opens it here. Someone who may read payroll but not change hours sees it read only.",
     onPage: [
       {
         title: "Do they add up?",
-        body: "Each side shows what you recorded and the bank lines, with the totals. When they do not add up, the usual reason is a payroll service's one debit that also holds the taxes it pays and its fee (those belong in Payroll Taxes and a fee category). Open the bank line, change what you recorded in OLIVER, or mark the difference explained with a note. IDA never changes either side by itself.",
+        body: "Under the tables: what you recorded as paid next to the bank lines in Wages & Salaries (employees) and Subcontractor Labor (contractors) dated in the next pay period. Within one dollar counts as adding up. Open the bank line, change what you recorded, or mark the difference explained with a note. IDA never changes either side by itself.",
         targetSelector: '[data-tour="pay-estimate-bank-check"]',
+        placement: "top",
+        whenMissing: "The bank check shows when your business also has STELLA bank sync. Press Next.",
+      },
+      {
+        title: "The pay period",
+        body: "Opens on the pay period that includes today, labelled This pay period. The arrows step to earlier and later ones. Pay period settings sets how often you pay (weekly, every two weeks, twice a month or monthly), the first day of a period and the federal overtime line.",
+        targetSelector: '[data-tour="pay-estimate-period"]',
+        placement: "bottom",
+      },
+      {
+        title: "The totals",
+        body: "Estimated for everyone, employees (before taxes), contractors, the hours counted, and how many lines need a look before you pay.",
+        targetSelector: '[data-tour="pay-estimate-totals"]',
+        placement: "bottom",
+      },
+      {
+        title: "Employees and contractors, never mixed",
+        body: "Each person's pay type (Hourly, Per job or Salary, set on Workers), hours, rate, pay, extras (overtime for hourly employees, bonus, reimbursement, other) and estimated pay. Click a name to see where the hours came from: logged in the crew app, entered by the office, or the job's start and finish times. A line marked Needs a look (over 12 hours, crossing midnight, or taken off the job) and a scheduled time are not counted until you fix them or click Use.",
+        targetSelector: '[data-tour="pay-estimate-employees"]',
         placement: "top",
       },
       {
-        title: "Open in OLIVER",
-        body: "The one place to change hours, rates and who was paid is OLIVER, Team, Pay estimate.",
-        targetSelector: '[data-tour="stella-pay-estimate-open-oliver"]',
+        title: "Adjust",
+        body: "Change the hours on any job (the same hours the Job Board uses for job profit), the rate for this period only or from now on, and add a Bonus, Reimbursement or Other line. Every change is kept in the history with who made it.",
+        targetSelector: '[data-tour="pay-estimate-adjust"]',
+        placement: "left",
+        whenMissing: "Adjust shows on each person's row once someone has hours in the period.",
+      },
+      {
+        title: "Record who was paid",
+        body: "After you pay, record what each person really got, the day and how. It locks their numbers for the period (Reopen unlocks them, and that is recorded). It adds nothing to your books: the expense is the bank line that paid them.",
+        targetSelector: '[data-tour="pay-estimate-record"]',
         placement: "bottom",
       },
+      {
+        title: "Export CSV",
+        body: "One row per job and per extra line, for your accountant or payroll service. No taxpayer ids, no addresses.",
+        targetSelector: '[data-tour="pay-estimate-export"]',
+        placement: "bottom",
+      },
+      {
+        title: "Not this period, and lines from another date",
+        body: "With STELLA, the bank check sits under the tables. Next to a bank line paid for another period, Not this period stops counting it here (Undo puts it back). Count a line from another date lists this account's lines from around this period: Count it here for a payment made early or late.",
+        targetSelector: '[data-tour="pay-estimate-count-another"]',
+        placement: "top",
+        whenMissing: "The bank check shows when your business also has STELLA.",
+      },
+      {
+        title: "STELLA Payroll",
+        body: "Before STELLA Payroll is on sale: Let me know when it's ready puts your business on the list (one request for the business, nothing emailed now); Take me off the list undoes it. Once it is on sale the banner offers Add STELLA Payroll; while you set it up it says Open setup.",
+        targetSelector: '[data-tour="pay-estimate-let-me-know"], [data-tour="pay-estimate-leave-list"], [data-tour="pay-estimate-add-payroll"], [data-tour="pay-estimate-open-setup"]',
+        placement: "bottom",
+        whenMissing: "STELLA Payroll is on for your business: the next stop is its banner. Press Next.",
+      },
+      {
+        // STELLA Payroll (approved 7 Dec 2026, MOCKUP_STELLA_PAYROLL_CHECK screens 7 and 8).
+        title: "Start payroll from these hours",
+        body: "With STELLA Payroll on, the banner shows this pay period's payday and the day to approve by. Start payroll from these hours shows exactly what goes to payroll for each person (regular and overtime hours, salary, per-job pay, bonus, contractor payments) before anything is made; Create the draft opens Run payroll to review and approve. While lines need a look the button says Fix N lines first. Nothing is paid until you approve.",
+        targetSelector: '[data-tour="pay-estimate-start-payroll"], [data-tour="pay-estimate-open-payroll"]',
+        placement: "bottom",
+        whenMissing: "This button shows once STELLA Payroll is added and set up (Plan & Pricing, STELLA card). Press Next.",
+      },
     ],
-    readOnly: true,
-    readOnlyNote: "Read only: pay is changed in OLIVER, and the bank lines are your real money.",
+    doIt: [
+      {
+        targetSelector: '[data-tour="pay-estimate-adjust"]',
+        advance: "click",
+        title: "Open one person's Adjust",
+        body: "Click Adjust on any row. We'll look at it and leave without saving anything.",
+        placement: "left",
+        whenMissing: "No one has hours in this pay period. Step back a period with the arrow, then come back to this step.",
+      },
+      {
+        // D-PAY-ESTIMATE-SG-STEP2-CARD-COVERS-BOXES (29 Nov 2026): the step is about EVERY job's box, so it lights the
+        // whole row of boxes (it used to light the first box and the card sat on the rest) and the card keeps clear of it.
+        targetSelector: '[data-tour="pay-estimate-hours"]',
+        keepClear: '[data-tour="pay-estimate-hours"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Hours on each job",
+        body: "Each box is one job's hours for this person. A red box Needs a look: type the real hours to count it. Changing them here changes the Job Board's hours too, so job profit and the estimate agree. Click Next.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="pay-estimate-history"]',
+        advance: "next",
+        title: "The history",
+        body: "Who changed what and when, for this pay period: hours, rates, lines, the rate kept when the period started, and who was paid. Click Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="pay-estimate-cancel"]',
+        advance: "next",
+        title: "Leave without saving",
+        body: "Press Cancel at the bottom. Nothing was saved. When you do change something, Save keeps it and adds it to the history. Click Finish.",
+        placement: "top",
+      },
+    ],
   },
-  // STELLA Payroll on Check (approved by Brandon 7 Dec 2026, walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html).
+  // STELLA Payroll (approved by Brandon 7 Dec 2026, walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html). Check is dropped
+  // (decision D7): IDA AI provides payroll; each person sets up their own pay in the crew app's Pay tab (D5).
   // Three rows shown only once the business added STELLA Payroll (Plan & Pricing > STELLA card).
   stella_run_payroll: {
     title: "Run payroll: set up, then review and approve",
     body:
-      "Until setup is done this page is Set up payroll: five steps (your business, bank account and payroll taxes, pay schedule, people, pay earlier this year). After that it is where each payroll from your Pay estimate is reviewed and approved. Nothing is paid until you approve.",
+      "Until setup is done this page is Set up payroll: five steps (your business, bank account and payroll taxes, pay schedule, people, pay earlier this year). After that it is where each payroll from Start a payroll run is reviewed and approved. Nothing is paid until you approve.",
     more:
-      "Review and approve shows three numbers first (the total cost, what leaves your bank and when, what your team gets), then the money, your bank's balance from STELLA bank sync with whether it covers the payroll, the entry it will post to your books (7100 Wages & Salaries, 8000 Payroll Taxes, 5200 Subcontractor Labor, 2300 Payroll Liabilities) and each person's gross and take-home. Taxes are worked out by Check, the payroll company. Delete draft throws a draft away; Change hours or pay opens Check's Run Payroll. Every payroll page ends with Payroll services provided by Check, and Get payroll help opens two doors: payroll questions to the STELLA Payroll specialists, sign-in and app questions to IDA support or Ask IDA.",
+      "Review and approve shows three numbers first (the total cost, what leaves your bank and when, what your team gets), then the money, your bank's balance from STELLA bank sync with whether it covers the payroll, the entry it will post to your books (7100 Wages & Salaries, 8000 Payroll Taxes, 5200 Subcontractor Labor, 2300 Payroll Liabilities) and each person's gross and take-home. IDA works the taxes out from each person's W-4, Iowa W-4 and pay so far this year, and lists what it pays and files for you (Form 941, FUTA, Iowa withholding, Iowa unemployment). Delete draft throws a draft away; Change hours or pay lists the draft's lines. Paydays on a weekend or bank holiday move to the banking day before, and you approve 4 banking days before payday. Every payroll page ends with Payroll services provided by IDA AI, and Get payroll help opens two doors: payroll questions to the STELLA Payroll specialists, sign-in and app questions to IDA support or Ask IDA.",
     whenMissing: "Run payroll shows once your business adds STELLA Payroll on Plan & Pricing (STELLA card, Add-ons). Press Next.",
     onPage: [
       {
         title: "Five setup steps",
-        body: "Each step says what it needs and has its button: Change (your business, from Business Profile), Start (bank account and payroll taxes, in Check's own setup), Confirm (the pay schedule from your Pay estimate settings), Open People, and Answer (anyone paid earlier this year). A tick shows when a step is done; Run payroll opens when all five are.",
+        body: "Each step says what it needs and has its button: Change (your business, from Business Profile), Start (bank account and payroll taxes, with your Iowa unemployment rate), Confirm (the pay schedule from Start a payroll run's pay period settings), Open People, and Answer (anyone paid earlier this year). A tick shows when a step is done; Run payroll opens when all five are.",
         targetSelector: '[data-tour="payroll-setup-steps"]',
         placement: "bottom",
-        whenMissing: "Setup is done: the card at the top opens this pay period's payroll or your Pay estimate. Press Next.",
+        whenMissing: "Setup is done: the card at the top opens this pay period's payroll or Start a payroll run. Press Next.",
       },
       {
         title: "Get payroll help",
@@ -768,7 +858,7 @@ export const STELLA_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 1500,
         title: "Payday",
-        body: "Pick how many days after a pay period ends is payday. How often you pay is your Pay estimate's setting, so there is one setting, not two. Press Next, then Cancel to leave it as it was.",
+        body: "Pick how many days after a pay period ends is payday. How often you pay is the setting on Start a payroll run, so there is one setting, not two. Press Next, then Cancel to leave it as it was.",
         placement: "bottom",
       },
     ],
@@ -776,9 +866,9 @@ export const STELLA_PAGES: PageContentMap = {
   stella_payroll_people: {
     title: "People: who can be paid",
     body:
-      "Everyone on OLIVER > Team > Workers, employees and contractors apart, with what Check says about each: Ready, Can be paid, not finished (a paper check and default withholding until they finish their own setup), or Can't be paid yet (something Check must have is missing).",
+      "Everyone on OLIVER > Team > Workers, employees and contractors apart, with where each stands: Ready, Can be paid, not finished (a paper check and default withholding until they finish their own setup in the crew app's Pay tab), or Can't be paid yet (a date of birth, start date or address you add is missing).",
     more:
-      "Click a person for their window: Pay stubs and Tax forms (Check's, once they are paid) and Payroll details, where you enter what OLIVER does not keep: date of birth and start date for an employee, and the home or mailing address (the same address as on Team). Each person enters their own Social Security number, W-4 or W-9 and bank in Check's setup; IDA never stores those. Send reminders sends each person their setup link once STELLA Payroll is connected to Check.",
+      "Click a person for their window: Pay stubs and Tax forms (once they are paid) and Payroll details, where you enter what OLIVER does not keep (date of birth, start date, the home or mailing address), see their own setup (legal name, SSN as the last 4 digits only, W-4s or W-9, how they are paid), press Invite to set up pay, tick Office staff so their crew app shows Pay only, and enter Pay earlier this year for someone paid before STELLA Payroll. Send reminders invites everyone not ready. No text or email is sent yet: tell each person to open Pay in the crew app.",
     whenMissing: "People shows once your business adds STELLA Payroll. Press Next.",
     onPage: [
       {
@@ -801,7 +891,7 @@ export const STELLA_PAGES: PageContentMap = {
         targetSelector: '[data-tour="payroll-person-tab-payroll-details"]',
         advance: "click",
         title: "Payroll details",
-        body: "Press Payroll details: date of birth, start date and home address. Nothing is saved until you press Save; Close leaves it as it was.",
+        body: "Press Payroll details: date of birth, start date and home address, then the person's own setup with Invite to set up pay and Office staff. Nothing is saved until you press Save or Invite; Close leaves it as it was.",
         placement: "bottom",
       },
     ],
@@ -809,14 +899,14 @@ export const STELLA_PAGES: PageContentMap = {
   stella_payroll_taxes: {
     title: "Taxes & forms",
     body:
-      "What Check paid for your last payday, what it files next and when (the quarterly 941, W-2s and 1099-NECs by 31 January), and the forms it filed. The IRS holds every employer responsible for its payroll taxes, so Open EFTPS lets you see each federal deposit yourself.",
+      "What IDA paid for your last payday, what it files next and when (the quarterly 941, W-2s and 1099-NECs by 31 January), and the forms it filed. The IRS holds every employer responsible for its payroll taxes, so Open EFTPS lets you see each federal deposit yourself.",
     more:
       "Contractors paid outside payroll (Zelle, a check) stay on Insights > Reports > 1099-NEC forms; a payment is never on both. A letter from the IRS or your state goes to Get payroll help.",
     whenMissing: "Taxes & forms shows once your business adds STELLA Payroll. Press Next.",
     onPage: [
       {
         title: "Coming up",
-        body: "Each filing Check makes for you, with its due date.",
+        body: "Each filing IDA makes for you, with its due date.",
         targetSelector: '[data-tour="payroll-taxes-coming"]',
         placement: "bottom",
       },
@@ -828,7 +918,7 @@ export const STELLA_PAGES: PageContentMap = {
       },
     ],
     readOnly: true,
-    readOnlyNote: "Read only: Check pays and files these.",
+    readOnlyNote: "Read only: IDA pays and files these.",
   },
   // 16 Nov 2026 (ARGUS payroll connections, approved; STELLA > Payroll > Payroll runs).
   stella_payroll_runs: {

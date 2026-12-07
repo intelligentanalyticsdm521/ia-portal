@@ -519,7 +519,7 @@ export const TOPIC: HelpTopic = {
         "A quote is a price for a known job: lines and a total. Open Invoicing & Administration → Billing → Quotes & Proposals and click Create a quote.",
         "An estimate for a customer is the same thing: make a quote. There is no separate Estimates page.",
         "A proposal is a designed document with written sections, your services and a place to sign, for selling the work. Same page, Create a proposal.",
-        "The Pay estimate is nothing to do with customers: it is what you owe your crew for a pay period. Open Invoicing & Administration → Team → Pay estimate.",
+        "The Pay estimate is nothing to do with customers: it is what you owe your crew for a pay period. Open Ledger & Reporting → Payroll → Start a payroll run.",
         "Proposals that come from a deal in your sales pipeline are followed in CRM & Marketing; the document itself is still made and sent here.",
       ],
     },

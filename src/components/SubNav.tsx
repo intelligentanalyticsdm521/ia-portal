@@ -304,6 +304,8 @@ const OLIVER_NAV: SubNavConfig = {
         // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16): what each person
         // earned this pay period from their job hours and rate. Between Workers and Performance.
         // Plan: catalog oliver_pay_estimate (Standard and up). Owner and admins only (the API).
+        // Decision D6 (7 Dec 2026): the page moved to STELLA > Payroll > Start a payroll run; this row stays so the old
+        // way in still works, and its address redirects there (Gate D, test/pay-estimate-folded-parity.test.mjs).
         { key: "oliver_pay_estimate", label: "Pay estimate", route: "/app/services/oliver_pay_estimate" },
         // F-44 (2026-05-26) — Time Tracking removed from nav per founder lock
         // "no time tracking until payroll later". Page + route still reachable
@@ -1028,8 +1030,10 @@ const STELLA_NAV: SubNavConfig = {
         // STELLA Payroll (approved 7 Dec 2026, mockup decision 3): Run payroll, People and Taxes & forms, shown
         // only once the business added it. Views of the Payroll runs address, so they share its plan answer
         // (any STELLA plan) with no new catalog page; the two rows that were here keep their order.
+        // Decision D6 (7 Dec 2026): the Pay estimate folded into STELLA Payroll as "Start a payroll run" (the hours from
+        // jobs, the draft's start); OLIVER > Team > Pay estimate goes here too.
+        { key: "stella_pay_estimate", label: "Start a payroll run", route: "/app/services/stella_pay_estimate" },
         { key: "stella_payroll_runs", id: "stella_run_payroll", label: "Run payroll", route: "/app/services/stella_payroll_runs?view=run", stellaPayroll: true },
-        { key: "stella_pay_estimate", label: "Pay estimate", route: "/app/services/stella_pay_estimate" },
         // Payroll runs (ARGUS payroll connections, approved 16 Nov 2026; Brandon's later change: here in
         // STELLA's Payroll section, not Ledger): each run from the payroll service, posted as one entry,
         // the bank debits matched to it (pages/stella/StellaPayrollRunsPage). Any STELLA plan.

@@ -193,7 +193,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Ledger & Reporting → Payroll → Payroll runs. This page reads the payrolls your payroll service already ran and puts them in your books. IDA does not run payroll: it never pays anyone, holds back taxes, files anything or changes anything in your payroll service.",
         "Keep paying your team the way you do today (Gusto, ADP, Paychex, a check). Then bring each run in with Import a report, or connect Gusto once it is available.",
-        "To see roughly what each person is owed before you pay them, open Ledger & Reporting → Payroll → Pay estimate. It is an estimate from the hours on your jobs, not payroll.",
+        "To see roughly what each person is owed before you pay them, open Ledger & Reporting → Payroll → Start a payroll run. It is an estimate from the hours on your jobs until STELLA Payroll is on.",
       ],
     },
     {

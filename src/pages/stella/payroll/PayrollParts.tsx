@@ -1,6 +1,6 @@
 // PayrollParts - the pieces every STELLA Payroll page shares (mockup walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html,
 // approved 7 Dec 2026): the footer line, the Get payroll help side panel (screen 18), the status pill, and the
-// frame where a Check Component opens (in STELLA colors) once STELLA Payroll is connected to Check.
+// frame for a part that waits on money movement or filing. Check is dropped (decision D7): IDA AI provides payroll.
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { STELLA_RASPBERRY, STELLA_PETAL, STELLA_INK, STELLA_TINT } from "../stellaTheme";
 import { IadmModal } from "../../../components/IadmModal";
@@ -30,12 +30,12 @@ export const pill = (tone: "ok" | "warn" | "bad" | "plain" | "stella"): CSSPrope
 });
 export const r: CSSProperties = { textAlign: "right", fontVariantNumeric: "tabular-nums" };
 
-/** "Payroll services provided by Check" on every payroll page (decision D6). */
+/** "Payroll services provided by IDA AI" on every payroll page (Check is dropped, decision D7). */
 export function PayrollFooter() {
   return <div style={{ ...faint, textAlign: "center", padding: "14px 0 4px", borderTop: `1px solid ${P.line}`, marginTop: 8 }} data-payroll-footer>{PAYROLL_WORDS.footer}</div>;
 }
 
-/** A notice in plain words (a saved note, what failed, what waits for Check). */
+/** A notice in plain words (a saved note, what failed, what is not connected yet). */
 export function Notice({ tone = "plain", children }: { tone?: "plain" | "ok" | "bad" | "stella"; children: ReactNode }) {
   const t = tone === "ok" ? { background: P.okSoft, color: P.ok, border: "1px solid #A7F3D0" }
     : tone === "bad" ? { background: P.badSoft, color: P.bad, border: "1px solid #FECACA" }
@@ -45,20 +45,20 @@ export function Notice({ tone = "plain", children }: { tone?: "plain" | "ok" | "
 }
 
 /**
- * Where a Check Component opens (Company Onboard, Employee Paystubs, ...). Until STELLA Payroll is connected to
- * Check the frame says so: nothing is pretended.
+ * Where a part that waits on money movement or filing shows (pay stubs, tax forms, filed forms, the bank and tax
+ * accounts). Until it is connected the frame says so: nothing is pretended.
  */
-export function CheckComponentFrame({ name, children, note }: { name: string; children?: ReactNode; note?: string }) {
+export function PayrollFrame({ name, children, note }: { name: string; children?: ReactNode; note?: string }) {
   return (
-    <div style={{ border: `1px dashed ${STELLA_RASPBERRY}`, borderRadius: 10, background: STELLA_TINT, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8 }} data-check-component={name}>
-      <span style={{ ...pill("stella"), alignSelf: "flex-start" }}>Check Component · {name}</span>
+    <div style={{ border: `1px dashed ${STELLA_RASPBERRY}`, borderRadius: 10, background: STELLA_TINT, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8 }} data-payroll-frame={name}>
+      <span style={{ ...pill("stella"), alignSelf: "flex-start" }}>STELLA Payroll · {name}</span>
       {children}
       <div style={{ fontSize: 12, color: STELLA_INK }}>{note || PAYROLL_WORDS.notConnected}</div>
     </div>
   );
 }
 
-/** Screen 18: two doors, said plainly. Payroll questions go to Check's specialists (once connected); the app to IDA. */
+/** Screen 18: two doors, said plainly. Payroll questions go to the STELLA Payroll specialists; the app to IDA support. */
 export function GetPayrollHelp({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [asked, setAsked] = useState<string | null>(null);
   if (!open) return null;
