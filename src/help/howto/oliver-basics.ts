@@ -894,12 +894,40 @@ export const TOPIC: HelpTopic = {
       asks: ["what are the full reports buttons at the top of the page", "who to chase button on invoices", "receivables aging button", "proposal funnel button", "what wins work report", "quotes by service button", "what you sell report", "jobs by status button on the job board", "booked ahead report", "ran clean vs not report", "top customers button on contacts", "crew and costs button", "recurring revenue and recurring contracts buttons", "discount usage button on coupons", "why is there no full reports row on my page", "I'm having problems opening a report from the top of a page"],
       steps: [
         "Many pages have a row called Full reports under their title: the reports about what that page holds.",
-        "Invoicing & Administration → Billing → Invoices has Who to chase and Receivables aging. Invoicing & Administration → Billing → Quotes & Proposals has Proposal funnel, Quotes by service, What you sell and What wins work. Invoicing & Administration → Billing → Subscriptions has Recurring revenue and Recurring contracts.",
+        "Invoicing & Administration → Billing → Invoices has Who to chase (a list of the customers who owe you, see the steps below) and Receivables aging. Invoicing & Administration → Billing → Quotes & Proposals has Proposal funnel, Quotes by service, What you sell and What wins work. Invoicing & Administration → Billing → Subscriptions has Recurring revenue and Recurring contracts.",
         "Invoicing & Administration → Jobs → Job Board has Jobs by status, Jobs by service, Booked ahead and Ran clean vs not. Invoicing & Administration → Jobs → Schedule has Booked ahead and Ran clean vs not.",
         "Invoicing & Administration → Customers → Contacts has Top customers. Invoicing & Administration → Products & Services → Products & Services has What you sell and Revenue by service, and Invoicing & Administration → Products & Services → Coupons has Discount usage.",
         "Invoicing & Administration → Team → Workers and Invoicing & Administration → Team → Performance each have Crew and costs.",
         "Each button opens that report in a window, with the related reports as tabs across its top. A button only shows once its report has data, and the whole Full reports row is hidden while none do.",
         "Every report is also listed on Invoicing & Administration → Insights → Overview, under All reports.",
+      ],
+    },
+    // 7 Dec 2026 (Brandon's money-loop walk): Who to chase is one row per customer, and the customer window carries the money.
+    {
+      heading: "Steps: see who owes you money and chase them (Who to chase)",
+      open: { label: "Open Who to chase", route: "/app/services/oliver_invoices?view=chase" },
+      asks: [
+        "who owes me the most money", "which customer owes me the most", "who to chase", "total owed by customer",
+        "how do I see what each customer owes", "how do I send a customer a payment reminder for all their late invoices",
+        "where are a customer's outstanding invoices", "I'm having problems with who to chase",
+      ],
+      steps: [
+        "Open Invoicing & Administration → Billing → Invoices and click Who to chase (in the Full reports row under the title).",
+        "Each row is one customer, named Company (Person) when they work for a company: Total owed, Overdue (the part past its due date), Oldest late (how late their oldest late invoice is) and Invoices (the invoice number when there is one, or 5 invoices when there are several). The most owed is first; click a column heading to sort by it.",
+        "The line under the title says what all your customers owe and how much of it is late; it is the same number as Outstanding on the Invoices page.",
+        "Narrow the list with Everyone who owes, Late, Over 30 days late (chase these today), Over 60 days late or Over 90 days late, or type a customer, company or invoice number in the search box. A ⚠ marks a customer whose oldest late invoice is more than 60 days late.",
+        "Click a customer. Their window opens on Invoices, showing Outstanding: every invoice they still owe, with what they owe and how much is late. Switch to Late, All invoices, Paid or Drafts, or search an invoice number. Click an invoice to open it.",
+        "To chase them, press Send a reminder at the bottom of the window. It tells you which late invoices it will email and to whom, and nothing is sent until you press Yes. What they owe at the bottom brings you back to their Outstanding invoices.",
+        "The per-invoice report (headline numbers, chart, what it means, Ask about this month) is still there: Full analysis (by invoice) at the top right of Who to chase.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: Who to chase and a customer's outstanding invoices",
+      asks: ["I'm having problems with who to chase", "who to chase total does not match outstanding", "customer shows no customer on file", "send a reminder button is missing", "reminder could not be sent"],
+      steps: [
+        "Who to chase and Outstanding count the same invoices: sent, past due and part paid, with a balance, not drafts or voided ones. If they differ, press Refresh at the top right of Who to chase.",
+        "No customer on file means the invoice's customer record no longer exists. Click the row: the invoice opens, and Edit on it lets you pick the customer.",
+        "Send a reminder only shows when the customer has a late invoice. If a reminder could not be sent, open that invoice and check the customer's email address.",
       ],
     },
   ],

@@ -59,6 +59,15 @@ import { ProposalFlow } from "../../proposalFlow/ProposalFlow";
 import { amountWords } from "../../../lib/proposalFlow/amountWords";
 import { ProposalRowActions, ProposalDeleteConfirm, type ProposalRowRef } from "../ProposalRowActions";
 import type { Proposal } from "../../../pages/oliver/OliverProposalsPage";
+// Who to chase (Brandon, 7 Dec 2026): the window carries Outstanding / Late /
+// All / Paid / Drafts and a search on its Invoices tab, says "Company (Person)",
+// and its footer offers Send a reminder (asked first) like every record window.
+import {
+  INVOICE_FILTERS, passesInvoiceFilter, matchesInvoiceSearch, invoiceFilterSummary, customerWindowTitle,
+  isLateRow, type InvoiceFilter,
+} from "../../../lib/oliver/customerInvoiceFilter";
+import { RecordWindowFooter } from "../../RecordWindowFooter";
+import { ConfirmDialog, type ConfirmAsk } from "../../ConfirmDialog";
 
 /** The list pages' own drawers, loaded when a row is first opened, so every
  *  page that shows this window does not carry Document Studio up front. */
@@ -114,6 +123,8 @@ interface ContactDetail {
   spark_only?: boolean;
   spark_contact_id?: number;
   lifecycle_stage?: string | null;
+  /** The company a PERSON works for (GET /customers/:kind/:id `company`). */
+  person_company?: string | null;
   /** Customer-model facts, from GET /customers/:kind/:id. */
   customer_kind?: "company" | "person";
   lumen_id?: string;
@@ -128,6 +139,8 @@ interface CustomerRecord {
   lumen_id: number;
   account_id: number | null;
   name: string;
+  /** The company a person works for (null for a company). */
+  company?: string | null;
   email: string | null;
   phone: string | null;
   domain: string | null;
@@ -147,7 +160,12 @@ interface Activity {
     /** "$2,826 per storm · $840 once a season", from the server. */
     basis_totals_words?: string | null;
   }>;
-  invoices: Array<{ invoice_id: string; invoice_number: string; status: string; total: number; amount_paid: number; balance_due: number; source?: string; created_at: string }>;
+  invoices: Array<{
+    invoice_id: string; invoice_number: string; status: string; total: number; amount_paid: number; balance_due: number;
+    source?: string; created_at: string; due_date?: string | null;
+    /** Owed / late by the server's one rule (oliver-api lib/lateInvoices.js). */
+    is_owed?: number | boolean | null; is_late?: number | boolean | null; days_late?: number | null;
+  }>;
   payments: Array<{ payment_id: string; paid_at: string; invoice_number?: string; type: string; amount: number; status: string }>;
   subscriptions?: Array<{
     subscription_id: string;
@@ -168,6 +186,8 @@ interface Activity {
 function contactName(c: ContactDetail): string {
   // display_name carries the customer record's name (reload() sets it from
   // rec.name and leaves first/last null) — without it the header read the email.
+  // A person at a company reads "Company (Person)", the money screens' rule (7 Dec 2026).
+  if (c.customer_kind === "person" && c.person_company) return customerWindowTitle(c.display_name || "", c.person_company);
   return c.company_name || c.display_name || `${c.first_name ?? ""} ${c.last_name ?? ""}`.trim() || c.email || "—";
 }
 function fmtMoney(n?: number | null) {
@@ -197,6 +217,8 @@ export interface CustomerModalProps {
   focusLocationId?: string;
   /** Optional — open straight to invoices/payments section. */
   initialSection?: Tab;
+  /** Open the Invoices tab on this filter (Who to chase opens it on "outstanding"). */
+  initialInvoiceFilter?: InvoiceFilter;
   /** Optional — open the section's "+ New X" panel immediately. Used by the
    *  Job Board's "+ New job" launcher so the user lands ready to type. */
   initialCreating?: "job" | "quote" | "invoice" | "subscription";
@@ -227,6 +249,7 @@ export function CustomerModal({
   customerLumenId: initialLumenId,
   focusLocationId,
   initialSection,
+  initialInvoiceFilter,
   initialCreating,
   prefillJob,
   onClose,
@@ -272,6 +295,12 @@ export function CustomerModal({
     if (typeof window !== "undefined") window.sessionStorage.setItem(tabStorageKey, tab);
   }, [tab, tabStorageKey]);
   const [focusedJobId, setFocusedJobId] = useState<string | null>(focusJobId || null);
+  /** The Invoices tab's filter and search (7 Dec 2026). */
+  const [invoiceFilter, setInvoiceFilter] = useState<InvoiceFilter>(initialInvoiceFilter || "all");
+  const [invoiceSearch, setInvoiceSearch] = useState("");
+  /** Send a reminder: asked first, never sent on one press. */
+  const [ask, setAsk] = useState<ConfirmAsk | null>(null);
+  const [reminding, setReminding] = useState(false);
   const [focusedSubId, setFocusedSubId] = useState<string | null>(focusSubscriptionId || null);
 
   // Inline "+ New X" mode — when set, the matching section renders the create
@@ -405,6 +434,7 @@ export function CustomerModal({
       setDetail({
         contact_id: rec.oliver_contact_ids?.[0] ?? "",
         display_name: rec.name,
+        person_company: rec.kind === "person" ? (rec.company ?? null) : null,
         first_name: null,
         last_name: null,
         email: rec.email,
@@ -491,6 +521,42 @@ export function CustomerModal({
     (j) => (j as { service_address_id?: string }).service_address_id === focusedLocationId,
   );
 
+  // ── Who to chase (7 Dec 2026): the money on this customer, and a reminder ──
+  const invoiceRows = activity?.invoices || [];
+  const invSummary = invoiceFilterSummary(invoiceRows);
+  const lateRows = invoiceRows.filter(isLateRow);
+  const shownInvoices = invoiceRows.filter((i) => passesInvoiceFilter(i, invoiceFilter) && matchesInvoiceSearch(i, invoiceSearch));
+  const showOwed = () => { setTab("invoices"); setCreating(null); setInvoiceFilter("outstanding"); };
+  /** One reminder per late invoice, through the Reminders page's own send (POST /reminders/send/:id). */
+  const sendReminders = async () => {
+    setReminding(true);
+    let ok = 0; const failed: string[] = [];
+    for (const i of lateRows) {
+      try { await api.post(`/reminders/send/${i.invoice_id}`); ok++; }
+      catch { failed.push(i.invoice_number); }
+    }
+    setReminding(false);
+    setDocSaid(failed.length
+      ? { ok: false, text: `${ok} reminder${ok === 1 ? "" : "s"} sent; ${failed.join(", ")} could not be sent. Open the invoice to check its email address.` }
+      : { ok: true, text: `${ok} reminder${ok === 1 ? "" : "s"} sent to ${detail?.email || "the customer"}.` });
+  };
+  const askReminder = () => setAsk({
+    title: `Send ${detail ? contactName(detail) : "this customer"} a payment reminder?`,
+    body: `${lateRows.length} late invoice${lateRows.length === 1 ? "" : "s"} (${fmtMoney(invSummary.late)}): ${lateRows.map((i) => i.invoice_number).join(", ")}. Each one is emailed${detail?.email ? ` to ${detail.email}` : ""} with its pay link. Nothing else changes.`,
+    confirmLabel: lateRows.length === 1 ? "Yes, send the reminder" : `Yes, send ${lateRows.length} reminders`,
+    onConfirm: () => { void sendReminders(); },
+  });
+  const footer = detail && activity && !detail.spark_only ? (
+    <RecordWindowFooter product="oliver" actions={[
+      lateRows.length > 0 && { key: "remind", label: "Send a reminder", tone: "accent", onClick: askReminder, busy: reminding, tour: "customer-send-reminder",
+        title: "Email a payment reminder for each late invoice (you are asked first)" },
+      invSummary.counts.outstanding > 0 && { key: "owed", label: `What they owe (${fmtMoney(invSummary.owed)})`, onClick: showOwed, tour: "customer-show-owed",
+        title: "The invoices this customer still owes" },
+      !!customerId && { key: "new-invoice", label: "+ New invoice", onClick: () => { setTab("invoices"); setCreating("invoice"); },
+        title: "Raise an invoice for this customer" },
+    ]} />
+  ) : undefined;
+
   return (
     <DetailDrawer
       open
@@ -499,6 +565,7 @@ export function CustomerModal({
       subtitle={subtitle}
       size="fixed"
       width="xl"
+      footer={footer}
       headerActions={detail ? (
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {/* On-site flow Phase B (1 Oct 2026): "Card on file •••• 1234" when
@@ -662,7 +729,9 @@ export function CustomerModal({
                     <div className="stat-lbl">Avg invoice</div>
                     <div className="stat-val">{fmtMoney(detail.financial_snapshot.avg_invoice_value)}</div>
                   </div>
-                  <div className="stat-card">
+                  <div className="stat-card" role="button" tabIndex={0} data-tour="customer-outstanding-card" onClick={showOwed}
+                    onKeyDown={(e) => { if (e.key === "Enter") showOwed(); }}
+                    title="Open the invoices this customer still owes" style={{ cursor: "pointer" }}>
                     <div className="stat-lbl">Outstanding</div>
                     <div className="stat-val">{fmtMoney(detail.financial_snapshot.outstanding_balance)}</div>
                     <div className="stat-delta neu">last paid: {fmtDate(detail.financial_snapshot.last_payment_date)}</div>
@@ -920,8 +989,26 @@ export function CustomerModal({
               />
             ) : (
               <>
-                <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
-                  <Button variant="primary" onClick={() => setCreating("invoice")}>+ New invoice</Button>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
+                  <div className="ptabs" data-tour="customer-invoice-filter" style={{ marginBottom: 0 }}>
+                    {INVOICE_FILTERS.map((f) => (
+                      <button key={f.key} type="button" title={f.title} data-invoice-filter={f.key}
+                        className={`ptab${invoiceFilter === f.key ? " active" : ""}`} onClick={() => setInvoiceFilter(f.key)}>
+                        {f.label} <span style={{ opacity: 0.7, fontSize: 11 }}>{invSummary.counts[f.key]}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <input type="search" value={invoiceSearch} onChange={(e) => setInvoiceSearch(e.target.value)}
+                      placeholder="Search invoice #" aria-label="Search this customer's invoices" data-tour="customer-invoice-search"
+                      className="filter-bar-search" style={{ width: 160 }} />
+                    <Button variant="primary" onClick={() => setCreating("invoice")}>+ New invoice</Button>
+                  </div>
+                </div>
+                <div data-customer-owed-line style={{ fontSize: 12, color: "#5A7A8A", marginBottom: 8 }}>
+                  Owes {fmtMoney(invSummary.owed)} on {invSummary.counts.outstanding} invoice{invSummary.counts.outstanding === 1 ? "" : "s"}
+                  {invSummary.late > 0 ? `; ${fmtMoney(invSummary.late)} of it late (${invSummary.counts.late})` : ""}.
+                  {invoiceFilter !== "all" && ` Showing ${shownInvoices.length} of ${invoiceRows.length}.`}
                 </div>
                 <table className="tbl">
                   <thead><tr>
@@ -933,14 +1020,19 @@ export function CustomerModal({
                     <th>Actions</th>
                   </tr></thead>
                   <tbody>
-                    {activity.invoices.length === 0 ? (
-                      <tr><td colSpan={8} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>No invoices yet</td></tr>
-                    ) : activity.invoices.map((i) => (
+                    {shownInvoices.length === 0 ? (
+                      <tr><td colSpan={8} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>
+                        {activity.invoices.length === 0 ? "No invoices yet" : "No invoices match this filter."}
+                      </td></tr>
+                    ) : shownInvoices.map((i) => (
                       /* The Invoices page's own drawer: Send invoice (a
                          draft), Duplicate, Edit, the PDF, Refund. */
                       <tr key={i.invoice_id} data-customer-invoice-row={i.invoice_id} style={{ cursor: "pointer" }} onClick={() => setOpenDoc({ kind: "invoice", id: i.invoice_id })}>
                         <td><strong>{i.invoice_number}</strong></td>
-                        <td><StatusBadge status={i.status} /></td>
+                        <td>
+                          <StatusBadge status={i.status} />
+                          {isLateRow(i) && <div style={{ fontSize: 10, color: "#B91C1C", marginTop: 2 }}>{i.days_late} days late</div>}
+                        </td>
                         <td style={{ textAlign: "right" }}>{fmtMoney(i.total)}</td>
                         <td style={{ textAlign: "right" }}>{fmtMoney(i.amount_paid)}</td>
                         <td style={{ textAlign: "right" }}>{fmtMoney(i.balance_due)}</td>
@@ -1081,6 +1173,8 @@ export function CustomerModal({
       {proposalFlowOpen && customerId && (
         <ProposalFlow customerId={customerId} onClose={(msg) => { setProposalFlowOpen(false); if (msg) setProposalFlowSaid(msg); }} />
       )}
+
+      <ConfirmDialog ask={ask} product="oliver" onClose={() => setAsk(null)} />
 
       {/* What a drawer or a confirm did, said here (the list pages' flash). */}
       {docSaid && (

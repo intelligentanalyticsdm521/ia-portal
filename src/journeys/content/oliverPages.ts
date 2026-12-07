@@ -526,6 +526,13 @@ export const OLIVER_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        title: "Who to chase",
+        body:
+          "Who owes you money, one row per customer, most owed first: total owed, the late part, how late the oldest is, and the invoice number (or how many). Click a customer to open their window on the invoices they still owe; Send a reminder there asks before anything is emailed.",
+        targetSelector: '[data-tour="oliver-who-to-chase"]',
+        placement: "bottom",
+      },
+      {
         title: "The cards and the list",
         body:
           "The cards count every invoice the business has: Paid all-time, Outstanding (every balance still owed), Overdue (owed and past its due date, the same invoices Reminders chases) and Drafts. The list shows 100 at a time, newest first; Previous and Next move through the rest, and the filters and search look through all of them.",
@@ -567,7 +574,45 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="oliver-invoice-actions"]',
         advance: "next",
         title: "Stop here: Cancel",
-        body: "Create invoice (draft) would save a draft; Send invoice, on the draft, is what emails the pay link. For practice, press Cancel and nothing is saved. Click Finish when you have.",
+        body: "Create invoice (draft) would save a draft; Send invoice, on the draft, is what emails the pay link. For practice, press Cancel and nothing is saved. Click Next when you have.",
+        placement: "top",
+      },
+      // 7 Dec 2026: Who to chase, one row per customer, and the customer window's money.
+      {
+        targetSelector: '[data-tour="oliver-who-to-chase"]',
+        advance: "click",
+        title: "Who owes you",
+        body: "Click Who to chase.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="chase-filter"]',
+        advance: "next",
+        waitForMs: 1500,
+        title: "One row per customer",
+        body: "Most owed first. Narrow it to Late, or Over 30 days late (chase these today), or search a customer or invoice number. Click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="chase-row"]',
+        advance: "click",
+        title: "Open a customer",
+        body: "Click the customer at the top of the list.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="customer-invoice-filter"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "What they owe",
+        body: "Their window opens on Outstanding: every invoice they still owe, with the total and the late part. Late, All invoices, Paid and Drafts switch the list. Click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-record-footer]',
+        advance: "next",
+        title: "Chase them",
+        body: "Send a reminder emails each late invoice with its pay link, and asks you first. For practice, don't press it. Click Finish, then close the window with the X.",
         placement: "top",
       },
     ],

@@ -45,6 +45,8 @@ export interface OwedCustomer {
   oldest_days_late: number;
   invoice_number: string | null;
   invoice_id: string | null;
+  /** The owed invoices behind the row (number, balance, how late). */
+  invoices?: Array<{ invoice_id: string; invoice_number: string; balance_due: number; days_late: number; is_late: boolean }>;
 }
 
 export interface OwedPayload {
