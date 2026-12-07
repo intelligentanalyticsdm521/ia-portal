@@ -23,16 +23,18 @@ export interface ReportBarItem {
 }
 
 export function ReportBar({
-  detail, reports, heading = "Full reports", product = "arion",
+  detail, reports, heading = "Full reports", product = "arion", lead,
 }: {
   detail: DetailPayload | undefined;
   reports: ReportBarItem[];
   heading?: string;
+  /** A page's own button drawn first in the row (OLIVER Invoices' Who to chase, 7 Dec 2026). */
+  lead?: React.ReactNode;
   /** Product branding for the modal these buttons open. */
   product?: "arion" | "spark" | "oliver" | "argus" | "stella";
 }) {
   const live = reports.filter((r) => (detail?.[r.id]?.items?.length ?? 0) > 0);
-  if (!live.length) return null;
+  if (!live.length && !lead) return null;
 
   return (
     <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2.5">
@@ -40,6 +42,7 @@ export function ReportBar({
         {heading}
       </div>
       <div className="flex flex-wrap gap-2">
+        {lead}
         {live.map((r) => (
           <ReportButton key={r.id} detail={detail} reportId={r.id} label={r.label} product={product} />
         ))}

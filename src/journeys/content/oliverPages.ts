@@ -210,7 +210,7 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   oliver_service_requests: {
     body:
-      "Inbound asks that haven't become jobs yet: booking-page submissions, contact forms, phone notes. Work this list daily; requests go cold within about 24 hours and speed of reply wins more of them than price does.",
+      "Inbound asks that haven't become jobs yet: booking-page submissions, contact forms, phone notes. Open a booking to Confirm booking, Decline it, or Reschedule it on the same calendar as Schedule job (a day, then a time under Available times). Work this list daily; requests go cold within about 24 hours and speed of reply wins more of them than price does.",
   },
   oliver_booking: {
     title: "Booking: your booking pages",
@@ -312,7 +312,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Open a job: schedule it, assign it, invoice it",
         body:
-          "Click any job. Quick actions has Schedule job (it shows the week, so you see what is free), Edit details and + Create invoice. Workers & Time has + Add worker to assign someone. The status pill at the top moves the job along. When it is done, + Create invoice opens Invoices with the customer and the job filled in: that is the hand-off to billing.",
+          "Click any job. Quick actions has Schedule job (a calendar that opens on the week, Month for further out: pick a day, then a time under Available times, and Email the customer the time is a tick you can clear), Edit details (the title, the notes, and the time on the same calendar) and + Create invoice. Workers & Time has + Add worker to assign someone. The status pill at the top moves the job along. When it is done, + Create invoice opens Invoices with the customer and the job filled in: that is the hand-off to billing.",
       },
     ],
     doIt: [
@@ -354,7 +354,7 @@ export const OLIVER_PAGES: PageContentMap = {
         keepClear: '[role="dialog"] button[aria-label="Close"]',
         advance: "next",
         title: "Where you would carry on",
-        body: "Continue opens the job form: Job title, Location, Scheduled start and end, notes and line items, then Save as draft or Create job. For practice, stop here: close this window and nothing is saved. Then open any job and use Schedule job and Workers & Time to schedule and assign it.",
+        body: "Continue opens the job form: Job title, Location, When (the same calendar as Schedule job: a day, then a time, or No time yet), notes and line items, then Save as draft or Create job. For practice, stop here: close this window and nothing is saved. Then open any job and use Schedule job and Workers & Time to schedule and assign it.",
         placement: "top",
       },
     ],
@@ -362,7 +362,7 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_schedule: {
     title: "Schedule: the calendar",
     body:
-      "Jobs and booking-page reservations by day. Drag a job from Needs scheduling onto a day, then open the job to set the time or assign a worker. Click a day to see it hour by hour: click a free time, Add job, pick the customer and New job, and the job form opens with that time filled in; nothing is saved until Create job. One rule makes this work: if it isn't on here, it doesn't exist. The moment half the crew works off texts, you've lost the thread.",
+      "Jobs and booking-page reservations by day. Drag a job from Needs scheduling onto a day, then open the job to set the time or assign a worker; on a phone, click Schedule on the job and pick a day and a time on the scheduling calendar. Click a day to see it hour by hour: click a free time, Add job, pick the customer and New job, and the job form opens with that time filled in; nothing is saved until Create job. One rule makes this work: if it isn't on here, it doesn't exist. The moment half the crew works off texts, you've lost the thread.",
   },
   oliver_jobs_archive: {
     body:
@@ -430,7 +430,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "The hand-off: from yes to job and invoice",
         body:
-          "Open a quote from the list. A draft has Send to customer. A sent one has Mark accepted, for when they say yes by phone or email (or they accept online). An accepted one has Convert to invoice. To run the work, make the job on the Job Board, or start the quote From an existing job.",
+          "Open a quote from the list: the Customer card at the top says who it is for (name, company, email, phone, service address). A draft has Send to customer. A sent one has Mark accepted, for when they say yes by phone or email (or they accept online). An accepted one names its job and has View job, Schedule it (the same calendar as Schedule job) and Convert to invoice.",
       },
     ],
     doIt: [
@@ -526,6 +526,13 @@ export const OLIVER_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        title: "Who to chase",
+        body:
+          "Who owes you money, one row per customer, most owed first: total owed, the late part, how late the oldest is, and the invoice number (or how many). Click a customer to open their window on the invoices they still owe; Send a reminder there asks before anything is emailed.",
+        targetSelector: '[data-tour="oliver-who-to-chase"]',
+        placement: "bottom",
+      },
+      {
         title: "The cards and the list",
         body:
           "The cards count every invoice the business has: Paid all-time, Outstanding (every balance still owed), Overdue (owed and past its due date, the same invoices Reminders chases) and Drafts. The list shows 100 at a time, newest first; Previous and Next move through the rest, and the filters and search look through all of them.",
@@ -567,7 +574,45 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="oliver-invoice-actions"]',
         advance: "next",
         title: "Stop here: Cancel",
-        body: "Create invoice (draft) would save a draft; Send invoice, on the draft, is what emails the pay link. For practice, press Cancel and nothing is saved. Click Finish when you have.",
+        body: "Create invoice (draft) would save a draft; Send invoice, on the draft, is what emails the pay link. For practice, press Cancel and nothing is saved. Click Next when you have.",
+        placement: "top",
+      },
+      // 7 Dec 2026: Who to chase, one row per customer, and the customer window's money.
+      {
+        targetSelector: '[data-tour="oliver-who-to-chase"]',
+        advance: "click",
+        title: "Who owes you",
+        body: "Click Who to chase.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="chase-filter"]',
+        advance: "next",
+        waitForMs: 1500,
+        title: "One row per customer",
+        body: "Most owed first. Narrow it to Late, or Over 30 days late (chase these today), or search a customer or invoice number. Click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="chase-row"]',
+        advance: "click",
+        title: "Open a customer",
+        body: "Click the customer at the top of the list.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="customer-invoice-filter"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "What they owe",
+        body: "Their window opens on Outstanding: every invoice they still owe, with the total and the late part. Late, All invoices, Paid and Drafts switch the list. Click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-record-footer]',
+        advance: "next",
+        title: "Chase them",
+        body: "Send a reminder emails each late invoice with its pay link, and asks you first. For practice, don't press it. Click Finish, then close the window with the X.",
         placement: "top",
       },
     ],

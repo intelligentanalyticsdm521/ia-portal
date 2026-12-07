@@ -24,6 +24,10 @@ import { useOliverLocations } from "../../../hooks/useOliverLocations";
 import { CustomerLocationPicker } from "../../customers/CustomerLocationPicker";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { brandColor } from "../../../config/brand";
+// The ONE scheduling picker (7 Dec 2026): New job's time is picked the way the
+// booking page and Schedule job pick it.
+import { SlotPicker, type PickedTime } from "../scheduling/SlotPicker";
+import { localInput, snapDuration } from "../../../lib/oliver/slotPicker";
 
 type Api = {
   get: <T>(p: string) => Promise<T>;
@@ -166,6 +170,22 @@ export function JobCreatePanel({
   const serviceLocationBody = serviceLocationIds[0] ? { service_address_id: serviceLocationIds[0] } : {};
   const [scheduledStart, setScheduledStart] = useState(prefillJob?.scheduled_start || "");
   const [scheduledEnd, setScheduledEnd] = useState(prefillJob?.scheduled_end || "");
+  // How long, for the open times the picker offers: what a prefilled slot spans, else an hour.
+  const [duration, setDuration] = useState<number>(() => {
+    const a = prefillJob?.scheduled_start ? new Date(prefillJob.scheduled_start).getTime() : NaN;
+    const b = prefillJob?.scheduled_end ? new Date(prefillJob.scheduled_end).getTime() : NaN;
+    return snapDuration(Number.isFinite(a) && Number.isFinite(b) ? (b - a) / 60000 : null, 60);
+  });
+  const picked: PickedTime | null = scheduledStart
+    ? {
+      startUtc: new Date(scheduledStart).toISOString(),
+      endUtc: scheduledEnd ? new Date(scheduledEnd).toISOString() : new Date(new Date(scheduledStart).getTime() + duration * 60000).toISOString(),
+    }
+    : null;
+  function setPicked(t: PickedTime | null) {
+    setScheduledStart(t ? localInput(t.startUtc) : "");
+    setScheduledEnd(t ? localInput(t.endUtc) : "");
+  }
   const [teamNotes, setTeamNotes] = useState("");
   const [customerNotes, setCustomerNotes] = useState("");
   // F-42 — track whether the user has manually edited team_notes; if not,
@@ -453,8 +473,13 @@ export function JobCreatePanel({
             </div>
             <div>
               <label style={labelS}>First occurrence date *</label>
-              <input type="datetime-local" value={recurringStartDate}
-                onChange={(e) => setRecurringStartDate(e.target.value)} style={{ ...inputS, maxWidth: 280 }} />
+              <SlotPicker
+                duration={duration}
+                onDuration={setDuration}
+                value={recurringStartDate ? { startUtc: new Date(recurringStartDate).toISOString(), endUtc: new Date(new Date(recurringStartDate).getTime() + duration * 60000).toISOString() } : null}
+                onChange={(t) => setRecurringStartDate(t ? localInput(t.startUtc) : "")}
+                allowTypedTime
+              />
               <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 4 }}>
                 The subscription's billing cadence is set automatically from the product. We'll create the
                 first scheduled job at this date so you can assign crew immediately.
@@ -499,17 +524,16 @@ export function JobCreatePanel({
               </div>
             )}
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 10 }}>
-              <div>
-                <label style={labelS}>Scheduled start (optional)</label>
-                <input type="datetime-local" value={scheduledStart}
-                  onChange={(e) => setScheduledStart(e.target.value)} style={inputS} />
-              </div>
-              <div>
-                <label style={labelS}>Scheduled end (optional)</label>
-                <input type="datetime-local" value={scheduledEnd}
-                  onChange={(e) => setScheduledEnd(e.target.value)} style={inputS} />
-              </div>
+            <div style={{ marginTop: 10 }} data-new-job-when>
+              <label style={labelS}>When (optional)</label>
+              <SlotPicker
+                duration={duration}
+                onDuration={setDuration}
+                value={picked}
+                onChange={setPicked}
+                allowTypedTime
+                allowNone
+              />
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 10 }}>
@@ -778,6 +802,8 @@ export function SubscriptionCreatePanel({
   const [lines, setLines] = useState<RecurringLine[]>([]);
   const [trialDays, setTrialDays] = useState("");
   const [startDate, setStartDate] = useState<string>(defaultStartDate());
+  // How long the first job takes, for the open times the picker offers (7 Dec 2026: the ONE picker).
+  const [startDuration, setStartDuration] = useState(60);
   // Founder spec 2026-05-26: never let a sub end up 'incomplete'. Two
   // explicit billing paths — pick one before submit.
   const [collectionMethod, setCollectionMethod] = useState<"charge_automatically" | "send_invoice">("charge_automatically");
@@ -920,10 +946,16 @@ export function SubscriptionCreatePanel({
           </div>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12, marginTop: 12 }}>
           <div>
             <label style={labelS}>First job start date *</label>
-            <input type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={inputS} />
+            <SlotPicker
+              duration={startDuration}
+              onDuration={setStartDuration}
+              value={startDate ? { startUtc: new Date(startDate).toISOString(), endUtc: new Date(new Date(startDate).getTime() + startDuration * 60000).toISOString() } : null}
+              onChange={(t) => setStartDate(t ? localInput(t.startUtc) : "")}
+              allowTypedTime
+            />
             <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 4 }}>
               A scheduled job will be auto-created for this date when the subscription is saved.
             </div>

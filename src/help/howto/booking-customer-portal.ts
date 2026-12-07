@@ -336,7 +336,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Customers → Service Requests. The cards show Pending, Last 24 hours, Average wait and Oldest pending. The tabs are Open, Confirmed, Declined and Canceled, and you can narrow by service or by where it came from (All sources).",
         "A booking from your booking page: click it. Confirm booking, then Yes, confirm it, turns it into a job on the calendar and emails the guest a confirmation.",
-        "Reschedule lets you offer another time: pick the New start time and click Send new time.",
+        "Reschedule lets you offer another time: pick a day on the calendar (it opens on this week, each day saying how many times are open; Month for further out), a time under Available times (Type a time instead takes any time), and click Send new time.",
         "Decline, then Yes, decline it, tells the guest it was declined and moves it to Declined. Back leaves it as it is.",
         "A request from your portal or a form: click it and choose Open in job board to schedule it, or Convert to quote to price it first.",
         "For several at once, tick them: the bar offers to cancel them or mark them as quoted, and Clear unticks them.",
