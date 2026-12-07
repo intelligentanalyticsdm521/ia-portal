@@ -3,6 +3,9 @@ import { useSearchParams } from "react-router-dom";
 // A crew member waiting for the owner's approval ("Your IDA, working in a client's business", 17 Nov 2026).
 import { HELD_INVITE_OFF, HELD_NO_INVITE, heldPill, isHeld, isInactive, onTheCrew } from "../../lib/workerHold";
 import { WorkerRecordSummary } from "../../components/oliver/WorkerRecordSummary";
+// STELLA Payroll (plans mockup part 7, approved 7 Dec 2026): Last day worked, and the final pay prompt. Shows only
+// for a business that added STELLA Payroll.
+import { WorkerLastDay } from "../../components/stella/PayrollFinalPay";
 import { PAY_TYPE_OPTIONS, payTypesFor, workerPayWords, type PayType } from "../../lib/payEstimate";
 import { useOliverApi } from "../../hooks/useOliverApi";
 // D-OLIVER-WORKER-AVAILABILITY-SAVE-WRONG-VERB (17 Nov 2026): the week is saved with a PUT (lib/workerAvailability).
@@ -817,6 +820,8 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
         </div>
         <p className="text-xs text-slate-500">Save to apply changes. Auto-scheduling uses these windows + existing job assignments to place new requests.</p>
       </section>
+
+      {!isNew && <WorkerLastDay workerId={worker.id} />}
 
       {!isNew && (
         <WorkerRemovalPanel

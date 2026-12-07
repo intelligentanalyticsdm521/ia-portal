@@ -28,6 +28,10 @@ import { PayrollImportModal } from "./PayrollImportModal";
 import { StellaRunPayrollPage } from "./payroll/StellaRunPayrollPage";
 import { StellaPayrollPeoplePage } from "./payroll/StellaPayrollPeoplePage";
 import { StellaPayrollTaxesPage } from "./payroll/StellaPayrollTaxesPage";
+// STELLA Payroll plans (approved 7 Dec 2026): Payroll review (Authority) is a view of this address too, and the list
+// shows extra checks and final pay under the runs.
+import { StellaPayrollReviewPage } from "./payroll/StellaPayrollReviewPage";
+import { ExtraChecksList } from "./payroll/PayrollExtraCheck";
 import { payrollViewFrom } from "../../lib/stellaPayroll";
 import {
   RUNS_PAGE, RUN_PAGE, PAYROLL_CONNECTION_ROUTE, money, signedMoney, dayMonthYear, periodWords,
@@ -61,6 +65,7 @@ export function StellaPayrollRunsPage() {
   if (view === "run") return <StellaRunPayrollPage />;
   if (view === "people") return <StellaPayrollPeoplePage />;
   if (view === "taxes") return <StellaPayrollTaxesPage />;
+  if (view === "review") return <StellaPayrollReviewPage />;
   return <PayrollRunsList />;
 }
 
@@ -154,6 +159,7 @@ function PayrollRunsList() {
               })}
             </div>
           )}
+          <ExtraChecksList />
           {runs && runs.length > 0 && !isPhone && (
             <div style={{ ...card, padding: "6px 8px", overflowX: "auto" }} data-tour="stella-payroll-table">
               <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 760 }}>

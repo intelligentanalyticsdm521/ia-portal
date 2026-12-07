@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { useStellaApi } from "./useStellaApi";
 import type { PayrollOverviewData } from "../lib/stellaPayroll";
+import { payrollReviewShown } from "../lib/stellaPayrollPlans";
 
 const CACHE = new Map<string, PayrollOverviewData | null>();
 const ASKING = new Map<string, Promise<PayrollOverviewData | null>>();
@@ -45,3 +46,5 @@ export function useStellaPayroll(businessId: string | null, enabled = true): Pay
 
 /** The menu's question: show Run payroll, People and Taxes & forms? PURE. */
 export const payrollRowsShown = (d: PayrollOverviewData | null) => !!d?.addon;
+/** The menu's question for Payroll review: only a business whose plan is Authority (decision 7, 7 Dec 2026). PURE. */
+export const payrollReviewRowShown = (d: PayrollOverviewData | null) => payrollReviewShown(d);

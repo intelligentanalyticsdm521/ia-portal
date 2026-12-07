@@ -6,7 +6,7 @@
   "controls": 72,
   "features": 205,
   "pages_with_tour": 256,
-  "topics": 99
+  "topics": 100
  },
  "excluded": {
   "router_keys": {
@@ -11208,11 +11208,10 @@
     "Run payroll"
    ],
    "route": "/app/services/stella_payroll_runs?view=run",
-   "answer": "STELLA Payroll pays your team and contractors from the hours on Start a payroll run: IDA AI works out the taxes held back and your employer taxes, pays and files them, W-2s and 1099-NECs, and every payroll posts to your books. It lives in Ledger & Reporting → Payroll → Run payroll, with People and Taxes & forms beside it. It is a STELLA add-on on any paid STELLA plan, priced on Plan & Pricing; nothing is charged while you set up, and nothing is paid until you approve each payroll.",
+   "answer": "STELLA Payroll pays your team and contractors from the hours on Start a payroll run: IDA AI works out the taxes held back and your employer taxes, pays and files them, W-2s and 1099-NECs, and every payroll posts to your books. It lives in Ledger & Reporting → Payroll → Run payroll, with People and Taxes & forms beside it. It is a STELLA add-on on any paid STELLA plan, in three plans (Essentials, Growth and Authority) priced on Plan & Pricing. Nothing is charged while you set up, and nothing is paid until you approve each payroll.",
    "asks": [
     "stella payroll",
     "run payroll with stella payroll",
-    "pay my employees through ida",
     "pay my team",
     "set up payroll",
     "how much is payroll",
@@ -11221,9 +11220,10 @@
     "payroll taxes filed for me",
     "w-2 and 1099",
     "who answers payroll questions",
-    "payroll services provided by ida ai",
-    "iowa unemployment rate",
-    "payday on a holiday"
+    "payroll plans",
+    "payroll checker",
+    "next-day deposits",
+    "final pay"
    ],
    "synonyms": [
     "Run payroll with STELLA Payroll"
@@ -11241,6 +11241,48 @@
    "inMenu": false,
    "parent": "stella_payroll_runs",
    "topic": "stella-payroll"
+  },
+  {
+   "id": "topic:payroll-review",
+   "kind": "topic",
+   "name": "Payroll review",
+   "product": "stella",
+   "area": "Ledger & Reporting",
+   "section": "Payroll",
+   "path": [
+    "Ledger & Reporting",
+    "Payroll",
+    "Payroll review"
+   ],
+   "route": "/app/services/stella_payroll_runs?view=review",
+   "answer": "Payroll review is the quarterly look at your payroll from your Finance Manager, with forecasts of payroll cash and overtime. It lives in Ledger & Reporting → Payroll → Payroll review, on the Authority plan of STELLA Payroll. Review has the quarter's numbers, what changed and recommendations you can talk through in Ask IDA; Forecasts has the next 30, 60 and 90 days.",
+   "asks": [
+    "quarterly payroll review",
+    "payroll review and forecasts",
+    "payroll forecasts",
+    "payroll cash forecast",
+    "overtime trend",
+    "labor cost per job",
+    "talk it through in ask ida",
+    "what did the payroll checker catch this quarter",
+    "write this quarter's review"
+   ],
+   "synonyms": [
+    "Read your payroll review and forecasts"
+   ],
+   "feature": {
+    "key": "stella_payroll_runs",
+    "product": "stella",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "stella.stella_run_payroll",
+   "inMenu": false,
+   "parent": "stella_payroll_runs",
+   "topic": "payroll-review"
   },
   {
    "id": "topic:crew-pay",

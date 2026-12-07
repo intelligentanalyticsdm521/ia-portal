@@ -1,7 +1,11 @@
 // PayrollParts - the pieces every STELLA Payroll page shares (mockup walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html,
 // approved 7 Dec 2026): the footer line, the Get payroll help side panel (screen 18), the status pill, and the
 // frame for a part that waits on money movement or filing. Check is dropped (decision D7): IDA AI provides payroll.
-import { useState, type CSSProperties, type ReactNode } from "react";
+// STELLA Payroll plans (MOCKUP_STELLA_PAYROLL_PLANS_2026-12-07, decision 8): Payroll questions go to Ask IDA first,
+// then "Still stuck? Send it to IDA support" with the plan's reply time; the plan pill in each page's header.
+import { type CSSProperties, type ReactNode } from "react";
+import { useEffectiveTenantId } from "../../../lib/tenantContext";
+import { useStellaPayroll } from "../../../hooks/useStellaPayroll";
 import { STELLA_RASPBERRY, STELLA_PETAL, STELLA_INK, STELLA_TINT } from "../stellaTheme";
 import { IadmModal } from "../../../components/IadmModal";
 import { openAskArgus } from "../../../lib/askArgusOpen";
@@ -58,25 +62,41 @@ export function PayrollFrame({ name, children, note }: { name: string; children?
   );
 }
 
-/** Screen 18: two doors, said plainly. Payroll questions go to the STELLA Payroll specialists; the app to IDA support. */
+/** The business's plan beside a payroll page's title ("Growth"). Nothing while it is not known. */
+export function PlanPill({ name }: { name?: string | null }) {
+  if (!name) return null;
+  return <span style={{ ...pill("stella"), alignSelf: "center" }} data-payroll-plan={name}>{name}</span>;
+}
+
+/**
+ * Screen 18: two doors, said plainly. Payroll questions: Ask IDA answers first, from the business's own payroll;
+ * "Still stuck? Send it to IDA support" with how soon support replies on this plan (decision 8). The app: IDA support
+ * or Ask IDA, as before.
+ */
 export function GetPayrollHelp({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [asked, setAsked] = useState<string | null>(null);
+  const overview = useStellaPayroll(useEffectiveTenantId(), open);
   if (!open) return null;
+  const support = overview?.support;
+  const mail = `mailto:${BRAND.supportEmail}?subject=${encodeURIComponent("STELLA Payroll")}`;
   return (
     <IadmModal open onClose={onClose} product="stella" size="md" eyebrow="STELLA PAYROLL" title={PAYROLL_WORDS.getHelp}>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "16px 20px" }} data-tour="payroll-help-panel">
-        <div style={card}>
+        <div style={card} data-payroll-help-door="payroll">
           <div style={h3}>{PAYROLL_WORDS.helpPayroll}</div>
-          <div style={{ fontSize: 12, color: P.ink, marginBottom: 8 }}>{PAYROLL_WORDS.helpPayrollBody}</div>
-          <button type="button" style={btn("primary")} onClick={() => setAsked(PAYROLL_WORDS.notConnected)} data-tour="payroll-help-ask">{PAYROLL_WORDS.helpAsk}</button>
+          <div style={{ fontSize: 12, color: P.ink, marginBottom: 8 }}>{support?.first_words || PAYROLL_WORDS.helpPayrollBody}</div>
+          <button type="button" style={btn("primary")} onClick={() => { onClose(); openAskArgus({ newChat: true }); }} data-tour="payroll-help-ask">{PAYROLL_WORDS.helpAsk}</button>
           <div style={{ ...faint, marginTop: 8 }}>Quick starts: {PAYROLL_WORDS.helpQuick.join(" · ")}</div>
-          {asked && <div style={{ marginTop: 8 }}><Notice tone="stella">{asked}</Notice></div>}
+          <div style={{ borderTop: `1px solid ${P.line}`, marginTop: 10, paddingTop: 10, display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
+            {support?.then_words && <div style={{ fontSize: 12, color: P.ink }}>{support.then_words}</div>}
+            <a href={mail} style={{ ...btn(), textDecoration: "none", whiteSpace: "normal" }} data-tour="payroll-help-still-stuck">{PAYROLL_WORDS.helpStillStuck}</a>
+            {(support?.reply_words || overview?.plan?.support_words) && <div style={faint} data-payroll-help-reply>{support?.reply_words || overview?.plan?.support_words}</div>}
+          </div>
         </div>
-        <div style={card}>
+        <div style={card} data-payroll-help-door="app">
           <div style={h3}>{PAYROLL_WORDS.helpApp}</div>
           <div style={{ fontSize: 12, color: P.ink, marginBottom: 8 }}>{PAYROLL_WORDS.helpAppBody}</div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <a href={`mailto:${BRAND.supportEmail}?subject=${encodeURIComponent("STELLA Payroll")}`} style={{ ...btn(), textDecoration: "none" }} data-tour="payroll-help-contact">{PAYROLL_WORDS.helpContact}</a>
+            <a href={mail} style={{ ...btn(), textDecoration: "none" }} data-tour="payroll-help-contact">{PAYROLL_WORDS.helpContact}</a>
             <button type="button" style={btn()} onClick={() => { onClose(); openAskArgus({}); }} data-tour="payroll-help-ask-ida">{PAYROLL_WORDS.helpAskIda}</button>
           </div>
         </div>

@@ -7,6 +7,12 @@
 //   screen 10  Change hours or pay (?draft=<id>&change=1): the draft's lines
 //   screen 11  Approved, and what happens next: the payroll's states
 //   screen 18  Get payroll help (the button on every payroll page)
+// STELLA Payroll plans (mockup walks/MOCKUP_STELLA_PAYROLL_PLANS_2026-12-07.html, approved 7 Dec 2026, D15 + D16):
+//   part 2  step 2 is "Bank and payroll taxes" (PayrollBankAndTaxes: six items, each with its own pane)
+//   part 3  the IDA Payroll Checker card on Review and approve (Growth and Authority); one line on Essentials
+//   part 4  after setup: the next payroll, the faster-deposits card, Set up a reserve; when a payroll can't go next-day
+//   part 6  on Authority, step 5 "Yes" opens the guided switch (?step=switch, PayrollSwitchPage)
+//   part 7  Extra check (header button, ?extra=1 opens it filled in); Final pay on the People card
 // The data is oliver-api /ledger/payroll/stella. Check is dropped (decision D7): IDA works the taxes out; where money
 // movement or filing is not connected yet, the page
 // says it opens once STELLA Payroll is connected; Approve says nothing was approved or paid.
@@ -16,24 +22,40 @@ import { useStellaApi, isTierGateError } from "../../../hooks/useStellaApi";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { stellaPayrollChanged } from "../../../hooks/useStellaPayroll";
+import { usePayrollApi } from "../../../hooks/usePayrollApi";
 import { StellaShell } from "../StellaShell";
 import { IadmModal } from "../../../components/IadmModal";
 import {
   PAYROLL_WORDS as W, PAYROLL_ROUTES, longDay, dayNoYear, money, plain, masked,
   type PayrollOverviewData, type ReviewData, type SetupStep,
 } from "../../../lib/stellaPayroll";
-import { P, card, h3, faint, btn, pill, r, Row, Notice, PayrollFooter, GetPayrollHelp, PayrollFrame } from "./PayrollParts";
+import { PLAN_WORDS as PW, errorCode, safeAppRoute, type ExtraCheckForm, type Finding, type PlanKey } from "../../../lib/stellaPayrollPlans";
+import { P, card, h3, faint, btn, pill, r, Row, Notice, PayrollFooter, GetPayrollHelp, PayrollFrame, PlanPill } from "./PayrollParts";
+import { BankAndTaxesPage } from "./PayrollBankAndTaxes";
+import { PayrollSwitchPage } from "./PayrollSwitchPage";
+import { CheckerCard, FastBlockCard, FasterDepositsCard, ReserveWindow } from "./PayrollChecker";
+import { ExtraCheckWindow } from "./PayrollExtraCheck";
+import { StellaPayrollPlans } from "../../../components/stella/StellaPayrollPlans";
 
 export function StellaRunPayrollPage() {
   const [params] = useSearchParams();
   const draftId = params.get("draft");
   if (draftId) return <ReviewPage draftId={draftId} changing={params.get("change") === "1"} />;
-  return <SetupPage bank={params.get("step") === "bank"} />;
+  if (params.get("step") === "bank") return <BankAndTaxesPage />;
+  if (params.get("step") === "switch") return <PayrollSwitchPage />;
+  return <SetupPage />;
 }
 
-// ── screens 3 and 4 ─────────────────────────────────────────────────────────────────────────
-function SetupPage({ bank }: { bank: boolean }) {
-  const { get, post, put, ready } = useStellaApi();
+/** What an address with ?extra=1 already knows about the extra check (a final pay sends the person and the reason). */
+function extraPrefill(params: URLSearchParams): Partial<ExtraCheckForm> {
+  const out: Partial<ExtraCheckForm> = {};
+  for (const k of ["worker_id", "reason", "for_pay_date", "hours", "rate", "amount", "method"] as const) { const v = params.get(k); if (v) out[k] = v; }
+  return out;
+}
+
+// ── screen 3 (Set up payroll), and Run payroll after setup ──────────────────────────────────
+function SetupPage() {
+  const { get, put, ready } = useStellaApi();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState<PayrollOverviewData | null>(null);
@@ -43,8 +65,8 @@ function SetupPage({ bank }: { bank: boolean }) {
   const [busy, setBusy] = useState(false);
   const [help, setHelp] = useState(false);
   const [editing, setEditing] = useState<"pay_schedule" | "earlier_pay" | null>(null);
-  const [uiRate, setUiRate] = useState<string>("");
-  useEffect(() => { if (data?.addon) setUiRate(data.addon.iowa_ui_rate_percent == null ? "" : String(data.addon.iowa_ui_rate_percent)); }, [data?.addon?.iowa_ui_rate_percent]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [reserve, setReserve] = useState(false);
+  const [extra, setExtra] = useState(() => params.get("extra") === "1");
 
   const load = useCallback(async () => {
     setError(null);
@@ -53,20 +75,23 @@ function SetupPage({ bank }: { bank: boolean }) {
   }, [get]);
   useEffect(() => { if (ready) void load(); }, [ready, load]);
 
-  const save = async (body: Record<string, unknown>, done: string) => {
+  const save = async (body: Record<string, unknown>, done: string): Promise<boolean> => {
     setBusy(true); setNotice(null);
-    try { setData(await put<PayrollOverviewData>("/ledger/payroll/stella/setup", body)); setNotice({ tone: "ok", text: done }); setEditing(null); stellaPayrollChanged(); }
-    catch (e) { setNotice({ tone: "bad", text: apiErrorMessage(e) }); }
-    finally { setBusy(false); }
-  };
-  const startBank = async () => {
-    setBusy(true); setNotice(null);
-    try { await post("/ledger/payroll/stella/bank-and-taxes", {}); }
-    catch (e) { setNotice({ tone: "stella", text: apiErrorMessage(e) }); }
+    try { setData(await put<PayrollOverviewData>("/ledger/payroll/stella/setup", body)); setNotice({ tone: "ok", text: done }); setEditing(null); stellaPayrollChanged(); return true; }
+    catch (e) { setNotice({ tone: "bad", text: apiErrorMessage(e) }); return false; }
     finally { setBusy(false); }
   };
 
-  const help$ = <button type="button" style={btn()} onClick={() => setHelp(true)} data-tour="payroll-get-help">{W.getHelp}</button>;
+  const allDone = !!data?.setup?.all_done;
+  // Authority: "Yes" on Pay earlier this year opens the guided switch (IDA reads the old payroll's reports).
+  const guided = !!data?.plan?.features?.guided_switch;
+  const help$ = (
+    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      <PlanPill name={data?.plan?.name} />
+      {allDone && <button type="button" style={btn()} onClick={() => setExtra(true)} data-tour="payroll-extra-check">{PW.extraCheck}</button>}
+      <button type="button" style={btn()} onClick={() => setHelp(true)} data-tour="payroll-get-help">{W.getHelp}</button>
+    </div>
+  );
 
   if (data && !data.addon) {
     return (
@@ -74,43 +99,10 @@ function SetupPage({ bank }: { bank: boolean }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-tour="payroll-run-not-added">
           <div style={card}>
             <div style={h3}>STELLA Payroll is not added</div>
-            <div style={{ fontSize: 12, marginBottom: 10 }}>{W.addonPrice} {W.addonPerPerson} {W.addonBlurb}</div>
-            <Link to={PAYROLL_ROUTES.planPricing} style={{ ...btn("primary"), textDecoration: "none" }}>{data.on_sale ? W.addButton : W.comingSoon}</Link>
+            <div style={{ fontSize: 12, marginBottom: 6 }}><b>{W.addonPrice}</b> {W.addonBlurb}</div>
+            <ul style={{ margin: "0 0 10px", paddingLeft: 18, fontSize: 12, color: P.ink }}>{PW.rowLines.map((l) => <li key={l.name}><b>{l.name}</b> {l.words}</li>)}</ul>
+            <Link to={PAYROLL_ROUTES.planPricing} style={{ ...btn("primary"), textDecoration: "none" }}>{data.on_sale ? PW.comparePlans : W.comingSoon}</Link>
           </div>
-          <PayrollFooter />
-        </div>
-      </StellaShell>
-    );
-  }
-
-  if (bank) {
-    return (
-      <StellaShell title={W.bankTitle} subtitle={W.bankStep} error={error} loading={!data && !error}
-        actions={<button type="button" style={btn()} onClick={() => setParams({ view: "run" })} data-tour="payroll-back-to-setup">{W.backToSetup}</button>}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-tour="payroll-bank-and-taxes">
-          <div style={card} data-tour="payroll-iowa-ui">
-            <div style={h3}>Iowa unemployment rate</div>
-            <div style={{ ...faint, marginBottom: 6 }}>From your Iowa Workforce Development rate notice. IDA uses it to work out Iowa unemployment insurance on each payroll. Leave it blank while you are a new employer: Iowa's new-employer rate (1.000% in 2026) is used.</div>
-            <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-              <input aria-label="Iowa unemployment rate (percent)" inputMode="decimal" placeholder="1.000" value={uiRate} onChange={(e) => setUiRate(e.target.value)}
-                style={{ border: "1px solid #CBD5E1", borderRadius: 6, padding: "7px 9px", fontSize: 13, width: 110 }} data-tour="payroll-iowa-ui-rate" />
-              <span style={faint}>%</span>
-              <button type="button" style={btn("primary", busy)} disabled={busy} onClick={() => save({ step: "iowa_ui", rate_percent: uiRate.trim() === "" ? null : uiRate.trim() }, uiRate.trim() === "" ? "Saved: Iowa's new-employer rate is used." : `Saved: ${uiRate.trim()}%.`)} data-tour="payroll-iowa-ui-save">Save rate</button>
-            </div>
-          </div>
-          <PayrollFrame name="Bank and tax accounts">
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", fontSize: 11 }}>
-              {W.bankParts.map((x) => <span key={x} style={pill("plain")}>{x}</span>)}
-            </div>
-            <div style={{ fontSize: 12, color: P.ink }}><b>Which account pays payroll?</b> Your team's pay and payroll taxes are taken from this account.</div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,220px),1fr))", gap: 8 }}>
-              <div style={{ ...card, opacity: 0.7 }}><b style={{ fontSize: 12 }}>Log in to your bank</b><div style={faint}>Fastest. Connect with your bank's own login.</div></div>
-              <div style={{ ...card, opacity: 0.7 }}><b style={{ fontSize: 12 }}>Enter account and routing numbers</b><div style={faint}>We send two small deposits to confirm it (1 to 2 days).</div></div>
-            </div>
-          </PayrollFrame>
-          <div style={faint}>{W.bankNext}</div>
-          <div><button type="button" style={btn("primary", busy)} disabled={busy} onClick={startBank} data-tour="payroll-bank-continue">Continue</button></div>
-          {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
           <PayrollFooter />
         </div>
       </StellaShell>
@@ -124,23 +116,23 @@ function SetupPage({ bank }: { bank: boolean }) {
     if (s.key === "people") return navigate(PAYROLL_ROUTES.people);
     setEditing(s.key as "pay_schedule" | "earlier_pay");
   };
-  const allDone = !!data?.setup?.all_done;
   return (
     <StellaShell title={allDone ? "Run payroll" : W.setupTitle} subtitle={allDone ? data?.schedule_words : W.setupSub} error={error} loading={!data && !error} actions={help$}>
       {data && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-tour="payroll-setup">
           {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
           {allDone && (
-            <div style={card} data-tour="payroll-run-start">
-              <div style={h3}>{data.draft ? `Payroll for ${longDay(data.draft.pay_date)}` : "Start payroll from Start a payroll run"}</div>
-              <div style={{ fontSize: 12, marginBottom: 10 }}>
-                {data.draft ? "This payroll is waiting for you." : `Look over the hours on STELLA > Payroll > Start a payroll run, then press "${W.startPayroll}". Your next payday is ${longDay(data.first_payday)}.`}
+            <div style={{ ...card, display: "flex", gap: 10, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }} data-tour="payroll-run-start">
+              <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+                <div style={{ ...h3, margin: 0 }}>{data.draft ? `Payroll for ${longDay(data.draft.pay_date)}` : data.next_payroll?.words || `Your next payday is ${longDay(data.first_payday)}.`}</div>
+                {data.draft && <div style={{ fontSize: 12, marginTop: 4 }}>This payroll is waiting for you.{data.timing?.words ? ` ${data.timing.words}` : ""}</div>}
               </div>
               {data.draft
-                ? <Link to={PAYROLL_ROUTES.draft(data.draft.payroll_draft_id)} style={{ ...btn("primary"), textDecoration: "none" }}>Open it</Link>
-                : <Link to={PAYROLL_ROUTES.payEstimate} style={{ ...btn("primary"), textDecoration: "none" }}>Open Start a payroll run</Link>}
+                ? <Link to={PAYROLL_ROUTES.draft(data.draft.payroll_draft_id)} style={{ ...btn("primary"), textDecoration: "none" }} data-tour="payroll-open-draft">Open it</Link>
+                : <Link to={PAYROLL_ROUTES.payEstimate} style={{ ...btn("primary"), textDecoration: "none" }} data-tour="payroll-start-run">{PW.startRun}</Link>}
             </div>
           )}
+          {allDone && <FasterDepositsCard faster={data.timing?.faster} onReserve={() => setReserve(true)} />}
           <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }} data-tour="payroll-setup-steps">
             {steps.map((s) => (
               <li key={s.key} style={{ ...card, display: "flex", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }} data-setup-step={s.key} data-done={s.done ? "1" : "0"}>
@@ -150,13 +142,11 @@ function SetupPage({ bank }: { bank: boolean }) {
                   <div style={{ fontSize: 13, fontWeight: 700, color: P.ink }}>{s.title}</div>
                   <div style={{ fontSize: 12, color: P.muted, marginTop: 2 }}>{s.words}</div>
                 </div>
-                {s.key === "bank_and_taxes" && !s.done && s.action === "Continue"
-                  ? <span style={pill("warn")}>Checking</span>
-                  : <button type="button" style={btn(s.done ? "plain" : "primary")} onClick={() => act(s)} data-tour={`payroll-setup-${s.key}`}>{s.action}</button>}
+                <button type="button" style={btn(s.done ? "plain" : "primary")} onClick={() => act(s)} data-tour={`payroll-setup-${s.key}`}>{s.action}</button>
               </li>
             ))}
           </ol>
-          {!allDone && <div style={faint}>{W.setupFoot}</div>}
+          {!allDone && <div style={faint} data-setup-foot>{data.setup?.foot_words || W.setupFoot}</div>}
           <PayrollFooter />
         </div>
       )}
@@ -165,9 +155,11 @@ function SetupPage({ bank }: { bank: boolean }) {
           onSave={(off) => save({ step: "pay_schedule", payday_offset_days: off }, "Pay schedule saved.")} />
       )}
       {editing === "earlier_pay" && data && (
-        <EarlierPayModal data={data} busy={busy} onClose={() => setEditing(null)}
-          onSave={(answer) => save({ step: "earlier_pay", answer }, "Saved.")} />
+        <EarlierPayModal data={data} busy={busy} guided={guided} onClose={() => setEditing(null)}
+          onSave={async (answer) => { const ok = await save({ step: "earlier_pay", answer }, "Saved."); if (ok && guided && answer === "yes") setParams({ view: "run", step: "switch" }); }} />
       )}
+      <ReserveWindow open={reserve} onClose={() => setReserve(false)} onDone={(message) => { setReserve(false); setNotice({ tone: "ok", text: message }); stellaPayrollChanged(); void load(); }} />
+      <ExtraCheckWindow open={extra} onClose={() => setExtra(false)} prefill={extraPrefill(params)} />
       <GetPayrollHelp open={help} onClose={() => setHelp(false)} />
     </StellaShell>
   );
@@ -199,17 +191,18 @@ function ScheduleModal({ data, busy, onClose, onSave }: { data: PayrollOverviewD
     </IadmModal>
   );
 }
-function EarlierPayModal({ data, busy, onClose, onSave }: { data: PayrollOverviewData; busy: boolean; onClose: () => void; onSave: (a: "none" | "yes") => void }) {
+function EarlierPayModal({ data, busy, guided, onClose, onSave }: { data: PayrollOverviewData; busy: boolean; guided: boolean; onClose: () => void; onSave: (a: "none" | "yes") => void }) {
   const [a, setA] = useState<"none" | "yes" | null>(data.addon?.earlier_pay ?? null);
   const year = String(data.first_payday || data.today).slice(0, 4);
   return (
     <IadmModal open onClose={onClose} product="stella" size="confirm" eyebrow="SET UP PAYROLL" title="Pay earlier this year"
-      footer={<div style={{ display: "flex", gap: 6 }}><button type="button" style={btn("primary", busy || !a)} disabled={busy || !a} onClick={() => a && onSave(a)} data-tour="payroll-earlier-save">Save</button><button type="button" style={btn()} onClick={onClose}>{W.cancel}</button></div>}>
+      footer={<div style={{ display: "flex", gap: 6 }}><button type="button" style={btn("primary", busy || !a)} disabled={busy || !a} onClick={() => a && onSave(a)} data-tour="payroll-earlier-save">{guided && a === "yes" ? "Save and continue" : "Save"}</button><button type="button" style={btn()} onClick={onClose}>{W.cancel}</button></div>}>
       <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px 20px", fontSize: 12 }} data-tour="payroll-earlier-form">
         <div>Did you pay anyone in {year} before switching? Their totals are needed for W-2s.</div>
         <label style={{ display: "flex", gap: 8 }}><input type="radio" name="earlier" checked={a === "none"} onChange={() => setA("none")} /> No, nobody was paid in {year} before STELLA Payroll.</label>
         <label style={{ display: "flex", gap: 8 }}><input type="radio" name="earlier" checked={a === "yes"} onChange={() => setA("yes")} /> Yes, I paid people earlier this year (Gusto, QuickBooks or by hand).</label>
-        {a === "yes" && <Notice tone="stella">Enter each person's totals from your old payroll's report on Payroll &gt; People &gt; the person &gt; Payroll details &gt; Pay earlier this year, before your first payday. IDA counts them in the year's wage bases and on the W-2.</Notice>}
+        {a === "yes" && guided && <Notice tone="stella">On Authority, IDA reads your old payroll's reports and fills in your year so far. The next screen asks for them. You can still type a person's totals on Payroll &gt; People &gt; the person &gt; Payroll details &gt; Pay earlier this year.</Notice>}
+        {a === "yes" && !guided && <Notice tone="stella">Enter each person's totals from your old payroll's report on Payroll &gt; People &gt; the person &gt; Payroll details &gt; Pay earlier this year, before your first payday. IDA counts them in the year's wage bases and on the W-2.</Notice>}
       </div>
     </IadmModal>
   );
@@ -218,6 +211,7 @@ function EarlierPayModal({ data, busy, onClose, onSave }: { data: PayrollOvervie
 // ── screens 9, 10 and 11 ────────────────────────────────────────────────────────────────────
 function ReviewPage({ draftId, changing }: { draftId: string; changing: boolean }) {
   const { get, post, del, ready } = useStellaApi();
+  const { send } = usePayrollApi();
   const { isPhone } = useBreakpoint();
   const [, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -227,6 +221,9 @@ function ReviewPage({ draftId, changing }: { draftId: string; changing: boolean 
   const [busy, setBusy] = useState(false);
   const [help, setHelp] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [plans, setPlans] = useState<PlanKey | null>(null);
+  const [reserve, setReserve] = useState(false);
+  const base = `/ledger/payroll/stella/drafts/${encodeURIComponent(draftId)}`;
 
   const load = useCallback(async () => {
     setError(null);
@@ -238,7 +235,39 @@ function ReviewPage({ draftId, changing }: { draftId: string; changing: boolean 
   const approve = async () => {
     setBusy(true); setNotice(null);
     try { await post(`/ledger/payroll/stella/drafts/${encodeURIComponent(draftId)}/approve`, {}); await load(); }
-    catch (e) { setNotice({ tone: "stella", text: apiErrorMessage(e) }); }
+    catch (e) {
+      setNotice({ tone: "stella", text: apiErrorMessage(e) });
+      // The Checker still has findings to answer, or the bank is short for a faster payroll: the draft says which.
+      const code = errorCode(e);
+      if (code === "checker_unanswered" || code === "balance_short") await load();
+    }
+    finally { setBusy(false); }
+  };
+  /** Looks right, Fix it, or un-answer (null). Fix it then opens the place the server names. */
+  const answer = async (f: Finding, a: "looks_right" | "fix_it" | null) => {
+    setBusy(true); setNotice(null);
+    try {
+      const next = await post<ReviewData>(`${base}/findings/${encodeURIComponent(f.finding_id)}/answer`, { answer: a });
+      if (next?.draft) setData(next); else await load();
+      const to = a === "fix_it" ? safeAppRoute(f.fix?.route) : null;
+      if (to) navigate(to);
+    } catch (e) { setNotice({ tone: "bad", text: apiErrorMessage(e) }); }
+    finally { setBusy(false); }
+  };
+  const checkAgain = async () => {
+    setBusy(true); setNotice(null);
+    try { const next = await post<ReviewData>(`${base}/balance-check`, {}); if (next?.draft) setData(next); else await load(); }
+    catch (e) { setNotice({ tone: "bad", text: apiErrorMessage(e) }); }
+    finally { setBusy(false); }
+  };
+  const movePayday = async (payDate: string) => {
+    setBusy(true); setNotice(null);
+    try {
+      const x = await send<ReviewData>("POST", `${base}/move-payday`, { pay_date: payDate });
+      if (x.data?.draft) setData(x.data); else await load();
+      if (x.message) setNotice({ tone: "ok", text: x.message });
+      stellaPayrollChanged();
+    } catch (e) { setNotice({ tone: "bad", text: apiErrorMessage(e) }); }
     finally { setBusy(false); }
   };
   const remove = async () => {
@@ -250,7 +279,12 @@ function ReviewPage({ draftId, changing }: { draftId: string; changing: boolean 
 
   const d = data?.draft; const rv = data?.review;
   const title = d ? `Payroll for ${longDay(d.pay_date)}` : "Payroll";
-  const help$ = <button type="button" style={btn()} onClick={() => setHelp(true)} data-tour="payroll-get-help">{W.getHelp}</button>;
+  const help$ = (
+    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      <PlanPill name={data?.plan?.name} />
+      <button type="button" style={btn()} onClick={() => setHelp(true)} data-tour="payroll-get-help">{W.getHelp}</button>
+    </div>
+  );
 
   if (changing && d) {
     return (
@@ -288,7 +322,7 @@ function ReviewPage({ draftId, changing }: { draftId: string; changing: boolean 
 
   const approved = d && d.status !== "draft";
   return (
-    <StellaShell title={title} subtitle={d ? `Pay period ${dayNoYear(d.period_start)} to ${longDay(d.period_end)} · ${data?.people_words} · From Start a payroll run` : undefined}
+    <StellaShell title={title} subtitle={d ? `Pay period ${dayNoYear(d.period_start)} to ${longDay(d.period_end)} · ${data?.people_words} · ${data?.timing?.approve_by_words || "From Start a payroll run"}` : undefined}
       error={error} loading={!data && !error} actions={help$}>
       {d && rv && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-tour={approved ? "payroll-approved" : "payroll-review"}>
@@ -296,11 +330,13 @@ function ReviewPage({ draftId, changing }: { draftId: string; changing: boolean 
           {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
           {approved ? <ApprovedView data={data!} /> : (
             <>
+              <FastBlockCard block={data?.fast_block} busy={busy} onCheckAgain={checkAgain} onMovePayday={movePayday} onReserve={() => setReserve(true)} />
               <div style={{ display: "grid", gridTemplateColumns: isPhone ? "1fr" : "repeat(3, 1fr)", gap: 10 }} data-tour="payroll-review-numbers">
                 <Tile big={rv.total_cost != null ? money(rv.total_cost) : money(rv.before_taxes)} small={rv.total_cost != null ? "total cost of this payroll" : "before taxes; IDA adds your employer taxes"} />
                 <Tile big={`${dayNoYear(d.debit_date)} ${money(rv.leaves_bank)}`} small={`leaves ${rv.bank ? `${rv.bank.name} ${masked(rv.bank.mask)}` : "your payroll bank account"}${rv.taxes_known ? "" : " (plus employer taxes)"}`} />
                 <Tile big={rv.team_gets != null ? money(rv.team_gets) : W.workedOutByIda} small={`your team gets on ${dayNoYear(d.pay_date)}`} />
               </div>
+              <CheckerCard checker={data?.checker} busy={busy} onAnswer={answer} onSeePlan={() => setPlans("growth")} />
               {data?.taxes_note && <Notice tone="stella">{data.taxes_note}</Notice>}
               {!!data?.tax_lines?.length && (
                 <div style={card} data-tour="payroll-review-tax-lines">
@@ -355,9 +391,12 @@ function ReviewPage({ draftId, changing }: { draftId: string; changing: boolean 
                     {d.lines.map((l) => {
                       const gross = l.worker_type === "contractor" ? l.contractor_payment : l.gross_pay + l.reimbursement;
                       const take = l.worker_type === "contractor" ? l.contractor_payment : l.net_pay;
+                      const fin = data?.final_pay?.[l.worker_id] || null;
                       return (
-                        <tr key={l.worker_id}>
-                          <td style={tdS}>{l.display_name}{l.worker_type === "contractor" && <span style={{ ...pill("warn"), marginLeft: 6 }}>contractor</span>}{l.payment_method === "paper_check" && <span style={{ ...pill("plain"), marginLeft: 6 }}>paper check</span>}</td>
+                        <tr key={l.worker_id} data-final-pay={fin ? "1" : undefined}>
+                          <td style={tdS}>{l.display_name}{l.worker_type === "contractor" && <span style={{ ...pill("warn"), marginLeft: 6 }}>contractor</span>}{l.payment_method === "paper_check" && <span style={{ ...pill("plain"), marginLeft: 6 }}>paper check</span>}
+                            {fin && <span style={{ ...pill("warn"), marginLeft: 6 }} data-tour="payroll-review-final-pay">{fin.label}</span>}
+                            {fin && <div style={{ fontSize: 11, color: P.muted, marginTop: 2 }}>{fin.words}</div>}</td>
                           <td style={{ ...tdS, ...r }}>{money(gross)} · {take == null ? "after taxes" : money(take)}</td>
                         </tr>
                       );
@@ -368,8 +407,9 @@ function ReviewPage({ draftId, changing }: { draftId: string; changing: boolean 
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }} data-tour="payroll-review-actions">
                 <button type="button" style={btn("danger", busy)} disabled={busy} onClick={() => setConfirmDelete(true)} data-tour="payroll-delete-draft">{W.deleteDraft}</button>
                 <button type="button" style={btn()} onClick={() => setParams({ view: "run", draft: draftId, change: "1" })} data-tour="payroll-change-hours-open">{W.changeHours}</button>
-                <button type="button" style={btn("primary", busy)} disabled={busy} onClick={approve} data-tour="payroll-approve">{W.approve}</button>
+                <button type="button" style={{ ...btn("primary", busy || !!data?.approve?.blocked), whiteSpace: "normal" }} disabled={busy || !!data?.approve?.blocked} onClick={approve} data-tour="payroll-approve" data-approve-blocked={data?.approve?.blocked ? "1" : "0"}>{data?.approve?.label || W.approve}</button>
               </div>
+              {data?.approve?.blocked && data.approve.blocked_words && <div style={{ ...faint, textAlign: "right" }} data-approve-blocked-words>{data.approve.blocked_words}</div>}
             </>
           )}
           <PayrollFooter />
@@ -381,6 +421,8 @@ function ReviewPage({ draftId, changing }: { draftId: string; changing: boolean 
           <div style={{ padding: "16px 20px", fontSize: 12 }}>Nothing has been paid. Start a payroll run keeps its hours; you can start payroll from it again.</div>
         </IadmModal>
       )}
+      <StellaPayrollPlans open={!!plans} onClose={() => setPlans(null)} show={plans || undefined} />
+      <ReserveWindow open={reserve} onClose={() => setReserve(false)} onDone={(message) => { setReserve(false); setNotice({ tone: "ok", text: message }); void load(); }} />
       <GetPayrollHelp open={help} onClose={() => setHelp(false)} />
     </StellaShell>
   );

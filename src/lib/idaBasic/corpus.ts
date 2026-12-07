@@ -155,6 +155,8 @@ export function kindOf(heading: string): SectionKind {
 export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   // A client's Consulting (17 Nov 2026): first, so "my consulting project" is not read as a website page.
   [/consulting/i, "consulting"],
+  // 7 Dec 2026 (STELLA Payroll plans): "I'm having problems with STELLA Payroll", before the bank and plan areas.
+  [/stella payroll/i, "stellapayroll"],
   // 16 Nov 2026: the more specific areas come first, so "bills, receipts" is not the bank area and "booking and the customer portal" is not jobs.
   // 17 Nov 2026: IDA Ultra's Profit Analyst (Ledger & Reporting > Insights > Profit plan), before jobs and plan.
   // 18 Nov 2026: the Strategic Business Plan (Ask IDA), before the Profit Analyst's and plan.

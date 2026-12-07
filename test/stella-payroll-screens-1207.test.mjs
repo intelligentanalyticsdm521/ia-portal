@@ -41,7 +41,8 @@ test("the mockup's words, with IDA AI in place of Check (D7)", () => {
   assert.equal(PAYROLL_WORDS.startPayroll, "Start payroll from these hours");
   assert.equal(PAYROLL_WORDS.createDraft, "Create the draft");
   assert.equal(PAYROLL_WORDS.approve, "Approve payroll");
-  assert.equal(PAYROLL_WORDS.addonPrice, "$39 a month");
+  // STELLA Payroll plans (approved 7 Dec 2026, D15): three plans from $40; the old single price is gone everywhere.
+  assert.equal(PAYROLL_WORDS.addonPrice, "From $40 a month");
   assert.deepEqual([...PAYROLL_WORDS.personTabs], ["Pay stubs", "Tax forms", "Payroll details"]);
   for (const f of ["src/pages/stella/payroll/StellaRunPayrollPage.tsx", "src/pages/stella/payroll/StellaPayrollPeoplePage.tsx", "src/pages/stella/payroll/StellaPayrollTaxesPage.tsx",
     "src/pages/stella/payroll/PayrollParts.tsx", "src/pages/oliver/StellaPayrollStart.tsx", "src/components/stella/StellaPayrollAddon.tsx", "src/pages/public/YourPayPage.tsx"]) {
@@ -57,12 +58,12 @@ test("dates and money as the mockup writes them", () => {
   assert.equal(longDay("2027-04-09"), "Fri 9 Apr 2027");
   assert.equal(dayNoYear("2027-04-07"), "Wed 7 Apr");
   assert.equal(money(9700.32), "$9,700.32"); assert.equal(plain(7391), "7,391.00"); assert.equal(masked("4410"), "••4410");
-  assert.equal(wholeDollars(3900), "$39"); assert.equal(wholeDollars(12499), "$124.99");
+  assert.equal(wholeDollars(6500), "$65"); assert.equal(wholeDollars(12499), "$124.99");
 });
 
-test("screen 2: today $0.00, $39 a month from the first payday, $6 a person, the STELLA bill after", () => {
-  const lines = confirmLines({ on_sale: true, today_cents: 0, base_cents: 3900, per_person_cents: 600, example_people: 6, example_monthly_cents: 7500, stella_bill_after_cents: 12499, words: { nothing_now: "", next: "", example: "" } });
-  assert.deepEqual(lines.map((l) => `${l.k}: ${l.v}`), ["Today: $0.00", "From your first payday: $39 a month", "Each person paid in a month: $6", "Your STELLA bill after that (6 people): $124.99 a month"]);
+test("screen 2: today $0.00, the plan's monthly price from the first payday, its price a person, the STELLA bill after (Growth, as the plans mockup)", () => {
+  const lines = confirmLines({ on_sale: true, plan: "growth", today_cents: 0, base_cents: 6500, per_person_cents: 700, example_people: 6, example_monthly_cents: 10700, stella_bill_after_cents: 15699, words: { nothing_now: "", next: "" } });
+  assert.deepEqual(lines.map((l) => `${l.k}: ${l.v}`), ["Today: $0.00", "From your first payday: $65 a month", "Each person paid in a month: $7", "Your STELLA bill after that (6 people): $156.99 a month"]);
 });
 
 test("People: employees then contractors; the line under a name", () => {

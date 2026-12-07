@@ -25,7 +25,7 @@ import { rowShownForCrewApp } from "../lib/crewAppPick";
 import { useEffectiveTenantId } from "../lib/tenantContext";
 import { useArgusDoEnabled } from "../hooks/useArgusDo";
 import { useConnectAiSwitch } from "../hooks/useConnectYourAi";
-import { useStellaPayroll, payrollRowsShown } from "../hooks/useStellaPayroll";
+import { useStellaPayroll, payrollRowsShown, payrollReviewRowShown } from "../hooks/useStellaPayroll";
 import { FORGE_SOFTWARE, optInShown, plansNavKey, plansNavRoute, screenRoute, softwareRoot, softwareSections, softwareSlugFromPath } from "../pages/forge/forgeSoftware";
 import { featureOn, useForgeFeatures } from "../pages/forge/forgeFeatures";
 import { useForgeLabels } from "../pages/forge/forgeCustomize";
@@ -76,6 +76,8 @@ export interface SubNavItem extends VisibilityRules {
    * walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html decision 3, approved 7 Dec 2026).
    */
   stellaPayroll?: true;
+  /** Shown only to a business whose STELLA Payroll plan is Authority (Payroll review; plans mockup decision 7, 7 Dec 2026). */
+  stellaPayrollReview?: true;
   /** The role whose Needs you count shows beside the row (ARGUS → Agents). */
   needRole?: string;
   /** Highlight only on this exact route, not on the pages under it. A
@@ -1040,6 +1042,9 @@ const STELLA_NAV: SubNavConfig = {
         { key: "stella_payroll_runs", label: "Payroll runs", route: "/app/services/stella_payroll_runs" },
         { key: "stella_payroll_runs", id: "stella_payroll_people", label: "People", route: "/app/services/stella_payroll_runs?view=people", stellaPayroll: true },
         { key: "stella_payroll_runs", id: "stella_payroll_taxes", label: "Taxes & forms", route: "/app/services/stella_payroll_runs?view=taxes", stellaPayroll: true },
+        // Payroll review (STELLA Payroll plans, approved 7 Dec 2026, decision 7): the quarterly review and forecasts,
+        // tabs Review | Forecasts. Only on the Authority plan; anyone else who opens the address sees "See Authority".
+        { key: "stella_payroll_runs", id: "stella_payroll_review", label: "Payroll review", route: "/app/services/stella_payroll_runs?view=review", stellaPayrollReview: true },
       ],
     },
     {
@@ -1680,7 +1685,9 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
   // usage plan the page itself says what is needed (16 Nov 2026, Brandon: an IDA usage plan, not a tier).
   const connectAiOn = useConnectAiSwitch(config === SETTINGS_NAV ? businessId : null).rollout === true;
   // STELLA Payroll (7 Dec 2026): Run payroll, People and Taxes & forms show once it is added (asked once, on STELLA's menu only).
-  const stellaPayrollOn = payrollRowsShown(useStellaPayroll(businessId, productKey === "stella"));
+  const stellaPayrollData = useStellaPayroll(businessId, productKey === "stella");
+  const stellaPayrollOn = payrollRowsShown(stellaPayrollData);
+  const stellaPayrollReviewOn = payrollReviewRowShown(stellaPayrollData);
   // PBP-3 (28 Nov 2026): Coverage is the Staffing crew app's screen, so its row shows only when Staffing
   // is the picked crew app version (asked once, on the OLIVER menu only; lib/crewAppPick).
   const crewApp = useCrewAppPick(config === OLIVER_NAV ? businessId : null);
@@ -1769,6 +1776,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
         .filter((it) => !it.argusDo || argusDoOn)
         .filter((it) => !it.connectAi || connectAiOn)
         .filter((it) => !it.stellaPayroll || stellaPayrollOn)
+        .filter((it) => !it.stellaPayrollReview || stellaPayrollReviewOn)
         .filter((it) => productKey !== "oliver" || rowShownForCrewApp(it.key, crewApp))
         // An opt-in row (Intake, Board review) the plan does not have is SHOWN, locked: it cannot be switched on.
         .filter((it) => productKey !== "forge" || optInRowShown(it.key, forgePlan, optInShown(it.key, optInOn)))
