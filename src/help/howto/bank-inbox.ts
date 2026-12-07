@@ -91,7 +91,8 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Ledger & Reporting → Ledger → Inbox.",
-        "On a line, type in the category box under Quick categorize and pick the category that fits. What we think shows STELLA's guess.",
+        "Read the box at the top: it says what this page is for. Your bank sends every dollar in and out, and you tell IDA what each one was for so your profit and tax numbers are right.",
+        "On a line, type what it was for in the category box (try fuel, rent or payroll: typing fuel finds Vehicle & Fuel) and pick it. What we think shows STELLA's guess.",
         "Click Categorize. The line is booked and leaves the Inbox.",
         "Not a business cost? Click Personal on the line. It comes out of your business books, with Undo if you slip.",
         "If What we think is right on many lines, click Approve all suggestions to apply every guess at once.",

@@ -55,6 +55,8 @@ export const RECORD_PAYMENT_WORDS = {
   cancel: "Cancel",
   save: "Record payment",
   saving: "Recording…",
+  /** 7 Dec 2026 (Brandon): the invoice window's button opens the payment form, so it says so. */
+  recordButton: "Record payment",
   nothingOwedButton: "Mark as paid (nothing owed)",
   nothingOwedTitle: "Nothing is owed on this invoice, so there is no payment to record. One press marks it paid.",
 } as const;

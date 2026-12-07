@@ -42,7 +42,7 @@ import {
 } from "../../lib/customerModel";
 import { brandColor } from "../../config/brand";
 import { AddCustomerDrawer } from "./AddCustomerDrawer";
-import type { AddDoorKey } from "../../lib/customers/addCustomerModel";
+import { ADD_DOORS, seedFromTyped, type AddDoorKey } from "../../lib/customers/addCustomerModel";
 
 export interface PickedCustomer {
   kind: "company" | "person";
@@ -126,6 +126,8 @@ export function CustomerLocationPicker({
 
   // ── the search half ──────────────────────────────────────────────────────
   const [typed, setTyped] = useState("");
+  // The name typed when "+ New customer" was pressed: it starts the drawer's boxes.
+  const [seedName, setSeedName] = useState("");
   const [results, setResults] = useState<MixedCustomerRow[]>([]);
   const [locationHits, setLocationHits] = useState<LocationHit[]>([]);
   const [searching, setSearching] = useState(false);
@@ -380,7 +382,7 @@ export function CustomerLocationPicker({
                 type="button"
                 data-testid="picker-new-customer"
                 style={{ ...optS, borderTop: "1px solid #E2E8F0", color: brandColor("#0C4A60"), fontWeight: 600 }}
-                onClick={() => { if (onCreateCustomer) onCreateCustomer(typed.trim()); else { setOpen(false); setAdding(true); } }}
+                onClick={() => { if (onCreateCustomer) onCreateCustomer(typed.trim()); else { setSeedName(typed.trim()); setOpen(false); setAdding(true); } }}
               >
                 <span style={{ display: "flex", alignItems: "center", gap: 8 }}><Plus className="h-3.5 w-3.5" /> New customer</span>
               </button>
@@ -392,6 +394,7 @@ export function CustomerLocationPicker({
           <AddCustomerDrawer
             open={adding}
             door={createDoor}
+            seed={seedFromTyped(ADD_DOORS[createDoor].type, seedName)}
             onClose={() => setAdding(false)}
             onCreated={(added) => {
               // Back with the new customer picked: a business by its company id, a person by theirs.

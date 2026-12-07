@@ -26,6 +26,7 @@ import { PhoneInput } from "../../PhoneInput";
 // create panels and the invoice form use.
 import { CustomerLocationPicker, type CustomerLocationSelection } from "../../customers/CustomerLocationPicker";
 import { brandColor } from "../../../config/brand";
+import { ADD_DOORS, seedFromTyped } from "../../../lib/customers/addCustomerModel";
 import { AddCustomerDrawer } from "../../customers/AddCustomerDrawer";
 
 interface ContactRow {
@@ -81,6 +82,8 @@ export function NewEntityLauncher({ defaultKind = "job", api, onCancel, onResolv
   const [chosenCustomerId, setChosenCustomerId] = useState<string | null>(null);
   const [picked, setPicked] = useState<CustomerLocationSelection>({ customer: null, locationIds: [] });
   const [creatingCustomer, setCreatingCustomer] = useState(false);
+  // The name typed in the search when "+ New customer" was pressed (7 Dec 2026).
+  const [typedName, setTypedName] = useState("");
   /** The old inline New customer form, kept for the Gate D side-by-side walk. */
   const [oldCreate, setOldCreate] = useState(false);
   const [kind, setKind] = useState<Kind>(defaultKind);
@@ -102,6 +105,7 @@ export function NewEntityLauncher({ defaultKind = "job", api, onCancel, onResolv
       <AddCustomerDrawer
         open={creatingCustomer}
         door="oliver-new-job"
+        seed={seedFromTyped(ADD_DOORS["oliver-new-job"].type, typedName)}
         onClose={() => setCreatingCustomer(false)}
         onOpenOld={() => { setCreatingCustomer(false); setOldCreate(true); }}
         onCreated={(added) => {
@@ -134,7 +138,7 @@ export function NewEntityLauncher({ defaultKind = "job", api, onCancel, onResolv
             value={picked}
             onChange={setPicked}
             scope="oliver"
-            onCreateCustomer={() => setCreatingCustomer(true)}
+            onCreateCustomer={(typed) => { setTypedName(typed); setCreatingCustomer(true); }}
           />
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 16, paddingTop: 12, borderTop: "1px solid #F1F5F9" }}>
             <span style={{ fontSize: 11, color: "#5A7A8A" }}>

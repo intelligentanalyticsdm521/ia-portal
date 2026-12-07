@@ -36,7 +36,7 @@ export const TOPIC: HelpTopic = {
       asks: ["what is on the books insights screen", "profitability cash flow revenue quality and the books areas", "six charts on insights", "what does closing a month do", "does one month and basis apply to every report"],
       text: [
         "STELLA Insights fits on one screen: your income, expenses, net profit and cash (click one for its trend over the year), Doing well and Focus from your statements, and six charts. Its areas are Profitability, Cash Flow, Revenue Quality and The books; each report opens as a full table, and the address keeps your place. One month and one basis (cash or accrual) apply to every number and report.",
-        "Closing a month locks everything dated in it, so a stray edit can't change a month you've already reported on. It only closes when the ledger balances.",
+        "Closing a month locks everything dated in it, so a stray edit can't change a month you've already reported on. It only closes when the ledger balances. Do it once everything for the month is reviewed: every bank line has a category and each bank or card account matches its statement. Month end says what is left, with a button for each, and says Safe to close only when nothing is.",
       ],
     },
     {
@@ -82,8 +82,8 @@ export const TOPIC: HelpTopic = {
       steps: [
         "First clear the month's lines on Ledger & Reporting → Ledger → Inbox, and check the reports above.",
         "Open Ledger & Reporting → Month end → Close the month. Month end is three steps in order: 1 Review, 2 Reconcile, 3 Close.",
-        "Read the line at the top: it says whether your ledger balances. If it is out, STELLA refuses to close; check the trial balance first.",
-        "Click Close a period.",
+        "Read the top card: it says what closing is for and, if anything is left (bank lines with no category, accounts not yet matched to their statement), lists each with a button. It says Safe to close only when nothing is left. If your ledger is out, STELLA refuses to close; check the trial balance first.",
+        "Click Close a period. The box lists anything still left for the month and says what closing anyway does (those lines are locked as they are; the button then reads Close anyway).",
         "Set From and To to the first and last day of the month, and add Notes on what you reviewed.",
         "Click Close the period. It shows as closed under Periods, with when it was closed.",
         "To fix something in a closed month, post an adjusting entry on Ledger & Reporting → Ledger → Accounting → Journal Entries, or click Reopen on the month under Periods.",

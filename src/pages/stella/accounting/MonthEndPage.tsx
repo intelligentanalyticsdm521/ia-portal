@@ -19,12 +19,36 @@ import { PlanWall } from "../../../components/PlanWall";
 import { ReconcileTab } from "./AccountingPage";
 import { PeriodCloseBody } from "./PeriodClosePage";
 import {
-  MONTH_END_WORDS as W, monthEndTabs, monthEndStepFrom, reviewWords, accountLine, periodName,
+  MONTH_END_WORDS as W, CLOSE_PURPOSE, monthEndTabs, monthEndStepFrom, reviewWords, accountLine, periodName, closeReadiness,
   type MonthEndData,
 } from "./monthEndWords";
 
 const card: React.CSSProperties = { background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "16px 18px", marginBottom: 16 };
 const accent: React.CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 36, padding: "7px 13px", fontSize: 12, fontWeight: 600, borderRadius: 6, border: `1px solid ${STELLA_RASPBERRY}`, background: STELLA_RASPBERRY, color: "#fff", cursor: "pointer", textDecoration: "none" };
+
+/** "Safe to close" only when nothing is left; else what is left, one button each. */
+export function CloseLeft({ ready }: { ready: ReturnType<typeof closeReadiness> }) {
+  if (ready.safe === null) return <div style={{ fontSize: 12, color: "#5A7A8A" }}>Checking what is left{"…"}</div>;
+  if (ready.safe) {
+    return (
+      <div data-close-status="safe" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "#047857" }}>
+        <CheckCircle2 size={16} /> Safe to close {ready.month}: nothing is left.
+      </div>
+    );
+  }
+  return (
+    <div data-close-status="left">
+      <div style={{ fontSize: 13, fontWeight: 700, color: "#92400E", marginBottom: 6 }}>Not ready to close {ready.month}. Still to do:</div>
+      {ready.items.map((it) => (
+        <div key={it.key} data-close-left={it.key}
+          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "7px 0", borderTop: `1px solid ${STELLA_PETAL}` }}>
+          <span style={{ fontSize: 12, color: "#0B1C24" }}>{it.text}</span>
+          <Link to={it.route} style={accent}>{it.button}</Link>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function StellaMonthEndPage() {
   const api = useStellaApi();
@@ -32,19 +56,29 @@ export function StellaMonthEndPage() {
   const step = monthEndStepFrom(params.get("step"));
   const [data, setData] = useState<MonthEndData | null>(null);
   const [startFor, setStartFor] = useState<string | null>(null);
+  const [tb, setTb] = useState<{ balanced: boolean; difference: number; debit: number; credit: number } | null>(null);
 
   const load = useCallback(() => {
     if (!api.ready) return;
     api.get<MonthEndData>("/ledger/month-end").then(setData).catch(() => setData(null));
+    api.get<{ totals: { balanced: boolean; difference: number; debit: number; credit: number } }>("/ledger/trial-balance?basis=cash").then((r) => setTb(r.totals)).catch(() => setTb(null));
   }, [api]);
   useEffect(() => { load(); }, [load]);
 
   const setStep = (key: string) => { const next = new URLSearchParams(params); next.set("step", key); setParams(next, { replace: true }); };
   const bank = (data?.accounts || []).filter((a) => a.is_bank_or_card);
   const review = data ? reviewWords(data) : null;
+  const ready = closeReadiness(data, tb);
 
   return (
     <StellaShell title={W.title} subtitle={W.subtitle(data)}>
+      {/* 7 Dec 2026: what closing is for, and what is left, before the three steps (Brandon: "what are we
+          trying to accomplish here"). "Safe to close" shows ONLY when nothing is left. */}
+      <div data-tour="stella-month-end-purpose" style={{ ...card, marginBottom: 12 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24" }}>{CLOSE_PURPOSE.lead}</div>
+        <div style={{ fontSize: 12, color: "#5A7A8A", margin: "4px 0 10px", lineHeight: 1.55 }}>{CLOSE_PURPOSE.how}</div>
+        <CloseLeft ready={ready} />
+      </div>
       <StellaTabs tabs={monthEndTabs(data)} active={step} onChange={setStep} dataTour="stella-month-end-steps" />
 
       {step === "review" && (
@@ -92,7 +126,7 @@ export function StellaMonthEndPage() {
 
       {step === "close" && (
         <PlanWall serviceKey="stella_settings_period_close">
-          <PeriodCloseBody onChanged={load} />
+          <PeriodCloseBody onChanged={load} ready={ready} />
         </PlanWall>
       )}
     </StellaShell>

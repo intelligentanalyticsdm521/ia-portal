@@ -80,9 +80,11 @@ describe("RR-s2: Month end has its own place", () => {
     const page = read("pages/stella/accounting/MonthEndPage.tsx");
     assert.match(page, /api\.get<MonthEndData>\("\/ledger\/month-end"\)/);
     assert.match(page, /<ReconcileTab monthEnd=\{data\} startFor=\{startFor\}/);
-    assert.match(page, /<PlanWall serviceKey="stella_settings_period_close">\s+<PeriodCloseBody onChanged=\{load\} \/>/, "closing keeps its plan wall");
+    assert.match(page, /<PlanWall serviceKey="stella_settings_period_close">\s+<PeriodCloseBody onChanged=\{load\} ready=\{ready\} \/>/, "closing keeps its plan wall");
     const close = read("pages/stella/accounting/PeriodClosePage.tsx");
-    assert.doesNotMatch(close, /Close anyway|Fix these first|month-end/, "no warning or refusal on open items is built");
+    // 7 Dec 2026 (Brandon): the Close dialog now lists what is left and says what closing anyway does; it still never refuses.
+    assert.match(close, /Close anyway/);
+    assert.doesNotMatch(close, /Fix these first|disabled=\{[^}]*ready/, "closing is never refused on open items");
   });
 
   test("both old doors stay, as links that open the new page; Accounting's new sentence", () => {
@@ -176,7 +178,7 @@ describe("RR-s4.2: Periods you closed", () => {
     const close = read("pages/stella/accounting/PeriodClosePage.tsx");
     const body = close.slice(close.indexOf("export function PeriodCloseBody("));
     const had = [
-      "Close a period", "Your ledger balances: debits", "Safe to close.", "Your ledger is out by", "STELLA will refuse to close a period over an", '{ key: "period", label: "Period" }',
+      "Close a period", "Your ledger is out by", "STELLA will refuse to close a period over an", '{ key: "period", label: "Period" }',
       '{ key: "state", label: "Status" }', '{ key: "closed_at", label: "Closed", type: "datetime" }', '{ key: "notes", label: "Notes" }', "<Unlock size={12} /> Reopen",
       'title="No periods closed yet"', 'label="From"', 'label="To"', 'label="Notes"', "Optional: what was reviewed before closing?", "Close the period", "Cancel",
       "Everything dated inside this range is locked.", '"/ledger/periods/close"', "/reopen`", "/ledger/trial-balance?basis=cash",

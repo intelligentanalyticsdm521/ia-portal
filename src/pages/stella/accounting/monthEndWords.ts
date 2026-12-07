@@ -148,3 +148,70 @@ export const DELETE_RECONCILIATION_ASK = {
   body: "Nothing in your ledger changes: only this worksheet goes.",
   confirmLabel: "Yes, delete it",
 } as const;
+
+// 7 Dec 2026, Brandon's money-loop walk: "what are we trying to accomplish here. Are there supposed to be
+// outstanding items that are flagged as opened, I don't really understand the purpose here. I'm not an
+// accountant." The page now says what closing is for, and "Safe to close" appears ONLY when nothing is left.
+export const CLOSE_PURPOSE = {
+  lead: "Closing a month locks it, so nobody changes that month's numbers by accident.",
+  how: "Do it once everything for the month is reviewed: every bank line has a category (step 1) and each bank or card account matches its statement (step 2). Closing is never a trap: you can reopen a month, and it is recorded when you do.",
+  reconcileWhat: "Reconcile means checking that what STELLA shows for an account matches the bank's own statement.",
+} as const;
+
+export interface CloseLeftItem {
+  key: "inbox" | "reconcile" | "ledger";
+  text: string;
+  button: string;
+  /** Where the button goes. */
+  route: string;
+}
+export interface CloseReadiness {
+  /** True ONLY when nothing is left. null: still reading. */
+  safe: boolean | null;
+  month: string;
+  items: CloseLeftItem[];
+  /** Said in the Close dialog when something is left: what happens if you close anyway. */
+  ifYouCloseAnyway: string | null;
+}
+
+/** What is left before this month can be closed, in plain words, each with the button that goes to it. */
+export function closeReadiness(
+  d: MonthEndData | null,
+  tb: { balanced: boolean; difference: number } | null,
+): CloseReadiness {
+  if (!d) return { safe: null, month: periodName(null), items: [], ifYouCloseAnyway: null };
+  const month = periodName(d.period);
+  const items: CloseLeftItem[] = [];
+  if (d.unreviewed > 0) {
+    items.push({
+      key: "inbox",
+      text: `${d.unreviewed} bank line${d.unreviewed === 1 ? "" : "s"} still need${d.unreviewed === 1 ? "s" : ""} a category`,
+      button: "Open the Inbox",
+      route: "/app/services/stella_ledger_inbox",
+    });
+  }
+  if (d.to_reconcile > 0) {
+    items.push({
+      key: "reconcile",
+      text: `${d.to_reconcile} bank or card account${d.to_reconcile === 1 ? "" : "s"} not yet matched to ${d.to_reconcile === 1 ? "its" : "their"} statement`,
+      button: "Reconcile",
+      route: monthEndRoute("reconcile"),
+    });
+  }
+  if (tb && !tb.balanced) {
+    items.push({
+      key: "ledger",
+      text: `Your ledger is out by $${Math.abs(tb.difference).toFixed(2)}`,
+      button: "Open the Trial Balance",
+      route: "/app/services/stella_ledger_trial_balance",
+    });
+  }
+  const safe = items.length === 0;
+  return {
+    safe,
+    month,
+    items,
+    ifYouCloseAnyway: safe ? null
+      : `If you close ${month} anyway, the lines above are locked as they are. Costs that were never categorized stay missing from your profit and tax numbers until you reopen the month (it is recorded) or post an adjusting entry.`,
+  };
+}

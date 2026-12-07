@@ -169,6 +169,13 @@ export const STELLA_PAGES: PageContentMap = {
       "New bank and card lines queue here until you've told STELLA what they are. Clear it with coffee once a week and your books stay accurate without ever feeling like bookkeeping. What we think shows STELLA's guess for each line.",
     onPage: [
       {
+        title: "What this page is for",
+        body:
+          "Your bank sends every dollar in and out. Tell IDA what each one was for (fuel, payroll, a customer paying you, moving money between your accounts) so your profit and tax numbers are right. The box says it, and each row's buttons say what they do.",
+        targetSelector: '[data-tour="stella-inbox-purpose"]',
+        placement: "bottom",
+      },
+      {
         title: "Categorize in one tap",
         body:
           "Every uncategorized line carries its own category picker, expense categories first for money out and income first for money in. Pick one, hit Categorize, and the row leaves the queue. Personal takes a line out of your books at once, with Undo if you slip.",
@@ -229,7 +236,7 @@ export const STELLA_PAGES: PageContentMap = {
         waitForMs: 3000,
         title: "Pick a category for one line",
         body:
-          "This is a real line from your bank, so pick the category that truly fits. Type to search; expense categories come first for money out, income first for money in. Click Next once it's picked.",
+          "This is a real line from your bank, so pick the category that truly fits. Type what it was for (try fuel, rent or payroll: typing fuel finds Vehicle & Fuel); expense categories come first for money out, income first for money in. Click Next once it's picked.",
         placement: "left",
       },
       {
@@ -613,6 +620,13 @@ export const STELLA_PAGES: PageContentMap = {
       "Month end is three steps in order: Review, Reconcile, Close. Reconciling ticks off what cleared your bank statement, account by account, and will not finish while there is a difference.",
     onPage: [
       {
+        title: "What closing is for",
+        body:
+          "Closing a month locks it, so nobody changes that month's numbers by accident. This card says it, and lists what is still left for the month (bank lines with no category, accounts not yet matched to their statement), each with a button. It says Safe to close only when nothing is left.",
+        targetSelector: '[data-tour="stella-month-end-purpose"]',
+        placement: "bottom",
+      },
+      {
         title: "The three steps",
         body:
           "1 Review says how many bank lines from the month still need a category. 2 Reconcile lists your bank and card accounts. 3 Close locks the month. Each tab says what is left on it.",
@@ -658,9 +672,16 @@ export const STELLA_PAGES: PageContentMap = {
       "Closing a period locks it, so a stray edit cannot quietly change a month you have already reported on. STELLA checks that the ledger balances before it will close, and reopening is deliberate and recorded.",
     onPage: [
       {
+        title: "What closing is for",
+        body:
+          "Closing a month locks it, so nobody changes that month's numbers by accident. Do it once everything for the month is reviewed. The top card lists anything still left, with a button for each, and says Safe to close only when nothing is.",
+        targetSelector: '[data-tour="stella-month-end-purpose"]',
+        placement: "bottom",
+      },
+      {
         title: "Close a period",
         body:
-          "Press Close a period, set From and To (the first and last day of the month), add Notes on what you reviewed, then Close the period. Everything dated inside is locked; a correction afterward is an adjusting entry.",
+          "Press Close a period, set From and To (the first and last day of the month), add Notes on what you reviewed, then Close the period. The box lists anything still left and says what closing anyway does; the button then reads Close anyway. Everything dated inside is locked; a correction afterward is an adjusting entry.",
         targetSelector: '[data-tour="stella-close-period"]',
         placement: "bottom",
       },
@@ -677,7 +698,7 @@ export const STELLA_PAGES: PageContentMap = {
         targetSelector: '[data-tour="stella-month-end-steps-close"]',
         advance: "click",
         title: "Open step 3, Close",
-        body: "Press 3 Close. The line at the top says whether your ledger balances; if it does not, STELLA refuses to close.",
+        body: "Press 3 Close. The card at the top says what is left for the month; if your ledger does not balance, STELLA refuses to close.",
         placement: "bottom",
       },
       {
@@ -930,7 +951,7 @@ export const STELLA_PAGES: PageContentMap = {
   stella_bills: {
     title: "Bills: what you owe your suppliers",
     body:
-      "Record a bill when it arrives, pay it when it's due, and see what is overdue at a glance. Paying a bill books the money out, so your books and your bank agree.",
+      "Record a bill when it arrives, pay it when it's due, and see what is overdue at a glance. Paying a bill books the money out, so your books and your bank agree. On Record a bill, What it is for is a search box: type fuel and Vehicle & Fuel comes up, so there is no list to scroll.",
   },
   stella_assets: {
     title: "Assets: the truck, the mower, the laptop",

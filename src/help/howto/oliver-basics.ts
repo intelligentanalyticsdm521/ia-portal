@@ -606,7 +606,7 @@ export const TOPIC: HelpTopic = {
         "gate code when adding a location",
       ],
       steps: [
-        "Open Invoicing & Administration → Customers → Contacts and click + New customer (it opens on Business). The same drawer opens from + New job, the invoice's customer search and Create a proposal; there it ends with Create customer and continue and takes you back with the customer picked.",
+        "Open Invoicing & Administration → Customers → Contacts and click + New customer (it opens on Business). The same drawer opens from + New job, the invoice's customer search and Create a proposal; from + New job and the invoice's customer search it opens on Individual with the name you typed in the search already filled in, and it ends with Create customer and continue and takes you back with the customer picked.",
         "Type the Business name. Under Main contact type who you deal with (First name, Last name, Title, Email, Phone), or leave it empty: it is saved as Main contact not known yet.",
         "Under Business phone and email add the Office phone and the Billing email (invoices go there), then the Billing address.",
         "Under How many locations? choose One location (Same as the billing address, or its own address) or Several locations: a card per location, + Add another location, or Paste a list of addresses, one per line.",

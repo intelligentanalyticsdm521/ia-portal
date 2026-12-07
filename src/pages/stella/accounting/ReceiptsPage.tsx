@@ -31,6 +31,7 @@ import {
   DbEmpty, DbNotice, useNotice, Pill, DbModal,
 } from "../dbmanager/DbManagerKit";
 import { localDayIso } from "../../../lib/localDay";
+import { CoaPicker } from "../CoaPicker";
 
 type Account = { coa_account_id: string; code: string; name: string; type: string };
 
@@ -209,10 +210,7 @@ export function StellaReceiptsPage() {
                 onChange={(e) => setTax(e.target.value)} />
             </DbField>
             <DbField label="Category">
-              <DbSelect value={coaId} onChange={(e) => setCoaId(e.target.value)}>
-                <option value="">pick an expense account</option>
-                {accounts.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} · {a.name}</option>)}
-              </DbSelect>
+              <CoaPicker accounts={accounts} value={coaId} onChange={setCoaId} preferredType="expense" placeholder="Type to find a category (fuel, supplies…)" />
             </DbField>
             <DbField label="Notes" hint="optional">
               <DbInput value={notes} maxLength={2000} placeholder="What it was for"
