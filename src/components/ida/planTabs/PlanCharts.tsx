@@ -75,7 +75,7 @@ export function MonthBars({ piece, chart, series, height = 170 }: { piece: Piece
   return (
     <div role="img" aria-label={`${chart.title}: ${series.months.map((m, i) => `${monthLabel(m, true)} ${fmtValue(series.data[i], chart.fmt)}`).join(", ")}`} data-plan-chart={chart.key} data-chart-metric={chart.metric}>
       {max > 0
-        ? <Measured className={`w-full ${height <= 120 ? "h-[120px]" : "h-[170px]"}`} fallback={{ w: 420, h: height }}>{(w, h) => <Columns W={w} H={h} labels={labels} long={series.months.map((m) => monthLabel(m, true))} stacks={[{ name: chart.title, color: BI_DATA_COLORS[piece].line, data: series.data }]} fmt={chart.fmt} />}</Measured>
+        ? <Measured className={`w-full ${height <= 120 ? "h-[120px]" : "h-[120px] min-[641px]:h-[170px]"}`} fallback={{ w: 420, h: height }}>{(w, h) => <Columns W={w} H={h} labels={labels} long={series.months.map((m) => monthLabel(m, true))} stacks={[{ name: chart.title, color: BI_DATA_COLORS[piece].line, data: series.data }]} fmt={chart.fmt} />}</Measured>
         : <p className="m-0 rounded-lg border border-dashed px-3 py-6 text-center text-[12.5px]" style={{ borderColor: LINE, color: MUTED }} data-chart-zero>Every month reads {fmtValue(0, chart.fmt)}.</p>}
     </div>
   );
@@ -99,7 +99,7 @@ export function ForecastChart({ chart, series, goalMonthly, height = 200 }: { ch
         {FORECAST_KEY.filter((k) => k.name !== "With the plan" || f.plan).map((k) => <span key={k.name}><i className="mr-1.5 inline-block h-[3px] w-4 rounded align-middle" style={{ background: k.color }} />{k.name}</span>)}
       </div>
       <div role="img" aria-label={`${chart.title}: measured ${fmtValue(series.data[series.data.length - 1], chart.fmt)} last month; no change ${fmtValue(f.flatValue, chart.fmt)} a month${f.goal !== null ? `; with the plan ${fmtValue(f.goal, chart.fmt)} a month in twelve months` : ""}`}>
-        <Measured className="h-[200px] w-full" fallback={{ w: 640, h: height }}>{(w, h) => <LineChart W={w} H={h} labels={f.labels} series={lines} fmt={chart.fmt} split={f.split} />}</Measured>
+        <Measured className="h-[130px] w-full min-[641px]:h-[200px]" fallback={{ w: 640, h: height }}>{(w, h) => <LineChart W={w} H={h} labels={f.labels} series={lines} fmt={chart.fmt} split={f.split} />}</Measured>
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[12px]" style={{ color: INK }} data-forecast-facts>
         <span>Last month: <b>{fmtValue(series.data[series.data.length - 1], chart.fmt)}</b></span>

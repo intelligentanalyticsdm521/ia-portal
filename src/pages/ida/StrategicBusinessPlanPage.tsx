@@ -458,7 +458,7 @@ export function Stands({ page, profit }: { page: BusinessPlanPage; profit: Profi
   const summary = (
     <div className="flex flex-col gap-1.5 rounded-r-xl border-l-4 px-4 py-3" style={{ borderColor: UV, background: TINT }} data-tour="sbp-stands" data-sbp-stands>
       <div className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: UVT }}>{BP_WORDS.standsEyebrow}</div>
-      {page.plan?.summary ? <p className="m-0 text-[14px]" style={{ color: INK }}><b>{page.plan.summary}</b></p> : <p className="m-0 text-[13px]" style={{ color: MUTED }}>The summary is written at the next run.</p>}
+      {page.plan?.summary ? <p className="m-0 text-[13px] min-[641px]:text-[14px]" style={{ color: INK }}><b>{page.plan.summary}</b></p> : <p className="m-0 text-[13px]" style={{ color: MUTED }}>The summary is written at the next run.</p>}
       <p className="m-0 text-[11.5px]" style={{ color: MUTED }}>{page.howCounted?.privacy || BP_WORDS.privacyFallback}{sure ? ` ${sure}` : ""}</p>
     </div>
   );

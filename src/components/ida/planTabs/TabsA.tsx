@@ -31,13 +31,14 @@ const strategyOf = (c: PlanCtx, piece: Piece) => c.page.strategies.find((s) => s
 
 /** A Watch or Off plan says so on every tab, with Set to Focus (the mockup's Watch card; the binder's On Watch note). */
 export function WatchCard({ c, piece }: { c: PlanCtx; piece: Piece }) {
+  const { isPhone } = useBreakpoint();
   const s = strategyOf(c, piece);
   if (!s || s.focus === "focus") return null;
   return (
     <Quiet data={{ "data-plan-watch": piece }}>
       <div className="flex flex-wrap items-center gap-2"><b>{s.strategyName}</b><Tag tone="gray">{FOCUS_WORDS[s.focus]}</Tag></div>
       <span className="text-[12.5px]">{s.focus === "off" ? PT_WORDS.offLine : PT_WORDS.watchLine(s.strategyName, s.managerName)}</span>
-      <span className="text-[12px]" style={{ color: MUTED }}>Same seven tabs, same order. Also opens from {PLAN_INSIGHTS[piece].path}.</span>
+      {!isPhone && <span className="text-[12px]" style={{ color: MUTED }}>Same seven tabs, same order. Also opens from {PLAN_INSIGHTS[piece].path}.</span>}
       <div className="flex flex-wrap items-center gap-2">
         <Btn small disabled={c.busy === `focus:${piece}`} onClick={() => c.pickFocus(s, "focus")} data={{ "data-plan-set-focus": piece }}>{PT_WORDS.setFocus}</Btn>
       </div>
@@ -231,13 +232,14 @@ function useFindingAt(key: string | null, ready: boolean) {
 }
 
 export function StandTab({ c, at, typeKey }: { c: PlanCtx; at: string | null; typeKey: string | null }) {
+  const { isPhone } = useBreakpoint();
   useFindingAt(at, true);
   if (!c.piece) {
-    const sub = ["numbers", "charts", "jobs", "wl"].includes(c.sub || "") ? (c.sub as string) : "numbers";
+    const sub = ["numbers", "charts", "jobs", "wl", ...(isPhone ? ["notread"] : [])].includes(c.sub || "") ? (c.sub as string) : "numbers";
     return (
       <>
         <SubPills label="Area" value={sub} onPick={(k) => c.go({ sub: k === "numbers" ? null : k, f: null })} tour="pt-stand-subs"
-          items={[{ key: "numbers", label: "The business" }, { key: "charts", label: "One chart each" }, { key: "jobs", label: "What jobs earn" }, { key: "wl", label: "Working / not" }]} />
+          items={[{ key: "numbers", label: "The business" }, { key: "charts", label: "One chart each" }, { key: "jobs", label: "What jobs earn" }, { key: "wl", label: "Working / not" }, ...(isPhone ? [{ key: "notread", label: "Not read" }] : [])]} />
         {sub === "numbers" && <Stands page={c.page} profit={c.profit} />}
         {sub === "charts" && (
           <div className="grid gap-3 min-[761px]:grid-cols-2" data-pt-whole-charts>
@@ -261,13 +263,13 @@ export function StandTab({ c, at, typeKey }: { c: PlanCtx; at: string | null; ty
           </>
         )}
         {sub === "wl" && ((c.page.findings || []).length ? <FindingsBox findings={c.page.findings} /> : <Quiet>Nothing was found yet. Findings are written at the next run of your plan.</Quiet>)}
-        <NotRead lines={c.page.notRead || []} />
+        {(!isPhone || sub === "notread") && <NotRead lines={c.page.notRead || []} />}
       </>
     );
   }
   const piece = c.piece;
   const charts = STAND_CHARTS[piece];
-  const extra = [{ key: "wl", label: "Working / not" }, { key: "flow", label: "Where you are" }, ...(piece === "stella" ? [{ key: "jobs", label: "Job earnings" }, { key: "small", label: "Small accounts" }] : [])];
+  const extra = [{ key: "wl", label: "Working / not" }, { key: "flow", label: "Where you are" }, ...(piece === "stella" ? [{ key: "jobs", label: "Job earnings" }, { key: "small", label: "Small accounts" }] : []), ...(isPhone ? [{ key: "notread", label: "Not read" }] : [])];
   const keys = [...charts.map((x) => x.key), ...extra.map((x) => x.key)];
   const sub = typeKey ? "jobs" : keys.includes(c.sub || "") ? (c.sub as string) : charts[0].key;
   const findings = pieceFindings(c, piece);
@@ -295,7 +297,7 @@ export function StandTab({ c, at, typeKey }: { c: PlanCtx; at: string | null; ty
       {sub === "flow" && <StrategyFlowStep piece={piece} year={c.year} step="assess" onStep={(s) => c.go(s === "assess" ? { sub: "flow" } : s === "track" ? { tab: "review", sub: "track" } : { tab: "strategy", sub: s === "goal" ? "goal" : s === "plan" ? "who" : null, panel: s === "discover" ? "interview" : null })} />}
       {sub === "jobs" && piece === "stella" && <StellaEarnings typeKey={typeKey} go={(n) => c.go({ ...n, sub: "jobs" })} />}
       {sub === "small" && piece === "stella" && (c.page.smallAccounts ? <SmallAccounts small={c.page.smallAccounts} /> : <Quiet>No small accounts in this run.</Quiet>)}
-      <NotRead lines={notReadBy?.[piece] || []} />
+      {(!isPhone || sub === "notread") && <NotRead lines={notReadBy?.[piece] || []} />}
     </>
   );
 }

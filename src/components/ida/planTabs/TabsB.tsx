@@ -22,6 +22,7 @@ import {
 } from "../../../lib/planTabs";
 import { ChartNote, ForecastChart, SourceLine } from "./PlanCharts";
 import { ManagerNote, WatchCard } from "./TabsA";
+import { useBreakpoint } from "../../../hooks/useBreakpoint";
 import { Any, Btn, Card, Eyebrow, INK, LINE, LinkBtn, MUTED, PhonePanes, PhoneStepper, Quiet, Seg, SubPills, Tag, UVT, docSection, type PlanCtx } from "./parts";
 
 /** Year and Quarter of a product strategy (last, this and next quarter; later ones are disabled), with its quarter line. */
@@ -81,7 +82,7 @@ export function DaysTab({ c }: { c: PlanCtx }) {
             </select>
           </label>
         </div>
-        <span className="text-[12px]" style={{ color: MUTED }}>{c.piece ? PT_WORDS.everyTask : PT_WORDS.wholeTasks}</span>
+        <span className="hidden text-[12px] min-[641px]:inline" style={{ color: MUTED }}>{c.piece ? PT_WORDS.everyTask : PT_WORDS.wholeTasks}</span>
       </div>
       {!c.piece && (
         <SubPills label="Plan" value={filter || "all"} onPick={(k) => c.go({ only: k === "all" ? null : k })}
@@ -148,18 +149,28 @@ export function ForecastTab({ c }: { c: PlanCtx }) {
         ? <SubPills label="Measure" value={key} onPick={(k) => c.go({ sub: k === measures[0].key ? null : k })} items={measures.map((m) => ({ key: m.key, label: m.pill }))} tour="pt-measures" />
         : <SubPills label="Plan" value={piece} onPick={(k) => c.go({ sub: k })} items={SERIES_ORDER.map((p) => ({ key: p as string, label: PLAN_SHORT[p] }))} tour="pt-measures" />}
       {(() => {
-        const chartCard = (
+        const head = (
           <>
-            <Card data={{ "data-pt-forecast": chart.key }} tour="pt-forecast">
-              <div className="flex flex-wrap items-center gap-2"><h3 className="m-0 text-[14px] font-bold" style={{ color: INK }}>{chart.title.replace(/ by month$/, " a month")}</h3>{series.data.filter((v) => v !== null).length < 12 && st.status === "ready" && <Tag tone="warn">Low confidence: {series.data.filter((v) => v !== null).length} months measured</Tag>}</div>
-              <ChartNote state={st.status} />
-              {st.status === "ready" && <ForecastChart chart={chart} series={series} goalMonthly={goal?.monthly ?? null} />}
-              {goal ? <p className="m-0 text-[12px]" style={{ color: INK }} data-pt-goal-words>{goal.words}</p> : st.status === "ready" && <p className="m-0 text-[12px]" style={{ color: MUTED }} data-pt-no-goal>{PT_WORDS.forecastNoGoal}</p>}
-              <SourceLine chart={chart} />
-            </Card>
-            <p className="m-0 text-[12px]" style={{ color: MUTED }} data-pt-forecast-note>{PT_WORDS.forecastNote}</p>
+            <div className="flex flex-wrap items-center gap-2"><h3 className="m-0 text-[14px] font-bold" style={{ color: INK }}>{chart.title.replace(/ by month$/, " a month")}</h3>{series.data.filter((v) => v !== null).length < 12 && st.status === "ready" && <Tag tone="warn">Low confidence: {series.data.filter((v) => v !== null).length} months measured</Tag>}</div>
+            <ChartNote state={st.status} />
+            {st.status === "ready" && <ForecastChart chart={chart} series={series} goalMonthly={goal?.monthly ?? null} />}
           </>
         );
+        const notes = (
+          <>
+            {goal ? <p className="m-0 text-[12px]" style={{ color: INK }} data-pt-goal-words>{goal.words}</p> : st.status === "ready" && <p className="m-0 text-[12px]" style={{ color: MUTED }} data-pt-no-goal>{PT_WORDS.forecastNoGoal}</p>}
+            <SourceLine chart={chart} />
+          </>
+        );
+        const note = <p className="m-0 text-[12px]" style={{ color: MUTED }} data-pt-forecast-note>{PT_WORDS.forecastNote}</p>;
+        const chartCard = (
+          <>
+            <Card data={{ "data-pt-forecast": chart.key }} tour="pt-forecast">{head}{notes}</Card>
+            {note}
+          </>
+        );
+        const phoneChart = <Card data={{ "data-pt-forecast": chart.key }} tour="pt-forecast">{head}</Card>;
+        const phoneNotes = <Card>{notes}{note}</Card>;
         const trackCards = tracks.length ? (
           <>
             {tracks.map((t) => (
@@ -171,7 +182,7 @@ export function ForecastTab({ c }: { c: PlanCtx }) {
         ) : null;
         return (
           <PhonePanes label="Forecast parts"
-            panes={[{ key: "chart", label: "Forecast", node: chartCard }, { key: "tracks", label: "Check-in numbers", node: trackCards }]}
+            panes={[{ key: "chart", label: "Forecast", node: phoneChart }, { key: "notes", label: "How to read it", node: phoneNotes }, { key: "tracks", label: "Check-in numbers", node: trackCards }]}
             desktop={<>{chartCard}{trackCards}</>} />
         );
       })()}
@@ -195,7 +206,7 @@ export function BudgetTab({ c }: { c: PlanCtx }) {
       {(() => {
         const tiles = (
           <>
-            <div className="grid grid-cols-1 gap-2.5 min-[641px]:grid-cols-3" data-pt-budget-tiles data-tour="pt-budget">
+            <div className="grid grid-cols-3 gap-2 min-[641px]:gap-2.5" data-pt-budget-tiles data-tour="pt-budget">
               <Tile label="Known spend a month" big={`$${Math.round(t.monthly).toLocaleString("en-US")}`} sub="from your strategies' own budgets" />
               <Tile label="Planned in all" big={`$${Math.round(t.total).toLocaleString("en-US")}`} sub="the rows below, added up" />
               <Tile label="Still to price" big={String(t.toPrice)} sub="a quote comes first; nothing is billed without your yes" />
@@ -239,9 +250,9 @@ export function BudgetTab({ c }: { c: PlanCtx }) {
 function Tile({ label, big, sub }: { label: string; big: string; sub: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5 rounded-xl border bg-white px-3 py-2.5" style={{ borderColor: LINE }} data-pt-tile={label}>
-      <span className="text-[12px]" style={{ color: MUTED }}>{label}</span>
-      <span className="text-[21px] font-bold" style={{ color: INK }}>{big}</span>
-      <span className="text-[11.5px]" style={{ color: MUTED }}>{sub}</span>
+      <span className="text-[11.5px] min-[641px]:text-[12px]" style={{ color: MUTED }}>{label}</span>
+      <span className="text-[18px] font-bold min-[641px]:text-[21px]" style={{ color: INK }}>{big}</span>
+      <span className="hidden text-[11.5px] min-[641px]:block" style={{ color: MUTED }}>{sub}</span>
     </div>
   );
 }
@@ -251,6 +262,7 @@ function Tile({ label, big, sub }: { label: string; big: string; sub: string }) 
 const TRACK_TONE = { yes: "ok", zero: "bad", under: "warn", unread: "gray" } as const;
 
 export function ReviewTab({ c }: { c: PlanCtx }) {
+  const { isPhone } = useBreakpoint();
   const checkins = docSection(c.home, "checkins");
   if (!c.piece) {
     const wholeReview = (
@@ -320,12 +332,25 @@ export function ReviewTab({ c }: { c: PlanCtx }) {
           <ChartNote state={st.status} />
           {st.status === "ready" && rows.length > 0 && (
             <Card data={{ "data-pt-review-table": month }}>
-              <div className="overflow-x-auto"><table className="w-full min-w-[440px] text-[12.5px]">
-                <thead><tr className="text-left text-[11px] uppercase tracking-wide" style={{ color: MUTED }}><th className="py-1 pr-2">Measure</th><th className="py-1 pr-2 text-right">Forecast</th><th className="py-1 pr-2 text-right">Actual</th><th className="py-1">On track?</th></tr></thead>
-                <tbody>{rows.map((r) => <tr key={r.key} className="border-t" style={{ borderColor: LINE }} data-pt-review-row={r.key}><td className="py-1.5 pr-2">{r.measure}</td><td className="py-1.5 pr-2 text-right">{r.forecast}</td><td className="py-1.5 pr-2 text-right"><b>{r.actual}</b></td><td className="py-1.5"><Tag tone={TRACK_TONE[r.onTrack]}>{r.words}</Tag></td></tr>)}</tbody>
-              </table></div>
-              <p className="m-0 text-[11.5px]" style={{ color: MUTED }}>{PT_WORDS.reviewForecast}</p>
-              <SourceLine chart={charts[0]} />
+              {isPhone ? (
+                <PhoneStepper rows={rows} noun="Measure" render={(r) => (
+                  <div key={r.key} className="flex flex-col gap-1 text-[12.5px]" data-pt-review-row={r.key}>
+                    <b className="text-[14px]" style={{ color: INK }}>{r.measure}</b>
+                    <span style={{ color: MUTED }}>Forecast {r.forecast}</span>
+                    <span>Actual <b className="text-[16px]">{r.actual}</b></span>
+                    <span><Tag tone={TRACK_TONE[r.onTrack]}>{r.words}</Tag></span>
+                  </div>
+                )} />
+              ) : (
+                <>
+                  <div className="overflow-x-auto"><table className="w-full min-w-[440px] text-[12.5px]">
+                    <thead><tr className="text-left text-[11px] uppercase tracking-wide" style={{ color: MUTED }}><th className="py-1 pr-2">Measure</th><th className="py-1 pr-2 text-right">Forecast</th><th className="py-1 pr-2 text-right">Actual</th><th className="py-1">On track?</th></tr></thead>
+                    <tbody>{rows.map((r) => <tr key={r.key} className="border-t" style={{ borderColor: LINE }} data-pt-review-row={r.key}><td className="py-1.5 pr-2">{r.measure}</td><td className="py-1.5 pr-2 text-right">{r.forecast}</td><td className="py-1.5 pr-2 text-right"><b>{r.actual}</b></td><td className="py-1.5"><Tag tone={TRACK_TONE[r.onTrack]}>{r.words}</Tag></td></tr>)}</tbody>
+                  </table></div>
+                  <p className="m-0 text-[11.5px]" style={{ color: MUTED }}>{PT_WORDS.reviewForecast}</p>
+                  <SourceLine chart={charts[0]} />
+                </>
+              )}
             </Card>
           )}
           <PhonePanes label="This month in three parts"
