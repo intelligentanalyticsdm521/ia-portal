@@ -465,6 +465,11 @@ export const PICK_PLANS_STEPS: JourneyStep[] = [
   planStep("plans_stella_argus", "STELLA and ARGUS plans", "STELLA and ARGUS: Free first",
     "STELLA starts on STELLA Free: real books, and bank data by importing statements. Automatic bank sync and the paid plans are extra. ARGUS Free comes with every account: workflow templates, Automations, Needs you, a health watch over your business and the accounts your products connect. ARGUS Standard switches on 3 workflows and lets you build your own, Pro switches on 10, and Business 50 with webhook connections. ARGUS Pro and Business are also included with any Pro or Business plan on any product. Outside apps are coming soon.",
     ["argus plans", "argus free", "argus standard", "workflow limit", "how many workflows", "stella free"]),
+  // STELLA Payroll plans (approved 7 Dec 2026, MOCKUP_STELLA_PAYROLL_PLANS part 1): the add-on row on the STELLA card.
+  planStep("plans_stella_payroll", "STELLA Payroll plans", "STELLA Payroll: three plans on the STELLA card",
+    "On the STELLA card, under Add-ons, STELLA Payroll reads From $40 a month with one line for each plan: Essentials $40 + $5 a person, Growth $65 + $7, Authority $95 + $9. Compare plans opens the three cards, priced for the people on your People list; tap one to see the confirm window before anything is added. Nothing is charged while you set up.",
+    ["payroll plans", "compare plans", "stella payroll price", "essentials growth authority", "change payroll plan", "penalty promise"],
+    "Each card says only what that plan adds: Essentials runs full payroll; Growth adds the IDA Payroll Checker, next-day deposits and priority support; Authority adds same-day deposits, forecasts, the quarterly payroll review and the IDA-guided switch. How deposits and the penalty promise work opens two panes. A business that has STELLA Payroll sees its plan on the row with Change plan: moving up starts right away, moving down starts next month. STELLA Free shows Not on Free and See paid plans."),
   // After you pay (16 Nov 2026, PLAN_IDA_WORK 9.1, MOCKUP_SELF_SERVE_FIXES_2026-11-10): the page after payment waits for
   // the real product (src/pages/signup/OnboardingFlow.tsx WaitingForPayment) and a cart with ARION gets every product's steps.
   planStep("plans_after_payment", "After you pay", "After you pay: the steps for what you bought",

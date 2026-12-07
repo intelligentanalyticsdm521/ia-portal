@@ -35,7 +35,7 @@ export const TOPIC: HelpTopic = {
     "link payroll people to my workers",
   ],
   minutes: 7,
-  updated: "2026-11-16",
+  updated: "2026-12-07",
   sections: [
     {
       heading: "What it is, and what it is not",
@@ -221,6 +221,16 @@ export const TOPIC: HelpTopic = {
         "Click a run to open it. In your books shows the entry it posted, Paid from the bank shows each bank line matched to it and what is still owed or not matched yet, and People on this run lists each person's Hours, Gross, Taxes withheld, Deductions and Net pay.",
         "Bank not matched means the payroll service's debit has not been matched to the run yet: match it from Ledger & Reporting → Ledger → Inbox with Match to payroll.",
         "Payroll connection at the top opens the Payroll page.",
+      ],
+    },
+    {
+      // STELLA Payroll plans (approved 7 Dec 2026, part 7): extra checks and final pay are listed on Payroll runs.
+      heading: "Extra checks and final pay on Payroll runs",
+      asks: ["extra check on payroll runs", "final pay on payroll runs", "print pay stubs", "where is the extra check i recorded", "print an extra check again"],
+      steps: [
+        "With STELLA Payroll, open Ledger & Reporting → Payroll → Payroll runs. Extra checks and final pay shows each one recorded on Run payroll (Extra check) or from a person's Last day worked (Final pay).",
+        "Each row says who, why, the hours or amount, how it was paid, what the person got and where it stands.",
+        "Press the print button on its row to open that check's pay stubs page in a new tab.",
       ],
     },
     {

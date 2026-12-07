@@ -823,32 +823,79 @@ export const STELLA_PAGES: PageContentMap = {
   // STELLA Payroll (approved by Brandon 7 Dec 2026, walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html). Check is dropped
   // (decision D7): IDA AI provides payroll; each person sets up their own pay in the crew app's Pay tab (D5).
   // Three rows shown only once the business added STELLA Payroll (Plan & Pricing > STELLA card).
+  // STELLA Payroll plans (approved by Brandon 7 Dec 2026, walks/MOCKUP_STELLA_PAYROLL_PLANS_2026-12-07.html, D15 + D16):
+  // three plans, IDA's own bank and payroll tax setup, the Payroll Checker, faster deposits, extra checks, final pay,
+  // and Payroll review on Authority. Self Guided opens step 2's six items and the pay schedule and leaves both as they were.
   stella_run_payroll: {
     title: "Run payroll: set up, then review and approve",
     body:
-      "Until setup is done this page is Set up payroll: five steps (your business, bank account and payroll taxes, pay schedule, people, pay earlier this year). After that it is where each payroll from Start a payroll run is reviewed and approved. Nothing is paid until you approve.",
+      "Until setup is done this page is Set up payroll: five steps (your business, bank and payroll taxes, pay schedule, people, pay earlier this year). After that it shows your next payroll with Start a payroll run, and it is where each payroll is reviewed and approved. Your plan (Essentials, Growth or Authority) shows beside the title. Nothing is paid until you approve.",
     more:
-      "Review and approve shows three numbers first (the total cost, what leaves your bank and when, what your team gets), then the money, your bank's balance from STELLA bank sync with whether it covers the payroll, the entry it will post to your books (7100 Wages & Salaries, 8000 Payroll Taxes, 5200 Subcontractor Labor, 2300 Payroll Liabilities) and each person's gross and take-home. IDA works the taxes out from each person's W-4, Iowa W-4 and pay so far this year, and lists what it pays and files for you (Form 941, FUTA, Iowa withholding, Iowa unemployment). Delete draft throws a draft away; Change hours or pay lists the draft's lines. Paydays on a weekend or bank holiday move to the banking day before, and you approve 4 banking days before payday. Every payroll page ends with Payroll services provided by IDA AI, and Get payroll help opens two doors: payroll questions to the STELLA Payroll specialists, sign-in and app questions to IDA support or Ask IDA.",
-    whenMissing: "Run payroll shows once your business adds STELLA Payroll on Plan & Pricing (STELLA card, Add-ons). Press Next.",
+      "Step 2, Bank and payroll taxes, has six items, each marked Done, Waiting, Needs you or Done by IDA: link the business bank (the account STELLA already syncs is offered first, in Plaid's own window), sign Form 8655 and the payroll agreement with a checkbox signature, give IDA access to Iowa withholding in GovConnectIowa, assign IDA as your agent in myIowaUI, your Iowa numbers and unemployment rate, and federal deposits, which IDA makes for you. Run payroll opens when the bank is linked and Form 8655 and the agreement are signed. Review and approve shows three numbers first (the total cost, what leaves your bank and when, what your team gets), then on Growth and Authority the IDA Payroll Checker: each thing that looks unusual, with Looks right and Fix it, and every one needs an answer before Approve payroll. Then the money, your bank's balance, the entry it posts to your books and each person's gross and take-home; a person leaving is marked Final pay. After setup, Growth and Authority see a faster-deposits card: next-day or same-day pay turns on with a payroll reserve or after 3 clean payrolls. Extra check pays someone outside the regular payroll. On Authority, answering Yes to Pay earlier this year opens Bring in your old payroll, where IDA reads your old payroll's reports. Every payroll page ends with Payroll services provided by IDA AI, and Get payroll help opens two doors: payroll questions to Ask IDA first, then IDA support; sign-in and app questions to IDA support or Ask IDA.",
+    whenMissing: "Run payroll shows once your business adds STELLA Payroll on Plan & Pricing (STELLA card, Add-ons, Compare plans). Press Next.",
     onPage: [
       {
         title: "Five setup steps",
-        body: "Each step says what it needs and has its button: Change (your business, from Business Profile), Start (bank account and payroll taxes, with your Iowa unemployment rate), Confirm (the pay schedule from Start a payroll run's pay period settings), Open People, and Answer (anyone paid earlier this year). A tick shows when a step is done; Run payroll opens when all five are.",
+        body: "Each step says what it needs and has its button: Change (your business, from Business Profile), Continue (bank and payroll taxes: its line counts what is done, waiting and needs you), Confirm (the pay schedule from Start a payroll run's pay period settings), Open People, and Answer (anyone paid earlier this year). A tick shows when a step is done. The line under the list says what opens Run payroll and the day to approve your first payroll by.",
         targetSelector: '[data-tour="payroll-setup-steps"]',
         placement: "bottom",
-        whenMissing: "Setup is done: the card at the top opens this pay period's payroll or Start a payroll run. Press Next.",
+      },
+      {
+        title: "Your next payroll",
+        body: "After setup: the next payday and the day to approve by, with Start a payroll run. A payroll that is waiting for you shows here with Open it.",
+        targetSelector: '[data-tour="payroll-run-start"]',
+        placement: "bottom",
+        whenMissing: "This card shows once the bank is linked and Form 8655 and the agreement are signed. Press Next.",
+      },
+      {
+        title: "Faster deposits",
+        body: "On Growth (next-day) and Authority (same-day): whether it is on, and the two ways to turn it on. A: keep a payroll reserve with IDA, about one payroll, returned when you stop; Set up a reserve shows the amount, where it is kept, when it is used and how you get it back. B: 3 clean payrolls, counted here, then enough in your bank each time you approve.",
+        targetSelector: '[data-tour="payroll-faster-deposits"]',
+        placement: "top",
+        whenMissing: "The faster-deposits card shows after setup on the Growth and Authority plans. Press Next.",
+      },
+      {
+        title: "Extra check",
+        body: "Pay that was missed or short, outside the regular payroll: who, why, which payroll it belongs to, the hours and rate or an amount. IDA works the taxes out the same way and shows what the person gets. Pay it by direct deposit, or hand over a paper check now and enter its number; IDA records it and prints the stub. It shows on Payroll runs as Extra check.",
+        targetSelector: '[data-tour="payroll-extra-check"]',
+        placement: "left",
+        whenMissing: "Extra check shows in the header once setup is done. Press Next.",
       },
       {
         title: "Get payroll help",
-        body: "Payroll questions (pay, taxes, a tax letter, someone not paid) go to the STELLA Payroll specialists; signing in, menus and your books go to IDA support or Ask IDA.",
+        body: "Payroll questions (pay, taxes, a tax letter, someone not paid): Ask IDA answers first, from your own payroll. Still stuck? Send it to IDA support; the window says how soon support replies on your plan. Signing in, menus and your books go to IDA support or Ask IDA.",
         targetSelector: '[data-tour="payroll-get-help"]',
         placement: "left",
       },
     ],
     doIt: [
       {
+        targetSelector: '[data-tour="payroll-setup-bank_and_taxes"]',
+        advance: "click",
+        title: "Open Bank and payroll taxes",
+        body: "Press the button on step 2 (Start, Continue or Change). It opens the six items; nothing changes by looking.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="payroll-bank-items"]',
+        advance: "next",
+        waitForMs: 2500,
+        title: "The six items",
+        body: "Business bank, Sign Form 8655 and the payroll agreement, Iowa withholding, Iowa unemployment, Iowa numbers and rate, and Federal deposits. Each row says Done, Waiting, Needs you or Done by IDA and has its own button: Link, Sign, Show me how. A Waiting row says who IDA is waiting on; IDA checks each morning. Press Next.",
+        placement: "bottom",
+        whenMissing: "The six items show once STELLA Payroll is added. Press Next.",
+      },
+      {
+        targetSelector: '[data-tour="payroll-back-to-setup"]',
+        advance: "click",
+        title: "Back to setup",
+        body: "Press Back to setup. Nothing was linked or signed.",
+        placement: "left",
+      },
+      {
         targetSelector: '[data-tour="payroll-setup-pay_schedule"]',
         advance: "click",
+        waitForMs: 2500,
         title: "Open the pay schedule",
         body: "Press Confirm (or Change) on Pay schedule. It shows how often you pay and your first payday; nothing is saved until you press its button.",
         placement: "left",
@@ -868,7 +915,7 @@ export const STELLA_PAGES: PageContentMap = {
     body:
       "Everyone on OLIVER > Team > Workers, employees and contractors apart, with where each stands: Ready, Can be paid, not finished (a paper check and default withholding until they finish their own setup in the crew app's Pay tab), or Can't be paid yet (a date of birth, start date or address you add is missing).",
     more:
-      "Click a person for their window: Pay stubs and Tax forms (once they are paid) and Payroll details, where you enter what OLIVER does not keep (date of birth, start date, the home or mailing address), see their own setup (legal name, SSN as the last 4 digits only, W-4s or W-9, how they are paid), press Invite to set up pay, tick Office staff so their crew app shows Pay only, and enter Pay earlier this year for someone paid before STELLA Payroll. Send reminders invites everyone not ready. No text or email is sent yet: tell each person to open Pay in the crew app.",
+      "Click a person for their window: Pay stubs and Tax forms (once they are paid) and Payroll details, where you see their Deductions for each payday (pause one, Turn back on, or add one), enter what OLIVER does not keep (date of birth, start date, the home or mailing address), see their own setup (legal name, SSN as the last 4 digits only, W-4s or W-9, how they are paid), press Invite to set up pay, tick Office staff so their crew app shows Pay only, and enter Pay earlier this year for someone paid before STELLA Payroll. When the Payroll Checker's Fix it brings you here, its note is at the top and Save and back to review returns you to the payroll. Send reminders invites everyone not ready. No text or email is sent yet: tell each person to open Pay in the crew app.",
     whenMissing: "People shows once your business adds STELLA Payroll. Press Next.",
     onPage: [
       {
@@ -891,17 +938,26 @@ export const STELLA_PAGES: PageContentMap = {
         targetSelector: '[data-tour="payroll-person-tab-payroll-details"]',
         advance: "click",
         title: "Payroll details",
-        body: "Press Payroll details: date of birth, start date and home address, then the person's own setup with Invite to set up pay and Office staff. Nothing is saved until you press Save or Invite; Close leaves it as it was.",
+        body: "Press Payroll details: Deductions first, then date of birth, start date and home address, then the person's own setup with Invite to set up pay and Office staff.",
         placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="payroll-person-deductions"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Deductions",
+        body: "What comes out of this person's pay each payday, with how it is taxed. Pause stops one, Turn back on brings it back, and Add a deduction starts a new one; each is saved when you press it. Press Next, then Close to leave the rest as it was.",
+        placement: "bottom",
+        whenMissing: "Deductions show here once this person's payroll details have loaded. Press Next, then Close.",
       },
     ],
   },
   stella_payroll_taxes: {
     title: "Taxes & forms",
     body:
-      "What IDA paid for your last payday, what it files next and when (the quarterly 941, W-2s and 1099-NECs by 31 January), and the forms it filed. The IRS holds every employer responsible for its payroll taxes, so Open EFTPS lets you see each federal deposit yourself.",
+      "What IDA paid for your last payday, what it files next and when (the quarterly 941, W-2s and 1099-NECs by 31 January), and the forms it filed. IDA makes your federal deposits for you; the IRS still holds every employer responsible for its payroll taxes, so Enroll at EFTPS to view lets you see each federal deposit yourself.",
     more:
-      "Contractors paid outside payroll (Zelle, a check) stay on Insights > Reports > 1099-NEC forms; a payment is never on both. A letter from the IRS or your state goes to Get payroll help.",
+      "Contractors paid outside payroll (Zelle, a check) stay on Insights > Reports > 1099-NEC forms; a payment is never on both. A letter from the IRS or your state goes to Get payroll help: Ask IDA first, then IDA support.",
     whenMissing: "Taxes & forms shows once your business adds STELLA Payroll. Press Next.",
     onPage: [
       {
@@ -912,13 +968,57 @@ export const STELLA_PAGES: PageContentMap = {
       },
       {
         title: "Your own view of the IRS",
-        body: "EFTPS is the IRS's free payment site: each federal deposit made for you shows there.",
+        body: "EFTPS is the IRS's free payment site. IDA makes every federal deposit for you; enrolling yourself is optional, to see them there.",
         targetSelector: '[data-tour="payroll-taxes-irs"]',
         placement: "top",
       },
     ],
     readOnly: true,
     readOnlyNote: "Read only: IDA pays and files these.",
+  },
+  // Payroll review (plans mockup part 5, decision 7): a row under Payroll on the Authority plan only.
+  stella_payroll_review: {
+    title: "Payroll review: the quarter, and what is coming",
+    body:
+      "On the Authority plan. Review is the quarterly payroll review from your Finance Manager: four numbers (labor cost, its share of what you invoiced, overtime, labor per job), what changed, what the Payroll Checker caught, and recommendations, each with Talk it through. Forecasts shows payroll cash for the next 30, 60 and 90 days, your bank's lowest point, and overtime hours each payroll.",
+    more:
+      "The numbers are worked out from your own payrolls, invoices and schedule; IDA writes the words. Talk it through in Ask IDA opens a new chat about the review, where you ask in your own words. On Forecasts the striped bars are the forecast from your schedule. Essentials and Growth see a locked card here with See Authority, which opens the plan cards.",
+    whenMissing: "Payroll review shows under Payroll once your STELLA Payroll plan is Authority. Press Next.",
+    onPage: [
+      {
+        title: "Review and Forecasts",
+        body: "Two tabs. Review is written in the first week after each quarter; Forecasts is kept current after every payroll.",
+        targetSelector: '[data-tour="payroll-review-tabs"]',
+        placement: "bottom",
+        whenMissing: "On Essentials and Growth this page shows a locked card with See Authority. Press Next.",
+      },
+      {
+        title: "Recommendations",
+        body: "What your Finance Manager would do next, with the numbers behind each. Talk it through opens Ask IDA on that recommendation.",
+        targetSelector: '[data-tour="payroll-review-recommendations"]',
+        placement: "top",
+        whenMissing: "Recommendations show once a quarter with payroll has ended. Press Next.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-review-tab-button="forecasts"]',
+        advance: "click",
+        title: "Open Forecasts",
+        body: "Press Forecasts. It only shows numbers; nothing changes.",
+        placement: "bottom",
+        whenMissing: "Forecasts is on the Authority plan. Press Next.",
+      },
+      {
+        targetSelector: '[data-tour="payroll-forecast-tiles"]',
+        advance: "next",
+        waitForMs: 2500,
+        title: "Payroll cash ahead",
+        body: "What payroll will cost in the next 30, 60 and 90 days, from your scheduled paydays and the hours on your schedule. Under it: your bank's lowest point with the invoices you expect, and overtime hours each payroll (striped bars are the forecast). Press Next.",
+        placement: "bottom",
+        whenMissing: "The forecast shows after your first payroll. Press Next.",
+      },
+    ],
   },
   // 16 Nov 2026 (ARGUS payroll connections, approved; STELLA > Payroll > Payroll runs).
   stella_payroll_runs: {
@@ -951,6 +1051,14 @@ export const STELLA_PAGES: PageContentMap = {
         targetSelector: '[data-tour="stella-payroll-table"]',
         placement: "top",
         whenMissing: "No runs yet. Import a report to see them here. Press Next.",
+      },
+      {
+        // STELLA Payroll plans (7 Dec 2026, part 7): extra checks and final pay are listed with the runs.
+        title: "Extra checks and final pay",
+        body: "With STELLA Payroll, each extra check and each final pay is listed here too, marked Extra check or Final pay, with who, why, the amount and Print the stub.",
+        targetSelector: '[data-tour="payroll-extra-checks"]',
+        placement: "top",
+        whenMissing: "No extra checks or final pay yet. They show here once one is recorded on Run payroll. Press Next.",
       },
     ],
     doIt: [

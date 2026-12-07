@@ -182,6 +182,9 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "backup", kind: "object", area: "website", label: "backups", words: ["backups", "website backup", "website backups", "restore point", "config backup"] },
   { id: "seo", kind: "object", area: "listings", label: "SEO", words: ["seo", "keyword", "keywords", "ranking", "rankings", "search performance", "site audit", "backlink", "backlinks", "search engine"] },
   { id: "analytics", kind: "object", area: "listings", label: "website analytics", words: ["analytics", "website analytics", "site traffic", "traffic", "visitors", "page views", "pageviews", "site speed", "bounce rate", "conversions"] },
+  // 7 Dec 2026 (STELLA Payroll plans): running payroll in IDA is its own job with its own troubleshooting, not the books area
+  // (Payroll runs imported from a payroll service stay "payroll").
+  { id: "stellapayroll", kind: "object", area: "stellapayroll", label: "STELLA Payroll", words: ["stella payroll", "approve payroll", "approving payroll", "payroll checker", "form 8655", "next-day pay", "next-day deposits", "next-day deposit", "same-day pay", "same-day deposits", "payroll reserve", "payroll plan", "extra check", "final pay", "bank for payroll", "payroll bank", "payroll setup", "govconnectiowa", "myiowaui", "payroll review"] },
   { id: "payroll", kind: "object", area: "books", label: "payroll", words: ["payroll", "payroll run", "payroll runs", "pay estimate", "pay period", "paycheck", "paychecks", "pay stub", "gusto", "adp", "paychex", "overtime"] },
   { id: "timezone", kind: "object", area: "account", label: "your time zone", words: ["time zone", "timezone", "time zones"] },
   { id: "tour", kind: "object", area: "general", label: "tours and tutorials", words: ["tour", "tours", "tutorial", "tutorials", "walkthrough", "walkthroughs", "self guided", "onboarding", "how to videos"] },
@@ -278,7 +281,7 @@ const NETWORK_OBJECTS_LIST = ["linkedin", "facebook", "instagram", "tiktok", "yo
 
 /** When a question names several things, the one its area and answer follow: the most specific first. */
 export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
-  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "bank", "stripe", "quickbooks", "tax1099", "hestiaplan", "businessplan", "profitplan", "inclient", "consultantwork", "idalevel",
+  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "stellapayroll", "bank", "stripe", "quickbooks", "tax1099", "hestiaplan", "businessplan", "profitplan", "inclient", "consultantwork", "idalevel",
   "pagewidget", "coldsender", "leadjourney", "senderdomain", "mailbox", "domain", "myprofile", "bizprofile", "custsub", "idabill",
   "idalog", "unsub", "conversation", "vendor", "deal", "redirect", "backup", "payroll", "timezone", "seo", "analytics", "tour",
   "webhook", "apiaccess", "qrcode", "survey", "referral", "anomaly", "customfield", "signature", "emailtemplate", "territory", "segment", "list", "signupform", "form", "task",
