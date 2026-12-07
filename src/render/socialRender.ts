@@ -24,6 +24,7 @@ import { pagesAtSize } from "../design/animateFrames";
 import { browserMeasure } from "../design/ui/textMeasure";
 import { tldrDeck, TLDR_IDS, isInfoId, type TldrFormat, type TldrId, type WidthOf } from "../design/samples/tldrTemplates";
 import { pdfFromJpegs } from "../design/video/pdf";
+import { loadKitFonts } from "./kitFonts";
 
 /** What a TLDR job may ask for in one render (one wake-up of the render server, scope section 5). */
 export type TldrOutput = "post" | "slides" | "pdf" | "reel" | "story" | "loop";
@@ -105,6 +106,7 @@ async function infoRender(job: SocialRenderJob): Promise<SocialRenderResult> {
   const id = String(job.template_id || "");
   if (!isInfoId(id)) return { ok: false, error: `no template ${id}` };
   const kit = kitOf(job.kit);
+  await loadKitFonts(kit);
   const measure = browserMeasure();
   const family = fontStack(kit, "heading");
   const widthOf: WidthOf | undefined = measure ? (text, size, weight) => measure(text, { family, size, weight }) : undefined;
@@ -129,6 +131,7 @@ async function tldrRender(job: SocialRenderJob): Promise<SocialRenderResult> {
   const id = String(job.template_id || "") as TldrId;
   if (!TLDR_IDS.includes(id)) return { ok: false, error: `no template ${id}` };
   const kit = kitOf(job.kit);
+  await loadKitFonts(kit);
   const measure = browserMeasure();
   const wanted = new Set<TldrOutput>(job.outputs?.length ? job.outputs : ["post"]);
   const base = { business: job.business, end: job.end };
@@ -179,6 +182,7 @@ export async function idaSocialRender(job: SocialRenderJob): Promise<SocialRende
   try {
     if (job.kind === "tldr") return await tldrRender(job);
     const kit = kitOf(job.kit);
+    await loadKitFonts(kit);
     const measure = browserMeasure();
     if (job.kind === "reel") {
       const { pages, template } = socialReelPages({ screens: job.screens || [], end: job.end, business: job.business, template: job.template, seconds: job.seconds });
