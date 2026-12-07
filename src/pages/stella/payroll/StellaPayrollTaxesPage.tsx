@@ -1,7 +1,7 @@
 // StellaPayrollTaxesPage - Ledger & Reporting > Payroll > Taxes & forms (/app/services/stella_payroll_runs?view=taxes).
 //
-// Mockup walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html screen 17 (approved 7 Dec 2026): what Check paid for the
-// last payday, what it files next and when, W-2s and 1099-NECs, the filed forms (Check's Company Tax Documents), and
+// Mockup walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html screen 17 (approved 7 Dec 2026): what IDA paid for the
+// last payday, what it files next and when, W-2s and 1099-NECs, the filed forms (Check is dropped, decision D7), and
 // the IRS line the scope asked for (the employer stays responsible; EFTPS shows each federal deposit).
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -9,7 +9,7 @@ import { useStellaApi, isTierGateError } from "../../../hooks/useStellaApi";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { StellaShell } from "../StellaShell";
 import { PAYROLL_WORDS as W, dayMonth, money, type TaxesData } from "../../../lib/stellaPayroll";
-import { P, card, h3, faint, btn, pill, Row, PayrollFooter, GetPayrollHelp, CheckComponentFrame } from "./PayrollParts";
+import { P, card, h3, faint, btn, pill, Row, PayrollFooter, GetPayrollHelp, PayrollFrame } from "./PayrollParts";
 
 export function StellaPayrollTaxesPage() {
   const { get, ready } = useStellaApi();
@@ -35,7 +35,7 @@ export function StellaPayrollTaxesPage() {
                 <Row k="Taxes held back from employees" v={<>{money(data.last_payday.employee_taxes)} <span style={pill("ok")}>Paid</span></>} />
                 <Row k="Your employer taxes" v={<>{money(data.last_payday.employer_taxes)} <span style={pill("ok")}>Paid</span></>} />
               </>
-            ) : <div style={faint}>Nothing yet. After your first payday, what Check paid to the IRS and your state shows here, with what is set aside for the quarter.</div>}
+            ) : <div style={faint}>Nothing yet. After your first payday, what IDA paid to the IRS and Iowa shows here, with what is set aside for the quarter.</div>}
           </div>
           <div style={card} data-tour="payroll-taxes-coming">
             <div style={h3}>Coming up</div>
@@ -50,7 +50,7 @@ export function StellaPayrollTaxesPage() {
             <div style={{ fontSize: 12, color: P.stellaInk, marginBottom: 8 }}>{data.irs_words}</div>
             <a href={data.eftps_url} target="_blank" rel="noreferrer noopener" style={{ ...btn(), textDecoration: "none" }} data-tour="payroll-open-eftps">{W.openEftps}</a>
           </div>
-          <CheckComponentFrame name="Company Tax Documents" note={data.filed_note || undefined} />
+          <PayrollFrame name="Company Tax Documents" note={data.filed_note || undefined} />
           <div style={faint}>{data.outside_words} <Link to="/app/services/stella_ledger_reports" style={{ color: P.stella }}>Open Reports</Link></div>
           <div style={faint}>{W.letter}</div>
           <PayrollFooter />

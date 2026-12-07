@@ -733,9 +733,12 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16): Tour stops and a Self Guided
   // practice that opens one person's Adjust and leaves with Cancel (nothing saved, nothing recorded).
+  // Decision D6 (7 Dec 2026): the Pay estimate moved to STELLA > Payroll > Start a payroll run; this row opens it there
+  // (the same page, so the same stops; stellaPages.ts stella_pay_estimate has them too).
   oliver_pay_estimate: {
+    title: "Pay estimate, now Start a payroll run in STELLA",
     body:
-      "What each person earned this pay period, from their hours on your jobs and their rate. It is an estimate: IDA does not pay anyone, hold back taxes or file anything, and employee amounts are before taxes. Check the hours here, then pay your team the way you do today.",
+      "The Pay estimate moved: it is STELLA > Payroll > Start a payroll run now, and this row opens it there. What each person earned this pay period, from their hours on your jobs and their rate. Until STELLA Payroll is on it is an estimate: IDA does not pay anyone, hold back taxes or file anything, and employee amounts are before taxes.",
     onPage: [
       {
         title: "The pay period",
@@ -814,7 +817,7 @@ export const OLIVER_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 2000,
         title: "Hours on each job",
-        body: "Each box is one job's hours for this person. A red box is a Check: type the real hours to count it. Changing them here changes the Job Board's hours too, so job profit and the estimate agree. Click Next.",
+        body: "Each box is one job's hours for this person. A red box Needs a look: type the real hours to count it. Changing them here changes the Job Board's hours too, so job profit and the estimate agree. Click Next.",
         placement: "right",
       },
       {

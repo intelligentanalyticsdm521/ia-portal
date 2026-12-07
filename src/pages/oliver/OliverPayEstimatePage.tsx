@@ -1,4 +1,11 @@
-// OliverPayEstimatePage - OLIVER > Team > Pay estimate.
+// OliverPayEstimatePage - STELLA > Payroll > Start a payroll run (was OLIVER > Team > Pay estimate).
+//
+// Decision D6 (Brandon, 7 Dec 2026): "Pay estimate goes away as its own page; it folds into STELLA Payroll. ALL
+// payroll lives in STELLA Payroll." This page, whole, is now STELLA Payroll's "Start a payroll run"
+// (/app/services/stella_pay_estimate, `home="stella"`); /app/services/oliver_pay_estimate and the OLIVER > Team row
+// redirect here. Nothing was dropped (Gate D, test/pay-estimate-folded-parity.test.mjs): every control below is the
+// same; a person who may only read payroll (no /pay-estimate access) gets the read-only view that STELLA > Payroll >
+// Pay estimate used to show (pages/stella/StellaPayEstimatePage).
 //
 // Approved by Brandon 16 Nov 2026 with all 12 Recommended answers:
 // walks/MOCKUP_PAY_ESTIMATE_2026-11-16.html (built row for row: screens 1, 2, 3, 4 when the business
@@ -10,6 +17,9 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "r
 import { useLocation } from "react-router-dom";
 import { useOliverApi, isTierGateError } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
+import { StellaShell } from "../stella/StellaShell";
+import { StellaPayEstimatePage } from "../stella/StellaPayEstimatePage";
+import { PAYROLL_WORDS } from "../../lib/stellaPayroll";
 import { IadmModal } from "../../components/IadmModal";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { businessDayIso } from "../../lib/businessDates";
@@ -31,7 +41,7 @@ const rowf: CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto
 const faint: CSSProperties = { color: PE.faint, fontSize: 11 };
 const today = () => new Date().toLocaleDateString("en-CA");
 
-export function OliverPayEstimatePage() {
+export function OliverPayEstimatePage({ home = "oliver" }: { home?: "oliver" | "stella" } = {}) {
   const { get, post, put, patch, del, download, ready } = useOliverApi();
   const location = useLocation();
   const [start, setStart] = useState<string | null>(() => new URLSearchParams(location.search).get("start") || businessDayIso());
@@ -45,6 +55,7 @@ export function OliverPayEstimatePage() {
   const [recording, setRecording] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [startingPayroll, setStartingPayroll] = useState(false);
+  const [readOnlyView, setReadOnlyView] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
@@ -55,9 +66,13 @@ export function OliverPayEstimatePage() {
       if (data?.has_stella) {
         try { setCheck(await get<BankCheck>(`/pay-estimate/bank-check?start=${data.period.start}`)); } catch { setCheck(null); }
       } else setCheck(null);
-    } catch (e) { setError(isTierGateError(e) ? e : new Error(apiErrorMessage(e))); }
+    } catch (e) {
+      // Someone who may read payroll but not the hours (an accountant, a consultant): the read-only view (Gate D).
+      if (home === "stella" && !isTierGateError(e) && (e as { status?: number })?.status === 403) { setReadOnlyView(true); return; }
+      setError(isTierGateError(e) ? e : new Error(apiErrorMessage(e)));
+    }
     finally { setLoading(false); }
-  }, [get, start]);
+  }, [get, start, home]);
   useEffect(() => { if (ready) load(); }, [ready, load]);
 
   /** Every change: run it, say what failed in words, reload. */
@@ -79,14 +94,19 @@ export function OliverPayEstimatePage() {
     onEditExtra: (p: PayPerson) => setAdjusting(p),
   } : {}), [canChange, act, post, p0]);
 
+  if (readOnlyView) return <StellaPayEstimatePage asStartRun />;
+  const stella = home === "stella";
+  const T = stella ? PAYROLL_WORDS.startRunTitle : PAY_WORDS.title;
+  const ST = stella ? PAYROLL_WORDS.startRunSub : PAY_WORDS.subtitle;
+  const Shell = stella ? StellaShell : OliverPageWrapper;
   return (
-    <OliverPageWrapper title={PAY_WORDS.title} subtitle={PAY_WORDS.subtitle} error={error} loading={loading && !est}>
+    <Shell title={T} subtitle={ST} error={error} loading={loading && !est}>
       {est && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12, fontSize: 13, color: PE.ink }} data-tour="pay-estimate-page">
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, fontSize: 13, color: PE.ink }} data-tour="pay-estimate-page" data-home={home}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between" }}>
             <div>
-              <div style={{ fontSize: 20, fontWeight: 700 }}>{PAY_WORDS.title}</div>
-              <div style={{ fontSize: 13, color: PE.muted }}>{PAY_WORDS.subtitle}</div>
+              {!stella && <div style={{ fontSize: 20, fontWeight: 700 }}>{T}</div>}
+              {!stella && <div style={{ fontSize: 13, color: PE.muted }}>{ST}</div>}
             </div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {!est.pay_hidden && <button type="button" style={btn({ big: true })} data-tour="pay-estimate-export"
@@ -158,7 +178,7 @@ export function OliverPayEstimatePage() {
         <SettingsModal est={est} onClose={() => setSettingsOpen(false)} busy={busy}
           onSave={async (s) => { if (await act(() => put("/pay-estimate/settings", s), "Pay period settings saved.")) { setSettingsOpen(false); setStart(businessDayIso()); } }} />
       )}
-    </OliverPageWrapper>
+    </Shell>
   );
 }
 

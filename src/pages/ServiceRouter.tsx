@@ -301,7 +301,6 @@ const OliverWorkersPage = lazyNamed(() => import('./oliver/OliverWorkersPage'), 
 const OliverCrewPerformancePage = lazyNamed(() => import('./oliver/OliverCrewPerformancePage'), 'OliverCrewPerformancePage');
 // Pay estimate (approved 16 Nov 2026): OLIVER > Team, and STELLA > Ledger read only.
 const OliverPayEstimatePage = lazyNamed(() => import('./oliver/OliverPayEstimatePage'), 'OliverPayEstimatePage');
-const StellaPayEstimatePage = lazyNamed(() => import('./stella/StellaPayEstimatePage'), 'StellaPayEstimatePage');
 // 16 Nov 2026: STELLA > Payroll > Payroll runs (ARGUS payroll connections, approved mockup).
 const StellaPayrollRunsPage = lazyNamed(() => import('./stella/StellaPayrollRunsPage'), 'StellaPayrollRunsPage');
 const OliverContactsPage = lazyNamed(() => import('./oliver/OliverContactsPage'), 'OliverContactsPage');
@@ -432,6 +431,12 @@ const CONSULTING_FOUNDER_RELOCATIONS: Record<string, string> = {
 
 /** Deleted SPARK automation pages; their old links land on Journeys. */
 export const RETIRED_AUTOMATION_KEYS = ['spark_workflows_automations', 'spark_automations', 'spark_workflow_triggers'];
+
+/** Decision D6 (7 Dec 2026): the old Pay estimate address goes to STELLA > Payroll > Start a payroll run. */
+function PayEstimateMoved() {
+  const { search } = useLocation();
+  return <Navigate to={`/app/services/stella_pay_estimate${search}`} replace />;
+}
 
 function ServiceRouterInner() {
   const { serviceKey } = useParams<{ serviceKey: string }>();
@@ -793,7 +798,10 @@ function ServiceRouterInner() {
       case 'stella_ledger_reports': stellaPage = <StellaIAInsights />; break;
       case 'stella_ledger_receipts': stellaPage = <StellaReceiptsPage />; break;
       case 'stella_ledger_accounting': stellaPage = <StellaAccountingPage />; break;
-      case 'stella_pay_estimate': stellaPage = <StellaPayEstimatePage />; break;
+      // Decision D6 (7 Dec 2026): the Pay estimate folded into STELLA Payroll as "Start a payroll run": the whole
+      // editable page in STELLA's frame (read-only for those who may not change hours, as this row was before).
+      // Gate D: test/pay-estimate-folded-parity.test.mjs.
+      case 'stella_pay_estimate': stellaPage = <OliverPayEstimatePage home="stella" />; break;
       case 'stella_payroll_runs': stellaPage = <StellaPayrollRunsPage />; break;
       // STELLA pack 2 — bills (accounts payable), the asset register and the
       // budget. Daily-work nav, beside the ledger.
@@ -883,7 +891,9 @@ function ServiceRouterInner() {
       case 'oliver_coverage': oliverPage = <OliverCoveragePage />; break;
       case 'oliver_app_versions': oliverPage = <OliverAppVersionsPage />; break;
       case 'oliver_workers': oliverPage = <OliverWorkersPage />; break;
-      case 'oliver_pay_estimate': oliverPage = <OliverPayEstimatePage />; break;
+      // Decision D6: OLIVER > Team > Pay estimate moved to STELLA > Payroll > Start a payroll run; the old address
+      // (bookmarks, the OLIVER row, the Tour's links) lands there with its ?start= kept.
+      case 'oliver_pay_estimate': oliverPage = <PayEstimateMoved />; break;
       case 'oliver_crew_performance': oliverPage = <OliverCrewPerformancePage />; break;
       case 'oliver_contacts': oliverPage = <OliverContactsPage />; break;
       case 'oliver_customer_import': oliverPage = <OliverCustomerImportPage />; break;

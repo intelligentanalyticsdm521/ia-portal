@@ -645,7 +645,7 @@ export const TOPIC: HelpTopic = {
         "The table shows each person's Assigned and Completed jobs, Revenue, Labor cost and Profit. Filter with All, Employees and Contractors, or search by name.",
         "With more than one location, By location shows the same numbers for each location.",
         "Labor cost needs hours on the jobs and a rate on the worker. If it is empty, add the hours on each job's Workers & Time tab.",
-        "This page is about people. Reports about jobs, quotes and money are on Invoicing & Administration → Insights → Overview, and what you owe each person is on Invoicing & Administration → Team → Pay estimate.",
+        "This page is about people. Reports about jobs, quotes and money are on Invoicing & Administration → Insights → Overview, and what you owe each person is on Ledger & Reporting → Payroll → Start a payroll run.",
       ],
     },
     {
