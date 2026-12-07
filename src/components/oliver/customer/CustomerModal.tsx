@@ -245,7 +245,11 @@ export function CustomerModal({
   // re-mount. Falls back to the prop-driven initial tab if no stored value.
   const tabStorageKey = `oliverCustomerModalTab:${initialCustomerId || focusJobId || focusSubscriptionId || "unset"}`;
   const [tab, setTab] = useState<Tab>(() => {
-    const stored = typeof window !== "undefined" ? window.sessionStorage.getItem(tabStorageKey) : null;
+    // A caller that asks for a create panel gets that section, whatever tab was
+    // last open for this customer (7 Dec 2026: Schedule > a day > Add job > New
+    // quote opened on the remembered Jobs list, so the quote form never showed).
+    const asked = !!(initialCreating || initialSection);
+    const stored = !asked && typeof window !== "undefined" ? window.sessionStorage.getItem(tabStorageKey) : null;
     if (stored && ["overview","jobs","quotes","proposals","invoices","payments","subscriptions"].includes(stored)) {
       return stored as Tab;
     }
