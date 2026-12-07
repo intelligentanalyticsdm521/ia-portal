@@ -36,7 +36,7 @@ import { invoiceToOpen } from "../../lib/invoiceDeepLink";
 import {
   INVOICE_PAGE_SIZE, EMPTY_INVOICE_SUMMARY, invoiceListQuery, invoiceSummaryQuery,
   normalizeInvoiceSummary, invoicePillCounts, invoicePageLabel, isLateRow, invoiceStatusWord,
-  type InvoiceListSummary,
+  SENT_PILL_STATUS, type InvoiceListSummary, type InvoiceSort,
 } from "../../lib/invoiceList";
 import { brandColor } from "../../config/brand";
 import { formatBusinessDate, formatDeadlineDay } from "../../lib/businessDates";
@@ -162,7 +162,7 @@ function addressLine(a: AddressBlock["address"]): string {
 const FILTER_PILLS = [
   { key: "", label: "All" },
   { key: "draft", label: "Draft" },
-  { key: "sent", label: "Sent" },
+  { key: SENT_PILL_STATUS, label: "Sent" },
   { key: "paid", label: "Paid" },
   { key: "refunded", label: "Refunded" },
   { key: "void", label: "Void" },
@@ -200,6 +200,8 @@ export function OliverInvoicesPage() {
   // The list is one page of the business's invoices; the cards and the pill
   // counts are the whole business (lib/invoiceList.ts says why).
   const [page, setPage] = useState(1);
+  // The column sort is the server's, over every invoice (D-CODEX-INVOICE-SORT-ONE-PAGE, 7 Dec 2026).
+  const [sort, setSort] = useState<InvoiceSort>({ key: "issuedAt", direction: "desc" });
   const [summary, setSummary] = useState<InvoiceListSummary>(EMPTY_INVOICE_SUMMARY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
@@ -304,7 +306,7 @@ export function OliverInvoicesPage() {
     setError(null);
     try {
       const [data, sum] = await Promise.all([
-        get<InvoiceRow[]>(withLocation(`/invoices?${invoiceListQuery({ status: filter, search: searchSent, page })}`, loc.selectedLocationId)),
+        get<InvoiceRow[]>(withLocation(`/invoices?${invoiceListQuery({ status: filter, search: searchSent, page, sort })}`, loc.selectedLocationId)),
         get<unknown>(withLocation(`/invoices/summary?${invoiceSummaryQuery({ status: filter, search: searchSent })}`, loc.selectedLocationId)),
       ]);
       setRows(data || []);
@@ -315,13 +317,13 @@ export function OliverInvoicesPage() {
       loadedOnce.current = true;
       setLoading(false);
     }
-  }, [get, loc.selectedLocationId, filter, searchSent, page]);
+  }, [get, loc.selectedLocationId, filter, searchSent, page, sort]);
 
   useEffect(() => { if (ready) reload(); }, [ready, reload]);
 
   // A new filter or search starts at the first page; otherwise page 4 of a
   // narrower list is empty and looks like a bug.
-  useEffect(() => { setPage(1); setSelected(new Set()); }, [filter, searchSent, loc.selectedLocationId]);
+  useEffect(() => { setPage(1); setSelected(new Set()); }, [filter, searchSent, loc.selectedLocationId, sort]);
 
   // When a Duplicate action fires from inside a drawer, jump to the new invoice.
   useEffect(() => {
@@ -670,7 +672,8 @@ export function OliverInvoicesPage() {
             columns={columns}
             rowKey={(r) => r.id}
             onRowClick={(r) => setDetailId(r.id)}
-            initialSort={{ key: "issuedAt", direction: "desc" }}
+            sort={sort}
+            onSortChange={setSort}
             emptyMessage="No invoices match these filters."
             selectedIds={selected}
             onSelectionChange={setSelected}

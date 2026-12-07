@@ -26,7 +26,7 @@ const src = (f) => lf(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"))
 const old = (f) => src(`test/fixtures/parity-scheduling-everywhere-1207/${f}.old.tsx.txt`);
 
 /** The one source. Same bytes in the Portal, oliver-ops (book.getida.ai) and the customer app. */
-const SCHEDULING_CALENDAR_SHA256 = "6b89d38c7b3fd6ebfa7eb22d4d691eeb1c75c3866a6dd5a2c2209590f1cbbf6e";
+const SCHEDULING_CALENDAR_SHA256 = "174bda64641654bb3f08fd38e19aeef647a787111569ee953b080cbb81f4fbc9";
 
 const OLD = {
   job: old("JobDetailPanel"), sub: old("SubscriptionDetailPanel"), req: old("OliverServiceRequestsPage"),
@@ -98,11 +98,11 @@ const PARITY = [
   ["New subscription", "Free trial days", ["panels", /Free trial days \(optional\)/], ["panels", /Free trial days \(optional\)/]],
 
   // ── Schedule > Needs scheduling on a phone ──
-  ["Needs scheduling (phone)", "schedule a queued job from a phone, without dragging", ["rail", /Schedule for/], ["rail", /onClick=\{\(\) => setScheduling\(j\)\}[\s\S]*Schedule\s*<\/button>/]],
+  ["Needs scheduling (phone)", "schedule a queued job from a phone, without dragging", ["rail", /Schedule for/], ["rail", /onClick=\{\(\) => setScheduling\(j\)\}[\s\S]*Schedule it\s*<\/button>/]],
   ["Needs scheduling (phone)", "a 44px target", ["rail", /min-h-\[44px\]/], ["rail", /min-h-\[44px\] w-full/]],
   ["Needs scheduling (phone)", "names the job for a screen reader", ["rail", /aria-label=\{`Schedule \$\{j\.title \|\| "this job"\}/], ["rail", /aria-label=\{`Schedule \$\{j\.title \|\| "this job"\}/]],
-  ["Needs scheduling (phone)", "only on a phone (desktop drags)", ["page", /isPhone \? \(/], ["page", /isPhone \? \([\s\S]*onScheduled=/]],
-  ["Needs scheduling (phone)", "the queue and the calendar refresh after", ["page", /setReloadKey\(\(k\) => k \+ 1\);\s*loadKpis\(\);/], ["page", /onScheduled=\{\(jobId, startIso, words\) => \{[\s\S]*?setReloadKey\(\(k\) => k \+ 1\);\s*loadKpis\(\);/]],
+  ["Needs scheduling (phone)", "on a phone, and on a computer since Codex 7 Dec 2026 (drag still works there)", ["page", /isPhone \? \(/], ["page", /isPhone \? \([\s\S]*onScheduled=\{railScheduled\}[\s\S]*draggable|isPhone \? \([\s\S]*onScheduled=\{railScheduled\}[\s\S]*<NeedsSchedulingRail reloadKey=\{reloadKey\} locationId=\{loc\.selectedLocationId\} onScheduled=\{railScheduled\} \/>/]],
+  ["Needs scheduling (phone)", "the queue and the calendar refresh after", ["page", /setReloadKey\(\(k\) => k \+ 1\);\s*loadKpis\(\);/], ["page", /const railScheduled = \(jobId: string, startIso: string, words: string\) => \{[\s\S]*?setReloadKey\(\(k\) => k \+ 1\);\s*loadKpis\(\);/]],
   ["Needs scheduling (phone)", "offers who should take it", ["page", /if \(!prev\) setJustScheduled\(\{ jobId, dateYmd \}\);/], ["page", /setJustScheduled\(\{ jobId, dateYmd: ymd\(start\) \}\);/]],
   ["Needs scheduling (phone)", "says when it was booked (the time picked, not a 9:00 AM guess)", ["page", /Scheduled for \$\{start\.toLocaleDateString\(\)\} at 9:00 AM\./], ["page", /`Scheduled for \$\{start\.toLocaleDateString\(\)\} at \$\{start\.toLocaleTimeString/]],
   ["Needs scheduling (desktop)", "drag a card onto a day still works", ["page", /onDropJob=\{scheduleJobOnDay\}/], ["page", /onDropJob=\{scheduleJobOnDay\}/]],

@@ -357,10 +357,12 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
     </div>
   );
 
-  if (loading && pages.length === 0) return <Loading message="Reading the pages on your website…" />;
+  // D-CODEX-POSTS-PANEL-SAYS-PAGES (7 Dec 2026): Website > Posts showed its load error and its loading line
+  // under "Pages"; each screen names its own kind.
+  if (loading && pages.length === 0) return <Loading message={`Reading the ${words.many.toLowerCase()} on your website…`} />;
   if (loadError) {
     return (
-      <Card title="Pages">
+      <Card title={words.many}>
         <ErrorBanner message={loadError} />
         <button type="button" style={smallButton} onClick={refetch}>Try again</button>
       </Card>

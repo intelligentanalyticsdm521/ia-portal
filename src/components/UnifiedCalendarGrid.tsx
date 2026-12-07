@@ -15,6 +15,7 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useOliverApi } from "../hooks/useOliverApi";
 import { IadmModal } from "./IadmModal";
+import { countWord, type DayCount } from "./oliver/scheduling/calendarLib";
 
 export interface UnifiedEvent {
   id: string;
@@ -89,6 +90,14 @@ interface Props {
   present?: (e: UnifiedEvent) => EventPresentation;
   /** When supplied, a click on a chip opens that event instead of the day. */
   onEventClick?: (e: UnifiedEvent) => void;
+  /**
+   * Codex 7 Dec 2026 (find-open-days-and-schedule: seven Day Detail panels opened to compare days): a day's
+   * open-time words under its date. The count is OLIVER's (its Schedule reads the booking engine, the same count
+   * Schedule job shows); this shared grid never asks for it. undefined = no line on that day.
+   */
+  openCountOf?: (dayKey: string) => DayCount | undefined;
+  /** The month the grid shows (its 1st), so a page can read that month's open times. */
+  onMonthShown?: (monthStart: Date) => void;
 }
 
 const KIND_LABEL: Record<string, string> = {
@@ -119,7 +128,7 @@ function addDays(d: Date, n: number) {
   return r;
 }
 
-export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, reloadKey, renderDayBody, present, onEventClick }: Props) {
+export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, reloadKey, renderDayBody, present, onEventClick, openCountOf, onMonthShown }: Props) {
   const { get, ready } = useOliverApi();
   const [cursor, setCursor] = useState(() => startOfMonth(new Date()));
   const [events, setEvents] = useState<UnifiedEvent[]>([]);
@@ -171,6 +180,8 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
   }, [get, ready, gridStart, gridEnd, kinds, locationId, reloadKey]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => { onMonthShown?.(cursor); }, [cursor, onMonthShown]);
 
   // Bucket events by YYYY-MM-DD (local date of start).
   const eventsByDay = useMemo(() => {
@@ -300,6 +311,12 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
               } ${isToday ? "text-[#1A3A4A] font-bold" : ""}`}>
                 {day.getDate()}
               </div>
+              {openCountOf && inCurrentMonth && dayKey >= today && openCountOf(dayKey) !== null && (
+                <div className="text-[10px] text-slate-500" data-day-open-count={dayKey}
+                  title="One-hour times still open on this day: the same count Schedule job shows. Click the day to see them.">
+                  {countWord(openCountOf(dayKey))}
+                </div>
+              )}
               <div className="flex-1 flex flex-col gap-0.5 overflow-hidden">
                 {dayEvents.slice(0, 3).map((e) => {
                   // Only JOBS can be dragged, and only in writable mode. A

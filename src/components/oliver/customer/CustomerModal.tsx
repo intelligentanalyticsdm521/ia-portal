@@ -549,7 +549,8 @@ export function CustomerModal({
   });
   const footer = detail && activity && !detail.spark_only ? (
     <RecordWindowFooter product="oliver" actions={[
-      lateRows.length > 0 && { key: "remind", label: "Send a reminder", tone: "accent", onClick: askReminder, busy: reminding, tour: "customer-send-reminder",
+      // Codex 7 Dec 2026 (chase-in-one-place): the button says what it covers.
+      lateRows.length > 0 && { key: "remind", label: `Remind about ${lateRows.length} late invoice${lateRows.length === 1 ? "" : "s"}`, tone: "accent", onClick: askReminder, busy: reminding, tour: "customer-send-reminder",
         title: "Email a payment reminder for each late invoice (you are asked first)" },
       invSummary.counts.outstanding > 0 && { key: "owed", label: `What they owe (${fmtMoney(invSummary.owed)})`, onClick: showOwed, tour: "customer-show-owed",
         title: "The invoices this customer still owes" },
@@ -1022,16 +1023,21 @@ export function CustomerModal({
                   columns={[
                     { key: "invoice_number", header: "Invoice #", phone: "title", render: (i) => <strong>{i.invoice_number}</strong> },
                     { key: "status", header: "Status", phone: "status", render: (i) => (
-                      <>
-                        <StatusBadge status={invoiceStatusWord(i.status, isLateRow(i))} />
-                        {isLateRow(i) && <div style={{ fontSize: 10, color: "#B91C1C", marginTop: 2 }}>{i.days_late} days late</div>}
-                      </>
+                      <StatusBadge status={invoiceStatusWord(i.status, isLateRow(i))} />
                     ) },
                     { key: "total", header: "Total", align: "right", phone: "line", render: (i) => fmtMoney(i.total) },
                     { key: "amount_paid", header: "Paid", align: "right", phone: "line", render: (i) => fmtMoney(i.amount_paid) },
                     { key: "balance_due", header: "Balance", align: "right", phone: "amount", render: (i) => fmtMoney(i.balance_due) },
                     { key: "source", header: "Source", phone: "hide", render: (i) => <span style={{ fontSize: 10, textTransform: "uppercase", color: "#5A7A8A" }}>{i.source || "oliver"}</span> },
-                    { key: "created_at", header: "Date", render: (i) => fmtDate(i.created_at) },
+                    // Codex 7 Dec 2026 (who-to-chase-first): "Date" did not say which date; the due date carries
+                    // how late it is beside it, and the issued date has its own name.
+                    { key: "due_date", header: "Due date", render: (i) => (
+                      <span data-customer-invoice-due>
+                        {i.due_date ? fmtDate(i.due_date) : "No due date"}
+                        {isLateRow(i) && <span style={{ fontSize: 10, color: "#B91C1C", marginLeft: 6 }}>{i.days_late} day{Number(i.days_late) === 1 ? "" : "s"} late</span>}
+                      </span>
+                    ) },
+                    { key: "created_at", header: "Issued", phone: "hide", render: (i) => fmtDate(i.created_at) },
                     { key: "actions", header: "Actions", phone: "full", render: (i) => (
                       <span onClick={(e) => e.stopPropagation()}>
                         <InvoiceRowActions

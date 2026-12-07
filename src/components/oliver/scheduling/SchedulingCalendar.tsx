@@ -20,7 +20,7 @@
 import { useState, type ReactNode } from "react";
 import {
   type CalendarView, type DayCount, canStep, countWord, cursorFor, cursorLabel, inRange,
-  monthGrid, sameDay, stepCursor, stripTime, visibleDays, weekDays, ymd,
+  monthGrid, sameDay, stepCursor, stepDay, stripTime, visibleDays, weekDays, ymd,
 } from "./calendarLib";
 
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -94,6 +94,14 @@ export function SchedulingCalendar({
 }: SchedulingCalendarProps) {
   const today = stripTime(todayIn || new Date());
   const pick = (d: Date) => { cal.setDay(d); onPickDay?.(d); };
+  // The arrows take the picked day with them, so "Available times" is always for a day on screen
+  // (D-CODEX-PICKER-NEXT-WEEK-KEEPS-DAY, 7 Dec 2026). A calendar with nothing picked only moves.
+  const stepBy = (dir: 1 | -1) => {
+    cal.step(dir);
+    if (noSelection) return;
+    const next = stepDay(cal.day, cal.view, dir, minDay, maxDay);
+    if (next) pick(next);
+  };
   // Today, or the nearest day that can be picked.
   const todayPick = minDay && !inRange(today, minDay, null) ? stripTime(minDay) : maxDay && !inRange(today, null, maxDay) ? stripTime(maxDay) : today;
   const dayName = (d: Date) => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
@@ -103,7 +111,7 @@ export function SchedulingCalendar({
     <div className="rounded-xl border-2 border-slate-200 bg-white p-3 sm:p-4" data-scheduling-calendar data-view={cal.view}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => cal.step(-1)} className={navBtn}
+          <button type="button" onClick={() => stepBy(-1)} className={navBtn}
             aria-label={cal.view === "week" ? "Previous week" : "Previous month"}
             disabled={disabled || !canStep(cal.cursor, cal.view, -1, minDay, maxDay)}>
             &#8249;
@@ -111,7 +119,7 @@ export function SchedulingCalendar({
           <div className="min-w-[9rem] text-center text-sm font-semibold text-slate-900" aria-live="polite" data-scheduling-calendar-label>
             {cursorLabel(cal.cursor, cal.view)}
           </div>
-          <button type="button" onClick={() => cal.step(1)} className={navBtn}
+          <button type="button" onClick={() => stepBy(1)} className={navBtn}
             aria-label={cal.view === "week" ? "Next week" : "Next month"}
             disabled={disabled || !canStep(cal.cursor, cal.view, 1, minDay, maxDay)}>
             &#8250;

@@ -767,6 +767,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
         /* Whatever landed is on screen before the modal is closed — an import
            that says "142 added" over an unchanged list reads as a lie. */
         onImported={refresh}
+        canExport={!!result && result.total > 0}
       />
 
       <ForgeBulkAddModal

@@ -35,9 +35,15 @@ export function winChanceOf(deal: SalesDeal, stages: SalesStage[]): number {
   return Number(stages.find((s) => s.id === deal.stage_id)?.win_probability) || 0;
 }
 
+/**
+ * "$9,000", or "$489.45" when there are cents. D-CODEX-DEALS-SUM-ROUNDING (7 Dec 2026): each deal was
+ * rounded to whole dollars, so the 16 open deals on the list added to $15,448 while Open said $15,450
+ * (the cents of the suggested upsells). Cents show where they exist, so the rows add up to the total.
+ */
 export function money(v: number | string | null | undefined): string {
   const n = Number(v) || 0;
-  return `$${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  const cents = Math.round(n * 100) % 100 !== 0;
+  return `$${n.toLocaleString("en-US", cents ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 })}`;
 }
 
 /** "Closes 14 Nov" / "No close date". */

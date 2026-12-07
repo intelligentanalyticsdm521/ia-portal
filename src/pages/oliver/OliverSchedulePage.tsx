@@ -25,6 +25,9 @@ import { AssignWorkerPanel } from "../../components/oliver/AssignWorkerPanel";
 import { DaySchedulePanel } from "../../components/oliver/DaySchedulePanel";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { openTimes, type PickerSlot } from "../../lib/oliver/slotPicker";
+
+import { OPEN_COUNT_MINUTES, monthDaysFromToday } from "../../lib/oliver/monthOpenDays";
 
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
@@ -187,6 +190,38 @@ export function OliverSchedulePage() {
   const upcomingCount = events.filter((e) => new Date(e.start) > new Date()).length;
   const bookingCount = events.filter((e) => e.kind === "booking").length;
   const jobCount = events.filter((e) => e.kind === "job").length;
+  // Codex 7 Dec 2026 (find-open-days-and-schedule): each remaining day of the month on screen says how many
+  // one-hour times are open, the count Schedule job's calendar shows (GET /schedule/slots, the booking engine).
+  const [shownMonth, setShownMonth] = useState<Date | null>(null);
+  const [openCounts, setOpenCounts] = useState<Record<string, number | "error">>({});
+  useEffect(() => {
+    if (!shownMonth || isPhone) return;
+    let live = true;
+    const days = monthDaysFromToday(shownMonth, new Date());
+    setOpenCounts({});
+    void Promise.all(days.map(async (k) => {
+      const tz = new Date(`${k}T12:00:00`).getTimezoneOffset();
+      try {
+        const r = await get<{ slots: PickerSlot[] }>(`/schedule/slots?date=${k}&duration_minutes=${OPEN_COUNT_MINUTES}&tz_offset=${tz}`);
+        return [k, openTimes(r?.slots || []).length] as const;
+      } catch {
+        return [k, "error"] as const;
+      }
+    })).then((got) => { if (live) setOpenCounts(Object.fromEntries(got)); });
+    return () => { live = false; };
+  }, [shownMonth, isPhone, get, reloadKey]);
+
+  // A job booked from Needs scheduling's Schedule it (phone and computer): refresh, then offer who takes it, as a drop does.
+  const railScheduled = (jobId: string, startIso: string, words: string) => {
+    const start = new Date(startIso);
+    setReloadKey((k) => k + 1);
+    loadKpis();
+    setJustScheduled({ jobId, dateYmd: ymd(start) });
+    setScheduleNote({
+      kind: "ok",
+      text: `Scheduled for ${start.toLocaleDateString()} at ${start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${words ? ` ${words}` : ""}`,
+    });
+  };
 
   return (
     <OliverPageWrapper title="Schedule" subtitle="Jobs + booking-page reservations" error={error} loading={loading && !loadedOnce}>
@@ -238,22 +273,14 @@ export function OliverSchedulePage() {
           <NeedsSchedulingRail
             reloadKey={reloadKey}
             locationId={loc.selectedLocationId}
-            onScheduled={(jobId, startIso, words) => {
-              const start = new Date(startIso);
-              setReloadKey((k) => k + 1);
-              loadKpis();
-              // Out of the queue: offer who should take it, as a drop does.
-              setJustScheduled({ jobId, dateYmd: ymd(start) });
-              setScheduleNote({
-                kind: "ok",
-                text: `Scheduled for ${start.toLocaleDateString()} at ${start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${words ? ` ${words}` : ""}`,
-              });
-            }}
+            onScheduled={railScheduled}
           />
         </div>
       ) : (
       <div className="grid gap-4 lg:grid-cols-[minmax(220px,280px)_1fr]">
-        <NeedsSchedulingRail reloadKey={reloadKey} locationId={loc.selectedLocationId} />
+        {/* Codex 7 Dec 2026 (find-open-days-and-schedule): clicking an undated card did nothing on a computer;
+            each card has Schedule it, the same shared scheduler the phone uses. Drag still works. */}
+        <NeedsSchedulingRail reloadKey={reloadKey} locationId={loc.selectedLocationId} onScheduled={railScheduled} />
         <div className="iadm-card">
           <div className="iadm-card-body">
             <UnifiedCalendarGrid
@@ -263,6 +290,8 @@ export function OliverSchedulePage() {
               reloadKey={reloadKey}
               present={presentOliverEvent}
               onEventClick={openEvent}
+              openCountOf={(k) => (k in openCounts ? openCounts[k] : undefined)}
+              onMonthShown={setShownMonth}
               // Clicking a day opens a real day calendar — hours down the side,
               // jobs in place, free time you can click into. Only OLIVER passes
               // this; the Command Center's day modal stays the plain event list.

@@ -51,7 +51,7 @@ test("2. tourNoRingNote: own words on a fallback or with no ring, the isn't-visi
   assert.deepEqual(tourNoRingNote({ targetSelector: "[a]" }, false, false), { words: NOT_ON_SCREEN_WORDS, kind: "generic" });
   assert.equal(tourNoRingNote({}, false, true), null, "a welcome stop");
   const src = read("src/components/GuidedTour.tsx");
-  assert.match(src, /const note = tourNoRingNote\(step, !!targetRect, ownTarget\);/);
+  assert.match(src, /const note = tourNoRingNote\(step, !!targetRect, ownTarget, window\.innerWidth < 768\);/);
   assert.match(src, /\{note\?\.kind === "own" && \(/);
   assert.match(src, /\{note\?\.kind === "generic" && \(/);
 });

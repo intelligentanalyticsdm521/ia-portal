@@ -117,6 +117,13 @@ function score(item: SearchableRoute, query: string): number {
   // Multi-word query: each word must appear somewhere
   const words = q.split(/\s+/).filter(Boolean);
   if (words.length > 1 && words.every((w) => item.keywords.includes(w))) return 30;
+  // D-CODEX-SEARCH-PAGE-SPEED (7 Dec 2026): "page speed" said "No matching routes" while "speed" found
+  // Site speed. A page whose NAME holds one of the longer words still shows, below the full matches.
+  if (words.length > 1) {
+    // Longer words weigh more ("speed" over "page"), and the score stays under the full matches' 30.
+    const inLabel = words.filter((w) => w.length >= 4 && label.includes(w)).reduce((n, w) => n + w.length, 0);
+    if (inLabel > 0) return Math.min(29, 10 + inLabel);
+  }
   return 0;
 }
 
