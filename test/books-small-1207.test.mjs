@@ -105,7 +105,7 @@ describe("3 Month end: purpose, and Safe to close only when nothing is left", ()
     assert.match(page, /<CloseLeft ready=\{ready\} \/>/);
     const close = read("pages/stella/accounting/PeriodClosePage.tsx");
     assert.doesNotMatch(close, /Safe to close\./, "no unconditional Safe to close in the Close screen");
-    assert.match(close, /ready\.ifYouCloseAnyway/);
+    assert.match(close, /dialogReady\.ifYouCloseAnyway/);
   });
 });
 
