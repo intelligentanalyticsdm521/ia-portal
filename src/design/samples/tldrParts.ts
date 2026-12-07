@@ -319,8 +319,12 @@ export const INFO_NAMES: Record<InfoId, string> = {
   "ia-info-chart-bars": "Infographic: bars that grow",
 };
 
-/** Hard word limits. Over the limit = cut at a word boundary. */
-export const INFO_LIMITS = { tag: 3, sentence: 9, line: 10, mark: 3, caption: 12, headline: 8, label: 6, source: 16, minBars: 2, maxBars: 4 } as const;
+/**
+ * Hard word limits. Over the limit = cut at a word boundary. A sentence may be up to 12 words: the writer is asked for
+ * nine or fewer and never sends a sentence chopped mid-thought (arion-api lib/socialPlan/infographic.js fitSentence),
+ * and twelve still fit the frame at the smallest size.
+ */
+export const INFO_LIMITS = { tag: 3, sentence: 12, line: 12, mark: 3, caption: 12, headline: 8, label: 6, source: 16, minBars: 2, maxBars: 4 } as const;
 /** One loop, seconds (the approved mockup's 8 s; the ask: 5 to 10 s). */
 export const INFO_SECONDS = 8;
 
