@@ -227,7 +227,7 @@ export function SlotPicker({
                     <button key={i} type="button" disabled={disabled || !inMonth} onClick={() => pickDay(d)}
                       aria-pressed={selected}
                       aria-label={d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-                      className={`aspect-square rounded-md text-sm font-medium transition ${
+                      className={`h-10 rounded-md text-sm font-medium transition ${
                         selected ? "text-white" : !inMonth ? "cursor-not-allowed text-slate-300" : d < today ? "text-slate-400 hover:bg-slate-100" : "text-slate-900 hover:bg-slate-100"
                       } ${isToday && !selected ? "ring-1 ring-[#1A7DB5]" : ""}`}
                       style={selected ? { background: BRAND } : undefined}>
