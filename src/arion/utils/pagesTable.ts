@@ -32,7 +32,7 @@
 import type { ArionSitePage } from '../../lib/arionApi';
 
 /** Which of the four status links is showing. */
-export type PagesView = 'all' | 'publish' | 'draft' | 'trash';
+export type PagesView = 'all' | 'publish' | 'future' | 'draft' | 'trash';
 
 /** How many rows WordPress puts on one screen. */
 export const PER_PAGE = 20;
@@ -42,6 +42,7 @@ export interface StatusLink { view: PagesView; label: string; count: number }
 
 const isTrash = (p: ArionSitePage) => p.status === 'trash';
 const isDraft = (p: ArionSitePage) => p.status === 'draft' || p.status === 'pending';
+const isScheduled = (p: ArionSitePage) => p.status === 'future';
 
 /**
  * The four links across the top, with their counts.
@@ -51,13 +52,17 @@ const isDraft = (p: ArionSitePage) => p.status === 'draft' || p.status === 'pend
  * when the bin is empty, which is also WordPress's rule: a link to nothing is
  * a door a client opens once and never again.
  */
-export function statusLinks(pages: ArionSitePage[]): StatusLink[] {
+export function statusLinks(pages: ArionSitePage[], opts: { alwaysScheduled?: boolean } = {}): StatusLink[] {
   const all = (pages || []).filter((p) => !isTrash(p));
   const links: StatusLink[] = [
     { view: 'all', label: 'All', count: all.length },
     { view: 'publish', label: 'Published', count: all.filter((p) => p.status === 'publish').length },
-    { view: 'draft', label: 'Drafts', count: all.filter(isDraft).length },
   ];
+  // Scheduled (Codex re-run, 7 Dec 2026): the Posts list always offers it, so "is anything scheduled?" is one click
+  // with the answer (0 included); a list of pages shows it only once something is scheduled.
+  const scheduled = all.filter(isScheduled).length;
+  if (scheduled > 0 || opts.alwaysScheduled) links.push({ view: 'future', label: 'Scheduled', count: scheduled });
+  links.push({ view: 'draft', label: 'Drafts', count: all.filter(isDraft).length });
   const binned = (pages || []).filter(isTrash).length;
   if (binned > 0) links.push({ view: 'trash', label: 'Trash', count: binned });
   return links;
@@ -70,6 +75,7 @@ export function filterPages(pages: ArionSitePage[], view: PagesView, search: str
     if (view === 'trash') return isTrash(p);
     if (isTrash(p)) return false;
     if (view === 'publish') return p.status === 'publish';
+    if (view === 'future') return isScheduled(p);
     if (view === 'draft') return isDraft(p);
     return true;
   }).filter((p) => {
@@ -102,9 +108,11 @@ export function paginate<T>(rows: T[], page: number, perPage = PER_PAGE): {
  * itself which editor built the page; it means nothing to the client, so it
  * is not repeated.
  */
-export function stateSuffix(p: ArionSitePage, opts: { ownList?: boolean } = {}): string {
+export function stateSuffix(p: ArionSitePage, opts: { ownList?: boolean; statusColumn?: boolean } = {}): string {
   const bits: string[] = [];
-  if (p.status === 'draft') bits.push('Draft');
+  // A list with its own Status column does not say the status twice.
+  if (opts.statusColumn) { /* the column says it */ }
+  else if (p.status === 'draft') bits.push('Draft');
   else if (p.status === 'pending') bits.push('Pending review');
   else if (p.status === 'future') bits.push('Scheduled');
   else if (p.status === 'private') bits.push('Private');
@@ -127,6 +135,30 @@ export function stateSuffix(p: ArionSitePage, opts: { ownList?: boolean } = {}):
  * plugin's `/pages`, written up in the handoff.
  */
 export function dateCell(p: ArionSitePage): { label: string; when: string } {
+  return { label: 'Last Modified', when: wpDate(p.modified) };
+}
+
+/**
+ * The Status column (Codex re-run, 7 Dec 2026: a post list with only "Last Modified" cannot say what is scheduled):
+ * Published, Scheduled, Draft (pending review is a draft to the owner), Private, In the bin. PURE.
+ */
+export function statusWord(p: ArionSitePage): string {
+  if (p.status === 'publish') return 'Published';
+  if (p.status === 'future') return 'Scheduled';
+  if (p.status === 'draft' || p.status === 'pending') return 'Draft';
+  if (p.status === 'private') return 'Private';
+  if (p.status === 'trash') return 'In the bin';
+  return String(p.status || 'Draft');
+}
+
+/**
+ * The date under the status: a scheduled post's planned publish date, a published post's publish date, else the last change.
+ * The website sends `date` (its post date: the planned publish date of a scheduled post) when it knows it; with none, a
+ * scheduled post says its date is not known here rather than showing the last-modified date as if it were the plan.
+ */
+export function statusDate(p: ArionSitePage & { date?: string | null }): { label: string; when: string } {
+  if (p.status === 'future') return { label: 'Goes live', when: p.date ? wpDate(p.date) : 'date not sent by the website yet' };
+  if (p.status === 'publish' && p.date) return { label: 'Published', when: wpDate(p.date) };
   return { label: 'Last Modified', when: wpDate(p.modified) };
 }
 

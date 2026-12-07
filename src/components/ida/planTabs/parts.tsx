@@ -1,7 +1,8 @@
 // components/ida/planTabs/parts.tsx - the small shared pieces of the plan screen (pills, cards, the segmented switch,
 // the sub-pill row) and the one bag of data and actions every tab reads. The look is the plan pages' own (the same
 // ink, line, UV accent and pill tones as pages/ida/StrategicBusinessPlanPage): no new visual style.
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useBreakpoint } from "../../../hooks/useBreakpoint";
 import type { BusinessPlanPage, Focus, ManagerOffer, Piece, PlanApi, Strategy } from "../../../lib/businessPlan";
 import type { PlanHome, DocSection } from "../../../lib/planHome";
 import type { ProfitPayload } from "../../../lib/profitPlan";
@@ -128,4 +129,37 @@ export function Facts({ rows }: { rows: ReadonlyArray<{ label: string; value: st
 }
 export function Quiet({ children, data }: { children: ReactNode; data?: Record<string, string> }) {
   return <div className="flex flex-col gap-2 rounded-xl border border-dashed bg-white px-4 py-3.5 text-[13px]" style={{ borderColor: "#D3D9E8", color: INK }} {...data}>{children}</div>;
+}
+
+/**
+ * Phone only (390 px, the approved mockup's phone layout, 7 Dec 2026): a tab's secondary part sits behind one button so the
+ * tab fits one screen; every other width draws the part as it was. Count is what is behind the button.
+ */
+export function PhoneFold({ label, children, data }: { label: string; children: ReactNode; data?: Record<string, string> }) {
+  const { isPhone } = useBreakpoint();
+  const [open, setOpen] = useState(false);
+  if (!isPhone) return <>{children}</>;
+  return (
+    <div className="flex flex-col gap-2" data-phone-fold {...data}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex items-center justify-between rounded-xl border bg-white px-3.5 py-2 text-left text-[12.5px] font-semibold" style={{ borderColor: LINE, color: INK }} data-phone-fold-btn>
+        <span>{open ? "Hide" : "Show"} {label}</span><span aria-hidden style={{ color: MUTED }}>{open ? "▲" : "▼"}</span>
+      </button>
+      {open && children}
+    </div>
+  );
+}
+
+/** Phone only: the first `n` rows of a long list, then a "Show N more" button; every other width shows them all. */
+export function PhoneList<T>({ rows, n, noun, render }: { rows: T[]; n: number; noun: string; render: (row: T, i: number) => ReactNode }) {
+  const { isPhone } = useBreakpoint();
+  const [all, setAll] = useState(false);
+  const shown = isPhone && !all ? rows.slice(0, n) : rows;
+  return (
+    <>
+      {shown.map(render)}
+      {isPhone && !all && rows.length > n && (
+        <button type="button" onClick={() => setAll(true)} className="self-start text-[12.5px] font-semibold underline" style={{ color: UVT }} data-phone-more>Show {rows.length - n} more {noun}</button>
+      )}
+    </>
+  );
 }

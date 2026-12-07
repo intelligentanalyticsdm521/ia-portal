@@ -95,6 +95,32 @@ function SeoBadge({ seo }: { seo: SeoScore }) {
   );
 }
 
+/** A post opened to read: status, planned or publish date, landing page, address and the words. Edit and Details are separate buttons. */
+function PostReader({ post, landing, domain, onBack, onEdit, onDetails }: { post: SitePost; landing: PostLanding | null; domain: string | null; onBack: () => void; onEdit: () => void; onDetails: () => void }) {
+  const s = statusOf(post);
+  const text = (post.excerpt || '').trim() || post.bodyHtml.replace(/<[^>]+>/g, ' ').replace(/s+/g, ' ').trim();
+  const url = domain && landing && post.status === 'published' && !post.trashed && !isFuture(post.publishedAt) ? `https://${domain}/${landing.slug}/${post.slug}/` : null;
+  return (
+    <div className="wpp" data-testid="post-read-view">
+      <button type="button" style={{ ...small, marginBottom: 12 }} onClick={onBack}>← All posts</button>
+      <div className="wpp-head">
+        <h1 className="wpp-title" data-testid="post-read-title">{post.title}</h1>
+        <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} data-testid="post-read-edit" title="Open this post in Website Studio" onClick={onEdit}>Edit</button>
+        <button type="button" style={small} data-testid="post-read-details" onClick={onDetails}>Details</button>
+      </div>
+      <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '6px 16px', fontSize: 14, margin: '0 0 16px' }}>
+        <dt style={{ fontWeight: 600 }}>Status</dt><dd style={{ margin: 0, color: s.tone, fontWeight: 600 }} data-testid="post-read-status">{s.word}</dd>
+        <dt style={{ fontWeight: 600 }}>{s.word === 'Scheduled' ? 'Goes live' : s.word === 'Published' ? 'Published' : 'Date'}</dt><dd style={{ margin: 0 }} data-testid="post-read-date">{longDay(post.publishedAt) || 'Not set'}</dd>
+        <dt style={{ fontWeight: 600 }}>Landing page</dt><dd style={{ margin: 0 }}>{landing?.name ?? '--'}</dd>
+        {url && <><dt style={{ fontWeight: 600 }}>Address</dt><dd style={{ margin: 0, overflowWrap: 'anywhere' }}><a href={url} target="_blank" rel="noreferrer">View on your website</a></dd></>}
+      </dl>
+      <Card title="What the post says">
+        {text ? <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}>{text}</p> : <p style={{ margin: 0, fontSize: 14 }}>This post's words are built in Website Studio. Press Edit to open it there.</p>}
+      </Card>
+    </div>
+  );
+}
+
 function statusOf(p: SitePost): { word: string; tone: string } {
   if (p.trashed) return { word: 'In the trash', tone: '#64748B' };
   if (p.status === 'draft') return { word: 'Draft', tone: '#B45309' };
@@ -114,6 +140,8 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
   const [landingFilter, setLandingFilter] = useState('');
   const [typed, setTyped] = useState('');
   const [editing, setEditing] = useState<SitePost | 'new' | null>(null);
+  // A title opens the post to read (Codex re-run, 7 Dec 2026); Edit (Website Studio) and Details (the words editor) are their own buttons.
+  const [reading, setReading] = useState<SitePost | null>(null);
   /* + New post: set up the post, then Start your post, then Website Studio on
      its body (Brandon, 6 Nov 2026: "posts use the same flow"). Edit on a row
      opens the post's body in Website Studio; Details keeps the words editor,
@@ -272,6 +300,12 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
     );
   }
   if (!data && !error) return <Loading message="Reading your posts…" />;
+  if (reading && data) {
+    return (
+      <PostReader post={reading} landing={data.landings.find((l) => String(l.landingId).toLowerCase() === String(reading.landingId).toLowerCase()) ?? null} domain={domain}
+        onBack={() => setReading(null)} onEdit={() => { const id = String(reading.postId); setReading(null); editBody(id); }} onDetails={() => { const p = reading; setReading(null); setEditing(p); }} />
+    );
+  }
 
   const limit = data?.landingLimit ?? null;
   const landings = data?.landings ?? [];
@@ -341,7 +375,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       <Card title="Posts">
         <div className="wpp-bar">
           <ul className="wpp-status">
-            {POSTS_VIEWS.filter(([v]) => (v !== 'trash' || counts.trash > 0 || view === 'trash') && (v !== 'scheduled' || counts.scheduled > 0 || view === 'scheduled')).map(([v, w], i, arr) => (
+            {POSTS_VIEWS.filter(([v]) => (v !== 'trash' || counts.trash > 0 || view === 'trash')).map(([v, w], i, arr) => (
               <li key={v}>
                 <button type="button" className={`wpp-statuslink${view === v ? ' is-on' : ''}`} aria-current={view === v ? 'true' : undefined} onClick={() => setView(v)}>
                   {w} <span className="wpp-n">({counts[v]})</span>
@@ -361,7 +395,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
           </div>
         </div>
         {shown.length === 0 ? (
-          <p style={{ fontSize: 14 }}>{view === 'trash' ? 'The trash is empty.' : data?.posts.length ? 'No post matches.' : 'No posts yet.'}</p>
+          <p style={{ fontSize: 14 }}>{view === 'trash' ? 'The trash is empty.' : view === 'scheduled' && !typed.trim() && !landingFilter ? 'No posts are scheduled on this website.' : data?.posts.length ? 'No post matches.' : 'No posts yet.'}</p>
         ) : (
           <div className="wpp-scroll">
           <table className="data-table wpp-table" data-testid="posts-table">
@@ -374,7 +408,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
                 return (
                   <tr key={p.postId} data-testid="post-row">
                     <td>
-                      {p.trashed ? <strong>{p.title}</strong> : <button type="button" onClick={() => setEditing(p)} style={{ background: 'none', border: 'none', padding: 0, color: '#0369A1', fontWeight: 600, cursor: 'pointer', textAlign: 'left', fontSize: 14 }}>{p.title}</button>}
+                      {p.trashed ? <strong>{p.title}</strong> : <button type="button" data-testid="post-title" onClick={() => setReading(p)} style={{ background: 'none', border: 'none', padding: 0, color: '#0369A1', fontWeight: 600, cursor: 'pointer', textAlign: 'left', fontSize: 14 }}>{p.title}</button>}
                       {p.source === 'wordpress' && <span style={{ ...hint, marginLeft: 6 }}>(from WordPress)</span>}
                     </td>
                     <td>{landingById.get(String(p.landingId).toLowerCase())?.name ?? '--'}</td>

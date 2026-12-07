@@ -18,10 +18,11 @@ const UV = "#8B3DFF";
 const UVT = "#7A36E0";
 const TONES = { ok: { background: "rgba(22,163,74,.10)", color: "#15803D" }, warn: { background: "rgba(217,119,6,.12)", color: "#B45309" }, bad: { background: "rgba(220,38,38,.10)", color: "#B91C1C" } } as const;
 
-export function HeadlineRow({ cards }: { cards: ReadonlyArray<HeadlineCard> }) {
+/** phoneCols: tiles per row on a phone (the plan screen asks for 2, as the approved mockup draws it); default one per row. */
+export function HeadlineRow({ cards, phoneCols = 1 }: { cards: ReadonlyArray<HeadlineCard>; phoneCols?: 1 | 2 }) {
   if (!cards.length) return null;
   return (
-    <div className="grid grid-cols-1 gap-2 min-[761px]:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ ["--n" as string]: cards.length }} data-report-headlines data-tour="report-headlines">
+    <div className={`grid ${phoneCols === 2 ? "grid-cols-2" : "grid-cols-1"} gap-2 min-[761px]:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]`} style={{ ["--n" as string]: cards.length }} data-report-headlines data-tour="report-headlines">
       {cards.map((c) => (
         <div key={c.key} className="min-w-0 rounded-lg border bg-white px-2.5 py-1.5" style={{ borderColor: LINE }} data-headline={c.key}>
           <div className="text-[11.5px]" style={{ color: MUTED }}>{c.label}</div>

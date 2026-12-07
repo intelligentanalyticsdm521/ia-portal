@@ -7,8 +7,8 @@ import { smallButton } from '../../components/SectionFieldInputs';
 import type { ArionSitePage } from '../../../lib/arionApi';
 import type { FieldContext } from '../../components/SectionFieldInputs';
 import {
-  statusLinks, filterPages, paginate, stateSuffix, dateCell, rowActions,
-  ROW_ACTION_LABEL, bulkActions, type PagesView, type RowAction,
+  statusLinks, filterPages, paginate, stateSuffix, dateCell, statusWord, statusDate, rowActions,
+  ROW_ACTION_LABEL, bulkActions, wpDate, type PagesView, type RowAction,
 } from '../../utils/pagesTable';
 import { WebsitePageStudio, type WebsiteBuilderApi } from '../../sites/WebsitePageStudio';
 import { DesignBuilderDoor } from '../../../design/ui/DesignBuilderDoor';
@@ -120,6 +120,53 @@ function Banner({ tone, children, onClose }: {
  * row strings are `node --test` rows rather than a browser check.
  */
 
+/** A post opened to read: its status and dates, its address, and the words on it. Edit is a separate button (Website Studio). */
+function PostReadView({ post, siteId, onBack, onEdit }: { post: ArionSitePage; siteId: string; onBack: () => void; onEdit: () => void }) {
+  const { arionApi } = useArionContext();
+  const [body, setBody] = useState<string[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    setBody(null);
+    Promise.resolve(siteId ? arionApi.getSitePageSections(siteId, post.pageId) : null)
+      .then((r: any) => {
+        if (!live) return;
+        const out: string[] = [];
+        for (const sec of (r?.data?.sections || []) as Array<{ fields?: Record<string, unknown> | null }>) {
+          for (const v of Object.values(sec.fields || {})) {
+            if (typeof v === 'string' && v.trim() && !/^(https?:|\/|#|data:)/i.test(v.trim())) out.push(v.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+          }
+        }
+        setBody(out);
+      })
+      .catch(() => { if (live) setBody([]); });
+    return () => { live = false; };
+  }, [arionApi, siteId, post.pageId]);
+  const when = statusDate(post);
+  return (
+    <div className="wpp" data-testid="post-read-view">
+      <button type="button" style={{ ...smallButton, marginBottom: 12 }} onClick={onBack}>← All posts</button>
+      <div className="wpp-head">
+        <h1 className="wpp-title" data-testid="post-read-title">{post.title || '(no title)'}</h1>
+        <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} data-testid="post-read-edit" title="Open this post in Website Studio" onClick={onEdit}>Edit</button>
+      </div>
+      <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '6px 16px', fontSize: 14, margin: '0 0 16px' }}>
+        <dt style={{ fontWeight: 600 }}>Status</dt><dd style={{ margin: 0 }} data-testid="post-read-status">{statusWord(post)}</dd>
+        <dt style={{ fontWeight: 600 }}>{when.label}</dt><dd style={{ margin: 0 }} data-testid="post-read-date">{when.when}</dd>
+        {post.status !== 'future' && when.label !== 'Last Modified' && <><dt style={{ fontWeight: 600 }}>Last modified</dt><dd style={{ margin: 0 }}>{wpDate(post.modified)}</dd></>}
+        <dt style={{ fontWeight: 600 }}>Address</dt>
+        <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{post.permalink
+          ? <a href={post.permalink} target="_blank" rel="noopener noreferrer">{post.status === 'publish' ? 'View on your website' : 'Preview'}</a>
+          : (post.slug ? `/${post.slug}/` : '--')}</dd>
+      </dl>
+      <Card title="What the post says">
+        {body === null ? <Loading message="Reading the post…" />
+          : body.length === 0 ? <p style={{ margin: 0, fontSize: 14 }}>The words of this post are built in Website Studio. Press Edit to open it there.</p>
+          : body.map((t, i) => <p key={i} style={{ margin: '0 0 10px', fontSize: 14, lineHeight: 1.55 }}>{t}</p>)}
+      </Card>
+    </div>
+  );
+}
+
 /** Which of WordPress's two lists this screen is: Pages, or Posts. */
 export type PageKind = 'page' | 'post';
 const KIND_WORDS: Record<PageKind, { one: string; many: string; add: string; untitled: string }> = {
@@ -154,6 +201,8 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
   const [pageNo, setPageNo] = useState(1);
   const [ticked, setTicked] = useState<number[]>([]);
   const [bulk, setBulk] = useState('');
+  // A post's title opens it to read (Codex re-run, 7 Dec 2026); Edit is its own button and opens Website Studio.
+  const [reading, setReading] = useState<ArionSitePage | null>(null);
 
   const { data, loading, error: loadError, refetch } = useArionData(
     () => (activeSiteId ? arionApi.listSitePages(activeSiteId) : Promise.resolve(null)),
@@ -166,7 +215,7 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
     (p: ArionSitePage) => (String(p.type || 'page') === 'post' ? 'post' : 'page') === kind,
   );
 
-  const links = useMemo(() => statusLinks(pages), [pages]);
+  const links = useMemo(() => statusLinks(pages, { alwaysScheduled: kind === 'post' }), [pages, kind]);
   const filtered = useMemo(() => filterPages(pages, view, search), [pages, view, search]);
   const screen = useMemo(() => paginate(filtered, pageNo), [filtered, pageNo]);
   const shown = screen.rows;
@@ -369,6 +418,10 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
     );
   }
 
+  if (reading && kind === 'post') {
+    return <PostReadView post={reading} siteId={String(activeSiteId || '')} onBack={() => setReading(null)} onEdit={() => onOpen(reading.pageId)} />;
+  }
+
   return (
     <div className="wpp">
       {error && <Banner tone="bad" onClose={() => setError(null)}>{error}</Banner>}
@@ -460,6 +513,7 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
               />
             </th>
             <th>Title</th>
+            {kind === 'post' && <th>Status</th>}
             <th>Author</th>
             <th>Date</th>
           </tr>
@@ -467,17 +521,19 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
         <tbody>
           {shown.length === 0 ? (
             <tr>
-              <td colSpan={4} style={{ color: 'var(--text-muted)', padding: '18px 8px' }}>
+              <td colSpan={kind === 'post' ? 5 : 4} style={{ color: 'var(--text-muted)', padding: '18px 8px' }}>
                 {search
                   ? `Nothing on your website matches “${search}”.`
                   : view === 'trash'
                     ? 'The bin is empty.'
-                    : 'We could not find any pages on this website yet.'}
+                    : view === 'future'
+                      ? `No ${words.many.toLowerCase()} are scheduled on this website.`
+                      : `We could not find any ${words.many.toLowerCase()} on this website yet.`}
               </td>
             </tr>
           ) : shown.map((p) => {
-            const suffix = stateSuffix(p, { ownList: true });
-            const when = dateCell(p);
+            const suffix = stateSuffix(p, { ownList: true, statusColumn: kind === 'post' });
+            const when = kind === 'post' ? statusDate(p) : dateCell(p);
             return (
               <tr key={p.pageId} className="wpp-row">
                 <td className="wpp-cb">
@@ -497,7 +553,7 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
                     className="wpp-rowtitle"
                     // The Tour's "Edit a page" stop (the same anchor as Website Studio's own list).
                     data-tour={p.status !== 'trash' && p.pageId === shown.find((x) => x.status !== 'trash')?.pageId ? 'pages-row-edit' : undefined}
-                    onClick={() => (p.status === 'trash' ? restore(p) : onOpen(p.pageId))}
+                    onClick={() => (p.status === 'trash' ? restore(p) : kind === 'post' ? setReading(p) : onOpen(p.pageId))}
                   >
                     {p.title || '(no title)'}
                   </button>
@@ -506,6 +562,7 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
                     {rowActions(p, view).map((k) => action(p, k))}
                   </div>
                 </td>
+                {kind === 'post' && <td data-testid="post-status"><strong>{statusWord(p)}</strong></td>}
                 {/* The website's pages door does not say who wrote a page, so
                     this reads the way WordPress's own column reads when it does
                     not know either — a dash, never a name we invented. */}

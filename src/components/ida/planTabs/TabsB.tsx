@@ -22,7 +22,7 @@ import {
 } from "../../../lib/planTabs";
 import { ChartNote, ForecastChart, SourceLine } from "./PlanCharts";
 import { ManagerNote, WatchCard } from "./TabsA";
-import { Any, Btn, Card, Eyebrow, INK, LINE, LinkBtn, MUTED, Quiet, Seg, SubPills, Tag, UVT, docSection, type PlanCtx } from "./parts";
+import { Any, Btn, Card, Eyebrow, INK, LINE, LinkBtn, MUTED, Quiet, PhoneFold, PhoneList, Seg, SubPills, Tag, UVT, docSection, type PlanCtx } from "./parts";
 
 /** Year and Quarter of a product strategy (last, this and next quarter; later ones are disabled), with its quarter line. */
 function QuarterPicker({ c, piece }: { c: PlanCtx; piece: Piece }) {
@@ -90,7 +90,7 @@ export function DaysTab({ c }: { c: PlanCtx }) {
       {c.piece && <ManagerNote c={c} piece={c.piece} />}
       <Card data={{ "data-pt-tasks": month }} tour="pt-tasks">
         {/* The plan stores when a task starts as the plan year's first month; later months hold the quarter's checks. */}
-        {isFirst && tasks.map((t) => <TaskRow key={t.key} t={t} showPlan={!c.piece} />)}
+        {isFirst && <PhoneList rows={tasks} n={3} noun="tasks" render={(t) => <TaskRow key={t.key} t={t} showPlan={!c.piece} />} />}
         {isFirst && tasks.length === 0 && <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{PT_WORDS.noTasks}</p>}
         {notes.map((l) => <div key={l} className="border-b py-2 text-[13px] last:border-b-0" style={{ borderColor: LINE, color: INK }} data-pt-month-note>{l}</div>)}
         {(months?.every || []).map((l) => <div key={l} className="border-b py-2 text-[12.5px] last:border-b-0" style={{ borderColor: LINE, color: MUTED }} data-pt-every>{l}</div>)}
@@ -98,10 +98,12 @@ export function DaysTab({ c }: { c: PlanCtx }) {
         <p className="m-0 pt-1 text-[11.5px]" style={{ color: MUTED }} data-pt-status-note>{PT_WORDS.statusNote}</p>
       </Card>
       {checks.length > 0 && (
-        <Card data={{ "data-pt-checks": "" }}>
-          <Eyebrow>{PT_WORDS.monthEnd}</Eyebrow>
-          <div className="flex flex-wrap gap-1.5">{checks.map((x, i) => <Tag key={`${x}${i}`} tone="gray">○ {x}</Tag>)}</div>
-        </Card>
+        <PhoneFold label={PT_WORDS.monthEnd.toLowerCase()}>
+          <Card data={{ "data-pt-checks": "" }}>
+            <Eyebrow>{PT_WORDS.monthEnd}</Eyebrow>
+            <div className="flex flex-wrap gap-1.5">{checks.map((x, i) => <Tag key={`${x}${i}`} tone="gray">○ {x}</Tag>)}</div>
+          </Card>
+        </PhoneFold>
       )}
       {/* The Growth calendar (weeks, line, home, budget, target, job), as the Growth Strategy drew it. */}
       {growth && (growth.lines || []).length > 0 && (
@@ -220,10 +222,12 @@ export function ReviewTab({ c }: { c: PlanCtx }) {
             </div>
           ))}
         </Card>
+        <PhoneFold label={BP_WORDS.decisionsTitle.toLowerCase()}>
         <Card title={BP_WORDS.decisionsTitle} data={{ "data-pt-review-decisions": "" }}>
           {(checkins?.decisions || c.page.decisions || []).length === 0 ? <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{BP_WORDS.decisionsEmpty}</p>
             : (checkins?.decisions || c.page.decisions).slice(0, 6).map((x, i) => <p key={`${x.at}-${i}`} className="m-0 border-t py-1.5 text-[12.5px] first:border-t-0" style={{ borderColor: LINE }}>{decisionLine(x)}</p>)}
         </Card>
+        </PhoneFold>
       </>
     );
   }
@@ -269,11 +273,13 @@ export function ReviewTab({ c }: { c: PlanCtx }) {
               <SourceLine chart={charts[0]} />
             </Card>
           )}
+          <PhoneFold label="what happened, what we changed, next month">
           <div className="grid gap-2.5 min-[761px]:grid-cols-3" data-pt-review-three>
             <Card title="What happened">{findings.length ? <ul className="m-0 flex list-disc flex-col gap-1 pl-4 text-[12.5px]">{findings.slice(0, 3).map((f) => <li key={f.key}>{f.words}</li>)}</ul> : <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{MANAGER_WORDS.reportEmpty}</p>}</Card>
             <Card title="What we changed">{changed.length ? <ul className="m-0 flex list-disc flex-col gap-1 pl-4 text-[12.5px]">{changed.slice(0, 4).map((x, i) => <li key={`${x.at}${i}`}>{x.kind === "approved" ? "Approved" : x.kind === "declined" ? "Declined" : "Skipped"}: {x.words}</li>)}</ul> : <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>No decision was recorded in {month ? monthLabel(month, true) : "this month"}.</p>}</Card>
             <Card title="Next month's focus">{waiting.length ? <ul className="m-0 flex list-disc flex-col gap-1 pl-4 text-[12.5px]">{waiting.map((t) => <li key={t.key}>{t.title}</li>)}</ul> : <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{PT_WORDS.noTasks}</p>}</Card>
           </div>
+          </PhoneFold>
           <Quiet data={{ "data-pt-review-next": "" }}><span className="text-[12.5px]">{PT_WORDS.reviewNext(track?.day ?? c.page.parts?.[piece]?.checkInDay ?? null)}</span></Quiet>
         </>
       )}
