@@ -240,3 +240,39 @@ describe("Canvas Studio and the render page", () => {
     assert.match(src, /size: "portrait"/);
   });
 });
+
+describe("the post style where owners see their social preferences (Social Hub > Plan) and its tutorials", () => {
+  test("the Plan tab shows the Post style line from arion-api; it is left out when it cannot be read", async () => {
+    const { readPostStyle, SOCIAL_WEEK_PATHS, POST_STYLE_LABEL, POST_STYLE_CHANGE } = await import("../src/lib/socialHub.ts");
+    assert.equal(SOCIAL_WEEK_PATHS.style, "/arion/social-style");
+    assert.deepEqual(readPostStyle({ data: { style: "infographic", words: " Infographics: one picture. ", from: "setting" } }), { style: "infographic", words: "Infographics: one picture.", from: "setting" });
+    assert.equal(readPostStyle({ style: "tldr", words: "The TLDR set." }).from, "default");
+    assert.equal(readPostStyle({ data: { style: "carousel", words: "x" } }), null);
+    assert.equal(readPostStyle(null), null);
+    assert.equal(POST_STYLE_LABEL, "Post style");
+    assert.match(POST_STYLE_CHANGE, /Pictures section/);
+    const tab = read("src/components/myBrand/SocialPlanTab.tsx");
+    assert.match(tab, /data-tour="social-post-style"/);
+    assert.match(tab, /\{style && \(/, "no line when the style was not read");
+    assert.match(tab, /try \{ setStyle\(await api\.socialStyle\(\)\); \} catch \{ setStyle\(null\); \}/, "a failed read never hides the plan");
+    assert.match(read("src/hooks/useAgentKnowledge.ts"), /readPostStyle\(await getArionSocialStyle\(/);
+  });
+  test("How To, Tour and Self Guided say what the posts look like, where the picture comes from and when a chart is drawn", async () => {
+    const { TOPIC } = await import("../src/help/howto/plan-your-social-media.ts");
+    const sec = TOPIC.sections.find((s) => s.heading === "What your posts look like: infographics");
+    assert.ok(sec, "the How To has the section");
+    const text = sec.text.join(" ");
+    for (const w of ["one or two short bold sentences", "about 8 seconds", "Media Library", "no words, no logos and no recognizable faces", "AI pictures: no", "real number that has its source", "never makes a number up", "not the caption", "Post style: TLDR"]) assert.ok(text.includes(w), w);
+    assert.equal(TOPIC.updated, "2026-12-07");
+    assert.ok(TOPIC.asks.includes("what do my social posts look like"));
+    const studio = read("src/help/howto/creative-studio-posts.ts");
+    assert.match(studio, /Steps: start from an Infographics template/);
+    assert.match(studio, /Portrait post 1080 x 1350/);
+    const journey = read("src/journeys/content/socialPlan.ts");
+    assert.match(journey, /data-tour="social-post-style"/);
+    assert.match(journey, /Post style: what your posts look like/);
+    assert.match(journey, /whenMissing: "The Post style line shows under your plan\. Press Next\."/);
+    const index = read("src/help/helpIndex.json");
+    assert.match(index, /what do my social posts look like/, "the help index was rebuilt");
+  });
+});

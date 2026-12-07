@@ -4294,6 +4294,11 @@ export function postArionContentPlanWrite(params: ArionCallParams & { itemIds: s
   return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.write, method: 'POST', body: { itemIds: params.itemIds }, timeoutMs: 60_000 });
 }
 
+/** Social Hub > Plan: this business's post style in words (7 Dec 2026: infographics by default). */
+export function getArionSocialStyle(params: ArionCallParams) {
+  return arionPlanRequest<unknown>({ ...params, path: SOCIAL_WEEK_PATHS.style });
+}
+
 /** Social Hub > Drafts: a week of social drafts (IDA runs your social media, 16 Nov 2026). */
 export function getArionSocialWeek(params: ArionCallParams & { start?: string | null }) {
   return arionPlanRequest<unknown>({ ...params, path: SOCIAL_WEEK_PATHS.week(params.start) });

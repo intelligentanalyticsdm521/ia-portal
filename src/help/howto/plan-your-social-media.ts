@@ -8,6 +8,9 @@ import { MANAGER_NAMES } from "../../lib/managerNames";
 // src/components/ida/IdaNeedsYou.tsx and src/components/argus/do/ArgusDailySummary.tsx, and from LUMEN
 // services/argus/doer/socialTools.js + registry.js and arion-api lib/socialPlan/*. Its Tour and Self Guided are
 // journeys/content/socialPlan.ts; the Self Guided saves, switches on and approves nothing.
+// 7 Dec 2026 (Brandon: "A simple background picture with like 1-2 sentence... either a actual graph or a background
+// picture"): posts are infographics by default. Words read from SocialPlanTab.tsx (Post style line), lib/socialHub.ts and
+// arion-api lib/socialPlan/infographic.js + background.js.
 export const TOPIC: HelpTopic = {
   id: "plan-your-social-media",
   group: "arion",
@@ -34,9 +37,10 @@ export const TOPIC: HelpTopic = {
     "where do my social drafts wait",
     "post a reel to tiktok",
     "how much ai usage do my social posts use",
+    "what do my social posts look like",
   ],
-  minutes: 8,
-  updated: "2026-11-16",
+  minutes: 9,
+  updated: "2026-12-07",
   sections: [
     {
       heading: "What it is",
@@ -55,8 +59,34 @@ export const TOPIC: HelpTopic = {
       text: [
         "IDA can run your social media from a plan you own. You talk it through with IDA once; IDA saves it as your Social plan only when you say Save it. It is the same document as the Playbook of ARION - Social (Settings > IDA > Agents), so there is one plan with two doors.",
         "The plan has the same headings for every business: Who it's for, What social should do, Accounts, Voice, Series, Mix, When, Reels, Pictures, Rules, Approvals and How we judge it. The words under them are yours.",
-        "IDA writes the words. Canvas Studio makes every reel and picture by code, from your Canvas Studio reel templates and your brand kit, and the reel or picture counts on your AI usage as part of the same IDA job as its words (one job, priced from what it really cost to make). A reel is 10 seconds, with no sound, 1080 by 1920, up to 4 screens of 8 words or fewer, ending on your logo, your web address and one call to action; the caption repeats the point. Your plan can change any of these. AI pictures are used only when your plan says AI pictures: yes.",
+        "IDA writes the words. Canvas Studio makes every reel and picture by code, from your Canvas Studio reel templates and your brand kit, and the reel or picture counts on your AI usage as part of the same IDA job as its words (one job, priced from what it really cost to make). A post is an infographic (see What your posts look like). A reel, when your plan asks for one, is 10 seconds, with no sound, 1080 by 1920, up to 4 screens of 8 words or fewer, ending on your logo, your web address and one call to action; the caption repeats the point. Your plan can change any of these. AI pictures are used only when your plan says AI pictures: yes.",
         "Nothing goes out on its own: Write and schedule posts starts at Ask me first for every business.",
+      ],
+    },
+    {
+      heading: "What your posts look like: infographics",
+      asks: [
+        "what is an infographic post",
+        "what is my post style",
+        "where is post style",
+        "why are my posts not carousels",
+        "can i still get a carousel",
+        "where does the background picture come from",
+        "does ida use my own photos",
+        "does ida make up numbers for charts",
+        "when does a post get a chart",
+        "how long is an infographic",
+        "stop ai pictures on my posts",
+        "is the infographic a video or a picture",
+      ],
+      open: { label: "Open Social Hub > Plan", route: "/app/services/my_brand_calendar?tab=plan" },
+      text: [
+        "Every business's social posts are infographics unless its plan says otherwise: one picture people can read in two seconds. It is one frame (4 by 5, 1080 by 1350) with a background picture or a real chart, one or two short bold sentences, and your logo small in the corner. It moves for about 8 seconds and loops: two sentences swap, or a marker swipes under the key word, or a ring fills while its number counts up, or bars grow. Each post is made as a short video (MP4) and as a still picture (PNG). There are no carousels, slide decks or bullet lists.",
+        "The Plan tab says it on the Post style line: Infographics: one picture or one real chart with one or two short sentences, about 8 seconds of motion. No carousels or slide decks.",
+        "The background picture is your own photo from your Media Library when one fits the post (its name, tags or description share a word with what the picture should show, and it is big enough). When none fits, IDA makes a photo for the post: a real-looking photograph with no words, no logos and no recognizable faces, with room at the top for the sentences. A made picture counts on your AI usage. If your plan's Pictures section says AI pictures: no, no picture is made and the post is drawn on your brand color.",
+        "A chart is drawn only from a real number that has its source: a number in your plan row, in your own answers, in your plan or in your business's facts, with who it comes from. IDA never makes a number up; a number she was not given is not used, and the post gets a picture instead. The source is printed on the chart.",
+        "The words on the picture are not the caption: the caption is written as before and goes under the post, one for each network.",
+        "To change the style, say so in your plan's Pictures section (Edit, or Change it with IDA). Writing Post style: TLDR brings back the carousel, step by step and checklist set; a plan row that names one of those (for example Checklist) still gets it.",
       ],
     },
     {

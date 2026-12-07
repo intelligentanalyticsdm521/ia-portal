@@ -680,6 +680,30 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "Steps: start from an Infographics template (a picture or a real chart with one or two sentences)",
+      asks: [
+        "infographics template",
+        "infographic template in canvas studio",
+        "background picture with one sentence",
+        "two sentences that swap",
+        "marker on a word",
+        "ring that fills",
+        "bars that grow",
+        "save a 4 by 5 video",
+        "portrait post video size",
+        "make a picture drift",
+      ],
+      open: { label: "Open Canvas Studio", route: "/app/services/my_brand_templates" },
+      steps: [
+        "Open Digital Presence → Creative Studio → Canvas Studio, press Templates and pick the Infographics chip. There are four, each one 4 by 5 post (1080 x 1350): Infographic: picture, two sentences that swap; Infographic: picture, one line with a marker; Infographic: a ring that fills; and Infographic: bars that grow. Click one, then press Load and its name. It opens in your brand colors, fonts and logo with example words to type over.",
+        "Change the words: click a line and type over it. Keep each sentence to about nine words. In the two picture templates, add your own photo behind the words (This design, Background, or an Image sent to the back); the dark shade over the top keeps white words readable.",
+        "In the two chart templates type your own number and say where it came from on the Source line. Only use a real number with its source.",
+        "Watch it move: under This design, Share and present, Present full screen plays it. The two sentences are two pages that dissolve; the marker uses Wipe; the ring and the bars use Grow and their numbers use Count up (Advanced, Animation).",
+        "Save it: MP4 in the top bar with the size Portrait post 1080 x 1350 for the moving post, and PNG for the still picture.",
+        "IDA makes these for your social posts by default (Social Hub, Plan, the Post style line). What she makes appears in Needs you and in Social Hub, Drafts.",
+      ],
+    },
+    {
       heading: "Steps: start from a TLDR template (an infographic post or a short reel)",
       asks: [
         "tldr template",
@@ -703,7 +727,7 @@ export const TOPIC: HelpTopic = {
         "Change the words: click a heading or a line and type over it. The example words show how short each line is meant to be (a hook is about 8 to 10 words, a point about 16); short lines read well with the sound off. Type your own number and where it came from in the stat's Source line: a number without a source is not used. In the quote, only put your own words or a named source's words. A comparison never names another company.",
         "Watch it move: under This design, Share and present, Present full screen plays each page's moves. The carousel is five pages that slide; the step by step draws a line down as each step arrives; the stat counts up. Change a move in Advanced, Animation; the step by step's line uses Wipe, and the Take card slides in its closing page.",
         "Save it: the post (PNG or JPG) is the page with everything where it ends up; for a carousel, save every page, or the PDF for LinkedIn. The reel is MP4 in the top bar (MP4 and GIF size is Reel or story 1080 x 1920). Keep the top 14 percent and the bottom 20 percent of a story free of anything important, because the app draws its own buttons there: under This design, Guides, Story safe zones (top 14%, bottom 20%) shades them while you work (it shows here only, never in a download).",
-        "IDA picks these for you in your social plan: when your plan has an insight or tips post she makes the carousel (its pictures, a PDF and a slideshow reel in one go), a how-to post becomes the step by step reel, your Take day gets the Take card, and a post built on one number gets the stat. What she makes appears in Needs you and in Social Hub, Drafts. Which formats you want, how often and the tone come from what you tell IDA in the chat and your Playbook.",
+        "IDA uses these when your plan's Pictures section says Post style: TLDR, or when a plan row names one (your posts are infographics otherwise): when your plan has an insight or tips post she makes the carousel (its pictures, a PDF and a slideshow reel in one go), a how-to post becomes the step by step reel, your Take day gets the Take card, and a post built on one number gets the stat. What she makes appears in Needs you and in Social Hub, Drafts. Which formats you want, how often and the tone come from what you tell IDA in the chat and your Playbook.",
       ],
     },
     {

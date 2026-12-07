@@ -51,8 +51,9 @@ describe("the mockup's lists, exactly", () => {
     assert.deepEqual(SPEEDS.map((m) => m.label), ["Slow", "Normal", "Fast"]);
     assert.deepEqual(PAGE_MOVES.map((m) => m.label), ["Dissolve", "Slide", "Circle wipe", "Match and move"]);
   });
-  test("the three video sizes", () => {
-    assert.deepEqual(VIDEO_SIZES.map((v) => [v.id, v.width, v.height]), [["reel", 1080, 1920], ["square", 1080, 1080], ["wide", 1920, 1080]]);
+  // 7 Dec 2026: a fourth size, the 4:5 feed post that moves (the infographic posts; test/infographic-templates.test.mjs).
+  test("the video sizes: the brief's three and the 4:5 post", () => {
+    assert.deepEqual(VIDEO_SIZES.map((v) => [v.id, v.width, v.height]), [["reel", 1080, 1920], ["square", 1080, 1080], ["portrait", 1080, 1350], ["wide", 1920, 1080]]);
     assert.equal(defaultVideoSize({ size: { width: 1080, height: 1920, unit: "px" } }), "reel");
     assert.equal(defaultVideoSize({ size: { width: 1920, height: 1080, unit: "px" } }), "wide");
     assert.equal(defaultVideoSize({ size: { width: 1080, height: 1350, unit: "px" } }), "square");
