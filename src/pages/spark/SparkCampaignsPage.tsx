@@ -114,9 +114,13 @@ export function SparkCampaignsPage() {
     try {
       // Every page, not LUMEN's first 25: a new draft sorts after the sent
       // campaigns, so it was on a page the list never read (13 Nov 2026).
+      // The A/B tests are asked for at the same moment, not after the list
+      // (7 Dec 2026, D-CAMPAIGNS-SLOW-OPEN: the two calls ran one behind the
+      // other, and the chart's call a third behind them). Not fatal: without
+      // them the list shows every campaign as a plain row.
+      const abReq = get<{ data: AbTestRow[] }>("/api/v1/ab-tests").catch(() => null);
       setCampaigns(await loadAllCampaigns<Campaign>(get));
-      // Not fatal: without it the list shows every campaign as a plain row.
-      const ab = await get<{ data: AbTestRow[] }>("/api/v1/ab-tests").catch(() => null);
+      const ab = await abReq;
       setAbTests(ab?.data || []);
     } catch (err) {
       setError(err);
@@ -169,8 +173,11 @@ export function SparkCampaignsPage() {
     { key: "bounces", label: "Bounces", color: "#DC2626", bars: true },
   ]), []);
 
+  // loading stays off the shell on purpose: the shell hides its children while loading, so the
+  // chart and the usage banner only began their own calls once the list had come back
+  // (7 Dec 2026, D-CAMPAIGNS-SLOW-OPEN). The list shows its own Loading row below.
   return (
-    <SparkPageShell title="Campaigns" subtitle="Email and SMS campaign management" error={error} loading={loading}>
+    <SparkPageShell title="Campaigns" subtitle="Email and SMS campaign management" error={error} loading={false}>
       <SparkUsageCapacityBanner metric="emails" className="mb-3" />
       <ReportBar product="spark" detail={insightsPayload?.detail} reports={[
         { id: 'spark_campaigns', label: 'Campaign results' },
@@ -324,6 +331,11 @@ export function SparkCampaignsPage() {
                 </tr>
                 );
               })}
+              {loading && campaigns.length === 0 && (
+                <tr data-tour="campaigns-loading">
+                  <td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-400">Loading campaigns…</td>
+                </tr>
+              )}
               {filtered.length === 0 && !loading && (
                 <tr>
                   <td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-400">
