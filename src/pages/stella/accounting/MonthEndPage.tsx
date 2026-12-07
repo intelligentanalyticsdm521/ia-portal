@@ -19,7 +19,7 @@ import { PlanWall } from "../../../components/PlanWall";
 import { ReconcileTab } from "./AccountingPage";
 import { PeriodCloseBody } from "./PeriodClosePage";
 import {
-  MONTH_END_WORDS as W, CLOSE_PURPOSE, monthEndTabs, monthEndStepFrom, reviewWords, accountLine, periodName, closeReadiness,
+  MONTH_END_WORDS as W, CLOSE_PURPOSE, monthEndTabs, monthEndStepFrom, reviewWords, accountLine, periodName, closeReadiness, periodIsClosed,
   type MonthEndData,
 } from "./monthEndWords";
 
@@ -28,6 +28,9 @@ const accent: React.CSSProperties = { display: "inline-flex", alignItems: "cente
 
 /** "Safe to close" only when nothing is left; else what is left, one button each. */
 export function CloseLeft({ ready }: { ready: ReturnType<typeof closeReadiness> }) {
+  if (ready.closed) {
+    return <div data-close-status="closed" style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24" }}>{ready.month} is already closed and locked. To change it, reopen it under Periods you closed (step 3); that is recorded.</div>;
+  }
   if (ready.safe === null) return <div style={{ fontSize: 12, color: "#5A7A8A" }}>Checking what is left{"…"}</div>;
   if (ready.safe) {
     return (
@@ -56,11 +59,13 @@ export function StellaMonthEndPage() {
   const step = monthEndStepFrom(params.get("step"));
   const [data, setData] = useState<MonthEndData | null>(null);
   const [startFor, setStartFor] = useState<string | null>(null);
+  const [periods, setPeriods] = useState<Array<{ period_start: string; period_end: string; status: string }> | null>(null);
   const [tb, setTb] = useState<{ balanced: boolean; difference: number; debit: number; credit: number } | null>(null);
 
   const load = useCallback(() => {
     if (!api.ready) return;
     api.get<MonthEndData>("/ledger/month-end").then(setData).catch(() => setData(null));
+    api.get<Array<{ period_start: string; period_end: string; status: string }>>("/ledger/periods").then(setPeriods).catch(() => setPeriods(null));
     api.get<{ totals: { balanced: boolean; difference: number; debit: number; credit: number } }>("/ledger/trial-balance?basis=cash").then((r) => setTb(r.totals)).catch(() => setTb(null));
   }, [api]);
   useEffect(() => { load(); }, [load]);
@@ -68,7 +73,7 @@ export function StellaMonthEndPage() {
   const setStep = (key: string) => { const next = new URLSearchParams(params); next.set("step", key); setParams(next, { replace: true }); };
   const bank = (data?.accounts || []).filter((a) => a.is_bank_or_card);
   const review = data ? reviewWords(data) : null;
-  const ready = closeReadiness(data, tb);
+  const ready = closeReadiness(data, tb, periodIsClosed(data?.period, periods));
 
   return (
     <StellaShell title={W.title} subtitle={W.subtitle(data)}>

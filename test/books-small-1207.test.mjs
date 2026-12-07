@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { searchAccounts, accountMatches } from "../src/pages/stella/coaSearch.ts";
-import { closeReadiness, CLOSE_PURPOSE } from "../src/pages/stella/accounting/monthEndWords.ts";
+import { closeReadiness, periodIsClosed, CLOSE_PURPOSE } from "../src/pages/stella/accounting/monthEndWords.ts";
 import { INBOX_WORDS } from "../src/pages/stella/inboxWords.ts";
 import { seedFromTyped, ADD_DOORS } from "../src/lib/customers/addCustomerModel.ts";
 import { RECORD_PAYMENT_WORDS } from "../src/lib/oliver/recordPaymentWords.ts";
@@ -83,6 +83,13 @@ describe("3 Month end: purpose, and Safe to close only when nothing is left", ()
     assert.equal(closeReadiness(d({ to_reconcile: 2 }), { balanced: true, difference: 0 }).safe, false);
     assert.equal(closeReadiness(d({}), { balanced: false, difference: 12.5 }).safe, false);
     assert.equal(closeReadiness(null, null).safe, null);
+  });
+  test("a month that is already closed says so, never 'not ready'", () => {
+    const per = { start: "2026-11-01", end: "2026-11-30" };
+    assert.equal(periodIsClosed(per, [{ period_start: "2026-11-01", period_end: "2026-11-30", status: "closed" }]), true);
+    assert.equal(periodIsClosed(per, [{ period_start: "2026-11-01", period_end: "2026-11-30", status: "reopened" }]), false);
+    const r = closeReadiness(d({ unreviewed: 2 }), null, true);
+    assert.equal(r.closed, true); assert.equal(r.items.length, 0);
   });
   test("what is left is listed with a button each, and the dialog says what closing anyway does", () => {
     const r = closeReadiness(d({ unreviewed: 1, to_reconcile: 2 }), null);
