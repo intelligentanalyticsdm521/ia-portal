@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 // and could not ask which of their buildings the lines were for — which is how
 // an invoice prints with no service address on it.
 import { CustomerLocationPicker, type CustomerLocationSelection } from "../../components/customers/CustomerLocationPicker";
+import { fmtDueDay } from "../../lib/oliver/paymentTerms";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { Button } from "../../components/oliver/ui";
 
@@ -121,6 +122,15 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
   const [picked, setPicked] = useState<CustomerLocationSelection>({ customer: null, locationIds: [] });
   const [items, setItems] = useState<LineItemDraft[]>([{ ...blankItem }]);
   const [dueDate, setDueDate] = useState<string>("");
+  // The due date an invoice sent today gets, from the server's one rule (payment terms), so this
+  // preview says what the saved draft says (D-CODEX-INVOICE-PREVIEW-DUE-MISMATCH, 7 Dec 2026).
+  const [dueIfSent, setDueIfSent] = useState<{ due_date: string; label: string } | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    get<{ dueIfSentToday?: { due_date: string; label: string } | null }>("/settings/invoice-template")
+      .then((t) => setDueIfSent(t?.dueIfSentToday || null))
+      .catch(() => setDueIfSent(null));
+  }, [get, ready]);
   const [coupons, setCoupons] = useState<CouponLite[]>([]);
   const [taxMode, setTaxMode] = useState<"percent" | "amount">("percent");
   const [taxRate, setTaxRate] = useState<string>("");          // % e.g. "6"
@@ -324,7 +334,9 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
         <Field label="Due date">
           <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} style={selectStyle} />
           {/* 22 Nov 2026: every invoice has a due date; empty = your payment terms from the day it is sent. */}
-          {!dueDate && <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 4 }} data-due-from-terms>Leave it empty and it is set from your payment terms the day you send it.</div>}
+          {!dueDate && <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 4 }} data-due-from-terms>{dueIfSent
+            ? `Due ${fmtDueDay(dueIfSent.due_date)} (${dueIfSent.label}) if you send it today. Leave it empty to use that, or pick another date.`
+            : "Leave it empty and it is set from your payment terms the day you send it."}</div>}
         </Field>
       </div>
 

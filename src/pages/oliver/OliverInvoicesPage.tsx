@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isOwedStatus } from "../../lib/oliver/openInvoices";
 import { fmtDueDay, termsLabel } from "../../lib/oliver/paymentTerms";
 import { IadmModal } from "../../components/IadmModal";
@@ -26,7 +26,7 @@ import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { invoiceToOpen } from "../../lib/invoiceDeepLink";
 import {
   INVOICE_PAGE_SIZE, EMPTY_INVOICE_SUMMARY, invoiceListQuery, invoiceSummaryQuery,
-  normalizeInvoiceSummary, invoicePillCounts, invoicePageLabel, isLateRow,
+  normalizeInvoiceSummary, invoicePillCounts, invoicePageLabel, isLateRow, invoiceStatusWord,
   type InvoiceListSummary,
 } from "../../lib/invoiceList";
 import { brandColor } from "../../config/brand";
@@ -196,6 +196,15 @@ export function OliverInvoicesPage() {
   const [error, setError] = useState<unknown>(null);
   const [filter, setFilter] = useState("");
   const [search, setSearch] = useState("");
+  // D-CODEX-INVOICE-SEARCH-FULL-COMPANY (7 Dec 2026): every keystroke used to reload and swap the whole
+  // page for "Loading...", unmounting the search box, so typing a full company name lost letters. The
+  // box now keeps what is typed, the list asks after a short pause, and later loads keep the page up.
+  const [searchSent, setSearchSent] = useState("");
+  const loadedOnce = useRef(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSearchSent(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
   const [showCreate, setShowCreate] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -279,23 +288,24 @@ export function OliverInvoicesPage() {
     setError(null);
     try {
       const [data, sum] = await Promise.all([
-        get<InvoiceRow[]>(withLocation(`/invoices?${invoiceListQuery({ status: filter, search, page })}`, loc.selectedLocationId)),
-        get<unknown>(withLocation(`/invoices/summary?${invoiceSummaryQuery({ status: filter, search })}`, loc.selectedLocationId)),
+        get<InvoiceRow[]>(withLocation(`/invoices?${invoiceListQuery({ status: filter, search: searchSent, page })}`, loc.selectedLocationId)),
+        get<unknown>(withLocation(`/invoices/summary?${invoiceSummaryQuery({ status: filter, search: searchSent })}`, loc.selectedLocationId)),
       ]);
       setRows(data || []);
       setSummary(normalizeInvoiceSummary(sum));
     } catch (err) {
       setError(err);
     } finally {
+      loadedOnce.current = true;
       setLoading(false);
     }
-  }, [get, loc.selectedLocationId, filter, search, page]);
+  }, [get, loc.selectedLocationId, filter, searchSent, page]);
 
   useEffect(() => { if (ready) reload(); }, [ready, reload]);
 
   // A new filter or search starts at the first page; otherwise page 4 of a
   // narrower list is empty and looks like a bug.
-  useEffect(() => { setPage(1); setSelected(new Set()); }, [filter, search, loc.selectedLocationId]);
+  useEffect(() => { setPage(1); setSelected(new Set()); }, [filter, searchSent, loc.selectedLocationId]);
 
   // When a Duplicate action fires from inside a drawer, jump to the new invoice.
   useEffect(() => {
@@ -421,7 +431,7 @@ export function OliverInvoicesPage() {
       header: "Status",
       sortable: true,
       sortAccessor: (r) => r.status,
-      render: (r) => (isLateRow(r) ? <StatusBadge status="overdue" /> : <StatusBadge status={r.status} />),
+      render: (r) => (<StatusBadge status={invoiceStatusWord(r.status, isLateRow(r))} />),
     },
     {
       key: "dueDate",
@@ -468,7 +478,7 @@ export function OliverInvoicesPage() {
   }
 
   return (
-    <OliverPageWrapper title="Invoices" subtitle="Invoice management" error={error} loading={loading}>
+    <OliverPageWrapper title="Invoices" subtitle="Invoice management" error={error} loading={loading && !loadedOnce.current}>
       <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
         { id: 'oliver_overdue_invoices', label: 'Who to chase' },
         { id: 'oliver_invoice_aging', label: 'Receivables aging' },
@@ -901,7 +911,7 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
       {err && <div className="mb-4 rounded-lg bg-red-50 ring-1 ring-red-200 px-4 py-2 text-sm text-red-800">{err}</div>}
 
       <div className="flex items-center gap-2 mb-5">
-        {overdue ? <StatusBadge status="overdue" size="md" /> : <StatusBadge status={inv.status} size="md" />}
+        <StatusBadge status={invoiceStatusWord(inv.status, overdue)} size="md" />
         {inv.paid_at && <span className="text-sm text-slate-500">Paid {fmtDate(inv.paid_at)}</span>}
         {inv.sent_at && !inv.paid_at && <span className="text-sm text-slate-500">Sent {fmtDate(inv.sent_at)}</span>}
         {/* Every invoice has a due date (D-INVOICE-NO-DUE-DATE-NEVER-LATE, 22 Nov 2026). */}

@@ -13,7 +13,8 @@
 // hunting for the Transactions page (menu also lists Mileage/Material,
 // disabled until P3). onRecorded fires after a successful POST so pages that
 // show transactions can reload.
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import { ChevronDown, Plus } from "lucide-react";
 import { RecordTransactionModal } from "./RecordTransactionModal";
 import { ImportStatementModal } from "./ImportStatementModal";
@@ -123,6 +124,19 @@ export function StellaShell({
  */
 function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transactionId?: string) => void }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = useNavigate();
+  // Close like every other menu in the app (HeaderMoreMenu): Escape, or a press anywhere outside. The old
+  // full-screen click-away layer swallowed the next click on any other control and Escape did nothing
+  // (D-CODEX-RECORD-MENU-STUCK, 7 Dec 2026).
+  const wrap = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const away = (e: MouseEvent) => { if (wrap.current && !wrap.current.contains(e.target as Node)) setMenuOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setMenuOpen(false); } };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc, true);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc, true); };
+  }, [menuOpen]);
   // On a phone the header's actions wrap under the title at the LEFT, so the
   // menu opens from the button's left edge; anchored right it ran off the
   // screen (D-STELLA-RECORD-MENU-OFF-SCREEN, 28 Nov 2026).
@@ -139,7 +153,7 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
     <button
       key={label}
       // The three hooks the menu renders, named here so check-tour-hooks can see them.
-      data-tour={tourId as "stella-record-income" | "stella-record-expense" | "stella-import-statement" | undefined}
+      data-tour={tourId as "stella-record-income" | "stella-record-expense" | "stella-record-bill" | "stella-import-statement" | undefined}
       onClick={onClick}
       disabled={!onClick}
       title={disabledTag ? `Lands in ${disabledTag} with mileage & materials capture` : undefined}
@@ -172,9 +186,11 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
   );
 
   return (
-    <div style={{ position: "relative" }}>
+    <div ref={wrap} style={{ position: "relative" }}>
       <button
         data-tour="stella-record"
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
         onClick={() => setMenuOpen((v) => !v)}
         style={{
           display: "inline-flex",
@@ -196,8 +212,6 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
 
       {menuOpen && (
         <>
-          {/* click-away layer */}
-          <div style={{ position: "fixed", inset: 0, zIndex: 900 }} onClick={() => setMenuOpen(false)} />
           <div
             style={{
               position: "absolute",
@@ -216,10 +230,10 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
           >
             {item("Record income", () => { setMenuOpen(false); setModal("inflow"); }, undefined, "stella-record-income")}
             {item("Record expense", () => { setMenuOpen(false); setModal("outflow"); }, undefined, "stella-record-expense")}
+            {item("Record a bill", () => { setMenuOpen(false); navigate("/app/services/stella_bills?new=bill"); }, undefined, "stella-record-bill")}
             {item("Import a statement", () => { setMenuOpen(false); setImporting(true); }, undefined, "stella-import-statement")}
             <div style={{ height: 1, background: STELLA_PETAL, margin: "4px 6px" }} />
-            {item("Mileage", undefined, "P3")}
-            {item("Material", undefined, "P3")}
+            {item("Mileage & Materials", () => { setMenuOpen(false); navigate("/app/services/stella_ledger_mileage_materials"); })}
           </div>
         </>
       )}

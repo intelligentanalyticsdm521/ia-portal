@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Plus, AlertTriangle } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
+import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { DataTable, EmptyState, FilterBar, type Column } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
@@ -109,6 +110,8 @@ export function StellaBillsPage() {
   const [filter, setFilter] = useState(FILTER_PILLS.some((p) => p.key === asked) ? asked : "all");
   const [search, setSearch] = useState("");
   const [showCreate, setShowCreate] = useState(false);
+  // + Record > Record a bill (any Ledger page) lands here with the form open (?new=bill).
+  useQuickAddParam("bill", () => setShowCreate(true));
   const [detail, setDetail] = useState<BillDetail | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 

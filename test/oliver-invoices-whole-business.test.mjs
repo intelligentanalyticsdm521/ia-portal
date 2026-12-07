@@ -28,8 +28,8 @@ test("the list asks for a page of 100 with the pill and the search, and the summ
   assert.equal(q.get("page"), "3");
   assert.equal(q.get("per_page"), "100");
   assert.equal(invoiceSummaryQuery({ status: "", search: "" }), "");
-  assert.match(page, /`\/invoices\?\$\{invoiceListQuery\(\{ status: filter, search, page \}\)\}`/);
-  assert.match(page, /`\/invoices\/summary\?\$\{invoiceSummaryQuery\(\{ status: filter, search \}\)\}`/);
+  assert.match(page, /`\/invoices\?\$\{invoiceListQuery\(\{ status: filter, search: searchSent, page \}\)\}`/);
+  assert.match(page, /`\/invoices\/summary\?\$\{invoiceSummaryQuery\(\{ status: filter, search: searchSent \}\)\}`/);
 });
 
 test("the cards read the summary: 2,240 invoices, 15 late for $4,080, not the first page's totals", () => {
@@ -56,6 +56,6 @@ test("late is the server's answer (the one late rule), never a 'sent' status gue
   assert.equal(isLateRow({ isLate: false }), false);
   assert.equal(isLateRow({ status: "sent", dueDate: "2020-01-01" }), false, "a status and a date are not the rule");
   assert.doesNotMatch(page, /status === "sent" && (r|inv)\.(dueDate|due_date)/, "no local overdue guess on the row or the drawer");
-  assert.match(page, /isLateRow\(r\) \? <StatusBadge status="overdue" \/>/);
+  assert.match(page, /invoiceStatusWord\(r\.status, isLateRow\(r\)\)/);
   assert.match(page, /const overdue = isLateRow\(inv\);/);
 });
