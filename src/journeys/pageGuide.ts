@@ -29,6 +29,11 @@ export interface PageContent {
   more?: string;
   /** Optional headline override; defaults to the nav label. */
   title?: string;
+  /** The screen this row opens when it is not the row's own address (a row that opens another screen with a pick made:
+   *  Insights > <X> Strategy opens Ask IDA > Strategic Business Plan with that plan picked, 7 Dec 2026), and the part
+   *  of that screen the page's stop lights (the row's own menu link is not on that screen). */
+  route?: string;
+  target?: string;
   /** Extra stops ON this page — the specific things worth pointing at (JourneyStep.onPage: more, route, whenMissing, keepClear, needs). */
   onPage?: JourneyStep["onPage"];
   /** The whole page's step is only for a business that has this (JourneyStep.needs). */
@@ -100,7 +105,7 @@ export function buildPageSteps(
         id: `${product}.${item.id || item.key}`,
         label: item.label,
         sectionLabel,
-        route: item.route,
+        route: c.route || item.route,
         keywords: [item.label.toLowerCase()],
         explain: {
           title: c.title || item.label,
@@ -111,9 +116,9 @@ export function buildPageSteps(
           // Spotlight the nav link itself — that's what teaches people WHERE
           // this page lives, which is the thing they actually forget. A page with
           // no menu row of its own: the link that opens it, on the page it opens from.
-          targetSelector: item.openFrom ? item.openFrom.selector : `a[href='${item.route}']`,
-          placement: item.openFrom ? "bottom" : "right",
-          ...(item.openFrom ? { route: item.openFrom.route } : {}),
+          targetSelector: item.openFrom ? item.openFrom.selector : c.target || `a[href='${item.route}']`,
+          placement: item.openFrom || c.target ? "bottom" : "right",
+          ...(item.openFrom ? { route: item.openFrom.route } : c.route ? { route: c.route } : {}),
         },
         onPage: c.onPage,
         doIt: c.readOnly ? undefined : c.doIt,
