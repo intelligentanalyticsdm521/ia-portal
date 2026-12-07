@@ -492,13 +492,15 @@ export const TOPIC: HelpTopic = {
         "schedule for on a phone",
         "does moving a job keep its time of day",
         "jobs still waiting for a day",
+        "add a job from a free time on the day",
+        "clicking a free time made a job called Job and a date",
       ],
       steps: [
         "Open Invoicing & Administration → Jobs → Schedule. It shows your jobs and the times customers booked from your booking pages, with counts for Today, Upcoming (60d), Jobs and Booking requests.",
         "Work not done yet that has no date waits under Needs scheduling: an Inquiry, a Quoted job, or a Scheduled, Assigned or Dispatched job with no date. Finished work (Completed, Invoiced, Paid) and cancelled jobs are never on it. On a computer, drag one onto a day. On a phone, pick a day for it under Schedule for.",
         "A job dropped on a day is set for 9:00 AM. Open the job to change the time or assign a worker. Moving a job that already has a time keeps its time of day and its length.",
         "Click a job to open it. Click a Booking request to confirm it on Service Requests.",
-        "Click a day to open it hour by hour. Pick How long?, click a free time and click Add job at that time to make a new job there.",
+        "Click a day to open it hour by hour. Pick How long?, click a free time and click Add job at that time. Pick the customer, click Next: what and when, pick New job or New quote and click Continue: the customer's window opens at New job with that start and end filled in (or at New quote). Type the Job title and click Create job; nothing is saved until you do, and closing the window leaves the day as it was.",
       ],
     },
     {

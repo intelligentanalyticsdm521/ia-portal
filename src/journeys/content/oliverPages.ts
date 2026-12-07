@@ -362,7 +362,7 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_schedule: {
     title: "Schedule: the calendar",
     body:
-      "Jobs and booking-page reservations by day. Drag a job from Needs scheduling onto a day, then open the job to set the time or assign a worker. One rule makes this work: if it isn't on here, it doesn't exist. The moment half the crew works off texts, you've lost the thread.",
+      "Jobs and booking-page reservations by day. Drag a job from Needs scheduling onto a day, then open the job to set the time or assign a worker. Click a day to see it hour by hour: click a free time, Add job, pick the customer and New job, and the job form opens with that time filled in; nothing is saved until Create job. One rule makes this work: if it isn't on here, it doesn't exist. The moment half the crew works off texts, you've lost the thread.",
   },
   oliver_jobs_archive: {
     body:

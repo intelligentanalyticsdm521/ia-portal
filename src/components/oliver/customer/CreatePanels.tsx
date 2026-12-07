@@ -51,6 +51,12 @@ interface BasePanelProps {
   onCancel: () => void;
   onCreated: (newId: string) => void;
   topSlot?: React.ReactNode;
+  /**
+   * The picked customer's name, shown where the panel says who the work is for
+   * (D-CODEX-NEWJOB-THIS-CUSTOMER, Brandon 7 Dec 2026: the form said "This
+   * customer" instead of the customer he had just picked).
+   */
+  customerName?: string;
 }
 
 /**
@@ -131,7 +137,7 @@ function ErrBox({ msg }: { msg: string | null }) {
 //   and the parent CustomerModal jumps to the first job.
 // ─────────────────────────────────────────────────────────────────────────────
 export function JobCreatePanel({
-  customerId, subject, api, onCancel, onCreated, topSlot, onRecurringCreated, prefillJob,
+  customerId, subject, api, onCancel, onCreated, topSlot, onRecurringCreated, prefillJob, customerName,
 }: BasePanelProps & {
   /** When the Recurring toggle is ON and submit succeeds, this callback
    *  fires with the new subscription + first job. Parent CustomerModal
@@ -386,7 +392,7 @@ export function JobCreatePanel({
       {topSlot}
       {backLink(onCancel, "jobs")}
       <ErrBox msg={err} />
-      <WhereFor subject={subject} value={serviceLocationIds} onChange={setServiceLocationIds} />
+      <WhereFor subject={subject} customerName={customerName} value={serviceLocationIds} onChange={setServiceLocationIds} />
 
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
@@ -565,7 +571,7 @@ export function JobCreatePanel({
 // QuoteCreatePanel — title + valid-until + catalog line items. Posts to
 // /quotes with this customer + items.
 // ─────────────────────────────────────────────────────────────────────────────
-export function QuoteCreatePanel({ customerId, subject, api, onCancel, onCreated, topSlot }: BasePanelProps) {
+export function QuoteCreatePanel({ customerId, subject, api, onCancel, onCreated, topSlot, customerName }: BasePanelProps) {
   // A quote may cover SEVERAL of the customer's sites (spec section 7 point 4);
   // accepting it opens one job per location.
   const [locationIds, setLocationIds] = useState<string[]>([]);
@@ -606,7 +612,7 @@ export function QuoteCreatePanel({ customerId, subject, api, onCancel, onCreated
       {topSlot}
       {backLink(onCancel, "quotes")}
       <ErrBox msg={err} />
-      <WhereFor subject={subject} value={locationIds} onChange={setLocationIds} multi
+      <WhereFor subject={subject} customerName={customerName} value={locationIds} onChange={setLocationIds} multi
         title="Which sites" />
 
       <div className="card">
@@ -643,7 +649,7 @@ export function QuoteCreatePanel({ customerId, subject, api, onCancel, onCreated
 // InvoiceCreatePanel — title + due date + catalog line items. Posts to
 // /invoices with this customer.
 // ─────────────────────────────────────────────────────────────────────────────
-export function InvoiceCreatePanel({ customerId, subject, api, onCancel, onCreated, topSlot }: BasePanelProps) {
+export function InvoiceCreatePanel({ customerId, subject, api, onCancel, onCreated, topSlot, customerName }: BasePanelProps) {
   // Every line on this invoice belongs to the site picked here, which is what
   // makes the printed invoice group its lines by building (spec section 9.4).
   const [locationIds, setLocationIds] = useState<string[]>([]);
@@ -685,7 +691,7 @@ export function InvoiceCreatePanel({ customerId, subject, api, onCancel, onCreat
       {topSlot}
       {backLink(onCancel, "invoices")}
       <ErrBox msg={err} />
-      <WhereFor subject={subject} value={locationIds} onChange={setLocationIds} />
+      <WhereFor subject={subject} customerName={customerName} value={locationIds} onChange={setLocationIds} />
 
       <div className="card">
         <div className="card-ttl">New invoice</div>
@@ -756,7 +762,7 @@ function defaultStartDate(): string {
 type RecurringCreatedFn = (args: { subscriptionId: string; firstJobId?: string | null }) => void;
 
 export function SubscriptionCreatePanel({
-  customerId, subject, api, onCancel, onCreated, topSlot,
+  customerId, subject, api, onCancel, onCreated, topSlot, customerName,
   onRecurringCreated,
 }: BasePanelProps & {
   /** When provided, called instead of onCreated so the parent can route to
@@ -868,7 +874,7 @@ export function SubscriptionCreatePanel({
       {topSlot}
       {backLink(onCancel, "subscriptions")}
       <ErrBox msg={err} />
-      <WhereFor subject={subject} value={locationIds} onChange={setLocationIds} />
+      <WhereFor subject={subject} customerName={customerName} value={locationIds} onChange={setLocationIds} />
 
       <div className="card">
         <div className="card-ttl">New subscription</div>
