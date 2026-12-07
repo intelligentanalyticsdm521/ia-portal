@@ -15,18 +15,18 @@
  * here signs in, reads a business, calls a model or a paid service. Built by Vite as its own page
  * (render/social.html), so it carries none of the app: no sign-in, no routes.
  */
-import { NEUTRAL_BRAND_KIT, type BrandKit } from "../lib/brandKit";
+import { NEUTRAL_BRAND_KIT, fontStack, type BrandKit } from "../lib/brandKit";
 import { socialReelPages, socialPostPage, type ReelEnd } from "../design/socialReel";
 import { makeVideo } from "../design/ui/videoExport";
 import { rasterize } from "../design/ui/exporters";
 import { compileCanvas } from "../design/canvas";
 import { pagesAtSize } from "../design/animateFrames";
 import { browserMeasure } from "../design/ui/textMeasure";
-import { tldrDeck, TLDR_IDS, type TldrFormat, type TldrId } from "../design/samples/tldrTemplates";
+import { tldrDeck, TLDR_IDS, isInfoId, type TldrFormat, type TldrId, type WidthOf } from "../design/samples/tldrTemplates";
 import { pdfFromJpegs } from "../design/video/pdf";
 
 /** What a TLDR job may ask for in one render (one wake-up of the render server, scope section 5). */
-export type TldrOutput = "post" | "slides" | "pdf" | "reel" | "story";
+export type TldrOutput = "post" | "slides" | "pdf" | "reel" | "story" | "loop";
 
 export interface SocialRenderJob {
   /** "tldr": one of the TLDR templates (design/samples/tldrTemplates.ts) from its fields: every output asked for, in one job. */
@@ -76,7 +76,37 @@ async function base64OfBytes(bytes: Uint8Array): Promise<string> {
  * slides (4:5 PNGs) and its PDF, the reel (MP4 1080 x 1920; a carousel's is its slideshow), the story (the story
  * frames of the stat and the how-to). Nothing is made that was not asked for.
  */
+/**
+ * An infographic (7 Dec 2026: one 4:5 frame, a background picture or a real chart, one or two short sentences):
+ * "post" is the still picture (PNG 1080 x 1350) and "loop" the same frame moving for about 8 seconds (MP4 1080 x 1350,
+ * silent, made to loop). The picture comes in with the fields (a data picture); the words are measured in the
+ * business's own heading font so a marked word sits exactly on its marker.
+ */
+async function infoRender(job: SocialRenderJob): Promise<SocialRenderResult> {
+  const id = String(job.template_id || "");
+  if (!isInfoId(id)) return { ok: false, error: `no template ${id}` };
+  const kit = kitOf(job.kit);
+  const measure = browserMeasure();
+  const family = fontStack(kit, "heading");
+  const widthOf: WidthOf | undefined = measure ? (text, size, weight) => measure(text, { family, size, weight }) : undefined;
+  const wanted = new Set<TldrOutput>(job.outputs?.length ? job.outputs : ["post", "loop"]);
+  const deck = tldrDeck(id, job.fields, { format: "portrait", business: job.business, end: job.end, widthOf, logo: !!kit.logo_url });
+  if (!deck) return { ok: false, error: "the words do not fill this look" };
+  const files: BundleFile[] = [];
+  if (wanted.has("post")) {
+    const { blob } = await rasterize(compileCanvas(deck.stillDoc ?? deck.pages[deck.still], { kit, withBleed: false, measure }), 1, "image/png");
+    files.push({ name: "post.png", mime: "image/png", base64: await base64Of(blob), width: 1080, height: 1350, seconds: null });
+  }
+  if (wanted.has("loop")) {
+    const v = await makeVideo({ kind: "mp4", pages: deck.pages, kit, size: "portrait", measure });
+    files.push({ name: "loop.mp4", mime: "video/mp4", base64: await base64Of(v.blob), width: v.width, height: v.height, seconds: v.seconds });
+  }
+  const bytes = new TextEncoder().encode(JSON.stringify({ files }));
+  return { ok: true, base64: await base64OfBytes(bytes), mime: BUNDLE_MIME, width: 1080, height: 1350, seconds: files.find((f) => f.seconds)?.seconds ?? null, template: id };
+}
+
 async function tldrRender(job: SocialRenderJob): Promise<SocialRenderResult> {
+  if (isInfoId(job.template_id)) return infoRender(job);
   const id = String(job.template_id || "") as TldrId;
   if (!TLDR_IDS.includes(id)) return { ok: false, error: `no template ${id}` };
   const kit = kitOf(job.kit);

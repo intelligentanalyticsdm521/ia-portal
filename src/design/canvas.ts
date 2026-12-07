@@ -493,7 +493,8 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
       }
       const src = safeSrc(img.src);
       ctx.images.push(src);
-      const fit = o.fit === "cover" ? "xMidYMid slice" : "xMidYMid meet";
+      // anchor "left" (7 Dec 2026 infographics): a logo that sits at the left edge of its box, not in its middle.
+      const fit = o.fit === "cover" ? "xMidYMid slice" : o.anchor === "left" ? "xMinYMid meet" : "xMidYMid meet";
       // Crop, straighten, flip and adjust (11 Nov 2026 port), and the crop to a ratio: one SVG clip, filter and turn.
       const look = imageLook(o as Record<string, unknown>);
       const ratio = String(o.ratio ?? "");
@@ -541,6 +542,7 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
         prefix: String(o.prefix ?? ""), suffix: String(o.suffix ?? ""),
         paint: (what, col) => `${what}="${esc(ctx.color(col, "#64748b"))}"`, font: ctx.font("body"), esc,
         ...(typeof ctx.grow === "number" && ctx.grow < 1 ? { grow: ctx.grow } : {}),
+        ...(o.bare === true ? { bare: true } : {}),
       });
     }
     // Canvas parity (16 Nov 2026): Line, Graphic, Table and Text combination (design/widgets/canvasMore.ts).

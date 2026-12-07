@@ -64,6 +64,8 @@ export interface ChartDraw {
    * with them. Absent: the whole chart (the bytes as before).
    */
   grow?: number;
+  /** Progress only: the ring alone, thicker, with no number or label inside (the number is set beside it; 7 Dec 2026 infographics). */
+  bare?: boolean;
 }
 
 /** A line's points as far as `x` from the left (the last point cut where the line reaches it). */
@@ -145,11 +147,14 @@ export function chartMarks(o: ChartDraw): string {
     const v = Math.max(0, Math.min(100, said(0)));
     const cx = w / 2, cy = h / 2;
     const R = (Math.min(w, h) / 2) * 0.92;
-    const ring = R * 0.2;
+    const ring = R * (o.bare ? 0.3 : 0.2);
     const rMid = R - ring / 2;
     const circ = 2 * Math.PI * rMid;
+    // The real share while it grows (not the rounded number written on it), so a bare ring fills smoothly.
+    const share = o.bare ? Math.max(0, Math.min(100, rows[0].value)) : v;
     parts.push(`<circle cx="${r(cx)}" cy="${r(cy)}" r="${r(rMid)}" fill="none" ${o.paint("stroke", "@border")} stroke-width="${r(ring)}"/>`);
-    parts.push(`<circle cx="${r(cx)}" cy="${r(cy)}" r="${r(rMid)}" fill="none" ${o.paint("stroke", color(0))} stroke-width="${r(ring)}" stroke-linecap="round" stroke-dasharray="${r((v / 100) * circ)} ${r(circ)}" transform="rotate(-90 ${r(cx)} ${r(cy)})"/>`);
+    parts.push(`<circle cx="${r(cx)}" cy="${r(cy)}" r="${r(rMid)}" fill="none" ${o.paint("stroke", color(0))} stroke-width="${r(ring)}" stroke-linecap="${o.bare ? "butt" : "round"}" stroke-dasharray="${r((share / 100) * circ)} ${r(circ)}" transform="rotate(-90 ${r(cx)} ${r(cy)})"/>`);
+    if (o.bare) return parts.join("");
     parts.push(txt(cx, cy + R * 0.12, Math.round(R * 0.36), chartValue(v, o.prefix, o.suffix || "%"), 700));
     if (rows[0].label) parts.push(txt(cx, cy + R * 0.42, Math.round(R * 0.14), rows[0].label));
   }

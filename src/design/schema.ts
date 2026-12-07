@@ -397,6 +397,11 @@ export interface CanvasMotion {
   after?: number;
   /** Wipe only: which way it reveals. Absent = from the left; "down" = from the top (a line that draws down). */
   dir?: "down";
+  /**
+   * A slow zoom for the whole page (a background picture that drifts, 7 Dec 2026 infographics): its scale at the
+   * page's start and at its end, about its center (1 = its own size; each 1 to 1.5). Works with or without an arrival.
+   */
+  drift?: [number, number];
 }
 
 /** How deep boxes may nest (Briarwood's deepest page is 7 with its section and column). */

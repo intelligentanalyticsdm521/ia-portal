@@ -78,6 +78,7 @@ export const GIF_FPS = 10;
 export const VIDEO_SIZES = [
   { id: "reel", label: "Reel or story 1080 x 1920", width: 1080, height: 1920 },
   { id: "square", label: "Square 1080 x 1080", width: 1080, height: 1080 },
+  { id: "portrait", label: "Portrait post 1080 x 1350", width: 1080, height: 1350 },
   { id: "wide", label: "Wide 1920 x 1080", width: 1920, height: 1080 },
 ] as const;
 export type VideoSizeId = (typeof VIDEO_SIZES)[number]["id"];
@@ -94,7 +95,9 @@ export function motionOf(f: Frame | undefined | null): CanvasMotion | null {
   const out: CanvasMotion = {};
   if (m.in && (ARRIVE_MOVES.some((x) => x.value === m.in) || m.in === "count" || m.in === "grow")) out.in = m.in;
   if (m.out && LEAVE_MOVES.some((x) => x.value === m.out)) out.out = m.out;
-  if (!out.in && !out.out) return null;
+  const drift = Array.isArray(m.drift) && m.drift.length === 2 ? m.drift.map((v) => Number(v)) : null;
+  if (drift && drift.every((v) => Number.isFinite(v) && v >= 1 && v <= 1.5) && drift[0] !== drift[1]) out.drift = [drift[0], drift[1]];
+  if (!out.in && !out.out && !out.drift) return null;
   if (m.speed === "slow" || m.speed === "fast") out.speed = m.speed;
   const after = num(m.after);
   if (after && after > 0) out.after = Math.min(30, Math.round(after * 100) / 100);
@@ -267,6 +270,8 @@ export function motionState(m: CanvasMotion | null | undefined, local: number, l
       }
     }
   }
+  // Drift: a slow, even zoom from the page's first moment to its last.
+  if (mo.drift) s.scale *= mo.drift[0] + (mo.drift[1] - mo.drift[0]) * clamp(length > 0 ? local / length : 1, 0, 1);
   s.opacity = clamp(s.opacity, 0, 1);
   return s;
 }

@@ -15,7 +15,7 @@ import { flyerSample, logoStartingPoints, socialSample } from "./canvas";
 // The six starter infographic reels (Animate, 16 Nov 2026): story size, three pages, 10 seconds each.
 import { REEL_TEMPLATES } from "./reelTemplates";
 // The TLDR infographic posts and reels (20 Nov 2026): one generator, placeholders the owner types over.
-import { TLDR_TEMPLATES, TLDR_POST_TEMPLATES } from "./tldrTemplates";
+import { TLDR_TEMPLATES, TLDR_POST_TEMPLATES, INFO_TEMPLATES } from "./tldrTemplates";
 
 export interface IaTemplate {
   id: string;
@@ -176,6 +176,8 @@ export const IA_CANVAS_TEMPLATES: IaTemplate[] = [
   },
   // The infographic reels (Animate, 16 Nov 2026): last, each plays for 10 seconds as MP4 or GIF.
   ...REEL_TEMPLATES,
+  // The infographic looks (7 Dec 2026): a picture or a real chart, one or two short sentences, about 8 seconds.
+  ...INFO_TEMPLATES,
   ...TLDR_TEMPLATES,
   ...TLDR_POST_TEMPLATES,
 ];

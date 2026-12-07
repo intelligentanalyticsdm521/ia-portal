@@ -1,0 +1,242 @@
+// test/infographic-templates.test.mjs - the infographic family (Brandon 7 Dec 2026: "A simple background picture with
+// like 1-2 sentence that have like a fun design or that switch the sentences... either a actual graph or a background
+// picture."; approved mockup reviews/ia-infographics). The Portal's half: the four looks from the ONE generator
+// (tldrDeck), 4:5, 8 seconds, the fields' guards (a chart only from a number WITH its source), the moves (swap,
+// marker, ring and number, bars), the picker's chip and the render page's outputs. Rendered for real (MP4 + PNG) in
+// headless Chromium by the build report, not here.
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { INFO_IDS, INFO_TEMPLATES, INFO_PLACEHOLDERS, TLDR_IDS, tldrDeck } from "../src/design/samples/tldrTemplates.ts";
+import { cleanInfoFields, markIn, photoOf, INFO_LIMITS, INFO_SECONDS } from "../src/design/samples/tldrParts.ts";
+import { wordsOf, fitLines, textRuns, estimateWidth } from "../src/design/samples/infographicPages.ts";
+import { IA_CANVAS_TEMPLATES } from "../src/design/samples/canvasTemplates.ts";
+import { CANVAS_CATEGORIES } from "../src/design/studioTemplates.ts";
+import { motionState, motionOf, VIDEO_SIZES } from "../src/design/animate.ts";
+import { compileCanvas } from "../src/design/canvas.ts";
+import { chartMarks } from "../src/design/chart.ts";
+
+const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+const widgets = (d) => d.sections[0].columns[0].widgets;
+const PHOTO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+const SWAP = { tag: "Tuesday Insight", first: "Gut calls feel fast.", second: "Three numbers, checked weekly, are faster.", mark: "faster", photo: PHOTO };
+const MARKER = { tag: "Tuesday Insight", line: "Stop guessing. Start counting.", mark: "counting", photo: PHOTO };
+const RING = { tag: "Tuesday Insight", value: "58", caption: "of companies base at least half their decisions on gut feel", headline: "Be in the other 42%.", mark: "42%", source: "BARC research panel" };
+const BARS = { tag: "Tuesday Insight", headline: "How companies really decide", mark: "really", rows: [{ label: "Half or more on gut feel", value: "58" }, { label: "Mostly on data", value: "42" }], suffix: "%", source: "BARC research panel" };
+const FIELDS = { "ia-info-photo-swap": SWAP, "ia-info-photo-marker": MARKER, "ia-info-chart-ring": RING, "ia-info-chart-bars": BARS };
+const deck = (id, f = FIELDS[id], o = {}) => tldrDeck(id, f, { format: "portrait", business: "Acme", ...o });
+
+describe("the family", () => {
+  test("four looks, apart from the seven TLDR templates (which stay)", () => {
+    assert.deepEqual([...INFO_IDS], ["ia-info-photo-swap", "ia-info-photo-marker", "ia-info-chart-ring", "ia-info-chart-bars"]);
+    assert.equal(TLDR_IDS.length, 7);
+    for (const id of TLDR_IDS) assert.ok(IA_CANVAS_TEMPLATES.some((t) => t.id === id), `${id} is still in the picker`);
+  });
+  test("each is one 4:5 frame, 8 seconds (the ask: 5 to 10)", () => {
+    for (const id of INFO_IDS) {
+      const d = deck(id);
+      assert.ok(d, id);
+      assert.equal(d.seconds, INFO_SECONDS);
+      assert.ok(d.seconds >= 5 && d.seconds <= 10);
+      for (const p of d.pages) { assert.equal(p.size.width, 1080); assert.equal(p.size.height, 1350); }
+      assert.equal(d.slides.length, 0, "never a carousel");
+    }
+  });
+  test("it draws at square and story too", () => {
+    for (const id of INFO_IDS) for (const [format, h] of [["square", 1080], ["story", 1920]]) assert.equal(deck(id, FIELDS[id], { format }).pages[0].size.height, h);
+  });
+  test("every page compiles to an SVG, still and moving", () => {
+    for (const id of INFO_IDS) {
+      const d = deck(id);
+      for (const p of [...d.pages, ...(d.stillDoc ? [d.stillDoc] : [])]) {
+        assert.match(compileCanvas(p, { withBleed: false }).svg, /^<svg/);
+        assert.match(compileCanvas(p, { withBleed: false, motion: { t: 1, length: 4 } }).svg, /^<svg/);
+      }
+    }
+  });
+});
+
+describe("fields", () => {
+  test("GUARD a chart with no source is not drawn (ring and bars)", () => {
+    assert.equal(cleanInfoFields("ia-info-chart-ring", { ...RING, source: "" }).fields, null);
+    assert.equal(cleanInfoFields("ia-info-chart-bars", { ...BARS, source: "" }).fields, null);
+    assert.equal(deck("ia-info-chart-ring", { ...RING, source: " " }), null);
+  });
+  test("GUARD a chart with no real number is not drawn", () => {
+    assert.equal(cleanInfoFields("ia-info-chart-ring", { ...RING, value: "many" }).fields, null);
+    assert.equal(cleanInfoFields("ia-info-chart-bars", { ...BARS, rows: [{ label: "a", value: "58" }, { label: "b", value: "lots" }] }).fields, null);
+  });
+  test("a ring is a share out of 100", () => {
+    assert.equal(cleanInfoFields("ia-info-chart-ring", { ...RING, value: "140" }).fields, null);
+    assert.ok(cleanInfoFields("ia-info-chart-ring", RING).fields);
+  });
+  test("sentences are held to their word limits", () => {
+    const long = Array.from({ length: 20 }, (_, i) => `w${i}`).join(" ");
+    const r = cleanInfoFields("ia-info-photo-swap", { first: long, second: long });
+    assert.equal(r.fields.first.split(" ").length, INFO_LIMITS.sentence);
+    assert.ok(r.problems.length >= 2);
+    assert.equal(cleanInfoFields("ia-info-photo-marker", { line: long }).fields.line.split(" ").length, INFO_LIMITS.line);
+    assert.equal(cleanInfoFields("ia-info-chart-bars", { ...BARS, rows: Array.from({ length: 9 }, (_, i) => ({ label: `l${i}`, value: String(i + 1) })) }).fields.rows.length, INFO_LIMITS.maxBars);
+  });
+  test("two sentences are needed to swap", () => assert.equal(cleanInfoFields("ia-info-photo-swap", { first: "One." }).fields, null));
+  test("a marked word is kept only when it is in the sentence", () => {
+    assert.equal(markIn("counting", "Stop guessing. Start counting."), "counting");
+    assert.equal(markIn("winning", "Stop guessing. Start counting."), "");
+    assert.equal(cleanInfoFields("ia-info-photo-swap", { ...SWAP, mark: "slower" }).fields.mark, undefined);
+  });
+  test("a picture is a data picture or an https address, nothing else", () => {
+    assert.equal(photoOf(PHOTO), PHOTO);
+    assert.equal(photoOf("https://example.org/a.jpg"), "https://example.org/a.jpg");
+    assert.equal(photoOf("javascript:alert(1)"), undefined);
+    assert.equal(photoOf("http://example.org/a.jpg"), undefined);
+  });
+});
+
+describe("the looks", () => {
+  test("words: the marked word is found, lines fit, runs sit side by side", () => {
+    const ws = wordsOf("Three numbers, checked weekly, are faster.", "faster");
+    assert.deepEqual(ws.filter((w) => w.marked).map((w) => w.text), ["faster."]);
+    const fit = fitLines([ws], 929, 4, 104, 64, estimateWidth);
+    assert.ok(fit.lines.length <= 4);
+    assert.equal(fit.lines.flat().map((w) => w.text).join(" "), "Three numbers, checked weekly, are faster.");
+    const runs = textRuns("t", fit.lines, 76, 216, fit.size, "@white", "@brand-accent", estimateWidth, () => undefined);
+    assert.equal(runs.marks.length, 1);
+    const marked = runs.widgets.find((w) => w.content.text === "faster.");
+    assert.equal(marked.style.base.color, "@brand-accent");
+    for (const w of runs.widgets) assert.ok(w.frame.x >= 76 && w.frame.x + estimateWidth(w.content.text, fit.size, 800) <= 76 + 929 + 1, `${w.content.text} inside the margins`);
+  });
+  test("swap: two pages over the same drifting picture, the first sentence leaves, the second dissolves in; the still has both", () => {
+    const d = deck("ia-info-photo-swap");
+    assert.equal(d.pages.length, 2);
+    assert.equal(d.pages[1].ext.motion.move, "dissolve");
+    const [a, b] = d.pages.map(widgets);
+    const bg = (ws) => ws.find((w) => w.type === "image");
+    assert.equal(bg(a).content.image.src, PHOTO);
+    assert.deepEqual(bg(a).frame.anim.drift, [1.04, 1.08]);
+    assert.deepEqual(bg(b).frame.anim.drift, [1.08, 1.12], "the zoom carries on where the first page left it");
+    const said = (ws) => ws.filter((w) => w.type === "heading").map((w) => w.content.text).join(" ");
+    assert.equal(said(a), "Gut calls feel fast.");
+    assert.equal(said(b), "Three numbers, checked weekly, are faster.");
+    assert.ok(a.filter((w) => w.type === "heading").every((w) => w.frame.anim.in === "rise" && w.frame.anim.out === "fade"));
+    assert.ok(d.stillDoc, "a still of its own");
+    assert.equal(said(widgets(d.stillDoc)), "Gut calls feel fast. Three numbers, checked weekly, are faster.");
+    assert.ok(widgets(d.stillDoc).every((w) => !w.frame.anim), "the still does not move");
+  });
+  test("marker: one page, the marker swipes in under the key word after the words, behind them", () => {
+    const d = deck("ia-info-photo-marker");
+    assert.equal(d.pages.length, 1);
+    const ws = widgets(d.pages[0]);
+    const mk = ws.find((w) => /-mk0$/.test(w.id));
+    const word = ws.find((w) => w.type === "heading" && w.content.text === "counting.");
+    assert.ok(mk && word);
+    assert.equal(mk.frame.anim.in, "wipe");
+    assert.ok(mk.frame.anim.after > word.frame.anim.after, "the marker comes after its word");
+    assert.ok(ws.indexOf(mk) < ws.indexOf(word), "the marker is painted under the word");
+    assert.ok(mk.frame.x <= word.frame.x && mk.frame.y > word.frame.y && mk.frame.y < word.frame.y + word.frame.h, "under the word");
+    // Each sentence starts its own line.
+    const ys = [...new Set(ws.filter((w) => w.type === "heading").map((w) => w.frame.y))];
+    assert.equal(ys.length, 2);
+  });
+  test("marker: with no marked word named, the last word is marked", () => {
+    const ws = widgets(deck("ia-info-photo-marker", { line: "Know your numbers." }).pages[0]);
+    assert.equal(ws.filter((w) => /-mk\d$/.test(w.id)).length, 1);
+  });
+  test("no picture: the brand's own color behind the words (never an empty picture)", () => {
+    const d = deck("ia-info-photo-marker", { ...MARKER, photo: undefined });
+    assert.equal(widgets(d.pages[0]).some((w) => w.type === "image"), false);
+    assert.equal(d.pages[0].sections[0].style.base.background, "@action");
+  });
+  test("ring: a bare ring that grows to the number while the number counts up, with its source", () => {
+    const ws = widgets(deck("ia-info-chart-ring").pages[0]);
+    const ring = ws.find((w) => w.type === "chart");
+    assert.equal(ring.options.kind, "progress");
+    assert.equal(ring.options.bare, true);
+    assert.equal(ring.content.rows[0].value, "58");
+    assert.equal(ring.frame.anim.in, "grow");
+    const num = ws.find((w) => w.type === "heading" && w.content.text === "58%");
+    assert.equal(num.frame.anim.in, "count");
+    assert.ok(ws.some((w) => w.type === "text" && /Source: BARC research panel/.test(w.content.body)));
+    assert.ok(ws.some((w) => w.type === "heading" && w.content.text === "42%." && w.style.base.color === "@brand-accent"), "the marked word takes the accent");
+  });
+  test("a bare ring draws no number inside and fills by its share", () => {
+    const paint = (what, c) => `${what}="${c}"`;
+    const svg = (grow) => chartMarks({ kind: "progress", rows: [{ label: "", value: 58, color: "@a" }], w: 500, h: 500, paint, font: "x", esc: (s) => s, bare: true, ...(grow === undefined ? {} : { grow }) });
+    assert.equal(/<text/.test(svg()), false);
+    assert.match(chartMarks({ kind: "progress", rows: [{ label: "", value: 58 }], w: 500, h: 500, paint, font: "x", esc: (s) => s }), /<text/, "the ordinary progress ring keeps its number");
+    const dash = (s) => Number(/stroke-dasharray="([\d.]+)/.exec(s.split("<circle")[2])[1]);
+    assert.ok(dash(svg(0.5)) < dash(svg()) && dash(svg(0.5)) > 0);
+  });
+  test("bars: every bar's width is its real share, the first in the accent, each grows and counts", () => {
+    const ws = widgets(deck("ia-info-chart-bars").pages[0]);
+    const fill = (i) => ws.find((w) => new RegExp(`-b${i}-f$`).test(w.id));
+    const track = ws.find((w) => /-b0-t$/.test(w.id));
+    assert.equal(fill(0).frame.w, Math.round(track.frame.w * 0.58));
+    assert.equal(fill(1).frame.w, Math.round(track.frame.w * 0.42));
+    assert.equal(fill(0).options.fill, "@brand-accent");
+    assert.equal(fill(0).frame.anim.in, "wipe");
+    assert.ok(ws.some((w) => /-b0-v$/.test(w.id) && /58%/.test(w.content.body) && w.frame.anim.in === "count"));
+    // Not shares out of 100: against the largest bar.
+    const w2 = widgets(deck("ia-info-chart-bars", { ...BARS, suffix: "", rows: [{ label: "This year", value: "1,250" }, { label: "Last year", value: "625" }] }).pages[0]);
+    const f = (i) => w2.find((w) => new RegExp(`-b${i}-f$`).test(w.id)).frame.w;
+    assert.equal(f(1), Math.round(f(0) / 2));
+  });
+  test("bars: four fit above the source", () => {
+    const rows = [1, 2, 3, 4].map((n) => ({ label: `Row ${n}`, value: String(n * 20) }));
+    const ws = widgets(deck("ia-info-chart-bars", { ...BARS, rows }).pages[0]);
+    const src = ws.find((w) => /-src$/.test(w.id));
+    const last = ws.find((w) => /-b3-t$/.test(w.id));
+    assert.ok(last.frame.y + last.frame.h <= src.frame.y, "the last bar ends above the source line");
+  });
+  test("the logo is small, bottom left, all white over a picture; the name stands in when there is no logo", () => {
+    const logo = (id, o) => widgets(deck(id, FIELDS[id], o).pages[0]).find((w) => w.type === "site-logo");
+    assert.equal(logo("ia-info-photo-marker").ext.oneColor, "#ffffff");
+    assert.equal(logo("ia-info-chart-ring").ext, undefined);
+    assert.ok(logo("ia-info-chart-ring").frame.w <= 1080 * 0.42 && logo("ia-info-chart-ring").frame.y > 1350 * 0.8);
+    const ws = widgets(deck("ia-info-chart-bars", BARS, { logo: false }).pages[0]);
+    assert.equal(ws.some((w) => w.type === "site-logo"), false);
+    assert.ok(ws.some((w) => /-brand$/.test(w.id) && /Acme/.test(w.content.body)));
+  });
+});
+
+describe("the engine's new pieces", () => {
+  test("drift: a slow zoom across the whole page, kept only inside its limits", () => {
+    const box = { width: 1080, height: 1350 };
+    assert.deepEqual(motionOf({ x: 0, y: 0, w: 1, h: 1, anim: { drift: [1.04, 1.12] } }), { drift: [1.04, 1.12] });
+    assert.equal(motionOf({ x: 0, y: 0, w: 1, h: 1, anim: { drift: [1, 9] } }), null);
+    assert.equal(motionState({ drift: [1.04, 1.12] }, 0, 8, box).scale, 1.04);
+    assert.ok(Math.abs(motionState({ drift: [1.04, 1.12] }, 4, 8, box).scale - 1.08) < 1e-9);
+    assert.ok(Math.abs(motionState({ drift: [1.04, 1.12] }, 8, 8, box).scale - 1.12) < 1e-9);
+    assert.equal(motionState({ in: "fade" }, 4, 8, box).scale, 1, "nothing else drifts");
+  });
+  test("a 4:5 video size exists (the feed post that moves)", () => {
+    const p = VIDEO_SIZES.find((s) => s.id === "portrait");
+    assert.deepEqual([p.width, p.height], [1080, 1350]);
+  });
+  test("a logo can sit at the left of its box", () => {
+    const d = deck("ia-info-chart-ring");
+    const svg = compileCanvas(d.pages[0], { withBleed: false, kit: { colours: { primary: "#0C4A60", secondary: "#475569", accent: "#EF6C33", text: "#111827", background: "#FFFFFF" }, fonts: { heading: "Inter", body: "Inter", catalog: [] }, logo_url: "https://example.org/logo.png", updated_at: null } }).svg;
+    assert.match(svg, /preserveAspectRatio="xMinYMid meet"/);
+    assert.match(svg, /#EF6C33/i, "the accent is the business's own");
+  });
+});
+
+describe("Canvas Studio and the render page", () => {
+  test("the four looks are in the picker under the Infographics chip, as 4:5 posts", () => {
+    assert.ok(CANVAS_CATEGORIES.includes("Infographics"));
+    assert.equal(INFO_TEMPLATES.length, 4);
+    for (const t of INFO_TEMPLATES) {
+      assert.ok(IA_CANVAS_TEMPLATES.some((x) => x.id === t.id), t.id);
+      assert.deepEqual(t.categories, ["Infographics", "Posts"]);
+      const site = t.site("Acme");
+      assert.equal(site.pages[0].size.height, 1350);
+    }
+    assert.ok(Object.keys(INFO_PLACEHOLDERS).length === 4);
+  });
+  test("the render page makes the picture (post.png) and the 4:5 loop (loop.mp4) in one job", () => {
+    const src = read("src/render/socialRender.ts");
+    assert.match(src, /isInfoId\(job\.template_id\)\) return infoRender\(job\)/);
+    assert.match(src, /name: "post\.png"/);
+    assert.match(src, /name: "loop\.mp4"/);
+    assert.match(src, /size: "portrait"/);
+  });
+});
