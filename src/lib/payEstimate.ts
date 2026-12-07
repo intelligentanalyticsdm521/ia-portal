@@ -62,6 +62,8 @@ export interface PayEstimate {
   people: PayPerson[];
   totals: { all: number; employees: PaySide; contractors: PaySide; hours: number; jobs: number; needs_look: number };
   has_stella?: boolean;
+  /** STELLA Payroll's banner for this period (oliver-api routes/payEstimate.js payrollBanner; approved 7 Dec 2026). */
+  stella_payroll?: import("./stellaPayroll").PayEstimatePayroll | null;
   interest?: { on_list: boolean; email?: string; asked_by?: string | null; asked_at?: string };
   business_name?: string | null;
   can_change?: boolean;

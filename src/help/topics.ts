@@ -69,6 +69,7 @@ import { TOPIC as staffingCoverage } from "./howto/staffing-coverage";
 import { TOPIC as frontDesk } from "./howto/front-desk";
 // 16 Nov 2026: Payroll runs, STELLA > Payroll (ARGUS payroll connections, approved mockup MOCKUP_ARGUS_PAYROLL_CONNECTIONS_2026-11-16).
 import { TOPIC as payrollRuns } from "./howto/payroll-runs";
+import { TOPIC as stellaPayroll } from "./howto/stella-payroll";
 import { TOPIC as stellaBasics } from "./howto/stella-basics";
 import { TOPIC as bankInbox } from "./howto/bank-inbox";
 import { TOPIC as importStatement } from "./howto/import-statement";
@@ -155,7 +156,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   askIda, askArgusDoIt, idaWebsiteChanges, strategicBusinessPlan, idaInClientBusiness, approveConsultantWork,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, oliverAppVersions, staffingCoverage, frontDesk, payEstimate, manageOffice,
-  stellaBasics, moveFromQuickBooks, bankInbox, importStatement, payrollRuns, reportsCloseMonth, customReports, profitPlan,
+  stellaBasics, moveFromQuickBooks, bankInbox, importStatement, payrollRuns, stellaPayroll, reportsCloseMonth, customReports, profitPlan,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, websiteExcludeMyVisits, creativeStudioPosts, planYourSocialMedia, draftsFromYourAiApps, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
   headersFooters,
   ...HESTIA_HOWTO,

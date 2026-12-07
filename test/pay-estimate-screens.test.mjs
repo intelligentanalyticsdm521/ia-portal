@@ -91,7 +91,9 @@ test("menus: Team is Workers, Pay estimate, Performance; STELLA has its own Payr
   assert.ok(nav.indexOf('label: "Payroll", icon: Wallet') > 0, "a Payroll section");
   assert.doesNotMatch(ledger, /stella_pay_estimate/, "not in Ledger");
   const payroll = nav.slice(nav.indexOf('label: "Payroll", icon: Wallet'), nav.indexOf('label: "Bills, Assets & Budgets"'));
-  assert.match(payroll, /sectionId: "stella_payroll",\s*items: \[\s*\{ key: "stella_pay_estimate", label: "Pay estimate", route: "\/app\/services\/stella_pay_estimate" \}/);
+  // 7 Dec 2026 (STELLA Payroll, mockup decision 3): Run payroll comes first, shown only once STELLA Payroll is added
+  // (stellaPayroll: true); with it off, Pay estimate is still the section's first row a business sees.
+  assert.match(payroll, /sectionId: "stella_payroll",\s*items: \[[\s\S]*?\{ key: "stella_payroll_runs", id: "stella_run_payroll", label: "Run payroll", route: "\/app\/services\/stella_payroll_runs\?view=run", stellaPayroll: true \},\s*\{ key: "stella_pay_estimate", label: "Pay estimate", route: "\/app\/services\/stella_pay_estimate" \}/);
   // 16 Nov 2026 (feat/payroll-connections-1116): the same line also sends Payroll runs to the Payroll section.
   assert.match(nav, /if \(path\.includes\("\/stella_pay_estimate"\)[^\n]*\) return "stella_payroll";/);
   assert.match(nav, /path\.includes\("\/oliver_pay_estimate"\)[^\n]*return "oliver_team"/);

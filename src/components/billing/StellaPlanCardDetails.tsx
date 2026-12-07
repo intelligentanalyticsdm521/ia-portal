@@ -23,6 +23,8 @@ import { tierDisplayName } from "../../lib/tierLabels";
 import { PRODUCT_COLORS } from "../../config/productTheme";
 import { CatalogPlanPicker } from "./CatalogPlanPicker";
 import { StellaBankSyncAddon } from "../stella/StellaBankSyncAddon";
+// STELLA Payroll (approved 7 Dec 2026, MOCKUP_STELLA_PAYROLL_CHECK screens 1 and 2): a second add-on row on this card.
+import { StellaPayrollAddon } from "../stella/StellaPayrollAddon";
 import {
   money, stellaFreeBankLine, stellaPickWords, stellaBanksConnected, stellaMoveToFreeConfirm, stellaMovedSentence, stellaKeepTier,
   STELLA_FREE_PAID_PILL, STELLA_FREE_PAID_LINE, STELLA_SEE_PAID_PLANS, STELLA_HIDE_PLANS, STELLA_PICK_PAID_SENTENCE,
@@ -137,6 +139,7 @@ export function StellaPlanCardDetails({ sub, state, isOwner, canBill, onChanged 
           </div>
         )}
         {note && <p className="text-xs text-emerald-700" data-plan-message>{note}</p>}
+        <StellaPayrollAddon free tierName="Free" monthlyUsd={null} canBill={canBill} onSeePaidPlans={() => setPicking(true)} />
       </div>
     );
   }
@@ -174,6 +177,7 @@ export function StellaPlanCardDetails({ sub, state, isOwner, canBill, onChanged 
         </div>
       )}
       {note && <p className="text-xs text-emerald-700" data-plan-message>{note}</p>}
+      <StellaPayrollAddon free={false} tierName={tierName} monthlyUsd={sub && sub.monthly_usd > 0 ? sub.monthly_usd : null} canBill={canBill} />
     </div>
   );
 }

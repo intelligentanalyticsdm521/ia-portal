@@ -751,7 +751,7 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         title: "Employees and contractors, never mixed",
-        body: "Each person's pay type (Hourly, Per job or Salary, set on Workers), hours, rate, pay, extras (overtime for hourly employees, bonus, reimbursement, other) and estimated pay. Click a name to see where the hours came from: logged in the crew app, entered by the office, or the job's start and finish times. A Check (over 12 hours, crossing midnight, or taken off the job) and a scheduled time are not counted until you fix them or click Use.",
+        body: "Each person's pay type (Hourly, Per job or Salary, set on Workers), hours, rate, pay, extras (overtime for hourly employees, bonus, reimbursement, other) and estimated pay. Click a name to see where the hours came from: logged in the crew app, entered by the office, or the job's start and finish times. A line marked Needs a look (over 12 hours, crossing midnight, or taken off the job) and a scheduled time are not counted until you fix them or click Use.",
         targetSelector: '[data-tour="pay-estimate-employees"]',
         placement: "top",
       },
@@ -783,9 +783,18 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         title: "STELLA Payroll",
-        body: "We're building STELLA Payroll. Let me know when it's ready puts your business on the list (one request for the business, nothing emailed now); Take me off the list undoes it.",
-        targetSelector: '[data-tour="pay-estimate-let-me-know"], [data-tour="pay-estimate-leave-list"]',
+        body: "Before STELLA Payroll is on sale: Let me know when it's ready puts your business on the list (one request for the business, nothing emailed now); Take me off the list undoes it. Once it is on sale the banner offers Add STELLA Payroll; while you set it up it says Open setup.",
+        targetSelector: '[data-tour="pay-estimate-let-me-know"], [data-tour="pay-estimate-leave-list"], [data-tour="pay-estimate-add-payroll"], [data-tour="pay-estimate-open-setup"]',
         placement: "bottom",
+        whenMissing: "STELLA Payroll is on for your business: the next stop is its banner. Press Next.",
+      },
+      {
+        // STELLA Payroll (approved 7 Dec 2026, MOCKUP_STELLA_PAYROLL_CHECK screens 7 and 8).
+        title: "Start payroll from these hours",
+        body: "With STELLA Payroll on, the banner shows this pay period's payday and the day to approve by. Start payroll from these hours shows exactly what goes to payroll for each person (regular and overtime hours, salary, per-job pay, bonus, contractor payments) before anything is made; Create the draft opens Run payroll to review and approve. While lines need a look the button says Fix N lines first. Nothing is paid until you approve.",
+        targetSelector: '[data-tour="pay-estimate-start-payroll"], [data-tour="pay-estimate-open-payroll"]',
+        placement: "bottom",
+        whenMissing: "This button shows once STELLA Payroll is added and set up (Plan & Pricing, STELLA card). Press Next.",
       },
     ],
     doIt: [

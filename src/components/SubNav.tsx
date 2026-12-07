@@ -25,6 +25,7 @@ import { rowShownForCrewApp } from "../lib/crewAppPick";
 import { useEffectiveTenantId } from "../lib/tenantContext";
 import { useArgusDoEnabled } from "../hooks/useArgusDo";
 import { useConnectAiSwitch } from "../hooks/useConnectYourAi";
+import { useStellaPayroll, payrollRowsShown } from "../hooks/useStellaPayroll";
 import { FORGE_SOFTWARE, optInShown, plansNavKey, plansNavRoute, screenRoute, softwareRoot, softwareSections, softwareSlugFromPath } from "../pages/forge/forgeSoftware";
 import { featureOn, useForgeFeatures } from "../pages/forge/forgeFeatures";
 import { useForgeLabels } from "../pages/forge/forgeCustomize";
@@ -70,6 +71,11 @@ export interface SubNavItem extends VisibilityRules {
    * list and IDA doing work there; off by default). Settings > IDA > Connect your AI, 16 Nov 2026.
    */
   connectAi?: true;
+  /**
+   * Shown only to a business that added STELLA Payroll (GET /ledger/payroll/stella; mockup
+   * walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html decision 3, approved 7 Dec 2026).
+   */
+  stellaPayroll?: true;
   /** The role whose Needs you count shows beside the row (ARGUS → Agents). */
   needRole?: string;
   /** Highlight only on this exact route, not on the pages under it. A
@@ -1019,11 +1025,17 @@ const STELLA_NAV: SubNavConfig = {
       // payroll connections' Payroll runs (feat/payroll-connections-1116) join this group.
       label: "Payroll", icon: Wallet, collapsible: true, sectionId: "stella_payroll",
       items: [
+        // STELLA Payroll (approved 7 Dec 2026, mockup decision 3): Run payroll, People and Taxes & forms, shown
+        // only once the business added it. Views of the Payroll runs address, so they share its plan answer
+        // (any STELLA plan) with no new catalog page; the two rows that were here keep their order.
+        { key: "stella_payroll_runs", id: "stella_run_payroll", label: "Run payroll", route: "/app/services/stella_payroll_runs?view=run", stellaPayroll: true },
         { key: "stella_pay_estimate", label: "Pay estimate", route: "/app/services/stella_pay_estimate" },
         // Payroll runs (ARGUS payroll connections, approved 16 Nov 2026; Brandon's later change: here in
         // STELLA's Payroll section, not Ledger): each run from the payroll service, posted as one entry,
         // the bank debits matched to it (pages/stella/StellaPayrollRunsPage). Any STELLA plan.
         { key: "stella_payroll_runs", label: "Payroll runs", route: "/app/services/stella_payroll_runs" },
+        { key: "stella_payroll_runs", id: "stella_payroll_people", label: "People", route: "/app/services/stella_payroll_runs?view=people", stellaPayroll: true },
+        { key: "stella_payroll_runs", id: "stella_payroll_taxes", label: "Taxes & forms", route: "/app/services/stella_payroll_runs?view=taxes", stellaPayroll: true },
       ],
     },
     {
@@ -1663,6 +1675,8 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
   // Connect your AI: its row shows only where the rollout switch is on (off by default); without the IDA
   // usage plan the page itself says what is needed (16 Nov 2026, Brandon: an IDA usage plan, not a tier).
   const connectAiOn = useConnectAiSwitch(config === SETTINGS_NAV ? businessId : null).rollout === true;
+  // STELLA Payroll (7 Dec 2026): Run payroll, People and Taxes & forms show once it is added (asked once, on STELLA's menu only).
+  const stellaPayrollOn = payrollRowsShown(useStellaPayroll(businessId, productKey === "stella"));
   // PBP-3 (28 Nov 2026): Coverage is the Staffing crew app's screen, so its row shows only when Staffing
   // is the picked crew app version (asked once, on the OLIVER menu only; lib/crewAppPick).
   const crewApp = useCrewAppPick(config === OLIVER_NAV ? businessId : null);
@@ -1750,6 +1764,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
         .filter((it) => !it.merged && !isHiddenFeature(it.key, visCtx))
         .filter((it) => !it.argusDo || argusDoOn)
         .filter((it) => !it.connectAi || connectAiOn)
+        .filter((it) => !it.stellaPayroll || stellaPayrollOn)
         .filter((it) => productKey !== "oliver" || rowShownForCrewApp(it.key, crewApp))
         // An opt-in row (Intake, Board review) the plan does not have is SHOWN, locked: it cannot be switched on.
         .filter((it) => productKey !== "forge" || optInRowShown(it.key, forgePlan, optInShown(it.key, optInOn)))
