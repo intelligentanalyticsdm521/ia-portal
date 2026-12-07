@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { HomePageSize } from './HomePageSize';
@@ -41,6 +41,7 @@ export function PerformanceCache() {
   // "Check speed now" (Codex round 2, 7 Dec 2026): a site with no results yet can run the existing check (mobile + desktop) itself.
   const [checkBusy, setCheckBusy] = useState(false);
   const [checkNote, setCheckNote] = useState<string | null>(null);
+  const checkLanded = useRef(false);
 
   const { data: pagespeed, loading: psLoading, refetch: refetchPagespeed } = useArionData(
     () => activeSiteId ? arionApi.getPagespeedHistory(activeSiteId) : Promise.resolve(null),
@@ -161,6 +162,8 @@ export function PerformanceCache() {
     return 'failing';
   })();
 
+  checkLanded.current = pageState !== 'pending';
+
   const storyBand = (() => {
     if (pageState === 'pending') {
       return {
@@ -200,11 +203,16 @@ export function PerformanceCache() {
   const handleCheckNow = async () => {
     if (!activeSiteId || checkBusy) return;
     setCheckBusy(true);
-    setCheckNote(null);
+    setCheckNote('Checking your speed. Google takes about a minute for mobile and desktop; the scores appear here when they are in.');
     try {
       await arionApi.runPageSpeed(activeSiteId);
-      refetchPagespeed();
-      setCheckNote('Speed check finished. The scores are below.');
+      // The server answers at once and runs the check in the background (mobile, then desktop): ask again until a result lands.
+      for (let i = 0; i < 40; i++) {
+        await new Promise((r) => setTimeout(r, 6000));
+        refetchPagespeed();
+        if (checkLanded.current) break;
+      }
+      setCheckNote(checkLanded.current ? null : 'The check is still running. Reload this page in a minute to see the scores.');
     } catch (err: any) {
       setCheckNote(`The speed check could not run: ${err?.message || 'unknown error'}`);
     } finally {
