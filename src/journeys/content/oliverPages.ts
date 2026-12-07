@@ -312,7 +312,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Open a job: schedule it, assign it, invoice it",
         body:
-          "Click any job. Quick actions has Schedule job (it shows the week, so you see what is free), Edit details and + Create invoice. Workers & Time has + Add worker to assign someone. The status pill at the top moves the job along. When it is done, + Create invoice opens Invoices with the customer and the job filled in: that is the hand-off to billing.",
+          "Click any job. Quick actions has Schedule job (a calendar that opens on the week, Month for further out: pick a day, then a time under Available times, and Email the customer the time is a tick you can clear), Edit details and + Create invoice. Workers & Time has + Add worker to assign someone. The status pill at the top moves the job along. When it is done, + Create invoice opens Invoices with the customer and the job filled in: that is the hand-off to billing.",
       },
     ],
     doIt: [
@@ -354,7 +354,7 @@ export const OLIVER_PAGES: PageContentMap = {
         keepClear: '[role="dialog"] button[aria-label="Close"]',
         advance: "next",
         title: "Where you would carry on",
-        body: "Continue opens the job form: Job title, Location, Scheduled start and end, notes and line items, then Save as draft or Create job. For practice, stop here: close this window and nothing is saved. Then open any job and use Schedule job and Workers & Time to schedule and assign it.",
+        body: "Continue opens the job form: Job title, Location, When (the same calendar as Schedule job: a day, then a time, or No time yet), notes and line items, then Save as draft or Create job. For practice, stop here: close this window and nothing is saved. Then open any job and use Schedule job and Workers & Time to schedule and assign it.",
         placement: "top",
       },
     ],
@@ -430,7 +430,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "The hand-off: from yes to job and invoice",
         body:
-          "Open a quote from the list. A draft has Send to customer. A sent one has Mark accepted, for when they say yes by phone or email (or they accept online). An accepted one has Convert to invoice. To run the work, make the job on the Job Board, or start the quote From an existing job.",
+          "Open a quote from the list: the Customer card at the top says who it is for (name, company, email, phone, service address). A draft has Send to customer. A sent one has Mark accepted, for when they say yes by phone or email (or they accept online). An accepted one names its job and has View job, Schedule it (the same calendar as Schedule job) and Convert to invoice.",
       },
     ],
     doIt: [
