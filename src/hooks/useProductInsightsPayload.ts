@@ -29,6 +29,8 @@
 import { useEffect, useState } from "react";
 import { useSparkApi } from "./useSparkApi";
 import { useStellaApi } from "./useStellaApi";
+import { useOliverApi } from "./useOliverApi";
+import { withLiveReceivables, type OwedPayload } from "../analytics/liveReceivables";
 import type { MetricsPayload } from "../analytics/arionDashboards";
 import type { DetailPayload } from "../analytics/detail";
 
@@ -86,6 +88,7 @@ export function useProductInsightsPayload(
 ): InsightsState {
   const { get, ready } = useSparkApi();
   const stellaApi = useStellaApi();
+  const oliverApi = useOliverApi();
   const [state, setState] = useState<InsightsState>(LOADING);
   const stellaPath = stellaInsightsPath(stella);
   const months = stella.months || 13;
@@ -126,6 +129,19 @@ export function useProductInsightsPayload(
       try {
         const p = await get<any>(`/api/v1/ia-insights/metrics?product=${product}&months=${months}`);
         const metrics = p?.metrics && Object.keys(p.metrics).length ? p.metrics : null;
+        // OLIVER's Receivables aging and Who to chase are read LIVE from the
+        // invoices (7 Dec 2026, D-CODEX-AR-COLLECTIONS-STALE): the metrics
+        // read had them from before a payment was recorded.
+        let detail = p?.detail;
+        if (product === "oliver" && metrics) {
+          const owed = oliverApi.ready
+            ? await oliverApi.get<OwedPayload>("/invoices/owed").catch((e) => {
+                console.error("[useProductInsightsPayload] live receivables could not be read.", e);
+                return null;
+              })
+            : null;
+          detail = withLiveReceivables(detail, owed);
+        }
         if (cancelled) return;
         if (!metrics) {
           // A brand-new business with nothing to measure. Distinct from an error,
@@ -135,7 +151,7 @@ export function useProductInsightsPayload(
         }
         setState({
           status: "ready",
-          payload: { metrics, benchmarks: p.benchmarks, detail: p.detail } as unknown as MetricsPayload,
+          payload: { metrics, benchmarks: p.benchmarks, detail } as unknown as MetricsPayload,
           error: null,
         });
       } catch (err) {
@@ -145,7 +161,7 @@ export function useProductInsightsPayload(
       }
     })();
     return () => { cancelled = true; };
-  }, [get, ready, product, months]);
+  }, [get, ready, product, months, oliverApi]);
 
   return state;
 }
