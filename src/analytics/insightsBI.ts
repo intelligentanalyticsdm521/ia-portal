@@ -1248,7 +1248,7 @@ interface OverviewDef {
     | { kind: "columns"; title: string; keys?: string[]; names?: string[]; report?: string }
   >;
   /** Used, in order, when one of the visuals above has no data. */
-  spare: Array<{ kind: "bars"; title: string; report: string; keepOrder?: boolean } | { kind: "columns"; title: string; keys?: string[]; names?: string[]; report?: string }>;
+  spare: Array<{ kind: "bars"; title: string; report: string; keepOrder?: boolean } | { kind: "columns"; title: string; keys?: string[]; names?: string[]; report?: string } | { kind: "line"; title: string; keys: string[] }>;
 }
 
 /** The Overview of each product (the mockup's six visuals, on the real data points and reports). */
@@ -1286,18 +1286,20 @@ export const OVERVIEW: Readonly<Record<BIProduct, OverviewDef>> = Object.freeze(
     ],
     spare: [{ kind: "bars", title: "Open jobs by age", report: "oliver_backlog_age", keepOrder: true }, { kind: "bars", title: "Top customers by revenue", report: "oliver_top_customers" }],
   },
-  // STELLA (11 Nov 2026): the numbers its statements carry month by month (REPORT_DATA_POINTS), no score yet.
+  // STELLA (11 Nov 2026): the numbers its statements carry month by month. 7 Dec 2026 (Brandon: "exactly like the
+  // other insights"): the same six slots as SPARK and OLIVER, Score by area second and Biggest changes third. The
+  // Net profit chart gives its slot to Score by area: it draws when there is no score to show (new books), and
+  // Net profit keeps its card (click it for the trend) and its chart on the Profitability area.
   stella: {
     kpis: ["stella_income", "stella_expenses", "stella_net_profit_amount", "stella_cash_change", "stella_cash_operating"],
     visuals: [
       { kind: "line", title: "Income and expenses", keys: ["stella_income", "stella_expenses"] },
-      { kind: "line", title: "Net profit", keys: ["stella_net_profit_amount"] },
-      { kind: "movers" },
+      { kind: "scores" }, { kind: "movers" },
       { kind: "bars", title: "Expenses by account", report: "stella_expenses_by_account" },
       { kind: "bars", title: "Income by account", report: "stella_income_by_account" },
       { kind: "line", title: "Cash", keys: ["stella_cash_change", "stella_cash_operating"] },
     ],
-    spare: [],
+    spare: [{ kind: "line", title: "Net profit", keys: ["stella_net_profit_amount"] }],
   },
   // ARGUS (11 Nov 2026): business health across products, the Business Pulse first.
   // Round 3 (11 Nov 2026): ARGUS reads only the products' real numbers, and
