@@ -42,8 +42,8 @@ test("4: Record who was paid is a card per person on a phone, the table only abo
   for (const f of ["What you paid", "Day you paid", "How you paid"]) assert.equal((modal.match(new RegExp(f, "g")) || []).length, 2, `${f}: table and card`);
 });
 
-test("1: the Lead Inbox line names the returning inquiries the list shows but the room count leaves out", () => {
+test("1: (superseded 7 Dec 2026) a contact is not a lead: the Lead Inbox line no longer names returning inquiries", () => {
   const view = read("../src/lib/leadInboxView.ts");
-  assert.match(view, /plus \$\{back\} already in your contacts/);
-  assert.match(read("../src/pages/spark/SparkLeadInboxPage.tsx"), /returning_listed: capacity\.returning_listed/);
+  assert.doesNotMatch(view, /already in your contacts/);
+  assert.doesNotMatch(read("../src/pages/spark/SparkLeadInboxPage.tsx"), /returning_listed/);
 });

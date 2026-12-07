@@ -89,7 +89,7 @@ export function filtersButtonWords(n: number): string {
 
 export interface SummaryInputs {
   total?: number | null;
-  capacity?: { used: number; cap: number | null; unlimited?: boolean; full?: boolean; returning_listed?: number | null } | null;
+  capacity?: { used: number; cap: number | null; unlimited?: boolean; full?: boolean } | null;
   sinceLastVisit?: number;
   lastRun?: { delivered: number; target: number } | null;
   rescoredOn?: string | null;
@@ -99,12 +99,9 @@ export interface SummaryInputs {
 export function summaryParts(i: SummaryInputs): string[] {
   const parts: string[] = [];
   const c = i.capacity;
-  if (c && !c.unlimited && c.cap) {
-    // D-LEAD-INBOX-COUNT-248-OF-250: the list also shows people already in Contacts who inquired again; they use no room,
-    // so All reads 250 beside 248 of 350. Say so, or the two numbers look like a mistake.
-    const back = c.returning_listed ?? 0;
-    parts.push(`${c.used} of ${c.cap} leads${back > 0 ? ` (plus ${back} already in your contacts)` : ""}`);
-  }
+  // 7 Dec 2026 (Brandon: "If it's a contact it's not a lead"): the list and this count are the same people, the leads
+  // who are not a contact yet. Someone already in Contacts is never listed or counted here.
+  if (c && !c.unlimited && c.cap) parts.push(`${c.used} of ${c.cap} leads`);
   else if (i.total != null) parts.push(`${i.total} ${i.total === 1 ? "lead" : "leads"}`);
   if ((i.sinceLastVisit ?? 0) > 0) parts.push(`${i.sinceLastVisit} new since your last visit`);
   if (i.lastRun) parts.push(`last run delivered ${i.lastRun.delivered} of ${i.lastRun.target}`);

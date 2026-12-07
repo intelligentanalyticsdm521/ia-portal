@@ -651,7 +651,6 @@ interface InboxCapacity {
   band: "warning" | "high" | "critical" | null;
   full: boolean;
   cold_count?: number;
-  returning_listed?: number;
 }
 
 interface LeadListResponse {
@@ -1145,7 +1144,7 @@ function LeadInboxTab() {
   const runShown = recentRun && recentRun.status === "completed" && !dismissedRunIds.has(recentRun.run_id) ? recentRun : null;
   const summary = summaryParts({
     total: meta?.total ?? null,
-    capacity: capacity ? { used: capacity.used, cap: capacity.cap, unlimited: capacity.unlimited, full: capacity.full, returning_listed: capacity.returning_listed } : null,
+    capacity: capacity ? { used: capacity.used, cap: capacity.cap, unlimited: capacity.unlimited, full: capacity.full } : null,
     sinceLastVisit: visitPillDismissed ? 0 : sinceLastVisit,
     lastRun: runShown ? { delivered: runShown.summary?.delivered ?? runShown.leads_found ?? 0, target: runShown.summary?.target_count ?? runShown.target_count ?? 0 } : null,
   });

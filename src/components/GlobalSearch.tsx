@@ -12,11 +12,13 @@ import { Search } from "lucide-react";
 import { IadmModal } from "./IadmModal";
 import { useAppState } from "../app/AppState";
 import { SERVICE_CATALOG, type PortalService } from "../config/serviceCatalog";
-import { LEADGEN_LOCKED_KEYS } from "../config/featureFlags";
+import { CONSULTING_CLIENT_V2, LEADGEN_LOCKED_KEYS } from "../config/featureFlags";
 import { useLeadgenAccess } from "../hooks/useLeadgenAccess";
 import { useEnabledServices } from "../hooks/useEnabledServices";
 import type { FeatureMap } from "../lib/entitlements";
 import { clientConsultingSearchRows, searchPageAllowed } from "../lib/searchPageAllowed";
+import { CLIENT_MENU_V1 } from "../lib/consultingClient";
+import { clientMenuRows, useClientNav } from "./consulting/v2/clientConsultingNav";
 import { pathsByKey, searchRowWhere } from "../lib/searchRowWhere";
 import { brandHelpText } from "../help/brandHelpWords";
 import { BRAND } from "../config/brand";
@@ -61,7 +63,7 @@ const SECTION_TO_SERVICE_KEY: Record<PortalService["section"], string | null> = 
   MY_BRAND: null,
 };
 
-function buildSearchableRoutes(_activeServices: Set<string>, leadgenAllowed: boolean, features: FeatureMap | null, who: { isFounder: boolean; agencyWorkspace: boolean }): SearchableRoute[] {
+function buildSearchableRoutes(_activeServices: Set<string>, leadgenAllowed: boolean, features: FeatureMap | null, who: { isFounder: boolean; agencyWorkspace: boolean }, clientMenu: ReadonlyArray<{ key: string; label: string; route: string }>): SearchableRoute[] {
   // 2026-05-31 — F-127 fix: show ALL non-coming-soon routes regardless of
   // the tenant's active services. Earlier we filtered by active.services
   // but that returned only OLIVER for tenants whose session-verify hadn't
@@ -92,7 +94,7 @@ function buildSearchableRoutes(_activeServices: Set<string>, leadgenAllowed: boo
       keywords: `${s.displayName} ${s.section} ${s.description}`.toLowerCase(),
     }));
   // 7 Dec 2026: a Consulting client's own menu pages (not catalog rows), so Search finds them.
-  const clientRows = clientConsultingSearchRows(who).map((r) => ({
+  const clientRows = clientConsultingSearchRows(who, clientMenu).map((r) => ({
     key: r.key,
     label: r.label,
     product: "CONSULTING",
@@ -157,9 +159,12 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   // result that 403s on click is worse than one that appears a moment later.
   const leadgen = useLeadgenAccess();
   const { features } = useEnabledServices();
+  // The client's own Consulting menu, exactly as AppShell draws it (locked rows already left out).
+  const clientNav = useClientNav();
+  const clientMenu = useMemo(() => (CONSULTING_CLIENT_V2 ? clientMenuRows(clientNav) : CLIENT_MENU_V1), [clientNav]);
   const routes = useMemo(
-    () => buildSearchableRoutes(activeServices, leadgen.allowed === true, features, { isFounder, agencyWorkspace }),
-    [activeServices, leadgen.allowed, features, isFounder, agencyWorkspace],
+    () => buildSearchableRoutes(activeServices, leadgen.allowed === true, features, { isFounder, agencyWorkspace }, clientMenu),
+    [activeServices, leadgen.allowed, features, isFounder, agencyWorkspace, clientMenu],
   );
 
   const results = useMemo(() => {

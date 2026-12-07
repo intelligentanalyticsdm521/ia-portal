@@ -76,8 +76,7 @@ test("PBP-46: the Senders header counts addresses and names the cold email domai
   assert.equal(pickSenderHint(false), 'Pick a sender above, or click "Add sender".');
 });
 
-test("D-LEAD-INBOX-COUNT-248-OF-250: returning inquiries the list shows but the room count leaves out are named", () => {
-  assert.deepEqual(summaryParts({ capacity: { used: 248, cap: 350, returning_listed: 2 } }), ["248 of 350 leads (plus 2 already in your contacts)"]);
-  assert.deepEqual(summaryParts({ capacity: { used: 248, cap: 350, returning_listed: 0 } }), ["248 of 350 leads"]);
+test("7 Dec 2026: the count line names only leads; a contact is never a lead, so there is no 'plus N already in your contacts'", () => {
+  assert.deepEqual(summaryParts({ capacity: { used: 248, cap: 350, returning_listed: 2 } }), ["248 of 350 leads"]);
   assert.deepEqual(summaryParts({ capacity: { used: 248, cap: 350 } }), ["248 of 350 leads"]);
 });
