@@ -316,11 +316,12 @@ function CopyButton({ value, hook }: { value: string; hook: string }) {
 /** The numbered steps of one Iowa site, IDA's logon or Agent ID to copy, Open, I did it, and the paper way. */
 function AccessSteps({ a, which, busy, onDone }: { a: IowaAccess; which: "withholding" | "unemployment"; busy: boolean; onDone: (undo: boolean) => void }) {
   const [how, setHow] = useState(false);
-  const did = a.status === "waiting" || a.status === "done";
+  // "I did it" was pressed only when the server says when (a step that waits on IDA's own Iowa ID is not the owner's doing).
+  const did = !!a.did_words;
   return (
     <div style={{ ...card, display: "flex", flexDirection: "column", gap: 10 }} data-tour={`payroll-iowa-${which}-steps`} data-status={a.status}>
       <div><span style={pill(itemTone(a.status))}>{a.status_words}</span></div>
-      <ol style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 6, fontSize: 13, color: P.ink }}>
+      <ol style={{ margin: 0, paddingLeft: 22, listStyle: "decimal", display: "flex", flexDirection: "column", gap: 6, fontSize: 13, color: P.ink }}>
         {a.steps.map((s) => (
           <li key={s.n}>
             <span>{s.text}</span>

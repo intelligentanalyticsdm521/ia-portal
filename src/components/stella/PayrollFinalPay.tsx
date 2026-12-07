@@ -49,7 +49,19 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
   }, [get, path]);
   useEffect(() => { if (ready) void load(); }, [ready, load]);
 
-  const on = !!overview?.addon || !!info?.on;
+  // The worked-out lines follow the paid-time-off answer and hours as they are typed (the rows and the total only).
+  const promptOpen = !!prompt;
+  useEffect(() => {
+    if (!promptOpen || !day || policy == null) return undefined;
+    const t = window.setTimeout(() => {
+      const q = new URLSearchParams({ last_day: day, policy_pays: String(policy) });
+      if (policy && hours.trim() !== "" && !Number.isNaN(Number(hours))) q.set("pto_hours", hours.trim());
+      get<FinalPayData>(`${path}?${q.toString()}`).then((d) => { if (d?.on) setPrompt((p) => (p ? { ...p, rows: d.rows, total: d.total } : p)); }).catch(() => {});
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [promptOpen, day, policy, hours, get, path]);
+
+  const on =!!overview?.addon || !!info?.on;
   if (!on) return null;
 
   const ask = async (lastDay: string) => {
