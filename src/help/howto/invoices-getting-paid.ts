@@ -415,6 +415,7 @@ export const TOPIC: HelpTopic = {
         "void this invoice cannot be undone",
         "start again from a voided invoice",
         "what do the draft sent paid refunded void pills mean",
+        "what is the difference between unpaid and sent invoices",
         "is an invoice number ever reused",
         "a wrong invoice went out",
       ],
@@ -423,7 +424,7 @@ export const TOPIC: HelpTopic = {
         "A draft or a sent invoice: click Void. It asks Void this invoice? This cannot be undone. The invoice stays in the list under Void and is no longer owed.",
         "A paid invoice cannot be voided. Give the money back with Partial refund or the Refund button; it then shows under Refunded.",
         "To start again from a voided invoice, open it and click Duplicate: a new draft opens with the same lines.",
-        "The pills at the top of the list (All, Draft, Sent, Paid, Refunded, Void) show each kind.",
+        "The pills at the top of the list (All, Draft, Unpaid, Sent, Paid, Refunded, Void) show each kind. Unpaid is everything a customer still owes (sent, past due and part-paid, the same count as the Outstanding card); Sent is only the invoices marked sent.",
       ],
     },
     {

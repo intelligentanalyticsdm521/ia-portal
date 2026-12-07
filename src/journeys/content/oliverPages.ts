@@ -536,7 +536,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "The cards and the list",
         body:
-          "The cards count every invoice the business has: Paid all-time, Outstanding (every balance still owed), Overdue (owed and past its due date, the same invoices Reminders chases) and Drafts. The list shows 100 at a time, newest first; Previous and Next move through the rest, and the filters and search look through all of them.",
+          "The cards count every invoice the business has: Paid all-time, Outstanding (every balance still owed), Overdue (owed and past its due date, the same invoices Reminders chases) and Drafts. The filter row reads All, Draft, Unpaid, Sent, Paid, Refunded and Void. Unpaid is everything a customer still owes (sent, past due and part-paid: the same count as the Outstanding card); Sent is only the invoices marked sent. The list shows 100 at a time, newest first; Previous and Next move through the rest, and the filters and search look through all of them.",
       },
       {
         title: "Send it, then get paid",

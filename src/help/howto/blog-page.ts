@@ -162,7 +162,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Digital Presence → Website → Posts.",
-        "Click the post's title in the list (Details on its row opens the same page). Edit opens only the post's words in Website Studio, so use the title.",
+        "Click the post's title in the list: it opens a readable view with its Status and date, and an Edit button (Details on its row opens the settings page). Edit opens only the post's words in Website Studio, so use the title.",
         "In the right column, below Summary, are Categories and Tags. Each one the post has is a chip with an x.",
         "To take one off, press the x on its chip (for example Newsletter).",
         "To add one, type its name in the box (Add a category, then Enter, or Add a tag, then Enter) and press Enter. A name you have used before is offered as you type; a new name is made for you.",
@@ -410,10 +410,10 @@ export const TOPIC: HelpTopic = {
         "remove an old article",
       ],
       steps: [
-        "Open Digital Presence → Website → Posts.",
+        "Open Digital Presence → Website → Posts. It opens on your main website.",
         "To remove a post, press Trash on its row. It says the post is in the trash: it comes off your website the next time you publish (the Publish bar at the top of Posts).",
         "To bring it back, press the Trash filter above the list (beside Published and Drafts), then Restore on the post.",
-        "Drafts shows the posts that are not published yet. To take a published post off your website without deleting it, click its title, press Save draft in the Publish box, and publish your website again.",
+        "Every row has a Status (Published, Scheduled or Draft), and the links above the list (All, Published, Scheduled, Drafts, Trash) show how many are in each. Drafts shows the posts that are not published yet. To take a published post off your website without deleting it, click its title, press Save draft in the Publish box, and publish your website again.",
         "Landing page (Every landing page, or one of them) and Search posts, above the list, narrow it down.",
       ],
     },
