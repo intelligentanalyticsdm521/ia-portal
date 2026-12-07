@@ -95,7 +95,7 @@ export const PAYROLL_PLANS_PARITY: readonly PlansParityRow[] = Object.freeze([
   { n: "12", part: "3. After payday", approved: "Payroll runs", status: "gains",
     now: "Ledger & Reporting > Payroll > Payroll runs",
     what: "Extra checks and final pay listed too.",
-    markers: [{ file: RUNS, text: "data-tour=\"stella-payroll-table\"" }, { file: RUNS, text: "data-tour=\"stella-payroll-totals\"" }, { file: RUNS, text: "data-tour=\"stella-payroll-import\"" }, { file: RUNS, text: "<ExtraChecksList />" }] },
+    markers: [{ file: RUNS, text: "data-tour=\"stella-payroll-table\"" }, { file: RUNS, text: "data-tour=\"stella-payroll-totals\"" }, { file: RUNS, text: "data-tour=\"stella-payroll-import\"" }, { file: RUNS, text: "<ExtraChecksList onOpenRun=" }] },
   { n: "13", part: "3. After payday", approved: "One run: books, bank, people, pay stubs", status: "port",
     now: "Payroll runs > a run",
     what: "As approved; pay stubs are IDA's own PDFs.",

@@ -246,7 +246,7 @@ test("part 7: Extra check: the fields, the worked-out lines as they change, two 
   assert.match(EXTRA, /get<\{ rows: ExtraCheck\[\] \}>\("\/ledger\/payroll\/stella\/extra-checks"\)/);
   assert.match(EXTRA, /\{x\.is_final_pay \? PW\.finalPay : PW\.extraCheck\}/);
   assert.match(EXTRA, /openPdf\(x\.stub_path \|\| `\/ledger\/payroll\/stella\/extra-checks\/\$\{encodeURIComponent\(x\.extra_check_id\)\}\/stub\.pdf`\)/);
-  assert.match(RUNS, /<ExtraChecksList \/>/);
+  assert.match(RUNS, /<ExtraChecksList onOpenRun=/);
   assert.match(RUN, /useState\(\(\) => params\.get\("extra"\) === "1"\)/, "a final pay can open the window filled in");
 });
 

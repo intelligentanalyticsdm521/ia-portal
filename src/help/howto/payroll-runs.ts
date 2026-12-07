@@ -226,11 +226,12 @@ export const TOPIC: HelpTopic = {
     {
       // STELLA Payroll plans (approved 7 Dec 2026, part 7): extra checks and final pay are listed on Payroll runs.
       heading: "Extra checks and final pay on Payroll runs",
-      asks: ["extra check on payroll runs", "final pay on payroll runs", "print pay stubs", "where is the extra check i recorded", "print an extra check again"],
+      asks: ["extra check on payroll runs", "final pay on payroll runs", "print pay stubs", "where is the extra check i recorded", "print an extra check again", "is my paper check in the books", "post a paper paycheck to the books"],
       steps: [
         "With STELLA Payroll, open Ledger & Reporting → Payroll → Payroll runs. Extra checks and final pay shows each one recorded on Run payroll (Extra check) or from a person's Last day worked (Final pay).",
         "Each row says who, why, the hours or amount, how it was paid, what the person got and where it stands.",
         "Press the print button on its row to open that check's pay stubs page in a new tab.",
+        "A paper check is in your books as soon as it is recorded: its row says In your books, and Books and bank opens it as a payroll run (the entry: wages, payroll taxes, Payroll Liabilities; and its bank lines). In the runs table it reads Extra check or Final pay where a payroll's pay period would be. When the check is cashed, match its bank line there like any run's.",
       ],
     },
     {

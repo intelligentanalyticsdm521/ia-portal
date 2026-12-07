@@ -171,9 +171,9 @@ export const TOPIC: HelpTopic = {
       asks: ["bring in my old payroll", "switch from gusto", "switch from quickbooks payroll", "switch from adp", "ida guided switch", "what reports does ida need", "import year to date payroll", "who is this in my old payroll", "save your year so far"],
       steps: [
         "On Authority, open Ledger & Reporting → Payroll → Run payroll, press the button on step 5 Pay earlier this year, pick Yes and Save. Bring in your old payroll opens.",
-        "Pick your old payroll (Gusto, QuickBooks, ADP or another). Drop its reports on Drop your reports here, or press Choose files (PDF or CSV).",
+        "Pick your old payroll (Gusto, QuickBooks, ADP or another). Drop its reports on Drop your reports here, or press Choose files (PDF or CSV). IDA reads a CSV and a PDF with text in it: the payroll register, the year-to-date summary, the Form 941 and the Iowa withholding return. A scanned PDF (a picture of the pages) cannot be read: the row says so and where to download the CSV export instead.",
         "What IDA needs lists each report for that payroll: Read once IDA has it, Still needed with where to find it in your old payroll, and How for the steps.",
-        "Press See what IDA found: each person's year so far matched to People (Matched, 2 totals differ, Who is this?), and the tax history checked against itself.",
+        "Press See what IDA found: each person's year so far matched to People (Matched, 2 totals differ, Who is this?), and the tax history checked against itself: the 941's wages and federal tax, and the Iowa return's Iowa tax, against the register (matches the register, or what differs).",
         "Press Answer questions for the rows IDA could not match: one question at a time, with what IDA saw and the choices. Next question saves your answer; Back goes to the one before.",
         "When all are answered, press Save your year so far: each matched person's Pay earlier this year is filled in and step 5 gets its tick.",
       ],
@@ -187,7 +187,7 @@ export const TOPIC: HelpTopic = {
         "Pick Who, Why and For the payroll of, then type the hours and rate, or an amount. The lines under it work out as you type: the pay, Taxes held back, and what the person gets.",
         "Pick how it is paid: Direct deposit (it says the approve-by day and the day they are paid), or I'm handing a paper check now (enter the check number; IDA records it and prints their pay stubs page).",
         "Press Review the extra check, look it over, then Record the extra check. Cancel or Back leaves nothing recorded.",
-        "It shows on Ledger & Reporting → Payroll → Payroll runs as Extra check, with a button to print it, and posts to your books like a payroll.",
+        "It shows on Ledger & Reporting → Payroll → Payroll runs as Extra check, with a button to print it. A paper check posts to your books at once like a payroll: wages, payroll taxes and Payroll Liabilities, cleared when the check's bank line is matched. A direct deposit posts when it is paid.",
       ],
     },
     {
