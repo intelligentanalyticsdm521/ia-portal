@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAppState } from '../app/AppState';
 import { useAccessToken } from '../auth/useAccessToken';
 import { getViewAsTenantId } from '../lib/viewAsTenant';
-import { defaultSite } from './siteLabel';
+import { defaultSite, primarySiteId } from './siteLabel';
+import { useBusinessWebsite } from '../lib/businessContact';
 import {
   ArionApiError,
   type ArionSiteSummary,
@@ -171,6 +172,10 @@ export function useArionContext() {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
   const [sites, setSites] = useState<ArionSiteSummary[]>([]);
+  // The website typed on the Business Profile: the main website when it matches a connected site (Codex round 2, 7 Dec 2026).
+  const ownWebsite = useBusinessWebsite();
+  const ownWebsiteRef = useRef<string | null>(null);
+  ownWebsiteRef.current = ownWebsite;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Has the site list answered at least once (sites, none, or an error)? Before that a page has nothing to
@@ -209,8 +214,8 @@ export function useArionContext() {
   const selectedSiteId = urlSiteId || storedSiteId;
 
   const selectedSite = useMemo(
-    () => sites.find((site) => norm(site.siteId) === norm(selectedSiteId)) || defaultSite(sites),
-    [selectedSiteId, sites],
+    () => sites.find((site) => norm(site.siteId) === norm(selectedSiteId)) || defaultSite(sites, ownWebsite),
+    [selectedSiteId, sites, ownWebsite],
   );
 
   const setSelectedSiteId = useCallback(
@@ -253,16 +258,11 @@ export function useArionContext() {
       // selectedSite memo above so a real stored selection isn't
       // mistakenly considered "missing" + reset to sites[0].
       const current = searchParams.get('siteId') || (storageKey ? localStorage.getItem(storageKey) : null);
-      // Nothing picked (or the pick is gone): the business's primary website, not the first in the list.
-      const fallbackId = defaultSite(nextSites)?.siteId;
-      if (!current && fallbackId) {
-        const next = new URLSearchParams(searchParams);
-        next.set('siteId', fallbackId);
-        setSearchParams(next, { replace: true });
-        if (storageKey) {
-          try { localStorage.setItem(storageKey, fallbackId); } catch { /* ignore */ }
-        }
-      } else if (current && !nextSites.some((site) => norm(site.siteId) === norm(current)) && fallbackId) {
+      // Nothing picked: nothing is written, so the main website (which needs the Business Profile's website, read a
+      // moment later) is chosen by selectedSite and is never stored as if the owner had picked it.
+      // The pick is gone: the business's main website, not the first in the list.
+      const fallbackId = defaultSite(nextSites, ownWebsiteRef.current)?.siteId;
+      if (current && !nextSites.some((site) => norm(site.siteId) === norm(current)) && fallbackId) {
         const next = new URLSearchParams(searchParams);
         next.set('siteId', fallbackId);
         setSearchParams(next, { replace: true });
@@ -1301,6 +1301,7 @@ export function useArionContext() {
 
   return {
     sites,
+    mainSiteId: primarySiteId(sites, ownWebsite),
     selectedSite,
     selectedSiteId: selectedSite?.siteId || null,
     activeSiteId: selectedSite?.siteId || null,

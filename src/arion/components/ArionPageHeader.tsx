@@ -1,5 +1,5 @@
 import { useArionContext } from '../useArionContext';
-import { siteLabels, primarySiteId } from '../siteLabel';
+import { siteLabels } from '../siteLabel';
 import { useArionData } from '../useArionData';
 import { AddWebsiteLink } from './AddWebsiteLink';
 
@@ -16,7 +16,7 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
   // fixes combine: (a) the persistence + case-normalize in
   // useArionContext, (b) putting the picker on every page so selection
   // is always visible.
-  const { selectedSite, activeSiteId, sites, setSelectedSiteId, loading, error } = useArionContext();
+  const { selectedSite, activeSiteId, sites, mainSiteId, setSelectedSiteId, loading, error } = useArionContext();
 
 
   const domain = selectedSite?.primaryDomain || null;
@@ -76,7 +76,7 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
                   borderRadius: 6, padding: '2px 6px', cursor: 'pointer', maxWidth: '100%',
                 }}
               >
-                {(() => { const labels = siteLabels(sites); const primary = primarySiteId(sites); return sites.map((s, i) => (
+                {(() => { const labels = siteLabels(sites); const primary = mainSiteId; return sites.map((s, i) => (
                   <option key={s.siteId} value={s.siteId}>{labels[i]}{s.siteId === primary ? ' (main website)' : ''}</option>
                 )); })()}
               </select>

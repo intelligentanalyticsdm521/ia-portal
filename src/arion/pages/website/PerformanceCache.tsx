@@ -38,8 +38,11 @@ export function PerformanceCache() {
   const [modalTab, setModalTab] = useState<'history' | 'metrics' | 'crux' | 'opportunities'>('history');
   const [purgeBusy, setPurgeBusy] = useState(false);
   const [purgeNotice, setPurgeNotice] = useState<string | null>(null);
+  // "Check speed now" (Codex round 2, 7 Dec 2026): a site with no results yet can run the existing check (mobile + desktop) itself.
+  const [checkBusy, setCheckBusy] = useState(false);
+  const [checkNote, setCheckNote] = useState<string | null>(null);
 
-  const { data: pagespeed, loading: psLoading } = useArionData(
+  const { data: pagespeed, loading: psLoading, refetch: refetchPagespeed } = useArionData(
     () => activeSiteId ? arionApi.getPagespeedHistory(activeSiteId) : Promise.resolve(null),
     [activeSiteId]
   );
@@ -194,6 +197,21 @@ export function PerformanceCache() {
     err: { background: '#FEF2F2', borderLeft: '4px solid #D85A30' },
   };
 
+  const handleCheckNow = async () => {
+    if (!activeSiteId || checkBusy) return;
+    setCheckBusy(true);
+    setCheckNote(null);
+    try {
+      await arionApi.runPageSpeed(activeSiteId);
+      refetchPagespeed();
+      setCheckNote('Speed check finished. The scores are below.');
+    } catch (err: any) {
+      setCheckNote(`The speed check could not run: ${err?.message || 'unknown error'}`);
+    } finally {
+      setCheckBusy(false);
+    }
+  };
+
   const handlePurgeCache = async () => {
     if (!activeSiteId || purgeBusy) return;
     setPurgeBusy(true);
@@ -222,6 +240,19 @@ export function PerformanceCache() {
         <div style={{ ...toneStyle[storyBand.tone], flex: 1, padding: '14px 18px', borderRadius: 6 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#0B1C24', marginBottom: 4 }}>{storyBand.headline}</div>
           <div style={{ fontSize: 12, color: '#5A7A8A', lineHeight: 1.5 }}>{storyBand.body}</div>
+          {pageState === 'pending' && (
+            <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button
+                className="abtn abtn-sky"
+                data-testid="check-speed-now"
+                onClick={handleCheckNow}
+                disabled={checkBusy || !activeSiteId}
+              >
+                {checkBusy ? 'Checking speed…' : 'Check speed now'}
+              </button>
+              {checkNote && <span style={{ fontSize: 12, color: '#5A7A8A' }} role="status">{checkNote}</span>}
+            </div>
+          )}
         </div>
         <button
           onClick={() => setModalOpen(true)}

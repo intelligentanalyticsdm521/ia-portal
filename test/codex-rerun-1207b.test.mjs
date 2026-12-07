@@ -35,8 +35,8 @@ test("Site speed and Posts open on the business's primary website, marked in the
   assert.equal(primarySiteId([]), null);
   assert.equal(defaultSite(sites).siteId, "C");
   const ctx = read("src/arion/useArionContext.ts");
-  assert.match(ctx, /\|\| defaultSite\(sites\)/, "nothing picked: the primary site, not sites[0]");
-  assert.match(ctx, /const fallbackId = defaultSite\(nextSites\)\?\.siteId;/);
+  assert.match(ctx, /\|\| defaultSite\(sites, ownWebsite\)/, "nothing picked: the primary site, not sites[0]");
+  assert.match(ctx, /const fallbackId = defaultSite\(nextSites, ownWebsiteRef\.current\)\?\.siteId;/);
   assert.doesNotMatch(ctx, /nextSites\[0\]\?\.siteId/, "no read of the first site as the fallback");
   const head = read("src/arion/components/ArionPageHeader.tsx");
   assert.match(head, /' \(main website\)'/, "the picker marks the main website");

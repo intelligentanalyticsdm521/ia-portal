@@ -2,7 +2,7 @@
 // from Codex's improvements on the release designs. One check per fix, worded as what the owner now sees.
 // MUTATION CHECK (7 Dec 2026): stepDay returning null -> "Next week takes the picked day" RED; money() back to
 // maximumFractionDigits 0 -> "deal values keep their cents" RED; invoicePillCounts without the owed count ->
-// "the Sent pill counts every invoice still owed" RED; confirmLabel always "Confirm the new time" -> "the save
+// "the Unpaid pill counts every invoice still owed" RED; confirmLabel always "Confirm the new time" -> "the save
 // button says whether the customer is emailed" RED. All restored.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -32,7 +32,7 @@ test("deal values keep their cents, so the rows add up to Open (D-CODEX-DEALS-SU
   assert.equal(money(1920), "$1,920");
 });
 
-test("the Sent pill counts every invoice still owed, and the list sorts on the server", async () => {
+test("the Unpaid pill counts every invoice still owed, and the list sorts on the server", async () => {
   const { invoiceListQuery, invoicePillCounts, SENT_PILL_STATUS, normalizeInvoiceSummary } = await import("../src/lib/invoiceList.ts");
   assert.equal(SENT_PILL_STATUS, "owed");
   const counts = invoicePillCounts(normalizeInvoiceSummary({ total: 196, counts: { sent: 13, past_due: 12 }, outstanding_count: 25 }));
@@ -42,7 +42,7 @@ test("the Sent pill counts every invoice still owed, and the list sorts on the s
   assert.equal(q.get("dir"), "desc");
   assert.equal(q.get("page"), "2");
   const page = read("src/pages/oliver/OliverInvoicesPage.tsx");
-  assert.match(page, /\{ key: SENT_PILL_STATUS, label: "Sent" \}/);
+  assert.match(page, /\{ key: UNPAID_PILL_STATUS, label: "Unpaid" \}/);
   assert.match(page, /sort=\{sort\}\s*onSortChange=\{setSort\}/, "the table's sort is the page's, sent to the server");
 });
 

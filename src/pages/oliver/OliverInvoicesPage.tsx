@@ -36,7 +36,7 @@ import { invoiceToOpen } from "../../lib/invoiceDeepLink";
 import {
   INVOICE_PAGE_SIZE, EMPTY_INVOICE_SUMMARY, invoiceListQuery, invoiceSummaryQuery,
   normalizeInvoiceSummary, invoicePillCounts, invoicePageLabel, isLateRow, invoiceStatusWord,
-  SENT_PILL_STATUS, type InvoiceListSummary, type InvoiceSort,
+  UNPAID_PILL_STATUS, type InvoiceListSummary, type InvoiceSort,
 } from "../../lib/invoiceList";
 import { brandColor } from "../../config/brand";
 import { formatBusinessDate, formatDeadlineDay } from "../../lib/businessDates";
@@ -162,7 +162,9 @@ function addressLine(a: AddressBlock["address"]): string {
 const FILTER_PILLS = [
   { key: "", label: "All" },
   { key: "draft", label: "Draft" },
-  { key: SENT_PILL_STATUS, label: "Sent" },
+  // Unpaid = everything a customer still owes (sent + past due + part-paid); Sent = only what is marked sent. Codex round 2, 7 Dec 2026.
+  { key: UNPAID_PILL_STATUS, label: "Unpaid" },
+  { key: "sent", label: "Sent" },
   { key: "paid", label: "Paid" },
   { key: "refunded", label: "Refunded" },
   { key: "void", label: "Void" },

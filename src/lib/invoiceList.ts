@@ -35,11 +35,13 @@ export const EMPTY_INVOICE_SUMMARY: InvoiceListSummary = {
 };
 
 /**
- * The Sent pill's status: every invoice sent and still owed (oliver-api lib/invoiceList.js OWED_FILTER).
+ * The Unpaid pill's status (it was the Sent pill's until Codex round 2, 7 Dec 2026, so nobody has to infer that Sent includes overdue): every invoice sent and still owed (oliver-api lib/invoiceList.js OWED_FILTER).
  * 7 Dec 2026 (D-CODEX-SENT-PILL-MISSES-PAST-DUE): the pill asked status=sent, so an invoice stored
  * past_due with no due date (the All list labels it "sent") and every part-paid invoice were in no pill.
  */
-export const SENT_PILL_STATUS = "owed";
+export const UNPAID_PILL_STATUS = "owed";
+/** Kept for the old name. */
+export const SENT_PILL_STATUS = UNPAID_PILL_STATUS;
 
 /**
  * The column sort the server applies to the WHOLE list before it cuts a page (D-CODEX-INVOICE-SORT-ONE-PAGE,
@@ -87,7 +89,7 @@ export function normalizeInvoiceSummary(raw: unknown): InvoiceListSummary {
 
 /** Pill counts for the whole business ("" = All). */
 export function invoicePillCounts(s: InvoiceListSummary): Record<string, number> {
-  return { ...s.counts, "": s.total, [SENT_PILL_STATUS]: s.outstanding_count };
+  return { ...s.counts, "": s.total, [UNPAID_PILL_STATUS]: s.outstanding_count };
 }
 
 /** "1-100 of 2,240", or null when everything fits on one page. */

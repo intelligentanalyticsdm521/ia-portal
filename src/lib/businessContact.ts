@@ -133,3 +133,29 @@ export function useBusinessContact(): BusinessContact {
   }, [tid, activeAccount, getToken]);
   return contact;
 }
+
+const websiteCache = new Map<string, Promise<string | null>>();
+
+/** The website typed on the Business Profile (null until read, or when there is none). Read once per business. */
+export function useBusinessWebsite(): string | null {
+  const { activeTenantId } = useAppState();
+  const { getToken, activeAccount } = useAccessToken();
+  const tid = String(activeTenantId || "").toLowerCase();
+  const [site, setSite] = useState<string | null>(null);
+  useEffect(() => {
+    if (!tid || !activeAccount) return;
+    let alive = true;
+    let p = websiteCache.get(tid);
+    if (!p) {
+      p = (async () => {
+        const t = await getToken();
+        const res = await getBusinessProfile({ baseUrl: import.meta.env.VITE_PLATFORM_API_BASE_URL, bearerToken: t.accessToken, tenantId: tid });
+        return factsFromBasics((res?.borrowed?.basics?.value ?? null) as Record<string, unknown> | null)["business.website"] ?? null;
+      })().catch(() => null);
+      websiteCache.set(tid, p);
+    }
+    p.then((w) => { if (alive) setSite(w); });
+    return () => { alive = false; };
+  }, [tid, activeAccount, getToken]);
+  return site;
+}

@@ -86,14 +86,26 @@ function isConnected(site: PrimarySiteLike): boolean {
   return String(site.platform || "").toLowerCase() === "static" || !!String(site.wpUrl || "").trim();
 }
 
+/** The bare host of an address ("https://www.Site.com/x" -> "site.com"); null when there is none. */
+function bareHost(url: string | null | undefined): string | null {
+  const h = hostOf(url);
+  return h ? h.toLowerCase().replace(/^www\./, "") : null;
+}
+
 /**
- * The business's primary (live) website (Codex re-run, 7 Dec 2026: Site speed and Posts opened on the first site in the list,
- * a test address, and nothing said which website is the live one). The first website that is live (status active), has a
- * is connected, has a domain a visitor can reach, and is the oldest of those; none like that, the best of the rest in that
- * order (live, connected, reachable), then the first in the list. PURE.
+ * The business's primary (live) website. Codex re-run, 7 Dec 2026: Site speed and Posts opened on the first site in the list,
+ * a test address, and nothing said which website is the live one. Round 2: the rule picked example.org though the business's
+ * own profile names another connected site, so the site the owner typed on the Business Profile (ownWebsite) wins when it
+ * matches a connected website. Otherwise: the first website that is live (status active), connected, with a domain a visitor
+ * can reach, the oldest of those; none like that, the best of the rest in that order, then the first in the list. PURE.
  */
-export function primarySiteId(sites: PrimarySiteLike[]): string | null {
+export function primarySiteId(sites: PrimarySiteLike[], ownWebsite?: string | null): string | null {
   if (!sites.length) return null;
+  const own = bareHost(ownWebsite);
+  if (own) {
+    const hit = sites.find((s) => isConnected(s) && (bareHost(s.primaryDomain) === own || bareHost(s.wpUrl) === own));
+    if (hit) return hit.siteId;
+  }
   const when = (s: PrimarySiteLike) => { const t = Date.parse(s.createdAt || ""); return isNaN(t) ? Number.MAX_SAFE_INTEGER : t; };
   const live = (s: PrimarySiteLike) => String(s.status || "").toLowerCase() === "active";
   const rank = (s: PrimarySiteLike) => (live(s) ? 0 : 4) + (isConnected(s) ? 0 : 2) + (isTestHost(s) ? 1 : 0);
@@ -102,7 +114,7 @@ export function primarySiteId(sites: PrimarySiteLike[]): string | null {
 }
 
 /** The site to show when none is picked: the primary one. */
-export function defaultSite<T extends PrimarySiteLike>(sites: T[]): T | null {
-  const id = primarySiteId(sites);
+export function defaultSite<T extends PrimarySiteLike>(sites: T[], ownWebsite?: string | null): T | null {
+  const id = primarySiteId(sites, ownWebsite);
   return (id && sites.find((s) => s.siteId === id)) || null;
 }
