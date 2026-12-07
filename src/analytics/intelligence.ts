@@ -80,13 +80,22 @@ export function linearForecast(series: Array<number | null>, horizon = 3): Forec
  * A projection kept inside what the number can be (PBP-26, 29 Nov 2026): a straight line run three
  * months on can pass zero, and SPARK Intelligence showed an open rate of -34.5. Every number the
  * models project is a count, an amount, a rate or a time, none below zero, and a rate is at most 100.
+ * `signed` (seriesIsSigned: the series itself has a month below zero) lifts the zero floor.
  * The fit (slope, r², direction, confidence) is unchanged; only the projected values and their band are held.
  */
-export function clampForecast(f: Forecast | null, format?: string): Forecast | null {
+export function clampForecast(f: Forecast | null, format?: string, signed = false): Forecast | null {
   if (!f) return f;
   const hi = format === "percent" ? 100 : Infinity;
-  const hold = (v: number) => Math.max(0, Math.min(hi, v));
+  // A number that can be below zero (STELLA's net profit in a losing month, a change in cash, 7 Dec 2026) is not
+  // floored at zero: a projected loss must read as a loss, never "$0".
+  const lo = signed ? -Infinity : 0;
+  const hold = (v: number) => Math.max(lo, Math.min(hi, v));
   return { ...f, projected: f.projected.map(hold), bandLow: f.bandLow.map(hold), bandHigh: f.bandHigh.map(hold) };
+}
+
+/** A series with a month below zero is a signed number (profit, a change in cash). PURE. */
+export function seriesIsSigned(series: Array<number | null | undefined>): boolean {
+  return series.some((v) => v != null && Number.isFinite(v) && v < 0);
 }
 
 export interface Anomaly {

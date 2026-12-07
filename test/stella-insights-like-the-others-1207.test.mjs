@@ -135,6 +135,16 @@ const OLD_FEATURES = [
   ["Raspberry STELLA colors on the period controls", () => /STELLA_RASPBERRY/.test(page)],
 ];
 
+test("A5 a projected loss reads as a loss: a signed series (net profit, change in cash) is not floored at zero; a count still is", async () => {
+  const { clampForecast, linearForecast, seriesIsSigned } = await import("../src/analytics/intelligence.ts");
+  const losing = [400, 200, 100, -100, -300, -409];
+  assert.equal(seriesIsSigned(losing), true);
+  assert.ok(clampForecast(linearForecast(losing, 3), "currency", seriesIsSigned(losing)).projected[2] < 0, "the loss is projected as a loss");
+  const falling = [50, 40, 30, 20, 10, 2];
+  assert.equal(seriesIsSigned(falling), false);
+  assert.equal(clampForecast(linearForecast(falling, 3), "count", seriesIsSigned(falling)).projected[2], 0, "a count never goes below zero (PBP-26)");
+});
+
 describe("B. Gate D: nothing STELLA Insights had is dropped", () => {
   for (const [name, has] of OLD_FEATURES) test(`port: ${name}`, () => assert.ok(has(), `${name} is missing from the new STELLA Insights`));
   test("the list is the whole list (19 rows, every one port, none dropped or later)", () => assert.equal(OLD_FEATURES.length, 19));

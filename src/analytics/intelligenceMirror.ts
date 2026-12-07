@@ -19,7 +19,7 @@
 import type { MetricsPayload } from "./arionDashboards";
 import type { DashboardScore, SectionScore, DataPointScore, ValueFormat } from "./scoring";
 import { clamp } from "./scoring";
-import { linearForecast, detectAnomaly, weightedImpact, clampForecast, type Forecast } from "./intelligence";
+import { linearForecast, detectAnomaly, weightedImpact, clampForecast, seriesIsSigned, type Forecast } from "./intelligence";
 import type { DetailPayload, DetailReport, DetailItem } from "./detail";
 import { itemMom } from "./detail";
 
@@ -55,7 +55,7 @@ function forecastScore(f: Forecast | null, higherIsBetter: boolean): number {
 function buildDp(kind: ModelKind, k: string, label: string, series: Array<number | null>, hib: boolean, format: ValueFormat = "number"): DataPointScore {
   if (kind === "forecast") {
     // PBP-26: the projection stays inside what the number can be (no open rate of -34.5).
-    const f = clampForecast(linearForecast(series, 3), format);
+    const f = clampForecast(linearForecast(series, 3), format, seriesIsSigned(series));
     const proj = f ? f.projected[2] : null;
     const cur = series.filter((v): v is number => v != null).slice(-1)[0] ?? null;
     const score = forecastScore(f, hib);
@@ -96,7 +96,7 @@ function buildDp(kind: ModelKind, k: string, label: string, series: Array<number
 // ── per-line-item detail transforms ───────────────────────────────────────
 function projectItems(rep: DetailReport): DetailItem[] {
   return rep.items.filter((it) => (it.series?.length ?? 0) >= 4).map((it) => {
-    const f = clampForecast(linearForecast(it.series, 3), rep.format);
+    const f = clampForecast(linearForecast(it.series, 3), rep.format, seriesIsSigned(it.series));
     const proj = f ? f.projected[2] : null;
     const cur = it.series.filter((v): v is number => v != null).slice(-1)[0] ?? null;
     return {
