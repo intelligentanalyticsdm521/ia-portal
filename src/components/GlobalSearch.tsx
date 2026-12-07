@@ -16,7 +16,7 @@ import { LEADGEN_LOCKED_KEYS } from "../config/featureFlags";
 import { useLeadgenAccess } from "../hooks/useLeadgenAccess";
 import { useEnabledServices } from "../hooks/useEnabledServices";
 import type { FeatureMap } from "../lib/entitlements";
-import { searchPageAllowed } from "../lib/searchPageAllowed";
+import { clientConsultingSearchRows, searchPageAllowed } from "../lib/searchPageAllowed";
 import { pathsByKey, searchRowWhere } from "../lib/searchRowWhere";
 import { brandHelpText } from "../help/brandHelpWords";
 import { BRAND } from "../config/brand";
@@ -73,7 +73,7 @@ function buildSearchableRoutes(_activeServices: Set<string>, leadgenAllowed: boo
   // 2026-10-11: "not released" and "cut from the product" are the feature
   // catalog's availability (features[key]), not a column here. No answer
   // leaves every page in the box.
-  return SERVICE_CATALOG
+  const catalogRows = SERVICE_CATALOG
     .filter((s) => {
       const availability = features?.[s.key]?.availability;
       return availability !== "coming_soon" && availability !== "hidden";
@@ -91,6 +91,16 @@ function buildSearchableRoutes(_activeServices: Set<string>, leadgenAllowed: boo
       description: s.description,
       keywords: `${s.displayName} ${s.section} ${s.description}`.toLowerCase(),
     }));
+  // 7 Dec 2026: a Consulting client's own menu pages (not catalog rows), so Search finds them.
+  const clientRows = clientConsultingSearchRows(who).map((r) => ({
+    key: r.key,
+    label: r.label,
+    product: "CONSULTING",
+    route: r.route,
+    description: r.description,
+    keywords: `${r.label} consulting ${r.description}`.toLowerCase(),
+  }));
+  return [...catalogRows, ...clientRows];
 }
 
 function score(item: SearchableRoute, query: string): number {
