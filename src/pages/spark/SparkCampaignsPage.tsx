@@ -143,9 +143,12 @@ export function SparkCampaignsPage() {
     try {
       // Every page, not LUMEN's first 25: a new draft sorts after the sent
       // campaigns, so it was on a page the list never read (13 Nov 2026).
+      // The A/B tests are asked for at the same moment, not after the list
+      // (7 Dec 2026, D-CAMPAIGNS-SLOW-OPEN). Not fatal: without them the list
+      // shows every campaign as a plain row.
+      const abReq = get<{ data: AbTestRow[] }>("/api/v1/ab-tests").catch(() => null);
       setCampaigns(await loadAllCampaigns<Campaign>(get));
-      // Not fatal: without it the list shows every campaign as a plain row.
-      const ab = await get<{ data: AbTestRow[] }>("/api/v1/ab-tests").catch(() => null);
+      const ab = await abReq;
       setAbTests(ab?.data || []);
     } catch (err) {
       setError(err);
@@ -326,13 +329,16 @@ export function SparkCampaignsPage() {
 
   const newCampaign = () => { setEditCampaignId(null); setComposerOpen(true); };
 
+  // loading stays off the shell on purpose: the shell draws nothing else while loading, so the
+  // chart and the usage banner only began their own calls once the list had come back
+  // (7 Dec 2026, D-CAMPAIGNS-SLOW-OPEN). The list shows its own Loading line below.
   return (
     <SparkPageShell
       frame="base"
       title="Campaigns"
       subtitle="Email and SMS campaign management"
       error={error}
-      loading={loading && !loadedOnce}
+      loading={false}
       above={
         <ReportBar product="spark" detail={insightsPayload?.detail} reports={[
           { id: 'spark_campaigns', label: 'Campaign results' },
@@ -393,7 +399,9 @@ export function SparkCampaignsPage() {
         searchDataTour="campaign-search"
       />
 
-      {channelRows.length === 0 ? (
+      {!loadedOnce && !error ? (
+        <div className="px-4 py-8 text-center text-sm text-slate-400" data-tour="campaigns-loading">Loading campaigns…</div>
+      ) : channelRows.length === 0 ? (
         <EmptyState
           title={noCampaignsTitle(tab)}
           description="A campaign is one message to a group of people: write it, then send it now or at a time you pick."

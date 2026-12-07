@@ -170,7 +170,7 @@ const FEATURES = [
   ["The draft just made carries the Self Guided hook", /"data-tour": c\.status === "draft" && c\.id === justCreatedId \? "campaign-open" : undefined/],
   ["Composer: closing reloads; a new draft is remembered", /onCreated=\{\(id\) => \{[\s\S]*?setJustCreatedId\(id\);[\s\S]*?load\(\);/],
   ["Campaign window with Edit and status moves reloading the list", /<SparkCampaignWindow[\s\S]*?onEdit=\{\(id\) => \{ setWindowId\(null\); setEditCampaignId\(id\); setComposerOpen\(true\); \}\}[\s\S]*?onChanged=\{load\}/],
-  ["Loading, error and the plan card come from the shell", /error=\{error\}\s*loading=\{loading && !loadedOnce\}/],
+  ["Error and the plan card come from the shell; Loading is the list's own line so the chart starts at once (7 Dec 2026)", /error=\{error\}\s*loading=\{false\}/],
   ["Empty channel: a card with + New campaign", /channelRows\.length === 0 \? \(\s*<EmptyState/],
 ];
 
@@ -240,9 +240,10 @@ test("a draft just made is first on page 1, with every status, no search and its
   assert.match(page, /if \(madeChannel !== tab\) setTab\(madeChannel\);/);
 });
 
-test("Campaigns: Loading replaces the list on the first read only; the pill counts follow the search", () => {
+test("Campaigns: Loading replaces the list (not the page) on the first read only; the pill counts follow the search", () => {
   const page = strip(read(PAGE));
-  assert.match(page, /loading=\{loading && !loadedOnce\}/);
+  assert.match(page, /loading=\{false\}/);
+  assert.match(page, /!loadedOnce && !error \? \(/);
   assert.match(page, /setLoading\(false\);\s*setLoadedOnce\(true\);/);
   assert.match(page, /const counts = campaignStatusCounts\(filterCampaigns\(channelRows, "all", search\)\);/);
 });
