@@ -5,6 +5,7 @@
 // banner). The words live in lib/payEstimate.ts PAY_WORDS. Read only when no change handlers are
 // passed (STELLA's view).
 import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
+import { businessDayIso } from "../../lib/businessDates";
 import { brandColor } from "../../config/brand";
 import {
   PAY_WORDS, money, moneyOrHidden, hrs, dayWords, shortDay, statusWords, needsLookWords, jobLabel, onListWords, sideBySide,
@@ -83,6 +84,12 @@ export function PayrollBanner({ interest, onJoin, onLeave, busy }: {
 }
 
 // ── period bar ───────────────────────────────────────────────────────────────────────────────
+/** 7 Dec 2026 (Brandon): the page opens on the pay period that includes today and says so. */
+export function periodHeading(period: { start: string; end: string; label: string }, today: string = businessDayIso()): string {
+  const now = today >= String(period.start).slice(0, 10) && today <= String(period.end).slice(0, 10);
+  return now ? `This pay period: ${period.label}` : period.label;
+}
+
 export function PeriodBar({ est, onGo, onCadence, onSettings, right }: {
   est: PayEstimate; onGo: (start: string) => void; onCadence?: (c: Cadence) => void; onSettings?: () => void; right?: ReactNode;
 }) {
@@ -91,7 +98,7 @@ export function PeriodBar({ est, onGo, onCadence, onSettings, right }: {
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }} data-tour="pay-estimate-period">
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
         <button type="button" style={btn()} aria-label="Previous pay period" onClick={() => onGo(est.period.prev)}>&lsaquo;</button>
-        <span style={sel}>{est.period.label}</span>
+        <span style={sel} data-tour="pay-estimate-period-label">{periodHeading(est.period)}</span>
         <button type="button" style={btn()} aria-label="Next pay period" onClick={() => onGo(est.period.next)}>&rsaquo;</button>
       </div>
       {right ?? (

@@ -87,7 +87,7 @@ export function StellaGlanceCards({ overview, bankSyncLocked = false }: { overvi
             {net < 0 ? "−" : ""}{fmtMoney(Math.abs(net))}
           </span>
         </div>
-        <Link to="/app/services/stella_ledger_reports" style={link}>Open the full P&amp;L →</Link>
+        <Link to="/app/services/stella_ledger_reports?report=stella_net_profit" style={link}>Open the full P&amp;L →</Link>
       </section>
       <section style={card} aria-label="Cash in the bank">
         <div style={label}>Cash in the bank</div>

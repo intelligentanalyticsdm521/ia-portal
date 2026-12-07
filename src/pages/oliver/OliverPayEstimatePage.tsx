@@ -12,6 +12,7 @@ import { useOliverApi, isTierGateError } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { IadmModal } from "../../components/IadmModal";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { businessDayIso } from "../../lib/businessDates";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import {
   PAY_WORDS, CADENCE_OPTIONS, METHOD_OPTIONS, EXTRA_KIND_OPTIONS, HOURS_RULES, money, hrs, jobLabel, defaultPaid, dateWords, payAmountField,
@@ -31,7 +32,7 @@ const today = () => new Date().toLocaleDateString("en-CA");
 export function OliverPayEstimatePage() {
   const { get, post, put, patch, del, download, ready } = useOliverApi();
   const location = useLocation();
-  const [start, setStart] = useState<string | null>(() => new URLSearchParams(location.search).get("start"));
+  const [start, setStart] = useState<string | null>(() => new URLSearchParams(location.search).get("start") || businessDayIso());
   const [est, setEst] = useState<PayEstimate | null>(null);
   const [check, setCheck] = useState<BankCheck | null>(null);
   const [loading, setLoading] = useState(true);
@@ -145,7 +146,7 @@ export function OliverPayEstimatePage() {
       )}
       {est && settingsOpen && (
         <SettingsModal est={est} onClose={() => setSettingsOpen(false)} busy={busy}
-          onSave={async (s) => { if (await act(() => put("/pay-estimate/settings", s), "Pay period settings saved.")) { setSettingsOpen(false); setStart(null); } }} />
+          onSave={async (s) => { if (await act(() => put("/pay-estimate/settings", s), "Pay period settings saved.")) { setSettingsOpen(false); setStart(businessDayIso()); } }} />
       )}
     </OliverPageWrapper>
   );
