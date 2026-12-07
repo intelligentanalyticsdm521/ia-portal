@@ -21,6 +21,8 @@ import {
 import {
   PE, btn, detailCard, MODAL_BODY_PAD, Banner, EstimateBanner, PayrollBanner, PeriodBar, SummaryTiles, PeopleTable, BankCheckCards, TypePill,
 } from "./PayEstimateParts";
+// STELLA Payroll (approved 7 Dec 2026, MOCKUP_STELLA_PAYROLL_CHECK screens 7 and 8): the one banner that changes.
+import { StellaPayrollBanner, StartPayrollModal } from "./StellaPayrollStart";
 
 const h5: CSSProperties = { margin: 0, fontSize: 12, fontWeight: 700, color: PE.ink, textTransform: "uppercase", letterSpacing: ".04em" };
 const label: CSSProperties = { fontSize: 11, color: PE.muted, fontWeight: 600 };
@@ -42,6 +44,7 @@ export function OliverPayEstimatePage() {
   const [adjusting, setAdjusting] = useState<PayPerson | null>(null);
   const [recording, setRecording] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [startingPayroll, setStartingPayroll] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
@@ -98,10 +101,16 @@ export function OliverPayEstimatePage() {
             </div>
           </div>
 
-          <EstimateBanner />
-          <PayrollBanner interest={est.interest} busy={busy}
-            onJoin={canChange ? () => act(() => post("/pay-estimate/payroll-interest", {})) : undefined}
-            onLeave={canChange ? () => act(() => del("/pay-estimate/payroll-interest")) : undefined} />
+          {/* With STELLA Payroll on, its banner takes the estimate notice's place (the estimate becomes the draft);
+              otherwise the page keeps today's two banners, or offers STELLA Payroll once it is on sale. */}
+          {est.stella_payroll?.state !== "on" && <EstimateBanner />}
+          {est.stella_payroll && est.stella_payroll.state !== "not_on_sale"
+            ? <StellaPayrollBanner sp={est.stella_payroll} canChange={canChange && !est.pay_hidden} onStart={() => setStartingPayroll(true)} />
+            : (
+              <PayrollBanner interest={est.interest} busy={busy}
+                onJoin={canChange ? () => act(() => post("/pay-estimate/payroll-interest", {})) : undefined}
+                onLeave={canChange ? () => act(() => del("/pay-estimate/payroll-interest")) : undefined} />
+            )}
 
           <PeriodBar est={est} onGo={(s) => setStart(s)}
             onCadence={canChange ? (c: Cadence) => act(() => put("/pay-estimate/settings", { cadence: c, anchor_date: est.settings.anchor_date, overtime_on: est.settings.overtime_on })) : undefined}
@@ -144,6 +153,7 @@ export function OliverPayEstimatePage() {
         <RecordPaidModal est={est} onClose={() => setRecording(false)} busy={busy}
           onSave={async (payments) => { if (await act(() => put("/pay-estimate/payments", { start: p0, payments }), "Saved who was paid. Their numbers for this pay period are locked.")) setRecording(false); }} />
       )}
+      {est && startingPayroll && <StartPayrollModal start={p0} onClose={() => setStartingPayroll(false)} />}
       {est && settingsOpen && (
         <SettingsModal est={est} onClose={() => setSettingsOpen(false)} busy={busy}
           onSave={async (s) => { if (await act(() => put("/pay-estimate/settings", s), "Pay period settings saved.")) { setSettingsOpen(false); setStart(businessDayIso()); } }} />

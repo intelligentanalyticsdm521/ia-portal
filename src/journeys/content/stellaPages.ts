@@ -750,6 +750,105 @@ export const STELLA_PAGES: PageContentMap = {
     readOnly: true,
     readOnlyNote: "Read only: pay is changed in OLIVER, and the bank lines are your real money.",
   },
+  // STELLA Payroll on Check (approved by Brandon 7 Dec 2026, walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html).
+  // Three rows shown only once the business added STELLA Payroll (Plan & Pricing > STELLA card).
+  stella_run_payroll: {
+    title: "Run payroll: set up, then review and approve",
+    body:
+      "Until setup is done this page is Set up payroll: five steps (your business, bank account and payroll taxes, pay schedule, people, pay earlier this year). After that it is where each payroll from your Pay estimate is reviewed and approved. Nothing is paid until you approve.",
+    more:
+      "Review and approve shows three numbers first (the total cost, what leaves your bank and when, what your team gets), then the money, your bank's balance from STELLA bank sync with whether it covers the payroll, the entry it will post to your books (7100 Wages & Salaries, 8000 Payroll Taxes, 5200 Subcontractor Labor, 2300 Payroll Liabilities) and each person's gross and take-home. Taxes are worked out by Check, the payroll company. Delete draft throws a draft away; Change hours or pay opens Check's Run Payroll. Every payroll page ends with Payroll services provided by Check, and Get payroll help opens two doors: payroll questions to the STELLA Payroll specialists, sign-in and app questions to IDA support or Ask IDA.",
+    whenMissing: "Run payroll shows once your business adds STELLA Payroll on Plan & Pricing (STELLA card, Add-ons). Press Next.",
+    onPage: [
+      {
+        title: "Five setup steps",
+        body: "Each step says what it needs and has its button: Change (your business, from Business Profile), Start (bank account and payroll taxes, in Check's own setup), Confirm (the pay schedule from your Pay estimate settings), Open People, and Answer (anyone paid earlier this year). A tick shows when a step is done; Run payroll opens when all five are.",
+        targetSelector: '[data-tour="payroll-setup-steps"]',
+        placement: "bottom",
+        whenMissing: "Setup is done: the card at the top opens this pay period's payroll or your Pay estimate. Press Next.",
+      },
+      {
+        title: "Get payroll help",
+        body: "Payroll questions (pay, taxes, a tax letter, someone not paid) go to the STELLA Payroll specialists; signing in, menus and your books go to IDA support or Ask IDA.",
+        targetSelector: '[data-tour="payroll-get-help"]',
+        placement: "left",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="payroll-setup-pay_schedule"]',
+        advance: "click",
+        title: "Open the pay schedule",
+        body: "Press Confirm (or Change) on Pay schedule. It shows how often you pay and your first payday; nothing is saved until you press its button.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="payroll-schedule-form"]',
+        advance: "next",
+        waitForMs: 1500,
+        title: "Payday",
+        body: "Pick how many days after a pay period ends is payday. How often you pay is your Pay estimate's setting, so there is one setting, not two. Press Next, then Cancel to leave it as it was.",
+        placement: "bottom",
+      },
+    ],
+  },
+  stella_payroll_people: {
+    title: "People: who can be paid",
+    body:
+      "Everyone on OLIVER > Team > Workers, employees and contractors apart, with what Check says about each: Ready, Can be paid, not finished (a paper check and default withholding until they finish their own setup), or Can't be paid yet (something Check must have is missing).",
+    more:
+      "Click a person for their window: Pay stubs and Tax forms (Check's, once they are paid) and Payroll details, where you enter what OLIVER does not keep: date of birth and start date for an employee, and the home or mailing address (the same address as on Team). Each person enters their own Social Security number, W-4 or W-9 and bank in Check's setup; IDA never stores those. Send reminders sends each person their setup link once STELLA Payroll is connected to Check.",
+    whenMissing: "People shows once your business adds STELLA Payroll. Press Next.",
+    onPage: [
+      {
+        title: "Employees and contractors",
+        body: "Each row: name, pay type and rate, and the status word. A Can't be paid yet row says what is missing.",
+        targetSelector: '[data-tour="payroll-people-employees"]',
+        placement: "bottom",
+        whenMissing: "No employees on your team yet. Press Next.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-person]',
+        advance: "click",
+        title: "Open a person",
+        body: "Click anyone on the list. Their window opens on Pay stubs, or on Payroll details when something is missing.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="payroll-person-tab-payroll-details"]',
+        advance: "click",
+        title: "Payroll details",
+        body: "Press Payroll details: date of birth, start date and home address. Nothing is saved until you press Save; Close leaves it as it was.",
+        placement: "bottom",
+      },
+    ],
+  },
+  stella_payroll_taxes: {
+    title: "Taxes & forms",
+    body:
+      "What Check paid for your last payday, what it files next and when (the quarterly 941, W-2s and 1099-NECs by 31 January), and the forms it filed. The IRS holds every employer responsible for its payroll taxes, so Open EFTPS lets you see each federal deposit yourself.",
+    more:
+      "Contractors paid outside payroll (Zelle, a check) stay on Insights > Reports > 1099-NEC forms; a payment is never on both. A letter from the IRS or your state goes to Get payroll help.",
+    whenMissing: "Taxes & forms shows once your business adds STELLA Payroll. Press Next.",
+    onPage: [
+      {
+        title: "Coming up",
+        body: "Each filing Check makes for you, with its due date.",
+        targetSelector: '[data-tour="payroll-taxes-coming"]',
+        placement: "bottom",
+      },
+      {
+        title: "Your own view of the IRS",
+        body: "EFTPS is the IRS's free payment site: each federal deposit made for you shows there.",
+        targetSelector: '[data-tour="payroll-taxes-irs"]',
+        placement: "top",
+      },
+    ],
+    readOnly: true,
+    readOnlyNote: "Read only: Check pays and files these.",
+  },
   // 16 Nov 2026 (ARGUS payroll connections, approved; STELLA > Payroll > Payroll runs).
   stella_payroll_runs: {
     title: "Payroll runs: each payroll in your books once",

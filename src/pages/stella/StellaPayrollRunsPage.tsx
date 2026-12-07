@@ -23,6 +23,12 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { STELLA_WASH } from "./stellaTheme";
 import { PayrollImportModal } from "./PayrollImportModal";
+// STELLA Payroll (approved 7 Dec 2026, mockup decision 3): Run payroll, People and Taxes & forms are views of this
+// address (?view=run|people|taxes), so they share Payroll runs' plan answer with no new catalog page.
+import { StellaRunPayrollPage } from "./payroll/StellaRunPayrollPage";
+import { StellaPayrollPeoplePage } from "./payroll/StellaPayrollPeoplePage";
+import { StellaPayrollTaxesPage } from "./payroll/StellaPayrollTaxesPage";
+import { payrollViewFrom } from "../../lib/stellaPayroll";
 import {
   RUNS_PAGE, RUN_PAGE, PAYROLL_CONNECTION_ROUTE, money, signedMoney, dayMonthYear, periodWords,
   runsSubtitle, runsWords, waitingNote, booksWords, bankWords, phoneLine, runSubtitle, readySubtitle, formulaWords,
@@ -50,6 +56,16 @@ const btn = (kind: "primary" | "plain" | "ghost" = "plain"): React.CSSProperties
 const toneColor = (t: "ok" | "wait" | "faint") => (t === "ok" ? OK : t === "wait" ? WAIT : MUTED);
 
 export function StellaPayrollRunsPage() {
+  const [params] = useSearchParams();
+  const view = payrollViewFrom(params.get("view"));
+  if (view === "run") return <StellaRunPayrollPage />;
+  if (view === "people") return <StellaPayrollPeoplePage />;
+  if (view === "taxes") return <StellaPayrollTaxesPage />;
+  return <PayrollRunsList />;
+}
+
+/** The Payroll runs list and one run (the page as it was before STELLA Payroll). */
+function PayrollRunsList() {
   const { get, ready } = useStellaApi();
   const { isPhone } = useBreakpoint();
   const [params, setParams] = useSearchParams();

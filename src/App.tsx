@@ -20,6 +20,8 @@ import { AUTHORIZE_PATH, PENDING_KEY } from './lib/connectYourAi';
 // F3 — Scope Change Revisions public surface (no auth, token IS the auth).
 import { PublicRevisionPage } from './pages/public/PublicRevisionPage';
 import { PublicFormPage } from './pages/public/PublicFormPage';
+// STELLA Payroll's "Your pay" for employees (approved 7 Dec 2026, mockup screen 16): a shell until Check is connected.
+import { YourPayPage } from './pages/public/YourPayPage';
 import { PublicFeesPage } from './pages/public/PublicFeesPage';
 // ARION Free: Report this site (MOCKUP_FREE_SITES screen 3, approved 16 Nov 2026). Public, no sign-in.
 import { ReportSitePage } from './pages/public/ReportSitePage';
@@ -292,6 +294,11 @@ export function App() {
               A prospect who isn't a tenant yet opens the emailed link, fills the
               form, and submits (mirrors /p/proposals). */}
           <Route path="/p/forms/:token" element={<PublicFormPage />} />
+
+          {/* STELLA Payroll "Your pay" (decision 5, 7 Dec 2026): the page the payday text and email open, behind a
+              one-time code. A shell until STELLA Payroll is connected to Check; no auth, nothing personal shown. */}
+          <Route path="/p/your-pay" element={<YourPayPage />} />
+          <Route path="/p/your-pay/:token" element={<YourPayPage />} />
 
           {/* Public Business Card page — no auth. The vCard QR encodes this URL;
               scanning opens the card. Brandon can also "Add to Home Screen" on
