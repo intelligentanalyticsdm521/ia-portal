@@ -60,8 +60,6 @@ const SCREENS = [
     [/new Date\((p|m|ph)\.target_completion_date!?\)/]],
   ["D-DATE-UTC-PORTAL-CLIENT-TARGET", "src/pages/consulting/ClientConsultingProjectsPage.tsx",
     [/Target: \{formatDeadlineDay\(p\.target_completion_date, /], [/new Date\(p\.target_completion_date\)/]],
-  ["D-DATE-UTC-PORTAL-TICKET-DUE", "src/pages/consulting/ConsultingTicketsBoardPage.tsx",
-    [/formatDeadlineDay\(ticket\.due_date, /, /formatDeadlineDay\(t\.due_date, /], [/new Date\((ticket|t)\.due_date\)/]],
   ["D-DATE-UTC-PORTAL-PAYOUT-ARRIVAL", "src/pages/oliver/OliverPayoutsPage.tsx",
     [/formatDeadlineDay\(p\.arrival_date, /], [/new Date\(p\.arrival_date\)/]],
   ["D-DATE-UTC-PORTAL-AI-SEARCH-DAY", "src/arion/pages/seo/SeoAiSearch.tsx",

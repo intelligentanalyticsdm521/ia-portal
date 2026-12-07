@@ -18,7 +18,6 @@
   "src/pages/consulting/ClientConsultingProjectsPage.tsx": { "count": 1, "class": "b", "why": "Intelligent Analytics the agency: consulting project type color default" },
   "src/components/consulting/ClientConsultingProjectModal.tsx": { "count": 1, "class": "b", "why": "Intelligent Analytics the agency: consulting project type color default" },
   "src/pages/consulting/ConsultingOnboardClientPageV2.tsx": { "count": 1, "class": "b", "why": "Intelligent Analytics the agency: the consultant's client onboarding screen" },
-  "src/pages/consulting/ConsultingTicketsBoardPage.tsx": { "count": 3, "class": "b", "why": "Intelligent Analytics the agency: consulting ticket type colors" },
   "src/config/productTheme.ts": { "count": 4, "class": "c", "why": "the IA palette tokens themselves (IA_CORE_BLUE, _80, _MID, IA_ACTION_ORANGE); chrome reads PLATFORM_* (brandColor of these), consulting keeps IA_CORE_BLUE" },
   "src/lib/devAuth.ts": { "count": 1, "class": "c", "why": "developer console log styling, never on screen" }
 }

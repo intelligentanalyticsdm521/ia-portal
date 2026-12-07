@@ -117,7 +117,7 @@ test("a capped lead's hover says the cap first; an uncapped one starts with the 
 
 test("no lead screen names the old parts; every one reads the shared labels", () => {
   const old = /"(Contact|Health|Findability|Enrichment)"|· (Contact|Health|Findability|Enrich) \$\{|enrichment depth\)/;
-  for (const f of ["src/components/spark/SparkLeadModal.tsx", "src/pages/spark/SparkLeadInboxPage.tsx", "src/pages/spark/SparkLeadsPage.tsx"]) {
+  for (const f of ["src/components/spark/SparkLeadModal.tsx", "src/pages/spark/SparkLeadInboxPage.tsx"]) {
     const src = read(f);
     assert.ok(!old.test(src), `${f} still names an old part: ${(src.match(old) || [])[0]}`);
     assert.match(src, /leadScoreParts/, `${f} reads lib/leadScoreParts`);

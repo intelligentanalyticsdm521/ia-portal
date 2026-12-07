@@ -39,7 +39,7 @@ test("the run page heads the run with its own number; the job id only for the fo
 });
 
 test("the Run complete banners say Run #N (Lead Inbox and Leads)", () => {
-  for (const rel of ["src/pages/spark/SparkLeadInboxPage.tsx", "src/pages/spark/SparkLeadsPage.tsx"]) {
+  for (const rel of ["src/pages/spark/SparkLeadInboxPage.tsx"]) {
     const src = read(rel);
     assert.match(src, /\{runLabelOr\(recentRun\.tenant_run_no, "Your lead search"\)\} complete: /, rel);
     assert.doesNotMatch(src, /Run #\{recentRun\.run_id\}/, rel);
