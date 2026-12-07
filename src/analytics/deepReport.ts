@@ -209,6 +209,8 @@ export function deriveDeepReport(report: DetailReport, cfg?: DeepConfig): DeepRe
   const items = report.items || [];
   const trendItems = items.filter((it) => (it.series?.filter((v) => v != null).length ?? 0) >= 2);
   const seriesLen = Math.max(12, ...items.map((it) => it.series?.length || 0));
+  /** No item has a history (each is one fact about now): nothing to compare a year back. */
+  const pointInTime = items.length > 0 && trendItems.length === 0;
   const months = report.monthLabels && report.monthLabels.length === seriesLen ? report.monthLabels : monthLabels(seriesLen);
   const noun = report.itemLabel.toLowerCase();
   const weightKey = cfg?.weightKey || "volume";
@@ -258,9 +260,16 @@ export function deriveDeepReport(report: DetailReport, cfg?: DeepConfig): DeepRe
       kind: "bands",
       series: cfg.bands.map((b) => ({ label: b.label, color: b.color, values: new Array(seriesLen).fill(0) })),
     };
+    // A series ends NOW (lastVal reads its last point), so a short one is
+    // lined up at the right-hand end. Read from the left, a one-point report
+    // (Who to chase: one balance per invoice) put every invoice in the month
+    // a YEAR AGO: "0 in Under $250 (-2 vs a year ago)" while $107 was overdue
+    // (7 Dec 2026, D-CODEX-WHO-TO-CHASE-UNDER250).
     for (const it of items) {
+      const s = it.series || [];
+      const off = seriesLen - s.length;
       for (let m = 0; m < seriesLen; m++) {
-        const bi = bandIndex(cfg.bands, it.series?.[m] ?? null);
+        const bi = bandIndex(cfg.bands, m - off >= 0 ? s[m - off] ?? null : null);
         if (bi >= 0) distribution.series[bi].values[m]++;
       }
     }
@@ -397,7 +406,10 @@ export function deriveDeepReport(report: DetailReport, cfg?: DeepConfig): DeepRe
     const top = distribution.series[gi];
     const nowN = top.values[seriesLen - 1] ?? 0;
     const yearN = top.values[0] ?? 0;
-    narrative += `. ${nowN} in ${cfg.bands[gi].label} (${nowN - yearN >= 0 ? "+" : ""}${nowN - yearN} vs a year ago)`;
+    // A point-in-time report (no item has a history) has no "a year ago".
+    narrative += pointInTime
+      ? `. ${nowN} in ${cfg.bands[gi].label}`
+      : `. ${nowN} in ${cfg.bands[gi].label} (${nowN - yearN >= 0 ? "+" : ""}${nowN - yearN} vs a year ago)`;
   }
   if (flagged) narrative += `. ${flagged} flagged for attention`;
   narrative += ".";
@@ -413,7 +425,9 @@ export function deriveDeepReport(report: DetailReport, cfg?: DeepConfig): DeepRe
     const gi = goalBandIndex(cfg, cfg.bands);
     const top = distribution.series[gi];
     const nowN = top.values[seriesLen - 1] ?? 0, yearN = top.values[0] ?? 0;
-    stats.push({ label: cfg.bands[gi].label, value: String(nowN), sub: `${nowN - yearN >= 0 ? "+" : ""}${nowN - yearN} vs 12 mo ago` });
+    stats.push(pointInTime
+      ? { label: cfg.bands[gi].label, value: String(nowN) }
+      : { label: cfg.bands[gi].label, value: String(nowN), sub: `${nowN - yearN >= 0 ? "+" : ""}${nowN - yearN} vs 12 mo ago` });
     // When the goal is NOT the first band, the first band is the problem band —
     // and that is the number an owner needs in front of them, not buried in the
     // chart legend.
@@ -481,6 +495,8 @@ function buildDerivedMeaning(ctx: {
 }): MeaningItem[] {
   const { report, cfg, noun, trendItems, gainers, losers, entered, dropped, distribution, opportunities, flags, itemStats, seriesLen } = ctx;
   const out: MeaningItem[] = [];
+  /** Each item is one fact about now (no history): no "a year ago" to compare with. */
+  const pointInTime = (report.items?.length ?? 0) > 0 && trendItems.length === 0;
   const nouns = pluralize(report.itemLabel, 2);
   const hib = report.higherIsBetter;
   const kind = mirrorKindOf(report.id);
@@ -599,7 +615,11 @@ function buildDerivedMeaning(ctx: {
     const nowN = top.values[seriesLen - 1] ?? 0;
     const yearN = top.values[0] ?? 0;
     const d = nowN - yearN;
-    out.push({
+    if (pointInTime) out.push({
+      tone: "info",
+      text: `${nowN} ${pluralize(report.itemLabel, nowN)} in "${top.label}" right now.`,
+    });
+    else out.push({
       tone: d > 0 ? "good" : d < 0 ? "bad" : "info",
       text: d > 0
         ? `You now have ${nowN} ${pluralize(report.itemLabel, nowN)} in "${top.label}": ${d} more than a year ago. That is the group worth growing: it is the one this report is trying to get you to.`
