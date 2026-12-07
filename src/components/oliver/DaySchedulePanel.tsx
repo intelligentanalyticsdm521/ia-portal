@@ -22,6 +22,7 @@ import { Plus, Clock } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { NewEntityLauncher } from "./customer/NewEntityLauncher";
+import { CustomerModal } from "./customer/CustomerModal";
 import { jobColor, factsFromUnifiedEvent } from "../../oliver/jobStatusColors";
 import { layoutLanes } from "../../oliver/calendarLanes";
 
@@ -62,13 +63,27 @@ const durationLabel = (m: number) =>
   m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} hr` : `${Math.floor(m / 60)} hr ${m % 60} min`;
 const hhmm = (d: Date) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
+interface PendingCreate {
+  customerId: string;
+  kind: "job" | "quote";
+  subject: { kind: "company" | "person"; id: string } | null;
+  prefill?: { scheduled_start: string; scheduled_end: string };
+}
+
+/** An instant as the `YYYY-MM-DDTHH:MM` local value New job's time boxes read. PURE. */
+export function localInputValue(iso: string): string {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
 /** One row per half hour. 26px reads as a calendar without needing a scroll for
  *  a normal working day. */
 const ROW_H = 26;
 const SLOT_MIN = 30;
 
 export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props) {
-  const { get, post } = useOliverApi();
+  const { get, post, patch, del } = useOliverApi();
   const api = useMemo(() => ({ get, post }), [get, post]);
 
   const [duration, setDuration] = useState(60);
@@ -77,7 +92,11 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Slot | null>(null);
   const [booking, setBooking] = useState<Slot | null>(null);
-  const [saving, setSaving] = useState(false);
+  // What the launcher answered: the customer and New job / New quote. The
+  // customer window opens at that create panel; nothing is saved until the
+  // owner presses Create there (D-CODEX-SCHEDULE-ADDJOB-CREATES-EARLY).
+  const [pending, setPending] = useState<PendingCreate | null>(null);
+  const madeSomething = useRef(false);
   const gridRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -146,24 +165,21 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
     return freeByStart.get(t) || null;
   }
 
-  async function createJobAt(slot: Slot, customerId: string) {
-    setSaving(true);
-    setError(null);
-    try {
-      await post("/jobs", {
-        contact_id: customerId,
-        title: `Job: ${new Date(slot.startUtc).toLocaleDateString()}`,
-        scheduled_start: slot.startUtc,
-        scheduled_end: slot.endUtc,
-      });
-      setBooking(null);
-      setSelected(null);
-      onDone();
-    } catch (e) {
-      setError(`Couldn't create that job: ${apiErrorMessage(e)}`);
-    } finally {
-      setSaving(false);
-    }
+  // D-CODEX-SCHEDULE-ADDJOB-CREATES-EARLY (7 Dec 2026): "Continue: open new
+  // job form" used to POST /jobs here, titled "Job: <date>", the moment it was
+  // pressed, and a New quote pick still made a job. Continue now only opens
+  // the customer window at the panel that was picked; the time rides along
+  // into New job's start and end, and the job exists only after Create job.
+  function openCreate(slot: Slot, r: { customerId: string; kind: "job" | "quote"; subject?: { kind: "company" | "person"; id: string } | null }) {
+    setBooking(null);
+    setPending({
+      customerId: r.customerId,
+      kind: r.kind,
+      subject: r.subject ?? null,
+      prefill: r.kind === "job"
+        ? { scheduled_start: localInputValue(slot.startUtc), scheduled_end: localInputValue(slot.endUtc) }
+        : undefined,
+    });
   }
 
   return (
@@ -185,7 +201,6 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
         {selected && (
           <button
             onClick={() => setBooking(selected)}
-            disabled={saving}
             className="ml-auto inline-flex items-center gap-1 rounded bg-[#1A7DB5] px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-60"
           >
             <Plus className="h-3 w-3" />
@@ -299,7 +314,24 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
           defaultKind="job"
           api={api}
           onCancel={() => setBooking(null)}
-          onResolved={({ customerId }) => void createJobAt(booking, customerId)}
+          onResolved={(r) => openCreate(booking, r)}
+        />
+      )}
+
+      {pending && (
+        <CustomerModal
+          customerId={pending.customerId || undefined}
+          customerKind={pending.subject?.kind}
+          customerLumenId={pending.subject?.id}
+          initialSection={pending.kind === "quote" ? "quotes" : "jobs"}
+          initialCreating={pending.kind}
+          prefillJob={pending.prefill}
+          // Closing the window after a save closes the day too and reloads the
+          // month (what booking straight from the day used to do); closing it
+          // with nothing saved leaves the day open as it was.
+          onClose={() => { const saved = madeSomething.current; madeSomething.current = false; setPending(null); setSelected(null); if (saved) onDone(); }}
+          onChanged={() => { madeSomething.current = true; void load(); }}
+          api={{ get, post, patch, del }}
         />
       )}
     </div>

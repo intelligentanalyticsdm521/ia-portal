@@ -759,6 +759,7 @@ export function CustomerModal({
           {tab === "jobs" && (
             creating === "job" && customerId && subject ? (
               <JobCreatePanel
+                customerName={detail ? contactName(detail) : undefined}
                 customerId={customerId}
                 subject={subject}
                 api={api}
@@ -822,6 +823,7 @@ export function CustomerModal({
           {tab === "quotes" && (
             creating === "quote" && customerId && subject ? (
               <QuoteCreatePanel
+                customerName={detail ? contactName(detail) : undefined}
                 customerId={customerId}
                 subject={subject}
                 api={api}
@@ -902,6 +904,7 @@ export function CustomerModal({
           {tab === "invoices" && (
             creating === "invoice" && customerId && subject ? (
               <InvoiceCreatePanel
+                customerName={detail ? contactName(detail) : undefined}
                 customerId={customerId}
                 subject={subject}
                 api={api}
@@ -981,6 +984,7 @@ export function CustomerModal({
           {tab === "subscriptions" && (
             creating === "subscription" && customerId && subject ? (
               <SubscriptionCreatePanel
+                customerName={detail ? contactName(detail) : undefined}
                 customerId={customerId}
                 subject={subject}
                 api={api}

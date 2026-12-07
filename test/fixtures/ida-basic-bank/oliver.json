@@ -962,6 +962,8 @@
     {"q":"where do i set the trigger depth for my proposals","intent":"whereis","expect":"quotes-proposals#steps-set-your-proposal-fields","page":"Account menu > Business settings > Your business","split":"train"},
     {"q":"set my payment terms once for every proposal","intent":"howto","expect":"quotes-proposals#steps-set-your-proposal-fields","page":"Account menu > Business settings > Your business","split":"test"},
     {"q":"where are proposal fields","intent":"whereis","expect":"quotes-proposals#steps-set-your-proposal-fields","page":"Account menu > Business settings > Your business","split":"test"},
-    {"q":"how do i turn on the season estimate on a proposal","intent":"howto","expect":"quotes-proposals#steps-set-your-proposal-fields","page":"Account menu > Business settings > Your business","split":"train"}
+    {"q":"how do i turn on the season estimate on a proposal","intent":"howto","expect":"quotes-proposals#steps-set-your-proposal-fields","page":"Account menu > Business settings > Your business","split":"train"},
+    {"q":"how do i add a job from a free time on the schedule day","intent":"howto","expect":"jobs-scheduling#assign-a-worker","page":"Invoicing & Administration > Jobs > Schedule","split":"train"},
+    {"q":"im having problems with add job on the schedule day","intent":"troubleshoot","expect":"trouble:jobs","page":"Invoicing & Administration > Jobs > Schedule","split":"train"}
   ]
 }
