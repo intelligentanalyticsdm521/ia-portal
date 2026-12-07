@@ -61,7 +61,7 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
     return () => window.clearTimeout(t);
   }, [promptOpen, day, policy, hours, get, path]);
 
-  const on =!!overview?.addon || !!info?.on;
+  const on = !!overview?.addon || !!info?.on;
   if (!on) return null;
 
   const ask = async (lastDay: string) => {
