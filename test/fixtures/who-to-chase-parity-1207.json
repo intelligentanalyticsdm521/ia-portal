@@ -1,0 +1,478 @@
+{
+  "generated_from": "dde99aac",
+  "generated_by": "scripts/who-to-chase-parity.mjs",
+  "rows": [
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "entry: Invoices > Full reports > Who to chase",
+      "decision": "port",
+      "where": "Invoices > Full reports > Who to chase opens the by-customer view",
+      "file": "src/pages/oliver/OliverInvoicesPage.tsx",
+      "pattern": "data-tour=\"oliver-who-to-chase\" onClick=\\{openChase\\}"
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "band or segment: Over $1,000",
+      "decision": "kept",
+      "where": "Who to chase > Full analysis (by invoice): the old report window, unchanged",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "reportId=\"oliver_overdue_invoices\" label=\"Full analysis \\(by invoice\\)\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "band or segment: $250 - $1,000",
+      "decision": "kept",
+      "where": "Who to chase > Full analysis (by invoice): the old report window, unchanged",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "reportId=\"oliver_overdue_invoices\" label=\"Full analysis \\(by invoice\\)\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "band or segment: Under $250",
+      "decision": "kept",
+      "where": "Who to chase > Full analysis (by invoice): the old report window, unchanged",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "reportId=\"oliver_overdue_invoices\" label=\"Full analysis \\(by invoice\\)\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "band or segment: How late",
+      "decision": "port",
+      "where": "\"How late\" filter chips: Late / Over 30 / Over 60 / Over 90 days late",
+      "file": "src/lib/oliver/whoToChase.ts",
+      "pattern": "key: \"over90\", label: \"Over 90 days late\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "opportunity: Chase these today",
+      "decision": "port",
+      "where": "\"Over 30 days late\" chip, titled \"Chase these today\"",
+      "file": "src/lib/oliver/whoToChase.ts",
+      "pattern": "title: \"Chase these today"
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "flag: over 60 days late (warning sign on the row)",
+      "decision": "port",
+      "where": "the warning sign on a customer row whose oldest late invoice is over 60 days",
+      "file": "src/lib/oliver/whoToChase.ts",
+      "pattern": "c\\.oldest_days_late > 60 \\?"
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "section: What this means for you",
+      "decision": "kept",
+      "where": "Who to chase > Full analysis (by invoice): the old report window, unchanged",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "reportId=\"oliver_overdue_invoices\" label=\"Full analysis \\(by invoice\\)\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "section: Movement analysis",
+      "decision": "kept",
+      "where": "Who to chase > Full analysis (by invoice): the old report window, unchanged",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "reportId=\"oliver_overdue_invoices\" label=\"Full analysis \\(by invoice\\)\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "section: Segments",
+      "decision": "kept",
+      "where": "Who to chase > Full analysis (by invoice): the old report window, unchanged",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "reportId=\"oliver_overdue_invoices\" label=\"Full analysis \\(by invoice\\)\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "section: Opportunities",
+      "decision": "kept",
+      "where": "Who to chase > Full analysis (by invoice): the old report window, unchanged",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "reportId=\"oliver_overdue_invoices\" label=\"Full analysis \\(by invoice\\)\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "action: Ask about this month",
+      "decision": "kept",
+      "where": "Who to chase > Full analysis (by invoice): the old report window, unchanged",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "reportId=\"oliver_overdue_invoices\" label=\"Full analysis \\(by invoice\\)\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "section: headline stats",
+      "decision": "kept",
+      "where": "Who to chase > Full analysis (by invoice): the old report window, unchanged",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "reportId=\"oliver_overdue_invoices\" label=\"Full analysis \\(by invoice\\)\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "section: chart (invoices by band, 12 months)",
+      "decision": "kept",
+      "where": "Who to chase > Full analysis (by invoice): the old report window, unchanged",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "reportId=\"oliver_overdue_invoices\" label=\"Full analysis \\(by invoice\\)\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "table: every invoice, click a row for its year",
+      "decision": "kept",
+      "where": "Who to chase > Full analysis (by invoice): the old report window, unchanged",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "reportId=\"oliver_overdue_invoices\" label=\"Full analysis \\(by invoice\\)\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "table column: Customer",
+      "decision": "port",
+      "where": "Customer column, \"Company (Person)\"",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "key: \"label\", header: \"Customer\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "table column: Days overdue",
+      "decision": "port",
+      "where": "Oldest late column",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "key: \"oldest\", header: \"Oldest late\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "table column: Was due",
+      "decision": "kept",
+      "where": "Who to chase > Full analysis (by invoice): the old report window, unchanged",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "reportId=\"oliver_overdue_invoices\" label=\"Full analysis \\(by invoice\\)\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "table column: Status",
+      "decision": "kept",
+      "where": "Who to chase > Full analysis (by invoice): the old report window, unchanged",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "reportId=\"oliver_overdue_invoices\" label=\"Full analysis \\(by invoice\\)\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "table column: Owed",
+      "decision": "port",
+      "where": "Total owed and Overdue columns",
+      "file": "src/pages/oliver/WhoToChasePanel.tsx",
+      "pattern": "key: \"owed\", header: \"Total owed\""
+    },
+    {
+      "screen": "Who to chase (old report)",
+      "feature": "tab: Receivables Aging in the same Collections window",
+      "decision": "kept",
+      "where": "Invoices > Full reports > Receivables aging (unchanged), and the same window from Full analysis",
+      "file": "src/pages/oliver/OliverInvoicesPage.tsx",
+      "pattern": "id: 'oliver_invoice_aging', label: 'Receivables aging'"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "tab: overview",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "className=\\{`ptab\\$\\{tab === \"overview\""
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "tab: jobs",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "className=\\{`ptab\\$\\{tab === \"jobs\""
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "tab: quotes",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "className=\\{`ptab\\$\\{tab === \"quotes\""
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "tab: proposals",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "className=\\{`ptab\\$\\{tab === \"proposals\""
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "tab: invoices",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "className=\\{`ptab\\$\\{tab === \"invoices\""
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "tab: payments",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "className=\\{`ptab\\$\\{tab === \"payments\""
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "tab: subscriptions",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "className=\\{`ptab\\$\\{tab === \"subscriptions\""
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "button: + New proposal",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "\\+\\ New\\ proposal"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "button: + New job",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "\\+\\ New\\ job"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "button: + New quote",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "\\+\\ New\\ quote"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "button: + New invoice",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "\\+\\ New\\ invoice"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "button: + New subscription",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "\\+\\ New\\ subscription"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: CardOnFileBadge",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<CardOnFileBadge\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: JobDetailPanel",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<JobDetailPanel\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: LocationPanel",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<LocationPanel\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: BillingCard",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<BillingCard\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: ContactPointsCard",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<ContactPointsCard\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: RolesCard",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<RolesCard\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: LocationsCard",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<LocationsCard\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: NotesCard",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<NotesCard\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: FilesCard",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<FilesCard\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: ActivityCard",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<ActivityCard\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: CustomerInfoCard",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<CustomerInfoCard\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: PreferredCrewCard",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<PreferredCrewCard\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: PaymentMethodsCard",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<PaymentMethodsCard\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: ProposalRowActions",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<ProposalRowActions\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: InvoiceRowActions",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<InvoiceRowActions\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: SubscriptionDetailPanel",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<SubscriptionDetailPanel\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: ProposalFlow",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<ProposalFlow\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: QuoteDetailDrawer",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<QuoteDetailDrawer\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: ProposalDetailDrawer",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<ProposalDetailDrawer\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: InvoiceDetailDrawer",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<InvoiceDetailDrawer\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "part: PaymentDetailDrawer",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<PaymentDetailDrawer\\b"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "control: location-filter",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "data-testid=\"location-filter\""
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "stat: Lifetime value",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<div className=\"stat-lbl\">Lifetime\\ value<"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "stat: Total jobs",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<div className=\"stat-lbl\">Total\\ jobs<"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "stat: Avg invoice",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<div className=\"stat-lbl\">Avg\\ invoice<"
+    },
+    {
+      "screen": "OLIVER customer window",
+      "feature": "stat: Outstanding",
+      "decision": "port",
+      "where": "unchanged in the customer window",
+      "file": "src/components/oliver/customer/CustomerModal.tsx",
+      "pattern": "<div className=\"stat-lbl\">Outstanding<"
+    }
+  ]
+}

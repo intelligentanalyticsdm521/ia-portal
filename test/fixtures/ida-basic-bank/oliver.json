@@ -1044,6 +1044,9 @@
     {"q":"schedule the job from an accepted quote","intent":"howto","expect":"quotes-proposals#after-the-customer-answers-accept-it-and-turn-it-into-an-invoice","page":"Invoicing & Administration > Billing > Quotes & Proposals","split":"train"},
     {"q":"how do i schedule a job without emailing the customer","intent":"howto","expect":"jobs-scheduling#schedule-it","page":"Invoicing & Administration > Jobs > Job Board","split":"test"},
     {"q":"switch the job scheduler to month view","intent":"howto","expect":"jobs-scheduling#schedule-it","page":"Invoicing & Administration > Jobs > Job Board","split":"train"},
-    {"q":"im having problems with the scheduler showing no available times","intent":"troubleshoot","expect":"trouble:jobs","page":"Invoicing & Administration > Jobs > Job Board","split":"train"}
+    {"q":"im having problems with the scheduler showing no available times","intent":"troubleshoot","expect":"trouble:jobs","page":"Invoicing & Administration > Jobs > Job Board","split":"train"},
+    {"q":"which customer owes me the most money","intent":"howto","expect":"oliver-basics#steps-see-who-owes-you-money-and-chase-them-who-to-chase","page":"Invoicing & Administration > Billing > Invoices","split":"train","added":"7 Dec: Brandon's money-loop walk, Who to chase by customer"},
+    {"q":"how do i send a customer a reminder for all their late invoices","intent":"howto","expect":"oliver-basics#steps-see-who-owes-you-money-and-chase-them-who-to-chase","page":"Invoicing & Administration > Billing > Invoices","split":"train","added":"7 Dec: Brandon's money-loop walk, Who to chase by customer"},
+    {"q":"im having problems with who to chase","intent":"troubleshoot","expect":"trouble:payments","page":"Invoicing & Administration > Billing > Invoices","split":"train","added":"7 Dec: Brandon's money-loop walk, Who to chase by customer"}
   ]
 }

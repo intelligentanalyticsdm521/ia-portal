@@ -22,6 +22,9 @@ import { useActiveAccount } from "../../auth/useAccessToken";
 import { oliverFetchRaw, oliverDownload } from "../../lib/oliverApi";
 import { InvoiceCreateForm } from "./InvoiceCreateForm";
 import { ReadyToInvoicePanel } from "./ReadyToInvoicePanel";
+import { WhoToChasePanel } from "./WhoToChasePanel";
+import { CustomerModal } from "../../components/oliver/customer/CustomerModal";
+import { chaseRowTarget } from "../../lib/oliver/whoToChase";
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
 import { useOliverLocations } from "../../hooks/useOliverLocations";
@@ -186,7 +189,7 @@ export function OliverInvoicesPage() {
   // return — a hook below one runs on some renders only.
   const insightsPayload = useProductInsightsPayload('oliver').payload;
 
-  const { get, post, patch, ready } = useOliverApi();
+  const { get, post, patch, del, ready } = useOliverApi();
   const loc = useOliverLocations();
   const { instance } = useMsal();
   // useActiveAccount, NOT useMsal().accounts[0]: under VITE_DEV_AUTH=1 there
@@ -366,6 +369,18 @@ export function OliverInvoicesPage() {
     next.delete("view");
     setSearchParams(next);
   }, [searchParams, setSearchParams]);
+  // Who to chase (7 Dec 2026, Brandon's money-loop walk): one row per customer,
+  // a view of this page like Ready to invoice (?view=chase).
+  const showChase = view === "chase";
+  const openChase = useCallback(() => {
+    const next = new URLSearchParams(searchParams);
+    next.set("view", "chase");
+    setSearchParams(next);
+  }, [searchParams, setSearchParams]);
+  /** The customer window a Who to chase row opened. */
+  const [chaseOpen, setChaseOpen] = useState<
+    { customerKind: "company"; customerLumenId: string } | { customerId: string } | null
+  >(null);
   const [batchNote, setBatchNote] = useState<string | null>(null);
 
   // The server filtered and paged the rows (status pill, search, page).
@@ -480,12 +495,57 @@ export function OliverInvoicesPage() {
     );
   }
 
+  if (showChase) {
+    return (
+      <OliverPageWrapper title="Invoices" subtitle="Who to chase" error={null} loading={false}>
+        <WhoToChasePanel
+          api={{ get }}
+          onBack={closeReady}
+          detail={insightsPayload?.detail}
+          onOpenRow={(row) => {
+            const t = chaseRowTarget(row);
+            if (!t) return;
+            if ("invoiceId" in t) setDetailId(t.invoiceId);
+            else setChaseOpen(t);
+          }}
+        />
+        {chaseOpen && (
+          <CustomerModal
+            {...chaseOpen}
+            initialSection="invoices"
+            initialInvoiceFilter="outstanding"
+            onClose={() => setChaseOpen(null)}
+            onChanged={() => { void reload(); }}
+            api={{ get, post, patch, del }}
+          />
+        )}
+        {detailId && (
+          <InvoiceDetailDrawer
+            invoiceId={detailId}
+            onClose={() => setDetailId(null)}
+            onChanged={() => { reload(); }}
+            api={{ get, post, patch }}
+          />
+        )}
+      </OliverPageWrapper>
+    );
+  }
+
   return (
     <OliverPageWrapper title="Invoices" subtitle="Invoice management" error={error} loading={loading}>
-      <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
-        { id: 'oliver_overdue_invoices', label: 'Who to chase' },
-        { id: 'oliver_invoice_aging', label: 'Receivables aging' },
-      ]} />
+      {/* Who to chase is a view of this page now, one row per customer
+          (7 Dec 2026); Receivables aging stays the Insights report. */}
+      <ReportBar product="oliver" detail={insightsPayload?.detail}
+        lead={
+          <button type="button" data-tour="oliver-who-to-chase" onClick={openChase}
+            title="Who owes you money, one row per customer, most owed first"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#2D9CDB] hover:text-[#2D9CDB]">
+            Who to chase
+          </button>
+        }
+        reports={[
+          { id: 'oliver_invoice_aging', label: 'Receivables aging' },
+        ]} />
       <PageHeader
         title="Invoices"
         subtitle="Send, track, and reconcile invoices through Stripe"
