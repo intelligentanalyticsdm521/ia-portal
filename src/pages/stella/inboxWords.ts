@@ -17,3 +17,15 @@ export const INBOX_WORDS = {
   personalTitle: "This is personal: take it out of your business books",
   subtitle: "Your bank's new lines wait here until you say what each one was for.",
 } as const;
+
+/**
+ * A line in a month the owner closed (D-CODEX-INBOX-MATCH-CLOSED-MONTH, 7 Dec 2026): said on the row, up
+ * front, in place of buttons that would be refused. `month` is "November 2026".
+ */
+export const CLOSED_MONTH_WORDS = {
+  note: (month: string) => `${month || "This month"} is closed, so this line is locked.`,
+  what: "Reopen it in Month end to match or categorize it; closing it again afterwards is one click.",
+  button: "Open Month end",
+  /** Row hint when the closed line also has a match hint: the match waits too. */
+  title: "A closed month cannot be changed. Reopen it in Month end first.",
+} as const;
