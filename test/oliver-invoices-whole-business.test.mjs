@@ -28,7 +28,7 @@ test("the list asks for a page of 100 with the pill and the search, and the summ
   assert.equal(q.get("page"), "3");
   assert.equal(q.get("per_page"), "100");
   assert.equal(invoiceSummaryQuery({ status: "", search: "" }), "");
-  assert.match(page, /`\/invoices\?\$\{invoiceListQuery\(\{ status: filter, search: searchSent, page \}\)\}`/);
+  assert.match(page, /`\/invoices\?\$\{invoiceListQuery\(\{ status: filter, search: searchSent, page, sort \}\)\}`/);
   assert.match(page, /`\/invoices\/summary\?\$\{invoiceSummaryQuery\(\{ status: filter, search: searchSent \}\)\}`/);
 });
 

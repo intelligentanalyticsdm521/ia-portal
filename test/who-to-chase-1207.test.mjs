@@ -97,7 +97,8 @@ test("a reminder is asked first, through the Reminders page's own send, and only
   const cm = read("src/components/oliver/customer/CustomerModal.tsx");
   assert.match(cm, /const askReminder = \(\) => setAsk\(\{/);
   assert.match(cm, /onConfirm: \(\) => \{ void sendReminders\(\); \}/);
-  assert.match(cm, /lateRows\.length > 0 && \{ key: "remind", label: "Send a reminder", tone: "accent", onClick: askReminder/);
+  // Codex 7 Dec 2026 (chase-in-one-place): the button says what it covers ("Remind about 2 late invoices").
+  assert.match(cm, /lateRows\.length > 0 && \{ key: "remind", label: `Remind about \$\{lateRows\.length\} late invoice\$\{lateRows\.length === 1 \? "" : "s"\}`, tone: "accent", onClick: askReminder/);
   assert.match(cm, /await api\.post\(`\/reminders\/send\/\$\{i\.invoice_id\}`\)/);
   assert.match(cm, /<ConfirmDialog ask=\{ask\} product="oliver"/);
   assert.match(cm, /footer=\{footer\}/);

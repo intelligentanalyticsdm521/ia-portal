@@ -35,7 +35,9 @@ const T = (answer: string, asks: string[], more: Omit<PageTerm, "answer" | "asks
 
 export const PAGE_TERMS: Record<string, PageTerm> = {
   // ── SPARK: CRM & Marketing ─────────────────────────────────────────────
-  spark_overview: T("Your marketing week at a glance: new contacts, campaigns sent, opens and clicks, new leads and inquiries.", ["how is my marketing doing", "spark dashboard", "where are my marketing numbers", "how many emails did I send this month"], { synonyms: ["marketing dashboard", "crm home"] }),
+  // D-CODEX-ASK-IDA-SPARK-OVERVIEW-WORDS (7 Dec 2026): Ask IDA read this out on SPARK Overview and named campaigns
+  // sent, opens and clicks, which the page does not show. The words are the page's own sections.
+  spark_overview: T("This month's use of your plan (emails, texts, contacts, Lead Inbox, lead gen), the setup steps still open, and Worth a look: inquiries that went quiet and other things to act on.", ["how is my marketing doing", "spark dashboard", "where are my marketing numbers", "how many emails did I send this month"], { synonyms: ["marketing dashboard", "crm home"] }),
   spark_contacts: T("Everyone you know, one row per person. Open a person to see their notes, tags, emails, jobs and lifecycle status; Import brings a spreadsheet in.", ["where are my contacts", "where is my customer list", "how do I add a contact", "how do I import my customers", "where do I find a customer"], {
     synonyms: ["customer list", "address book", "people", "import contacts", "upload a spreadsheet"],
     steps: ["Open CRM & Marketing > CRM > Contacts.", "Press New contact to add one person, or Import to bring in a spreadsheet (.csv or Excel).", "Click a person to open their window: notes, tags, emails, jobs and lifecycle status.", "Duplicates merge into the person you already have instead of making a twin."],

@@ -34,12 +34,26 @@ export const EMPTY_INVOICE_SUMMARY: InvoiceListSummary = {
   overdue: 0, overdue_count: 0, matching: 0,
 };
 
-/** The list's query string: status pill, search box, page. */
-export function invoiceListQuery(opts: { status?: string; search?: string; page?: number; perPage?: number }): string {
+/**
+ * The Sent pill's status: every invoice sent and still owed (oliver-api lib/invoiceList.js OWED_FILTER).
+ * 7 Dec 2026 (D-CODEX-SENT-PILL-MISSES-PAST-DUE): the pill asked status=sent, so an invoice stored
+ * past_due with no due date (the All list labels it "sent") and every part-paid invoice were in no pill.
+ */
+export const SENT_PILL_STATUS = "owed";
+
+/**
+ * The column sort the server applies to the WHOLE list before it cuts a page (D-CODEX-INVOICE-SORT-ONE-PAGE,
+ * 7 Dec 2026: Amount high to low sorted only the 100 rows on screen). null = newest first.
+ */
+export type InvoiceSort = { key: string; direction: "asc" | "desc" } | null;
+
+/** The list's query string: status pill, search box, sort, page. */
+export function invoiceListQuery(opts: { status?: string; search?: string; page?: number; perPage?: number; sort?: InvoiceSort }): string {
   const q = new URLSearchParams();
   if (opts.status) q.set("status", opts.status);
   const s = (opts.search ?? "").trim();
   if (s) q.set("search", s);
+  if (opts.sort) { q.set("sort", opts.sort.key); q.set("dir", opts.sort.direction); }
   q.set("page", String(Math.max(1, Math.floor(opts.page ?? 1))));
   q.set("per_page", String(opts.perPage ?? INVOICE_PAGE_SIZE));
   return q.toString();
@@ -73,7 +87,7 @@ export function normalizeInvoiceSummary(raw: unknown): InvoiceListSummary {
 
 /** Pill counts for the whole business ("" = All). */
 export function invoicePillCounts(s: InvoiceListSummary): Record<string, number> {
-  return { ...s.counts, "": s.total };
+  return { ...s.counts, "": s.total, [SENT_PILL_STATUS]: s.outstanding_count };
 }
 
 /** "1-100 of 2,240", or null when everything fits on one page. */

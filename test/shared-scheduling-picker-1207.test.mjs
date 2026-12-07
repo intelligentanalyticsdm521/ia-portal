@@ -60,7 +60,8 @@ const PARITY = [
   ["Schedule job", "a click selects (and unselects); nothing saves until confirm", /setSelected\(selected\?\.startUtc === s\.startUtc \? null : s\)/, ["picker", /onChange\(on \? null : \{ startUtc: s\.startUtc, endUtc: s\.endUtc \}\)/], "port"],
   ["Schedule job", "footer says what will be booked", /\{isMove \? "Move to" : "Book for"\} \{fmtWhen\(selected\.startUtc\)\}/, ["schedule", /\{isMove \? "Move to" : "Book for"\} \{fmtWhen\(selected\.startUtc\)\}/], "port"],
   ["Schedule job", "Nothing changes until you confirm.", /Nothing changes until you confirm\./, ["schedule", /Nothing changes until you confirm\./], "port"],
-  ["Reschedule", "Keep the old time / Confirm the new time", /Keep the old time/, ["schedule", /Keep the old time[\s\S]*Confirm the new time/], "port"],
+  // Codex 7 Dec 2026 (move-a-job-quietly): the save button says whether the customer is emailed.
+  ["Reschedule", "Keep the old time / Save and email the customer (Save, no email)", /Keep the old time/, ["schedule", /Keep the old time[\s\S]*confirmLabel\(isMove, emailCustomer\)[\s\S]*|if \(isMove\) return emailCustomer \? "Save and email the customer" : "Save, no email";[\s\S]*Keep the old time/], "port"],
   ["Schedule job", "saves start and end on the job", /scheduled_start: slot\.startUtc,\s*scheduled_end: slot\.endUtc,/, ["schedule", /scheduled_start: slot\.startUtc,\s*scheduled_end: slot\.endUtc,/], "port"],
   ["Schedule job", "says what booking moved (job to Scheduled, customer's status)", /lifecycleMoveWords\(saved\?\.lifecycle_move/, ["schedule", /lifecycleMoveWords\(saved\?\.lifecycle_move/], "port"],
   ["Schedule job", "busy while saving (Moving…)", /"Moving…"/, ["schedule", /"Moving…"/], "port"],

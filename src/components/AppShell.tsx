@@ -435,6 +435,20 @@ export function AppShell() {
   // opened from the menu began wherever the last one was left (Plan & Pricing, scrolled down). A different
   // page (a different path; a tab or filter in the address does not count) starts at the top.
   useEffect(() => { if (mainRef.current) mainRef.current.scrollTop = 0; }, [location.pathname]);
+  // D-CODEX-PAGE-DOWN-DOES-NOTHING (7 Dec 2026): <main> scrolls, not the window, so Page Down, Space and the
+  // arrow keys did nothing on a page just opened until something in it was clicked. A new page hands the
+  // keyboard to <main> when nothing else holds it (a box a page focuses on its own keeps it).
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const el = mainRef.current;
+      if (!el) return;
+      const active = document.activeElement;
+      const free = !active || active === document.body || active === document.documentElement
+        || (!el.contains(active) && !!active.closest("header, nav, aside, [data-app-chrome]"));
+      if (free) el.focus({ preventScroll: true });
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [location.pathname]);
   // A menu row whose address differs only after the "?" is a page change too (Month end > Reconcile vs
   // Close the month, Settings > IDA's rows): the phone Menu closes on it as on any other row
   // (D-PHONE-MENU-STAYS-OPEN-SAME-PATH, found at 390 on 29 Nov 2026: the sheet stayed over the page).
@@ -616,7 +630,8 @@ export function AppShell() {
         <PullToRefresh scrollRef={mainRef} enabled={navMode !== "full"} />
         <main
           ref={mainRef}
-          className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#F2F6F9]"
+          tabIndex={-1}
+          className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#F2F6F9] outline-none"
           // Ask IDA's bubble sits bottom right over the page (approved mockup: "in a corner the page keeps
           // clear, so it never covers a list or a button"): the page's end scrolls clear of it.
           // --iadm-main-pad-b: the same bottom padding, for a page's sticky bottom bar to reach past it to the

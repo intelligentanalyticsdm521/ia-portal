@@ -79,6 +79,25 @@ export function stepCursor(cursor: Date, view: CalendarView, dir: 1 | -1): Date 
   return new Date(cursor.getFullYear(), cursor.getMonth() + dir, 1);
 }
 
+/**
+ * The picked day after the arrow steps the calendar: the same weekday a week on, or the same date a month on
+ * (the month's last day when it is shorter), moved inside the allowed days; null when the new week or month
+ * holds no day that can be picked. D-CODEX-PICKER-NEXT-WEEK-KEEPS-DAY (7 Dec 2026): after Next week the
+ * calendar showed Dec 13-19 while "Available times" still listed Monday, Dec 7.
+ */
+export function stepDay(day: Date, view: CalendarView, dir: 1 | -1, min?: Date | null, max?: Date | null): Date | null {
+  let next: Date;
+  if (view === "week") next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 7 * dir);
+  else {
+    const last = new Date(day.getFullYear(), day.getMonth() + dir + 1, 0).getDate();
+    next = new Date(day.getFullYear(), day.getMonth() + dir, Math.min(day.getDate(), last));
+  }
+  if (inRange(next, min, max)) return stripTime(next);
+  const shown = visibleDays(cursorFor(next, view), view).filter((d) => inRange(d, min, max));
+  if (!shown.length) return null;
+  return stripTime(dir === 1 ? shown[0] : shown[shown.length - 1]);
+}
+
 /** The calendar heading: "Dec 6 – Dec 12, 2026" for a week, "December 2026" for a month. */
 export function cursorLabel(cursor: Date, view: CalendarView): string {
   if (view === "month") return cursor.toLocaleDateString("en-US", { month: "long", year: "numeric" });

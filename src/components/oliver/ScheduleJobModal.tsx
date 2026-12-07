@@ -59,6 +59,15 @@ export function lifecycleMoveWords(m: LifecycleMove | null | undefined): string 
   return parts.join(" ");
 }
 
+/**
+ * The save button says whether the customer is emailed (Codex 7 Dec 2026, move-a-job-quietly: the button read
+ * "Confirm the new time" with the email box ticked or not). PURE.
+ */
+export function confirmLabel(isMove: boolean, emailCustomer: boolean): string {
+  if (isMove) return emailCustomer ? "Save and email the customer" : "Save, no email";
+  return emailCustomer ? "Book and email the customer" : "Book, no email";
+}
+
 /** What happened to the customer's email, in the owner's words. PURE. */
 export function emailOutcomeWords(asked: boolean, notice: { sent?: boolean; reason?: string } | null | undefined): string {
   if (!asked) return "The customer was not emailed (you unticked it).";
@@ -75,7 +84,7 @@ export function ScheduleJobModal({ jobId, jobTitle, jobNumber, customerName, cur
   const [saving, setSaving] = useState(false);
   // Brandon, 25 Sep 2026: "Currently I just click 10:30 and it sends, but it
   // should hold and then make the client click confirm & send… That way there
-  // are no accidental clicks." A click SELECTS; "Confirm the new time" saves.
+  // are no accidental clicks." A click SELECTS; the save button (confirmLabel) saves.
   const [selected, setSelected] = useState<PickedTime | null>(null);
   // Brandon, 7 Dec 2026: the email is a choice, on by default.
   const [emailCustomer, setEmailCustomer] = useState(true);
@@ -132,7 +141,7 @@ export function ScheduleJobModal({ jobId, jobTitle, jobNumber, customerName, cur
           )}
           <IadmButton variant="ghost" onClick={onClose} disabled={saving}>{isMove ? "Keep the old time" : "Close"}</IadmButton>
           <IadmButton variant="primary" onClick={() => void confirm()} disabled={!selected || saving}>
-            {saving ? "Moving…" : (isMove ? "Confirm the new time" : "Confirm this time")}
+            {saving ? "Moving…" : confirmLabel(isMove, emailCustomer)}
           </IadmButton>
         </div>
       }

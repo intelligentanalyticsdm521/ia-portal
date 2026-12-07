@@ -171,7 +171,7 @@ export function NeedsSchedulingRail({ reloadKey, locationId, onCount, onSchedule
                 data-rail-schedule
                 onClick={() => setScheduling(j)}
               >
-                Schedule
+                Schedule it
               </button>
             )}
           </div>

@@ -21,7 +21,7 @@
 // nav-dump tours of derivedTours.ts are gone: every tour is a journey's steps
 // (src/journeys), reached from Help, Ask ARGUS, Explain this page and the
 // welcome walk-through.
-import { announceTourTarget, clearTourTarget, clipToScroller, findTourTarget, isClosedTab, isFirstChoice, scrollForRoom, scrollParentBox, sideScrollParentBox, SETTLE_GAP_MS, SETTLE_MAX_MS, tallerThanRoom, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, tourTargetSettled, TOUR_TARGET_OPEN_MS, targetSearchMs, type RingBox } from "../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, clipToScroller, findTourTarget, isClosedTab, isFirstChoice, scrollForRoom, scrollParentBox, sideScrollParentBox, SETTLE_GAP_MS, SETTLE_MAX_MS, tallerThanRoom, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, tourTargetSettled, TOUR_TARGET_OPEN_MS, targetSearchMs, isMenuRowSelector, type RingBox } from "../lib/tourTarget";
 
 /** How long a stop waits for its own target before lighting a fallback. */
 export const FALLBACK_GRACE_MS = 1500;
@@ -40,6 +40,8 @@ export const TOUR_STUCK_NEXT_LABEL = "Next";
 export const TOUR_CARD_W = 320;
 /** Said on a card drawn with no ring when the stop has no words of its own for why (tourNoRingNote). */
 export const NOT_ON_SCREEN_WORDS = "This one isn't visible on your screen right now: the description above still applies.";
+/** Said on a phone for a stop that lights a menu row: the menu sits behind Menu in the bar at the bottom. */
+export const PHONE_MENU_WORDS = "On a phone this page's menu row is under Menu, at the bottom right: the description above still applies.";
 
 /**
  * What a card says about its ring (D-TOUR768-CRM-STOP8 ... STOP191, D-TOUR768-CONSULTING-STOP17/19, 29 Nov 2026:
@@ -52,8 +54,11 @@ export const NOT_ON_SCREEN_WORDS = "This one isn't visible on your screen right 
  *   - only a stop with neither a target nor whenMissing (a page's own welcome) says nothing extra, and
  *     test/tour768-fixes-1129.test.mjs keeps the CRM & Marketing and Consulting Tours free of those.
  */
-export function tourNoRingNote(step: Pick<TourStep, "targetSelector" | "whenMissing" | "placement">, ringed: boolean, ownTarget: boolean): { words: string; kind: "own" | "generic" } | null {
+export function tourNoRingNote(step: Pick<TourStep, "targetSelector" | "whenMissing" | "placement">, ringed: boolean, ownTarget: boolean, phoneMenu = false): { words: string; kind: "own" | "generic" } | null {
   if (step.whenMissing && (!ringed || !ownTarget)) return { words: step.whenMissing, kind: "own" };
+  // D-CODEX-PHONE-TOUR-MENU-ROW-OFFSCREEN (7 Dec 2026): on a phone the menu is folded into Menu, so a page Tour's
+  // first stop (its menu row) said "isn't visible on your screen" with no word of where the row is.
+  if (!ringed && phoneMenu && isMenuRowSelector(step.targetSelector)) return { words: PHONE_MENU_WORDS, kind: "generic" };
   if (!ringed && step.targetSelector && step.placement !== "center") return { words: NOT_ON_SCREEN_WORDS, kind: "generic" };
   return null;
 }
@@ -462,7 +467,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   // The words fit the button (PBP-20, PBP-42): the last stop says Finish, every other stop Next.
   const isLast = stepIdx + 1 === tour.steps.length;
   // Why there is no ring, or why a fallback is lit (tourNoRingNote).
-  const note = tourNoRingNote(step, !!targetRect, ownTarget);
+  const note = tourNoRingNote(step, !!targetRect, ownTarget, window.innerWidth < 768);
 
   // Tooltip position.
   //

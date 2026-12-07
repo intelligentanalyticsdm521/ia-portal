@@ -164,14 +164,19 @@ export function OliverContactsPage() {
   const [focusLocationId, setFocusLocationId] = useState<string | null>(null);
   useEffect(() => {
     const raw = linkParams.get("customer");
-    if (!raw) return;
-    const [kind, id] = raw.split(":");
+    // ?focus=<OLIVER contact id>: the New customer drawer's "Open it" on an "Already a customer" match opens
+    // that person's record (D-CODEX-DUPLICATE-OPEN-IT-LIST-ONLY, 7 Dec 2026: it opened the list and the
+    // owner had to search for the person).
+    const focus = linkParams.get("focus");
+    if (!raw && !focus) return;
+    if (focus) setPickedId(focus);
+    const [kind, id] = (raw || "").split(":");
     if (kind === "company" && id) {
       setPickedCompany({ kind: "company", id });
       setFocusLocationId(linkParams.get("location"));
     }
     const next = new URLSearchParams(linkParams);
-    next.delete("customer"); next.delete("location");
+    next.delete("customer"); next.delete("location"); next.delete("focus");
     setLinkParams(next, { replace: true });
   }, [linkParams, setLinkParams]);
   const [showCreate, setShowCreate] = useState(false);
