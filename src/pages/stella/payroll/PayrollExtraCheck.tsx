@@ -4,7 +4,8 @@
 //   the record window from Run payroll > Extra check: Who, Why, For the payroll of, hours and rate or an amount, the
 //   worked-out lines, the two ways to pay (direct deposit, or a paper check handed over now with its number),
 //   Cancel / Review the extra check, then one look before it is recorded.
-//   Payroll runs lists them as "Extra check" or "Final pay" rows with Print the stub.
+//   Payroll runs lists them as "Extra check" or "Final pay" rows with Print the stub. A paper check posts to the books
+//   like any payroll (it lands as a payroll run on the server): each row says so and opens that run (books and bank).
 // Every plan. The server works the taxes out as on the regular payroll (GET /ledger/payroll/stella/extra-checks/new
 // as the fields change) and sends the words.
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -177,6 +178,7 @@ export function ExtraCheckWindow({ open, onClose, prefill, onRecorded }: {
             <div style={h3}>{made.name}: {made.reason_words}</div>
             <div><span style={pill(made.status === "paid" ? "ok" : "stella")}>{made.status_words}</span></div>
             {made.words && <div style={{ fontSize: 12, color: P.ink }}>{made.words}</div>}
+            {made.books_words && <div style={{ fontSize: 12, color: P.muted }} data-tour="payroll-extra-books">{made.books_words}</div>}
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {made.status === "draft" && made.method === "direct_deposit" && <button type="button" style={btn("primary", busy)} disabled={busy} onClick={approve} data-tour="payroll-extra-approve">Approve</button>}
               <button type="button" style={btn()} onClick={() => stub(made)} data-tour="payroll-extra-stub">{PW.printStub}</button>
@@ -189,7 +191,7 @@ export function ExtraCheckWindow({ open, onClose, prefill, onRecorded }: {
 }
 
 /** Payroll runs: the extra checks and final pays, each with its stub. Nothing is drawn when there are none. */
-export function ExtraChecksList({ refreshKey }: { refreshKey?: number }) {
+export function ExtraChecksList({ refreshKey, onOpenRun }: { refreshKey?: number; onOpenRun?: (runId: string) => void }) {
   const { get, ready } = useStellaApi();
   const { openPdf } = usePayrollApi();
   const [rows, setRows] = useState<ExtraCheck[]>([]);
@@ -214,11 +216,13 @@ export function ExtraChecksList({ refreshKey }: { refreshKey?: number }) {
             <span style={{ ...pill(x.is_final_pay ? "warn" : "stella"), marginRight: 6 }}>{x.is_final_pay ? PW.finalPay : PW.extraCheck}</span>
             <b style={{ fontSize: 13, color: P.ink }}>{x.name}</b>
             <div style={{ fontSize: 12, color: P.muted, marginTop: 2 }}>{[x.reason_words, x.line_words, x.method_words, x.pay_date ? `paid ${dayNoYear(x.pay_date)}` : null].filter(Boolean).join(" · ")}</div>
+            {x.books_words && <div style={{ fontSize: 12, color: x.books_status === "posted" ? P.ok : P.muted, marginTop: 2 }} data-extra-books={x.books_status || "none"}>{x.books_words}</div>}
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <span style={{ fontSize: 13, fontWeight: 600, color: P.ink, fontVariantNumeric: "tabular-nums" }}>{money(x.net)}</span>
             <span style={pill(x.status === "paid" ? "ok" : "plain")}>{x.status_words}</span>
             <button type="button" style={btn()} onClick={() => stub(x)} data-tour="payroll-extra-print-stub">{PW.printStub}</button>
+            {x.payroll_run_id && onOpenRun && <button type="button" style={btn()} onClick={() => onOpenRun(x.payroll_run_id as string)} data-tour="payroll-extra-open-run">{PW.booksAndBank}</button>}
           </div>
         </div>
       ))}

@@ -61,10 +61,11 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: read the forecasts",
-      asks: ["payroll forecast 30 60 90 days", "will i have enough for payroll next month", "lowest point in my bank after payroll", "overtime hours each payroll", "what do the striped bars mean"],
+      asks: ["payroll forecast 30 60 90 days", "will i have enough for payroll next month", "lowest point in my bank after payroll", "overtime hours each payroll", "what do the striped bars mean", "where does the payroll forecast come from", "why does my forecast use the average"],
       steps: [
         "Open Ledger & Reporting → Payroll → Payroll review and press Forecasts.",
-        "Three numbers: what payroll will cost in the next 30, 60 and 90 days, from your scheduled paydays and the hours expected on your schedule.",
+        "Three numbers: what payroll will cost in the next 30, 60 and 90 days. Each payday is priced from the jobs on your OLIVER schedule in its pay period: the scheduled hours times each person's rate (hours over 40 in a week at time and a half), salaries, per-job pay, contractors and your employer taxes.",
+        "A payday with no jobs on your schedule yet uses the average of your last payrolls instead, and a line under the numbers says which paydays. Schedule jobs in OLIVER and the forecast follows them.",
         "The line under them says your payroll bank account's lowest point in the next 30 days with the invoices you expect, and whether that is enough.",
         "Overtime hours each payroll is a bar for each payday. Solid bars are payrolls already paid; striped bars are the forecast from your schedule.",
       ],

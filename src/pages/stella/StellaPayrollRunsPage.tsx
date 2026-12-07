@@ -38,7 +38,7 @@ import {
   runsSubtitle, runsWords, waitingNote, booksWords, bankWords, phoneLine, runSubtitle, readySubtitle, formulaWords,
   bankRows, bankLineLabel, deductionLabel, afterPostWords, estimateDifference,
   OWNER_VIEWER, PAY_HIDDEN_NOTE, CONSULTANT_READ_ONLY_NOTE, HIDDEN,
-  type PayrollOverview, type PayrollRun, type RunDetail,
+  isExtraCheckRun, type PayrollOverview, type PayrollRun, type RunDetail,
 } from "../../lib/payrollRuns";
 
 type Filter = (typeof RUNS_PAGE.filters)[number]["key"];
@@ -159,7 +159,7 @@ function PayrollRunsList() {
               })}
             </div>
           )}
-          <ExtraChecksList />
+          <ExtraChecksList onOpenRun={(id) => setParams({ run: id })} />
           {runs && runs.length > 0 && !isPhone && (
             <div style={{ ...card, padding: "6px 8px", overflowX: "auto" }} data-tour="stella-payroll-table">
               <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 760 }}>
@@ -171,7 +171,7 @@ function PayrollRunsList() {
                     return (
                       <tr key={run.payroll_run_id} onClick={() => setParams({ run: run.payroll_run_id })} style={{ cursor: "pointer" }}>
                         <td style={{ ...td, fontWeight: 600 }}>{dayMonthYear(run.pay_date)}</td>
-                        <td style={td}>{periodWords(run.period_start, run.period_end)}</td>
+                        <td style={td}>{isExtraCheckRun(run) ? run.source_label : periodWords(run.period_start, run.period_end)}</td>
                         <td style={{ ...td, ...r }}>{run.people ?? ""}</td>
                         <td style={{ ...td, ...r }}>{money(run.totals.gross)}</td>
                         <td style={{ ...td, ...r }}>{money(run.totals.employer_taxes)}</td>

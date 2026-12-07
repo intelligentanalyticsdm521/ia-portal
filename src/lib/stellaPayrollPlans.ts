@@ -62,6 +62,7 @@ export const PLAN_WORDS = {
   reviewTabs: ["Review", "Forecasts"] as const,
   recommendations: "Recommendations",
   forecastLegend: "Striped = forecast from your schedule.",
+  booksAndBank: "Books and bank",
   nextQuestion: "Next question",
   lastDay: "Last day worked",
   finalPay: "Final pay",
@@ -197,6 +198,8 @@ export interface ForecastData {
   locked: boolean | LockedCard | null; locked_card?: LockedCard | null;
   updated_words?: string; talk?: { label: string; message: string }; empty_words?: string | null;
   tiles?: Tile2[]; bank_words?: string | null;
+  /** Where payroll cash comes from when the schedule cannot price a payday (the average of the last payrolls), in plain words. */
+  basis_words?: string | null;
   overtime?: { title: string; bars: ForecastBar[]; note: string | null };
   labor_per_job?: Tile2 | null;
 }
@@ -227,6 +230,8 @@ export interface ExtraCheck {
   gross: number; taxes: number; net: number; method: string; method_words: string; check_number: string | null;
   status: "draft" | "recorded" | "approved" | "paid"; status_words: string; pay_date: string | null; approve_by: string | null; created_on: string | null;
   is_final_pay: boolean; stub_path: string | null; words: string | null;
+  /** A paper check posts to the books like any payroll: the run it landed as, its status, and the words. */
+  payroll_run_id?: string | null; books_status?: "posted" | "ready" | "reversed" | "skipped" | null; books_words?: string | null;
 }
 export interface ExtraCheckForm { worker_id: string; reason: string; for_pay_date: string; hours: string; rate: string; amount: string; method: string; check_number: string }
 export interface FinalPayData {

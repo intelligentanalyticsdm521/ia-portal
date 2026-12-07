@@ -73,6 +73,7 @@ export interface RunTotals {
 export interface PayrollRun {
   payroll_run_id: string;
   provider: string;
+  external_id?: string | null;
   source_label: string | null;
   status: RunStatus;
   pay_date: string;
@@ -358,9 +359,15 @@ export function bankWords(run: Pick<PayrollRun, "status" | "pay_date" | "debit_d
   return { text: short ? `Bank ${matched} of ${expected}` : `${matched} of ${expected} matched`, tone: matched >= expected ? "ok" : "wait" };
 }
 
+/** A paper extra check or final pay IDA posted as a run (provider "ida", external id extra_check:<id>): it has no pay
+ *  period, so the list says "Extra check" or "Final pay" in its place (mockup: "shows in Payroll runs as Extra check"). */
+export function isExtraCheckRun(run: Pick<PayrollRun, "provider" | "source_label"> & { external_id?: string | null }): boolean {
+  return run.provider === "ida" && /^extra_check:/i.test(String(run.external_id || ""));
+}
+
 /** The phone card's second line: "27 Oct to 9 Nov • 3 people". */
-export function phoneLine(run: Pick<PayrollRun, "period_start" | "period_end" | "people">): string {
-  const p = periodWords(run.period_start, run.period_end);
+export function phoneLine(run: Pick<PayrollRun, "period_start" | "period_end" | "people"> & Partial<Pick<PayrollRun, "provider" | "source_label" | "external_id">>): string {
+  const p = run.provider && isExtraCheckRun(run as PayrollRun) ? run.source_label : periodWords(run.period_start, run.period_end);
   const n = Number(run.people || 0);
   return [p, n ? plural(n, "person", "people") : null].filter(Boolean).join(" • ");
 }

@@ -831,7 +831,7 @@ export const STELLA_PAGES: PageContentMap = {
     body:
       "Until setup is done this page is Set up payroll: five steps (your business, bank and payroll taxes, pay schedule, people, pay earlier this year). After that it shows your next payroll with Start a payroll run, and it is where each payroll is reviewed and approved. Your plan (Essentials, Growth or Authority) shows beside the title. Nothing is paid until you approve.",
     more:
-      "Step 2, Bank and payroll taxes, has six items, each marked Done, Waiting, Needs you or Done by IDA: link the business bank (the account STELLA already syncs is offered first, in Plaid's own window), sign Form 8655 and the payroll agreement with a checkbox signature, give IDA access to Iowa withholding in GovConnectIowa, assign IDA as your agent in myIowaUI, your Iowa numbers and unemployment rate, and federal deposits, which IDA makes for you. Run payroll opens when the bank is linked and Form 8655 and the agreement are signed. Review and approve shows three numbers first (the total cost, what leaves your bank and when, what your team gets), then on Growth and Authority the IDA Payroll Checker: each thing that looks unusual, with Looks right and Fix it, and every one needs an answer before Approve payroll. Then the money, your bank's balance, the entry it posts to your books and each person's gross and take-home; a person leaving is marked Final pay. After setup, Growth and Authority see a faster-deposits card: next-day or same-day pay turns on with a payroll reserve or after 3 clean payrolls. Extra check pays someone outside the regular payroll. On Authority, answering Yes to Pay earlier this year opens Bring in your old payroll, where IDA reads your old payroll's reports. Every payroll page ends with Payroll services provided by IDA AI, and Get payroll help opens two doors: payroll questions to Ask IDA first, then IDA support; sign-in and app questions to IDA support or Ask IDA.",
+      "Step 2, Bank and payroll taxes, has six items, each marked Done, Waiting, Needs you or Done by IDA: link the business bank (the account STELLA already syncs is offered first, in Plaid's own window), sign Form 8655 and the payroll agreement with a checkbox signature, give IDA access to Iowa withholding in GovConnectIowa, assign IDA as your agent in myIowaUI, your Iowa numbers and unemployment rate, and federal deposits, which IDA makes for you. Run payroll opens when the bank is linked and Form 8655 and the agreement are signed. Review and approve shows three numbers first (the total cost, what leaves your bank and when, what your team gets), then on Growth and Authority the IDA Payroll Checker: each thing that looks unusual, with Looks right and Fix it, and every one needs an answer before Approve payroll. Then the money, your bank's balance, the entry it posts to your books and each person's gross and take-home; a person leaving is marked Final pay. After setup, Growth and Authority see a faster-deposits card: next-day or same-day pay turns on with a payroll reserve or after 3 clean payrolls. Extra check pays someone outside the regular payroll. On Authority, answering Yes to Pay earlier this year opens Bring in your old payroll, where IDA reads your old payroll's reports (CSV, or a PDF with text; a scanned PDF asks for the CSV export). Every payroll page ends with Payroll services provided by IDA AI, and Get payroll help opens two doors: payroll questions to Ask IDA first, then IDA support; sign-in and app questions to IDA support or Ask IDA.",
     whenMissing: "Run payroll shows once your business adds STELLA Payroll on Plan & Pricing (STELLA card, Add-ons, Compare plans). Press Next.",
     onPage: [
       {
@@ -856,7 +856,7 @@ export const STELLA_PAGES: PageContentMap = {
       },
       {
         title: "Extra check",
-        body: "Pay that was missed or short, outside the regular payroll: who, why, which payroll it belongs to, the hours and rate or an amount. IDA works the taxes out the same way and shows what the person gets. Pay it by direct deposit, or hand over a paper check now and enter its number; IDA records it and prints the stub. It shows on Payroll runs as Extra check.",
+        body: "Pay that was missed or short, outside the regular payroll: who, why, which payroll it belongs to, the hours and rate or an amount. IDA works the taxes out the same way and shows what the person gets. Pay it by direct deposit, or hand over a paper check now and enter its number; IDA records it, prints the stub and posts it to your books like a payroll. It shows on Payroll runs as Extra check.",
         targetSelector: '[data-tour="payroll-extra-check"]',
         placement: "left",
         whenMissing: "Extra check shows in the header once setup is done. Press Next.",
@@ -980,7 +980,7 @@ export const STELLA_PAGES: PageContentMap = {
   stella_payroll_review: {
     title: "Payroll review: the quarter, and what is coming",
     body:
-      "On the Authority plan. Review is the quarterly payroll review from your Finance Manager: four numbers (labor cost, its share of what you invoiced, overtime, labor per job), what changed, what the Payroll Checker caught, and recommendations, each with Talk it through. Forecasts shows payroll cash for the next 30, 60 and 90 days, your bank's lowest point, and overtime hours each payroll.",
+      "On the Authority plan. Review is the quarterly payroll review from your Finance Manager: four numbers (labor cost, its share of what you invoiced, overtime, labor per job), what changed, what the Payroll Checker caught, and recommendations, each with Talk it through. Forecasts shows payroll cash for the next 30, 60 and 90 days, priced from the jobs on your OLIVER schedule, your bank's lowest point, and overtime hours each payroll.",
     more:
       "The numbers are worked out from your own payrolls, invoices and schedule; IDA writes the words. Talk it through in Ask IDA opens a new chat about the review, where you ask in your own words. On Forecasts the striped bars are the forecast from your schedule. Essentials and Growth see a locked card here with See Authority, which opens the plan cards.",
     whenMissing: "Payroll review shows under Payroll once your STELLA Payroll plan is Authority. Press Next.",
@@ -1014,7 +1014,7 @@ export const STELLA_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 2500,
         title: "Payroll cash ahead",
-        body: "What payroll will cost in the next 30, 60 and 90 days, from your scheduled paydays and the hours on your schedule. Under it: your bank's lowest point with the invoices you expect, and overtime hours each payroll (striped bars are the forecast). Press Next.",
+        body: "What payroll will cost in the next 30, 60 and 90 days: each payday priced from the jobs on your OLIVER schedule (hours times each person's rate, salaries, employer taxes). A payday with nothing scheduled yet uses the average of your last payrolls, and the line under the numbers says so. Then your bank's lowest point with the invoices you expect, and overtime hours each payroll (striped bars are the forecast). Press Next.",
         placement: "bottom",
         whenMissing: "The forecast shows after your first payroll. Press Next.",
       },
@@ -1055,7 +1055,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         // STELLA Payroll plans (7 Dec 2026, part 7): extra checks and final pay are listed with the runs.
         title: "Extra checks and final pay",
-        body: "With STELLA Payroll, each extra check and each final pay is listed here too, marked Extra check or Final pay, with who, why, the amount and Print the stub.",
+        body: "With STELLA Payroll, each extra check and each final pay is listed here too, marked Extra check or Final pay, with who, why, the amount and Print the stub. A paper check is in your books at once: its row says so, and Books and bank opens its run.",
         targetSelector: '[data-tour="payroll-extra-checks"]',
         placement: "top",
         whenMissing: "No extra checks or final pay yet. They show here once one is recorded on Run payroll. Press Next.",

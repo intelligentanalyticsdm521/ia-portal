@@ -6,7 +6,8 @@
 //   screen 1  Quarterly payroll review, in the manager pages' Report layout: title, by-line, Talk it through in Ask
 //             IDA, four tiles, the sections, Recommendations each with Talk it through
 //   screen 2  Forecasts: three tiles (30, 60, 90 days), the bank line, overtime hours each payroll as bars
-//             (striped = forecast), like Insights > Trends
+//             (striped = forecast), like Insights > Trends. Payroll cash is priced from OLIVER's schedule (hours x
+//             rates) on the server; a payday with nothing scheduled uses the average, and basis_words says so.
 //   screen 3  Talk it through opens Ask IDA with the server's message
 // The numbers are worked out by code on the server; IDA writes the words when asked (POST /review/write).
 import { useCallback, useEffect, useState } from "react";
@@ -160,6 +161,7 @@ export function StellaPayrollReviewPage() {
               {tab === "forecasts" && forecast && (
                 <>
                   {!!forecast.tiles?.length && <Tiles tiles={forecast.tiles} hook="payroll-forecast-tiles" />}
+                  {forecast.basis_words && <div style={{ ...faint }} data-tour="payroll-forecast-basis">{forecast.basis_words}</div>}
                   {forecast.bank_words && <div style={{ ...card, background: P.tint, fontSize: 12, color: P.stellaInk }} data-tour="payroll-forecast-bank">{forecast.bank_words}</div>}
                   {forecast.overtime && bars.length > 0 && (
                     <div style={card} data-tour="payroll-forecast-overtime">
