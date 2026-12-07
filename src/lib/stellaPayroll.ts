@@ -9,6 +9,12 @@
 // engine. Each person sets up their own pay (details, SSN, W-4s or W-9, bank) in the crew app's Pay area
 // (decision D5). Still waiting: moving money (Plaid Transfer), deposits (EFTPS, Iowa) and filing; each place
 // says so in words. Pay estimate folded into STELLA Payroll as "Start a payroll run" (decision D6).
+//
+// STELLA Payroll plans (mockup walks/MOCKUP_STELLA_PAYROLL_PLANS_2026-12-07.html, approved 7 Dec 2026, D15 + D16):
+// three plans (Essentials, Growth, Authority), IDA's own bank and payroll tax setup, the Payroll Checker, faster
+// deposits, the payroll review, the guided switch, extra checks and final pay. Their shapes and rules are in
+// lib/stellaPayrollPlans.ts; the server sends those screens' words.
+import type { OverviewPlanFields, ReviewPlanFields, PlanKey } from "./stellaPayrollPlans";
 
 export const PAYROLL_ROUTES = {
   run: "/app/services/stella_payroll_runs?view=run",
@@ -23,8 +29,8 @@ export const PAYROLL_ROUTES = {
 } as const;
 
 /** The views of the Payroll runs address (no new catalog page: the rows share stella_payroll_runs' plan answer). */
-export type PayrollView = "run" | "people" | "taxes";
-export const payrollViewFrom = (v: string | null): PayrollView | null => (v === "run" || v === "people" || v === "taxes" ? v : null);
+export type PayrollView = "run" | "people" | "taxes" | "review";
+export const payrollViewFrom = (v: string | null): PayrollView | null => (v === "run" || v === "people" || v === "taxes" || v === "review" ? v : null);
 
 export const PAYROLL_WORDS = {
   footer: "Payroll services provided by IDA AI",
@@ -34,9 +40,8 @@ export const PAYROLL_WORDS = {
   // Plan & Pricing (screens 1 and 2)
   addonName: "STELLA Payroll",
   addonNew: "New",
-  addonPrice: "$39 a month",
-  addonPerPerson: "+ $6 for each person paid that month (employees and contractors).",
-  addonBlurb: "Pay your team and contractors; taxes held back, paid and filed for you; W-2s and 1099-NECs. Every payroll posts to your books.",
+  addonPrice: "From $40 a month",
+  addonBlurb: "IDA pays your team and contractors, pays and files your payroll taxes, and posts every payroll to your books. Three plans:",
   addButton: "Add STELLA Payroll",
   whatsIncluded: "What's included",
   notOnFree: "Not on Free",
@@ -62,12 +67,10 @@ export const PAYROLL_WORDS = {
   // Run payroll / setup (screen 3)
   setupTitle: "Set up payroll",
   setupSub: "Five steps. You can leave and come back; what you entered is kept.",
-  setupFoot: "Run payroll opens here when all five are done. Until then Start a payroll run works as the Pay estimate always did.",
-  bankTitle: "Bank account and payroll taxes",
-  bankStep: "Step 2 of 5",
+  setupFoot: "Run payroll opens when your bank is linked and Form 8655 and the agreement are signed.",
+  bankTitle: "Bank and payroll taxes",
+  bankStep: "Step 2 of 5 · IDA pays your team and your payroll taxes from here.",
   backToSetup: "Back to setup",
-  bankParts: ["Payroll bank account", "Federal EIN", "Iowa withholding account", "Iowa unemployment account", "Form 8655 and Iowa authorization"],
-  bankNext: "Next: the bank account payroll is paid from, your Iowa withholding and unemployment account numbers, and Form 8655 and Iowa's authorization so IDA can pay and file for you. These open once IDA moves payroll money; nothing is sent yet.",
   // People (screen 5)
   peopleTitle: "People",
   peopleSub: "From your OLIVER Team. Change names, pay type and rate in OLIVER > Team > Workers.",
@@ -99,12 +102,13 @@ export const PAYROLL_WORDS = {
   // Taxes & forms (screen 17)
   taxesTitle: "Taxes & forms",
   taxesSub: "IDA pays and files these for you.",
-  openEftps: "Open EFTPS",
-  letter: "A letter from the IRS or your state? Get payroll help: the specialists answer it.",
+  openEftps: "Enroll at EFTPS to view",
+  letter: "A letter from the IRS or your state? Press Get payroll help: Ask IDA first, then IDA support.",
   // Get payroll help (screen 18)
   helpPayroll: "Payroll questions",
-  helpPayrollBody: "Pay, taxes, forms, a tax letter, someone not paid. STELLA Payroll specialists answer.",
-  helpAsk: "Ask a payroll question",
+  helpPayrollBody: "Pay, taxes, forms, a tax letter, someone not paid. Ask IDA answers first, from your own payroll.",
+  helpAsk: "Ask IDA",
+  helpStillStuck: "Still stuck? Send it to IDA support",
   helpQuick: ["Someone wasn't paid", "Wrong amount", "A tax letter came", "Change a payday"],
   helpApp: "Signing in, menus, your books",
   helpAppBody: "IDA support, or ask IDA.",
@@ -114,21 +118,22 @@ export const PAYROLL_WORDS = {
 } as const;
 
 export interface SetupStep { key: string; n: number; title: string; done: boolean; words: string; action: string }
-export interface PayrollOverviewData {
+export interface PayrollOverviewData extends OverviewPlanFields {
   on_sale: boolean;
   provider: { name: string; connected: boolean; line: string };
-  addon: null | { status: "setting_up" | "on"; added_at: string; added_by_name: string | null; payday_offset_days: number; earlier_pay: "none" | "yes" | null; pay_schedule_confirmed: boolean; first_payday: string | null; iowa_ui_rate_percent?: number | null };
+  addon: null | { status: "setting_up" | "on"; added_at: string; added_by_name: string | null; payday_offset_days: number; earlier_pay: "none" | "yes" | null; pay_schedule_confirmed: boolean; first_payday: string | null; iowa_ui_rate_percent?: number | null; plan?: PlanKey | null };
   today: string;
-  setup?: { steps: SetupStep[]; all_done: boolean; done_count: number };
+  setup?: { steps: SetupStep[]; all_done: boolean; done_count: number; foot_words?: string };
   first_payday?: string;
   schedule_words?: string;
   people?: { total: number; ready: number };
   draft?: null | { payroll_draft_id: string; status: string; pay_date: string; period_start: string };
 }
 export interface PayrollQuote {
+  plan?: PlanKey; plan_name?: string; title?: string;
   on_sale: boolean; today_cents: number; base_cents: number; per_person_cents: number; example_people: number;
   example_monthly_cents: number; stella_bill_after_cents: number | null;
-  words: { nothing_now: string; next: string; example: string };
+  words: { nothing_now: string; next: string; example?: string };
 }
 export interface PayrollPerson {
   worker_id: string; name: string; first_name: string; type: "employee" | "contractor"; pay_type: string; pay_words: string | null;
@@ -164,7 +169,7 @@ export interface DraftPlan {
   blockers: Array<{ kind: string; count: number; button: string; words: string }>;
   can_be_paid: string;
 }
-export interface ReviewData {
+export interface ReviewData extends ReviewPlanFields {
   draft: { payroll_draft_id: string; status: string; status_words: string; period_start: string; period_end: string; pay_date: string;
     approve_by: string | null; debit_date: string | null; created_on: string | null; approved_on: string | null; approved_by_name: string | null; lines: DraftLine[] };
   review: { taxes_known: boolean; gross_employees: number; employee_taxes: number | null; net_pay: number | null; contractor_pay: number; reimbursements: number;
@@ -181,6 +186,7 @@ export interface TaxesData {
   last_payday: null | { pay_date: string; employee_taxes: number | null; employer_taxes: number | null };
   coming_up: Array<{ key: string; title: string; due: string; due_words: string; words: string }>;
   filed_forms: unknown[] | null; filed_note: string | null; irs_words: string; eftps_url: string; outside_words: string;
+  eftps_label?: string; eftps_words?: string; letter_words?: string;
 }
 /** What the Pay estimate's GET says about STELLA Payroll for the period on screen. */
 export interface PayEstimatePayroll {
@@ -204,7 +210,7 @@ export function money(n: number | null | undefined): string {
   return `${v < 0 ? "−" : ""}$${Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 export const dollars = (cents: number | null | undefined) => money(Number(cents || 0) / 100);
-/** "$39" for a whole-dollar price (the mockup's confirm window), else "$39.50". */
+/** "$65" for a whole-dollar price (the mockup's confirm window), else "$65.50". */
 export const wholeDollars = (cents: number | null | undefined) => (Number(cents || 0) % 100 === 0 ? `$${(Number(cents || 0) / 100).toLocaleString("en-US")}` : dollars(cents));
 /** "7,391.00" (the books table has no dollar sign, as the mockup). */
 export const plain = (n: number | null | undefined) => (n == null ? "" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));

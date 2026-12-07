@@ -1,0 +1,155 @@
+// components/stella/PayrollFinalPay.tsx - "Last day worked" on a worker's record window, and the final pay prompt.
+//
+// Mockup walks/MOCKUP_STELLA_PAYROLL_PLANS_2026-12-07.html part 7 screen 2 (approved by Brandon 7 Dec 2026, D14):
+// Invoicing & Administration > Team > Workers > the person > Last day worked. When the owner sets a last day and
+// the business has STELLA Payroll, IDA asks how to pay the final pay and says the Iowa deadline (the next regular
+// payday): the rows, the total, the paid-time-off policy question and hours, the two choices (on the next payroll,
+// or now as an extra check), the crew app line, Later / Set final pay.
+// A business without STELLA Payroll sees nothing new on the Workers window (the server answers on: false).
+// The words are the server's (GET /ledger/payroll/stella/people/:id/final-pay?last_day=).
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useStellaApi } from "../../hooks/useStellaApi";
+import { usePayrollApi } from "../../hooks/usePayrollApi";
+import { useStellaPayroll } from "../../hooks/useStellaPayroll";
+import { useEffectiveTenantId } from "../../lib/tenantContext";
+import { PRODUCT_COLORS } from "../../config/productTheme";
+import { IadmModal } from "../IadmModal";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import { PLAN_WORDS as PW, safeAppRoute, type FinalPayData } from "../../lib/stellaPayrollPlans";
+
+const outline = "inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+const filled = "inline-flex items-center justify-center rounded-md px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50";
+const ACCENT = PRODUCT_COLORS.stella;
+const fill = { background: ACCENT, borderColor: ACCENT };
+
+/** The Workers record window's section. Draws nothing until the server says STELLA Payroll is on for this business. */
+export function WorkerLastDay({ workerId }: { workerId: string }) {
+  const { get, ready } = useStellaApi();
+  const { send } = usePayrollApi();
+  const navigate = useNavigate();
+  // STELLA Payroll added? The menu's own cached answer; the person's saved last day comes from the final-pay read.
+  const overview = useStellaPayroll(useEffectiveTenantId());
+  const path = `/ledger/payroll/stella/people/${encodeURIComponent(workerId)}/final-pay`;
+  const [info, setInfo] = useState<FinalPayData | null>(null);
+  const [day, setDay] = useState("");
+  const [prompt, setPrompt] = useState<FinalPayData | null>(null);
+  const [choice, setChoice] = useState<"next_payroll" | "extra_check" | "">("");
+  const [policy, setPolicy] = useState<boolean | null>(null);
+  const [hours, setHours] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const d = await get<FinalPayData>(path);
+      setInfo(d);
+      setDay(d?.saved?.last_day_worked ? String(d.saved.last_day_worked).slice(0, 10) : "");
+    } catch { setInfo(null); }
+  }, [get, path]);
+  useEffect(() => { if (ready) void load(); }, [ready, load]);
+
+  const on = !!overview?.addon || !!info?.on;
+  if (!on) return null;
+
+  const ask = async (lastDay: string) => {
+    setDay(lastDay); setNote(null);
+    if (!lastDay) return;
+    setBusy(true);
+    try {
+      const d = await get<FinalPayData>(`${path}?last_day=${encodeURIComponent(lastDay)}`);
+      if (!d?.on) return;
+      setPrompt(d);
+      setChoice((d.saved?.choice === "next_payroll" || d.saved?.choice === "extra_check") ? d.saved.choice : "");
+      setPolicy(d.pto?.policy_pays ?? null);
+      setHours(d.pto?.hours == null ? "" : String(d.pto.hours));
+    } catch (e) { setNote({ ok: false, text: apiErrorMessage(e) }); }
+    finally { setBusy(false); }
+  };
+  const put = async (pick: "next_payroll" | "extra_check" | "later") => {
+    setBusy(true); setNote(null);
+    try {
+      const body: Record<string, unknown> = { last_day_worked: day, choice: pick };
+      if (policy != null) body.policy_pays = policy;
+      if (policy && hours.trim() !== "" && !Number.isNaN(Number(hours))) body.pto_hours = Number(hours);
+      const r = await send<FinalPayData>("PUT", path, body);
+      setPrompt(null);
+      setInfo((i) => ({ ...(i || { on: true }), ...(r.data || {}), on: true }));
+      setNote({ ok: true, text: r.message || "Saved." });
+      const to = pick === "extra_check" ? safeAppRoute(r.data?.extra_check_route) : null;
+      if (to) navigate(to);
+    } catch (e) { setNote({ ok: false, text: apiErrorMessage(e) }); }
+    finally { setBusy(false); }
+  };
+  const clear = async () => {
+    setBusy(true); setNote(null);
+    try { const r = await send<FinalPayData>("PUT", path, { last_day_worked: null }); setDay(""); setInfo((i) => ({ ...(i || { on: true }), saved: null })); setNote({ ok: true, text: r.message || "Last day cleared." }); }
+    catch (e) { setNote({ ok: false, text: apiErrorMessage(e) }); }
+    finally { setBusy(false); }
+  };
+
+  const p = prompt;
+  return (
+    <section className="mt-6 space-y-3 pt-4 border-t border-gray-200" data-tour="worker-last-day">
+      <div>
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-oliver-teal">{PW.lastDay}</h3>
+        <p className="text-xs text-slate-500 mt-1">When someone leaves, set their last day. IDA asks how to pay their final pay.</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <input type="date" value={day} disabled={busy} aria-label={PW.lastDay} onChange={(e) => void ask(e.target.value)}
+          className="rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm" data-tour="worker-last-day-date" />
+        {day && <button type="button" className={outline} disabled={busy} onClick={() => void ask(day)} data-tour="worker-final-pay-open">{PW.finalPay}</button>}
+        {info?.saved && <button type="button" className={outline} disabled={busy} onClick={clear} data-tour="worker-last-day-clear">Clear</button>}
+      </div>
+      {info?.saved?.choice_words && <p className="text-xs text-slate-700" data-final-pay-saved>{info.saved.choice_words}</p>}
+      {note && <p className={`text-xs ${note.ok ? "text-emerald-700" : "text-red-700"}`} role="status">{note.text}</p>}
+      {p && (
+        <IadmModal open onClose={() => setPrompt(null)} product="stella" size="md" eyebrow="STELLA PAYROLL" title={p.title || PW.finalPay} subtitle={p.sub}
+          footer={(
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={outline} disabled={busy} onClick={() => put("later")} data-tour="worker-final-pay-later">{p.later_label || "Later"}</button>
+              <button type="button" className={filled} style={fill} disabled={busy || !choice} onClick={() => choice && put(choice)} data-tour="worker-final-pay-set">{p.set_label || "Set final pay"}</button>
+            </div>
+          )}>
+          <div className="space-y-3 px-5 py-4" data-tour="worker-final-pay-window">
+            {p.deadline_words && <p className="rounded-md bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800" data-final-pay-deadline>{p.deadline_words}</p>}
+            <dl className="divide-y divide-gray-100 rounded-md border border-gray-200">
+              {(p.rows || []).map((x) => <div key={x.k} className="flex flex-wrap justify-between gap-3 px-3 py-2 text-sm"><dt className="text-gray-600">{x.k}</dt><dd className="tabular-nums text-gray-900">{x.v}</dd></div>)}
+              {p.total && <div className="flex flex-wrap justify-between gap-3 px-3 py-2 text-sm font-semibold"><dt className="text-gray-700">{p.total.k}</dt><dd className="tabular-nums text-gray-900">{p.total.v}</dd></div>}
+            </dl>
+            {p.pto && (
+              <div className="space-y-2 rounded-md border border-gray-200 p-3" data-tour="worker-final-pay-pto">
+                {p.pto.policy_pays == null && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-gray-800">
+                    <span className="flex-1 basis-48">{p.pto.ask_policy_words}</span>
+                    <button type="button" className={policy === true ? filled : outline} style={policy === true ? fill : undefined} aria-pressed={policy === true} onClick={() => setPolicy(true)}>Yes</button>
+                    <button type="button" className={policy === false ? filled : outline} style={policy === false ? fill : undefined} aria-pressed={policy === false} onClick={() => setPolicy(false)}>No</button>
+                  </div>
+                )}
+                {policy && (
+                  <label className="flex flex-col gap-1 text-xs text-gray-700">
+                    <span className="font-semibold">{p.pto.hours_label}</span>
+                    <input inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} className="w-32 rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm" data-tour="worker-final-pay-pto-hours" />
+                    <span className="text-gray-500">{p.pto.hint}</span>
+                  </label>
+                )}
+              </div>
+            )}
+            <div role="radiogroup" aria-label="How to pay the final pay" className="space-y-2" data-tour="worker-final-pay-choices">
+              {(p.choices || []).map((c) => (
+                <label key={c.key} className="flex cursor-pointer items-start gap-2 rounded-md border border-gray-200 p-3" style={choice === c.key ? { borderColor: ACCENT } : undefined} data-final-pay-choice={c.key}>
+                  <input type="radio" name="final-pay-choice" className="mt-1" checked={choice === c.key} onChange={() => setChoice(c.key)} />
+                  <span><b className="block text-sm text-gray-900">{c.title}</b><span className="block text-xs text-gray-600">{c.words}</span></span>
+                </label>
+              ))}
+            </div>
+            {p.crew_words && <p className="text-xs text-gray-500">{p.crew_words}</p>}
+            {note && !note.ok && <p className="text-xs text-red-700" role="alert">{note.text}</p>}
+          </div>
+        </IadmModal>
+      )}
+    </section>
+  );
+}
+
+export default WorkerLastDay;

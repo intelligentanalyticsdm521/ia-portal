@@ -3,6 +3,8 @@
 // Mockup walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html screen 17 (approved 7 Dec 2026): what IDA paid for the
 // last payday, what it files next and when, W-2s and 1099-NECs, the filed forms (Check is dropped, decision D7), and
 // the IRS line the scope asked for (the employer stays responsible; EFTPS shows each federal deposit).
+// STELLA Payroll plans (approved 7 Dec 2026): IDA makes the federal deposits, so "Open EFTPS" is the server's
+// "Enroll at EFTPS to view" with its line; a tax letter goes to Get payroll help (Ask IDA first, then IDA support).
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useStellaApi, isTierGateError } from "../../../hooks/useStellaApi";
@@ -48,11 +50,12 @@ export function StellaPayrollTaxesPage() {
           </div>
           <div style={{ ...card, background: P.tint }} data-tour="payroll-taxes-irs">
             <div style={{ fontSize: 12, color: P.stellaInk, marginBottom: 8 }}>{data.irs_words}</div>
-            <a href={data.eftps_url} target="_blank" rel="noreferrer noopener" style={{ ...btn(), textDecoration: "none" }} data-tour="payroll-open-eftps">{W.openEftps}</a>
+            {data.eftps_words && <div style={{ fontSize: 12, color: P.stellaInk, marginBottom: 8 }} data-eftps-words>{data.eftps_words}</div>}
+            <a href={data.eftps_url} target="_blank" rel="noreferrer noopener" style={{ ...btn(), textDecoration: "none" }} data-tour="payroll-open-eftps">{data.eftps_label || W.openEftps}</a>
           </div>
           <PayrollFrame name="Company Tax Documents" note={data.filed_note || undefined} />
           <div style={faint}>{data.outside_words} <Link to="/app/services/stella_ledger_reports" style={{ color: P.stella }}>Open Reports</Link></div>
-          <div style={faint}>{W.letter}</div>
+          <div style={faint}>{data.letter_words || W.letter}</div>
           <PayrollFooter />
         </div>
       )}

@@ -6,8 +6,15 @@
 // the home or mailing address (the same address as Team > the person), "Pay only" for office staff, and pay
 // earlier this year (a mid-year start). Each person sets up the rest in the crew app's Pay area (decision D5,
 // 7 Dec 2026): SSN (kept encrypted, shown masked), W-4s or W-9, bank by Plaid or paper check. Check is dropped (D7).
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+// STELLA Payroll plans (mockup walks/MOCKUP_STELLA_PAYROLL_PLANS_2026-12-07.html part 3 screen 2, approved 7 Dec 2026):
+// the Payroll Checker's "Fix it" opens a person here (?person=&tab=details&focus=deductions&review=<draft>&finding=):
+// Payroll details with the Checker's note at the top, the Deductions block (pause, Turn back on, add one) and
+// Cancel / Save and back to review. Deductions show on every person's window; can_edit decides the controls.
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { usePayrollApi } from "../../../hooks/usePayrollApi";
+import { PAYROLL_ROUTES } from "../../../lib/stellaPayroll";
+import { PLAN_WORDS as PW, type Deductions, type DeductionRow } from "../../../lib/stellaPayrollPlans";
 import { useStellaApi, isTierGateError } from "../../../hooks/useStellaApi";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { stellaPayrollChanged } from "../../../hooks/useStellaPayroll";
@@ -19,7 +26,7 @@ import {
 import { P, card, h3, faint, btn, pill, Notice, PayrollFooter, GetPayrollHelp, PayrollFrame } from "./PayrollParts";
 
 interface PeopleData { viewer: { can_write: boolean; pay_hidden: boolean }; people: PayrollPerson[]; needs_reminder: number }
-interface PersonData { viewer: { can_write: boolean }; person: PayrollPerson; details: PersonDetails | null; setup: PersonSetup | null; pay_stubs: unknown[] | null; tax_forms: unknown[] | null; provider_note: string | null }
+interface PersonData { viewer: { can_write: boolean }; person: PayrollPerson; details: PersonDetails | null; setup: PersonSetup | null; pay_stubs: unknown[] | null; tax_forms: unknown[] | null; provider_note: string | null; deductions?: Deductions | null; checker_note?: string | null }
 
 export function StellaPayrollPeoplePage() {
   const { get, postFull, ready } = useStellaApi();
@@ -81,7 +88,8 @@ export function StellaPayrollPeoplePage() {
           <PayrollFooter />
         </div>
       )}
-      {open && <PersonWindow workerId={open} onClose={() => setParams({ view: "people" })} onSaved={() => { void load(); stellaPayrollChanged(); }} />}
+      {open && <PersonWindow workerId={open} onClose={() => setParams({ view: "people" })} onSaved={() => { void load(); stellaPayrollChanged(); }}
+        startOnDetails={params.get("tab") === "details"} focus={params.get("focus")} review={params.get("review")} finding={params.get("finding")} />}
       <GetPayrollHelp open={help} onClose={() => setHelp(false)} />
     </StellaShell>
   );
@@ -98,19 +106,29 @@ const input: CSSProperties = { border: "1px solid #CBD5E1", borderRadius: 6, pad
 const label: CSSProperties = { fontSize: 11, color: P.muted, fontWeight: 600 };
 
 /** Screen 15: the person's record window with three tabs. */
-function PersonWindow({ workerId, onClose, onSaved }: { workerId: string; onClose: () => void; onSaved: () => void }) {
+function PersonWindow({ workerId, onClose, onSaved, startOnDetails, focus, review, finding }: {
+  workerId: string; onClose: () => void; onSaved: () => void;
+  /** From the Payroll Checker's Fix it: open on Payroll details, at Deductions (or the W-4), with the way back to the draft. */
+  startOnDetails?: boolean; focus?: string | null; review?: string | null; finding?: string | null;
+}) {
   const { get, put, postFull, ready } = useStellaApi();
+  const { send } = usePayrollApi();
+  const navigate = useNavigate();
+  const focusRef = useRef<HTMLDivElement | null>(null);
+  const [newKind, setNewKind] = useState("");
+  const [newAmount, setNewAmount] = useState("");
+  const [newAs, setNewAs] = useState<"amount" | "percent">("amount");
   const [data, setData] = useState<PersonData | null>(null);
   const [payOnly, setPayOnly] = useState(false);
   const [opening, setOpening] = useState<Record<string, string>>({});
-  const [tab, setTab] = useState<(typeof W.personTabs)[number]>("Pay stubs");
+  const [tab, setTab] = useState<(typeof W.personTabs)[number]>(startOnDetails ? "Payroll details" : "Pay stubs");
   const [form, setForm] = useState<Partial<PersonDetails>>({});
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const d = await get<PersonData>(`/ledger/payroll/stella/people/${encodeURIComponent(workerId)}`);
+      const d = await get<PersonData>(`/ledger/payroll/stella/people/${encodeURIComponent(workerId)}${finding ? `?finding=${encodeURIComponent(finding)}` : ""}`);
       setData(d);
       if (d.details) setForm(d.details);
       if (d.setup) {
@@ -120,10 +138,33 @@ function PersonWindow({ workerId, onClose, onSaved }: { workerId: string; onClos
       }
       if (d.person.status === "blocked") setTab("Payroll details");
     } catch (e) { setNote({ tone: "bad", text: apiErrorMessage(e) }); }
-  }, [get, workerId]);
+  }, [get, workerId, finding]);
   useEffect(() => { if (ready) void load(); }, [ready, load]);
+  // Fix it lands on the line in question.
+  const landed = !!data && tab === "Payroll details";
+  useEffect(() => { if (landed && focus) focusRef.current?.scrollIntoView({ block: "start" }); }, [landed, focus]);
 
-  const save = async () => {
+  /** Pause, turn back on, or add a deduction: saved at once, and the server's sentence is shown. */
+  const changeDeduction = async (work: () => Promise<{ data: { deductions?: Deductions }; message: string | null }>) => {
+    setBusy(true); setNote(null);
+    try {
+      const x = await work();
+      if (x.data?.deductions) setData((d) => (d ? { ...d, deductions: x.data.deductions } : d)); else await load();
+      setNote({ tone: "ok", text: x.message || "Saved." });
+    } catch (e) { setNote({ tone: "bad", text: apiErrorMessage(e) }); }
+    finally { setBusy(false); }
+  };
+  const deductionsPath = `/ledger/payroll/stella/people/${encodeURIComponent(workerId)}/deductions`;
+  const setDeduction = (row: DeductionRow, status: "on" | "paused") => changeDeduction(() => send("PUT", `${deductionsPath}/${encodeURIComponent(row.deduction_id)}`, { status }));
+  const addDeduction = () => {
+    const kind = data?.deductions?.kinds.find((k) => k.key === newKind);
+    if (!kind || newAmount.trim() === "" || Number.isNaN(Number(newAmount))) return;
+    const as = kind.takes === "either" ? newAs : kind.takes;
+    return changeDeduction(async () => { const x = await send<{ deductions?: Deductions }>("POST", deductionsPath, { kind: kind.key, [as]: Number(newAmount) }); setNewKind(""); setNewAmount(""); return x; });
+  };
+  const backToReview = () => { if (review) navigate(PAYROLL_ROUTES.draft(review)); else onClose(); };
+
+  const save = async (): Promise<boolean> => {
     setBusy(true); setNote(null);
     try {
       const body: Record<string, unknown> = {
@@ -134,7 +175,8 @@ function PersonWindow({ workerId, onClose, onSaved }: { workerId: string; onClos
       await put(`/ledger/payroll/stella/people/${encodeURIComponent(workerId)}`, body);
       setNote({ tone: "ok", text: "Saved. Payroll details are kept for payroll only and never shown in a list." });
       await load(); onSaved();
-    } catch (e) { setNote({ tone: "bad", text: apiErrorMessage(e) }); }
+      return true;
+    } catch (e) { setNote({ tone: "bad", text: apiErrorMessage(e) }); return false; }
     finally { setBusy(false); }
   };
 
@@ -165,7 +207,12 @@ function PersonWindow({ workerId, onClose, onSaved }: { workerId: string; onClos
   return (
     <IadmModal open onClose={onClose} product="stella" size="lg" eyebrow="PEOPLE" title={p?.name || "Person"}
       subtitle={p ? `${employee ? "Employee (W-2)" : "Contractor (1099)"} · ${personLine({ ...p, status: "blocked", needs_words: null })} · ${p.words}` : undefined}
-      footer={tab === "Payroll details" && data?.details ? (
+      footer={review ? (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <button type="button" style={btn()} onClick={backToReview} data-tour="payroll-person-cancel-review">{W.cancel}</button>
+          <button type="button" style={btn("primary", busy)} disabled={busy} onClick={async () => { const ok = data?.details ? await save() : true; if (ok) backToReview(); }} data-tour="payroll-person-save-back">{PW.saveBackToReview}</button>
+        </div>
+      ) : tab === "Payroll details" && data?.details ? (
         <div style={{ display: "flex", gap: 6 }}>
           <button type="button" style={btn("primary", busy)} disabled={busy} onClick={save} data-tour="payroll-person-save">Save</button>
           <button type="button" style={btn()} onClick={onClose}>Close</button>
@@ -189,6 +236,47 @@ function PersonWindow({ workerId, onClose, onSaved }: { workerId: string; onClos
             <div style={faint}>{employee ? "W-2 each January, filed by IDA." : "1099-NEC each January, filed by IDA."} {su?.e_delivery === "electronic" ? `${p.first_name} gets it electronically in the crew app.` : su?.e_delivery === "paper" ? `${p.first_name} asked for paper, mailed to the home address.` : ""}</div>
           </PayrollFrame>
         )}
+        {p && tab === "Payroll details" && review && data?.checker_note && <Notice tone="stella"><span data-tour="payroll-person-checker-note">{data.checker_note}</span></Notice>}
+        {p && tab === "Payroll details" && data?.deductions && (
+          <div ref={focus === "deductions" ? focusRef : undefined} style={{ ...card, display: "flex", flexDirection: "column", gap: 6, borderColor: focus === "deductions" ? P.stella : P.petal }} data-tour="payroll-person-deductions">
+            <div style={{ ...h3, margin: 0, display: "flex", justifyContent: "space-between", gap: 8 }}><span>{data.deductions.title}</span><span style={faint}>{data.deductions.sub}</span></div>
+            {data.deductions.rows.length === 0 && <div style={faint}>No deductions.</div>}
+            {data.deductions.rows.map((row) => (
+              <div key={row.deduction_id} style={{ display: "flex", gap: 8, alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", padding: "7px 0", borderTop: `1px solid ${P.line}` }} data-deduction={row.deduction_id} data-status={row.status}>
+                <div style={{ flex: "1 1 200px", minWidth: 0 }}>
+                  <b style={{ fontSize: 13, color: P.ink }}>{row.name}</b>
+                  {row.status === "paused" && <span style={{ ...pill("warn"), marginLeft: 6 }}>{row.paused_words || "Paused"}</span>}
+                  <div style={{ fontSize: 11, color: P.muted }}>{row.tax_words}</div>
+                </div>
+                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 13, color: P.ink, fontVariantNumeric: "tabular-nums" }}>{row.amount_words}{row.this_payday != null && !row.amount_words.includes("$") ? ` ${money(row.this_payday)}` : ""}</span>
+                  {data.deductions!.can_edit && (row.status === "paused"
+                    ? <button type="button" style={btn("primary", busy)} disabled={busy} onClick={() => setDeduction(row, "on")} data-tour="payroll-deduction-turn-on">{PW.turnBackOn}</button>
+                    : <button type="button" style={btn("plain", busy)} disabled={busy} onClick={() => setDeduction(row, "paused")} data-tour="payroll-deduction-pause">{PW.pause}</button>)}
+                </div>
+              </div>
+            ))}
+            {data.deductions.can_edit && data.deductions.kinds.length > 0 && (() => {
+              const kind = data.deductions!.kinds.find((k) => k.key === newKind) || null;
+              return (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", paddingTop: 7, borderTop: `1px solid ${P.line}` }} data-tour="payroll-deduction-add">
+                  <select aria-label="Add a deduction" value={newKind} onChange={(e) => setNewKind(e.target.value)} style={{ ...input, width: "auto", flex: "1 1 180px" }}>
+                    <option value="">Add a deduction</option>
+                    {data.deductions!.kinds.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
+                  </select>
+                  {kind?.takes === "either" && (
+                    <select aria-label="Amount or percent" value={newAs} onChange={(e) => setNewAs(e.target.value as "amount" | "percent")} style={{ ...input, width: "auto" }}>
+                      <option value="amount">$ each payday</option><option value="percent">% of pay</option>
+                    </select>
+                  )}
+                  {kind && <input aria-label={kind.takes === "percent" || (kind.takes === "either" && newAs === "percent") ? "Percent of pay" : "Amount each payday"} inputMode="decimal" placeholder={kind.takes === "percent" || (kind.takes === "either" && newAs === "percent") ? "%" : "$"} value={newAmount} onChange={(e) => setNewAmount(e.target.value)} style={{ ...input, width: 90 }} />}
+                  {kind && <button type="button" style={btn("plain", busy || newAmount.trim() === "")} disabled={busy || newAmount.trim() === ""} onClick={addDeduction} data-tour="payroll-deduction-add-save">Add</button>}
+                  {kind && <span style={{ ...faint, flex: "1 1 100%" }}>{kind.tax_words}</span>}
+                </div>
+              );
+            })()}
+          </div>
+        )}
         {p && tab === "Payroll details" && (
           data?.details ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }} data-tour="payroll-person-details">
@@ -210,7 +298,7 @@ function PersonWindow({ workerId, onClose, onSaved }: { workerId: string; onClos
               </div>
               <div style={faint}>The address is the same one on Team &gt; {p.first_name} (Home address). {employee ? "Date of birth and start date are kept for payroll only, never shown in a list." : ""}</div>
               {su && (
-                <div style={{ ...card, display: "flex", flexDirection: "column", gap: 6 }} data-tour="payroll-person-crew-setup">
+                <div ref={focus === "w4" ? focusRef : undefined} style={{ ...card, display: "flex", flexDirection: "column", gap: 6, borderColor: focus === "w4" ? P.stella : P.petal }} data-tour="payroll-person-crew-setup">
                   <div style={{ ...h3, margin: 0 }}>{p.first_name}'s own setup (crew app &gt; Pay)</div>
                   <div style={{ fontSize: 12 }}>
                     {su.invite_accepted_at ? `Accepted ${String(su.invite_accepted_at).slice(0, 10)}.` : su.invite_sent_at ? `Invited ${String(su.invite_sent_at).slice(0, 10)}, not accepted yet.` : "Not invited yet."}

@@ -3,20 +3,22 @@
 // Mockup walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html (approved by Brandon 7 Dec 2026):
 //   screen 1  STELLA's add-ons are bought on the STELLA card (bank sync already lives there); STELLA Payroll is a
 //             second row. A STELLA Free business sees "Not on Free" and "See paid plans" (decision D5: any paid plan).
-//   screen 2  the same confirm window every add-on uses, with decision 1: nothing is charged while setting up; the
-//             $39 starts with the first payday; $6 for each person paid in a month.
-// Adding it charges nothing (oliver-api POST /ledger/payroll/stella/add); the bill is worked out after the 1st of
-// each month from the people paid (lib/payrollBilling.js). Until launch (D8: pay dates from 1 April 2027) the
-// row reads "Coming soon": the API's launch switch says whether it is on sale.
+// Mockup walks/MOCKUP_STELLA_PAYROLL_PLANS_2026-12-07.html part 1 (approved 7 Dec 2026, D15): the row reads
+//   "From $40 a month" with the blurb and one line per plan (Essentials, Growth, Authority), and the buttons
+//   "Compare plans" (the three plan cards, components/stella/StellaPayrollPlans) and "What's included". A business
+//   that has it sees its plan and "Change plan". The words are the server's (GET /ledger/payroll/stella/plans);
+//   the mockup's own words show until that answer arrives.
+// Adding it charges nothing (oliver-api POST /ledger/payroll/stella/add { plan }); the bill is worked out after the
+// 1st of each month from the people paid. Until launch the row reads "Coming soon": the API's switch says so.
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
-import { useStellaPayroll, stellaPayrollChanged } from "../../hooks/useStellaPayroll";
-import { IadmModal } from "../IadmModal";
+import { useStellaPayroll, STELLA_PAYROLL_CHANGED } from "../../hooks/useStellaPayroll";
 import { PRODUCT_COLORS } from "../../config/productTheme";
-import { apiErrorMessage } from "../../lib/apiErrorMessage";
-import { PAYROLL_WORDS as W, PAYROLL_ROUTES, confirmLines, type PayrollQuote } from "../../lib/stellaPayroll";
+import { PAYROLL_WORDS as W, PAYROLL_ROUTES } from "../../lib/stellaPayroll";
+import { PLAN_WORDS as PW, type PlansData } from "../../lib/stellaPayrollPlans";
+import { StellaPayrollPlans } from "./StellaPayrollPlans";
 
 const ACCENT = PRODUCT_COLORS.stella;
 const outline = "inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50";
@@ -30,46 +32,47 @@ export function StellaPayrollAddon({ free, tierName, monthlyUsd, canBill, onSeeP
   const navigate = useNavigate();
   const businessId = useEffectiveTenantId();
   const overview = useStellaPayroll(businessId);
-  const [quote, setQuote] = useState<PayrollQuote | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  const [plans, setPlans] = useState<PlansData | null>(null);
+  const [comparing, setComparing] = useState(false);
   const [included, setIncluded] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
 
+  useEffect(() => {
+    const on = () => setTick((t) => t + 1);
+    window.addEventListener(STELLA_PAYROLL_CHANGED, on);
+    return () => window.removeEventListener(STELLA_PAYROLL_CHANGED, on);
+  }, []);
   useEffect(() => {
     if (!api.ready) return;
     let alive = true;
-    const q = monthlyUsd && monthlyUsd > 0 ? `?stella_monthly_cents=${Math.round(monthlyUsd * 100)}` : "";
-    api.get<PayrollQuote>(`/ledger/payroll/stella/quote${q}`).then((d) => { if (alive) setQuote(d); }).catch(() => { if (alive) setQuote(null); });
+    api.get<PlansData>("/ledger/payroll/stella/plans").then((d) => { if (alive) setPlans(d); }).catch(() => { if (alive) setPlans(null); });
     return () => { alive = false; };
-  }, [api, monthlyUsd]);
-
-  const add = async () => {
-    setBusy(true); setNote(null);
-    try {
-      await api.post("/ledger/payroll/stella/add", {});
-      stellaPayrollChanged();
-      setConfirming(false);
-      navigate(PAYROLL_ROUTES.run);
-    } catch (e) { setNote(apiErrorMessage(e)); }
-    finally { setBusy(false); }
-  };
+  }, [api, tick]);
 
   const added = overview?.addon || null;
-  const onSale = !!(quote?.on_sale ?? overview?.on_sale);
+  const plan = overview?.plan || null;
+  const onSale = !!(plans?.on_sale ?? overview?.on_sale);
+  const rowLines = plans?.row_lines?.length ? plans.row_lines : PW.rowLines;
   return (
     <div className="mt-3 space-y-2 border-t border-gray-100 pt-3" data-stella-addons>
       <div className="text-[11px] font-bold uppercase tracking-wide text-gray-500">Add-ons</div>
       <div className="rounded-md border p-2.5" style={{ borderColor: `${ACCENT}55` }} data-stella-payroll-addon={added ? added.status : free ? "free" : onSale ? "on_sale" : "coming_soon"}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-sm font-semibold text-gray-900">{W.addonName} <span className="ml-1 rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: `${ACCENT}1A`, color: ACCENT }}>{W.addonNew}</span></span>
-          <span className="text-sm font-bold text-gray-900">{W.addonPrice}</span>
+          <span className="text-sm font-bold text-gray-900" data-stella-payroll-price>{added && plan ? plan.price_words : plans?.from_words || PW.fromWords}</span>
         </div>
-        <p className="mt-1 text-xs text-gray-600">{W.addonPerPerson} {W.addonBlurb}</p>
+        <p className="mt-1 text-xs text-gray-600">{plans?.blurb || PW.blurb}</p>
+        <ul className="mt-1 space-y-0.5 text-xs text-gray-700" data-stella-payroll-plan-lines>
+          {rowLines.map((l) => <li key={l.name} className={added && plan?.name === l.name ? "font-semibold" : undefined}><b className="text-gray-900">{l.name}</b> {l.words}</li>)}
+        </ul>
         {added ? (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">{added.status === "on" ? W.addedOn : W.addedSettingUp}</span>
+            {plan && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: `${ACCENT}1A`, color: ACCENT }} data-stella-payroll-plan={plan.key}>{plan.name}</span>}
             <button type="button" className={filled} style={{ background: ACCENT }} onClick={() => navigate(PAYROLL_ROUTES.run)} data-stella-payroll-open>{added.status === "on" ? W.openRunPayroll : W.openSetup}</button>
+            {canBill && <button type="button" className={outline} onClick={() => setComparing(true)} data-stella-payroll-change-plan data-tour="payroll-change-plan">{PW.changePlan}</button>}
+            <button type="button" className={outline} onClick={() => setIncluded((v) => !v)} data-stella-payroll-included>{W.whatsIncluded}</button>
+            {plan?.pending && <span className="w-full text-xs text-gray-700" data-stella-payroll-pending>{plan.pending.words}</span>}
           </div>
         ) : free ? (
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -79,40 +82,20 @@ export function StellaPayrollAddon({ free, tierName, monthlyUsd, canBill, onSeeP
         ) : (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {canBill && (onSale
-              ? <button type="button" className={filled} style={{ background: ACCENT }} onClick={() => { setConfirming(true); setNote(null); }} data-stella-payroll-add>{W.addButton}</button>
-              : <button type="button" disabled className={`${outline} opacity-80`} data-stella-payroll-coming-soon>{W.addButton} · {W.comingSoon}</button>)}
+              ? <button type="button" className={filled} style={{ background: ACCENT }} onClick={() => setComparing(true)} data-stella-payroll-add data-tour="payroll-compare-plans">{PW.comparePlans}</button>
+              : <button type="button" disabled className={`${outline} opacity-80`} data-stella-payroll-coming-soon>{PW.comparePlans} · {W.comingSoon}</button>)}
             <button type="button" className={outline} onClick={() => setIncluded((v) => !v)} data-stella-payroll-included>{W.whatsIncluded}</button>
           </div>
         )}
         {included && <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-gray-600">{W.included.map((x) => <li key={x}>{x}</li>)}</ul>}
-        {quote && !added && <p className="mt-2 text-[11px] text-gray-500">{quote.words.example}</p>}
-        {note && <p className="mt-2 text-xs text-red-700">{note}</p>}
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-md border border-gray-100 p-2.5" data-stella-addon-bank-sync>
         <span className="text-sm font-semibold text-gray-900">Bank sync</span>
         <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">{free ? "Add-on" : "On your plan"}</span>
         <p className="w-full text-xs text-gray-600">Automatic bank lines from your banks.</p>
       </div>
-      {confirming && quote && (
-        <IadmModal open onClose={() => setConfirming(false)} product="stella" size="confirm" eyebrow={"PLAN & PRICING"} title={W.confirmTitle} subtitle={`On STELLA ${tierName}`}
-          footer={(
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={outline} onClick={() => setConfirming(false)}>{W.cancel}</button>
-              <button type="button" className={filled} style={{ background: ACCENT }} disabled={busy} onClick={add} data-stella-payroll-confirm>{busy ? "Working…" : W.confirmAddAndSetUp}</button>
-            </div>
-          )}>
-          <div className="space-y-3 px-5 py-4" data-stella-payroll-confirm-body>
-            <dl className="divide-y divide-gray-100 rounded-md border border-gray-200">
-              {confirmLines(quote).map((l) => (
-                <div key={l.k} className={`flex justify-between gap-3 px-3 py-2 text-sm ${"total" in l && l.total ? "font-semibold" : ""}`}><dt className="text-gray-600">{l.k}</dt><dd className="tabular-nums text-gray-900">{l.v}</dd></div>
-              ))}
-            </dl>
-            <p className="text-xs text-gray-700">{quote.words.nothing_now}</p>
-            <p className="text-xs text-gray-500">{quote.words.next}</p>
-            {note && <p className="text-xs text-red-700">{note}</p>}
-          </div>
-        </IadmModal>
-      )}
+      <p className="text-[11px] text-gray-500" data-stella-payroll-person-words>{plans?.person_words || PW.personWords}</p>
+      <StellaPayrollPlans open={comparing} onClose={() => setComparing(false)} tierName={tierName} monthlyUsd={monthlyUsd} />
     </div>
   );
 }

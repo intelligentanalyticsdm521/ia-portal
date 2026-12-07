@@ -24,7 +24,7 @@ export function StellaPayrollBanner({ sp, onStart, canChange }: { sp: PayEstimat
   if (sp.state === "can_add") {
     return (
       <Banner tone="stella" action={canChange ? <Link to={PAYROLL_ROUTES.planPricing} style={{ ...btn({ stella: true, fill: true, big: true }), textDecoration: "none" }} data-tour="pay-estimate-add-payroll">{W.addButton}</Link> : undefined}>
-        <b>STELLA Payroll is here.</b> Pay your team from these hours: taxes held back, paid and filed for you. {W.addonPrice} {W.addonPerPerson}
+        <b>STELLA Payroll is here.</b> Pay your team from these hours: taxes held back, paid and filed for you. {W.addonPrice}: three plans, Essentials, Growth and Authority.
       </Banner>
     );
   }
