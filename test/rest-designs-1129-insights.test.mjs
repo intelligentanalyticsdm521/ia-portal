@@ -138,7 +138,7 @@ describe("Gate D: every tile feature of the changed screens is still there", () 
   // The Trends / Intelligence summary pages and an area's band.
   const PAGES = [
     ["summary page: score hero, then each area's first number, up to 5", "moved to groupKpis (an area's next number only when the name is already on a tile)", () => has(VIEW, "...groupKpis(groupAreasList, a, 5).map(tileOf)];") && has(VIEW, "{ k: null, hero: { label: `${groupName(g!)} score`")],
-    ["area band: first measured number of each section, up to 5; an unscored area adds its others", "kept (the section's next number when the name repeats)", () => /export function areaKpis[\s\S]*?if \(area\.score == null\)/.test(read(BI))],
+    ["area band: first measured number of each section, up to 5; an unscored area adds its others", "kept (the section's next number when the name repeats)", () => /export function areaKpis[\s\S]*?if \(area\.score == null \|\| area\.dash\.sections\.length === 1\)/.test(read(BI))],
     ["Intelligence opportunity tile: 'this month' or MONTH_LABELS (PBP-11)", "kept", () => has(BI, 'MONTH_LABELS[dp.key] || `${common.label} this month`') && has(BI, 'revenue_collected: "Collected this month"')],
     ["Intelligence forecast tile: plain name", "renamed: '<name> in 3 months'", () => has(BI, '=== "forecast" ? `${common.label} in 3 months`')],
     ["Intelligence anomaly tile: plain name", "renamed: '<name> this month'", () => /modelKindOf\(section\) === "forecast" \? `\$\{common\.label\} in 3 months` : MONTH_LABELS/.test(read(BI))],
