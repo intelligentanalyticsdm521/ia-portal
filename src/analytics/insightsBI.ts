@@ -918,8 +918,9 @@ export function areaKpis(area: AreaModel, a: BIAddress, n = 5): Kpi[] {
     out.push(k);
     if (out.length >= n) break;
   }
-  // An unscored area (STELLA: one statement section holds income, expenses and net profit) shows its other numbers too.
-  if (area.score == null) {
+  // An area whose one section holds every number (STELLA: one statement section holds income, expenses and net
+  // profit), scored or not, shows its other numbers too; so does any unscored area.
+  if (area.score == null || area.dash.sections.length === 1) {
     for (const s of area.dash.sections) for (const dp of s.dataPoints) {
       if (out.length >= n || dp.unmeasured || out.some((k) => k.key === dp.key)) continue;
       out.push(kpiOf(area, area.sections.find((x) => x.key === s.key) || null, dp, a));

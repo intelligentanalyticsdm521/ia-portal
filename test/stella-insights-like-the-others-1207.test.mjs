@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { arionData, oliverData, sparkData, stellaData } from "../src/analytics/insightsData.ts";
 import {
-  REPORT_DATA_POINTS, groupInsights, overviewKpiKeys, panelInsights, parseBIAddress, tabLinks, withReportDataPoints, kpiTileName, biHref,
+  REPORT_DATA_POINTS, groupInsights, overviewKpiKeys, panelInsights, parseBIAddress, tabLinks, withReportDataPoints, kpiTileName, biHref, areaKpis,
 } from "../src/analytics/insightsBI.ts";
 import { INSIGHTS_KEYS, insightsRedirect } from "../src/analytics/insightsNav.ts";
 import { STELLA_DASHBOARDS, STELLA_METRIC_SOURCES, STELLA_REPORT_IDS, stellaMetricsFrom } from "../src/analytics/stellaDashboards.ts";
@@ -121,6 +121,11 @@ const OLD_FEATURES = [
   ["Doing well and Focus from what the statements themselves say (a scored area's statements too)", () => ins.well.some((i) => i.report) && ins.focus.some((i) => i.report) && [...ins.well, ...ins.focus].some((i) => i.report && i.area.score != null)],
   ["Six chart slots; Net profit gives its Overview slot to Score by area (it draws when there is no score, keeps its card and its Profitability chart)", () => /spare: \[\{ kind: "line", title: "Net profit"/.test(read("../src/analytics/insightsBI.ts")) && ["Income and expenses", "Net profit", "Expenses by account", "Income by account", "Cash"].every((t) => read("../src/analytics/insightsBI.ts").includes(`title: "${t}"`))],
   ["Open an area picker (areas that hold statements and no score stay reachable from the Overview)", () => /data-bi-area-open/.test(bi) && /groupAreasList\.some\(statementOnlyArea\)/.test(bi)],
+  ["An area's key numbers: Profitability shows Income, Expenses and Net profit; Cash Flow shows Change in cash and Cash from operations", () => {
+    const a3 = parseBIAddress("stella_ia_insights_trends");
+    const keys = (k) => areaKpis(model.trends.find((x) => x.key === k), a3, 5).map((x) => x.key);
+    return ["stella_income", "stella_expenses", "stella_net_profit_amount"].every((k) => keys("profitability").includes(k)) && ["stella_cash_change", "stella_cash_operating"].every((k) => keys("cash_flow").includes(k));
+  }],
   ["Areas: Profitability, Cash Flow, Unit Economics, Expenses, Revenue Quality, The books", () => ["profitability", "cash_flow", "unit_economics", "expenses", "revenue_quality", "books"].every((k) => model.trends.some((a) => a.key === k))],
   ["The eleven statements, each in its area", () => STELLA_REPORT_IDS.length === 11 && STELLA_REPORT_IDS.every((id) => model.trends.some((a) => a.sections.some((s) => s.reports.some((r) => r.id === id))))],
   ["Profit per hour of work by kind of job (Ultra) in Unit Economics", () => /useProfitTrendReport\(\)/.test(page) && model.trends.find((a) => a.key === "unit_economics").sections[0].key === "job_types"],
@@ -147,5 +152,5 @@ test("A5 a projected loss reads as a loss: a signed series (net profit, change i
 
 describe("B. Gate D: nothing STELLA Insights had is dropped", () => {
   for (const [name, has] of OLD_FEATURES) test(`port: ${name}`, () => assert.ok(has(), `${name} is missing from the new STELLA Insights`));
-  test("the list is the whole list (19 rows, every one port, none dropped or later)", () => assert.equal(OLD_FEATURES.length, 19));
+  test("the list is the whole list (20 rows, every one port, none dropped or later)", () => assert.equal(OLD_FEATURES.length, 20));
 });
