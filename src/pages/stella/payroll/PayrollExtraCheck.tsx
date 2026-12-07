@@ -90,7 +90,7 @@ export function ExtraCheckWindow({ open, onClose, prefill, onRecorded }: {
   const lines = pv && (
     <div style={card} data-tour="payroll-extra-lines">
       <Row k={pv.line_words} v={money(pv.gross)} testId="extra-gross" />
-      <Row k={pv.taxes_words} v={`−${money(pv.taxes)}`} testId="extra-taxes" />
+      <Row k={pv.taxes_words} v={pv.taxes == null ? "Worked out by IDA" : `−${money(pv.taxes)}`} testId="extra-taxes" />
       {/\$/.test(pv.net_words)
         ? <div style={{ fontSize: 13, fontWeight: 700, color: P.ink, padding: "6px 0", textAlign: "right" }} data-row="extra-net">{pv.net_words}</div>
         : <Row k={pv.net_words} v={money(pv.net)} strong testId="extra-net" />}

@@ -220,7 +220,7 @@ export interface ExtraCheckNew {
   title: string; sub: string;
   people: Array<{ worker_id: string; name: string; type: string; pay_type: string; rate: number | null }>;
   reasons: Array<{ key: string; label: string }>; paydays: Array<{ pay_date: string; label: string }>;
-  preview: null | { line_words: string; gross: number; taxes: number; net: number; taxes_words: string; net_words: string; taxes_note: string | null; methods: ExtraMethod[] };
+  preview: null | { line_words: string; gross: number; taxes: number | null; net: number | null; taxes_words: string; net_words: string; taxes_note: string | null; methods: ExtraMethod[] };
 }
 export interface ExtraCheck {
   extra_check_id: string; worker_id: string; name: string; reason: string; reason_words: string; for_pay_date: string; line_words: string;
