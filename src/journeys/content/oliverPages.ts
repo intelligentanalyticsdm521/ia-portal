@@ -678,7 +678,9 @@ export const OLIVER_PAGES: PageContentMap = {
         // STELLA Payroll plans (7 Dec 2026, part 7): Last day worked and the final pay prompt, only with STELLA Payroll.
         title: "Last day worked, and final pay",
         body: "With STELLA Payroll, a person's window has Last day worked near the end. Set the date and IDA asks how to pay their final pay: it says the Iowa deadline (their next regular payday), the hours and amount, unused paid time off if your policy pays it out, and two choices: on the next payroll, or now as an extra check. Later leaves it for the next regular payroll.",
-        placement: "bottom",
+        targetSelector: '[data-tour="oliver-workers-list"]',
+        placement: "top",
+        whenMissing: "No one is on your team yet. Last day worked shows on a person's window once your business has STELLA Payroll. Press Next.",
       },
     ],
     // The practice opens one person and leaves with Cancel: nothing is saved.

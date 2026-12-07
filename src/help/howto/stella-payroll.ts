@@ -26,7 +26,7 @@ export const TOPIC: HelpTopic = {
   path: ["Ledger & Reporting", "Payroll", "Run payroll"],
   open: { label: "Open Run payroll", route: "/app/services/stella_payroll_runs?view=run" },
   tour: ["settings.plans_stella_payroll", "stella.stella_pay_estimate", "stella.stella_run_payroll", "stella.stella_payroll_people", "stella.stella_payroll_taxes"],
-  selfGuided: ["stella.stella_run_payroll", "stella.stella_payroll_people"],
+  selfGuided: ["settings.plans_stella_payroll", "stella.stella_run_payroll", "stella.stella_payroll_people"],
   asks: [
     "stella payroll",
     "run payroll with stella payroll",

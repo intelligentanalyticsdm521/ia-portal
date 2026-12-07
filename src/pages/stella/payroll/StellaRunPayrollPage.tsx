@@ -196,7 +196,7 @@ function EarlierPayModal({ data, busy, guided, onClose, onSave }: { data: Payrol
   const year = String(data.first_payday || data.today).slice(0, 4);
   return (
     <IadmModal open onClose={onClose} product="stella" size="confirm" eyebrow="SET UP PAYROLL" title="Pay earlier this year"
-      footer={<div style={{ display: "flex", gap: 6 }}><button type="button" style={btn("primary", busy || !a)} disabled={busy || !a} onClick={() => a && onSave(a)} data-tour="payroll-earlier-save">{guided && a === "yes" ? "Save and bring in your old payroll" : "Save"}</button><button type="button" style={btn()} onClick={onClose}>{W.cancel}</button></div>}>
+      footer={<div style={{ display: "flex", gap: 6 }}><button type="button" style={btn("primary", busy || !a)} disabled={busy || !a} onClick={() => a && onSave(a)} data-tour="payroll-earlier-save">{guided && a === "yes" ? "Save and continue" : "Save"}</button><button type="button" style={btn()} onClick={onClose}>{W.cancel}</button></div>}>
       <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px 20px", fontSize: 12 }} data-tour="payroll-earlier-form">
         <div>Did you pay anyone in {year} before switching? Their totals are needed for W-2s.</div>
         <label style={{ display: "flex", gap: 8 }}><input type="radio" name="earlier" checked={a === "none"} onChange={() => setA("none")} /> No, nobody was paid in {year} before STELLA Payroll.</label>
