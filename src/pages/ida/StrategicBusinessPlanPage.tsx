@@ -400,7 +400,7 @@ export function LockedBox({ words, onUpgrade }: { words: string | null; onUpgrad
  * chat beside this page, or Ask IDA): one card at a time. No AI is called by this box. The small link "Write it from
  * my data only" is today's run, labeled as written before the interview.
  */
-function StartBox({ year, rows, hasPlan, busy, onStart, onDataOnly }: { year: number; rows: StartRow[]; hasPlan: boolean; busy: boolean; onStart: (r: StartRow) => void; onDataOnly: () => void }) {
+export function StartBox({ year, rows, hasPlan, busy, onStart, onDataOnly }: { year: number; rows: StartRow[]; hasPlan: boolean; busy: boolean; onStart: (r: StartRow) => void; onDataOnly: () => void }) {
   if (!rows.length) return null;
   return (
     <Box title={START_WORDS.title(year)} data={{ "data-sbp-start": "" }} tour="sbp-start" fresh={!hasPlan}>
@@ -426,7 +426,7 @@ function StartBox({ year, rows, hasPlan, busy, onStart, onDataOnly }: { year: nu
 }
 
 /** Each strategy's part of the plan, written from its interview: the goal, what works, the gaps, who does what. */
-function PartsBox({ parts, paths }: { parts: Partial<Record<Piece, PlanPart>> | null; paths: Record<string, string> }) {
+export function PartsBox({ parts, paths }: { parts: Partial<Record<Piece, PlanPart>> | null; paths: Record<string, string> }) {
   const list = SERIES_ORDER.map((p) => parts?.[p]).filter((p): p is PlanPart => !!p);
   if (!list.length) return null;
   return (
@@ -450,7 +450,7 @@ function PartsBox({ parts, paths }: { parts: Partial<Record<Piece, PlanPart>> | 
 }
 
 /** Where the business stands: her summary, the privacy line, how sure the numbers are; the cards. */
-function Stands({ page, profit }: { page: BusinessPlanPage; profit: ProfitPayload | null }) {
+export function Stands({ page, profit }: { page: BusinessPlanPage; profit: ProfitPayload | null }) {
   const t = profit && profitState(profit) === "ready" ? profit.totals : null;
   const sure = profit?.sure ? sureLine(profit.sure).text : null;
   return (
@@ -482,7 +482,7 @@ function Card({ label, big, sub }: { label: string; big: string; sub?: string })
 }
 
 /** What each kind of job really earns: the Profit Analyst's ranking, read by the plan; a row opens One job type. */
-function JobsEarn({ profit, onType }: { profit: ProfitPayload | null; onType: (k: string) => void }) {
+export function JobsEarn({ profit, onType }: { profit: ProfitPayload | null; onType: (k: string) => void }) {
   if (!profit || profitState(profit) !== "ready") return null;
   const { ranked, tooFew } = rankingRows(profit.types);
   const max = Math.max(0, ...ranked.map((t) => t.profitPerHour));
@@ -792,7 +792,7 @@ export function FocusBox({ strategies, busy, hasNot, onPick }: { strategies: Str
 }
 
 /** How it's counted: moved from the Profit plan (scope row 20), one place read by every report. */
-function CountedTab({ page, profit, reload, put, say }: { page: BusinessPlanPage; profit: ProfitPayload | null; reload: () => void; put: <T>(p: string, b: unknown) => Promise<T>; say: (t: string) => void }) {
+export function CountedTab({ page, profit, reload, put, say }: { page: BusinessPlanPage; profit: ProfitPayload | null; reload: () => void; put: <T>(p: string, b: unknown) => Promise<T>; say: (t: string) => void }) {
   const hc = page.howCounted;
   const [picking, setPicking] = useState(false);
   const settings: ProfitSettings | undefined = profit && profitState(profit) === "ready" ? profit.settings : undefined;
@@ -822,7 +822,7 @@ function CountedTab({ page, profit, reload, put, say }: { page: BusinessPlanPage
 }
 
 /** History: your decisions (the last 10, with your reasons) and this plan's version. */
-function HistoryTab({ page }: { page: BusinessPlanPage }) {
+export function HistoryTab({ page }: { page: BusinessPlanPage }) {
   return (
     <div className="flex flex-col gap-3" data-sbp-history data-tour="sbp-history">
       <Box title={BP_WORDS.decisionsTitle}>

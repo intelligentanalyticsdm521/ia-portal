@@ -263,7 +263,9 @@ test("E: Download PDF makes a real PDF file, in the browser, from the words on s
 
 test("F: the interview lives inside the plan: Start opens it, sends nothing and makes no chat (D-SBP-PHONE-START-SENDS-STARTER)", () => {
   const open = between(ASK, "const openStrategyChat = (ref: StrategyFlowRef) => {", "const openInterview =");
-  assert.ok(has(open, 'navigate(planWorkRoute(chatViewRoute("plan"), ref.piece, ref.year));'));
+  // 7 Dec 2026 (the plan as pills + seven tabs): on the new screen the interview opens in the Ask IDA panel
+  // (?panel=interview); the old page (?old=1) and the old work view keep the address they had.
+  assert.ok(has(open, 'navigate(oldPlan || workView ? planWorkRoute(chatViewRoute("plan"), ref.piece, ref.year) : planTabsRoute(ref.piece, "strategy", { panel: "interview", year: ref.year ? String(ref.year) : null }));'));
   for (const never of ["askInPlan", "send(", "newChat(", "claimDraft", "FLOW_STARTER", "doOn", "width", "markStrategyChat"]) assert.ok(!open.includes(never), `opening a strategy never touches ${never}`);
   assert.equal(planWorkRoute("/app/services/argus_chat?view=plan", "spark", 2027), "/app/services/argus_chat?view=plan&show=work&piece=spark&year=2027");
   assert.equal(planWorkRoute("/app/services/argus_chat?view=plan", null), "/app/services/argus_chat?view=plan&show=work");
@@ -272,7 +274,7 @@ test("F: the interview lives inside the plan: Start opens it, sends nothing and 
   assert.ok(has(work, "<PlanWorkHead home={home} piece={workPiece}", "chat={threadRef}", "strategy={workStrategy}", "onStrategy={openStrategyChat}", "onInterviewView={loadHome}", "<PlanInterviewInline key={threadRef.id} piece={workPiece} year={planYear} />"));
   assert.ok(!work.includes("autoAsk") && !work.includes("onAsked"), "nothing is asked for the owner, and no chat is made when they type");
   assert.equal(planThreadId(2027, "arion"), "plan-2027-arion");
-  assert.ok(has(ASK, "const activeRef = workView ? threadRef : doChatRef;", "adoptPlanThread(planApi, planYear, workPiece, { conversationId: cid })"));
+  assert.ok(has(ASK, "const workOn = workView || interviewPanel;", "const activeRef = workOn ? threadRef : doChatRef;", "adoptPlanThread(planApi, planYear, workPiece, { conversationId: cid })"));
   // The plan's header: the four strategies with their status, the five steps, one line; the right pane's tab.
   assert.ok(has(WORK, "data-plan-strategy={s.piece}", "data-plan-step={st.state}", "data-plan-now>{cur.line}", "<PlanMode mode=\"work\""));
   assert.ok(has(PANE, '{happening && tabBtn("prog", PANE_WORDS.prog)}', "data-pane-happening"));
@@ -305,7 +307,7 @@ test("F: the old interview chats leave every chat list; their conversation becom
   assert.equal(planChatFor(s.chats, "arion", 2026), null);
   assert.ok(has(ASK, "adoptPlanThread(planApi, planYear, workPiece, { conversationId: oldPlanChat.do_conversation_id ?? null, chatId: oldPlanChat.id, title: oldPlanChat.title })"));
   // A saved place that still points at an interview's old chat opens the plan.
-  assert.ok(has(ASK, "const ref = planChatRef(chat);", "navigate(planWorkRoute(chatViewRoute(\"plan\"), ref.piece, ref.year), { replace: true });"));
+  assert.ok(has(ASK, "const ref = planChatRef(chat);", "navigate(planTabsRoute(ref.piece, \"strategy\", { panel: \"interview\", year: ref.year ? String(ref.year) : null }), { replace: true });"));
 });
 
 test("G: the easy-to-use check: no system talk on the owner's screens", () => {

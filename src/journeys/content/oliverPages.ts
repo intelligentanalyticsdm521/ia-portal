@@ -16,6 +16,7 @@
 // never reaching the Create button).
 import type { PageContentMap } from "../pageGuide";
 import { MANAGER_NAMES } from "../../lib/managerNames";
+import { planTabsPageContent } from "./planTabsContent";
 
 export const OLIVER_PAGES: PageContentMap = {
   // ── Dashboard ───────────────────────────────────────────────────────────
@@ -1144,25 +1145,8 @@ export const OLIVER_PAGES: PageContentMap = {
     ],
   },
   // IDA as your manager (16 Nov 2026, MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16, built as drawn). IDA Ultra since 17 Nov 2026; names from src/lib/managerNames.ts; behind VITE_IDA_MANAGERS.
-  oliver_ia_insights_office_plan: {
-    title: `${MANAGER_NAMES.oliver.plan}: is the strategy working, and what comes next?`,
-    body:
-      `Your ${MANAGER_NAMES.oliver.plan} in one place, by quarter. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. Year and Quarter show last quarter, this quarter or next quarter.`,
-    more:
-      `Strategy is your ${MANAGER_NAMES.oliver.plan}: getting paid, quotes, reviews, crews, what IDA never does and how it is judged. Talk it through with IDA opens the plan chat: IDA asks what an operations manager would ask, one question at a time (what would help most, getting paid, quotes, crews and capacity, seasons, reviews, what IDA never does alone), and writes the strategy from your answers. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
-    onPage: [
-      { title: "Four buttons", body: "Report opens first: the run's findings and how the quarter is going. Strategy is the strategy for the quarter; Adjustments is each change proposed, here or from your Strategic Business Plan, with Approve, Change something or Decline; Needs you is this week's card.", targetSelector: "[data-tour=\"manager-plan-tabs\"]", placement: "bottom", whenMissing: "This page shows once IDA as your manager is switched on for your business." },
-      { title: "The Report", body: "Each finding has one verdict, On track, Keep an eye on or Needs attention, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. A number going up or down is a fact; the verdict says whether it is good for the business.", more: "Report opens on a summary: the headline numbers, then On track and Needs attention, or keep an eye on, the top five each by money at stake. A row opens the full report at that finding; Open the full report holds every finding, the weeks of the quarter and what IDA could not read. Back to the summary returns. The line at the top says Same run as your Strategic Business Plan with the day, Open the plan and Run again.", targetSelector: '[data-tour="manager-report"], [data-tour="manager-report-full"]', placement: "top", whenMissing: "The Report shows once the page is switched on." },
-      { title: "Open the full report", body: "Everything else is one press away: every finding as a full card with IDA's note, and this strategy's own results. The line beside the button says what is inside. Back to the summary, top left, returns; so does your browser's Back.", targetSelector: '[data-tour="manager-report-open-full"], [data-tour="manager-report-full"]', placement: "top", whenMissing: "The button shows under the two columns once the page is switched on. Press Next." },
-      { title: "Year and Quarter", body: "Pick last quarter, this quarter or next quarter. Quarters after next are not offered yet.", targetSelector: "[data-tour=\"manager-plan-slicers\"]", placement: "bottom", whenMissing: "The Year and Quarter show once the page is switched on." },
-      { title: "This week", body: "On Needs you: what happened against the plan, this week's lines with what each needs from you, and Approve the week. Needs you is always this week.", targetSelector: "[data-tour=\"manager-needs-you-week\"]", placement: "top", whenMissing: "Open Needs you to see this week's card." },
-    ],
-    doIt: [
-      { targetSelector: '[data-plan-tab="strategy"]', advance: "click", title: "Open Strategy", body: "Click Strategy: the strategy for the quarter. Nothing changes when you look.", placement: "bottom" },
-      { targetSelector: '[data-plan-tab="report"]', advance: "click", title: "Back to the Report", body: "Click Report: the run's findings, each with its one verdict, then how the quarter is going against the strategy.", placement: "bottom" },
-      { targetSelector: '[data-plan-tab="needs-you"]', advance: "click", title: "Open Needs you", body: "Click Needs you: this week's card. Approve the week, or each line's Approve, Change something or Skip, is your own step; this walk does not press them.", placement: "bottom" },
-    ],
-  },
+  // 7 Dec 2026: this row opens the one plan screen with its plan picked (journeys/content/planTabsContent.ts).
+  oliver_ia_insights_office_plan: planTabsPageContent("oliver"),
   oliver_ia_insights_intelligence: {
     title: "Intelligence: where things are heading",
     body:

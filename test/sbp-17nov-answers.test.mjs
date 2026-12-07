@@ -70,10 +70,13 @@ test("item 5 (A1): verdicts read On track / Keep an eye on / Needs attention; Wa
     const src = read(f).split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
     assert.doesNotMatch(src, /Focus here|Doing well, Watch|"Doing well"|On track, Watch/, f);
   }
+  // 7 Dec 2026 (the plan as pills + seven tabs): the four strategy rows open the one plan screen; their stop for the
+  // findings is Where you stand (journeys/content/planTabsContent.ts, one text for all four).
   for (const f of ["arionPages", "sparkPages", "oliverPages", "stellaPages"]) {
-    const line = read(`src/journeys/content/${f}.ts`).split("\n").find((l) => l.includes('title: "The Report"'));
-    assert.match(line, /On track, Keep an eye on or Needs attention/, `${f}: The Report tour stop`);
+    assert.match(read(`src/journeys/content/${f}.ts`), /_plan: planTabsPageContent\("(arion|spark|oliver|stella)"\)/, `${f}: its strategy row uses the plan screen's words`);
   }
+  const line = read("src/journeys/content/planTabsContent.ts").split("\n").find((l) => l.includes('title: "Where you stand"'));
+  assert.match(line, /On track, Keep an eye on or Needs attention/, "the Where you stand tour stop");
 });
 
 // -- item 4 ---------------------------------------------------------------------------------------------------
@@ -172,7 +175,7 @@ test("Gate B: the How To, Tour and Self Guided say the new words", () => {
   const mgr = read("src/help/howto/manager-howto.ts");
   assert.match(mgr, /On track, Keep an eye on or Needs attention/);
   assert.match(mgr, /keeps the list of the questions she asked/, "Skip: IDA keeps the list");
-  const stella = read("src/journeys/content/stellaPages.ts");
+  const stella = read("src/journeys/content/stellaPages.ts") + read("src/journeys/content/planTabsContent.ts");
   assert.match(stella, /5% or more of your spending/);
   assert.match(stella, /no service/);
   const pp = read("src/help/howto/profit-plan.ts");

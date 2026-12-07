@@ -22,7 +22,7 @@
 // The page key is a catalog row (min_tier business): PlanWall shows Pro the plan card instead of this page.
 // LUMEN answers { enabled: false } until IDA_MANAGERS_ENABLED is on; then the page says so and draws nothing.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { openAskArgus } from "../../lib/askArgusOpen";
@@ -44,6 +44,8 @@ import { FLOW_PIECES, FLOW_TABS, flowTabFrom, type FlowStepKey, type FlowTab } f
 import { defaultPlanYear } from "../../lib/businessPlan";
 import { Earn, Locked, OneType } from "../stella/ProfitPlanPage";
 import { PP_WORDS, ULTRA_UPGRADE_ROUTE, profitState, type ProfitPayload } from "../../lib/profitPlan";
+import { IDA_MANAGERS_ENABLED } from "../../config/featureFlags";
+import { planPlaceFrom, planTabsRoute } from "../../lib/planTabs";
 
 const LINE = "#E2E6EF";
 const INK = "#0B1020";
@@ -53,7 +55,7 @@ const CHROME = "#0B1020";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
-interface PagePayload {
+export interface PagePayload {
   enabled: boolean;
   soon?: boolean;
   message?: string;
@@ -99,7 +101,23 @@ function WasNow({ was, now, why }: { was?: string | null; now?: string | null; w
   );
 }
 
+/**
+ * Insights > <X> Strategy OPENS THE ONE PLAN SCREEN with that plan picked (approved 7 Dec 2026, decision 3 A: "keep the
+ * entry, change the destination"; pages/ida/PlanTabsPage). An old link's ?tab= lands where that part went. The page as
+ * it was stays reachable with ?old=1 until Brandon has walked both (Gate D), and is what shows while the managers'
+ * switch is off (Ask IDA > Strategic Business Plan is not on the menu then).
+ */
 export function ManagerPlanPage({ m }: { m: ManagerDef }) {
+  const [params] = useSearchParams();
+  if (IDA_MANAGERS_ENABLED && params.get("old") !== "1") {
+    const to = planPlaceFrom({ get: (k) => (k === "plan" ? m.kind : params.get(k)) });
+    return <Navigate replace to={planTabsRoute(m.kind, to.tab, { sub: to.sub, panel: to.panel })} />;
+  }
+  return <ManagerPlanPageOld m={m} />;
+}
+
+/** The product strategy page as it was (Report | Strategy | Adjustments | Needs you): reachable with ?old=1. */
+export function ManagerPlanPageOld({ m }: { m: ManagerDef }) {
   const { get, post, ready } = useSparkApi() as Any;
   const [params, setParams] = useSearchParams();
   // THE CONSULTANT FLOW (decision 1 A, approved 20 Nov 2026): a strategy that runs the five steps shows them as its
@@ -291,7 +309,7 @@ export function GrowthPlanTab({ data, busy, act, talk }: { data: Any; busy: bool
 /** The Strategy headings that live under Your goal on a five-step strategy page (parity row 14). */
 const GOAL_HEADINGS: ReadonlyArray<string> = Object.freeze(["Goal", "How we judge it"]);
 
-function PlaybookPlanTab({ data, m, talk, only, except }: { data: Any; m: ManagerDef; talk: () => void; only?: ReadonlyArray<string>; except?: ReadonlyArray<string> }) {
+export function PlaybookPlanTab({ data, m, talk, only, except }: { data: Any; m: ManagerDef; talk: () => void; only?: ReadonlyArray<string>; except?: ReadonlyArray<string> }) {
   const p = data.plan;
   // The strategy's "what" (il.strategy) wins over the Playbook plan's empty state (walk 18 Nov 2026: an approved
   // Digital Brand Strategy for Q1 2027 showed "No Digital Brand Strategy yet" because plan.empty was checked first).
@@ -435,7 +453,7 @@ export function ReportTab({ m, data, go, year, quarter, typeKey, weeksElsewhere 
  * One job type drill-in, as the Profit plan drew them (pages/stella/ProfitPlanPage Earn and OneType, kept as is). Its plan
  * and How it's counted moved to the Strategic Business Plan (question 5 A), so See the plan and How it's counted open there.
  */
-function StellaEarnings({ typeKey, go }: { typeKey: string | null; go: (n: Record<string, string | null>) => void }) {
+export function StellaEarnings({ typeKey, go }: { typeKey: string | null; go: (n: Record<string, string | null>) => void }) {
   const { get, ready } = useStellaApi();
   const navigate = useNavigate();
   const [d, setD] = useState<ProfitPayload | null>(null);
@@ -470,7 +488,7 @@ function StellaEarnings({ typeKey, go }: { typeKey: string | null; go: (n: Recor
 
 /* ── What Results showed (now below the findings on Report) ─────────────────── */
 
-function GrowthResultsTab({ data, go }: { data: Any; go: (n: Record<string, string | null>) => void }) {
+export function GrowthResultsTab({ data, go }: { data: Any; go: (n: Record<string, string | null>) => void }) {
   const r = data.results;
   if (r.empty) return <Card title={data.plan?.quarter?.when === "next" ? `${data.plan.quarter.label} has not started.` : `No ${MANAGER_NAMES.spark.plan} for this quarter, so nothing to judge.`} tour="growth-results-empty"><p className="text-[12.5px]" style={{ color: MUTED }}>The Growth scorecard without a plan stays on SPARK Insights &gt; Overview.</p></Card>;
   const sc = r.scorecard;
@@ -497,7 +515,7 @@ function GrowthResultsTab({ data, go }: { data: Any; go: (n: Record<string, stri
   );
 }
 
-function PlaybookResultsTab({ data }: { data: Any }) {
+export function PlaybookResultsTab({ data }: { data: Any }) {
   const r = data.results;
   if (r.empty) return <Card title={r.emptyWords || "Nothing to judge yet."}><span /></Card>;
   return (
@@ -510,7 +528,7 @@ function PlaybookResultsTab({ data }: { data: Any }) {
 
 /* ── Adjustments ──────────────────────────────────────────────────────────── */
 
-function AdjustmentsTab({ data, busy, act }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void }) {
+export function AdjustmentsTab({ data, busy, act }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void }) {
   const a = data.adjustments;
   const [note, setNote] = useState<Record<string, string>>({});
   return (
@@ -542,7 +560,7 @@ function AdjustmentsTab({ data, busy, act }: { data: Any; busy: boolean; act: (p
 
 /* ── Needs you ────────────────────────────────────────────────────────────── */
 
-function NeedsYouTab({ data, busy, act, go }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void; go: (n: Record<string, string | null>) => void }) {
+export function NeedsYouTab({ data, busy, act, go }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void; go: (n: Record<string, string | null>) => void }) {
   const n = data.needsYou;
   const waiting = waitingCount(n.items);
   return (

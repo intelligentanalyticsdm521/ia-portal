@@ -42,7 +42,8 @@ test("1. D-TOUR-DP-WALL-OF-TEXT: a Tour card is whole sentences up to the cap, a
     "Insights Overview: what matters right now", "Trends: how each area is moving"]) {
     assert.ok(wordCount(stop(t).body) <= TOUR_CARD_WORDS, `${t}: ${wordCount(stop(t).body)} words`);
   }
-  assert.ok(wordCount(dp.find((s) => /^Digital Brand Strategy/.test(s.title)).body) <= TOUR_CARD_WORDS);
+  // 7 Dec 2026: the Digital Brand Strategy row has no stop in this Tour (it opens the plan screen); its own card still fits.
+  assert.ok(wordCount(tourCardWords(J("arion").steps.find((s) => s.id === "arion.arion_ia_insights_presence_plan").explain.body)) <= TOUR_CARD_WORDS);
   // The How To still has every word (it reads the journey, not the card).
   const media = J("arion").steps.find((s) => s.id === "arion.my_brand_assets");
   assert.ok(docPage(media).about.length > stop("Media Studio: your logo, icons and pictures").body.length);
@@ -75,11 +76,15 @@ test("4. D-TOUR-DP-MENUS-WORDS-MISMATCH: Menus says a Studio site's menu is in i
 });
 
 test("5. D-TOUR-DP-DBS-CENTERED-NOTES: each Digital Brand Strategy stop opens the step it is about", () => {
-  const R = "/app/services/arion_ia_insights_presence_plan?tab=";
-  const want = { "Where you are": "assess", "Your goal": "goal", "Who does what": "plan", "Ask about this": "plan", "Track": "track",
-    "The Report": "assess", "Open the full report": "assess", "Year and Quarter": "assess", "This week": "needs-you", "Approve, Change or Skip": "discover" };
-  for (const [t, k] of Object.entries(want)) assert.equal(stop(t).route, R + k, t);
-  assert.match(stop("Approve, Change or Skip").targetSelector, /strategy-step-discover/, "the Discover step is lit when no question waits");
+  // 7 Dec 2026 (the plan as pills + seven tabs): Digital Presence > Insights > Digital Brand Strategy opens the one plan
+  // screen with Digital Brand picked. Its stops are the row's own page Tour (not in the Digital Presence Tour: a group's
+  // Tour stays in its group), and each still opens the tab it is about.
+  const row = J("arion").steps.find((s) => s.id === "arion.arion_ia_insights_presence_plan");
+  assert.equal(row.foldInTour, true);
+  assert.ok(!dp.some((s) => /view=plan/.test(s.route || "")), "no Digital Presence stop opens Ask IDA");
+  const R = "/app/services/argus_chat?view=plan&plan=arion";
+  const want = { "The plan is picked for you": "", "Where you stand": "&tab=stand", "Strategy": "&tab=strategy", "90 days": "&tab=days", "Forecast, Budget and Monthly review": "&tab=review", "Needs you": "" };
+  for (const [t, k] of Object.entries(want)) assert.equal(row.onPage.find((o) => o.title === t)?.route, R + k, t);
   const tabs = read("src/lib/strategyFlow.ts");
   for (const k of ["discover", "assess", "goal", "plan", "track", "needs-you"]) assert.match(tabs, new RegExp(`key: "${k}"`), k);
 });
