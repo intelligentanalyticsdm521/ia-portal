@@ -57,6 +57,8 @@ import { FLOW_STARTER_FOR as FLOW_STARTER } from "../../lib/strategyFlow";
 import { PLAN_HEADLINES, PLAN_PAGE_WORDS, PLAN_PERIOD_WORDS, REPORT_WORDS, findingAnchor, headlineCards, planInside, planShowFrom, standLines } from "../../lib/reportLayout";
 import { HOME_WORDS, getPlanHome, type PlanHome } from "../../lib/planHome";
 import { BackToSummary, HeadlineRow, MoreBar, TopFive } from "../../components/ida/ReportSummary";
+import { PhonePanes, PhoneStepper } from "../../components/ida/planTabs/parts";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { PlanBinder } from "../../components/ida/PlanBinder";
 import { PlanMode } from "../../components/ida/PlanWork";
 
@@ -453,22 +455,24 @@ export function PartsBox({ parts, paths }: { parts: Partial<Record<Piece, PlanPa
 export function Stands({ page, profit }: { page: BusinessPlanPage; profit: ProfitPayload | null }) {
   const t = profit && profitState(profit) === "ready" ? profit.totals : null;
   const sure = profit?.sure ? sureLine(profit.sure).text : null;
+  const summary = (
+    <div className="flex flex-col gap-1.5 rounded-r-xl border-l-4 px-4 py-3" style={{ borderColor: UV, background: TINT }} data-tour="sbp-stands" data-sbp-stands>
+      <div className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: UVT }}>{BP_WORDS.standsEyebrow}</div>
+      {page.plan?.summary ? <p className="m-0 text-[14px]" style={{ color: INK }}><b>{page.plan.summary}</b></p> : <p className="m-0 text-[13px]" style={{ color: MUTED }}>The summary is written at the next run.</p>}
+      <p className="m-0 text-[11.5px]" style={{ color: MUTED }}>{page.howCounted?.privacy || BP_WORDS.privacyFallback}{sure ? ` ${sure}` : ""}</p>
+    </div>
+  );
+  const cards = t ? (
+    <div className="grid grid-cols-2 gap-2.5 min-[641px]:[grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]" data-sbp-cards>
+      <Card label="Revenue, 12 months" big={money(t.revenue)} sub="paid invoices" />
+      <Card label="Profit after everything" big={money(t.profit)} sub={`${Math.round(t.profitPct)}% of what you collected`} />
+      <Card label="Earned per hour of all the work" big={money(t.profitPerHour, true)} sub="after selling, office and drive time" />
+      <Card label="Hours of work, all in" big={`${Math.round(t.effortHours).toLocaleString("en-US")} h`} sub="crew, drive, selling, office, return visits" />
+    </div>
+  ) : null;
   return (
-    <>
-      <div className="flex flex-col gap-1.5 rounded-r-xl border-l-4 px-4 py-3" style={{ borderColor: UV, background: TINT }} data-tour="sbp-stands" data-sbp-stands>
-        <div className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: UVT }}>{BP_WORDS.standsEyebrow}</div>
-        {page.plan?.summary ? <p className="m-0 text-[14px]" style={{ color: INK }}><b>{page.plan.summary}</b></p> : <p className="m-0 text-[13px]" style={{ color: MUTED }}>The summary is written at the next run.</p>}
-        <p className="m-0 text-[11.5px]" style={{ color: MUTED }}>{page.howCounted?.privacy || BP_WORDS.privacyFallback}{sure ? ` ${sure}` : ""}</p>
-      </div>
-      {t && (
-        <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]" data-sbp-cards>
-          <Card label="Revenue, 12 months" big={money(t.revenue)} sub="paid invoices" />
-          <Card label="Profit after everything" big={money(t.profit)} sub={`${Math.round(t.profitPct)}% of what you collected`} />
-          <Card label="Earned per hour of all the work" big={money(t.profitPerHour, true)} sub="after selling, office and drive time" />
-          <Card label="Hours of work, all in" big={`${Math.round(t.effortHours).toLocaleString("en-US")} h`} sub="crew, drive, selling, office, return visits" />
-        </div>
-      )}
-    </>
+    <PhonePanes label="The business" desktop={<>{summary}{cards}</>}
+      panes={[{ key: "summary", label: "Summary", node: summary }, { key: "numbers", label: "Numbers", node: cards }]} />
   );
 }
 function Card({ label, big, sub }: { label: string; big: string; sub?: string }) {
@@ -483,9 +487,28 @@ function Card({ label, big, sub }: { label: string; big: string; sub?: string })
 
 /** What each kind of job really earns: the Profit Analyst's ranking, read by the plan; a row opens One job type. */
 export function JobsEarn({ profit, onType }: { profit: ProfitPayload | null; onType: (k: string) => void }) {
+  const { isPhone } = useBreakpoint();
   if (!profit || profitState(profit) !== "ready") return null;
   const { ranked, tooFew } = rankingRows(profit.types);
   const max = Math.max(0, ...ranked.map((t) => t.profitPerHour));
+  // A phone reads one job type at a time (Back / Next) instead of a table that scrolls sideways.
+  if (isPhone) {
+    const rows = [...ranked.map((x) => ({ x, few: false })), ...tooFew.map((x) => ({ x, few: true }))];
+    return (
+      <Box title={BP_WORDS.earnTitle} tour="sbp-earn" data={{ "data-sbp-earn": "" }}>
+        <PhoneStepper rows={rows} noun="Job type" render={({ x, few }) => few ? (
+          <div key={x.key} className="flex flex-col gap-1 rounded-lg border px-3 py-2.5 text-[12.5px]" style={{ borderColor: LINE }} data-sbp-too-few={x.key}><b>{x.name}</b><span style={{ color: MUTED }}>{x.jobs} jobs: too few to judge</span></div>
+        ) : (
+          <div key={x.key} className="flex flex-col gap-1 rounded-lg border px-3 py-2.5 text-[12.5px]" style={{ borderColor: LINE }} data-sbp-earn-row={x.key}>
+            <button type="button" className="self-start text-left text-[13.5px] font-semibold underline-offset-2 hover:underline" style={{ color: UVT }} onClick={() => onType(x.key)} data-sbp-type-link={x.key}>{x.name}</button>
+            <div className="text-[19px] font-bold" style={{ color: INK }}>{money(x.profitPerHour, true)} <span className="text-[12px] font-normal" style={{ color: MUTED }}>per hour of all the work</span></div>
+            <div style={{ color: MUTED }}>{x.jobs} jobs, average price {money(x.avgPrice)}, {Number(x.crewPerJob).toFixed(1)} crew hours a job</div>
+            <div style={{ color: MUTED }}>{numOrDash(x.touchesPerWin)} touches to win, {daysOrDash(x.daysToPaid)} to paid</div>
+          </div>
+        )} />
+      </Box>
+    );
+  }
   return (
     <Box title={BP_WORDS.earnTitle} right={<span className="text-[11.5px]" style={{ color: MUTED }}>{BP_WORDS.earnSub}</span>} tour="sbp-earn" data={{ "data-sbp-earn": "" }}>
       <div className="overflow-x-auto rounded-lg border" style={{ borderColor: LINE }}>
@@ -708,7 +731,7 @@ export function FindingsBox({ findings }: { findings: Finding[] }) {
   if (!(findings || []).length) return null;
   return (
     <Box title={BP_WORDS.findingsTitle} right={<span className="text-[11.5px]" style={{ color: MUTED }}>{BP_WORDS.findingsSub}</span>} tour="sbp-findings" data={{ "data-sbp-findings": "" }}>
-      {findings.map((f) => <FindingCard key={f.key} f={f} showPiece />)}
+      <PhoneStepper rows={findings} noun="Finding" render={(f) => <FindingCard key={f.key} f={f} showPiece />} />
     </Box>
   );
 }

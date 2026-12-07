@@ -23,7 +23,8 @@ import {
   PLAN_INSIGHTS, PLAN_SHORT, PT_WORDS, STAND_CHARTS, TASK_TONE, TASK_WORDS, WHOLE_CHARTS, measuredMonths, planManager, seriesFacts, type PlanTask,
 } from "../../../lib/planTabs";
 import { ChartNote, MonthBars, SourceLine } from "./PlanCharts";
-import { Btn, Card, Eyebrow, Facts, INK, LINE, LinkBtn, MUTED, PhoneFold, Quiet, Seg, SubPills, Tag, TINT, UV, UVT, docSection, docStrategy, type PlanCtx } from "./parts";
+import { useBreakpoint } from "../../../hooks/useBreakpoint";
+import { Btn, Card, Eyebrow, Facts, INK, LINE, LinkBtn, MUTED, PhonePanes, PhoneStepper, Quiet, Seg, SubPills, Tag, TINT, UV, UVT, docSection, docStrategy, type PlanCtx } from "./parts";
 
 const pieceFindings = (c: PlanCtx, piece: Piece): RankedFinding[] => (c.page.findings || []).filter((f) => f.piece === piece) as RankedFinding[];
 const strategyOf = (c: PlanCtx, piece: Piece) => c.page.strategies.find((s) => s.piece === piece) || null;
@@ -66,38 +67,49 @@ export function SummaryTab({ c }: { c: PlanCtx }) {
       <>
         <SubPills label="Summary" value={sub} onPick={(k) => c.go({ sub: k === "overview" ? null : k })} tour="pt-summary-subs"
           items={[{ key: "overview", label: "Overview" }, { key: "strategies", label: BP_WORDS.strategiesTitle }, { key: "top5", label: "Going well / needs improving" }]} />
-        {sub === "overview" && (
-          <>
+        {sub === "overview" && (() => {
+          const verdict = (
             <Card data={{ "data-pt-verdict": "whole" }} tour="pt-verdict">
               <div className="flex flex-wrap items-center gap-2"><Eyebrow>Where we stand · {planManager("whole")}{run ? ` · run ${run}` : ""}</Eyebrow></div>
               {sum && sum.stand.length ? sum.stand.map((l, i) => <p key={l} className={`m-0 ${i === 0 ? "text-[14.5px] font-semibold" : "text-[12.5px]"}`} style={{ color: INK }} data-pt-stand-line>{l}</p>)
                 : <p className="m-0 text-[13px]" style={{ color: MUTED }} data-pt-stand-empty>{sum?.standEmpty || c.page.plan?.summary || "Your plan is not written yet. Work on it with IDA: she asks, you answer, and she writes it from your answers and your own numbers."}</p>}
             </Card>
-            <HeadlineRow phoneCols={2} cards={headlineCards(PLAN_HEADLINES, findings)} />
-            {findings.length > 0 && <p className="m-0 text-[11.5px]" style={{ color: MUTED }} data-pt-period>{PLAN_PERIOD_WORDS}</p>}
-            <div className="grid gap-3 min-[761px]:grid-cols-2">
-              <PhoneFold label={`your ${c.year} goals`}><Card title={`Your ${c.year} goals`} data={{ "data-pt-goals": "" }}>
-                {sum && sum.goals.length ? sum.goals.map((g) => (
-                  <div key={g.piece} className="flex flex-wrap items-baseline gap-x-2 border-t pt-1.5 text-[12.5px] first:border-t-0 first:pt-0" style={{ borderColor: LINE }} data-pt-goal={g.piece}>
-                    <b className="text-[15px]" style={{ color: INK }}>{g.big || PLAN_SHORT[g.piece]}</b><span style={{ color: MUTED }}>{g.label}</span>
-                    <span className="basis-full" style={{ color: INK }}>{g.headline}</span>
-                  </div>
-                )) : <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{sum?.goalsEmpty || "Your goals show here once a strategy has one."}</p>}
-              </Card></PhoneFold>
-              <Card title="Three priorities" data={{ "data-pt-priorities": "" }} tour="pt-moves">
-                {sum && sum.priorities.length ? sum.priorities.slice(0, 3).map((p, i) => (
-                  <div key={`${p.name}${i}`} className="grid grid-cols-[26px_minmax(0,1fr)] gap-2.5 text-[12.5px]" data-pt-move={i + 1}>
-                    <span className="grid h-[26px] w-[26px] place-items-center rounded-lg text-[12px] font-bold text-white" style={{ background: INK }}>{i + 1}</span>
-                    <div><b>{p.name}.</b> <span style={{ color: MUTED }}>{p.words}</span> {p.piece && <LinkBtn onClick={() => c.go({ plan: p.piece, tab: "strategy", sub: null }, { push: true })} data={{ "data-pt-move-open": p.piece }}>{PT_WORDS.seeInitiative} ›</LinkBtn>}</div>
-                  </div>
-                )) : <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{sum?.prioritiesEmpty || "Your priorities show here once your plan is written."}</p>}
-              </Card>
-            </div>
-          </>
-        )}
+          );
+          const numbers = (
+            <>
+              <HeadlineRow phoneCols={2} cards={headlineCards(PLAN_HEADLINES, findings)} />
+              {findings.length > 0 && <p className="m-0 text-[11.5px]" style={{ color: MUTED }} data-pt-period>{PLAN_PERIOD_WORDS}</p>}
+            </>
+          );
+          const goals = (
+            <Card title={`Your ${c.year} goals`} data={{ "data-pt-goals": "" }}>
+              {sum && sum.goals.length ? sum.goals.map((g) => (
+                <div key={g.piece} className="flex flex-wrap items-baseline gap-x-2 border-t pt-1.5 text-[12.5px] first:border-t-0 first:pt-0" style={{ borderColor: LINE }} data-pt-goal={g.piece}>
+                  <b className="text-[15px]" style={{ color: INK }}>{g.big || PLAN_SHORT[g.piece]}</b><span style={{ color: MUTED }}>{g.label}</span>
+                  <span className="basis-full" style={{ color: INK }}>{g.headline}</span>
+                </div>
+              )) : <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{sum?.goalsEmpty || "Your goals show here once a strategy has one."}</p>}
+            </Card>
+          );
+          const priorities = (
+            <Card title="Three priorities" data={{ "data-pt-priorities": "" }} tour="pt-moves">
+              {sum && sum.priorities.length ? sum.priorities.slice(0, 3).map((p, i) => (
+                <div key={`${p.name}${i}`} className="grid grid-cols-[26px_minmax(0,1fr)] gap-2.5 text-[12.5px]" data-pt-move={i + 1}>
+                  <span className="grid h-[26px] w-[26px] place-items-center rounded-lg text-[12px] font-bold text-white" style={{ background: INK }}>{i + 1}</span>
+                  <div><b>{p.name}.</b> <span style={{ color: MUTED }}>{p.words}</span> {p.piece && <LinkBtn onClick={() => c.go({ plan: p.piece, tab: "strategy", sub: null }, { push: true })} data={{ "data-pt-move-open": p.piece }}>{PT_WORDS.seeInitiative} ›</LinkBtn>}</div>
+                </div>
+              )) : <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{sum?.prioritiesEmpty || "Your priorities show here once your plan is written."}</p>}
+            </Card>
+          );
+          return (
+            <PhonePanes label="Summary parts"
+              panes={[{ key: "stand", label: "Where we stand", node: verdict }, { key: "numbers", label: "Numbers", node: numbers }, { key: "goals", label: "Goals", node: goals }, { key: "top3", label: "Top 3", node: priorities }]}
+              desktop={<>{verdict}{numbers}<div className="grid gap-3 min-[761px]:grid-cols-2">{goals}{priorities}</div></>} />
+          );
+        })()}
         {sub === "strategies" && (
           <div className="grid gap-2.5 min-[761px]:grid-cols-2" data-pt-strategies data-tour="pt-strategies">
-            {SERIES_ORDER.map((p) => {
+            <PhoneStepper rows={SERIES_ORDER.filter((p) => !!strategyOf(c, p))} noun="Strategy" render={(p) => {
               const s = strategyOf(c, p);
               if (!s) return null;
               const part = c.page.parts?.[p];
@@ -115,11 +127,11 @@ export function SummaryTab({ c }: { c: PlanCtx }) {
                   </div>
                 </Card>
               );
-            })}
+            }} />
           </div>
         )}
         {sub === "top5" && (findings.length
-          ? <TopFive findings={findings} wellTitle={REPORT_WORDS.planWell} focusTitle={REPORT_WORDS.planFocus} pieceLabel={(f) => PIECE_LABEL[f.piece]} onOpen={(key) => c.go({ tab: "stand", sub: "wl", f: key }, { push: true })} />
+          ? <TopFive phonePanes findings={findings} wellTitle={REPORT_WORDS.planWell} focusTitle={REPORT_WORDS.planFocus} pieceLabel={(f) => PIECE_LABEL[f.piece]} onOpen={(key) => c.go({ tab: "stand", sub: "wl", f: key }, { push: true })} />
           : <Quiet>Nothing was found yet. Findings are written at the next run of your plan.</Quiet>)}
       </>
     );
@@ -135,8 +147,8 @@ export function SummaryTab({ c }: { c: PlanCtx }) {
       <SubPills label="Summary" value={sub === "strategies" ? "overview" : sub} onPick={(k) => c.go({ sub: k === "overview" ? null : k })} tour="pt-summary-subs"
         items={[{ key: "overview", label: "Overview" }, { key: "top5", label: "Going well / needs improving" }]} />
       <ManagerNote c={c} piece={piece} />
-      {sub !== "top5" && (
-        <>
+      {sub !== "top5" && (() => {
+        const verdict = (
           <Card data={{ "data-pt-verdict": piece }} tour="pt-verdict">
             <div className="flex flex-wrap items-center gap-2">
               <Eyebrow>The verdict · {planManager(piece)}{run ? ` · run ${run}` : ""}</Eyebrow>
@@ -146,8 +158,14 @@ export function SummaryTab({ c }: { c: PlanCtx }) {
             <p className="m-0 text-[14.5px] leading-[1.55]" style={{ color: INK }} data-pt-verdict-words>{part?.oneLine || (s ? strategyLine(s, c.page.findings) : null) || doc?.empty || PT_WORDS.notWritten}</p>
             {part?.goal && <p className="m-0 text-[12.5px]" style={{ color: MUTED }} data-pt-goal-line><b style={{ color: INK }}>The goal:</b> {part.goal}</p>}
           </Card>
-          <HeadlineRow phoneCols={2} cards={headlineCards(HEADLINES[piece], findings)} />
-          {findings.length > 0 && <p className="m-0 text-[11.5px]" style={{ color: MUTED }} data-pt-period>Findings cover {PERIOD_WORDS[piece]}.</p>}
+        );
+        const numbers = (
+          <>
+            <HeadlineRow phoneCols={2} cards={headlineCards(HEADLINES[piece], findings)} />
+            {findings.length > 0 && <p className="m-0 text-[11.5px]" style={{ color: MUTED }} data-pt-period>Findings cover {PERIOD_WORDS[piece]}.</p>}
+          </>
+        );
+        const moves = (
           <Card title={PT_WORDS.topMoves} data={{ "data-pt-moves": piece }} tour="pt-moves">
             {tasks.length === 0 && <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{PT_WORDS.noTasks}</p>}
             {tasks.slice(0, 3).map((t, i) => (
@@ -157,11 +175,18 @@ export function SummaryTab({ c }: { c: PlanCtx }) {
               </div>
             ))}
           </Card>
-          <WatchCard c={c} piece={piece} />
-        </>
-      )}
+        );
+        return (
+          <>
+            <PhonePanes label="Summary parts"
+              panes={[{ key: "verdict", label: "Verdict", node: verdict }, { key: "numbers", label: "Numbers", node: numbers }, { key: "moves", label: "Top 3 moves", node: moves }]}
+              desktop={<>{verdict}{numbers}{moves}</>} />
+            <WatchCard c={c} piece={piece} />
+          </>
+        );
+      })()}
       {sub === "top5" && (findings.length
-        ? <TopFive findings={findings} onOpen={(key) => c.go({ tab: "stand", sub: "wl", f: key }, { push: true })} />
+        ? <TopFive phonePanes findings={findings} onOpen={(key) => c.go({ tab: "stand", sub: "wl", f: key }, { push: true })} />
         : <Quiet data={{ "data-report-empty": "" }}>{MANAGER_WORDS.reportEmpty}</Quiet>)}
     </>
   );
@@ -173,15 +198,17 @@ function ChartArea({ c, piece, chartKey }: { c: PlanCtx; piece: Piece; chartKey:
   const chart = STAND_CHARTS[piece].find((x) => x.key === chartKey) || STAND_CHARTS[piece][0];
   const st = c.series[piece];
   const series = useMemo(() => measuredMonths(st.months, st.metrics[chart.metric]), [st, chart.metric]);
+  const chartCard = (
+    <Card title={chart.title} tour="pt-chart">
+      <ChartNote state={st.status} />
+      {st.status === "ready" && <MonthBars piece={piece} chart={chart} series={series} />}
+      <SourceLine chart={chart} />
+    </Card>
+  );
+  const facts = <Card>{st.status === "ready" && series.data.length ? <Facts rows={seriesFacts(series, chart.fmt, chart.lowerIsBetter)} /> : <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>The numbers show here once Insights has measured them.</p>}</Card>;
   return (
-    <div className="grid gap-3 min-[761px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" data-pt-chart-area={chart.key}>
-      <Card title={chart.title} tour="pt-chart">
-        <ChartNote state={st.status} />
-        {st.status === "ready" && <MonthBars piece={piece} chart={chart} series={series} />}
-        <SourceLine chart={chart} />
-      </Card>
-      <Card>{st.status === "ready" && series.data.length ? <Facts rows={seriesFacts(series, chart.fmt, chart.lowerIsBetter)} /> : <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>The numbers show here once Insights has measured them.</p>}</Card>
-    </div>
+    <PhonePanes label="Chart" panes={[{ key: "chart", label: "Chart", node: chartCard }, { key: "facts", label: "The numbers", node: facts }]}
+      desktop={<div className="grid gap-3 min-[761px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" data-pt-chart-area={chart.key}>{chartCard}{facts}</div>} />
   );
 }
 function NotRead({ lines }: { lines: ReadonlyArray<string> }) {
@@ -214,7 +241,7 @@ export function StandTab({ c, at, typeKey }: { c: PlanCtx; at: string | null; ty
         {sub === "numbers" && <Stands page={c.page} profit={c.profit} />}
         {sub === "charts" && (
           <div className="grid gap-3 min-[761px]:grid-cols-2" data-pt-whole-charts>
-            {WHOLE_CHARTS.map(({ piece, chart }) => {
+            <PhoneStepper rows={[...WHOLE_CHARTS]} noun="Chart" render={({ piece, chart }) => {
               const st = c.series[piece];
               return (
                 <Card key={piece} title={<span>{chart.title} <span className="text-[11px] font-semibold" style={{ color: MUTED }}>{PLAN_SHORT[piece]}</span></span>}>
@@ -223,7 +250,7 @@ export function StandTab({ c, at, typeKey }: { c: PlanCtx; at: string | null; ty
                   <SourceLine chart={chart} />
                 </Card>
               );
-            })}
+            }} />
           </div>
         )}
         {sub === "jobs" && (
@@ -254,10 +281,16 @@ export function StandTab({ c, at, typeKey }: { c: PlanCtx; at: string | null; ty
       {charts.some((x) => x.key === sub) && <ChartArea c={c} piece={piece} chartKey={sub} />}
       {sub === "wl" && (findings.length === 0
         ? <Quiet data={{ "data-report-empty": "" }}>{MANAGER_WORDS.reportEmpty}</Quiet>
-        : <div className="grid gap-3 min-[761px]:grid-cols-2" data-pt-working data-tour="pt-working">
-            <div className="flex flex-col gap-2" data-findings="doing-well"><h3 className="m-0 text-[13px] font-bold" style={{ color: "#15803D" }}>Working <span className="font-normal" style={{ color: MUTED }}>{well.length}</span></h3>{well.length === 0 && <p className="m-0 rounded-[10px] border border-dashed bg-white p-2.5 text-[12.5px]" style={{ borderColor: LINE, color: MUTED }}>{REPORT_WORDS.wellEmpty}</p>}{well.map((f) => <FindingCard key={f.key} f={f} />)}</div>
-            <div className="flex flex-col gap-2" data-findings="focus-here"><h3 className="m-0 text-[13px] font-bold" style={{ color: "#B91C1C" }}>Not working <span className="font-normal" style={{ color: MUTED }}>{focus.length}</span></h3>{focus.length === 0 && <p className="m-0 rounded-[10px] border border-dashed bg-white p-2.5 text-[12.5px]" style={{ borderColor: LINE, color: MUTED }}>{REPORT_WORDS.focusEmpty}</p>}{focus.map((f) => <FindingCard key={f.key} f={f} />)}</div>
-          </div>)}
+        : (() => {
+            const working = (
+              <div className="flex flex-col gap-2" data-findings="doing-well"><h3 className="m-0 text-[13px] font-bold" style={{ color: "#15803D" }}>Working <span className="font-normal" style={{ color: MUTED }}>{well.length}</span></h3>{well.length === 0 && <p className="m-0 rounded-[10px] border border-dashed bg-white p-2.5 text-[12.5px]" style={{ borderColor: LINE, color: MUTED }}>{REPORT_WORDS.wellEmpty}</p>}<PhoneStepper rows={well} noun="Finding" render={(f) => <FindingCard key={f.key} f={f} />} /></div>
+            );
+            const notWorking = (
+              <div className="flex flex-col gap-2" data-findings="focus-here"><h3 className="m-0 text-[13px] font-bold" style={{ color: "#B91C1C" }}>Not working <span className="font-normal" style={{ color: MUTED }}>{focus.length}</span></h3>{focus.length === 0 && <p className="m-0 rounded-[10px] border border-dashed bg-white p-2.5 text-[12.5px]" style={{ borderColor: LINE, color: MUTED }}>{REPORT_WORDS.focusEmpty}</p>}<PhoneStepper rows={focus} noun="Finding" render={(f) => <FindingCard key={f.key} f={f} />} /></div>
+            );
+            return <PhonePanes label="Findings" panes={[{ key: "well", label: `Working ${well.length}`, node: working }, { key: "focus", label: `Not working ${focus.length}`, node: notWorking }]}
+              desktop={<div className="grid gap-3 min-[761px]:grid-cols-2" data-pt-working data-tour="pt-working">{working}{notWorking}</div>} />;
+          })())}
       {/* Where you are: the five-step flow's second step, its cards and buttons as they were. */}
       {sub === "flow" && <StrategyFlowStep piece={piece} year={c.year} step="assess" onStep={(s) => c.go(s === "assess" ? { sub: "flow" } : s === "track" ? { tab: "review", sub: "track" } : { tab: "strategy", sub: s === "goal" ? "goal" : s === "plan" ? "who" : null, panel: s === "discover" ? "interview" : null })} />}
       {sub === "jobs" && piece === "stella" && <StellaEarnings typeKey={typeKey} go={(n) => c.go({ ...n, sub: "jobs" })} />}
@@ -310,6 +343,7 @@ function WholeSteps({ c }: { c: PlanCtx }) {
 }
 
 export function StrategyTab({ c, openN }: { c: PlanCtx; openN: number | null }) {
+  const { isPhone } = useBreakpoint();
   const [open, setOpen] = useState<number | null>(openN ?? 1);
   useEffect(() => { if (openN) setOpen(openN); }, [openN]);
   if (!c.piece) {
@@ -380,24 +414,33 @@ export function StrategyTab({ c, openN }: { c: PlanCtx; openN: number | null }) 
             </Quiet>
           )}
           {start && start.state === "written" && <div><LinkBtn onClick={() => c.openInterview(piece)} data={{ "data-sbp-start-interview": piece }}>{START_WORDS.again} ›</LinkBtn></div>}
-          {part?.goal && <Card data={{ "data-pt-goal": piece }}><Eyebrow>The goal</Eyebrow><p className="m-0 text-[14px] font-semibold" style={{ color: INK }}>{part.goal}</p>{part.recommended && <p className="m-0 text-[12.5px]"><b>How:</b> {part.recommended.title.replace(/^[A-C]\.\s*/, "")}. {part.recommended.math}</p>}{part.rateLine && <p className="m-0 text-[12px]" style={{ color: MUTED }}>{part.rateLine}</p>}</Card>}
-          <div className="flex flex-col gap-2" data-pt-initiatives data-tour="pt-initiatives">
-            {tasks.map((t, i) => (
-              <Initiative key={t.key} n={i + 1} t={t} open={open === i + 1} onToggle={() => setOpen(open === i + 1 ? null : i + 1)}
-                onTasks={() => c.go({ tab: "days", sub: null }, { push: true })} onChange={() => c.ask(`Change initiative ${i + 1} of my ${MANAGER_NAMES[piece].plan}: ${t.title}`)} />
-            ))}
-            {tasks.length === 0 && start?.state === "written" && <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{PT_WORDS.noTasks}</p>}
-          </div>
-          {part && (
-            <Card data={{ "data-pt-part": piece }}>
-              {part.gaps.length > 0 && <p className="m-0 text-[12.5px]"><b>Gaps it closes:</b> {part.gaps.map((g) => g.title).join("; ")}.</p>}
-              {part.working.length > 0 && <p className="m-0 text-[12.5px]"><b>What's working:</b> {part.working.map((g) => g.title).join("; ")}.</p>}
-              {part.consultant.some((x) => x.status === "asked") && <p className="m-0 text-[12.5px]"><b>Consultant work asked for:</b> {part.consultant.filter((x) => x.status === "asked").map((x) => x.title).join("; ")}. A quote comes first; nothing is billed without your yes.</p>}
-              {part.brief && <details className="text-[12.5px]" data-pt-told><summary className="cursor-pointer font-semibold">What you told IDA</summary><p className="m-0 mt-1 whitespace-pre-wrap">{part.brief}</p></details>}
-              {part.watchOnly && <p className="m-0 text-[12px]" style={{ color: MUTED }}>On Watch: the interview, where you are and the goal only.</p>}
-              <p className="m-0 text-[11.5px]" style={{ color: MUTED }}>{part.label}{part.checkInDay ? ` · check-in on day ${part.checkInDay} of each month` : ""}</p>
-            </Card>
-          )}
+          {(() => {
+            const goalCard = part?.goal ? <Card data={{ "data-pt-goal": piece }}><Eyebrow>The goal</Eyebrow><p className="m-0 text-[14px] font-semibold" style={{ color: INK }}>{part.goal}</p>{part.recommended && <p className="m-0 text-[12.5px]"><b>How:</b> {part.recommended.title.replace(/^[A-C]\.\s*/, "")}. {part.recommended.math}</p>}{part.rateLine && <p className="m-0 text-[12px]" style={{ color: MUTED }}>{part.rateLine}</p>}</Card> : null;
+            const initiatives = (
+              <div className="flex flex-col gap-2" data-pt-initiatives data-tour="pt-initiatives">
+                <PhoneStepper rows={tasks} noun="Initiative" start={Math.max(0, (openN ?? 1) - 1)} render={(t, i) => (
+                  <Initiative key={t.key} n={i + 1} t={t} open={isPhone || open === i + 1} onToggle={() => { if (!isPhone) setOpen(open === i + 1 ? null : i + 1); }}
+                    onTasks={() => c.go({ tab: "days", sub: null }, { push: true })} onChange={() => c.ask(`Change initiative ${i + 1} of my ${MANAGER_NAMES[piece].plan}: ${t.title}`)} />
+                )} />
+                {tasks.length === 0 && start?.state === "written" && <p className="m-0 text-[12.5px]" style={{ color: MUTED }}>{PT_WORDS.noTasks}</p>}
+              </div>
+            );
+            const detail = part ? (
+              <Card data={{ "data-pt-part": piece }}>
+                {part.gaps.length > 0 && <p className="m-0 text-[12.5px]"><b>Gaps it closes:</b> {part.gaps.map((g) => g.title).join("; ")}.</p>}
+                {part.working.length > 0 && <p className="m-0 text-[12.5px]"><b>What's working:</b> {part.working.map((g) => g.title).join("; ")}.</p>}
+                {part.consultant.some((x) => x.status === "asked") && <p className="m-0 text-[12.5px]"><b>Consultant work asked for:</b> {part.consultant.filter((x) => x.status === "asked").map((x) => x.title).join("; ")}. A quote comes first; nothing is billed without your yes.</p>}
+                {part.brief && <details className="text-[12.5px]" data-pt-told><summary className="cursor-pointer font-semibold">What you told IDA</summary><p className="m-0 mt-1 whitespace-pre-wrap">{part.brief}</p></details>}
+                {part.watchOnly && <p className="m-0 text-[12px]" style={{ color: MUTED }}>On Watch: the interview, where you are and the goal only.</p>}
+                <p className="m-0 text-[11.5px]" style={{ color: MUTED }}>{part.label}{part.checkInDay ? ` · check-in on day ${part.checkInDay} of each month` : ""}</p>
+              </Card>
+            ) : null;
+            return (
+              <PhonePanes label="The plan"
+                panes={[{ key: "init", label: "Initiatives", node: initiatives }, ...(goalCard ? [{ key: "goal", label: "The goal", node: goalCard }] : []), ...(detail ? [{ key: "detail", label: "Gaps and notes", node: detail }] : [])]}
+                desktop={<>{goalCard}{initiatives}{detail}</>} />
+            );
+          })()}
           {!part && doc?.empty && start?.state === "written" && <Quiet>{doc.empty}</Quiet>}
           <WatchCard c={c} piece={piece} />
         </>

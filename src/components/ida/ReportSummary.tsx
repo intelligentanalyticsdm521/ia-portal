@@ -8,6 +8,7 @@
 //   MoreBar        "In the full report: ..." and Open the full report
 //
 // Words and order come from lib/reportLayout.ts (the order is LUMEN's rank). Nothing is worked out here.
+import { PhonePanes } from "./planTabs/parts";
 import { findingValue, verdictPill, verdictTone } from "../../lib/businessPlan";
 import { REPORT_WORDS, changeLine, columnCount, noteLine, topFive, type HeadlineCard, type RankedFinding } from "../../lib/reportLayout";
 
@@ -50,7 +51,7 @@ function Row({ f, showPiece, onOpen }: { f: RankedFinding; showPiece?: string | 
   );
 }
 
-export function TopFive({ findings, onOpen, wellTitle = REPORT_WORDS.well, focusTitle = REPORT_WORDS.focus, pieceLabel }: {
+export function TopFive({ findings, onOpen, wellTitle = REPORT_WORDS.well, focusTitle = REPORT_WORDS.focus, pieceLabel, phonePanes }: {
   findings: ReadonlyArray<RankedFinding>;
   /** A row was pressed: open the full report at that finding. */
   onOpen: (key: string) => void;
@@ -58,6 +59,8 @@ export function TopFive({ findings, onOpen, wellTitle = REPORT_WORDS.well, focus
   focusTitle?: string;
   /** The Strategic Business Plan names each row's product ("OLIVER"); a strategy page does not. */
   pieceLabel?: (f: RankedFinding) => string | null;
+  /** The Strategic Business Plan on a phone: going well and needs improving are two panes behind one switch, not one long page. */
+  phonePanes?: boolean;
 }) {
   const t = topFive(findings);
   const col = (key: "well" | "focus", title: string, empty: string) => (
@@ -70,11 +73,16 @@ export function TopFive({ findings, onOpen, wellTitle = REPORT_WORDS.well, focus
       {t[key].rows.map((f) => <Row key={f.key} f={f} showPiece={pieceLabel ? pieceLabel(f) : null} onOpen={onOpen} />)}
     </div>
   );
-  return (
+  const both = (
     <div className="grid grid-cols-1 gap-3 min-[761px]:grid-cols-2" data-top-five data-tour="manager-report-top5">
       {col("well", wellTitle, REPORT_WORDS.wellEmpty)}
       {col("focus", focusTitle, REPORT_WORDS.focusEmpty)}
     </div>
+  );
+  if (!phonePanes) return both;
+  return (
+    <PhonePanes label="Findings" desktop={both}
+      panes={[{ key: "well", label: "Going well", node: <div data-top-five data-tour="manager-report-top5">{col("well", wellTitle, REPORT_WORDS.wellEmpty)}</div> }, { key: "focus", label: "Needs improving", node: <div data-top-five data-tour="manager-report-top5">{col("focus", focusTitle, REPORT_WORDS.focusEmpty)}</div> }]} />
   );
 }
 

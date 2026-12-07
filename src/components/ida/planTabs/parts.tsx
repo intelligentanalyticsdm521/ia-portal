@@ -1,7 +1,7 @@
 // components/ida/planTabs/parts.tsx - the small shared pieces of the plan screen (pills, cards, the segmented switch,
 // the sub-pill row) and the one bag of data and actions every tab reads. The look is the plan pages' own (the same
 // ink, line, UV accent and pill tones as pages/ida/StrategicBusinessPlanPage): no new visual style.
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
 import type { BusinessPlanPage, Focus, ManagerOffer, Piece, PlanApi, Strategy } from "../../../lib/businessPlan";
 import type { PlanHome, DocSection } from "../../../lib/planHome";
@@ -131,35 +131,52 @@ export function Quiet({ children, data }: { children: ReactNode; data?: Record<s
   return <div className="flex flex-col gap-2 rounded-xl border border-dashed bg-white px-4 py-3.5 text-[13px]" style={{ borderColor: "#D3D9E8", color: INK }} {...data}>{children}</div>;
 }
 
-/**
- * Phone only (390 px, the approved mockup's phone layout, 7 Dec 2026): a tab's secondary part sits behind one button so the
- * tab fits one screen; every other width draws the part as it was. Count is what is behind the button.
- */
-export function PhoneFold({ label, children, data }: { label: string; children: ReactNode; data?: Record<string, string> }) {
-  const { isPhone } = useBreakpoint();
-  const [open, setOpen] = useState(false);
-  if (!isPhone) return <>{children}</>;
+/** Back / "2 of 5" / Next under one pane or one item (phone only). */
+function BackNext({ i, n, noun, onGo }: { i: number; n: number; noun: string; onGo: (next: number) => void }) {
+  if (n < 2) return null;
+  const btn = "rounded-full border bg-white px-3.5 py-1.5 text-[12.5px] font-semibold disabled:opacity-40";
   return (
-    <div className="flex flex-col gap-2" data-phone-fold {...data}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex items-center justify-between rounded-xl border bg-white px-3.5 py-2 text-left text-[12.5px] font-semibold" style={{ borderColor: LINE, color: INK }} data-phone-fold-btn>
-        <span>{open ? "Hide" : "Show"} {label}</span><span aria-hidden style={{ color: MUTED }}>{open ? "▲" : "▼"}</span>
-      </button>
-      {open && children}
+    <div className="flex flex-none items-center justify-between gap-2" data-phone-nav>
+      <button type="button" className={btn} style={{ borderColor: "#D3D9E8", color: INK }} disabled={i <= 0} onClick={() => onGo(i - 1)} data-phone-back>Back</button>
+      <span className="text-[12px]" style={{ color: MUTED }} data-phone-count>{noun} {i + 1} of {n}</span>
+      <button type="button" className={btn} style={{ borderColor: "#D3D9E8", color: INK }} disabled={i >= n - 1} onClick={() => onGo(i + 1)} data-phone-next>Next</button>
     </div>
   );
 }
 
-/** Phone only: the first `n` rows of a long list, then a "Show N more" button; every other width shows them all. */
-export function PhoneList<T>({ rows, n, noun, render }: { rows: T[]; n: number; noun: string; render: (row: T, i: number) => ReactNode }) {
+/**
+ * Phone only (390 px, the approved mockup's phone layout, 7 Dec 2026; Codex round 2: no "Show" folds that grow the page):
+ * a tab's parts are panes behind a segmented switch with Back / Next, one on screen at a time, so the tab fits one phone
+ * screen. Every other width draws every part, in `wide` (the grid the parts sat in), exactly as before.
+ */
+export function PhonePanes({ label, panes, wide, desktop, tour }: { label: string; panes: ReadonlyArray<{ key: string; label: string; node: ReactNode }>; wide?: string; desktop?: ReactNode; tour?: string }) {
   const { isPhone } = useBreakpoint();
-  const [all, setAll] = useState(false);
-  const shown = isPhone && !all ? rows.slice(0, n) : rows;
+  const [at, setAt] = useState(panes[0]?.key || "");
+  const live = panes.filter((p) => p.node !== null && p.node !== false && p.node !== undefined);
+  if (!isPhone && desktop !== undefined) return <>{desktop}</>;
+  if (!isPhone) return wide ? <div className={wide}>{live.map((p) => <Fragment key={p.key}>{p.node}</Fragment>)}</div> : <>{live.map((p) => <Fragment key={p.key}>{p.node}</Fragment>)}</>;
+  if (!live.length) return null;
+  const i = Math.max(0, live.findIndex((p) => p.key === at));
   return (
-    <>
-      {shown.map(render)}
-      {isPhone && !all && rows.length > n && (
-        <button type="button" onClick={() => setAll(true)} className="self-start text-[12.5px] font-semibold underline" style={{ color: UVT }} data-phone-more>Show {rows.length - n} more {noun}</button>
-      )}
-    </>
+    <div className="flex min-w-0 flex-col gap-2" data-phone-panes={label} data-tour={tour}>
+      {live.length > 1 && <Seg label={label} value={live[i].key} onPick={setAt} items={live.map((p) => ({ key: p.key, label: p.label }))} />}
+      <div className="flex min-w-0 flex-col gap-2" data-phone-pane={live[i].key}>{live[i].node}</div>
+      <BackNext i={i} n={live.length} noun={live.length > 1 ? live[i].label : ""} onGo={(k) => setAt(live[k].key)} />
+    </div>
+  );
+}
+
+/** Phone only: a long list shown one item at a time with Back / Next; every other width shows them all. */
+export function PhoneStepper<T>({ rows, noun, render, start = 0 }: { rows: T[]; noun: string; render: (row: T, i: number) => ReactNode; start?: number }) {
+  const { isPhone } = useBreakpoint();
+  const [at, setAt] = useState(start);
+  if (!isPhone) return <>{rows.map(render)}</>;
+  if (!rows.length) return null;
+  const i = Math.min(at, rows.length - 1);
+  return (
+    <div className="flex min-w-0 flex-col gap-2" data-phone-stepper={noun}>
+      <div className="flex min-w-0 flex-col gap-2" data-phone-item={i + 1}>{render(rows[i], i)}</div>
+      <BackNext i={i} n={rows.length} noun={noun} onGo={setAt} />
+    </div>
   );
 }
