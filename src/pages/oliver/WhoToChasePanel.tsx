@@ -95,7 +95,7 @@ export function WhoToChasePanel({ api, onBack, onOpenRow, detail }: Props) {
     {
       key: "overdue", header: "Overdue", align: "right", sortable: true,
       sortAccessor: (c) => c.overdue,
-      render: (c) => <span style={{ color: c.overdue > 0 ? "#B91C1C" : "#5A7A8A" }}>{c.overdue > 0 ? fmtMoney(c.overdue) : "—"}</span>,
+      render: (c) => <span style={{ color: c.overdue > 0 ? "#B91C1C" : "#5A7A8A" }}>{c.overdue > 0 ? fmtMoney(c.overdue) : "None"}</span>,
     },
     {
       key: "oldest", header: "Oldest late", align: "right", sortable: true,
