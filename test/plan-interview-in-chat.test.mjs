@@ -131,7 +131,8 @@ test("4: plan cards show the text itself: Use it / Change it / Skip", () => {
   assert.deepEqual(cardButtons({ column: "you", kind: "draft", draft: "We help small businesses." }, false).map((b) => b.label), ["Use it", "Change it", "Skip"]);
   assert.deepEqual(cardButtons({ column: "you", kind: "draft", draft: null }, false).map((b) => b.label), ["Write it", "Skip"], "never a yes to a promise: the text first");
   assert.deepEqual(cardButtons({ column: "ida", kind: "action" }, false).map((b) => b.label), ["Yes, go ahead", "Change it", "Skip"]);
-  assert.deepEqual(cardButtons({ column: "consultant", kind: "action" }, false).map((b) => b.label), ["Ask IA about this", "Skip"]);
+  assert.deepEqual(cardButtons({ column: "consultant", kind: "action" }, false).map((b) => b.label), ["Ask IDA about this", "Skip"], "no agency linked: IDA");
+  assert.deepEqual(cardButtons({ column: "consultant", kind: "action" }, false, "Northside Marketing").map((b) => b.label), ["Ask Northside Marketing about this", "Skip"], "an agency linked: its name, from the plan");
   assert.deepEqual(cardButtons({ column: "consultant", kind: "action" }, true).map((b) => b.label), ["I'll do it", "Change it", "Skip"], "on IA's own business the consultant is the owner");
   assert.equal(cardReplyWords({ status: "approved", change: null, reason: null }), "Use it");
   assert.equal(cardReplyWords({ status: "approved", change: null, reason: null, column: "you", kind: "draft", text: "We help." }), "Use it");

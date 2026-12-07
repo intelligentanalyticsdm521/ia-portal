@@ -76,7 +76,7 @@ test("4. D-TOUR-DP-MENUS-WORDS-MISMATCH: Menus says a Studio site's menu is in i
 
 test("5. D-TOUR-DP-DBS-CENTERED-NOTES: each Digital Brand Strategy stop opens the step it is about", () => {
   const R = "/app/services/arion_ia_insights_presence_plan?tab=";
-  const want = { "Where you are": "assess", "Your goal": "goal", "Who does what": "plan", "Ask IA about this": "plan", "Track": "track",
+  const want = { "Where you are": "assess", "Your goal": "goal", "Who does what": "plan", "Ask about this": "plan", "Track": "track",
     "The Report": "assess", "Open the full report": "assess", "Year and Quarter": "assess", "This week": "needs-you", "Approve, Change or Skip": "discover" };
   for (const [t, k] of Object.entries(want)) assert.equal(stop(t).route, R + k, t);
   assert.match(stop("Approve, Change or Skip").targetSelector, /strategy-step-discover/, "the Discover step is lit when no question waits");

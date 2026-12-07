@@ -51,7 +51,7 @@ export interface PlanCard {
 }
 export interface FlowPlan {
   watchOnly: boolean; watchKept: boolean; cards: PlanCard[]; current: PlanCard | null; decided: number; total: number; done: boolean;
-  removed: string[]; consultantNote: string; ownConsultant: boolean; skipReasons: string[]; watchWords: string | null;
+  removed: string[]; consultantNote: string; ownConsultant: boolean; consultantName?: string | null; skipReasons: string[]; watchWords: string | null;
 }
 export interface FlowTrack {
   set: boolean; day: number | null; dayChoices: number[]; suggestedDay: number; rows: Array<{ label: string; start: string; target: string }>;
@@ -181,8 +181,9 @@ export const FLOW_WORDS = Object.freeze({
   cantControl: "What we can't control", fullReport: (n: number) => `Open the full report: all ${n} checks, every source, and what IDA could not measure`,
   seeGoal: "See my goal", accept: "Accept this goal", adjust: "Adjust", setTarget: "Set my goal",
   targetAsk: "What's your goal: how many website quote requests each quarter?",
-  you: "You", ida: "IDA, in your products", consultant: "Consultant: IA can do this for you", consultantOwn: "Consultant: this is you",
-  askIa: "Ask IA about this", asked: "Asked. IA sends a quote first; nothing is billed until you approve it.",
+  you: "You", ida: "IDA, in your products", consultant: (name: string) => `Consultant: ${name} can do this for you`, consultantOwn: "Consultant: this is you",
+  askConsultant: (name: string) => `Ask ${name} about this`, asked: (name: string) => `Asked. ${name} sends a quote first; nothing is billed until you approve it.`,
+  sentTo: (name: string) => `sent to ${name}`,
   makeFocus: "Make it a Focus", keepWatch: "Keep it on Watch",
   setCheckIn: "Set my check-in",
   write: (year: number) => `Write my ${year} plan from my answers`,
@@ -199,11 +200,21 @@ export const briefWritten = (b: NonNullable<FlowView["brief"]>): boolean => (b.w
 export const briefCanWrite = (b: NonNullable<FlowView["brief"]>): boolean => !briefWritten(b) && (b.canWrite ?? b.source !== "ida");
 
 export const SOURCE_TAG: Readonly<Record<string, string>> = Object.freeze({ your_data: "Your data", you_said: "You said", playbook: "Playbook" });
-export const COLUMN_LABEL = (c: PlanColumn, own = false): string => (c === "you" ? FLOW_WORDS.you : c === "ida" ? FLOW_WORDS.ida : own ? FLOW_WORDS.consultantOwn : FLOW_WORDS.consultant);
+/** The platform's own name on a consultant card, for a business no agency is linked to. */
+export const PLATFORM_CONSULTANT_NAME = "IDA";
+/**
+ * Who the Consultant card names (Brandon, 7 Dec 2026: "it should be from ida or the agency they are linked to if they
+ * are linked to an agency"): the name the server read for this business (LUMEN strategyFlow consultantNameOf: the
+ * linked agency's name from data), IDA when there is none. Never a name written here. PURE.
+ */
+export function consultantNameOf(plan: { consultantName?: string | null } | null | undefined): string {
+  return String(plan?.consultantName ?? "").trim() || PLATFORM_CONSULTANT_NAME;
+}
+export const COLUMN_LABEL = (c: PlanColumn, own = false, consultantName: string = PLATFORM_CONSULTANT_NAME): string => (c === "you" ? FLOW_WORDS.you : c === "ida" ? FLOW_WORDS.ida : own ? FLOW_WORDS.consultantOwn : FLOW_WORDS.consultant(consultantName));
 
 /** "Approved", "Your answer", "Skipped" under an answered card. PURE. */
 export function cardStatusWords(s: CardStatus | PlanCardStatus): string {
-  return s === "approved" ? "Approved" : s === "changed" ? "Your answer" : s === "skipped" ? "Skipped" : s === "asked" ? "Asked IA" : "Waits for you";
+  return s === "approved" ? "Approved" : s === "changed" ? "Your answer" : s === "skipped" ? "Skipped" : s === "asked" ? "Asked" : "Waits for you";
 }
 
 /** The strategy page's tabs (decision 1 A): the five steps, then Needs you. The old tab each one holds (Gate D). */
