@@ -86,7 +86,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Billing → Invoices and click + Create invoice.",
         "Keep Bill a customer and find the customer, or click From a completed job and pick the job.",
-        "Set a Due date if this invoice needs its own, or leave it empty: it is set from your payment terms the day you send it. Then add lines from Add from your service catalog (optional), or type a Description, Qty and Unit price.",
+        "Set a Due date if this invoice needs its own, or leave it empty: the line under it names the date it gets if you send it today (for example Jan 6, 2027 on Net 30), and it is set from your payment terms the day you send it. The footer note at the bottom of the preview is your own wording; if it says due on receipt while your terms say Net 30, change it under Settings > Invoicing. Then add lines from Add from your service catalog (optional), or type a Description, Qty and Unit price.",
         "Add an Invoice discount or Sales tax if you need them.",
         "Click Create invoice (draft). Nothing is sent yet.",
         "Click the draft in the list and click Send invoice. It emails the customer the invoice with a pay link.",

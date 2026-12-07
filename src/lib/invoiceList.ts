@@ -88,3 +88,14 @@ export function invoicePageLabel(page: number, matching: number, perPage = INVOI
 export function isLateRow(r: { isLate?: boolean | number | null; is_late?: boolean | number | null }): boolean {
   return !!(r.isLate ?? r.is_late);
 }
+
+/**
+ * The word a screen shows for an invoice's status. "Past due" means late by the ONE rule (owed and
+ * due before today, oliver-api lib/lateInvoices.js), nothing else: a stored status of past_due on an
+ * invoice with no date to be late against reads as an open sent invoice, so the list's labels add up
+ * to the Overdue card, Who to chase and Reminders (D-CODEX-WHO-TO-CHASE-PAST-DUE-GAP, 7 Dec 2026).
+ */
+export function invoiceStatusWord(status: string, late: boolean): string {
+  if (late) return "overdue";
+  return status === "past_due" ? "sent" : status;
+}

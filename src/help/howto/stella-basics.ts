@@ -94,7 +94,7 @@ export const TOPIC: HelpTopic = {
         "The tabs are Needs you, Set up and Go to. Needs you shows the Ledger inbox, Bills, You paid out of pocket and Month-end close. Click a tile to open the page that sorts it out. Beside Profit & Loss and Cash in the bank, Customers owe you shows the same total as Invoicing & Administration → Billing → Invoices.",
         "Connect your bank: open Settings (the gear) → STELLA → Bank and card accounts and click Connect a bank or card. Your bank's own sign-in opens; your sign-in details go to your bank, never to STELLA.",
         "No connection, or on STELLA Free? Open Ledger & Reporting → Ledger → Inbox, click + Record and pick Import a statement to bring in the PDF statement or a CSV file.",
-        "Clear the Inbox: on Ledger & Reporting → Ledger → Inbox, pick a category on each line and click Categorize, or click Personal for a line that isn't business.",
+        "Clear the Inbox: on Ledger & Reporting → Ledger → Inbox, pick a category on each line and click Categorize, or click Personal for a line that isn't business. A line dated in a month you closed shows that the month is closed instead of a button; click Open Month end to reopen the month first.",
         "Record a cash or card expense by hand: on Ledger & Reporting → Ledger → Transactions, click + Record, then Record expense. Fill in the Vendor, Account, Amount and Date, tick Paid personally: needs reimbursement if you used your own card or cash, and click Record expense.",
         "See how you're doing: Ledger & Reporting → Ledger → Overview shows the month's Money in, Money out, Net and Owed to you.",
         "Read the reports: open Ledger & Reporting → Insights → Overview (the last group of the menu). It fits on one screen and works exactly like the other products' Insights: your STELLA score, your income, expenses, net profit and cash, what your statements say, Score by area, and Open an area (Profitability, for example) for its reports as full tables. Trends and Intelligence are beside Overview at the top right and in the menu.",
@@ -412,7 +412,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Transactions", route: "/app/services/stella_ledger_transactions" },
       steps: [
         "Open Ledger & Reporting → Ledger → Transactions and click + Record at the top right. The same button is on the Inbox and the Overview.",
-        "Pick Record income for money that came in, or Record expense for money that went out. (Import a statement on the same menu brings in a bank file.)",
+        "Pick Record income for money that came in, or Record expense for money that went out. (Record a bill opens Bills with its form ready, Import a statement brings in a bank file, and Mileage & Materials opens that page. Press Escape or click anywhere else to close the menu.)",
         "Type who it was (for example Johnson Residence, or Home Depot), pick the Account, and fill in the Amount and the Date.",
         "Optional: pick a Job so the line counts toward that job's margin, add a Memo, or click Split across accounts if one charge belongs in several accounts.",
         "For an expense you paid with your own card or cash, tick Paid personally: needs reimbursement. It adds to Owed to you until you mark it reimbursed.",

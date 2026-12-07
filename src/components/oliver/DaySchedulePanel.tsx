@@ -209,6 +209,12 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
         )}
       </div>
 
+      {/* D-CODEX-DAY-DETAIL-HELP-BELOW-FOLD (7 Dec 2026): how to book is said ABOVE the hour grid, where it is seen
+          at 1280x800 without scrolling (it sat under the grid, out of sight). */}
+      <p data-day-help className="mb-2 text-[11px] text-slate-600">
+        Click a free time to select it, or double-click to book straight away.
+      </p>
+
       {resp?.using_default_hours && !loading && (
         <p className="mb-2 text-[11px] text-slate-500">
           Using Mon–Fri 8am–5pm: your business hours aren't set yet.
@@ -301,10 +307,6 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
           </div>
         </div>
       </div>
-
-      <p className="mt-2 text-[11px] text-slate-400">
-        Click a free time to select it, or double-click to book straight away.
-      </p>
 
       {/* Phone-call flow: pick or CREATE the customer, then the job lands on the
           slot that was chosen. Same launcher the Job Board uses, so there is one
