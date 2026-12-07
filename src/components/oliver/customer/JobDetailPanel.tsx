@@ -10,7 +10,9 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ScheduleJobModal } from "../ScheduleJobModal";
+import { ScheduleJobModal, emailOutcomeWords } from "../ScheduleJobModal";
+import { SlotPicker, type PickedTime } from "../scheduling/SlotPicker";
+import { snapDuration } from "../../../lib/oliver/slotPicker";
 import { Button, StatusBadge } from "../ui";
 import { ContactActions } from "../../mobile/ContactActions";
 import type { AddressParts } from "../../mobile/contactLinks";
@@ -90,13 +92,6 @@ const ALL_STATUSES: Array<{ key: string; label: string }> = [
 // the agreed total — the quote plus every accepted change order); this only
 // prints it, it never re-derives it.
 const fmtMoney = jobMoney;
-function toLocalDtInput(iso?: string): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 export interface JobDetailPanelProps {
   jobId: string;
@@ -122,8 +117,13 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
 
   const [editingDetails, setEditingDetails] = useState(false);
   const [eTitle, setETitle] = useState("");
-  const [eStart, setEStart] = useState("");
-  const [eEnd, setEEnd] = useState("");
+  // The job's time in Edit details is picked in the ONE scheduling picker
+  // (Brandon, 7 Dec 2026: "All scheduling should follow the same trusted UI");
+  // Type a time instead keeps any start and end, and No time yet clears it.
+  const [eTime, setETime] = useState<PickedTime | null>(null);
+  const [eDuration, setEDuration] = useState(60);
+  // The customer is emailed when the time moves (PATCH /jobs/:id); a tick, on by default, as on Schedule job.
+  const [eEmail, setEEmail] = useState(true);
   const [eNotes, setENotes] = useState("");
 
   const reload = useCallback(async () => {
@@ -169,8 +169,15 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
   function startEditDetails() {
     if (!job) return;
     setETitle(job.title || "");
-    setEStart(toLocalDtInput(job.scheduledDate));
-    setEEnd(toLocalDtInput(job.scheduledEnd));
+    setETime(job.scheduledDate
+      ? { startUtc: new Date(job.scheduledDate).toISOString(), endUtc: new Date(job.scheduledEnd || job.scheduledDate).toISOString() }
+      : null);
+    // How long: the job's own start to end, else what was quoted, else an hour.
+    const quoted = lineItems.reduce((sum, it) => sum + (Number(it.duration_minutes) || 0), 0);
+    const own = job.scheduledDate && job.scheduledEnd
+      ? (new Date(job.scheduledEnd).getTime() - new Date(job.scheduledDate).getTime()) / 60000 : 0;
+    setEDuration(snapDuration(own > 0 ? own : quoted, 60));
+    setEEmail(true);
     setENotes(job.description || "");
     setEditingDetails(true);
   }
@@ -178,14 +185,17 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
   async function saveDetails() {
     setBusy("save-details"); setErr(null);
     try {
-      await api.patch(`/jobs/${jobId}`, {
+      const before = job?.scheduledDate ? new Date(job.scheduledDate).getTime() : null;
+      const moved = !!eTime && new Date(eTime.startUtc).getTime() !== before;
+      const saved = await api.patch<{ schedule_notice?: { sent?: boolean; reason?: string } | null }>(`/jobs/${jobId}`, {
         title: eTitle.trim(),
-        scheduled_start: eStart ? new Date(eStart).toISOString() : null,
-        scheduled_end: eEnd ? new Date(eEnd).toISOString() : null,
+        scheduled_start: eTime ? eTime.startUtc : null,
+        scheduled_end: eTime ? eTime.endUtc : null,
         team_notes: eNotes,
+        notify_customer: eEmail,
       });
       setEditingDetails(false);
-      setToast("Details saved");
+      setToast(moved ? `Details saved. ${emailOutcomeWords(eEmail, saved?.schedule_notice ?? null)}` : "Details saved");
       await reload();
       onChanged?.();
     } catch (e) { setErr(`Save failed: ${(e as Error).message}`); }
@@ -280,8 +290,8 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
       err={err} toast={toast}
       busy={busy}
       editingDetails={editingDetails}
-      eTitle={eTitle} eStart={eStart} eEnd={eEnd} eNotes={eNotes}
-      setETitle={setETitle} setEStart={setEStart} setEEnd={setEEnd} setENotes={setENotes}
+      eTitle={eTitle} eTime={eTime} eDuration={eDuration} eEmail={eEmail} eNotes={eNotes}
+      setETitle={setETitle} setETime={setETime} setEDuration={setEDuration} setEEmail={setEEmail} setENotes={setENotes}
       startEditDetails={startEditDetails} saveDetails={saveDetails} cancelEditDetails={() => setEditingDetails(false)}
       setSchedulingOpen={setSchedulingOpen} scheduledDate={job?.scheduledDate}
       lineItems={lineItems} setLineItems={setLineItems}
@@ -327,10 +337,11 @@ type JobLayoutProps = {
   toast: string | null;
   busy: string | null;
   editingDetails: boolean;
-  eTitle: string; eStart: string; eEnd: string; eNotes: string;
+  eTitle: string; eTime: PickedTime | null; eDuration: number; eEmail: boolean; eNotes: string;
   setETitle: (v: string) => void;
-  setEStart: (v: string) => void;
-  setEEnd: (v: string) => void;
+  setETime: (v: PickedTime | null) => void;
+  setEDuration: (v: number) => void;
+  setEEmail: (v: boolean) => void;
   setENotes: (v: string) => void;
   startEditDetails: () => void;
   setSchedulingOpen: (v: boolean) => void;
@@ -436,8 +447,8 @@ function JobLayout(p: JobLayoutProps) {
             <DetailsTab
               job={job}
               editingDetails={p.editingDetails}
-              eTitle={p.eTitle} eStart={p.eStart} eEnd={p.eEnd} eNotes={p.eNotes}
-              setETitle={p.setETitle} setEStart={p.setEStart} setEEnd={p.setEEnd} setENotes={p.setENotes}
+              eTitle={p.eTitle} eTime={p.eTime} eDuration={p.eDuration} eEmail={p.eEmail} eNotes={p.eNotes}
+              setETitle={p.setETitle} setETime={p.setETime} setEDuration={p.setEDuration} setEEmail={p.setEEmail} setENotes={p.setENotes}
               startEditDetails={p.startEditDetails} saveDetails={p.saveDetails} cancelEditDetails={p.cancelEditDetails}
               saving={p.busy === "save-details"}
             />
@@ -639,16 +650,17 @@ function SummaryRow({ label, value, bold }: { label: string; value: string; bold
 
 function DetailsTab({
   job, editingDetails,
-  eTitle, eStart, eEnd, eNotes,
-  setETitle, setEStart, setEEnd, setENotes,
+  eTitle, eTime, eDuration, eEmail, eNotes,
+  setETitle, setETime, setEDuration, setEEmail, setENotes,
   startEditDetails, saveDetails, cancelEditDetails, saving,
 }: {
   job: JobDetail;
   editingDetails: boolean;
-  eTitle: string; eStart: string; eEnd: string; eNotes: string;
+  eTitle: string; eTime: PickedTime | null; eDuration: number; eEmail: boolean; eNotes: string;
   setETitle: (v: string) => void;
-  setEStart: (v: string) => void;
-  setEEnd: (v: string) => void;
+  setETime: (v: PickedTime | null) => void;
+  setEDuration: (v: number) => void;
+  setEEmail: (v: boolean) => void;
   setENotes: (v: string) => void;
   startEditDetails: () => void;
   saveDetails: () => Promise<void>;
@@ -663,15 +675,24 @@ function DetailsTab({
           <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Title</span>
           <input value={eTitle} onChange={(e) => setETitle(e.target.value)} style={jdInputStyle} />
         </label>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 10 }}>
-          <label>
-            <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Scheduled start</span>
-            <input type="datetime-local" value={eStart} onChange={(e) => setEStart(e.target.value)} style={jdInputStyle} />
-          </label>
-          <label>
-            <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Scheduled end</span>
-            <input type="datetime-local" value={eEnd} onChange={(e) => setEEnd(e.target.value)} style={jdInputStyle} />
-          </label>
+        <div style={{ marginTop: 10 }} data-edit-details-when>
+          <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Scheduled start and end</span>
+          <SlotPicker
+            duration={eDuration}
+            onDuration={setEDuration}
+            value={eTime}
+            onChange={setETime}
+            initialDay={job.scheduledDate ? new Date(job.scheduledDate) : null}
+            allowTypedTime
+            allowNone
+            disabled={saving}
+          />
+          {eTime && (!job.scheduledDate || new Date(eTime.startUtc).getTime() !== new Date(job.scheduledDate).getTime()) && (
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "#0B1C24", marginTop: 8, cursor: "pointer" }} data-email-customer>
+              <input type="checkbox" checked={eEmail} onChange={(e) => setEEmail(e.target.checked)} disabled={saving} />
+              Email the customer the {job.scheduledDate ? "new " : ""}time
+            </label>
+          )}
         </div>
         <label style={{ display: "block", marginTop: 10 }}>
           <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Team notes (internal)</span>

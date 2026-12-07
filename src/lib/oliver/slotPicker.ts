@@ -15,62 +15,13 @@
 
 export interface PickerSlot { startUtc: string; endUtc: string; available: boolean }
 
-export type PickerView = "week" | "month";
-
-/** Local midnight of a day. */
-export function stripTime(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
-}
-
-/** `YYYY-MM-DD` of a local day (what /schedule/slots takes). */
-export function ymd(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-export function sameDay(a: Date | null | undefined, b: Date | null | undefined): boolean {
-  return !!a && !!b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-}
-
-/** Sunday of the week a day is in (the booking calendar's weeks start on Sunday). */
-export function weekStartOf(d: Date): Date {
-  const s = stripTime(d);
-  s.setDate(s.getDate() - s.getDay());
-  return s;
-}
-
-/** The seven days from a week's Sunday. */
-export function weekDays(start: Date): Date[] {
-  return Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
-}
-
-/** The booking page's month grid: 42 cells (6 weeks), leading and trailing days from the next-door months. */
-export function monthGrid(cursor: Date): Date[] {
-  const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
-  const last = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0);
-  const lead = first.getDay();
-  const cells: Date[] = [];
-  for (let i = 0; i < lead; i++) cells.push(new Date(first.getFullYear(), first.getMonth(), -lead + i + 1));
-  for (let d = 1; d <= last.getDate(); d++) cells.push(new Date(first.getFullYear(), first.getMonth(), d));
-  while (cells.length < 42) {
-    const l = cells[cells.length - 1];
-    cells.push(new Date(l.getFullYear(), l.getMonth(), l.getDate() + 1));
-  }
-  return cells;
-}
-
-/** Move the calendar one step: a week in week view, a month in month view. */
-export function stepCursor(cursor: Date, view: PickerView, dir: 1 | -1): Date {
-  if (view === "week") return new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 7 * dir);
-  return new Date(cursor.getFullYear(), cursor.getMonth() + dir, 1);
-}
-
-/** The calendar heading: "Dec 6 – Dec 12, 2026" for a week, "December 2026" for a month. */
-export function cursorLabel(cursor: Date, view: PickerView): string {
-  if (view === "month") return cursor.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-  const days = weekDays(cursor);
-  const f = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  return `${f(days[0])} – ${f(days[6])}, ${days[6].getFullYear()}`;
-}
+// The calendar half (days, weeks, the month grid, the heading) is the SHARED
+// file components/oliver/scheduling/calendarLib.ts, byte-identical in the
+// booking site and the customer app; it is re-exported here for the owner's
+// screens and their tests.
+export {
+  type CalendarView as PickerView, stripTime, ymd, sameDay, weekStartOf, weekDays, monthGrid, stepCursor, cursorLabel,
+} from "../../components/oliver/scheduling/calendarLib";
 
 /** The open times of a day, earliest first. */
 export function openTimes(slots: PickerSlot[] | null | undefined): PickerSlot[] {

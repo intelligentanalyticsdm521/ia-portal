@@ -599,7 +599,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Billing → Subscriptions and click the subscription. The customer's window opens on it, showing the Next charge.",
         "Under Subscription actions: Pause stops charging until you click Resume (the subscription stays active, and no jobs are made while it is paused).",
-        "Skip next cycle moves the next bill one interval later. Reschedule next billing lets you pick the date: choose it and click Confirm reschedule.",
+        "Skip next cycle moves the next bill one interval later. Reschedule next billing lets you pick the date on the calendar (Week, or Month for further out; from tomorrow): pick the day, check the Next charge line and click Confirm reschedule.",
         "Cancel at period end stops it at the end of what the customer has paid for. Until then it shows as canceling, and nothing more is charged after that date.",
         "To change what is billed, click Edit items under Line items: change a quantity or price, remove a line, or click + Add line item, then Save changes. The change goes to Stripe straight away.",
         "Recurring job: click Link a template to have each billing cycle make the job too. Edit template opens the recurring job it came from. The Recurring jobs tab on the Subscriptions page lists those templates.",
