@@ -541,8 +541,8 @@ export function CustomerModal({
       : { ok: true, text: `${ok} reminder${ok === 1 ? "" : "s"} sent to ${detail?.email || "the customer"}.` });
   };
   const askReminder = () => setAsk({
-    title: `Send ${detail ? contactName(detail) : "this customer"} a payment reminder?`,
-    body: `${lateRows.length} late invoice${lateRows.length === 1 ? "" : "s"} (${fmtMoney(invSummary.late)}): ${lateRows.map((i) => i.invoice_number).join(", ")}. Each one is emailed${detail?.email ? ` to ${detail.email}` : ""} with its pay link. Nothing else changes.`,
+    title: "Send a payment reminder?",
+    body: `${detail ? contactName(detail) : "This customer"}: ${lateRows.length} late invoice${lateRows.length === 1 ? "" : "s"} (${fmtMoney(invSummary.late)}): ${lateRows.map((i) => i.invoice_number).join(", ")}. Each one is emailed${detail?.email ? ` to ${detail.email}` : ""} with its pay link. Nothing else changes.`,
     confirmLabel: lateRows.length === 1 ? "Yes, send the reminder" : `Yes, send ${lateRows.length} reminders`,
     onConfirm: () => { void sendReminders(); },
   });
@@ -1001,7 +1001,7 @@ export function CustomerModal({
                   <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                     <input type="search" value={invoiceSearch} onChange={(e) => setInvoiceSearch(e.target.value)}
                       placeholder="Search invoice #" aria-label="Search this customer's invoices" data-tour="customer-invoice-search"
-                      className="filter-bar-search" style={{ width: 160 }} />
+                      style={{ width: 170, padding: "6px 10px", border: "1px solid rgba(45,156,219,0.22)", borderRadius: 6, fontSize: 12 }} />
                     <Button variant="primary" onClick={() => setCreating("invoice")}>+ New invoice</Button>
                   </div>
                 </div>
