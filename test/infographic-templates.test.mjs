@@ -103,6 +103,7 @@ describe("the looks", () => {
     assert.equal(runs.marks.length, 1);
     const marked = runs.widgets.find((w) => w.content.text === "faster.");
     assert.equal(marked.style.base.color, "@brand-accent");
+    // (textRuns takes the color it is given; the looks pass the brand's second color.)
     for (const w of runs.widgets) assert.ok(w.frame.x >= 76 && w.frame.x + estimateWidth(w.content.text, fit.size, 800) <= 76 + 929 + 1, `${w.content.text} inside the margins`);
   });
   test("swap: two pages over the same drifting picture, the first sentence leaves, the second dissolves in; the still has both", () => {
@@ -156,7 +157,7 @@ describe("the looks", () => {
     const num = ws.find((w) => w.type === "heading" && w.content.text === "58%");
     assert.equal(num.frame.anim.in, "count");
     assert.ok(ws.some((w) => w.type === "text" && /Source: BARC research panel/.test(w.content.body)));
-    assert.ok(ws.some((w) => w.type === "heading" && w.content.text === "42%." && w.style.base.color === "@brand-accent"), "the marked word takes the accent");
+    assert.ok(ws.some((w) => w.type === "heading" && w.content.text === "42%." && w.style.base.color === "@secondary"), "the marked word takes the brand's second color");
   });
   test("a bare ring draws no number inside and fills by its share", () => {
     const paint = (what, c) => `${what}="${c}"`;
@@ -172,7 +173,7 @@ describe("the looks", () => {
     const track = ws.find((w) => /-b0-t$/.test(w.id));
     assert.equal(fill(0).frame.w, Math.round(track.frame.w * 0.58));
     assert.equal(fill(1).frame.w, Math.round(track.frame.w * 0.42));
-    assert.equal(fill(0).options.fill, "@brand-accent");
+    assert.equal(fill(0).options.fill, "@secondary");
     assert.equal(fill(0).frame.anim.in, "wipe");
     assert.ok(ws.some((w) => /-b0-v$/.test(w.id) && /58%/.test(w.content.body) && w.frame.anim.in === "count"));
     // Not shares out of 100: against the largest bar.
@@ -214,9 +215,31 @@ describe("the engine's new pieces", () => {
   });
   test("a logo can sit at the left of its box", () => {
     const d = deck("ia-info-chart-ring");
-    const svg = compileCanvas(d.pages[0], { withBleed: false, kit: { colours: { primary: "#0C4A60", secondary: "#475569", accent: "#EF6C33", text: "#111827", background: "#FFFFFF" }, fonts: { heading: "Inter", body: "Inter", catalog: [] }, logo_url: "https://example.org/logo.png", updated_at: null } }).svg;
+    const svg = compileCanvas(d.pages[0], { withBleed: false, kit: { colours: { primary: "#0C4A60", secondary: "#EF6C33", accent: "#2D9CDB", text: "#111827", background: "#FFFFFF" }, fonts: { heading: "Inter", body: "Inter", catalog: [] }, logo_url: "https://example.org/logo.png", updated_at: null } }).svg;
     assert.match(svg, /preserveAspectRatio="xMinYMid meet"/);
-    assert.match(svg, /#EF6C33/i, "the accent is the business's own");
+    assert.match(svg, /#EF6C33/i, "the highlight is the business's own second color (the approved mockup's orange for this kit)");
+    assert.doesNotMatch(svg, /#2D9CDB/i);
+  });
+});
+
+describe("the logo keeps its own shape", () => {
+  const box = (o) => widgets(deck("ia-info-photo-marker", MARKER, o).pages[0]).find((w) => w.type === "site-logo").frame;
+  test("a square mark is a small square at the left edge; a wide wordmark takes the width; unknown keeps the wide box", () => {
+    const sq = box({ logoAspect: 1 });
+    assert.equal(sq.w, sq.h);
+    assert.equal(sq.x, Math.round(1080 * 0.07));
+    assert.ok(sq.h <= 108);
+    const wide = box({ logoAspect: 6 });
+    assert.equal(wide.w, Math.round(1080 * 0.42));
+    assert.equal(wide.h, Math.round(wide.w / 6));
+    assert.equal(wide.y + wide.h, sq.y + sq.h, "both sit on the same bottom line");
+    assert.equal(box({}).w, Math.round(1080 * 0.42));
+  });
+  test("an SVG logo's shape is read from its own viewBox", async () => {
+    const { svgAspect } = await import("../src/render/socialRender.ts");
+    assert.equal(svgAspect('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><g/></svg>'), 4);
+    assert.equal(svgAspect('<svg width="64px" height="64"></svg>'), 1);
+    assert.equal(svgAspect("<svg></svg>"), null);
   });
 });
 

@@ -82,6 +82,25 @@ async function base64OfBytes(bytes: Uint8Array): Promise<string> {
  * silent, made to loop). The picture comes in with the fields (a data picture); the words are measured in the
  * business's own heading font so a marked word sits exactly on its marker.
  */
+/** A picture's width over its height: an SVG's own viewBox (or width and height), else what the browser reads. Null when unknown. */
+export function svgAspect(svg: string): number | null {
+  const tag = /<svg\b[^>]*>/i.exec(svg)?.[0] || "";
+  const vb = /\bviewBox\s*=\s*["']\s*[-\d.eE]+[\s,]+[-\d.eE]+[\s,]+([\d.eE]+)[\s,]+([\d.eE]+)\s*["']/i.exec(tag);
+  if (vb && Number(vb[1]) > 0 && Number(vb[2]) > 0) return Number(vb[1]) / Number(vb[2]);
+  const w = /\bwidth\s*=\s*["']\s*([\d.]+)(?:px)?\s*["']/i.exec(tag), h = /\bheight\s*=\s*["']\s*([\d.]+)(?:px)?\s*["']/i.exec(tag);
+  return w && h && Number(w[1]) > 0 && Number(h[1]) > 0 ? Number(w[1]) / Number(h[1]) : null;
+}
+async function logoAspectOf(src: string | null | undefined): Promise<number | null> {
+  if (!src) return null;
+  try {
+    const m = /^data:image\/svg\+xml(;[^,]*)?,(.*)$/is.exec(src);
+    if (m) { const a = svgAspect(/;base64/i.test(m[1] || "") ? atob(m[2]) : decodeURIComponent(m[2])); if (a) return a; }
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => { img.onload = () => resolve(); img.onerror = () => reject(new Error("logo")); img.src = src; });
+    return img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : null;
+  } catch { return null; }
+}
+
 async function infoRender(job: SocialRenderJob): Promise<SocialRenderResult> {
   const id = String(job.template_id || "");
   if (!isInfoId(id)) return { ok: false, error: `no template ${id}` };
@@ -90,7 +109,7 @@ async function infoRender(job: SocialRenderJob): Promise<SocialRenderResult> {
   const family = fontStack(kit, "heading");
   const widthOf: WidthOf | undefined = measure ? (text, size, weight) => measure(text, { family, size, weight }) : undefined;
   const wanted = new Set<TldrOutput>(job.outputs?.length ? job.outputs : ["post", "loop"]);
-  const deck = tldrDeck(id, job.fields, { format: "portrait", business: job.business, end: job.end, widthOf, logo: !!kit.logo_url });
+  const deck = tldrDeck(id, job.fields, { format: "portrait", business: job.business, end: job.end, widthOf, logo: !!kit.logo_url, logoAspect: await logoAspectOf(kit.logo_url) });
   if (!deck) return { ok: false, error: "the words do not fill this look" };
   const files: BundleFile[] = [];
   if (wanted.has("post")) {

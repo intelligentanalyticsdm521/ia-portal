@@ -26,9 +26,10 @@ export type WidthOf = (text: string, size: number, weight: number) => number;
 /** The estimate the canvas compiler itself uses when it cannot measure (0.55 em a letter). */
 export const estimateWidth: WidthOf = (t, size) => t.length * size * 0.55;
 
-export interface InfoCtx { l: Lay; business: string; widthOf: WidthOf; logo: boolean }
+export interface InfoCtx { l: Lay; business: string; widthOf: WidthOf; logo: boolean; logoAspect: number | null }
 
-const ACCENT = "@brand-accent";
+/** The highlight (the marked word, the marker, the ring, the first bar): the brand's SECOND color, as the approved mockup. */
+const ACCENT = "@secondary";
 const SHADE = "8,22,30";
 const WEIGHT = 800;
 
@@ -142,7 +143,12 @@ function brandOf(c: InfoCtx, onPhoto: boolean): WidgetNode[] {
   const u = unit(c);
   const base = c.l.H - bottomOf(c) - Math.round(6 * u);
   if (c.logo) {
-    const w = Math.round((onPhoto ? 42 : 38) * u), h = Math.round(10 * u);
+    // The box is the logo's own shape when it is known (a square mark stays small at the left edge; a wide wordmark
+    // takes the width), so the logo never floats in the middle of a wider box.
+    const maxW = Math.round((onPhoto ? 42 : 38) * u), maxH = Math.round(10 * u);
+    const a = c.logoAspect && c.logoAspect > 0 ? c.logoAspect : null;
+    const w = a ? Math.round(Math.min(maxW, maxH * a)) : maxW;
+    const h = a ? Math.round(Math.min(maxH, w / a)) : maxH;
     const lg = logoOf("logo", Math.round(7 * u), base - h, w, h);
     return [{ ...lg, options: { anchor: "left" }, ...(onPhoto ? { ext: { oneColor: "#ffffff" } } : {}) }];
   }

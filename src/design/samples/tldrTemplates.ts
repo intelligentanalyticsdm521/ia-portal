@@ -42,6 +42,8 @@ export interface TldrOptions {
   widthOf?: WidthOf;
   /** The infographic family: false when the business has no logo (its name is set instead). Absent = it has one. */
   logo?: boolean;
+  /** The infographic family: the logo's own width over its height, when known (the render server measures it). */
+  logoAspect?: number | null;
 }
 export interface TldrDeck {
   id: TldrId | InfoId;
@@ -531,7 +533,7 @@ function infoDeck(id: InfoId, raw: unknown, opts: TldrOptions): TldrDeck | null 
   const { fields } = cleanInfoFields(id, raw);
   if (!fields) return null;
   const business = String(opts.business || "").trim().slice(0, 60);
-  const c: InfoCtx = { l: layOf(opts.format), business, widthOf: opts.widthOf || estimateWidth, logo: opts.logo !== false };
+  const c: InfoCtx = { l: layOf(opts.format), business, widthOf: opts.widthOf || estimateWidth, logo: opts.logo !== false, logoAspect: typeof opts.logoAspect === "number" && opts.logoAspect > 0 ? opts.logoAspect : null };
   let pages: TldrPage[];
   let stillPage: TldrPage | null = null;
   switch (id) {
