@@ -12,7 +12,8 @@
 // "fully onboarded" (has stripe sub OR onboarding_completed_at) so this
 // list is "live clients" — not in-progress onboardings.
 import { useEffect, useMemo, useState } from "react";
-import { Building2, ExternalLink, Eye, Search, Mail, Phone, User, Folder, CheckCircle2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Building2, ExternalLink, Eye, Search, Mail, Phone, User, Folder, CheckCircle2, UserPlus } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { IadmModal, IadmButton, CORE_BLUE } from "../../components/IadmModal";
 import { useAppState } from "../../app/AppState";
@@ -227,11 +228,24 @@ export default function ConsultingClientsPage() {
   return (
     <div className="px-6 py-6 max-w-6xl mx-auto">
       <div className="mb-5">
+        {/* D-CLIENTS-NO-ONBOARD-BUTTON (7 Dec 2026): Help and the agency tour say Clients has "Onboard client
+            for a new one"; the wizard is the sibling route /app/admin/consulting/onboard-client (same guard). */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
           <Building2 className="h-6 w-6" style={{ color: CORE_BLUE }} />
           Clients
           {agencyName ? <span data-tour="agency-clients-name" className="ml-1 text-base font-medium text-slate-500">{agencyName}</span> : null}
         </h1>
+          <Link
+            to="/app/admin/consulting/onboard-client"
+            data-tour="clients-onboard-client"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white"
+            style={{ background: CORE_BLUE }}
+          >
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            Onboard client
+          </Link>
+        </div>
         <p className="text-sm text-slate-500 mt-1">
           Open a client's workspace to run consulting work: SPARK campaigns, OLIVER templates, ARION insights, as if you were signed in to their account. Everything you do there is recorded under your name.
         </p>
