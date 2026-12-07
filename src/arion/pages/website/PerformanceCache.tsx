@@ -256,7 +256,7 @@ export function PerformanceCache() {
                 onClick={handleCheckNow}
                 disabled={checkBusy || !activeSiteId}
               >
-                {checkBusy ? 'Checking speed…' : 'Check speed now'}
+                {checkBusy ? 'Checking speed...' : 'Check speed now'}
               </button>
               {checkNote && <span style={{ fontSize: 12, color: '#5A7A8A' }} role="status">{checkNote}</span>}
             </div>
