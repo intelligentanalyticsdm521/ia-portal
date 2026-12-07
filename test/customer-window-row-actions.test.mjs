@@ -67,7 +67,8 @@ test("every row opens: quote, proposal, invoice, payment open the list pages' ow
   for (const [what, re] of [
     ["quote", /data-customer-quote-row=\{q\.quote_id\}[^>]*onClick=\{\(\) => setOpenDoc\(\{ kind: "quote", id: q\.quote_id \}\)\}/],
     ["proposal", /data-customer-proposal-row=\{p\.proposal_id\}[^>]*onClick=\{\(\) => setOpenDoc\(\{ kind: "proposal", id: p\.proposal_id \}\)\}/],
-    ["invoice", /data-customer-invoice-row=\{i\.invoice_id\}[^>]*onClick=\{\(\) => setOpenDoc\(\{ kind: "invoice", id: i\.invoice_id \}\)\}/],
+    // The invoices list is the base DataTable: the row's attribute and click come through rowAttrs and onRowClick.
+    ["invoice", /rowKey=\{\(i\) => i\.invoice_id\}\s+onRowClick=\{\(i\) => setOpenDoc\(\{ kind: "invoice", id: i\.invoice_id \}\)\}\s+rowAttrs=\{\(i\) => \(\{ "data-customer-invoice-row": i\.invoice_id \}\)\}/],
     ["payment", /data-customer-payment-row=\{p\.payment_id\}[^>]*onClick=\{\(\) => setOpenDoc\(\{ kind: "payment", id: p\.payment_id \}\)\}/],
   ]) assert.match(MODAL, re, `a ${what} row opens its record`);
   // Edit opens Document Studio on the document itself (where Send lives).
@@ -91,5 +92,5 @@ test("a send or archive in a drawer does not reload the page under the window (i
 });
 
 test("the invoice row's own buttons do not also open the invoice", () => {
-  assert.match(MODAL, /<td onClick=\{\(e\) => e\.stopPropagation\(\)\}>\s*<InvoiceRowActions/);
+  assert.match(MODAL, /<span onClick=\{\(e\) => e\.stopPropagation\(\)\}>\s*<InvoiceRowActions/);
 });
