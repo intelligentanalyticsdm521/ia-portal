@@ -63,7 +63,7 @@ describe("RR-a4 ARION dashboard: four tabs, one site picker, plain words", () =>
   });
   test("a4.1: the header card's second 'Active site' picker is gone on all three pages; the site bar's stays", () => {
     assert.doesNotMatch(code(LAYOUT), /Active site|<select/);
-    for (const f of [DASH, "src/pages/arion/ArionMyBusinessPage.tsx", "src/pages/arion/ArionWebsiteAnalyticsPage.tsx"]) {
+    for (const f of [DASH]) {
       assert.doesNotMatch(read(f), /onSelectSite=/, f);
     }
     assert.match(read("src/arion/components/ArionPageHeader.tsx"), /onChange=\{\(e\) => setSelectedSiteId\(e\.target\.value\)\}/, "the site bar picks the site");

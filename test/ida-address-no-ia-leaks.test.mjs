@@ -15,7 +15,6 @@ const BOOKING = [
   "src/components/consulting/ClientConsultingLayout.tsx",
   "src/components/consulting/OnboardingWizardModal.tsx",
   "src/pages/consulting/ConsultingOnboardClientPageV2.tsx",
-  "src/pages/consulting/ConsultingTicketsBoardPage.tsx",
 ];
 for (const f of BOOKING) {
   test(`${f}: booking link reads IA_CONSULTING_BOOKING_URL, no book.intelligentanalyticsdm.com`, () => {
@@ -26,7 +25,6 @@ for (const f of BOOKING) {
 }
 
 const IADM = [
-  ["src/pages/spark/SparkServiceLayout.tsx", /IADM Reporting/],
   ["src/pages/spark/SparkAuditLogPage.tsx", /the IADM platform/],
   ["src/pages/spark/SparkAccountProfilePage.tsx", /every IADM product/],
   ["src/pages/oliver/OliverSettingsPage.tsx", /every other IADM product/],

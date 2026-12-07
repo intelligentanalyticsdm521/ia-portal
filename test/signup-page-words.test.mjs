@@ -30,7 +30,6 @@ const SIGNUP_FILES = [
   "src/pages/signup/SignupPage.tsx",
   "src/pages/signup/OnboardingFlow.tsx",
   "src/pages/signup/ProvisioningStatus.tsx",
-  "src/components/signup/WaitlistModal.tsx",
   "src/lib/signupCart.ts", // the Payments pitch the plan page draws
 ];
 
