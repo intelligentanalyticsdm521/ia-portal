@@ -189,6 +189,8 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   }, [query, routes]);
 
   useEffect(() => { setSelectedIdx(0); }, [query]);
+  // Search opens empty: the last search is not left in the box (7 Dec 2026, found clicking: "requests" then "consulting" read "requestsconsulting").
+  useEffect(() => { if (open) setQuery(""); }, [open]);
 
   // The pages the business can see, the same list Help and the tour runner use.
   const helpTree = useHelpTree();

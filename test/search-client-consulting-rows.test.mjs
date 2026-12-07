@@ -62,3 +62,8 @@ test("IA's founder and an agency's people get no client row (they keep their own
   const shell = readFileSync(new URL("../src/components/AppShell.tsx", import.meta.url), "utf8");
   assert.match(shell, /CONSULTING_CLIENT_V2\s*\? clientMenuRows\(clientNav\)/, "the same menu AppShell draws");
 });
+
+test("Search opens empty: the last search is not left in the box (D-SEARCH-KEEPS-LAST-QUERY, 7 Dec 2026)", () => {
+  const search = readFileSync(new URL("../src/components/GlobalSearch.tsx", import.meta.url), "utf8");
+  assert.match(search, /useEffect\(\(\) => \{ if \(open\) setQuery\(""\); \}, \[open\]\);/);
+});
