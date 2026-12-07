@@ -36,7 +36,7 @@ const BTN = "rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white di
 const PLAIN = "inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px] text-slate-700 disabled:opacity-40";
 
 /** One piece that needs the owner's words: its questions, answered here. */
-function QuestionsBox({ item, step, total, tz, busy, onSend }: { item: PlanItem; step: number; total: number; tz: string | null; busy: boolean; onSend: (answers: Array<string | null>) => void }) {
+export function QuestionsBox({ item, step, total, tz, busy, onSend }: { item: PlanItem; step: number; total: number; tz: string | null; busy: boolean; onSend: (answers: Array<string | null>) => void }) {
   const qs = item.questions || [];
   const [answers, setAnswers] = useState<string[]>(() => qs.map((q) => q.a || ""));
   const [showDraft, setShowDraft] = useState(false);

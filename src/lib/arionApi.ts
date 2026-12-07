@@ -4295,8 +4295,9 @@ export function patchArionContentPlanItem(params: ArionCallParams & {
   return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.item(params.itemId), method: 'PATCH', body: params.patch });
 }
 
-export function postArionContentPlanWrite(params: ArionCallParams & { itemIds: string[] }) {
-  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.write, method: 'POST', body: { itemIds: params.itemIds }, timeoutMs: 60_000 });
+/** asked: the owner asked for it in Ask IDA's words (a Take row then takes its offered topic and is written, never held; D-IDA-WRITE-NEVER-STARTED). */
+export function postArionContentPlanWrite(params: ArionCallParams & { itemIds: string[]; asked?: boolean }) {
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.write, method: 'POST', body: { itemIds: params.itemIds, ...(params.asked ? { asked: true } : {}) }, timeoutMs: 60_000 });
 }
 
 /** Social Hub > Drafts: a week of social drafts (IDA runs your social media, 16 Nov 2026). */

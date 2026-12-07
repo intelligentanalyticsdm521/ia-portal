@@ -13,24 +13,34 @@
 //   show     the previews of those drafts
 // Then each draft named shows as its document card (DraftDocs: Preview opens it in the right pane), with the result in words. Done once: a reload shows
 // the result again, never does it twice.
+//
+// D-IDA-WRITE-NEVER-STARTED (7 Dec 2026, IA production): Brandon asked IDA to write his two Take articles; ARION held
+// both (Take topics never picked), the card said "Sent to ARION to write: 0 of 2." and nothing moved for 20+ minutes.
+// Now a write is sent as the owner's ask (asked: a Take takes its offered topic and is written), the card says how many
+// ARION STARTED or "Nothing was started" with why, and reads again while any of its rows waits or is being written
+// (also after a reload) until each is a draft, its questions, or a failure in plain words. A piece that needs the
+// owner's words shows its first draft and questions right here, answered in the chat.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { AlertCircle, Check, Loader2 } from "lucide-react";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { usePreviewSources } from "../../../hooks/usePreviewSources";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { arionRewritePath, tellBody } from "../../../lib/draftPreview";
 import { draftNumbers } from "../../../lib/chatPreview";
-import { actionDoneWords, actionErrorWords, movedIso } from "../../../lib/contentState";
+import { actionDoneWords, actionErrorWords, movedIso, rowStateWords, writingRows } from "../../../lib/contentState";
 import { writeOrder } from "../../../lib/contentPlanChat";
 import type { PlanItem } from "../../../lib/agentKnowledge";
 import type { ContentActionKind } from "../../../lib/argusDo";
 import { DraftDocs } from "./DraftDocs";
+import { QuestionsBox } from "./ContentPlanChatCard";
 
 const DONE_KEY = (id: string) => `ida.contentAction.${id}`;
 const readDone = (id: string): string | null => { try { return window.localStorage.getItem(DONE_KEY(id)); } catch { return null; } };
 const saveDone = (id: string, words: string) => { try { window.localStorage.setItem(DONE_KEY(id), words); } catch { /* the result still shows */ } };
 const POLL_MS = 5_000;
 const POLL_GIVE_UP_MS = 4 * 60_000;
+/** A write: each piece is researched and written one at a time (a Take's first draft and questions take minutes). */
+const WRITE_POLL_GIVE_UP_MS = 30 * 60_000;
 
 export interface ContentActionProps {
   id: string; month: string; roles: string[]; action: ContentActionKind; items: string[]; refs: string[];
@@ -45,6 +55,8 @@ export function ContentActionCard(p: ContentActionProps) {
   const [working, setWorking] = useState(false);
   const [waitingFor, setWaitingFor] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [nothingStarted, setNothingStarted] = useState(false);
+  const [gaveUp, setGaveUp] = useState(false);
   const ran = useRef(false);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -71,7 +83,8 @@ export function ContentActionCard(p: ContentActionProps) {
       const name = (i: PlanItem) => i.draft_title || i.topic;
       try {
         if (p.action === "write") {
-          const out = await api.write(writeOrder(mine.map((i) => i.item_id), all));
+          // The owner asked in words: a Take row takes its offered topic and is written (never held silently).
+          const out = await api.write(writeOrder(mine.map((i) => i.item_id), all), { asked: true });
           ok = out.started; failed.push(...out.held);
         } else {
           for (const i of mine) {
@@ -101,7 +114,7 @@ export function ContentActionCard(p: ContentActionProps) {
       } catch (err) { failed.push(actionErrorWords(apiErrorMessage(err))); }
       const words = actionDoneWords(p.action, ok, failed, mine.length || p.items.length);
       saveDone(p.id, words);
-      if (alive.current) { setResult(words); setWaitingFor(wait); setWorking(false); }
+      if (alive.current) { setResult(words); setWaitingFor(wait); setWorking(false); setNothingStarted(ok === 0 && failed.length > 0); }
       try { await read(); } catch { /* shown on the next read */ }
     })();
   }, [api.ready]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -125,7 +138,31 @@ export function ContentActionCard(p: ContentActionProps) {
     return () => clearInterval(t);
   }, [waitingFor, read]);
 
-  const shown = (rows || []).filter((i) => p.items.includes(i.item_id));
+  // A write (or answers): read again while any of this card's rows waits its turn or is being written, also after a
+  // reload, until each is a draft, its questions, or a failure. Never silent: past 30 minutes it says so.
+  const mineRows = useMemo(() => (rows || []).filter((i) => p.items.includes(i.item_id)), [rows, p.items]);
+  const stillWriting = writingRows(mineRows).length > 0;
+  useEffect(() => {
+    if (!stillWriting || gaveUp) return;
+    const started = Date.now();
+    const t = setInterval(() => {
+      if (Date.now() - started > WRITE_POLL_GIVE_UP_MS) { clearInterval(t); setGaveUp(true); return; }
+      void read().catch(() => undefined);
+    }, POLL_MS);
+    return () => clearInterval(t);
+  }, [stillWriting, gaveUp, read]);
+
+  const [answering, setAnswering] = useState(false);
+  const sendAnswers = async (i: PlanItem, answers: Array<string | null>) => {
+    setAnswering(true);
+    try { await api.answer(i.item_id, answers); setWaitingFor((w) => ({ ...w, [i.item_id]: "answers" })); await read(); }
+    catch (err) { setResult(`Your answers weren't sent. ${actionErrorWords(apiErrorMessage(err))}`); }
+    finally { setAnswering(false); }
+  };
+
+  const shown = mineRows;
+  const asking = writeOrder(shown.filter((i) => i.status === "questions" && (i.questions || []).length > 0).map((i) => i.item_id), shown)
+    .map((id) => shown.find((i) => i.item_id === id)!);
   const numbers = new Map(draftNumbers((rows || []).filter((i) => i.status === "drafted")).map((x) => [x.item.item_id, x.n]));
   const approve = async (i: PlanItem) => {
     if (!i.output_id) return;
@@ -136,9 +173,12 @@ export function ContentActionCard(p: ContentActionProps) {
   return (
     <div className="space-y-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[13px] text-slate-800" data-do-part="content_action" data-content-action={p.action}>
       <p className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-900" role="status">
-        {working || pending ? <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-700" aria-hidden /> : <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden />}
+        {working || pending || (stillWriting && !gaveUp) ? <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-700" aria-hidden />
+          : nothingStarted || (result || "").startsWith("Nothing was started") ? <AlertCircle className="h-3.5 w-3.5 text-red-700" aria-hidden />
+          : <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden />}
         {working ? `${p.words}...` : pending ? (p.action === "answer" ? "ARION is rewriting it with your answers..." : "ARION is writing the new version...") : result || p.words}
       </p>
+      {stillWriting && gaveUp && <p className="text-[11px] text-amber-800" data-content-still-writing>ARION is still on it. This card shows each piece when it's done; Needs you has it too.</p>}
       {p.change && <p className="text-[11px] text-slate-600">Your words: "{p.change}"</p>}
       {rows === null && <p className="text-[11px] text-slate-500">Reading the plan...</p>}
       {/* Each written draft named: a document card, opening in the right pane (never drawn in the chat). */}
@@ -148,10 +188,15 @@ export function ContentActionCard(p: ContentActionProps) {
         onApprove={(i) => void approve(i)} loadPreview={sources.loadPreview}
       />
       {shown.filter((i) => i.status !== "drafted").map((i) => (
-        <p key={i.item_id} className="rounded-lg bg-slate-50 px-3 py-2 text-[12px] ring-1 ring-slate-200" data-content-row={i.status}>
-          <b>{i.label ? `${i.label}: ` : ""}{i.topic}</b> · {i.status === "removed" ? "taken out of the plan" : i.status === "proposed" ? "topic only, nothing written yet" : i.status === "questions" ? "waiting for your answers" : i.status === "failed" ? `couldn't be written. ${i.error || ""}` : "being written now"}
+        <p key={i.item_id} className={`rounded-lg px-3 py-2 text-[12px] ring-1 ${i.status === "failed" ? "bg-red-50 text-red-900 ring-red-200" : "bg-slate-50 ring-slate-200"}`} data-content-row={i.status}>
+          {(i.status === "approved" || i.status === "drafting") && <Loader2 className="mr-1 inline h-3 w-3 animate-spin text-sky-700" aria-hidden />}
+          <b>{i.label ? `${i.label}: ` : ""}{i.topic}</b> · {rowStateWords(i.status, i.error)}
         </p>
       ))}
+      {/* A piece that needs the owner's words: its first draft and questions, answered here (one at a time). */}
+      {asking[0] && (
+        <QuestionsBox key={asking[0].item_id} item={asking[0]} step={1} total={asking.length} tz={tz} busy={answering} onSend={(a) => void sendAnswers(asking[0], a)} />
+      )}
       {rows !== null && p.action === "remove" && p.items.filter((id) => !shown.some((i) => i.item_id === id)).length > 0 && (
         <p className="text-[11px] text-slate-600">{p.refs.length ? `${p.refs.join(", ")}: ` : ""}no longer in the plan.</p>
       )}
