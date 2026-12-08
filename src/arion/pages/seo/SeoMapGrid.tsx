@@ -39,7 +39,7 @@ export function SeoMapGrid() {
 
   const status = !g.feedReady ? 'The data feed account is not set up yet, so no map pulls are made.'
     : !g.switchedOn ? 'Rank checks are switched off for this website, so no map pulls are made. Your agency switches them on from Rankings.'
-      : !g.hasLocation ? 'Your Business Profile location has no map pin yet, so the grid has no center. Connect the listing under Business Profile.'
+      : !g.hasLocation ? 'Your Business Profile location has no map pin yet, so the grid has no center. Connect the listing under Google Business Profile.'
         : null;
 
   return (

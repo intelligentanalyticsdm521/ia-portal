@@ -172,7 +172,7 @@ export function HostingSecurity() {
   );
 }
 
-// ── Business Profile > Listings ──────────────────────────────────────────
+// ── Google Business Profile > Listings ──────────────────────────────────────────
 export function BusinessListings() {
   return (
     <ArionPageTabs

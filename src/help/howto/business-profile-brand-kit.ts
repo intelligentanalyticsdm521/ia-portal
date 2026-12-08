@@ -233,7 +233,7 @@ export const TOPIC: HelpTopic = {
         "The facts printed on your paperwork (business name, address, phone, contact email, business hours, logo, EIN): Account menu (top right) → Business settings → Business Profile, then Save business profile.",
         "What your agents should know (what you sell, where you work, how you talk, your rules, your time zone): Account menu (top right) → Business settings → Your business, then Save.",
         "Your look (logo, colors, fonts, brand voice, tagline): Account menu (top right) → Business settings → Brand Identity. Each part has its own Save button.",
-        "Your listing on Google Search and Maps is Google's own record of you: Digital Presence → Business Profile → Overview. Changing the address on Business Profile does not change it on Google.",
+        "Your listing on Google Search and Maps is Google's own record of you: Digital Presence → Google Business Profile → Overview. Changing the address on Business Profile does not change it on Google.",
         "You, the person who signs in (your own name and sign-in): Account menu (top right) → Account Settings.",
       ],
     },

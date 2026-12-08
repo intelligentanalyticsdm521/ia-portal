@@ -97,7 +97,7 @@ export const TOPIC: HelpTopic = {
         "To change what your website says, open Digital Presence → Website → Pages. Blog posts are in Digital Presence → Website → Posts.",
         "To see your website traffic, open Digital Presence → Website Analytics → Overview. Traffic says where visitors came from; Content says which pages they read.",
         "To see how you show up in search, open Digital Presence → SEO → Overview.",
-        "To check your Google listing, hours and reviews, open Digital Presence → Business Profile → Overview.",
+        "To check your Google listing, hours and reviews, open Digital Presence → Google Business Profile → Overview.",
         "To make social posts and designs in your brand, open Digital Presence → Creative Studio → Social Hub (posts) or Digital Presence → Creative Studio → Canvas Studio (designs); your logo and icons are made in Digital Presence → Creative Studio → Media Studio.",
         "To see your scores and every report, open Digital Presence → Insights → Overview, then Trends or Intelligence for each area and its reports.",
       ],
@@ -124,11 +124,11 @@ export const TOPIC: HelpTopic = {
       ],
       text: [
         "ARION has four plans: Free, Standard, Pro and Business. Plan & Pricing shows each plan's monthly price. A business that already pays for ARION keeps the price it pays today.",
-        "Free: 1 website on a free IDA address with a small Built with IDA badge, up to 5 pages, forms that send your leads to SPARK, hosting, SSL, basic backups and site health, your Google Business Profile to connect and view, 1 social network with 10 posts a month, Design Studio and 1 GB of storage. AI is pay as you go. The custom domain add-on gives a Free website your own domain, takes the badge off and adds a business mailbox.",
-        "Standard adds your own domain and unlimited pages, full backups, the firewall, vulnerability scans and speed, Google Analytics, Search Console and Bing, the full Google Business Profile (locations, posts, services and performance) and your reviews in one place, Facebook and Instagram scheduled up to 30 days ahead, the Media Library and brand voice, and 10 GB of storage.",
-        "Pro adds staging, changing your site by asking IDA, audience, content and conversion analytics, Insights Intelligence, Bing Places and Apple listings, LinkedIn scheduled up to 90 days ahead, Image Studio and the background remover, the IDA Shop (shop and donations) and 50 GB of storage. The ARION agent is an add-on on Pro, and Pro comes with the Free AI usage plan.",
+        "Free: 1 website on a free IDA address with a small Built with IDA badge, up to 5 pages, forms that send your leads to SPARK, hosting, SSL, basic backups and site health, Redirects & 404s and 1 GB of storage. AI is pay as you go. The custom domain add-on gives a Free website your own domain, takes the badge off and adds a business mailbox.",
+        "Standard adds your own domain and unlimited pages, full backups, the firewall, vulnerability scans and speed, Google Analytics, Search Console and Bing, your Google Business Profile (locations, posts, services and performance) and your reviews in one place, Insights (Overview, Trends and Reports), your brand voice, and 10 GB of storage.",
+        "Pro adds staging, changing your site by asking IDA, audience, content and conversion analytics, Insights Intelligence, Bing Places and Apple listings, Creative Studio (Social Hub, Canvas Studio and Media Studio) with Facebook, Instagram and LinkedIn scheduled up to 90 days ahead, Image Studio and the background remover, the IDA Shop (shop and donations) and 50 GB of storage. The ARION agent is an add-on on Pro, and Pro comes with the Free AI usage plan.",
         "Business adds 3 websites (more can be added), analytics reports, multiple locations, several accounts per social network, unlimited scheduling, approvals and CSV export, 200 GB of storage, the ARION agent and the Lite AI usage plan.",
-        "Free has a limit of 5 pages: saving a website with more says Your Free plan includes up to 5 pages. A website that already has more keeps them and can still be changed. Free posts 10 times a month to its one social network; the next post that month says this month's are used.",
+        "Free has a limit of 5 pages: saving a website with more says Your Free plan includes up to 5 pages. A website that already has more keeps them and can still be changed.",
         "Coming soon: business mailboxes on every paid plan, the IDA Shop add-on for Free and Standard, TikTok, YouTube, social comments and messages, AI reels, and domains bought and managed through IDA.",
         "The SEO add-on and the new Digital Marketing add-on (Google Ads, Local Services Ads, Facebook and Instagram ads, with your own ad budget on your own ad account) are bought beside any plan.",
         "To see or change your plan: Account menu (top right) → Business settings → Plan & Pricing.",
@@ -186,7 +186,7 @@ export const TOPIC: HelpTopic = {
         "A change isn't showing on your website: changes go live only when you press Publish now (Digital Presence → Website → Pages). Then reload your website; your browser may be showing an older copy.",
         "Your website is down or your address doesn't open it: open Digital Presence → Hosting → Domain & DNS and check the domain. A domain bought elsewhere must point at your website; the page shows what to set.",
         "Something broke after a change: open Digital Presence → Website → Staging and press Restore beside an earlier publish under Publish history. Digital Presence → Hosting → Backups says how your website is backed up; for a WordPress website's host backup, tell us the day and we put it back.",
-        "Google Business Profile and reviews are under Digital Presence → Business Profile.",
+        "Google Business Profile and reviews are under Digital Presence → Google Business Profile.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
@@ -318,7 +318,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Reviews, rankings or Google numbers are empty: open Digital Presence → Dashboard and check Connect Google Search Console and Connect Google Business Profile are done. Click the Connect button again if the connection shows as expired.",
-        "The wrong business shows: open Digital Presence → Business Profile → Overview and click Choose your business listing to pick the right one on your Google account. The link Change your Google listing on Overview, shown on other pages, takes you there.",
+        "The wrong business shows: open Digital Presence → Google Business Profile → Overview and click Choose your business listing to pick the right one on your Google account. The link Change your Google listing on Overview, shown on other pages, takes you there.",
         "Rankings or audits are locked: the SEO add-on is not on. Click Choose SEO tier on the Dashboard to add it.",
         "A competitor will not add: on Digital Presence → SEO → Keywords & Rankings the + Add Competitor button is grey when all your competitor slots are used. Remove one first, or move to a higher tier.",
         "Website analytics show nothing: click Connect Google on the Website Analytics page and sign in with the Google account that owns your analytics.",
@@ -351,7 +351,7 @@ export const TOPIC: HelpTopic = {
         "What they read: open Digital Presence → Website Analytics → Content. Your top pages by views and engagement, and which landing pages work.",
         "What they do: open Digital Presence → Website Analytics → Conversions. Form submissions, engagement and conversion tracking.",
         "Pages that say Connect Google need your Google account connected first: click Connect Google on that page and sign in, or see the steps for connecting Google Analytics, Search Console and Bing.",
-        "How fast the site feels is Digital Presence → Website Analytics → Site speed, and how your Google listing is doing is Digital Presence → Business Profile → Performance; each has its own steps.",
+        "How fast the site feels is Digital Presence → Website Analytics → Site speed, and how your Google listing is doing is Digital Presence → Google Business Profile → Performance; each has its own steps.",
       ],
     },
     // 17 Nov 2026 (D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER, the bank written from the screens): one section for every
@@ -829,7 +829,7 @@ export const TOPIC: HelpTopic = {
         "someone left me a nasty review what can i do",
       ],
       steps: [
-        "Open Digital Presence → Business Profile → Reviews. It needs your Google Business Profile connected. The top row shows Total Reviews, Average Rating, This Month and Response Rate, then the Rating distribution.",
+        "Open Digital Presence → Google Business Profile → Reviews. It needs your Google Business Profile connected. The top row shows Total Reviews, Average Rating, This Month and Response Rate, then the Rating distribution.",
         "Under Reviews, press Reply on a review (Edit reply when you have already answered).",
         "Write your reply in the box, or press Draft with AI for a reply in your brand voice (it uses a little of your AI and agent usage). Read it and change what you like.",
         "Press Submit reply. It goes on Google as your business's reply. Cancel closes the box and posts nothing.",
@@ -839,7 +839,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Steps: check your Bing Places and Apple Maps listings (Business Profile, Listings)",
+      heading: "Steps: check your Bing Places and Apple Maps listings (Google Business Profile, Listings)",
       open: { label: "Open Listings", route: "/app/services/arion_business_listings" },
       asks: [
         "how do I claim my apple maps listing",
@@ -859,7 +859,7 @@ export const TOPIC: HelpTopic = {
         "when did bing places last sync",
       ],
       steps: [
-        "Open Digital Presence → Business Profile → Listings. The tabs are All, Google, Bing and Apple.",
+        "Open Digital Presence → Google Business Profile → Listings. The tabs are All, Google, Bing and Apple.",
         "All shows a card for Google Business Profile, Bing Places and Apple Maps, each with Listing (Claimed and connected, or Not connected yet), Business name, Phone and Address. Change your Google listing on Overview opens the Google connection.",
         "Bing shows Bing Places Sync Status: Listing Claimed, NAP Consistency (your name, address and phone match), Last Sync and Profile Completeness.",
         "Apple: Apple has no connection to sign in to, so you claim the listing at Apple yourself. Press Set Up Apple Business and follow the steps on the page (sign in with your Apple ID, find your business, claim and verify it). When you are done, press Mark as Claimed so the Portal knows. Unmark undoes that.",
@@ -867,7 +867,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Steps: see how your Google listing is doing (Business Profile, Performance)",
+      heading: "Steps: see how your Google listing is doing (Google Business Profile, Performance)",
       open: { label: "Open Performance", route: "/app/services/arion_business_insights" },
       asks: [
         "how many people called from my google listing",
@@ -887,7 +887,7 @@ export const TOPIC: HelpTopic = {
         "impressions on my google listing",
       ],
       steps: [
-        "Open Digital Presence → Business Profile → Performance. It needs your Google Business Profile connected.",
+        "Open Digital Presence → Google Business Profile → Performance. It needs your Google Business Profile connected.",
         "The top row is Impressions, Website Clicks, Directions and Phone Calls from your Google listing (searches and views, requests for directions and phone calls), with the trend under it.",
         "Under Full reports are the buttons Where you're seen, What people do, Search terms (the words that found your listing) and Discovery split; each opens that report.",
         "This is your Google listing only. Visitors to your website are Digital Presence → Website Analytics → Overview.",

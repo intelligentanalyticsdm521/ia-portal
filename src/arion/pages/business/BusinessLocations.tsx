@@ -123,7 +123,7 @@ export function BusinessLocations() {
             <a
               className="abtn abtn-sky"
               // D-PBP-S5-BIZPROFILE-CONNECT hotfix (29 Nov 2026): /app/settings/tenant is no page (it bounced to
-              // Home); Connect Google is on Business Profile > Overview.
+              // Home); Connect Google is on Google Business Profile > Overview.
               href="/app/services/arion_business_overview"
               style={{ textDecoration: 'none', display: 'inline-block' }}
             >

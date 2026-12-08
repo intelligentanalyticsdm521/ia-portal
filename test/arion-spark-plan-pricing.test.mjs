@@ -17,7 +17,7 @@ test("ARION tiers: Free 0 / Standard 49.99 / Pro 99.99 / Business 199.99", () =>
   assert.match(page, /<th className="text-center px-2 font-semibold">Free<\/th>/);
 });
 
-test("ARION numbers on the page: 5 pages on Free, storage 1/10/50/200 GB, 3 websites, Google profile view on Free", () => {
+test("ARION numbers on the page: 5 pages on Free, storage 1/10/50/200 GB, 3 websites; no Google profile or social on Free", () => {
   assert.match(tiers, /Up to 5 pages/);
   for (const gb of ["1 GB storage", "10 GB storage", "50 GB storage", "200 GB storage"]) assert.ok(tiers.includes(gb), gb);
   // The extra website by plan (Brandon approved the add-on purchase mockup 16 Nov 2026, question 7: Standard $29.99,
@@ -34,8 +34,9 @@ test("ARION numbers on the page: 5 pages on Free, storage 1/10/50/200 GB, 3 webs
     assert.doesNotMatch(src, /price="\$24\.99"|planName="Starter/, f);
     assert.match(src, /price="\$49\.99"\s+planName="Essentials/, f);
   }
-  assert.match(tiers, /Google Business Profile: connect and view/);
-  assert.match(tiers, /1 social network, 10 posts a month/);
+  // 8 Dec 2026 (Brandon's ARION Free decisions, platform-api 216): F1 no Google profile line on Free; F2 Creative
+  // Studio from Pro (test/arion-free-decisions-1208.test.mjs).
+  assert.doesNotMatch(tiers, /connect and view|10 posts a month/);
   assert.doesNotMatch(tiers, /—|tenant|credits/i);
 });
 

@@ -1593,7 +1593,7 @@ export function ConnectedAccountsTab() {
 // business's own Google sign-in and the listing picker. It was a "Coming soon"
 // tile from 28 Jun 2026 because the IA master service account auto-provision is a
 // dead end on a personal Gmail; that auto-provision is not offered here (a new
-// listing is created under the business's own Google account on Business Profile >
+// listing is created under the business's own Google account on Google Business Profile >
 // Overview). An agency's client is told its agency connects it (Brandon, 16 Nov).
 
 // ─── Sept-A F4: Exclude internal traffic card ──────────────────────────────

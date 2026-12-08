@@ -1065,14 +1065,14 @@ export const RECORD_PAGES: Record<BIProduct, Record<string, { label: string; rou
   },
   arion: {
     search_visibility: { label: "Keywords & Rankings", route: "/app/services/arion_seo_rankings" },
-    local_presence: { label: "Business Profile", route: "/app/services/arion_business_overview" },
+    local_presence: { label: "Google Business Profile", route: "/app/services/arion_business_overview" },
     audience_conversion: { label: "Website Analytics", route: "/app/services/arion_analytics_overview" },
     content: { label: "Website Analytics, Content", route: "/app/services/arion_analytics_content" },
     technical: { label: "Site Audit", route: "/app/services/arion_seo_site_audit" },
     social_presence: { label: "Social Hub", route: "/app/services/my_brand_calendar" },
     visibility_trajectory: { label: "Keywords & Rankings", route: "/app/services/arion_seo_rankings" },
     conversion_forecast: { label: "Website Analytics", route: "/app/services/arion_analytics_overview" },
-    local_momentum: { label: "Business Profile", route: "/app/services/arion_business_overview" },
+    local_momentum: { label: "Google Business Profile", route: "/app/services/arion_business_overview" },
     content_site_risk: { label: "Site Audit", route: "/app/services/arion_seo_site_audit" },
   },
   stella: {

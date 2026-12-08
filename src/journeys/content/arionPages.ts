@@ -513,7 +513,7 @@ export const ARION_PAGES: PageContentMap = {
       "The actual searches that showed your site on Google and Bing, together (All) or one at a time, how often people clicked, and your average position. High impressions with low clicks means people see you and choose someone else, usually a title problem, not a ranking problem. Below: the searches that brought form fills and bookings (estimated from Search Console), and old pages that used to earn clicks and what to do about each.",
   },
 
-  // ── Business Profile ────────────────────────────────────────────────────
+  // ── Google Business Profile ────────────────────────────────────────────────────
   arion_business_overview: {
     title: "Google Business Profile: for a local business this outranks your website",
     body:

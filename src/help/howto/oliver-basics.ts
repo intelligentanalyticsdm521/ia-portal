@@ -433,7 +433,7 @@ export const TOPIC: HelpTopic = {
         "is this the same as my google business profile locations",
       ],
       steps: [
-        "Open Settings (the gear) → OLIVER → Locations. These are the branches of your own business that jobs, workers and invoices belong to. They are not your Google Business Profile locations (those are under Digital Presence → Business Profile → Locations) and not a customer's service address.",
+        "Open Settings (the gear) → OLIVER → Locations. These are the branches of your own business that jobs, workers and invoices belong to. They are not your Google Business Profile locations (those are under Digital Presence → Google Business Profile → Locations) and not a customer's service address.",
         "To add one, click + Add first location (or Add location once you have one). Type the Name, Street address, City, State / region, ZIP, Phone and Timezone, then click Add location. A second location needs the additional locations add-on or a plan that includes it; the page says which.",
         "To change one, click Edit (the pencil) on its row, change the details and save.",
         "Make default picks the location new jobs, workers and invoices land on when nobody chooses one.",

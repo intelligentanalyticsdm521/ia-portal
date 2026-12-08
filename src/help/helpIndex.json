@@ -4,7 +4,7 @@
   "pages": 346,
   "pages_answerable": 247,
   "controls": 67,
-  "features": 205,
+  "features": 206,
   "pages_with_tour": 247,
   "topics": 82
  },
@@ -1218,10 +1218,10 @@
    "name": "Overview",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "Business Profile",
+   "section": "Google Business Profile",
    "path": [
     "Digital Presence",
-    "Business Profile",
+    "Google Business Profile",
     "Overview"
    ],
    "route": "/app/services/arion_business_overview",
@@ -1262,10 +1262,10 @@
    "name": "Locations",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "Business Profile",
+   "section": "Google Business Profile",
    "path": [
     "Digital Presence",
-    "Business Profile",
+    "Google Business Profile",
     "Locations"
    ],
    "route": "/app/services/arion_business_locations",
@@ -1303,10 +1303,10 @@
    "name": "Reviews",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "Business Profile",
+   "section": "Google Business Profile",
    "path": [
     "Digital Presence",
-    "Business Profile",
+    "Google Business Profile",
     "Reviews"
    ],
    "route": "/app/services/arion_business_reviews",
@@ -1346,10 +1346,10 @@
    "name": "Listings",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "Business Profile",
+   "section": "Google Business Profile",
    "path": [
     "Digital Presence",
-    "Business Profile",
+    "Google Business Profile",
     "Listings"
    ],
    "route": "/app/services/arion_business_listings",
@@ -1389,10 +1389,10 @@
    "name": "Performance",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "Business Profile",
+   "section": "Google Business Profile",
    "path": [
     "Digital Presence",
-    "Business Profile",
+    "Google Business Profile",
     "Performance"
    ],
    "route": "/app/services/arion_business_insights",
@@ -1431,10 +1431,10 @@
    "name": "Services",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "Business Profile",
+   "section": "Google Business Profile",
    "path": [
     "Digital Presence",
-    "Business Profile",
+    "Google Business Profile",
     "Services"
    ],
    "route": "/app/services/arion_business_services",
@@ -1498,10 +1498,10 @@
    "feature": {
     "key": "my_brand_calendar",
     "product": "my_brand",
-    "min_tier": null,
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "MY_BRAND Pro"
    },
    "related": [
     "my_brand_templates",
@@ -1550,10 +1550,10 @@
    "feature": {
     "key": "my_brand_templates",
     "product": "my_brand",
-    "min_tier": null,
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "MY_BRAND Pro"
    },
    "related": [
     "my_brand_calendar",
@@ -1595,10 +1595,10 @@
    "feature": {
     "key": "my_brand_assets",
     "product": "my_brand",
-    "min_tier": "standard",
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": "MY_BRAND Standard"
+    "plan": "MY_BRAND Pro"
    },
    "related": [
     "my_brand_calendar",
@@ -1640,10 +1640,10 @@
    "feature": {
     "key": "arion_ia_insights_health",
     "product": "arion",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "ARION Standard"
    },
    "related": [
     "arion_ia_insights_trends",
@@ -1680,10 +1680,10 @@
    "feature": {
     "key": "arion_ia_insights_trends",
     "product": "arion",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "ARION Standard"
    },
    "related": [
     "arion_ia_insights_health",
@@ -1803,10 +1803,10 @@
    "feature": {
     "key": "arion_ia_insights_reports",
     "product": "arion",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "ARION Standard"
    },
    "related": [
     "arion_ia_insights_health",
@@ -11050,10 +11050,10 @@
    "feature": {
     "key": "my_brand_calendar",
     "product": "my_brand",
-    "min_tier": null,
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "MY_BRAND Pro"
    },
    "related": [],
    "tourStep": "arion.my_brand_calendar",
@@ -11097,10 +11097,10 @@
    "feature": {
     "key": "my_brand_calendar",
     "product": "my_brand",
-    "min_tier": null,
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "MY_BRAND Pro"
    },
    "related": [],
    "tourStep": "arion.my_brand_calendar",
@@ -11144,10 +11144,10 @@
    "feature": {
     "key": "my_brand_assets",
     "product": "my_brand",
-    "min_tier": "standard",
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": "MY_BRAND Standard"
+    "plan": "MY_BRAND Pro"
    },
    "related": [],
    "tourStep": "arion.my_brand_assets",
@@ -11255,14 +11255,14 @@
    "name": "Google Business Profile",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "Business Profile",
+   "section": "Google Business Profile",
    "path": [
     "Digital Presence",
-    "Business Profile",
+    "Google Business Profile",
     "Overview"
    ],
    "route": "/app/services/arion_business_overview",
-   "answer": "Your Google Business Profile is your listing on Google Search and Maps. You connect it at Digital Presence → Business Profile → Overview: press Connect Google and choose the Google account that manages your listing, or create a listing you own there. If an agency looks after your business, it connects it for you.",
+   "answer": "Your Google Business Profile is your listing on Google Search and Maps. You connect it at Digital Presence → Google Business Profile → Overview: press Connect Google and choose the Google account that manages your listing, or create a listing you own there. If an agency looks after your business, it connects it for you.",
    "asks": [
     "how do I connect my google business profile",
     "connect google business profile",
@@ -11927,10 +11927,10 @@
    "feature": {
     "key": "arion_ia_insights_trends",
     "product": "arion",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "ARION Standard"
    },
    "related": [],
    "tourStep": "arion.arion_ia_insights_trends",
@@ -12915,15 +12915,15 @@
    "name": "Bing Places",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "Business Profile",
+   "section": "Google Business Profile",
    "path": [
     "Digital Presence",
-    "Business Profile",
+    "Google Business Profile",
     "Listings",
     "Bing tab"
    ],
    "route": "/app/services/arion_business_bing_overview",
-   "answer": "Your Bing Places listing. A tab on Business Profile > Listings.",
+   "answer": "Your Bing Places listing. A tab on Google Business Profile > Listings.",
    "asks": [
     "bing places",
     "where is bing places",
@@ -12955,15 +12955,15 @@
    "name": "Apple Business Connect",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "Business Profile",
+   "section": "Google Business Profile",
    "path": [
     "Digital Presence",
-    "Business Profile",
+    "Google Business Profile",
     "Listings",
     "Apple tab"
    ],
    "route": "/app/services/arion_business_apple_overview",
-   "answer": "Your Apple Maps listing. A tab on Business Profile > Listings.",
+   "answer": "Your Apple Maps listing. A tab on Google Business Profile > Listings.",
    "asks": [
     "apple maps",
     "where is apple business connect",
@@ -16245,10 +16245,10 @@
    "feature": {
     "key": "my_brand_social_channels",
     "product": "my_brand",
-    "min_tier": null,
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "MY_BRAND Pro"
    },
    "related": [],
    "tourStep": null,
@@ -16274,10 +16274,10 @@
    "feature": {
     "key": "my_brand_compose",
     "product": "my_brand",
-    "min_tier": null,
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "MY_BRAND Pro"
    },
    "related": [],
    "tourStep": null,
@@ -16310,10 +16310,10 @@
    "feature": {
     "key": "my_brand_social_content",
     "product": "my_brand",
-    "min_tier": null,
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "MY_BRAND Pro"
    },
    "related": [
     "my_brand_calendar",
@@ -16343,10 +16343,10 @@
    "feature": {
     "key": "my_brand_social_report",
     "product": "my_brand",
-    "min_tier": "standard",
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": "MY_BRAND Standard"
+    "plan": "MY_BRAND Pro"
    },
    "related": [],
    "tourStep": null,
@@ -19171,6 +19171,42 @@
     "addon": null,
     "availability": "live",
     "plan": "MY_BRAND Standard"
+   },
+   "related": [
+    "my_brand_calendar"
+   ],
+   "tourStep": "arion.my_brand_calendar",
+   "inMenu": false,
+   "parent": "my_brand_calendar"
+  },
+  {
+   "id": "my_brand_designs",
+   "kind": "feature",
+   "name": "Saved designs and QR codes",
+   "product": "my_brand",
+   "area": "Digital Presence",
+   "section": "Creative Studio",
+   "path": [
+    "Digital Presence",
+    "Creative Studio",
+    "Social Hub",
+    "Saved designs and QR codes"
+   ],
+   "route": "/app/services/my_brand_calendar",
+   "answer": "Saved designs and QR codes, on Social Hub.",
+   "asks": [
+    "can I use saved designs and qr codes",
+    "where is saved designs and qr codes",
+    "do I have saved designs and qr codes"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "my_brand_designs",
+    "product": "my_brand",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
    },
    "related": [
     "my_brand_calendar"
@@ -25325,7 +25361,7 @@
     "Social networks connected"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "How many social networks you can connect: 1 on Free, Facebook and Instagram on Standard, every network on Pro and Business. Connecting one more than your plan allows says so on Social Channels, with the plan that connects more. Reconnecting a network you already have is always allowed.",
+   "answer": "How many social networks you can connect: every network on ARION Pro, several accounts per network on Business (Social Hub comes with Pro and up, 8 Dec 2026). Connecting one more than your plan allows says so on Social Channels, with the plan that connects more. Reconnecting a network you already have is always allowed.",
    "asks": [
     "how many social accounts can I connect",
     "why can't I connect instagram",
@@ -25362,7 +25398,7 @@
     "Social posts a month"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "How many social posts you can make a month: 10 on Free, no limit on Standard and up. After the 10th, a new post waits for next month or for ARION Standard; a note shows from the 8th.",
+   "answer": "How many social posts you can make a month: no monthly number on ARION Pro and Business, where Social Hub is (8 Dec 2026).",
    "asks": [
     "how many posts can I make",
     "why can't I post",

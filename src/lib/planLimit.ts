@@ -225,7 +225,9 @@ export const ADDONS_HREF = `${PLAN_PRICING}#oliver-addons`;
  *   ARION and OLIVER storage: Free 1 GB, Standard 10 GB, Pro 50 GB, Business 200 GB
  *   OLIVER users: Free 1, Standard 1, Pro 5, Business 10 (more users $15 a month each, Standard and up)
  *   ARION social: Free 1 network and 10 posts a month; Standard Facebook and Instagram, no monthly
- *     number; Pro adds LinkedIn, TikTok and YouTube (X dropped 16 Nov 2026); Business several accounts per network
+ *     number; Pro adds LinkedIn, TikTok and YouTube (X dropped 16 Nov 2026); Business several accounts per network.
+ *     8 Dec 2026 (Brandon, F2; platform-api 216): Social Hub itself is ARION Pro and up, so on Free and
+ *     Standard the page shows the lock card before any of these numbers is reached.
  *   SPARK: Free 500 contacts and 1,000 emails a month; paid plans from the volume slider
  */
 export const PLAN_HOLDS = Object.freeze({

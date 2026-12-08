@@ -446,7 +446,11 @@ const ARION_NAV: SubNavConfig = {
       // Business Profile un-gated 2026-07-22 — GBP Connect (client-owned
       // OAuth + create + verification) shipped and walked; the 2026-06-28
       // coming-soon locks predated the rework and are retired.
-      label: "Business Profile", icon: MapPin, collapsible: true, sectionId: "business",
+      // 8 Dec 2026 (Brandon, F1: "the business profile is not supposed to be locked.
+      // It's only the google pieces"): this section is Google Business Profile, named
+      // so; the business's own Business Profile is Account menu > Business settings >
+      // Business Profile, open on every plan. Same sectionId, keys and addresses.
+      label: "Google Business Profile", icon: MapPin, collapsible: true, sectionId: "business",
       items: [
         // Matrix 1: Google Business Profile, Bing Places and Apple = Pro
         // (requireArionTier /gbp, /business, /my-business, /sites/:id/apple -> pro).

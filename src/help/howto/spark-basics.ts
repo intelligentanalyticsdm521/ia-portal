@@ -316,7 +316,7 @@ export const TOPIC: HelpTopic = {
         "Open CRM & Marketing → Customer Success → Reputation Hub. The top shows Avg rating, Total reviews (90d), Positives and Negatives; All, Needs response, Responded and Negative filter the list.",
         "A review with no reply reads Not answered. Click Respond to review and type under Your response.",
         "Click Post on Google to put the reply straight onto your Google listing. If Google will not take it, the page says so.",
-        "With no Google Business Profile connected, click Save reply: the reply is kept here and reads Saved, not posted. Connect your listing in Digital Presence → Business Profile → Overview and it can be posted for you.",
+        "With no Google Business Profile connected, click Save reply: the reply is kept here and reads Saved, not posted. Connect your listing in Digital Presence → Google Business Profile → Overview and it can be posted for you.",
         "A response saved here may not be posted to the review site: its label says Saved, not posted or Saved here.",
         "Reviews are what people wrote in public. A score a customer gives you privately is an NPS answer, in CRM & Marketing → Customer Success → NPS.",
       ],

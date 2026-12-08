@@ -75,7 +75,7 @@ export const TOPIC: HelpTopic = {
       ],
       open: { label: "Open Social Hub", route: "/app/services/my_brand_calendar" },
       text: [
-        "ARION Free connects 1 social network, Standard connects Facebook and Instagram, Pro adds the other networks, and Business connects several accounts per network.",
+        "Social Hub, where networks connect, comes with ARION Pro and up (8 Dec 2026): Pro connects every network and Business connects several accounts per network. On ARION Free and Standard, Social Hub shows which plan has it.",
         "Connect on a network your plan has no room for answers on Social Channels at once, with no sign-in window: \"Your plan connects 1 social network. Disconnect one, or upgrade to connect more.\" The button moves you up a plan. Reconnecting a network you already have is always allowed.",
       ],
       steps: [
@@ -85,7 +85,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Social posts a month (ARION Free)",
+      heading: "Social posts a month (ARION)",
       asks: [
         "how many posts a month on free",
         "10 social posts a month",
@@ -98,8 +98,7 @@ export const TOPIC: HelpTopic = {
       ],
       open: { label: "Open Social Hub", route: "/app/services/my_brand_calendar" },
       text: [
-        "ARION Free includes 10 social posts a month; Standard and up have no monthly number. From the 8th post an orange note on Social Hub counts them: \"This is post 8 of the 10 social posts a month your plan includes.\"",
-        "A post counts in the month it goes out, so you can plan next month's 10 posts now. The 11th post of a month shows a red box in the post window: \"Your plan includes 10 social posts a month, and this month's are used. Move up to ARION Standard for more, or post again next month.\" Your post stays in the window as you wrote it.",
+        "Social Hub comes with ARION Pro and up (8 Dec 2026), and Pro and Business have no monthly number of social posts. On ARION Free and Standard, Social Hub shows which plan has it.",
       ],
     },
     {

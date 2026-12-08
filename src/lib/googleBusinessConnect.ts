@@ -8,7 +8,7 @@
 //
 //   an agency's client  (arion-api GET /arion/agency/identity agencyClient true): the
 //                       agency connects it; Talk to someone opens the request form.
-//   everyone else       the steps on the real screen: Digital Presence > Business Profile
+//   everyone else       the steps on the real screen: Digital Presence > Google Business Profile
 //                       > Overview (src/arion/pages/business/BusinessOverview.tsx
 //                       GbpConnectChooser): "I already have a Google Business Profile" >
 //                       Connect Google > Google's account list > Allow > the listing is
@@ -37,7 +37,7 @@ export interface GoogleBusinessState {
 }
 
 export const BUSINESS_PROFILE_ROUTE = "/app/services/arion_business_overview";
-export const BUSINESS_PROFILE_PATH_WORDS = "Digital Presence → Business Profile → Overview";
+export const BUSINESS_PROFILE_PATH_WORDS = "Digital Presence → Google Business Profile → Overview";
 /** The plan line Ask IDA reads (the Business Profile page's own gate). */
 export const BUSINESS_PROFILE_GATE = "arion_business_overview";
 
@@ -56,7 +56,7 @@ export const GOOGLE_BUSINESS_NEEDS =
   "Use the Google account that is an owner or manager of your listing, and it can have a different email than the one you sign in here with: Google then shows which account you chose and asks you to confirm it before anything is connected. Your reviews, calls and direction requests then show on Business Profile, and your Google posts in Social Hub → Google Business posts.";
 
 function card(open: string, needs: string | null): HelpCard {
-  return { id: "arion_business_overview", name: "Business Profile", answer: "", path: "", route: BUSINESS_PROFILE_ROUTE, stepId: null, needs, open };
+  return { id: "arion_business_overview", name: "Google Business Profile", answer: "", path: "", route: BUSINESS_PROFILE_ROUTE, stepId: null, needs, open };
 }
 
 const numbered = (steps: string[]) => steps.map((s, i) => `${i + 1}. ${s}`).join("\n");
@@ -82,7 +82,7 @@ export function googleBusinessAnswer(
     if (state.connected === true) {
       return {
         text: `Google Business Profile is connected${who}. ${agencyLabel} looks after the connection for you. Your listing, reviews and performance are on ${BUSINESS_PROFILE_PATH_WORDS}.`,
-        pages: [card("Open Business Profile", null)],
+        pages: [card("Open Google Business Profile", null)],
       };
     }
     return {
@@ -96,7 +96,7 @@ export function googleBusinessAnswer(
   if (!needs && state?.connected === true) {
     return {
       text: `Google Business Profile is connected${who}. Your listing, reviews and performance are on ${BUSINESS_PROFILE_PATH_WORDS}. To pick a different listing, open Account menu (top right) → Business settings → Connected Accounts and press Select Business on the Google Business Profile card.`,
-      pages: [card("Open Business Profile", null)],
+      pages: [card("Open Google Business Profile", null)],
     };
   }
   const lead = needs
