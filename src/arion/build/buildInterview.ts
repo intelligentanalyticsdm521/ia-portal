@@ -54,7 +54,8 @@ export function cleanSummary(raw: unknown): InterviewSummary | null {
     : [];
   const shopRaw = s.shop as { wanted?: unknown; allowed?: unknown } | null | undefined;
   const shop = shopRaw && typeof shopRaw === 'object' ? { wanted: shopRaw.wanted === true, allowed: shopRaw.allowed === true } : null;
-  return { lines, services, shop, notes: str(s.notes, 1000) };
+  // The area correction (D-FREESITE-INTERVIEW-LOCATION-STUCK, 8 Dec 2026): passed back at /start, where the server checks it again.
+  return { lines, services, shop, notes: str(s.notes, 1000), ...(s.area === 'anywhere' ? { area: 'anywhere' as const } : {}) };
 }
 
 /** The server's answer checked: a question with its text, or a done with a summary. Anything else is null (said as a failure). */
