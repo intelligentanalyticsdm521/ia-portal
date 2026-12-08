@@ -33,13 +33,16 @@ const WIZARD = read("src/arion/build/WebsiteBuildWizard.tsx");
 test("step B: the web-address box is gone; the three choices, in the mockup's order and words", () => {
   assert.doesNotMatch(WIZARD, /The address of your logo/);
   assert.doesNotMatch(WIZARD, /mediaStudioHref/);
-  assert.match(WIZARD, /<LogoStep api=\{api\} brand=\{brand\} setBrand=\{setBr\}/);
+  // The Brand step (MOCKUP_BRAND_STEP_2026-12-08, approved 8 Dec 2026) holds the logo in its Logo tab, and names
+  // "Skip for now" for what it is: "Use my name as a word logo", between upload and make one here.
+  assert.match(read("src/arion/build/BrandStep.tsx"), /<LogoStep api=\{api\} brand=\{brand\} setBrand=\{setBrand\}/);
+  assert.match(WIZARD, /<BrandStep api=\{api\} brand=\{brand\} setBrand=\{setBr\}/);
   assert.deepEqual(LOGO_CHOICES.map((c) => [c.id, c.title]), [
     ["upload", "Upload my logo"],
+    ["word", "Use my name as a word logo"],
     ["make", "I don't have one: make one here"],
-    ["skip", "Skip for now"],
   ]);
-  for (const id of ["upload", "make", "skip"]) assert.match(STEP, /data-testid=\{`build-logo-\$\{c\.id\}`\}/, id);
+  for (const id of ["upload", "word", "make"]) assert.match(STEP, /data-testid=\{`build-logo-\$\{c\.id\}`\}/, id);
   assert.match(STEP, /Your logo is set\./);
   assert.match(STEP, />Change it</);
   assert.match(STEP, /Use my logo's colors/);

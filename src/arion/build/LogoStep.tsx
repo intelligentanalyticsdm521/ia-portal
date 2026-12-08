@@ -17,7 +17,12 @@
  *                             LOCKED with what to buy and an upgrade link that
  *                             opens the plan change beside setup; coming back,
  *                             the plan is asked again. Undecided = locked.
- *   Skip for now              the business name as text.
+ *   Use my name as a word     the business name as text, in the heading font and
+ *   logo                      colors (was "Skip for now"; the Brand step, approved
+ *                             8 Dec 2026, names it for what it is and shows it).
+ *
+ * Inside the Brand step's Logo tab (BrandStep.tsx): the word logo's card comes in
+ * as a prop.
  *
  * The rules are logoRules.ts (pure, tested); the calls are buildApi.ts.
  */
@@ -49,6 +54,14 @@ export interface LogoStepProps {
   siteId: string;
   answers: LogoAnswers | null;
   onAnswers: (a: LogoAnswers) => void;
+  /** The choice it opens on when there is no logo yet (default Upload my logo). */
+  initialChoice?: LogoChoice;
+  /** Shown under the choices when "Use my name as a word logo" is picked (the word logo and ALL CAPITALS). */
+  wordLogo?: React.ReactNode;
+  /** Told when the owner picks a choice. */
+  onChoice?: (c: LogoChoice) => void;
+  /** Told when the owner presses the locked "make one here" (the Brand step points to the Brand kit card). */
+  onLocked?: () => void;
 }
 
 const btn = 'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50';
@@ -85,8 +98,9 @@ const readFile = (f: File) => new Promise<string>((resolve, reject) => {
   r.readAsDataURL(f);
 });
 
-export function LogoStep({ api, brand, setBrand, businessName, siteId, answers, onAnswers }: LogoStepProps) {
-  const [choice, setChoice] = useState<LogoChoice | null>(brand.logoUrl ? null : 'upload');
+export function LogoStep({ api, brand, setBrand, businessName, siteId, answers, onAnswers, initialChoice = 'upload', wordLogo, onChoice, onLocked }: LogoStepProps) {
+  const [choice, setChoiceState] = useState<LogoChoice | null>(brand.logoUrl ? null : initialChoice);
+  const setChoice = (c: LogoChoice | null) => { setChoiceState(c); if (c) onChoice?.(c); };
   const [changing, setChanging] = useState(!brand.logoUrl);
   const [local, setLocal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -198,8 +212,8 @@ export function LogoStep({ api, brand, setBrand, businessName, siteId, answers, 
               const locked = c.id === 'make' && !opens;
               return (
                 <div key={c.id} role="radio" aria-checked={choice === c.id} aria-disabled={locked} tabIndex={0} data-testid={`build-logo-${c.id}`} data-locked={locked ? 'true' : undefined}
-                  onClick={() => { if (!locked) { setChoice(c.id); setSaid(null); if (c.id === 'skip') setBrand({ logoUrl: null }); } }}
-                  onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && !locked) { e.preventDefault(); setChoice(c.id); if (c.id === 'skip') setBrand({ logoUrl: null }); } }}
+                  onClick={() => { if (locked) { onLocked?.(); return; } setChoice(c.id); setSaid(null); if (c.id === 'word') setBrand({ logoUrl: null }); }}
+                  onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && !locked) { e.preventDefault(); setChoice(c.id); if (c.id === 'word') setBrand({ logoUrl: null }); } }}
                   className={`grid min-w-0 cursor-pointer content-start gap-1 rounded-lg p-3 text-left ${choice === c.id ? 'border-2 border-slate-900' : 'border border-slate-200'} ${locked ? 'cursor-default text-slate-500' : ''}`}>
                   <strong className="flex items-center gap-1 text-sm">{locked && <Lock size={13} aria-label="Not in your plan" />}{c.title}</strong>
                   {locked ? (
@@ -228,7 +242,7 @@ export function LogoStep({ api, brand, setBrand, businessName, siteId, answers, 
               <button type="button" className={primary} data-testid="build-logo-open-studio" disabled={busy} onClick={() => setPicking(true)}>Make my logo</button>
             </div>
           )}
-          {choice === 'skip' && <p className="text-xs text-slate-500" data-testid="build-logo-skipped">We use {name} as text in your header. Add a logo any time in Brand kit.</p>}
+          {choice === 'word' && (wordLogo || <p className="text-xs text-slate-500" data-testid="build-logo-skipped">We use {name} as text in your header. Add a logo any time in Brand kit.</p>)}
           {brand.logoUrl && <button type="button" className={`${btn} justify-self-start`} onClick={() => { setChanging(false); setChoice(null); }}>Keep the logo I have</button>}
         </>
       )}

@@ -5,9 +5,12 @@
  * (the consulting wizard):
  *
  *   A Your business   the whole Business Profile, filled in from it, saved back
- *   B Brand           the Brand kit, filled in from it (or suggested), saved back;
- *                     the logo: Upload my logo | make one here (Creative Studio,
- *                     locked with an upgrade link without it) | Skip (LogoStep.tsx)
+ *   B Brand           the Brand kit, filled in from it (or suggested), saved back
+ *                     (BrandStep.tsx, MOCKUP_BRAND_STEP approved 8 Dec 2026): I have a
+ *                     brand / decide for me (IDA's picks) / Skip for now; Logo (Upload
+ *                     my logo | word logo | make one here, locked without Media Studio:
+ *                     LogoStep.tsx), Colors, Fonts, More branding, a live preview and
+ *                     the Brand kit card; the pictures choice below
  *   C Pick a look     Classic, Bold, Modern, Minimal, drawn in the brand colors;
  *                     Bold's accent colors worked out from them (Use them | Pick my own)
  *   D Pages           Home, Services + one page per service, About, Contact (SPARK form) ...
@@ -44,11 +47,11 @@ import { ArgusInterviewPanel } from './ArgusInterviewPanel';
 import { openBuilder } from '../../builder/builderOpen';
 import { Lock } from 'lucide-react';
 import {
-  STEPS, DAYS, NETWORKS, FONT_NAMES, type StepId, type BuildDraft, draftKey, readDraft, emptyBusiness, blankHours, hoursOrNull, servicesFromText, areaFromText, areaText,
+  STEPS, DAYS, NETWORKS, type StepId, type BuildDraft, draftKey, readDraft, emptyBusiness, blankHours, hoursOrNull, servicesFromText, areaFromText, areaText,
   problemsFor, startingPages, compilePreview, previewDoc, siteAnswers, LIVE_WAIT_NOTE_MS, lookPreview, registrantFrom, registrantProblems, isFreeTier,
 } from './buildForm';
 import { BUSINESS_KINDS } from '../../lib/businessProfileForm';
-import { LogoStep } from './LogoStep';
+import { BrandStep } from './BrandStep';
 import type { LogoAnswers } from './logoRules';
 import { BRAND } from "../../config/brand";
 import {
@@ -501,7 +504,8 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
   );
   const setB = (patch: Partial<BuildBusiness>) => setBusiness((b) => ({ ...b, ...patch }));
   const setBr = (patch: Partial<BuildBrand>) => setBrand((b) => (b ? { ...b, ...patch } : b));
-  const fonts = (brand.fontChoices?.length ? brand.fontChoices.map((f) => f.value) : FONT_NAMES);
+  // IDA's picks read the interview's facts too (the owner's own words; nothing is shown that they did not say).
+  const interviewWords = interview.summary ? [...interview.summary.lines, ...interview.summary.services.map((x) => x.name)].join(' ') : '';
   const readBackNow = readBack({
     choices: pre.pages, pages, business: { ...state.business, areaText: areaInput }, summary: interview.summary,
     products: pages.includes(SHOP_PAGE) ? productsForStart(products) : [],
@@ -632,63 +636,51 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
       )}
 
       {step === 'brand' && (
-        <div className="grid max-w-2xl gap-3">
+        <div className="grid max-w-5xl gap-3">
           <h2 className="text-xl font-bold text-slate-900">Your brand</h2>
-          <p className="text-sm text-slate-500">{brand.hasBrand ? 'Filled in from your Brand kit, and saved back to it, so every page, email and post uses it.' : `No brand yet: these are suggested colors and fonts for ${brand.suggested.because}. Change anything; it is saved to your Brand kit.`}</p>
-          {/* Your logo (approved mockup 6 Nov 2026): Upload my logo | make one here (Creative Studio) | Skip for now. */}
-          <LogoStep api={api} brand={brand} setBrand={setBr} businessName={business.name} siteId={pre.site.siteId}
-            answers={logoAnswers ?? pre.logo ?? null} onAnswers={setLogoAnswers} />
-          <div className="grid gap-3 sm:grid-cols-3">
-            {(['primary', 'secondary', 'accent'] as const).map((k) => (
-              <Field key={k} title={k === 'primary' ? 'Main color' : k === 'secondary' ? 'Second color' : 'Accent color'}>
-                <span className="flex gap-2">
-                  <input type="color" className="h-9 w-12 rounded border border-slate-300" value={brand.colors[k] || '#ffffff'} onChange={(e) => setBr({ colors: { ...brand.colors, [k]: e.target.value.toUpperCase() } })} data-testid={`build-color-${k}`} />
-                  <input className={input} value={brand.colors[k] || ''} onChange={(e) => setBr({ colors: { ...brand.colors, [k]: e.target.value.trim() || null } as BuildBrand['colors'] })} />
-                </span>
-              </Field>
-            ))}
-          </div>
-          {brand.hasBrand && <button type="button" className={`${btn} justify-self-start`} onClick={() => setBr({ colors: { ...brand.suggested.colors }, fonts: { ...brand.suggested.fonts } })}>Use suggested colors for {brand.suggested.because}</button>}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field title="Headings font"><select className={input} value={brand.fonts.heading} onChange={(e) => setBr({ fonts: { ...brand.fonts, heading: e.target.value } })}>{fonts.map((f) => <option key={f} value={f}>{f}</option>)}</select></Field>
-            <Field title="Text font"><select className={input} value={brand.fonts.body} onChange={(e) => setBr({ fonts: { ...brand.fonts, body: e.target.value } })}>{fonts.map((f) => <option key={f} value={f}>{f}</option>)}</select></Field>
-          </div>
-          <fieldset className="grid gap-2 rounded-md border border-slate-200 p-3 text-sm">
-            <legend className="px-1 text-xs font-semibold text-slate-700">Pictures</legend>
-            <label className="flex items-center gap-2"><input type="radio" checked={brand.pictureChoice !== 'upload'} onChange={() => setBr({ pictureChoice: 'standins', pictures: {} })} /> Let us put in stand-ins (marked as stand-ins until you replace them)</label>
-            <label className="flex items-center gap-2"><input type="radio" checked={brand.pictureChoice === 'upload'} onChange={() => setBr({ pictureChoice: 'upload' })} /> Use my own job photos</label>
-            {brand.pictureChoice === 'upload' && !tpl && (
-              <input className={input} placeholder="The address of a photo of your work (https://...)" value={brand.pictures?.about?.src || ''} onChange={(e) => setBr({ pictures: { ...(brand.pictures || {}), about: e.target.value ? { src: e.target.value, alt: `${business.name} at work` } : null } })} />
-            )}
-            {brand.pictureChoice === 'upload' && tpl && (
-              <div className="grid gap-2" data-testid="build-photo-slots">
-                <span className={hint}>{PHOTO_WORDS.hint}</span>
-                {photoSlots(servicesFromText(servicesText), business.name).map((slot) => {
-                  const src = photoAt(brand.pictures, slot.key);
-                  const typed = brand.pictures?.[slot.key]?.src || '';
-                  const uploaded = !!brand.pictures?.[slot.key]?.assetId;
-                  return (
-                    <div key={slot.key} className="grid grid-cols-[44px_minmax(0,1fr)] items-center gap-2 rounded-md border border-slate-200 p-2" data-photo-slot={slot.key}>
-                      {src ? <img src={src} alt="" className="h-9 w-11 rounded object-cover" /> : <span className="h-9 w-11 rounded border border-dashed border-slate-300 bg-slate-50" aria-hidden />}
-                      <div className="grid gap-1">
-                        <span className="text-xs font-semibold text-slate-800">{slot.label}</span>
-                        <span className="flex flex-wrap items-center gap-2">
-                          <label className={`${btn} cursor-pointer px-2 py-1 text-xs`}>
-                            {photoBusy === slot.key ? PHOTO_WORDS.uploading : src ? PHOTO_WORDS.change : PHOTO_WORDS.upload}
-                            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" disabled={photoBusy !== null} data-testid={`build-photo-${slot.key}`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void uploadPhoto(slot, f); }} />
-                          </label>
-                          {/* An uploaded photo: Change the photo and Remove. Otherwise its address can be pasted (today's one address field, per place). */}
-                          {!uploaded && <input className="min-w-[140px] flex-1 rounded border border-slate-300 px-2 py-1 text-xs" placeholder={PHOTO_WORDS.paste} aria-label={`${slot.label}: photo address`} value={typed} onChange={(e) => putPhoto(slot.key, e.target.value.trim() ? { src: e.target.value.trim(), alt: slot.alt } : null)} />}
-                          {typed && <button type="button" className={`${btn} px-2 py-1 text-xs`} onClick={() => putPhoto(slot.key, null)}>{PHOTO_WORDS.remove}</button>}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-                {photoMsg && <span role="alert" className="text-xs text-rose-700">{photoMsg}</span>}
-              </div>
-            )}
-          </fieldset>
+          <p className="text-sm text-slate-500">{brand.hasBrand ? 'Filled in from your Brand kit, and saved back to it, so every page, email and post uses it.' : `Colors, fonts and a logo for ${business.name.trim() || 'your business'}. Whatever you pick is saved to your Brand kit, so your pages, emails and posts all match.`}</p>
+          <BrandStep api={api} brand={brand} setBrand={setBr} business={state.business} setTagline={(t) => setB({ tagline: t })} siteId={pre.site.siteId}
+            logoAnswers={logoAnswers ?? pre.logo ?? null} onLogoAnswers={setLogoAnswers} interviewWords={interviewWords}
+            previewAddress={address.kind === 'free' && address.label ? `${address.label}.${pre.address.freeDomain}` : address.domain || 'yourbusiness.com'}
+            seeProHref={seeProHref} showKit={path === 'self_serve'}
+            pictures={(
+              <fieldset className="grid gap-2 rounded-md border border-slate-200 p-3 text-sm">
+                <legend className="px-1 text-xs font-semibold text-slate-700">Pictures</legend>
+                <label className="flex items-center gap-2"><input type="radio" checked={brand.pictureChoice !== 'upload'} onChange={() => setBr({ pictureChoice: 'standins', pictures: {} })} /> Let us put in stand-ins (marked as stand-ins until you replace them)</label>
+                <label className="flex items-center gap-2"><input type="radio" checked={brand.pictureChoice === 'upload'} onChange={() => setBr({ pictureChoice: 'upload' })} /> Use my own job photos</label>
+                {brand.pictureChoice === 'upload' && !tpl && (
+                  <input className={input} placeholder="The address of a photo of your work (https://...)" value={brand.pictures?.about?.src || ''} onChange={(e) => setBr({ pictures: { ...(brand.pictures || {}), about: e.target.value ? { src: e.target.value, alt: `${business.name} at work` } : null } })} />
+                )}
+                {brand.pictureChoice === 'upload' && tpl && (
+                  <div className="grid gap-2" data-testid="build-photo-slots">
+                    <span className={hint}>{PHOTO_WORDS.hint}</span>
+                    {photoSlots(servicesFromText(servicesText), business.name).map((slot) => {
+                      const src = photoAt(brand.pictures, slot.key);
+                      const typed = brand.pictures?.[slot.key]?.src || '';
+                      const uploaded = !!brand.pictures?.[slot.key]?.assetId;
+                      return (
+                        <div key={slot.key} className="grid grid-cols-[44px_minmax(0,1fr)] items-center gap-2 rounded-md border border-slate-200 p-2" data-photo-slot={slot.key}>
+                          {src ? <img src={src} alt="" className="h-9 w-11 rounded object-cover" /> : <span className="h-9 w-11 rounded border border-dashed border-slate-300 bg-slate-50" aria-hidden />}
+                          <div className="grid gap-1">
+                            <span className="text-xs font-semibold text-slate-800">{slot.label}</span>
+                            <span className="flex flex-wrap items-center gap-2">
+                              <label className={`${btn} cursor-pointer px-2 py-1 text-xs`}>
+                                {photoBusy === slot.key ? PHOTO_WORDS.uploading : src ? PHOTO_WORDS.change : PHOTO_WORDS.upload}
+                                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" disabled={photoBusy !== null} data-testid={`build-photo-${slot.key}`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void uploadPhoto(slot, f); }} />
+                              </label>
+                              {/* An uploaded photo: Change the photo and Remove. Otherwise its address can be pasted (today's one address field, per place). */}
+                              {!uploaded && <input className="min-w-[140px] flex-1 rounded border border-slate-300 px-2 py-1 text-xs" placeholder={PHOTO_WORDS.paste} aria-label={`${slot.label}: photo address`} value={typed} onChange={(e) => putPhoto(slot.key, e.target.value.trim() ? { src: e.target.value.trim(), alt: slot.alt } : null)} />}
+                              {typed && <button type="button" className={`${btn} px-2 py-1 text-xs`} onClick={() => putPhoto(slot.key, null)}>{PHOTO_WORDS.remove}</button>}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {photoMsg && <span role="alert" className="text-xs text-rose-700">{photoMsg}</span>}
+                  </div>
+                )}
+              </fieldset>
+          )} />
           <Problems list={problems} />
           <div className="flex justify-between"><button type="button" className={btn} onClick={() => go('business')}>Back</button><button type="button" className={primary} data-testid="build-next" onClick={() => next('brand', 'look')}>Next</button></div>
         </div>

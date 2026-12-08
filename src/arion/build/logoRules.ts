@@ -18,7 +18,8 @@
 import type { BrandKit } from "../../lib/brandKit";
 import type { BuildBrand } from "./buildApi";
 
-export type LogoChoice = "upload" | "make" | "skip";
+/** "word" was "skip" before the Brand step (8 Dec 2026): the same choice, the business name as the logo, now named for what it is. */
+export type LogoChoice = "upload" | "word" | "make";
 
 /** Creative Studio for this business: allowed true | false | null (undecided), and what to buy. */
 export interface CreativeStudioAnswer { key: string; allowed: boolean | null; needs: string | null }
@@ -58,9 +59,10 @@ export function safeReturn(value: string | null | undefined): string | null {
 
 /** The step's three choices, in the mockup's order. */
 export const LOGO_CHOICES: { id: LogoChoice; title: string; sub: string }[] = [
+  // The Brand step's order and words (MOCKUP_BRAND_STEP_2026-12-08, approved 8 Dec 2026): upload, the free word logo, make one here.
   { id: "upload", title: "Upload my logo", sub: "PNG, JPG or SVG. A file with a clear background works best." },
+  { id: "word", title: "Use my name as a word logo", sub: "Free. Your name in your heading font and colors." },
   { id: "make", title: "I don't have one: make one here", sub: "Pick a starter with your name already in it, change it, keep it. Media Studio, right here." },
-  { id: "skip", title: "Skip for now", sub: "We use your business name as text. Add a logo later." },
 ];
 
 /** The files the upload takes. */

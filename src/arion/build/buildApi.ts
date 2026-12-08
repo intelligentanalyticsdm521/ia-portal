@@ -62,7 +62,21 @@ export interface BuildBrand {
    */
   pictures?: Record<string, { src: string; alt: string; assetId?: string } | null | undefined>;
   pictureChoice?: 'upload' | 'standins';
+  /**
+   * The Brand step (MOCKUP_BRAND_STEP_2026-12-08, approved 8 Dec 2026): where the owner started (I have a brand /
+   * decide for me / Skip for now), IDA's pick (a curated set, brandChoices.ts BRAND_PRESETS), the brand voice, the icon
+   * style, the word logo in capitals, and "Not picked yet" (Skip, or IDA's first option never picked).
+   */
+  start?: 'have' | 'decide' | 'skip';
+  presetId?: string | null;
+  voice?: 'friendly' | 'expert' | 'bold';
+  iconStyle?: 'none' | 'line' | 'filled' | 'hand';
+  wordLogoUpper?: boolean;
+  notPickedYet?: boolean;
 }
+
+/** The Brand kit card's offer (arion-api GET {build}/brand-kit). */
+export interface BrandKitOfferView { state: 'included' | 'for_sale' | 'coming_soon'; priceCents: number | null }
 
 export interface LookOption {
   id: 'classic' | 'bold' | 'modern' | 'minimal';
@@ -304,6 +318,13 @@ export function buildApi(t: BuildTransport) {
     photo: (data: string, filename: string) => t<{ url: string; assetId: string | null; previewUrl: string }>('/photo', { method: 'POST', body: { data, filename }, timeoutMs: 90_000 }),
     /** G. Ready on a template build: Try another style (the same answers, other words and layout). */
     restyle: () => t<{ build: BuildView; reused?: boolean }>('/restyle', { method: 'POST', body: {} }),
+    /** Step B's Brand kit card: included, for sale (the price is set on arion-api) or coming soon. */
+    brandKit: () => t<BrandKitOfferView>('/brand-kit'),
+    /** Add Brand kit: a one-time checkout through OLIVER (IA's Stripe), coming back to this step. */
+    brandKitCheckout: () => t<{ checkoutUrl: string | null }>('/brand-kit/checkout', { method: 'POST', body: { returnUrl: typeof window !== 'undefined' ? window.location.href : null } }),
+    /** Brand kit: was the brand IDA's first pick (Skip for now), and "Keep this as my brand". */
+    brandStatus: () => t<{ notPickedYet: boolean; presetName: string | null }>('/brand-status'),
+    brandPicked: () => t<{ notPickedYet: boolean }>('/brand-status', { method: 'POST', body: { picked: true } }),
   };
 }
 
