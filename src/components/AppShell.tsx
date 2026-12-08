@@ -589,7 +589,17 @@ export function AppShell() {
               <div className="flex min-h-0 flex-1">
                 <IconRail activeProduct={activeProduct} onSelect={handleProductSelect} consultingTagline={consultingTagline} />
                 {subNavConfig ? (
-                  <div data-subnav-host="sheet" className="flex min-w-0 flex-1">
+                  <div
+                    data-subnav-host="sheet"
+                    className="flex min-w-0 flex-1"
+                    // A row that opens the page you are already on changes neither path nor query, so the effects
+                    // above never close the sheet and it sat over the page (Codex, 8 Dec 2026): any page link
+                    // pressed in the sheet closes it.
+                    onClick={(e) => {
+                      const a = (e.target as HTMLElement).closest?.("a[href]") as HTMLAnchorElement | null;
+                      if (a && a.target !== "_blank" && !menuForTour.current) closeNav();
+                    }}
+                  >
                     <SubNav config={subNavConfig} inMenu />
                   </div>
                 ) : (

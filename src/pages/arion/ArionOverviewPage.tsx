@@ -252,6 +252,9 @@ export function ArionOverviewPage({ service, status }: Props) {
             <div role="tabpanel" data-arion-dash-pane="overview">
               {/* v6.9 — IA Insights at-a-glance strip */}
               <ArionIAInsightsGlance trendScore={iaTrendScore} trendHistory={iaTrendHistory} />
+              <p className="mb-2 text-sm text-slate-700" data-arion-dash-hosted-seo>
+                <b>{siteCount} website{siteCount === 1 ? '' : 's'} hosted.</b> SEO tools add-on: <b>{data?.seo?.seoPackageCode ? `on (${data.seo.seoPackageCode})` : 'off'}</b>.
+              </p>
               <div className="grid gap-2 grid-cols-2 md:grid-cols-4 mb-4" data-arion-dash-numbers>
                 {overviewNumbers.map((item) => (
                   <div key={item.label} className="rounded-xl border border-slate-200 bg-white px-3 py-2">
@@ -260,6 +263,11 @@ export function ArionOverviewPage({ service, status }: Props) {
                   </div>
                 ))}
               </div>
+              {data && (data.overview.sessions == null || data.overview.clicks == null) && (
+                <p className="-mt-2 mb-4 text-xs text-slate-500" data-arion-dash-dash-note>
+                  A dash means no numbers yet. Visits and users come from Google Analytics and search clicks and position come from Search Console. Connect them on the Connections tab and the figures fill in here.
+                </p>
+              )}
             </div>
           )}
 

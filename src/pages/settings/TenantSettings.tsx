@@ -11,7 +11,7 @@ import { PlatformTeamAccess } from './PlatformTeamAccess';
 import { PhoneInput } from '../../components/PhoneInput';
 // F-106 — Plan & Pricing hub (SubscriptionBillingTab)
 import { ProductPlanStatus } from '../../components/ProductPlanStatus';
-import { FORGE_PLANS_ROUTE, forgePlansHref } from '../forge/forgePlansCatalog';
+import { FORGE_PLANS_ROUTE, forgePlansHref, EXTRA_STAFF_MONTHLY } from '../forge/forgePlansCatalog';
 import { useForgePlanState } from '../forge/ForgePlanLock';
 import { planLabel as hestiaPlanLabel } from '../forge/forgePlan';
 import { SparkPlanCardDetails } from '../../components/billing/SparkPlanCardDetails';
@@ -731,6 +731,7 @@ export function SubscriptionBillingTab() {
                   return (
                     <div className="mt-2 text-xs text-gray-600" data-plan-status="forge_hestia">
                       HESTIA {hestia.tier ? `${hestia.tier[0].toUpperCase()}${hestia.tier.slice(1)}` : ""} is on your plan{renews ? `. Renews ${renews}` : ""}.
+                      <span className="mt-1 block" data-forge-card-extra-staff>Extra HESTIA staff users are ${EXTRA_STAFF_MONTHLY} a month each (volunteers are free). Manage plan shows how to add them.</span>
                     </div>
                   );
                 }
@@ -738,6 +739,7 @@ export function SubscriptionBillingTab() {
                   return (
                     <div className="mt-2 text-xs text-gray-600" data-plan-status="forge_hestia">
                       {forgeHestiaPlan ? `${hestiaPlanLabel(forgeHestiaPlan)} is on your plan.` : "HESTIA is on your plan."}
+                      <span className="mt-1 block" data-forge-card-extra-staff>Extra HESTIA staff users are ${EXTRA_STAFF_MONTHLY} a month each (volunteers are free). Manage plan shows how to add them.</span>
                     </div>
                   );
                 }

@@ -88,7 +88,7 @@ export const TOPIC: HelpTopic = {
       asks: ["how many staff users on hestia pro", "how many staff users does standard include", "premium staff users", "do volunteers count as users", "are volunteers free", "what is a staff user", "invite teammate says my plan is full", "does a waiting invitation count as a user", "will anyone be switched off when the plan is full"],
       text: [
         "Standard includes 5 staff users, Pro 10 and Premium 25. A staff user is anyone who signs in to your business, or has an invitation waiting. Volunteers are records in HESTIA and never sign in, so they are always free.",
-        "When your plan is full, Invite teammate says so and holds the next invitation back. Nobody already on your team is ever switched off. To invite more, add extra staff users or move to the next plan in HESTIA → Settings → Plan & Pricing.",
+        "When your plan is full, Invite teammate says so and holds the next invitation back. Nobody already on your team is ever switched off. The price of an extra staff user is also on your plan's card on the HESTIA card under Plan and Pricing in Settings. To invite more, add extra staff users or move to the next plan in HESTIA → Settings → Plan & Pricing.",
       ],
     },
     {

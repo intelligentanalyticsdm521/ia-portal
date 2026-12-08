@@ -294,6 +294,7 @@ export function ArgusWorkflowsPage() {
         title="Workflows"
         subtitle="What runs for your business, whether it runs on its own or waits for you, and what it did."
         eyebrow={AUTOMATIONS_EYEBROW}
+        actions={<Link to="/app/services/argus_health" data-automations-insights-link className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-700">See Insights</Link>}
       />
       <div className="mb-4 flex flex-wrap gap-2" role="tablist">
         {tabs.map((t) => (

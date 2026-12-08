@@ -29,7 +29,7 @@ function StatusWord({ h }: { h: HostingHealth }) {
 }
 
 export function HostingOverview() {
-  const { selectedSite, activeSiteId, loading: sitesLoading } = useArionContext();
+  const { selectedSite, activeSiteId, loading: sitesLoading, sites } = useArionContext();
   const ops = useSiteOps();
   const [h, setH] = useState<HostingHealth | null>(null);
   const [loading, setLoading] = useState(false);
@@ -54,6 +54,13 @@ export function HostingOverview() {
   const storage = h.storage;
   return (
     <div data-testid="hosting-overview">
+      <div data-testid="hosting-site-count" style={{ fontSize: 14, color: 'var(--text-primary, #0B1C24)', marginBottom: 12 }}>
+        <strong>{sites.length} website{sites.length === 1 ? '' : 's'} hosted.</strong>{' '}
+        {sites.filter((x) => x.seoAddonTier != null).length > 0
+          ? `SEO tools are on for ${sites.filter((x) => x.seoAddonTier != null).length} of ${sites.length}.`
+          : 'SEO tools (the paid add-on) are off.'}{' '}
+        The numbers below are for the website picked at the top.
+      </div>
       {h.problems.length > 0 && (
         <div role="alert" data-testid="hosting-problems" style={{ border: '1px solid #FCA5A5', background: '#FEF2F2', borderRadius: 10, padding: '12px 16px', marginBottom: 16 }}>
           <div style={{ fontWeight: 700, color: '#991B1B', marginBottom: 6 }}>{h.problems.length === 1 ? 'One thing needs attention' : `${h.problems.length} things need attention`}</div>

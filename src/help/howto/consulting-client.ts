@@ -38,7 +38,7 @@ export const CONSULTING_HOME: HelpTopic = {
       "Press Consulting on the left rail. Home opens (Consulting → Home).",
       "Needs you lists everything that is your turn. A review has Approve and Request changes right on the line, and Open › for the details. A form says Continue ›. A file says Review › and opens Files with the files waiting on you.",
       "What we're working on lists your requests that are moving on our side. Press one to open it on Requests. See all requests › opens the board.",
-      "Coming up lists step dates, your project's target date and scheduled calls for the next 12 weeks. A step or a target opens its project.",
+      "Coming up lists step dates, your project's target date and scheduled calls for the next 12 weeks. A step or a target opens its project. When nothing is scheduled it says so, and tells you that calls and project dates your agency sets show up there and that anything waiting on you shows under Needs you.",
       "To start something new, press New request at the top, or Book a discovery call at the bottom.",
     ] },
     // PBP-38 + PBP6-5 (28 Nov 2026 decisions, Wave 7): the Consulting walkthrough is the client's own.

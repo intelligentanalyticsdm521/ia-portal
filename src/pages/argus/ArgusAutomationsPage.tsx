@@ -8,6 +8,7 @@
 // own, grouped by product, each knob gated by its own catalog key).
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { AutomationsList } from "../../components/flows/AutomationsList";
+import { Link } from "react-router-dom";
 import { PageHeader } from "../../components/oliver/ui/PageHeader";
 import { AUTOMATIONS_EYEBROW } from "./automationsHeader";
 
@@ -24,6 +25,7 @@ export function ArgusAutomationsPage() {
         title="Automations"
         subtitle="Every setting that makes something happen on its own, one on each feature, with where to change it."
         eyebrow={AUTOMATIONS_EYEBROW}
+        actions={<Link to="/app/services/argus_health" data-automations-insights-link className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-700">See Insights</Link>}
       />
       <AutomationsList />
     </OliverPageWrapper>

@@ -27,6 +27,7 @@ import {
   catalogIndex, endReasonWords, flowNeedsYou, mergeFlowHistory, runStatusWords, runSubjectWords, stepStatusWords, valueWords,
   type CatalogStep, type FlowNeedsYouItem, type FlowRef, type FlowRun,
 } from "../../lib/flowDefinition";
+import { filterFlowHistory, NO_HISTORY_FILTER, type HistoryFilter } from "../../lib/flowHistoryFilter";
 import { ApprovalPeople, FlowBuilderModal } from "./FlowBuilderModal";
 import { tagName } from "./FlowsList";
 import { TONE } from "../../config/productTheme";
@@ -186,7 +187,11 @@ export function FlowsHistory({ only, words }: { only?: FlowTagFilter; words?: Li
     }
   }, [flows, only]);
   useEffect(() => { void load(); }, [load]);
-  const rows = useMemo(() => (perFlow ? mergeFlowHistory(perFlow, 100) : []), [perFlow]);
+  const [filter, setFilter] = useState<HistoryFilter>(NO_HISTORY_FILTER);
+  const all = useMemo(() => (perFlow ? mergeFlowHistory(perFlow, 500) : []), [perFlow]);
+  const matching = useMemo(() => filterFlowHistory(all, filter), [all, filter]);
+  const rows = useMemo(() => matching.slice(0, 100), [matching]);
+  const filtering = filter.text.trim() !== "" || filter.status !== "" || filter.from !== "" || filter.to !== "";
 
   return (
     <section className="mb-4 rounded-xl bg-white p-4 ring-1 ring-slate-200" data-flows-history>
@@ -194,7 +199,32 @@ export function FlowsHistory({ only, words }: { only?: FlowTagFilter; words?: Li
       {error && <div role="alert" className={`mb-2 flex flex-wrap items-center gap-2 text-xs ${TONE.bad.text}`}><span>{error}</span><button type="button" onClick={() => void load()} className={`rounded border px-2 py-0.5 font-semibold ${TONE.bad.strongBorder}`}>Try again</button></div>}
       {failedWords(failed) && <div role="alert" className={`mb-2 rounded px-3 py-2 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`}>{failedWords(failed)}</div>}
       {perFlow === null && <p className="text-xs text-slate-500">Loading...</p>}
-      {perFlow && rows.length === 0 && !error && <p className="text-sm text-slate-600">{words?.empty || "Nobody has gone through a workflow yet."}</p>}
+      {perFlow && all.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-end gap-2 text-xs" data-flows-history-filter>
+          <label className="flex min-w-[10rem] flex-1 flex-col gap-0.5 text-slate-600">Search
+            <input type="search" value={filter.text} onChange={(e) => setFilter((f) => ({ ...f, text: e.target.value }))} placeholder="Workflow or person" className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-900" data-flows-history-search />
+          </label>
+          <label className="flex flex-col gap-0.5 text-slate-600">What happened
+            <select value={filter.status} onChange={(e) => setFilter((f) => ({ ...f, status: e.target.value }))} className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-900" data-flows-history-status>
+              <option value="">All</option>
+              <option value="failed">Stopped on a problem</option>
+              <option value="done">Finished</option>
+              <option value="exited">Left early</option>
+              <option value="waiting">Waiting</option>
+              <option value="active">Moving through</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-0.5 text-slate-600">From day
+            <input type="date" value={filter.from} onChange={(e) => setFilter((f) => ({ ...f, from: e.target.value }))} className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-900" data-flows-history-from />
+          </label>
+          <label className="flex flex-col gap-0.5 text-slate-600">To day
+            <input type="date" value={filter.to} onChange={(e) => setFilter((f) => ({ ...f, to: e.target.value }))} className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-900" data-flows-history-to />
+          </label>
+          {filtering && <button type="button" onClick={() => setFilter(NO_HISTORY_FILTER)} className="rounded border border-slate-300 px-2 py-1 font-semibold text-slate-700">Clear</button>}
+          <span className="text-[11px] text-slate-500" data-flows-history-count>{filtering ? `${matching.length} of ${all.length} runs` : `${all.length} run${all.length === 1 ? "" : "s"}, stopped ones first`}{matching.length > rows.length ? `. Showing the first ${rows.length}` : ""}</span>
+        </div>
+      )}
+      {perFlow && rows.length === 0 && !error && <p className="text-sm text-slate-600">{filtering && all.length > 0 ? "No runs match. Change or clear the search." : words?.empty || "Nobody has gone through a workflow yet."}</p>}
       {rows.length > 0 && (
         <ul className="divide-y divide-slate-100">
           {rows.map((r) => {

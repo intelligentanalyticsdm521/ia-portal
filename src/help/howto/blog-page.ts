@@ -77,6 +77,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Posts", route: "/app/services/arion_website_posts" },
       steps: [
         "Open Digital Presence → Website → Posts and press + New post. With no blog page yet, a box says Your posts need a blog page.",
+        "On a phone, a note above the title says that writing a post by hand needs a tablet or computer. You can still set the post up and make the draft, then finish it on a bigger screen, or ask IDA to change it for you.",
         "Press Make it and start my post. IDA makes the page Blog at the address the box names (/blog/, or the next free one such as /blog-2/ when a blog page is already made at /blog/; a blog page you started in the guide and never made is used, never doubled) in your website's colors and fonts, with its suggestion for each of the eight features (the same as Use all my suggestions in the guide), puts it in your menu, and opens + New post on it.",
         "Write your post as usual. To change the blog page's look later, open Digital Presence → Website → Pages, Edit on Blog, select the posts on the page and press Set up with IDA.",
         "Not now closes the box; Let me choose the look (4 steps) opens the guide below instead.",

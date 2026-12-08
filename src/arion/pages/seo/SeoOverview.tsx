@@ -62,25 +62,27 @@ export function SeoOverview() {
 
   const { selectedSite, activeSiteId, arionApi } = useArionContext();
   const navigate = useNavigate();
+  // No SEO add-on: the four SEO calls would each answer 403 (four red console errors), so none is made; the page shows "Add-on not active".
+  const seoAddonOn = selectedSite?.seoAddonTier != null;
   const [range, setRange] = React.useState<SeoRangeCode>('30d');
   const [engineFilter, setEngineFilter] = React.useState<EngineFilter>('all');
   const [moversTab, setMoversTab] = React.useState<'jumped' | 'dropped'>('jumped');
 
   const { data: overviewData, loading, errorCode } = useArionData(
-    () => activeSiteId ? arionApi.getSeoOverview(activeSiteId, range) : Promise.resolve(null),
-    [activeSiteId, range]
+    () => activeSiteId && seoAddonOn ? arionApi.getSeoOverview(activeSiteId, range) : Promise.resolve(null),
+    [activeSiteId, range, seoAddonOn]
   );
   const { data: auditData } = useArionData(
-    () => activeSiteId ? arionApi.getSeoAudit(activeSiteId).catch(() => null) : Promise.resolve(null),
-    [activeSiteId]
+    () => activeSiteId && seoAddonOn ? arionApi.getSeoAudit(activeSiteId).catch(() => null) : Promise.resolve(null),
+    [activeSiteId, seoAddonOn]
   );
   const { data: compData } = useArionData(
-    () => activeSiteId ? arionApi.getSeoCompetitors(activeSiteId).catch(() => null) : Promise.resolve(null),
-    [activeSiteId]
+    () => activeSiteId && seoAddonOn ? arionApi.getSeoCompetitors(activeSiteId).catch(() => null) : Promise.resolve(null),
+    [activeSiteId, seoAddonOn]
   );
   const { data: mmData } = useArionData(
-    () => activeSiteId ? arionApi.getSeoMarketMonitor(activeSiteId, 30).catch(() => null) : Promise.resolve(null),
-    [activeSiteId]
+    () => activeSiteId && seoAddonOn ? arionApi.getSeoMarketMonitor(activeSiteId, 30).catch(() => null) : Promise.resolve(null),
+    [activeSiteId, seoAddonOn]
   );
 
   if (loading) return <Loading />;

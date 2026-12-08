@@ -30,6 +30,7 @@ import { useSiteEnv } from './siteEnv';
 import { scoreSeo, GRADE_COLOR, type SeoScore } from './seoCheck';
 import { postSeoFacts } from './postSeo';
 import { useSearchParams } from 'react-router-dom';
+import { useIsPhone } from '../../hooks/useBreakpoint';
 import { HandoffHomeBar } from '../../components/myBrand/HandoffHomeBar';
 import { DesignBuilderDoor } from '../../design/ui/DesignBuilderDoor';
 import { StudioTemplatePicker } from '../../design/ui/StudioTemplatePicker';
@@ -839,6 +840,9 @@ function Offered({ kind, names, onAdd }: { kind: 'category' | 'tag'; names: stri
   );
 }
 
+/** On a phone, said before a draft is made: writing the post by hand needs a bigger screen (Codex, 8 Dec 2026). */
+export const PHONE_POST_WORDS = "Heads up: writing a post by hand needs a tablet or computer. On this phone you can set it up and make the draft, then finish it on a bigger screen, or ask IDA to change it for you.";
+
 /**
  * + New post, step 1: set up the post (approved mockup, 6 Nov 2026: "Website >
  * Posts + New post -> setup (title, address, category, tags, excerpt, share
@@ -848,6 +852,7 @@ function Offered({ kind, names, onAdd }: { kind: 'category' | 'tag'; names: stri
  * opens on it; Details on the list holds the date and Publish.
  */
 export function PostSetup({ siteId, env, state, domain, initialLanding = null, onCancel, onMade }: { siteId: string; env: import('./siteOpsApi').PublishEnv; state: PostsState; domain: string | null; initialLanding?: string | null; onCancel: () => void; onMade: (postId: string, said?: string | null) => void }) {
+  const phone = useIsPhone();
   const ops = useSiteOps();
   const { kit } = useBrandKit();
   const { site } = useSiteDesign(siteId, env);
@@ -912,7 +917,7 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
 
   if (step === 'template') {
     return (
-      <StudioTemplatePicker kind="post" templates={templates} kit={kit} notice={error ?? (busy ? 'Making your post…' : null)}
+      <StudioTemplatePicker kind="post" templates={templates} kit={kit} notice={error ?? (busy ? 'Making your post…' : phone ? PHONE_POST_WORDS : null)}
         onClose={() => setStep('setup')} onUse={(tpl) => { void make(tpl.site()); }} onBlank={() => { void make(null); }} />
     );
   }
@@ -921,6 +926,7 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
       <button type="button" onClick={onCancel} style={{ ...small, display: 'inline-flex', alignItems: 'center', gap: 4, marginBottom: 12 }}><ChevronLeft size={14} /> All posts</button>
       <Card title="New post" subtitle="The housekeeping first. Typing the title fills the address; change anything.">
         {error && <Note tone="bad" onClose={() => setError(null)}>{error}</Note>}
+        {phone && <div role="note" data-testid="post-phone-note" style={{ background: '#FEF3C7', color: '#92400E', border: '1px solid #FCD34D', borderRadius: 8, padding: '10px 12px', margin: '0 0 12px', fontSize: 13 }}>{PHONE_POST_WORDS}</div>}
         <div style={{ display: 'grid', gap: 12, maxWidth: 640 }}>
           {state.landings.length > 1 && (
             <label style={label}>Landing page <span style={hint}>Where the post lives on your website.</span>

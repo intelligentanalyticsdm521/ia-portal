@@ -76,7 +76,7 @@ export const TOPIC: HelpTopic = {
         "where is the active site picker",
       ],
       text: [
-        "At the top: the website you are working on, with its address and when it last changed. If you have more than one website, switch here first (the one picker, in this bar); every page in Digital Presence then shows that one. Under it, the Dashboard's own line: How your website and listings are doing.",
+        "At the top: the website you are working on, with its address and when it last changed. If you have more than one website, switch here first (the one picker, in this bar); every page in Digital Presence then shows that one. Under it, the Dashboard's own line: How your website and listings are doing. On the Overview tab, a line says how many websites are hosted and whether the SEO tools add-on is on or off. A dash in Visits, Users or Search clicks means Google Analytics or Search Console is not connected yet, and a note says so.",
         "Four tabs. Overview: ARION " + BRAND.platformShortName + " Insights at a glance (your ARION Trend Score; Open Insights goes to your scores and reports, ARGUS opens the Business Pulse across all your products), then Visits, Users, Search clicks and Avg position.",
         "Search: the Console card (Clicks, Impressions, CTR, Average position) and the SEO card (Package, Visibility, Audit score, tracked keywords, competitors and models). Hosting: the Hosting card and how many sites you have. Connections: what is left to connect, each card with its own button (the tab says how many, Connections (2 to do)), and the six connections. Last, under the tabs, is Workflows for your website: steps that run on their own when a form is sent, a review comes in or a page is published.",
       ],

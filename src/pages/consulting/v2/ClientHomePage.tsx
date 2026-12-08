@@ -107,7 +107,7 @@ export function ClientHomePage() {
             <h3 className="text-sm font-bold text-slate-900">Coming up</h3>
             <span className="text-[11px] text-slate-500">Next 12 weeks</span>
           </div>
-          {home.coming_up.length === 0 && <p className="mt-2 text-xs text-slate-500">Nothing scheduled in the next 12 weeks.</p>}
+          {home.coming_up.length === 0 && <p className="mt-2 text-xs text-slate-500">Nothing scheduled in the next 12 weeks. Calls and project dates your agency sets show up here. Anything waiting on you shows under Needs you.</p>}
           <div className="mt-1 divide-y divide-slate-100">
             {home.coming_up.map((c, i) => {
               const w = comingWords(c);

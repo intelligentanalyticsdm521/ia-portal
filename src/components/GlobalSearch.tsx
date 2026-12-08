@@ -7,7 +7,7 @@
 //
 // IadmModal at size="nav" (560×50vh) per F-107.
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { IadmModal } from "./IadmModal";
 import { useAppState } from "../app/AppState";
@@ -129,6 +129,7 @@ function score(item: SearchableRoute, query: string): number {
 
 export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { active, bootstrap, activeTenantId } = useAppState();
   const isFounder = !!bootstrap?.user?.isFounder && !isActingAsClient(!!bootstrap?.user?.isFounder, activeTenantId, bootstrap?.homeTenantId);
   const agencyWorkspace = useAgencyWorkspace().agencyTenantId !== null;
@@ -198,6 +199,9 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   useEffect(() => { setSelectedIdx(0); }, [query]);
   // Search opens empty: the last search is not left in the box (7 Dec 2026, found clicking: "requests" then "consulting" read "requestsconsulting").
   useEffect(() => { if (open) setQuery(""); }, [open]);
+  // Search never stays over a page you have moved to: it swallowed the clicks meant for the page (Codex, 8 Dec 2026).
+  useEffect(() => { if (open) onClose(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   // The pages the business can see, the same list Help and the tour runner use.
   const helpTree = useHelpTree();
