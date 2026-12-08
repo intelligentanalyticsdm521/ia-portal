@@ -83,7 +83,7 @@ export const TOPIC: HelpTopic = {
         "First clear the month's lines on Ledger & Reporting → Ledger → Inbox, and check the reports above.",
         "Open Ledger & Reporting → Month end → Close the month. Month end is three steps in order: 1 Review, 2 Reconcile, 3 Close.",
         "Read the top card: it says what closing is for and, if anything is left (bank lines with no category, accounts not yet matched to their statement), lists each with a button. It says Safe to close only when nothing is left. If your ledger is out, STELLA refuses to close; check the trial balance first.",
-        "Click Close a period. The box lists anything still left for the month and says what closing anyway does (those lines are locked as they are; the button then reads Close anyway).",
+        "Click Close a period. The box lists anything still left for the month and says what closing anyway does (those lines are locked as they are; the button then reads Close anyway, and IDA asks once more before it closes: Yes, close it or Not yet).",
         "Set From and To to the first and last day of the month, and add Notes on what you reviewed.",
         "Click Close the period. It shows as closed under Periods, with when it was closed.",
         "To fix something in a closed month, post an adjusting entry on Ledger & Reporting → Ledger → Accounting → Journal Entries, or click Reopen on the month under Periods.",

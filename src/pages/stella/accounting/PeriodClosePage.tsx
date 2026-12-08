@@ -10,7 +10,7 @@ import { Lock, Unlock, AlertTriangle } from "lucide-react";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "../StellaShell";
 import { FilterBar } from "../../../components/oliver/ui";
 import { ConfirmDialog, type ConfirmAsk } from "../../../components/ConfirmDialog";
-import { MONTH_END_WORDS, monthEndRoute, periodPills, periodsFor, reopenAsk, closeReadiness, periodIsClosed, type PeriodFilter, type CloseReadiness, type MonthEndData } from "./monthEndWords";
+import { MONTH_END_WORDS, monthEndRoute, periodPills, periodsFor, reopenAsk, closeAnywayAsk, closeReadiness, periodIsClosed, type PeriodFilter, type CloseReadiness, type MonthEndData } from "./monthEndWords";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { businessDayIso, addDaysIso, monthEndIso } from "../../../lib/businessDates";
 import {
@@ -83,7 +83,12 @@ export function PeriodCloseBody({ onChanged, ready }: { onChanged?: () => void; 
     ? closeReadiness(rangeData, tb, periodIsClosed(rangeData.period, rows))
     : ready;
 
-  async function close() {
+  /** Close the period; with things still left, ask once more first (Close anyway). */
+  function close() {
+    if (dialogReady && dialogReady.safe === false) { setAsk({ ...closeAnywayAsk(dialogReady.month, dialogReady.items.length), onConfirm: () => void runClose() }); return; }
+    void runClose();
+  }
+  async function runClose() {
     setBusy(true); setError(null);
     try {
       const r = await api.post<{ entries_locked: number; transactions_locked: number }>("/ledger/periods/close", {

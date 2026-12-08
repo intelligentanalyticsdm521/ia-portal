@@ -143,6 +143,15 @@ export function reopenAsk(p: { period_start: string; period_end: string }): { ti
     cancelLabel: "Keep it closed",
   };
 }
+/** Close anyway asks once more, like Reopen (Codex close-the-month, 8 Dec 2026: "Close anyway closed November at once"). */
+export function closeAnywayAsk(month: string, left: number): { title: string; body: string; confirmLabel: string; cancelLabel: string } {
+  return {
+    title: `Close ${month} with ${left} thing${left === 1 ? "" : "s"} still to do?`,
+    body: "Everything dated in it is locked as it is now. You can reopen it later, and that is recorded.",
+    confirmLabel: "Yes, close it",
+    cancelLabel: "Not yet",
+  };
+}
 export const DELETE_RECONCILIATION_ASK = {
   title: "Delete this reconciliation?",
   body: "Nothing in your ledger changes: only this worksheet goes.",
