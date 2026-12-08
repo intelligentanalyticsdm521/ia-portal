@@ -310,11 +310,12 @@ function Initiative({ n, t, open, onToggle, onTasks, onChange }: { n: number; t:
       <button type="button" onClick={onToggle} aria-expanded={open} className="grid w-full grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-2.5 px-3 py-2.5 text-left">
         <span className="grid h-[26px] w-[26px] place-items-center rounded-lg text-[12px] font-bold text-white" style={{ background: INK }}>{n}</span>
         <span className="text-[13px] font-semibold" style={{ color: INK }}>{t.title}</span>
-        <span className="flex flex-wrap items-center justify-end gap-1.5"><Tag tone={TASK_TONE[t.status]} data={{ "data-task-status": t.status }}>{TASK_WORDS[t.status]}</Tag></span>
+        <span className="flex flex-wrap items-center justify-end gap-1.5"><Tag tone={TASK_TONE[t.status]} data={{ "data-task-status": t.status }}>{TASK_WORDS[t.status]}</Tag>{t.effort && <span className="text-[11.5px]" style={{ color: MUTED }} data-pt-initiative-effort>{t.effort}</span>}</span>
       </button>
       {open && (
         <dl className="m-0 grid grid-cols-1 gap-x-3 gap-y-1 px-3 pb-3 text-[12.5px] min-[641px]:grid-cols-[110px_minmax(0,1fr)] min-[641px]:pl-[48px]" data-pt-initiative-detail>
           <dt className="font-semibold" style={{ color: MUTED }}>What</dt><dd className="m-0 whitespace-pre-wrap">{t.text || t.title}</dd>
+          {t.why && <><dt className="font-semibold" style={{ color: MUTED }}>Why</dt><dd className="m-0" data-pt-initiative-why>{t.why}</dd></>}
           <dt className="font-semibold" style={{ color: MUTED }}>Who</dt><dd className="m-0">{t.who}</dd>
           <dt className="font-semibold" style={{ color: MUTED }}>Expected</dt><dd className="m-0">{t.knowBy ? `How we will know: ${t.knowBy}` : "Not set yet."}</dd>
           <dd className="m-0 mt-1 flex flex-wrap gap-1.5 min-[641px]:col-span-2">

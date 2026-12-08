@@ -278,7 +278,7 @@ export function PlanTabsPage({ chat, onAsk }: PlanTabsPageProps) {
       },
       strategy: {
         goal: part?.goal || null, how: part?.recommended ? `${part.recommended.title.replace(/^[A-C]\.\s*/, "")}. ${part.recommended.math}` : null,
-        initiatives: tk.map((t) => ({ title: t.title, what: t.text || t.title, who: t.who, expected: t.knowBy ? `How we will know: ${t.knowBy}` : "Not set yet.", status: TASK_WORDS[t.status] })),
+        initiatives: tk.map((t) => ({ title: t.title, what: t.text || t.title, why: t.why, who: t.who, expected: t.knowBy ? `How we will know: ${t.knowBy}` : "Not set yet.", status: TASK_WORDS[t.status] })),
         gaps: (part?.gaps || []).map((g) => g.title), working: (part?.working || []).map((g) => g.title), consultant: (part?.consultant || []).filter((x) => x.status === "asked").map((x) => x.title),
         changes: (page.updates || []).filter((u) => u.status === "waiting" && (!piece || u.piece === piece)).map((u) => ({ title: MANAGER_NAMES[u.piece].plan, was: u.was, now: u.now, why: u.why })),
       },
