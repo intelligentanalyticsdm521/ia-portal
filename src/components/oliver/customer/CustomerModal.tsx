@@ -581,9 +581,17 @@ export function CustomerModal({
           {/* Proposal flow (approved 17 Nov 2026): the customer is already
               answered, so this opens on the template step. */}
           {customerId && (
-            <button type="button" data-tour="customer-new-proposal" data-customer-new-proposal onClick={() => setProposalFlowOpen(true)}
+            <button type="button" data-tour="customer-new-proposal" data-customer-new-proposal title="A designed document for the customer: pick the Simple quote template to send a quote this way" onClick={() => setProposalFlowOpen(true)}
               style={{ border: "1px solid #CBD5E1", background: "#fff", borderRadius: 6, padding: "7px 13px", fontWeight: 600, fontSize: 13, cursor: "pointer", color: "#0B1C24" }}>
               + New proposal
+            </button>
+          )}
+          {/* 8 Dec 2026 (Codex): a direct New quote, the customer already filled in: the customer's own Quotes tab form. */}
+          {customerId && (
+            <button type="button" data-customer-new-quote onClick={() => { setTab("quotes"); setCreating("quote"); }}
+              title="A plain quote for this customer, priced and ready to send"
+              style={{ border: "1px solid #CBD5E1", background: "#fff", borderRadius: 6, padding: "7px 13px", fontWeight: 600, fontSize: 13, cursor: "pointer", color: "#0B1C24" }}>
+              + New quote
             </button>
           )}
           {customerId && (

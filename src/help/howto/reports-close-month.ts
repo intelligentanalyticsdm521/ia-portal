@@ -272,7 +272,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Ledger & Reporting → Month end → Reconcile. The tabs read 1 Review, 2 Reconcile and 3 Close with the month's name, and each says what is left.",
         "1 Review says how many bank lines from the month still need a category. Click Open the Inbox to clear them.",
-        "2 Reconcile lists your bank and card accounts with the day each is reconciled through. Click Reconcile with the month's name on an account.",
+        "2 Reconcile lists your bank and card accounts with the day each is reconciled through. Click Reconcile with the month's name on an account. When the month is already closed the page says so above the list: reconciling is a separate check against your statement and can still be done. A date far in the past under an account (for example, years ago) means a statement date was typed wrong last time; start a new reconciliation with the right dates.",
         "Start a reconciliation opens with that account picked and the statement dates set to the day after the last reconciliation, through that month's last day. Bank and card accounts are listed first; Show other accounts lists the rest. Type the Closing balance from your statement and click Start.",
         "Tick each line that is on the statement. Finish unlocks when the Difference is zero.",
         "3 Close: click Close a period, check From and To, add Notes, and click Close the period. Periods you closed lists them under Closed; the ones you unlocked are under Reopened.",

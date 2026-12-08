@@ -16,6 +16,7 @@ import { UnifiedSetupCard } from "../../components/command/UnifiedSetupCard";
 // (v7.0) per Brandon's "don't break existing banners" rule.
 import { WalkthroughPanel } from "../../components/walkthroughs/WalkthroughPanel";
 import { BRAND } from "../../config/brand";
+import { money2 } from "../../lib/oliverDashboard";
 
 // Each card pulls one piece of data; failures degrade gracefully (card shows "—").
 interface OliverDashboardToday {
@@ -35,6 +36,8 @@ interface OliverDashboardStats {
   openInvoices: number;
   workers: number;
 }
+// 8 Dec 2026 (Codex): Home showed late invoices and requests but not drafts or the total owed.
+interface OliverBillingFacts { outstanding: number; draft_count: number; open_count: number }
 interface SparkNpsSummary { nps: number; total: number; }
 interface SparkGrowth { growth_velocity_score: number; new_contacts: number; deals_won: number; }
 
@@ -72,6 +75,7 @@ export function CommandDashboard() {
 
   const [oliverToday, setOliverToday] = useState<OliverDashboardToday | null>(null);
   const [oliverStats, setOliverStats] = useState<OliverDashboardStats | null>(null);
+  const [oliverBilling, setOliverBilling] = useState<OliverBillingFacts | null>(null);
   const [sparkNps, setSparkNps] = useState<SparkNpsSummary | null>(null);
   const [sparkGrowth, setSparkGrowth] = useState<SparkGrowth | null>(null);
   // Distinguishes 'still loading' from 'we asked and it failed'. Without it a
@@ -122,6 +126,12 @@ export function CommandDashboard() {
         catch (e) { console.warn("[CommandDashboard] /dashboard/stats failed:", e); }
       })());
     }
+    if (hasOliver && oliver.ready) {
+      jobs.push((async () => {
+        try { setOliverBilling(await oliver.get<OliverBillingFacts>("/overview/billing")); }
+        catch (e) { console.warn("[CommandDashboard] /overview/billing failed:", e); }
+      })());
+    }
     if (hasSpark && spark.ready) {
       jobs.push((async () => {
         try {
@@ -163,6 +173,8 @@ export function CommandDashboard() {
             <Card label="Jobs today" value={oliverToday?.jobs_today ?? "—"} accent="blue" href="/app/services/oliver_job_board" />
             <Card label="Overdue invoices" value={oliverToday?.overdue_invoices ?? "—"} accent={oliverToday?.overdue_invoices ? "rose" : "gray"} href="/app/services/oliver_invoices" />
             <Card label="Open service requests" value={oliverToday?.open_requests ?? "—"} accent="amber" href="/app/services/oliver_service_requests" />
+            <Card label="Draft invoices" value={oliverBilling?.draft_count ?? "—"} accent={oliverBilling?.draft_count ? "amber" : "gray"} href="/app/services/oliver_invoices" />
+            <Card label="Customers owe you" value={oliverBilling ? money2(oliverBilling.outstanding) : "—"} accent={oliverBilling?.outstanding ? "rose" : "gray"} href="/app/services/oliver_billing_overview" />
             <Card label="Disputes open" value={oliverToday?.disputes_open ?? "—"} accent={oliverToday?.disputes_open ? "rose" : "gray"} href="/app/services/oliver_disputes" />
             <Card label="Active jobs" value={oliverStats?.activeJobs ?? "—"} href="/app/services/oliver_job_board" />
             <Card label="Revenue today" value={oliverToday ? `$${Number(oliverToday.revenue_today).toLocaleString()}` : "—"} accent="emerald" href="/app/services/oliver_billing_overview" />
@@ -201,6 +213,7 @@ export function CommandDashboard() {
             <ul className="mt-3 space-y-2 text-sm text-gray-700">
               {oliverToday?.overdue_invoices ? <li>💰 {oliverToday.overdue_invoices} overdue invoices (${Number(oliverToday.overdue_amount).toLocaleString()}): send reminders.</li> : null}
               {oliverToday?.open_requests ? <li>📋 {oliverToday.open_requests} new service requests waiting: respond before they go cold.</li> : null}
+              {oliverBilling?.draft_count ? <li>📝 {oliverBilling.draft_count} draft invoice{oliverBilling.draft_count === 1 ? "" : "s"} not sent yet: review and send.</li> : null}
               {oliverToday?.disputes_open ? <li>⚠ {oliverToday.disputes_open} Stripe disputes need response.</li> : null}
               {sparkGrowth?.new_contacts === 0 ? <li>👥 No new contacts in 30 days: capture forms may need attention.</li> : null}
               {sparkNps && sparkNps.nps < 0 ? <li>🔴 NPS is negative: talk to a detractor today.</li> : null}

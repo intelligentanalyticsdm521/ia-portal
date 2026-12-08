@@ -89,7 +89,7 @@ export function cardFor(m: CustomerMatch, ctx: { product: AddProduct; typedName?
     case "already_customer":
       return { ...base,
         heading: ctx.product === "oliver" ? "Already a customer" : "Already a contact",
-        sentence: ctx.product === "oliver" ? "Same email. Already a customer." : "Same email. Already in your contacts.",
+        sentence: ctx.product === "oliver" ? "Same email. Already a customer, so no second one is made. Use this record, or Open it to start a quote." : "Same email. Already in your contacts.",
         buttons: [{ id: "use", label: "Use this record" }, { id: "open", label: "Open it" }],
         note: "No second record. What you typed fills their blank boxes only; nothing they already have is overwritten." };
     case "business_alike":

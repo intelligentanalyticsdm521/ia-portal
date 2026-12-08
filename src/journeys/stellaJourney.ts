@@ -69,6 +69,38 @@ const BANK_STEP: JourneyStep = {
   // No doIt on purpose — connecting a live bank is not a practice exercise.
 };
 
+const MONTH_END_ROUTE = "/app/services/stella_ledger_accounting?view=month_end";
+
+/** The Month end page itself (8 Dec 2026): Explain this page on its 1 Review step opened the Accounting tour (QuickBooks, journal entries). */
+const MONTH_END_STEP: JourneyStep = {
+  id: "stella.stella_month_end",
+  label: "Month end",
+  sectionLabel: "Month end",
+  route: MONTH_END_ROUTE,
+  keywords: ["month end", "close the month", "review", "close"],
+  explain: {
+    title: "Month end: Review, Reconcile, Close",
+    body:
+      "Month end is three steps in order. Review: every bank line from the month has a category. Reconcile: each account matches its bank statement. Close: the month is locked so nobody changes its numbers by accident. The top card says what is still left.",
+    targetSelector: '[data-tour="stella-month-end-purpose"]',
+    placement: "bottom",
+  },
+  onPage: [
+    {
+      title: "The three steps",
+      body: "1 Review says how many bank lines from the month still need a category. 2 Reconcile lists your bank and card accounts. 3 Close locks the month. Each tab says what is left on it.",
+      targetSelector: '[data-tour="stella-month-end-steps"]',
+      placement: "bottom",
+    },
+  ],
+};
+
+/** The Month end overview stop goes just before its Reconcile row. */
+function withMonthEnd(steps: JourneyStep[]): JourneyStep[] {
+  const at = steps.findIndex((x) => x.id === "stella.stella_month_end_reconcile");
+  return at < 0 ? [...steps, MONTH_END_STEP] : [...steps.slice(0, at), MONTH_END_STEP, ...steps.slice(at)];
+}
+
 export const STELLA_JOURNEY: Journey = {
   product: "stella",
   productLabel: "Ledger & Reporting",
@@ -78,5 +110,5 @@ export const STELLA_JOURNEY: Journey = {
   tourTitle: "Ledger & Reporting: Tour",
   interactiveTitle: "Ledger & Reporting: Self Guided",
   oneLiner: "Bring a statement in, read a report, clear an Inbox line, then record and reimburse your first expense",
-  steps: [...buildPageSteps("stella", STELLA_PAGES), BANK_STEP],
+  steps: withMonthEnd(buildPageSteps("stella", STELLA_PAGES)).concat(BANK_STEP),
 };

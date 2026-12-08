@@ -502,7 +502,8 @@ export function OliverQuotesProposalsPage() {
         onSearchChange={setSearch}
         searchPlaceholder="Search documents…"
         rightSlot={
-          <div style={{ display: "flex", gap: 8 }}>
+          <div data-quotes-kind-filter style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: "#5A7A8A" }} title="Pick Quotes to leave proposals out. It stays picked when you change the status.">Type:</span>
             <button style={filterPill(kindFilter === "all")} onClick={() => setKindFilter("all")}>All</button>
             <button style={filterPill(kindFilter === "quote")} onClick={() => setKindFilter("quote")}>Quotes</button>
             <button style={filterPill(kindFilter === "proposal")} onClick={() => setKindFilter("proposal")}>Proposals</button>

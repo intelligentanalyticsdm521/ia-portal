@@ -18,8 +18,9 @@ import { useStellaApi } from "../../../hooks/useStellaApi";
 import { PlanWall } from "../../../components/PlanWall";
 import { ReconcileTab } from "./AccountingPage";
 import { PeriodCloseBody } from "./PeriodClosePage";
+import { accountLineFor, closedMonthNote } from "./monthEndClosedNote";
 import {
-  MONTH_END_WORDS as W, CLOSE_PURPOSE, monthEndTabs, monthEndStepFrom, reviewWords, accountLine, periodName, closeReadiness, periodIsClosed,
+  MONTH_END_WORDS as W, CLOSE_PURPOSE, monthEndTabs, monthEndStepFrom, reviewWords, periodName, closeReadiness, periodIsClosed,
   type MonthEndData,
 } from "./monthEndWords";
 
@@ -108,8 +109,11 @@ export function StellaMonthEndPage() {
           {data && bank.length > 0 && (
             <div data-tour="stella-month-end-accounts" style={card}>
               <div style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24", marginBottom: 8 }}>Your bank and card accounts, for {periodName(data.period)}</div>
+              {closedMonthNote(ready.closed, ready.month, data.to_reconcile) && (
+                <div data-month-end-closed-note style={{ fontSize: 12, color: "#5A7A8A", margin: "0 0 8px", lineHeight: 1.5 }}>{closedMonthNote(ready.closed, ready.month, data.to_reconcile)}</div>
+              )}
               {bank.map((a) => {
-                const line = accountLine(a, data.period);
+                const line = accountLineFor(a, data.period);
                 return (
                   <div key={a.coa_account_id} data-account={a.code || a.name}
                     style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: "9px 0", borderTop: `1px solid ${STELLA_PETAL}` }}>

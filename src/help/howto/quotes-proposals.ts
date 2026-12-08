@@ -73,6 +73,7 @@ export const TOPIC: HelpTopic = {
         "Add a Quote discount or Sales tax if you need them, and any terms under Notes (optional).",
         "Click Create & send to email it to the customer now, or Save as draft to send it later.",
         "To send a draft later, click it in the list and click Send to customer.",
+        "Already looking at the customer? Open their record from Contacts and click + New quote at the top: the form opens with that customer already filled in. + New proposal next to it opens the proposal templates instead: a proposal is a designed document for the customer, and the Simple quote template is a quote sent that way.",
       ],
     },
     {
@@ -422,7 +423,7 @@ export const TOPIC: HelpTopic = {
         "pull back a proposal i sent",
       ],
       steps: [
-        "Open Invoicing & Administration → Billing → Quotes & Proposals. Filter with All, Quotes or Proposals and the status box (All statuses, Drafts, Sent, Viewed, Accepted, Declined), or use Search documents.",
+        "Open Invoicing & Administration → Billing → Quotes & Proposals. Next to Type, pick All, Quotes or Proposals (it stays picked when you change the status), and use the status box (All statuses, Drafts, Sent, Viewed, Accepted, Declined), or use Search documents.",
         "A quote: click it to open it. Duplicate copies it into a new draft. Delete (bottom left) asks you to confirm, then hides it from the list.",
         "A proposal: use the buttons at the end of its row. On a draft nobody has been sent, the button says Delete: it comes off the list for good and cannot be undone. On one that was sent or signed, it says Archive: it comes off the list, it is kept in your records as what you offered, and the customer's link stops working. Keep it backs out.",
         "Edit on a proposal's row opens it in the builder. A draft carries on where you left off; a sent one stays exactly as the customer has it until you send an update.",

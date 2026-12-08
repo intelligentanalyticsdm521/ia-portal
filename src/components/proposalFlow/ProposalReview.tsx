@@ -38,7 +38,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { openModal } from "../../lib/modalOpen";
 import { MeasurePropertyDialog } from "../propertyMeasure/MeasurePropertyDialog";
 import {
-  customerFormRefusal, customerPatch, customerReason, orderedProblems, outlinedBoxes, sendIsOn, sendLine, usd, wrongHeading,
+  customerFormRefusal, customerPatch, customerReason, orderedProblems, outlinedBoxes, plainFieldHelp, sendIsOn, sendLine, usd, WRONG_INTRO, wrongHeading,
   type CheckAnswer, type CheckProblem,
 } from "../../lib/proposalFlow/whatsWrong";
 import { moreMenu, pdfFileName, saveChoiceNeeded, templateUpdatedLine, type TemplateEdit } from "../../lib/proposalFlow/reviewModel";
@@ -296,6 +296,7 @@ export function ProposalReview({ proposalId, onClose, onOpenStudio, onOpenPropos
           {check && !check.ready && check.status === "draft" && (
             <div data-tour="proposal-review-wrong" data-review-wrong style={{ ...boxStyle, background: C.badBg, borderColor: C.badLine }}>
               <h5 style={{ margin: "0 0 6px", fontSize: 13 }}>{wrongHeading(check)}</h5>
+              <div data-wrong-intro style={{ color: C.muted, fontSize: 12.5, marginBottom: 8 }}>{WRONG_INTRO}</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 12.5 }}>
                 {problems.map((p, i) => (
                   <div key={`${p.kind}-${p.token || p.widget_id || p.name || i}`} data-wrong={p.kind}
@@ -303,7 +304,7 @@ export function ProposalReview({ proposalId, onClose, onOpenStudio, onOpenPropos
                     {p.kind === "field" && (
                       <>
                         <b>{p.text}</b>
-                        {p.help && <div style={{ color: C.muted }}>{p.help}</div>}
+                        {plainFieldHelp(p) && <div style={{ color: C.muted }}>{plainFieldHelp(p)}</div>}
                         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 5 }}>
                           <input data-field-input={p.token} aria-label={p.label} style={{ ...inp, width: 120 }} value={fieldValues[p.token || ""] || ""}
                             placeholder={(p.help || "").split(": ")[1] || "Type it here"}
