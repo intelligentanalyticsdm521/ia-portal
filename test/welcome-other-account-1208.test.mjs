@@ -1,0 +1,28 @@
+// 8 Dec 2026 (Brandon, signing up Life IQ in a browser signed in as IA Game Lab): "I'm stuck here" on
+// "First, create your sign-in". The welcome link opened the portal as the signed-in Game Lab person and the setup
+// page waited for a Life IQ sign-in that was never made. A welcome link for another email opens create-account.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { welcomeEmailForOther, accountEmail } from "../src/arion/build/signInLink.ts";
+
+test("a welcome link for another email is spotted; the same email or no welcome is not", () => {
+  const q = (e) => `?welcome=1&prefill_email=${encodeURIComponent(e)}&return_to=%2Fpricing%2Fonboarding%3Fsession_id%3Dfree_x`;
+  assert.equal(welcomeEmailForOther(q("owner+two@example.com"), "owner+one@example.com"), "owner+two@example.com");
+  assert.equal(welcomeEmailForOther(q("Owner+One@Example.com"), "owner+one@example.com"), null);
+  assert.equal(welcomeEmailForOther("?return_to=x", "owner+one@example.com"), null);
+  assert.equal(welcomeEmailForOther(q("owner+two@example.com"), ""), null, "nobody signed in: the normal welcome path");
+});
+
+test("the signed-in email comes from the account's username, else its email claims", () => {
+  assert.equal(accountEmail({ username: "Owner@Example.com" }), "owner@example.com");
+  assert.equal(accountEmail({ username: "", idTokenClaims: { emails: ["a@example.com"] } }), "a@example.com");
+  assert.equal(accountEmail(null), "");
+});
+
+test("the app opens create-account for that email and never bootstraps as the other person", () => {
+  const gate = readFileSync(new URL("../src/app/AppGate.tsx", import.meta.url), "utf8");
+  assert.match(gate, /if \(isAuthenticated && !welcomeForOther\) return;/);
+  assert.match(gate, /welcome_create_redirect:\$\{String\(hint \|\| ''\)\.toLowerCase\(\)\}/);
+  assert.match(gate, /if \(welcomeEmailForOther\(window\.location\.search, accountEmail\(activeAccount\)\)\) return;/);
+});

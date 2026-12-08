@@ -16,7 +16,7 @@ import {
 } from '../lib/emergencyActAs';
 import { getActAsTenantId } from '../lib/actAsSession';
 import { finishHandoff, takeHandoffSignIn } from '../lib/businessAddress';
-import { setupReturnFrom } from '../arion/build/signInLink';
+import { setupReturnFrom, welcomeEmailForOther, accountEmail } from '../arion/build/signInLink';
 import { SIGN_IN } from "../config/brand";
 
 /**
@@ -125,16 +125,23 @@ export function AppGate({ children }: { children: React.ReactNode }) {
   // interstitial sign-in screen and send them straight to Entra's Create-account
   // page (login() detects the welcome context → prompt=create + email hint).
   // Guarded by a ref + sessionStorage so a cancelled/returned redirect can't loop.
+  // 8 Dec 2026 (Brandon, signing up Life IQ in the browser that was signed in as IA Game Lab): a welcome link for
+  // ANOTHER email while someone is signed in went straight into the portal as the signed-in person, and the setup
+  // page waited forever for a sign-in that was never made. A welcome link for a different email now opens the
+  // create-account page for that email (welcomeForOther), and the once-only guard is per email.
   const welcomeRedirectRef = useRef(false);
+  const welcomeForOther = welcomeEmailForOther(window.location.search, accountEmail(activeAccount));
   useEffect(() => {
-    if (isAuthenticated) return;
+    if (isAuthenticated && !welcomeForOther) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('welcome') !== '1') return;
-    if (welcomeRedirectRef.current || sessionStorage.getItem('welcome_create_redirect') === '1') return;
+    const hint = params.get('prefill_email') || undefined;
+    const guardKey = `welcome_create_redirect:${String(hint || '').toLowerCase()}`;
+    if (welcomeRedirectRef.current || sessionStorage.getItem(guardKey) === '1') return;
     welcomeRedirectRef.current = true;
-    sessionStorage.setItem('welcome_create_redirect', '1');
-    login({ create: true, loginHint: params.get('prefill_email') || undefined });
-  }, [isAuthenticated, login]);
+    sessionStorage.setItem(guardKey, '1');
+    login({ create: true, loginHint: hint });
+  }, [isAuthenticated, welcomeForOther, login]);
 
   // Your businesses (17 Nov 2026): a business picked on the other address arrives here
   // (main.tsx consumeBusinessHandoff). This address has its own sign-in cache, so sign in once,
@@ -152,6 +159,9 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     async function run() {
       if (!isAuthenticated) return;
       if (!activeAccount) return;
+      // A welcome link for another email: the create-account page opens instead (above); never open the portal as
+      // the person who happens to be signed in.
+      if (welcomeEmailForOther(window.location.search, accountEmail(activeAccount))) return;
 
       // Already bootstrapped for this session — don't re-run
       if (bootstrapDoneRef.current) return;
