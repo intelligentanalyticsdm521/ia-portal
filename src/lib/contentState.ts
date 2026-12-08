@@ -169,6 +169,16 @@ export function rowsNowWords(rows: ReadonlyArray<{ status: string; draft_status?
  * Answers given in the chat merged into the ones already saved (ask-ida-pass2-1208 item 2): a new answer fills its
  * slot, a blank never wipes a saved one, so the chat and the card's form show the same answers. PURE.
  */
+/**
+ * What an answer card saved, after "Saved " (ask-ida-pass4-1208, bank c05#2: notes saved from the chat said "Saved your 0
+ * answers"): "your notes", "your notes and your 2 answers", "your answer to question 3", "your 2 answers". PURE.
+ */
+export function answerSavedWords(question: number | null, answered: number, notes: boolean): string {
+  const answers = question ? `your answer to question ${question}` : answered === 1 ? "your answer" : `your ${answered} answers`;
+  if (!notes) return answers;
+  return question || answered > 0 ? `your notes and ${answers}` : "your notes";
+}
+
 export function mergeAnswers(saved: ReadonlyArray<{ a: string | null }>, given: ReadonlyArray<string | null | undefined>): Array<string | null> {
   return saved.map((q, i) => {
     const g = typeof given[i] === "string" ? given[i]!.trim() : "";

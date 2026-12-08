@@ -4,7 +4,7 @@
   "pages": 355,
   "pages_answerable": 256,
   "controls": 72,
-  "features": 207,
+  "features": 206,
   "pages_with_tour": 256,
   "topics": 103
  },
@@ -2144,14 +2144,7 @@
     "call off",
     "shift fill"
    ],
-   "feature": {
-    "key": "oliver_coverage",
-    "product": "oliver",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "OLIVER Pro"
-   },
+   "feature": null,
    "related": [
     "oliver_job_board",
     "oliver_schedule",
@@ -6876,14 +6869,7 @@
     "app version",
     "app template"
    ],
-   "feature": {
-    "key": "oliver_app_versions",
-    "product": "oliver",
-    "min_tier": "standard",
-    "addon": null,
-    "availability": "live",
-    "plan": "OLIVER Standard"
-   },
+   "feature": null,
    "related": [
     "oliver_settings",
     "oliver_templates",
@@ -10862,14 +10848,7 @@
    "synonyms": [
     "Pick what your crew app and your customers' app are for"
    ],
-   "feature": {
-    "key": "oliver_app_versions",
-    "product": "oliver",
-    "min_tier": "standard",
-    "addon": null,
-    "availability": "live",
-    "plan": "OLIVER Standard"
-   },
+   "feature": null,
    "related": [],
    "tourStep": "settings.oliver_app_versions",
    "inMenu": false,
@@ -10906,14 +10885,7 @@
    "synonyms": [
     "Cover your sites and shifts (the Staffing version)"
    ],
-   "feature": {
-    "key": "oliver_coverage",
-    "product": "oliver",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "OLIVER Pro"
-   },
+   "feature": null,
    "related": [],
    "tourStep": "oliver.oliver_coverage",
    "inMenu": false,
@@ -10953,14 +10925,7 @@
    "synonyms": [
     "Run your front desk on a shared tablet (the Front Desk version)"
    ],
-   "feature": {
-    "key": "oliver_app_versions",
-    "product": "oliver",
-    "min_tier": "standard",
-    "addon": null,
-    "availability": "live",
-    "plan": "OLIVER Standard"
-   },
+   "feature": null,
    "related": [],
    "tourStep": "settings.oliver_app_versions",
    "inMenu": false,
@@ -25797,35 +25762,6 @@
     "addon": null,
     "availability": "live",
     "plan": null
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "oliver_connect_ai",
-   "kind": "feature",
-   "name": "Connect your AI",
-   "product": null,
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Connect your AI.",
-   "asks": [
-    "can I use connect your ai",
-    "where is connect your ai",
-    "do I have connect your ai"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "oliver_connect_ai",
-    "product": null,
-    "min_tier": null,
-    "addon": "usage_plan",
-    "availability": "live",
-    "plan": "the usage plan add-on (Lite)"
    },
    "related": [],
    "tourStep": null,

@@ -37,7 +37,7 @@ import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { arionRewritePath, tellBody } from "../../../lib/draftPreview";
 import { draftNumbers } from "../../../lib/chatPreview";
 import {
-  CONTENT_CHANGED, actionDoneWords, actionErrorWords, actionIsFresh, actionLineNow, askingOrder, mergeAnswers, movedIso, needsPress, notNowWords,
+  CONTENT_CHANGED, actionDoneWords, actionErrorWords, actionIsFresh, actionLineNow, answerSavedWords, askingOrder, mergeAnswers, movedIso, needsPress, notNowWords,
   plannedAtOf, pressWords, rowStateWords, usedWords, writeResultNow, writeSplit, writingRows, bodyMark, rewriteOutcome, SAME_WORDS_LINE,
 } from "../../../lib/contentState";
 import { OWNER_WORDS, ownerPieceStep, questionWords } from "../../../lib/ownerWords";
@@ -77,6 +77,8 @@ export interface ContentActionProps {
   question?: number | null;
   /** action answer: saved, never sent (LUMEN sends it; an answer card from the chat is always kept either way). */
   keep?: boolean;
+  /** action answer: the owner's notes, saved into the piece's notes box with keep, never sent (ask-ida-pass4-1208). */
+  notes?: string | null;
 }
 
 const PIECE_KEY = (id: string) => `ida.contentPiece.${id}`;
@@ -195,13 +197,14 @@ export function ContentActionCard(p: ContentActionProps) {
         if (!i || i.status !== "questions") failed.push(i ? `${name(i)}: it isn't waiting for your answers any more.` : "That piece isn't on your plan any more.");
         else {
           try {
-            await api.answer(i.item_id, mergeAnswers(i.questions || [], p.answers || []), null, true);
+            // ask-ida-pass4-1208 (bank c05#2): the owner's notes ride along into the piece's notes box (null keeps the saved ones).
+            await api.answer(i.item_id, mergeAnswers(i.questions || [], p.answers || []), p.notes || null, true);
             ok = 1;
             changed(i.item_id);
           } catch (err) { failed.push(`${name(i)}: ${actionErrorWords(apiErrorMessage(err))}`); }
         }
         const n = (p.answers || []).filter((a) => a && a.trim()).length;
-        const words = ok ? `Saved ${p.question ? `your answer to question ${p.question}` : `${n === 1 ? "your answer" : `your ${n} answers`}`}. Nothing is sent until you press Send my notes and answers.` : failed.map((f) => `Not saved: ${f}`).join(" ");
+        const words = ok ? `Saved ${answerSavedWords(p.question || null, n, !!p.notes)}. Nothing is sent until you press Send my notes and answers.` : failed.map((f) => `Not saved: ${f}`).join(" ");
         saveDone(p.id, words);
         if (alive.current) { setResult(words); setWorking(false); setNothingStarted(!ok); }
         try { await read(); } catch { /* shown on the next read */ }
@@ -408,9 +411,10 @@ export function ContentActionCard(p: ContentActionProps) {
       )}
       {asks && qItem && qItem.status !== "questions" && <p className="text-[12px] text-slate-700" data-content-row={qItem.status}>{qItem.topic} · {rowStateWords(qItem.status, qItem.error)}</p>}
       {/* An answer saved from the chat: the article one tap away; with every answer in, the piece's form to send. */}
-      {answerItem && !allAnswered && <FoldedArticle md={answerItem.first_draft} />}
-      {answerItem && allAnswered && (
-        <QuestionsBox key={`a-${answerItem.item_id}`} item={answerItem} step={1} total={1} tz={tz} busy={answering} folded onSend={(a, n) => void sendAnswers(answerItem, a, n)} />
+      {/* Notes saved from the chat (ask-ida-pass4-1208): the piece's form with the notes in its box and Send, right here. */}
+      {answerItem && !allAnswered && !p.notes && <FoldedArticle md={answerItem.first_draft} />}
+      {answerItem && (allAnswered || !!p.notes) && (
+        <QuestionsBox key={`a-${answerItem.item_id}-${(answerItem.notes || "").length}`} item={answerItem} step={1} total={1} tz={tz} busy={answering} folded onSend={(a, n) => void sendAnswers(answerItem, a, n)} />
       )}
       {/* The rest of the card's rows (a piece waiting for words is drawn below, or one tap away). */}
       {!asks && act !== "answer" && shown.filter((i) => i.status !== "drafted" && i.status !== "questions").map((i) => (

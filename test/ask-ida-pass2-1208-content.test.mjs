@@ -50,7 +50,7 @@ test("ask-ida-pass2-1208-content 2: chat answers are saved (keep), merged, and t
   assert.deepEqual(mergeAnswers([{ a: "Yes" }, { a: null }, { a: "Wait" }], ["", "In April", ""]), ["Yes", "In April", "Wait"], "a blank never wipes a saved answer");
   assert.deepEqual(mergeAnswers([{ a: null }, { a: "old" }], ["new", "newer"]), ["new", "newer"]);
   const c = card();
-  assert.match(c, /await api\.answer\(i\.item_id, mergeAnswers\(i\.questions \|\| \[\], p\.answers \|\| \[\]\), null, true\);/, "an answer card from the chat always keeps, never sends");
+  assert.match(c, /await api\.answer\(i\.item_id, mergeAnswers\(i\.questions \|\| \[\], p\.answers \|\| \[\]\), p\.notes \|\| null, true\);/, "an answer card from the chat always keeps, never sends (its notes ride along, ask-ida-pass4-1208)");
   assert.match(c, /Nothing is sent until you press Send my notes and answers\./);
   assert.match(c, /data-content-question=\{qNumber\}/);
   assert.match(c, /<FoldedArticle md=\{qItem\.first_draft\} \/>/, "the article one tap away under the question");
