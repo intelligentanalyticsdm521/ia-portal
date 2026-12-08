@@ -1,6 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { isTierGateError, type TierGateError } from "../../hooks/useOliverApi";
 import { OliverUpgradeGate } from "../OliverUpgradeGate";
+import FeatureLocked from "../FeatureLocked";
+import { isComingSoonError } from "../../lib/planRefusal";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { SparkTooltip } from "./SparkTooltip";
 import { UsageChip } from "./UsageChip";
 // P5 — "you have new leads": the banner on the first SPARK page after a
@@ -58,6 +61,14 @@ export function SparkPageShell({
     // 12 Nov 2026 (ARGUS > Connections > Webhooks holds SPARK's Webhooks pages as tabs): the
     // embedded form keeps the (?) explanation and the plan card a refused call shows, so a page
     // drawn inside another one loses neither.
+    if (isComingSoonError(error)) {
+      return (
+        <section className="mt-4">
+          <h2 className="mb-3 text-base font-semibold text-slate-900">{title}</h2>
+          <ComingSoonLock title={title} message={error.message} />
+        </section>
+      );
+    }
     if (isTierGateError(error)) {
       return (
         <section className="mt-4">
@@ -91,11 +102,24 @@ export function SparkPageShell({
         {error && !loading ? (
           <div className="spark-error">
             <div className="font-medium">Something went wrong loading this part of the page.</div>
-            <div className="text-xs mt-1 text-rose-700">{error instanceof Error ? error.message : String(error)}</div>
+            <div className="text-xs mt-1 text-rose-700">{apiErrorMessage(error)}</div>
           </div>
         ) : null}
         {!loading && !error ? children : null}
       </section>
+    );
+  }
+
+  // 8 Dec 2026 (production, an ARION Free business's Media Studio): a page that is not open yet shows the
+  // lock card, never "Something went wrong loading this page" with the API's JSON under it.
+  if (isComingSoonError(error)) {
+    return (
+      <div className="spark-page">
+        <SparkPageHeader title={title} subtitle={subtitle} leading={leading} />
+        <div className="spark-page-body">
+          <ComingSoonLock title={title} message={error.message} />
+        </div>
+      </div>
     );
   }
 
@@ -129,7 +153,8 @@ export function SparkPageShell({
           <div className="spark-error">
             <div className="font-medium">Something went wrong loading this page.</div>
             <div className="text-xs mt-1 text-rose-700">
-              {error instanceof Error ? error.message : String(error)}
+              {/* The API's sentence, never its JSON (apiErrorMessage). */}
+              {apiErrorMessage(error)}
             </div>
             <button
               type="button"
@@ -144,6 +169,11 @@ export function SparkPageShell({
       </div>
     </div>
   );
+}
+
+/** The lock card (FeatureLocked) for a page that is not open yet: "Coming soon" where the plan goes, the API's words, nothing to buy. */
+export function ComingSoonLock({ title, message }: { title: string; message: string }) {
+  return <FeatureLocked name={title} requiredPlan="Coming soon" heading="Coming soon" sentence={message} hidePlans />;
 }
 
 /**
