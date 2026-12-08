@@ -27,3 +27,9 @@ test("Reserve line opens the details once asked for", () => {
   assert.match(s, /See the reserve<\/button>/);
   assert.match(s, /Your payroll reserve/);
 });
+
+// 8 Dec 2026 (Codex set-up-payroll, second run): it looked for setup on Payroll runs; with STELLA Payroll that page links to Run payroll.
+test("Payroll runs links to Run payroll for IDA payroll setup", () => {
+  const src = fs.readFileSync(new URL("../src/pages/stella/StellaPayrollRunsPage.tsx", import.meta.url), "utf8");
+  assert.match(src, /payrollRowsShown\(stellaPayroll\) && <Link to="\/app\/services\/stella_payroll_runs\?view=run"[^>]*data-tour="stella-payroll-setup-link">IDA payroll setup and this period's payroll: Run payroll<\/Link>/);
+});

@@ -18,6 +18,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useStellaApi, isTierGateError } from "../../hooks/useStellaApi";
+import { useStellaPayroll, payrollRowsShown } from "../../hooks/useStellaPayroll";
+import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
@@ -97,6 +99,7 @@ function PayrollRunsList() {
   }, [get, filter]);
   useEffect(() => { if (ready) void load(); }, [ready, load]);
 
+  const stellaPayroll = useStellaPayroll(useEffectiveTenantId());
   const viewer = overview?.viewer || OWNER_VIEWER;
   const connected = (overview?.connections || []).some((c) => c.state === "connected" || c.state === "needs_reconnect");
   const note = overview ? waitingNote(overview.waiting, connected) : null;
@@ -117,7 +120,11 @@ function PayrollRunsList() {
     >
       {overview && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-tour="stella-payroll-runs-page">
-          <div style={{ fontSize: 12 }}><Link to={PAYROLL_CONNECTION_ROUTE} style={{ color: STELLA_RASPBERRY, textDecoration: "underline" }} data-tour="stella-payroll-connection-link">{RUNS_PAGE.connectionLink}</Link></div>
+          <div style={{ fontSize: 12, display: "flex", flexWrap: "wrap", gap: "4px 14px" }}>
+            {/* With STELLA Payroll the setup checklist and this period's payroll are on Run payroll (Codex set-up-payroll, 8 Dec 2026: it looked here first). */}
+            {payrollRowsShown(stellaPayroll) && <Link to="/app/services/stella_payroll_runs?view=run" style={{ color: STELLA_RASPBERRY, textDecoration: "underline", fontWeight: 600 }} data-tour="stella-payroll-setup-link">IDA payroll setup and this period's payroll: Run payroll</Link>}
+            <Link to={PAYROLL_CONNECTION_ROUTE} style={{ color: STELLA_RASPBERRY, textDecoration: "underline" }} data-tour="stella-payroll-connection-link">{RUNS_PAGE.connectionLink}</Link>
+          </div>
           {notice && <div style={{ fontSize: 12, color: OK }}>{"✓"} {notice}</div>}
           {viewer.consultant && <ConsultantNote payHidden={viewer.pay_hidden} />}
           <div style={{ display: "grid", gridTemplateColumns: isPhone ? "1fr 1fr" : "repeat(4, 1fr)", gap: 10 }} data-tour="stella-payroll-totals">
