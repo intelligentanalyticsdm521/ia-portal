@@ -82,7 +82,7 @@ test("part 2: step 2 is Bank and payroll taxes; six rows with their pills and bu
   assert.equal(PAYROLL_WORDS.bankTitle, "Bank and payroll taxes");
   assert.match(RUN, /if \(params\.get\("step"\) === "bank"\) return <BankAndTaxesPage \/>;/);
   assert.match(RUN, /data-setup-foot>\{data\.setup\?\.foot_words \|\| W\.setupFoot\}/);
-  assert.match(RUN, /<PlanPill name=\{data\?\.plan\?\.name\} \/>/);
+  assert.match(RUN, /<PlanPill name=\{data\?\.plan\?\.name\} onOpen=\{/); // 8 Dec 2026: the pill opens Compare plans
   assert.match(BANK, /bt\.items\.map/); assert.match(BANK, /data-bank-item-status>\{it\.status_words\}/); assert.match(BANK, /\{it\.action && <button/);
   assert.equal(bankItemFrom("bank"), "bank"); assert.equal(bankItemFrom("sign"), "sign"); assert.equal(bankItemFrom("iowa_withholding"), "iowa_withholding");
   assert.equal(bankItemFrom("iowa_numbers"), "iowa_unemployment", "the Iowa numbers are on the unemployment screen (two rows, one screen)");
