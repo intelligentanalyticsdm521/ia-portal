@@ -507,6 +507,8 @@ export function OliverQuotesProposalsPage() {
             <button style={filterPill(kindFilter === "all")} onClick={() => setKindFilter("all")}>All</button>
             <button style={filterPill(kindFilter === "quote")} onClick={() => setKindFilter("quote")}>Quotes</button>
             <button style={filterPill(kindFilter === "proposal")} onClick={() => setKindFilter("proposal")}>Proposals</button>
+            <button data-quotes-awaiting style={filterPill(kindFilter === "quote" && statusFilter === "sent")} title="Quotes you sent that the customer has not answered yet: proposals left out"
+              onClick={() => { setKindFilter("quote"); setStatusFilter("sent"); }}>Quotes awaiting a decision</button>
           </div>
         }
       />

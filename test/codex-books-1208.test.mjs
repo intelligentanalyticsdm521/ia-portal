@@ -53,3 +53,35 @@ test("an existing customer match says no second one is made and how to start a q
   const c = cardFor({ case: "already_customer", slot: "main", kind: "customer", id: "1", name: "Casey" }, { product: "oliver" });
   assert.match(c.sentence, /no second one is made.*Open it to start a quote/);
 });
+
+// ── Round 3 (8 Dec 2026) ──
+import { closeAnywayAskFor } from "../src/pages/stella/accounting/monthEndClosedNote.ts";
+
+test("Close anyway names what the page names, not a count of 1", () => {
+  const a = closeAnywayAskFor("November", [{ text: "3 bank or card accounts not yet matched to their statement" }]);
+  assert.equal(a.title, "Close November anyway?");
+  assert.match(a.body, /Still to do: 3 bank or card accounts not yet matched/);
+  assert.match(src("src/pages/stella/accounting/PeriodClosePage.tsx"), /closeAnywayAskFor\(dialogReady\.month, dialogReady\.items\)/);
+});
+
+test("quote to job: opening the job says so, scheduling explains the duration, the job links to the calendar", () => {
+  assert.match(src("src/pages/oliver/OliverQuotesPage.tsx"), /data-quote-opening-job/);
+  assert.match(src("src/components/oliver/ScheduleJobModal.tsx"), /No time was quoted, so it starts at 1 hour/);
+  assert.match(src("src/components/oliver/customer/JobDetailPanel.tsx"), /data-job-see-calendar/);
+});
+
+test("Quotes & Proposals has a direct Quotes awaiting a decision filter", () => {
+  assert.match(src("src/pages/oliver/OliverQuotesProposalsPage.tsx"), /data-quotes-awaiting[\s\S]*setKindFilter\("quote"\); setStatusFilter\("sent"\)/);
+});
+
+test("who is owed most: Billing Overview links to the per-customer view; the late-only report says so", () => {
+  const b = src("src/pages/oliver/OliverBillingOverviewPage.tsx");
+  assert.match(b, /oliver_invoices\?view=chase/);
+  assert.match(b, /label: 'Late invoices only'/);
+  assert.match(src("src/pages/oliver/OliverInvoicesPage.tsx"), /Who to chase: total owed per customer/);
+});
+
+test("a person's record says whose contact they are; the quote form says how to add an address", () => {
+  assert.match(src("src/components/oliver/customer/CustomerModal.tsx"), /`Contact at \$\{detail\.person_company\}`/);
+  assert.match(src("src/components/oliver/customer/CreatePanels.tsx"), /No location yet\? Cancel, open Overview/);
+});

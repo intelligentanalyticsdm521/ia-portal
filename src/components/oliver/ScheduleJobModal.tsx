@@ -154,7 +154,7 @@ export function ScheduleJobModal({ jobId, jobTitle, jobNumber, customerName, cur
         <SlotPicker
           duration={duration}
           onDuration={setDuration}
-          durationNote={suggestedDuration ? "Suggested from what was quoted." : null}
+          durationNote={suggestedDuration ? "Suggested from what was quoted." : "No time was quoted, so it starts at 1 hour. Change it to how long the work takes."}
           value={selected}
           onChange={setSelected}
           initialDay={startDay}

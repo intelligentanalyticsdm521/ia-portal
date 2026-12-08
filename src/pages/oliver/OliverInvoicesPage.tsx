@@ -554,7 +554,7 @@ export function OliverInvoicesPage() {
           <button type="button" data-tour="oliver-who-to-chase" onClick={openChase}
             title="Who owes you money, one row per customer, most owed first"
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#2D9CDB] hover:text-[#2D9CDB]">
-            Who to chase
+            Who to chase: total owed per customer
           </button>
         }
         reports={[

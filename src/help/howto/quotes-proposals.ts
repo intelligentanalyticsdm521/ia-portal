@@ -423,7 +423,7 @@ export const TOPIC: HelpTopic = {
         "pull back a proposal i sent",
       ],
       steps: [
-        "Open Invoicing & Administration → Billing → Quotes & Proposals. Next to Type, pick All, Quotes or Proposals (it stays picked when you change the status), and use the status box (All statuses, Drafts, Sent, Viewed, Accepted, Declined), or use Search documents.",
+        "Open Invoicing & Administration → Billing → Quotes & Proposals. Next to Type, pick All, Quotes or Proposals (it stays picked when you change the status; Quotes awaiting a decision shows only quotes you sent that have no answer yet), and use the status box (All statuses, Drafts, Sent, Viewed, Accepted, Declined), or use Search documents.",
         "A quote: click it to open it. Duplicate copies it into a new draft. Delete (bottom left) asks you to confirm, then hides it from the list.",
         "A proposal: use the buttons at the end of its row. On a draft nobody has been sent, the button says Delete: it comes off the list for good and cannot be undone. On one that was sent or signed, it says Archive: it comes off the list, it is kept in your records as what you offered, and the customer's link stops working. Keep it backs out.",
         "Edit on a proposal's row opens it in the builder. A draft carries on where you left off; a sent one stays exactly as the customer has it until you send an update.",

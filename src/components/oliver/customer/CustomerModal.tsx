@@ -504,6 +504,7 @@ export function CustomerModal({
   const title = detail ? contactName(detail) : (customerMissing ? "Customer record missing" : (resolveErr ? "Couldn't load" : "Loading customer…"));
   const subtitle = detail
     ? [
+        detail.customer_kind === "person" && detail.person_company ? `Contact at ${detail.person_company}` : null,
         detail.email,
         detail.phone,
         locations.length ? `${locations.length} ${locations.length === 1 ? "location" : "locations"}` : null,

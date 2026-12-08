@@ -844,7 +844,7 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged, api }: { quoteI
         />
       )}
       {viewJob && q.job && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<div role="status" data-quote-opening-job className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[300] rounded-lg bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">Opening the job…</div>}>
           <CustomerModalLazy
             focusJobId={q.job.job_id}
             onClose={() => { setViewJob(false); void reload(); }}

@@ -26,3 +26,14 @@ export function closedMonthNote(closed: boolean, month: string, accountsLeft: nu
     : "";
   return `${month} is already closed and locked. Reconciling is a separate check against your bank statement and can still be done.${left}`;
 }
+
+/** The Close anyway question names what is left in the same words the page uses (8 Dec 2026: the page said 3 accounts, the question said 1 thing). */
+export function closeAnywayAskFor(month: string, items: Array<{ text: string }>): { title: string; body: string; confirmLabel: string; cancelLabel: string } {
+  const left = items.map((i) => i.text).join("; ");
+  return {
+    title: `Close ${month} anyway?`,
+    body: `Still to do: ${left}. Everything dated in ${month} is locked as it is now. You can reopen it later, and that is recorded.`,
+    confirmLabel: "Yes, close it",
+    cancelLabel: "Not yet",
+  };
+}

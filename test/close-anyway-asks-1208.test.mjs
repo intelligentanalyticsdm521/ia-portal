@@ -11,7 +11,7 @@ test("the Close anyway question names the month and what is left", () => {
 });
 test("Close anyway asks first; a safe close goes straight through", () => {
   const page = fs.readFileSync(new URL("../src/pages/stella/accounting/PeriodClosePage.tsx", import.meta.url), "utf8");
-  assert.match(page, /if \(dialogReady && dialogReady\.safe === false\) \{ setAsk\(\{ \.\.\.closeAnywayAsk\(dialogReady\.month, dialogReady\.items\.length\), onConfirm: \(\) => void runClose\(\) \}\); return; \}/);
+  assert.match(page, /if \(dialogReady && dialogReady\.safe === false\) \{ setAsk\(\{ \.\.\.closeAnywayAskFor\(dialogReady\.month, dialogReady\.items\), onConfirm: \(\) => void runClose\(\) \}\); return; \}/);
   const how = fs.readFileSync(new URL("../src/help/howto/reports-close-month.ts", import.meta.url), "utf8");
   assert.match(how, /IDA asks once more before it closes: Yes, close it or Not yet/);
 });

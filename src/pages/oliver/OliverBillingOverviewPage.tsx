@@ -140,9 +140,17 @@ export function OliverBillingOverviewPage() {
 
   return (
     <OliverPageWrapper title="Billing Overview" subtitle="Where your money is" error={error} loading={loading}>
-      <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
+      <ReportBar product="oliver" detail={insightsPayload?.detail}
+        lead={
+          <Link to="/app/services/oliver_invoices?view=chase" data-billing-who-owes-most
+            title="Every customer who owes you, with the total they owe (late or not), most owed first"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#2D9CDB] hover:text-[#2D9CDB]">
+            Who owes you most (all unpaid)
+          </Link>
+        }
+        reports={[
         { id: 'oliver_revenue_by_service', label: 'Revenue by service' },
-        { id: 'oliver_overdue_invoices', label: 'Who to chase' },
+        { id: 'oliver_overdue_invoices', label: 'Late invoices only' },
         { id: 'oliver_invoice_aging', label: 'Receivables aging' },
         { id: 'oliver_subscription_health', label: 'Recurring revenue' },
       ]} />

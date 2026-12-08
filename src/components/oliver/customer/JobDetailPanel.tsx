@@ -592,6 +592,10 @@ function JobLayout(p: JobLayoutProps) {
                   {p.scheduledDate ? "Reschedule" : "Schedule job"}
                 </Button>
                 <Button variant="secondary" onClick={p.startEditDetails}>Edit details</Button>
+                {/* 8 Dec 2026 (Codex): after scheduling there was no way from here to the calendar entry. */}
+                {p.scheduledDate && (
+                  <Button variant="secondary" data-job-see-calendar onClick={() => navigate("/app/services/oliver_schedule")}>See it on the calendar</Button>
+                )}
                 {/* 2026-09-25: the only "+ Create invoice" from a job lived in a
                     drawer nothing rendered any more. The Invoices page already
                     takes ?from_job and pre-seeds the customer and the job. */}
