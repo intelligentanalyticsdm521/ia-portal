@@ -7,7 +7,9 @@ import type { HelpTopic } from "./types";
 // before the build; Update my whole site with AI on Website > Overview). 16 Nov 2026: the template library's
 // screens (walks/MOCKUP_TEMPLATE_LIBRARY_SCREENS_2026-11-16.html; src/arion/build/templateScreens.ts): Year you
 // started, up to 6 photos, Try another style and what was left out, shown only when the website is written from
-// the owner's answers (arion-api ARION_TEMPLATE_CONTENT on for that website).
+// the owner's answers (arion-api ARION_TEMPLATE_CONTENT on for that website). 8 Dec 2026: the Brand step
+// (reviews/MOCKUP_BRAND_STEP_2026-12-08.html, approved with every recommended answer; src/arion/build/BrandStep.tsx,
+// brandChoices.ts): three starts, IDA's picks, Logo, Colors, Fonts, More branding, the live preview and the Brand kit card.
 export const TOPIC: HelpTopic = {
   id: "ai-website-build",
   group: "arion",
@@ -43,7 +45,7 @@ export const TOPIC: HelpTopic = {
     "upload photos for my website",
   ],
   minutes: 7,
-  updated: "2026-11-16",
+  updated: "2026-12-08",
   sections: [
     {
       heading: "What it is",
@@ -115,6 +117,73 @@ export const TOPIC: HelpTopic = {
         "When it is done, IDA shows Here's what I learned: what it will write about you and each of your services. Change something asks What should I change?: type it and press Send. Looks right closes IDA and goes on to Brand.",
         "If IDA cannot be reached, it says IDA could not ask its questions right now. Try again asks again; Continue without questions goes on, and your website is built from what you typed.",
         "Closing IDA (the X) keeps you on your business details with the conversation kept; Next opens it again where you left off.",
+      ],
+    },
+    {
+      heading: "Steps: your brand (colors, fonts and logo)",
+      asks: [
+        "we are brand new decide for me",
+        "ida picks my brand",
+        "shuffle 3 more brands",
+        "use this one brand option",
+        "i have a brand already",
+        "skip the brand for now",
+        "what does not picked yet mean",
+        "pick a heading font and a text font",
+        "why is this font greyed out for text",
+        "headings only fonts",
+        "type my own words to see the fonts",
+        "suggested font pairs",
+        "easy to read colors check",
+        "brand voice friendly expert or bold",
+        "icon style line filled hand-drawn",
+        "my name as a word logo all capitals",
+        "preview my site on my phone",
+      ],
+      text: [
+        "The Brand step sets your colors, fonts and logo. Whatever you pick is saved to your Brand kit, so your pages, emails and posts all match. Everything stays editable here and later in Brand kit. Your Brand kit is never needed to go on: your name as a word logo is enough.",
+      ],
+      steps: [
+        "Pick where you are starting from. I have a brand: upload your logo, then set your colors and fonts. We are brand new: decide for me: IDA makes 3 brands (colors, a heading and text font, a voice and an icon style) from your interview. Skip for now: IDA's first pick and your name as the logo; Brand kit marks it Not picked yet until you keep it or change it.",
+        "Decide for me opens IDA's picks. Each brand shows its colors (main, second, accent) and its two fonts, each drawn in its own font. Press Use this one; it says Picked. Press Shuffle: 3 more as often as you like for others. Picking costs nothing and uses none of your AI usage.",
+        "Logo: Upload my logo, Use my name as a word logo (tick ALL CAPITALS if you like), or I don't have one: make one here, which comes with a plan that has Media Studio and shows locked on the free plan.",
+        "Colors: Main color (big areas, the top of your homepage), Second color (your header and soft backgrounds) and Accent color (buttons and links), each with a color box and its code. The line under them says whether button text and homepage text are easy to read. Palettes for your kind of business fill all three in one press.",
+        "Fonts: press Picking for headings or Picking for text, then a group: Suggested pairs (one press sets both), Clean, Friendly, Bold, Classic, Playful, Handwritten or More. Each font is drawn with The quick brown fox jumps over the lazy dog; type your own words in Sample words. Fonts marked Headings only are greyed out for text: they are hard to read in long paragraphs. New marks the fonts that just joined.",
+        "More branding: your tagline (the same line as One line about you on the first step; From your answers offers a few made only from what you told us), your brand voice (Friendly, Expert or Bold: how your site, emails and posts sound when IDA writes them) and an icon style for the small pictures beside your services (optional; Line to start).",
+        "The live preview beside the step shows your header, the top of your homepage, a button and your icons, and names the fonts in use. On a phone, Edit and Preview my site switch between them.",
+        "Your pictures (stand-ins, or your own job photos) are below, as before. Press Next to pick a look.",
+      ],
+    },
+    {
+      heading: "The Brand kit card",
+      asks: [
+        "what is in the brand kit",
+        "want a picture logo",
+        "see what is in it brand kit",
+        "brand kit coming soon",
+        "tell me when the brand kit is ready",
+        "hide the brand kit card",
+        "is the brand kit included with arion standard",
+        "do i need the brand kit to finish",
+        "buy the brand kit",
+        "add brand kit checkout",
+        "i paid for the brand kit where is it",
+        "your brand kit is being made",
+        "use a logo from my brand kit",
+        "download the brand guide pdf",
+      ],
+      text: [
+        "The Brand kit card shows under IDA's picks and on the Logo tab. It is optional: your free brand is complete without it. It gives you 3 picture logos IDA draws in your colors and a one-page brand guide (logo, colors, fonts and voice), for a one-time price shown on the card; it is included with ARION Standard and up.",
+        "Your Brand kit lives on this step: once it is yours, the card says Your Brand kit is ready (or Brand kit: included with your plan) and See your Brand kit opens it. The logos are drawn in the colors and fonts you pick here, so changing them changes the logos too.",
+      ],
+      steps: [
+        "Press See what is in it: the sheet shows sample picture logos with your initials and the one-page brand guide, both in your current picks. Close, or Esc, closes it.",
+        "When the Brand kit is on sale, Add Brand kit opens a secure checkout and your sign-up carries on after paying. Before then the button says Coming soon: press Tell me when it is ready and we email you.",
+        "After paying you come back to this step and the card says Paid. Your Brand kit is being made. It turns into Your Brand kit is ready by itself a few seconds later; you can carry on meanwhile. If you closed the checkout instead, the card says Checkout closed. Nothing was charged.",
+        "Press See your Brand kit, then Use this logo under the one you like: it goes to your Media Library and becomes your logo in Brand kit, and it says Your logo now. You can still keep your word logo instead.",
+        "On the One-page brand guide tab, Download the brand guide (PDF) opens your browser's print window: pick Save as PDF.",
+        "On ARION Standard? It is included opens the plans.",
+        "Not now hides the card; Show it again brings it back.",
       ],
     },
     {
