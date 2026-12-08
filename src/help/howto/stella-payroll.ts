@@ -199,7 +199,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Workers", route: "/app/services/oliver_workers" },
       asks: ["final pay", "someone quit", "last day worked", "pay out unused paid time off", "when is final pay due in iowa", "final paycheck", "change the hours paid out"],
       steps: [
-        "Open Invoicing & Administration → Team → Workers and click the person. Near the end of their window, set Last day worked.",
+        "Open Invoicing & Administration → Team → Workers and click the person (or, from Ledger & Reporting → Payroll → People → the person, press Last day worked and final pay). Near the end of their window, set Last day worked.",
         "The final pay window opens: Iowa's deadline (their next regular payday), the hours since the last payroll from your jobs, unused paid time off, and the total before taxes. With time-off rules on Ledger & Reporting → Payroll → Time off, the unused hours come from each rule's balance and only rules set to pay out are paid; to pay a different number, type it in Change the hours paid out (optional) with Why. Without rules, the first time it asks whether your policy pays it out, and you type the unused hours.",
         "Pick On the next payroll (it goes in with everyone else) or Now, as an extra check (direct deposit or a paper check you hand over), then press Set final pay. Later leaves it: the final pay then goes on the next regular payroll by itself.",
         "On that payroll's Review and approve the person's row is marked Final pay, with the time-off payout on its own line. Their crew app keeps Pay only, so they can still see their pay stubs and W-2.",
