@@ -76,8 +76,10 @@ export function fitReasonOf(json: string | string[] | null | undefined): string 
 /** The fit's line for the hover: LUMEN's sentence when the reasons hold one, else what that verdict does; null with no verdict or when the cap already says it. */
 function fitLine(row: ScorePartsRow, cap: string | null): string | null {
   const stored = fitReasonOf(row.score_reasons_json);
-  if (stored) return stored;
   const v = String(row.fit_verdict ?? "").trim().toLowerCase();
+  // A stored "Fit: Not checked" line from before the check ran never sits beside a verdict (Codex 8 Dec: Strong fit and Not checked together).
+  const staleNotChecked = !!stored && /^fit: not checked/i.test(stored) && !!v && v !== "not_checked" && !!FIT_SCORE_LINE[v];
+  if (stored && !staleNotChecked) return stored;
   if (cap && v === "not_a_fit") return null;
   return FIT_SCORE_LINE[v] || null;
 }

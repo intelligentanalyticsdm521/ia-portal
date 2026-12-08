@@ -145,7 +145,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open CRM & Marketing → Outreach → Campaigns.",
         "Click Email or SMS to pick the channel.",
-        "Click All, Draft, Ready, Sent or Archived to see only those; each shows how many it has. Sent lists every campaign that has gone out, the newest first: open one to see who opened and clicked.",
+        "Click All, Draft, Ready, Sent or Archived to see only those; each shows how many it has. Sent lists every campaign that has gone out, the newest first (a sent campaign shows Ready with its send date under it): open one to see who opened and clicked.",
         "Type part of a name or subject in the search box on the right.",
         "Click Name, Status or Last sent at the top of the list to sort by it; click again to turn the order round, a third time to go back.",
         "Past 25 campaigns the list goes onto pages: use Previous and Next under it.",

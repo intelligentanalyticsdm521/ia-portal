@@ -114,13 +114,21 @@ export function SparkCampaignsPage() {
   useEffect(() => {
     const id = campaignToOpen(params);
     if (id == null) return;
-    setEditCampaignId(id);
-    setComposerOpen(true);
+    // A link that names a campaign opens THAT campaign: wait for the list, then a draft opens its
+    // composer and a sent one its window (Codex 8 Dec: Home's Done yesterday link showed another draft).
+    if (!loadedOnce) return;
+    const row = campaigns.find((c) => c.id === id);
+    if (row && lifecycleOf(row) !== "draft") {
+      setWindowId(id);
+    } else {
+      setEditCampaignId(id);
+      setComposerOpen(true);
+    }
     const next = new URLSearchParams(params);
     next.delete("campaign");
     next.delete("open");
     setParams(next, { replace: true });
-  }, [params, setParams]);
+  }, [params, setParams, loadedOnce, campaigns]);
   /**
    * Id of the campaign created in this session, used to mark its row for the
    * walkthrough.
@@ -273,7 +281,8 @@ export function SparkCampaignsPage() {
       key: "status", header: "Status", sortable: true, phone: "status",
       sortAccessor: (c) => LIFECYCLE_ORDER[c.life],
       render: (c) => {
-        const note = sendStateNote(c);
+        // A Ready campaign that went out says so under the badge, so the Sent filter's rows read as sent (Codex 8 Dec).
+        const note = sendStateNote(c) || (c.nums.lastSentAt && c.life === "ready" ? `Sent ${new Date(c.nums.lastSentAt).toLocaleDateString()}` : null);
         return (
           <span data-tour="campaign-status" className="inline-block">
             <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${lifecycleBadgeClass(c.life)}`}>

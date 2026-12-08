@@ -161,7 +161,7 @@ const FEATURES = [
   ["Name column: A/B badge, both subjects, winner metric, Results link", /data-tour="campaign-ab-badge"[\s\S]*?winner by \{t\.winner_metric === "click_rate" \? "clicks" : "opens"\}[\s\S]*?spark_ab_tests\?test=\$\{t\.id\}/],
   ["Name column: the B half that did not go out says so", /data-tour="campaign-ab-b-unsent"/],
   ["A campaign that went out is never Draft", /lifecycleOf\(\{ \.\.\.c, sent_count: nums\.sent \}\)/],
-  ["Status column: Draft / Ready / Archived and the send-state note", /const note = sendStateNote\(c\);[\s\S]*?data-tour="campaign-status"[\s\S]*?LIFECYCLE_WORDS\[c\.life\]/],
+  ["Status column: Draft / Ready / Archived and the send-state note", /const note = sendStateNote\(c\)[\s\S]*?data-tour="campaign-status"[\s\S]*?LIFECYCLE_WORDS\[c\.life\]/],
   ["Used by column (journeys)", /data-tour="campaign-in-journey"[\s\S]*?usedByText\(c\.journeys\)/],
   ["Sent to column", /data-tour="campaign-sent-count">\{nums\.sent\.toLocaleString\(\)\}/],
   ["Open rate column with the not-tracked hover", /data-tour="campaign-open-rate"[\s\S]*?carried no open or click tracking[\s\S]*?openRateText\(nums\)/],
