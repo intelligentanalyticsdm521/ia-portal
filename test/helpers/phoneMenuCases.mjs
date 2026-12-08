@@ -22,6 +22,10 @@ import { pathToFileURL } from "node:url";
 // this snapshot). The snapshot's pages loaded no fonts, so that link is left out here; nothing else may change.
 const withoutKitFontLink = (h) => h.replace(/<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin><link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?[^"]*">/, "");
 
+// Hotfix 8 Dec 2026 (IA Game Lab): a stuck header has the page's background, and outline buttons on a band with its own
+// text colour take that colour. Both rules came after this snapshot; nothing else may change.
+const withoutHotfix1208Css = (c) => c.replace(".ds-stick{position:sticky;top:0;z-index:40;background:var(--ds-bg)}", ".ds-stick{position:sticky;top:0;z-index:40}").replace(/\.d-[A-Za-z0-9_-]+ \.ds-btn:where\(\.ds-outline,\.ds-ghost\)\{color:inherit;border-color:currentColor\}/g, "");
+
 export async function phoneMenuCases(ROOT) {
   const imp = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
   const { normalizeSite } = await imp("src/design/schema.ts");
@@ -49,7 +53,7 @@ export async function phoneMenuCases(ROOT) {
       out.pages[`${key}#${i}`] = {
         // (the CSS and script are compared on their own: the <style> and the files' names, which carry their hash, are left out)
         html: sha(withoutKitFontLink(p.html).replace(NAV, "<nav>").replace(/<style>[\s\S]*?<\/style>/, "<style>").replace(/assets\/p-[0-9a-f]+\.(css|js)/g, "assets/p.$1")),
-        css: sha(cut(p.criticalCss, cssPieces) + "|" + cut(p.css, cssPieces)),
+        css: sha(withoutHotfix1208Css(cut(p.criticalCss, cssPieces)) + "|" + withoutHotfix1208Css(cut(p.css, cssPieces))),
         // (the scripts are joined by line breaks, so the line breaks are left out)
         js: sha(cut(p.js, jsPieces).replace(/\n/g, "")),
         navs: sha(navs.join("\n")),
