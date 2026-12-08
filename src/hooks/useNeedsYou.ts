@@ -29,6 +29,8 @@ export interface DecideInput {
   edits?: DecideEdits | null;
   reason?: string;
   scheduledFor?: string | null;
+  /** The owner read the held wording and approves it as written. */
+  approveAnyway?: boolean;
 }
 
 export function useNeedsYou(sources: NeedsSource[]) {
@@ -98,7 +100,7 @@ export function useNeedsYou(sources: NeedsSource[]) {
       let out: unknown;
       if (which === 'approve' && d.approve) {
         out = await send(row.source, d.approve.path,
-          approveBody(row.source, d.approve.path, d.approve, input.edits || null, input.scheduledFor));
+          approveBody(row.source, d.approve.path, d.approve, input.edits || null, input.scheduledFor, input.approveAnyway));
       } else if (which === 'skip' && d.skip) {
         out = await send(row.source, d.skip.path, input.reason ? { reason: input.reason } : {});
       } else if (which === 'publish' && d.publish) {
