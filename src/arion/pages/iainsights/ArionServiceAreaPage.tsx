@@ -172,7 +172,7 @@ export function ArionServiceAreaPage() {
             <input
               value={form.city || ""}
               onChange={(e) => setForm({ ...form, city: e.target.value })}
-              placeholder="For example: Springfield"
+              placeholder="Your city"
               className="w-full text-sm border border-slate-300 rounded px-2 py-1.5"
             />
           </label>
@@ -181,7 +181,7 @@ export function ArionServiceAreaPage() {
             <input
               value={form.state || ""}
               onChange={(e) => setForm({ ...form, state: e.target.value })}
-              placeholder="e.g. Iowa"
+              placeholder="Your state"
               className="w-full text-sm border border-slate-300 rounded px-2 py-1.5"
             />
           </label>
@@ -191,7 +191,7 @@ export function ArionServiceAreaPage() {
           <input
             value={regionsInput}
             onChange={(e) => setRegionsInput(e.target.value)}
-            placeholder="For example: Riverside County, Springfield"
+            placeholder="The counties or towns you serve"
             className="w-full text-sm border border-slate-300 rounded px-2 py-1.5"
           />
           <div className="text-[10px] text-slate-500 mt-1">Used for fuzzy matching against GA4 city/region/country breakdowns.</div>
@@ -202,7 +202,7 @@ export function ArionServiceAreaPage() {
             value={zipsInput}
             onChange={(e) => setZipsInput(e.target.value)}
             rows={3}
-            placeholder="e.g. 50309 50311 50312 50314"
+            placeholder="Your ZIP codes, separated by spaces"
             className="w-full text-sm border border-slate-300 rounded px-2 py-1.5 font-mono"
           />
         </label>

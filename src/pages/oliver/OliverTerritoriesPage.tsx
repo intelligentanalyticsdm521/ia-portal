@@ -252,13 +252,13 @@ function TerritoryDrawer({ territory, workers, onClose, onSaved, api }: {
           <button onClick={onClose} style={{ background: "transparent", border: 0, fontSize: 22, color: "#5A7A8A", cursor: "pointer" }}>×</button>
         </div>
         <div style={{ padding: 20, display: "grid", gap: 14 }}>
-          <label><span style={pLabel}>Name</span><input style={pInput} placeholder="North Side, Downtown, etc." value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
+          <label><span style={pLabel}>Name</span><input style={pInput} placeholder="Your area name" value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
           <label><span style={pLabel}>Description</span><textarea rows={2} style={{ ...pInput, resize: "vertical" }} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
 
           <div style={{ padding: 12, background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 6 }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: "#5A7A8A", textTransform: "uppercase", marginBottom: 8 }}>Coverage rules</div>
-            <label><span style={pLabel}>States (comma-separated, 2-letter codes)</span><input style={pInput} placeholder="CA, OR, WA" value={states} onChange={(e) => setStates(e.target.value)} /></label>
-            <label style={{ display: "block", marginTop: 10 }}><span style={pLabel}>Cities (comma-separated)</span><input style={pInput} placeholder="San Francisco, Oakland" value={cities} onChange={(e) => setCities(e.target.value)} /></label>
+            <label><span style={pLabel}>States (comma-separated, 2-letter codes)</span><input style={pInput} placeholder="Your two-letter state codes" value={states} onChange={(e) => setStates(e.target.value)} /></label>
+            <label style={{ display: "block", marginTop: 10 }}><span style={pLabel}>Cities (comma-separated)</span><input style={pInput} placeholder="The towns or areas you serve" value={cities} onChange={(e) => setCities(e.target.value)} /></label>
             <label style={{ display: "block", marginTop: 10 }}><span style={pLabel}>ZIP prefixes (comma-separated)</span><input style={pInput} placeholder="941, 946" value={zips} onChange={(e) => setZips(e.target.value)} /></label>
           </div>
 

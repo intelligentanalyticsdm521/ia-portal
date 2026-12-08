@@ -388,10 +388,10 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
                   <summary className="cursor-pointer text-[12.5px] font-bold text-slate-900">More about this business (optional)</summary>
                   <div className="mt-2 flex flex-col gap-2">
                     <div className="grid grid-cols-2 gap-2">
-                      <label className={addLabelCls}>Website<input className={addInputCls} placeholder="https://acme.com" value={s.website} onChange={(e) => patch({ website: e.target.value })} /></label>
+                      <label className={addLabelCls}>Website<input className={addInputCls} placeholder="https://yourbusiness.com" value={s.website} onChange={(e) => patch({ website: e.target.value })} /></label>
                       <label className={addLabelCls}>Industry<input className={addInputCls} placeholder="Property management" value={s.industry} onChange={(e) => patch({ industry: e.target.value })} /></label>
                     </div>
-                    <label className={addLabelCls}>Email domain<input className={addInputCls} placeholder="acme.com" value={s.domain} onChange={(e) => patch({ domain: e.target.value })} /></label>
+                    <label className={addLabelCls}>Email domain<input className={addInputCls} placeholder="yourbusiness.com" value={s.domain} onChange={(e) => patch({ domain: e.target.value })} /></label>
                     <div className="text-[12px] text-slate-500">People added later with an email at this domain are filed under this business.</div>
                   </div>
                 </details>

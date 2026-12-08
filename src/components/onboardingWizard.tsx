@@ -440,7 +440,7 @@ export function QuestionnaireStep({ value, onChange, onBack, onContinue }: {
           )}
         </Field>
         <Field label="Business name *">
-          <input className="ia-input" value={value.businessName} onChange={(e) => set('businessName', e.target.value)} placeholder="Acme Plumbing" />
+          <input className="ia-input" value={value.businessName} onChange={(e) => set('businessName', e.target.value)} placeholder="Your business name" />
         </Field>
         <Field label="Industry / business type *">
           <select
@@ -481,10 +481,10 @@ export function QuestionnaireStep({ value, onChange, onBack, onContinue }: {
           ))}
         </Field>
         <Field label="Target customer">
-          <input className="ia-input" value={value.targetAudience} onChange={(e) => set('targetAudience', e.target.value)} placeholder="Homeowners in suburban Dallas, e.g." />
+          <input className="ia-input" value={value.targetAudience} onChange={(e) => set('targetAudience', e.target.value)} placeholder="The kind of customers you serve and where" />
         </Field>
         <Field label="Location served">
-          <input className="ia-input" value={value.location} onChange={(e) => set('location', e.target.value)} placeholder="Austin, TX" />
+          <input className="ia-input" value={value.location} onChange={(e) => set('location', e.target.value)} placeholder="Your city" />
         </Field>
         <Field label="Brand voice">
           <div className="flex flex-wrap gap-2">

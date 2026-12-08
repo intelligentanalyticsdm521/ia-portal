@@ -271,7 +271,7 @@ function NameStep({ portalKind, slug, setSlug, accent }: { portalKind: "customer
             type="text"
             value={slug}
             onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
-            placeholder="acme-services"
+            placeholder="yourbusiness"
             className="flex-1 text-sm px-3 py-2 rounded-l-md border border-slate-300 font-mono"
             maxLength={60}
           />

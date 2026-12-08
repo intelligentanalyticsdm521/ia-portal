@@ -463,7 +463,7 @@ export function SparkAccountsPage() {
                   className="spark-field-input"
                   value={editForm.domain}
                   onChange={(e) => setEditForm({ ...editForm, domain: e.target.value })}
-                  placeholder="acme.com"
+                  placeholder="yourbusiness.com"
                 />
               </div>
               <div className="spark-field">
@@ -480,7 +480,7 @@ export function SparkAccountsPage() {
                   className="spark-field-input"
                   value={editForm.website}
                   onChange={(e) => setEditForm({ ...editForm, website: e.target.value })}
-                  placeholder="https://acme.com"
+                  placeholder="https://yourbusiness.com"
                 />
               </div>
               <div className="spark-field">
@@ -752,11 +752,11 @@ export function SparkAccountsPage() {
       >
         <div className="spark-field">
           <label className="spark-field-label">Name</label>
-          <input className="spark-field-input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Acme Inc." autoFocus />
+          <input className="spark-field-input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Company name" autoFocus />
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Domain</label>
-          <input className="spark-field-input" value={form.domain} onChange={e => setForm({ ...form, domain: e.target.value })} placeholder="acme.com" />
+          <input className="spark-field-input" value={form.domain} onChange={e => setForm({ ...form, domain: e.target.value })} placeholder="yourbusiness.com" />
           <p className="text-[11px] text-slate-500 mt-0.5">Contacts with emails @this-domain auto-link to this company.</p>
         </div>
         <div className="spark-field">
@@ -765,7 +765,7 @@ export function SparkAccountsPage() {
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Website</label>
-          <input className="spark-field-input" value={form.website} onChange={e => setForm({ ...form, website: e.target.value })} placeholder="https://acme.com" />
+          <input className="spark-field-input" value={form.website} onChange={e => setForm({ ...form, website: e.target.value })} placeholder="https://yourbusiness.com" />
         </div>
       </SparkDrawer>
     </Frame>

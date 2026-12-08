@@ -1651,7 +1651,7 @@ export function SparkLeadGenNewPage({ embedded = false }: { embedded?: boolean }
               <input
                 value={profileName}
                 onChange={(e) => setProfileName(e.target.value)}
-                placeholder="For example: Springfield property managers (Balanced)"
+                placeholder="For example: Your city property managers (Balanced)"
                 className="w-full text-sm border border-slate-300 rounded p-1.5 mt-0.5 focus:border-[#EF6C33] focus:outline-none focus:ring-1 focus:ring-[#EF6C33]"
                 autoFocus
               />

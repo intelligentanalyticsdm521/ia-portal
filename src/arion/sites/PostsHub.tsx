@@ -515,7 +515,7 @@ function LandingModal({ siteId, landing, onClose }: { siteId: string; landing: P
     }>
       <div style={{ display: 'grid', gap: 12, padding: 4 }} data-testid="landing-modal">
         {error && <Note tone="bad">{error}</Note>}
-        <label style={label}>Name<input style={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Lawn Tips" /></label>
+        <label style={label}>Name<input style={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your post list name" /></label>
         <label style={label}>Address on your website
           <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={hint}>/</span><input style={field} value={address} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} /><span style={hint}>/</span></span>
         </label>

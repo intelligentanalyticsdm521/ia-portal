@@ -376,7 +376,7 @@ export function VoiceProfileEditorModal({ open, onClose, onChanged }: Props) {
                 setDraft={setKeywordDraft}
                 onAdd={addKeyword}
                 onRemove={removeKeyword}
-                placeholder="e.g. Acme Corp, AcmeFlow, “Built for trades”"
+                placeholder="e.g. Your business name, your product names, a tagline"
                 accent="#10b981"
               />
             </Section>

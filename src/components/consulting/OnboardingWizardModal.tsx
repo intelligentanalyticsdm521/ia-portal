@@ -1085,7 +1085,7 @@ function ProfileSection({ profile, setProfile, api }: { profile: BusinessProfile
       <Field label="Suite / unit" value={profile.address_line2} onChange={(v) => setProfile({ ...profile, address_line2: v })} placeholder="optional" />
       <div className="grid grid-cols-3 gap-3">
         <Field label="City" value={profile.address_city} onChange={(v) => setProfile({ ...profile, address_city: v })} />
-        <Field label="State" value={profile.address_state} onChange={(v) => setProfile({ ...profile, address_state: v })} placeholder="IA, AZ, CA…" />
+        <Field label="State" value={profile.address_state} onChange={(v) => setProfile({ ...profile, address_state: v })} placeholder="Two-letter state code" />
         <Field label="ZIP" value={profile.address_zip} onChange={(v) => setProfile({ ...profile, address_zip: v })} />
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -2378,7 +2378,7 @@ function ArionSeoKeywordPicker({ siteId, tenantId, seoAddonTier }: {
                 value={seed}
                 onChange={(e) => setSeed(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); runResearch(); } }}
-                placeholder='e.g. "mobile detailing des moines"'
+                placeholder='e.g. "your service your city"'
                 className={inputCls}
               />
               <button
@@ -3338,7 +3338,7 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
                   label={idx === 0 ? "Display name" : ""}
                   value={s.display_name}
                   onChange={(val) => setV({ ...v, senders: v.senders.map((row, i) => i === idx ? { ...row, display_name: val } : row) })}
-                  placeholder="Acme Marketing"
+                  placeholder="Your business name"
                 />
                 <Field
                   label={idx === 0 ? "Reply-to (optional)" : ""}

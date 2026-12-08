@@ -695,7 +695,7 @@ export function OliverSettingsPage() {
             <input
               type="text"
               style={inputStyle}
-              placeholder="Springfield"
+              placeholder="Your city"
               value={bizDraft?.city || ""}
               onChange={(e) => setBizDraft({ ...bizDraft, city: e.target.value })}
             />

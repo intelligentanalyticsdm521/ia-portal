@@ -458,7 +458,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         <div style={{ background: '#F8FAFC', borderRadius: 6, padding: '12px 16px' }}>
           <div style={{ fontSize: 11, color: '#5A7A8A', textTransform: 'uppercase' }}>Non-brand queries</div>
           <div style={{ fontSize: 20, fontWeight: 600, color: '#0B1C24', marginTop: 4 }}>45 clicks</div>
-          <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>"analytics des moines", "des moines analytics", etc.</div>
+          <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>"your service your city", "your city your service", etc.</div>
         </div>
       </div>
     </div>

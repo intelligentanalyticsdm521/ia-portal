@@ -369,7 +369,7 @@ function LocationDrawer({ location, onClose, onSaved, onTierBlocked, api }: {
           <button onClick={onClose} style={{ background: "transparent", border: 0, fontSize: 22, color: "#5A7A8A", cursor: "pointer" }} aria-label="Close">×</button>
         </div>
         <div style={{ padding: 20, display: "grid", gap: 14 }}>
-          <label><span style={pLabel}>Name *</span><input style={pInput} placeholder="Downtown, North Side, Austin…" value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
+          <label><span style={pLabel}>Name *</span><input style={pInput} placeholder="Your location name" value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
           <label><span style={pLabel}>Street address</span><input style={pInput} value={address1} onChange={(e) => setAddress1(e.target.value)} /></label>
           <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 8 }}>
             <label><span style={pLabel}>City</span><input style={pInput} value={city} onChange={(e) => setCity(e.target.value)} /></label>

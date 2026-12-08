@@ -619,7 +619,7 @@ export function SparkQrCodesPage() {
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Address</label>
-          <input className="spark-field-input" value={vcard.address} onChange={e => setVcard({ ...vcard, address: e.target.value })} placeholder="1200 Main St, Springfield, IL 62701" />
+          <input className="spark-field-input" value={vcard.address} onChange={e => setVcard({ ...vcard, address: e.target.value })} placeholder="Your street address, city, state and ZIP" />
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Logo</label>
@@ -641,7 +641,7 @@ export function SparkQrCodesPage() {
         {editingId && (
           <div className="spark-field">
             <label className="spark-field-label">Label (internal)</label>
-            <input className="spark-field-input" value={vcardLabel} onChange={e => setVcardLabel(e.target.value)} placeholder="Business card: Brandon Sheriff" />
+            <input className="spark-field-input" value={vcardLabel} onChange={e => setVcardLabel(e.target.value)} placeholder="Business card: Your name" />
           </div>
         )}
         <div className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-md p-3">
