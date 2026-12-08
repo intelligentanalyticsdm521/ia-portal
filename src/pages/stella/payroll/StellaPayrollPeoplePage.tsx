@@ -328,6 +328,13 @@ function PersonWindow({ workerId, onClose, onSaved, startOnDetails, focus, revie
                   </label>
                 </div>
               )}
+              {/* Leaving: Last day worked lives on the OLIVER worker record and starts final pay there (8 Dec 2026, Codex
+                  final-pay ease 3: "no departure control or direct link to her OLIVER worker record"). Same deep link the
+                  Payroll Checker's Fix it uses. */}
+              <div style={{ ...card, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 12 }} data-tour="payroll-person-leaving">
+                <span>Leaving? Set the last day worked on the worker record; IDA then sets up final pay.</span>
+                <Link to={`/app/services/oliver_workers?worker=${encodeURIComponent(workerId)}`} style={{ ...btn("plain"), textDecoration: "none" }} data-tour="payroll-person-last-day">Last day worked and final pay</Link>
+              </div>
               {su && employee && (
                 <div style={{ ...card, display: "flex", flexDirection: "column", gap: 6 }} data-tour="payroll-person-earlier-pay">
                   <div style={{ ...h3, margin: 0 }}>{W.earlierPay} ({su.year})</div>
