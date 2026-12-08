@@ -57,7 +57,7 @@ test("the save button says whether the customer is emailed", async () => {
 test("Open it on an Already a customer match opens that customer's record", () => {
   const page = read("src/pages/oliver/OliverContactsPage.tsx");
   assert.match(page, /const focus = linkParams\.get\("focus"\);/);
-  assert.match(page, /if \(focus\) setPickedId\(focus\);/);
+  assert.match(page, /if \(focus\) \{ setPickedId\(focus\);/);
   assert.match(page, /next\.delete\("focus"\)/, "read once, so Back does not re-open it");
 });
 

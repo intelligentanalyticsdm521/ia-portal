@@ -70,8 +70,10 @@ test("BASE-7: Campaigns sorts by Name, Status and Last sent; the whole list is s
   for (const k of ['key: "name", header: "Name", sortable: true', 'key: "status", header: "Status", sortable: true', 'key: "lastSent", header: "Last sent", sortable: true']) {
     assert.ok(page.includes(k), k);
   }
-  assert.ok(page.includes("const sortedRows = pinFirst(sortRows(shownRows, columns, sort),"), "the page sorts every matching campaign");
-  assert.ok(page.indexOf("sortRows(shownRows, columns, sort)") < page.indexOf("pageSlice(sortedRows, page, perPage)"), "sort, then cut the page");
+  // 8 Dec 2026 (SPARK round 4): the sort the page holds, or Last sent newest first on the Sent pill until a header is clicked.
+  assert.ok(page.includes('const effectiveSort: SortState = sort ?? (status === "sent" ? { key: "lastSent", direction: "desc" } : null);'), "Sent opens newest first");
+  assert.ok(page.includes("const sortedRows = pinFirst(sortRows(shownRows, columns, effectiveSort),"), "the page sorts every matching campaign");
+  assert.ok(page.indexOf("sortRows(shownRows, columns, effectiveSort)") < page.indexOf("pageSlice(sortedRows, page, perPage)"), "sort, then cut the page");
   assert.match(page, /sort=\{sort\}\s*onSortChange=\{setSort\}/, "the table draws the arrows the page holds");
   assert.equal(CAMPAIGN_PAGE_SIZE, 25);
   const dt = read(`${UI}/DataTable.tsx`);
@@ -235,7 +237,7 @@ test("a draft just made is first on page 1, with every status, no search and its
   assert.deepEqual(pinFirst([1, 2, 3, 4], (n) => n === 3), [3, 1, 2, 4]);
   assert.deepEqual(pinFirst([1, 2], (n) => n === 9), [1, 2], "nothing made: the order stands");
   const page = strip(read(PAGE));
-  assert.match(page, /const sortedRows = pinFirst\(sortRows\(shownRows, columns, sort\), \(c\) => c\.id === justCreatedId\);/);
+  assert.match(page, /const sortedRows = pinFirst\(sortRows\(shownRows, columns, effectiveSort\), \(c\) => c\.id === justCreatedId\);/);
   assert.match(page, /setJustCreatedId\(id\);\s*setStatus\("all"\);\s*setSearch\(""\);\s*setPage\(1\);/);
   assert.match(page, /if \(madeChannel !== tab\) setTab\(madeChannel\);/);
 });
