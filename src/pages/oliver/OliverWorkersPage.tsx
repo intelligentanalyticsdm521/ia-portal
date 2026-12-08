@@ -489,6 +489,9 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
   }
 
   async function save() {
+    // A business with more than one location: every worker works at one at least (8 Dec 2026, Codex: Save on a worker
+    // with none showed "OLIVER API 400: {"error":"location_ids must be a non-empty array ..."}").
+    if (multi && !locationIds.length) { setErr(`Pick at least one location ${worker?.first_name ? `${worker.first_name} works at` : "for this person"}, then Save.`); return; }
     setBusy(true); setErr(null); setLimit(null);
     // The home address's save says whether the map found it; the Team page shows that sentence.
     let homeNote: { ok: boolean; text: string } | undefined;
@@ -542,7 +545,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
     } catch (e) {
       // A user past the plan's number (3.9): the sentence and the way up; the drawer and what was typed stay.
       const lim = planLimitFromError(e);
-      if (lim) setLimit(lim); else setErr((e as Error).message);
+      if (lim) setLimit(lim); else setErr(apiErrorMessage(e) || "That was not saved. Please try again.");
     }
     finally { setBusy(false); }
   }
