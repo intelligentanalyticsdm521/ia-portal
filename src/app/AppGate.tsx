@@ -132,31 +132,34 @@ export function AppGate({ children }: { children: React.ReactNode }) {
   const welcomeRedirectRef = useRef(false);
   const welcomeForOther = welcomeEmailForOther(window.location.search, accountEmail(activeAccount));
   useEffect(() => {
-    if (isAuthenticated && !welcomeForOther) return;
-    // The link's email already signed in on this browser: make that sign-in the active one and load again (the
-    // session check then runs as it, claims its invitation and goes back to the setup page).
-    if (welcomeForOther) {
-      const known = msal.getAllAccounts().find((a) => accountEmail(a) === welcomeForOther);
-      const switchKey = `welcome_switch:${welcomeForOther}`;
+    // Decide only once MSAL has finished starting up and reading its cache: before that nobody looks signed in, and
+    // a link for another email jumped straight to create-account even with someone signed in (8 Dec 2026).
+    if (inProgress !== InteractionStatus.None) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('welcome') !== '1') return;
+    const accounts = msal.getAllAccounts();
+    const active = msal.getActiveAccount() ?? accounts[0] ?? null;
+    if (active) {
+      const other = welcomeEmailForOther(window.location.search, accountEmail(active));
+      if (!other) return; // the link's own sign-in: the session check runs as it
+      // The link's email already signed in on this browser: make that sign-in the active one and load again.
+      const known = accounts.find((a) => accountEmail(a) === other);
+      const switchKey = `welcome_switch:${other}`;
       if (known && sessionStorage.getItem(switchKey) !== '1') {
         sessionStorage.setItem(switchKey, '1'); // once per email per tab: never a reload loop
         msal.setActiveAccount(known);
         window.location.reload();
-        return;
       }
-      // Signed in as someone else and that email is not known here: the choice screen below (Sign in as / Continue
-      // as), never an automatic jump to create-account (it hit Life IQ's existing login, 8 Dec 2026).
-      if (isAuthenticated) return;
+      // Otherwise the choice screen below (Sign in as / Continue as), never an automatic jump to create-account.
+      return;
     }
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('welcome') !== '1') return;
     const hint = params.get('prefill_email') || undefined;
     const guardKey = `welcome_create_redirect:${String(hint || '').toLowerCase()}`;
     if (welcomeRedirectRef.current || sessionStorage.getItem(guardKey) === '1') return;
     welcomeRedirectRef.current = true;
     sessionStorage.setItem(guardKey, '1');
     login({ create: true, loginHint: hint });
-  }, [isAuthenticated, welcomeForOther, login, msal]);
+  }, [inProgress, isAuthenticated, welcomeForOther, login, msal]);
 
   // Your businesses (17 Nov 2026): a business picked on the other address arrives here
   // (main.tsx consumeBusinessHandoff). This address has its own sign-in cache, so sign in once,
