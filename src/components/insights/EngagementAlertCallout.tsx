@@ -29,13 +29,18 @@ const STYLE: Record<EngagementAlert["severity"], { box: string; chip: string; la
 export function EngagementAlertCallout({ platform }: { platform: "spark" | "oliver" | "arion" }) {
   const spark = useSparkApi();
   const [alerts, setAlerts] = useState<EngagementAlert[]>([]);
+  const [setupCount, setSetupCount] = useState(0);
 
   const load = useCallback(async () => {
     if (!spark.ready) return;
     try {
       await spark.post("/api/v1/engagement-alerts/run", {}).catch(() => {});
       const r = await spark.get<{ data: { alerts: EngagementAlert[] } }>("/api/v1/engagement-alerts");
-      setAlerts((r.data?.alerts || []).filter((a) => a.platform === platform).slice(0, 2));
+      const mine = (r.data?.alerts || []).filter((a) => a.platform === platform);
+      setSetupCount(mine.filter((a) => a.severity === "setup").length);
+      // every set-up item shows (the count above says how many), then other alerts up to two in all
+      const setup = mine.filter((x) => x.severity === "setup");
+      setAlerts([...setup, ...mine.filter((x) => x.severity !== "setup")].slice(0, Math.max(2, setup.length)));
     } catch { /* callout is additive — the dashboard renders regardless */ }
   }, [spark, platform]);
 
@@ -51,6 +56,12 @@ export function EngagementAlertCallout({ platform }: { platform: "spark" | "oliv
   if (!alerts.length) return null;
   return (
     <div className="space-y-2 mb-4">
+      {setupCount > 0 && (
+        <div className="text-xs font-semibold text-slate-700" data-setup-count>
+          {setupCount} {setupCount === 1 ? "thing" : "things"} to set up
+          {platform === "arion" ? <span className="font-normal text-slate-500">. These are about your first website (each one names it), not the website picked at the top.</span> : null}
+        </div>
+      )}
       {alerts.map((a) => {
         const s = STYLE[a.severity] || STYLE.stale;
         return (

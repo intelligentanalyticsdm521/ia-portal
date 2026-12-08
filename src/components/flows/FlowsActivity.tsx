@@ -202,7 +202,7 @@ export function FlowsHistory({ only, words }: { only?: FlowTagFilter; words?: Li
       {perFlow === null && <p className="text-xs text-slate-500">Loading...</p>}
       {perFlow && (
         <p className="mb-2 text-xs text-slate-600" data-flows-history-ida-link>
-          This list is your workflows' runs, the latest 20 of each. For what IDA did for you, when, and who allowed it, open <Link to="/app/services/argus_settings?view=ida&tab=log" className="font-semibold underline">Settings → IDA → What IDA did</Link>.
+          This list is your workflows' runs, the latest 20 of each. For what IDA did for you, when, and who allowed it, open <Link to="/app/services/argus_settings?view=ida&tab=log" className="inline-flex items-center rounded border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-800">Settings → IDA → What IDA did</Link>.
         </p>
       )}
       {perFlow && all.length > 0 && (

@@ -64,3 +64,10 @@ test("round 3: traffic words, Search Performance note, History points to What ID
   assert.match(src("src/arion/pages/website/HomePageSize.tsx"), /home-page-size-build/);
   assert.match(src("src/arion/pages/seo/SeoOverview.tsx"), /seo-setup-dashboard-link/);
 });
+
+test("round 4: set-up count and scope on the alerts; home page size says why", () => {
+  const c = src("src/components/insights/EngagementAlertCallout.tsx");
+  assert.match(c, /to set up/);
+  assert.match(c, /about your first website/);
+  assert.match(src("src/arion/pages/website/HomePageSize.tsx"), /the last speed test did not record a size/);
+});

@@ -42,7 +42,7 @@ export function HomePageSize({ siteId, domain, snapshot }: { siteId: string | nu
   return (
     <div data-testid="home-page-size" style={{ marginBottom: 14, padding: '10px 14px', borderRadius: 8, background: '#F8FAFC', border: '1px solid #E5EEF2', fontSize: 13, color: '#0B1C24' }}>
       <strong>Home page size:</strong> {line}
-      {line.startsWith('not measured yet') && <> <a href={`/app/services/arion_website_pages${siteId ? `?siteId=${encodeURIComponent(siteId)}` : ''}`} data-testid="home-page-size-build">Open Website → Pages</a> to build the home page; the size then shows here.</>}
+      {line.startsWith('not measured yet') && <> <a href={`/app/services/arion_website_pages${siteId ? `?siteId=${encodeURIComponent(siteId)}` : ''}`} data-testid="home-page-size-build">Open Website → Pages</a> and build the home page there: this website has none built in Website Studio yet, and the last speed test did not record a size. The size then shows here. The speed results above are not affected.</>}
     </div>
   );
 }
