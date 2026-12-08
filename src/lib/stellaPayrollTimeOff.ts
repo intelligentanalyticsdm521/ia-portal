@@ -128,7 +128,7 @@ export interface RequestCard {
   jobs_words: string | null; jobs: Array<{ job_id: string; title: string; day: string }>; approve_label: string; answered_words: string | null; start_date: string; end_date: string;
 }
 export interface RequestsData { on: boolean; title?: string; sub?: string; words?: string; waiting: RequestCard[]; answered: RequestCard[]; can_answer?: boolean; decline_label?: string; see_jobs_label?: string; payroll_words?: string }
-export interface MoveLine { job_id: string; title: string; day: string; day_words: string; line: string; options: Array<{ key: string; label: string }>; pick: string }
+export interface MoveLine { job_id: string; title: string; day: string; day_words: string; line: string; time_words?: string | null; options: Array<{ key: string; label: string; after?: string }>; pick: string }
 export interface ApprovePlan { request: RequestCard; title: string; sub: string; moves: MoveLine[]; pay_words: string; after_words: string; back_label: string; approve_label: string; minimal_words: string }
 export interface WeekData {
   title: string; week_words: string; start: string; prev: string; next: string; note: string | null;

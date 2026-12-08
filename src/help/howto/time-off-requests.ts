@@ -40,9 +40,9 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Team → Time off requests, or press Answer on Home's Needs you card. The line under the title counts what waits and what was answered this month.",
         "Each request says who, the days, the hours (for example 16.00 hr vacation, or 8.00 hr vacation + 8.00 hr unpaid), their note, and the jobs they are on those days. See the jobs lists each job and its day.",
-        "Press the request's Approve button: it names the person (Approve and move Luis's jobs), or reads Approve when they have no jobs those days. The window lists each job with who takes it: IDA suggests someone with the same skills who is free that day. Change any line: pick another person, Move to their next working day, or Leave it unassigned.",
+        "Press the request's Approve button: it names the person (Approve and move Luis's jobs), or reads Approve when they have no jobs those days. The window lists each job with who takes it: IDA suggests someone with the same skills who is free that day. Change any line: pick another person, Move to their next working day, or Leave it unassigned. Under each job, Then says who has it, which day and what time once you approve.",
         "The window says what is paid and on which payroll, and that the person gets a notice in the crew app and their days show as Off on the schedule.",
-        "Press Approve. Back leaves everything as it was. A job moved to another day keeps its time; if one could not be moved, the green line says so and you move it on the schedule.",
+        "Press Approve. The green line lists each job with who has it now, its day and its time. Back leaves everything as it was. A job moved to another day keeps its time; if one could not be moved, the green line says so and you move it on the schedule.",
       ],
     },
     {

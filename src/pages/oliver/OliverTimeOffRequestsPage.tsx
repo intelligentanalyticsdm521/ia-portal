@@ -156,6 +156,10 @@ function ApproveWindow({ q, onClose, onDone }: { q: RequestCard; onClose: () => 
                     {m.options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
                   </select>
                 </span>
+                {/* The job once the pick is made: who, day and time (Codex 8 Dec: "no preview of the retained worker or exact time"). */}
+                {m.options.find((o) => o.key === (picks[m.job_id] || m.pick))?.after && (
+                  <span className="basis-full text-xs text-slate-500" data-time-off-after={m.job_id}>Then: {m.options.find((o) => o.key === (picks[m.job_id] || m.pick))?.after}</span>
+                )}
               </label>
             ))}
           </div>
