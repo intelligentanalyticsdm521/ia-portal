@@ -93,6 +93,8 @@ export interface SummaryInputs {
   sinceLastVisit?: number;
   lastRun?: { delivered: number; target: number } | null;
   rescoredOn?: string | null;
+  /** Leads nobody has touched for 90 days that never became a contact (GET /leads/cold total). */
+  untouched?: number | null;
 }
 
 /** RR-k1.4: "250 of 500 leads · 14 new since your last visit · last run delivered 48 of 50". */
@@ -105,6 +107,7 @@ export function summaryParts(i: SummaryInputs): string[] {
   else if (i.total != null) parts.push(`${i.total} ${i.total === 1 ? "lead" : "leads"}`);
   if ((i.sinceLastVisit ?? 0) > 0) parts.push(`${i.sinceLastVisit} new since your last visit`);
   if (i.lastRun) parts.push(`last run delivered ${i.lastRun.delivered} of ${i.lastRun.target}`);
+  if ((i.untouched ?? 0) > 0) parts.push(`${i.untouched} untouched for 90 days`);
   if (i.rescoredOn) parts.push(`re-scored ${i.rescoredOn}`);
   return parts;
 }

@@ -56,7 +56,7 @@ export function SparkNpsPage() {
   return (
     <SparkPageShell
       title="NPS"
-      subtitle="Net Promoter Score: 90-day rolling"
+      subtitle="NPS Score = % of customers who would recommend you (answers 9-10) minus % who would not (0-6), over the last 90 days. It runs from -100 to 100: above 0 is good, above 50 is excellent."
       actions={
         <button onClick={() => setDrawerOpen(true)} className="spark-btn spark-btn-accent">
           <Plus className="h-3.5 w-3.5" /> Submit response

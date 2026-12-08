@@ -65,7 +65,7 @@ test("the column heads ask the server for the same four sorts", () => {
 test("PBP-46: the Senders header counts addresses and names the cold email domain", () => {
   // The pre-walk's screen: no addresses, a cold domain ready to send with two mailboxes.
   const cold = { domain: { domain: "summitlawn-mail.example", status: "active" }, setup: { state: "ready" }, mailboxes: [{ address: "a@x" }, { address: "b@x" }] };
-  assert.equal(senderHeaderLine([], cold), "0 sending addresses · 0 ready to send · cold email ready, 2 mailboxes");
+  assert.equal(senderHeaderLine([], cold), "0 sending addresses · 0 ready to send · cold email ready, 2 mailboxes (not counted above)");
   assert.equal(senderHeaderLine([{ domain_status: "verified" }, { domain_status: "pending" }], null), "2 sending addresses · 1 ready to send");
   assert.equal(senderHeaderLine([{ domain_status: "verified" }]), "1 sending address · 1 ready to send");
   assert.equal(coldDomainReady({ domain: { domain: "x", status: "setting_up" }, setup: { state: "waiting_owner" } }), true);

@@ -12,7 +12,7 @@ import { senderHeaderLine, coldDomainReady, pickSenderHint } from "../src/lib/se
 
 test("the header counts addresses and the ready ones, and names the cold email domain's state", () => {
   const cold = { domain: { domain: "summitlawn-mail.example", status: "active" }, mailboxes: [{ address: "a@x" }, { address: "b@x" }] };
-  assert.equal(senderHeaderLine([], cold), "0 sending addresses · 0 ready to send · cold email ready, 2 mailboxes");
+  assert.equal(senderHeaderLine([], cold), "0 sending addresses · 0 ready to send · cold email ready, 2 mailboxes (not counted above)");
   assert.equal(senderHeaderLine([{ domain_status: "verified" }, { domain_status: "pending" }], null), "2 sending addresses · 1 ready to send");
   assert.equal(senderHeaderLine([{ domain_status: "verified" }]), "1 sending address · 1 ready to send");
   assert.match(senderHeaderLine([], { domain: { domain: "x.example", status: "pending" }, mailboxes: [] }), /cold email setting up$/);

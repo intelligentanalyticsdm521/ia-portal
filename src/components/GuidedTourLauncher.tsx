@@ -112,9 +112,12 @@ function HelpMenuDates({ tree, expanded, onToggle, onStart, onRead }: {
   onRead: () => void;
 }) {
   const { cell, loading } = useTourState();
+  const [query, setQuery] = useState("");
   return (
     <HelpMenuPanel
       tree={tree}
+      query={query}
+      onQuery={setQuery}
       open={expanded}
       onToggle={onToggle}
       onStart={onStart}

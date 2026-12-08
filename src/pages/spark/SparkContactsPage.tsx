@@ -144,6 +144,15 @@ export function SparkContactsPage() {
   // stub row built to satisfy the modal's props is a record that looks loaded
   // and is not — the modal fetches by id anyway.
   const [detailId, setDetailId] = useState<number | null>(null);
+  // ?contactId=<id>: the New contact form's "Open it" on an "already in your records" match. Nothing read it, so the link
+  // landed on the plain list (Codex 7 Dec: "opened a list with 0 results"). It now opens that person's record.
+  useEffect(() => {
+    const wanted = Number(searchParams.get("contactId"));
+    if (!wanted) return;
+    setDetailId(wanted); setDrawer("detail");
+    const next = new URLSearchParams(searchParams); next.delete("contactId");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
   // Which row's "..." menu is open (customerKey), if any.
   const [menuKey, setMenuKey] = useState<string | null>(null);
   // The company whose delete dialog is open (Delete company and its people).

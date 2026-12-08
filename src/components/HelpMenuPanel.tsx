@@ -62,6 +62,19 @@ interface Props {
   loadingDates: boolean;
   /** Finished, from this browser's record (GuidedTour / Self Guided). */
   done: (group: HelpTreeGroup, kind: "tour" | "self") => boolean;
+  /** The search box's words (optional: a panel drawn without one lists everything). */
+  query?: string;
+  onQuery?: (q: string) => void;
+}
+
+/** The tree narrowed to what the words name: a group, a section or one of a section's pages ("NPS"). PURE. */
+export function searchHelpTree(tree: HelpTreeGroup[], query: string): HelpTreeGroup[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return tree;
+  const has = (t: string) => t.toLowerCase().includes(q);
+  return tree
+    .map((g) => (has(g.label) || has(g.tagline) ? g : { ...g, sections: g.sections.filter((s) => has(s.label) || s.pages.some(has)) }))
+    .filter((g) => has(g.label) || has(g.tagline) || g.sections.length > 0);
 }
 
 // The brand's two actions: Tour (and Read it) in IA Core Blue, Self Guided in IA Action Orange.
@@ -102,7 +115,8 @@ function keepOnScreen(el: HTMLDivElement | null): void {
   if (shift) el.style.left = `${-shift}px`;
 }
 
-export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, loadingDates, done }: Props) {
+export function HelpMenuPanel({ tree: fullTree, open, onToggle, onStart, onRead, dates, loadingDates, done, query = "", onQuery }: Props) {
+  const tree = searchHelpTree(fullTree, query);
   return (
     <div
       // Keeps the panel on screen: measured unshifted on every draw, then moved left only as far as needed
@@ -127,9 +141,16 @@ export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, lo
         </div>
       </div>
 
+      {onQuery && (
+        <div className="border-b border-iadm-blueMid px-3 py-2">
+          <input type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search Help, for example NPS or invoices"
+            aria-label="Search Help" className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" data-help-search />
+          {query.trim() && tree.length === 0 && <div className="mt-1 text-xs text-slate-500">Nothing in Help has that word. Try a shorter one.</div>}
+        </div>
+      )}
       <div className="max-h-[65vh] divide-y overflow-y-auto" data-tour="help-topics">
         {tree.map((g) => {
-          const isOpen = open.has(g.key);
+          const isOpen = open.has(g.key) || !!query.trim();
           const guided = dates(tourKey(g.key, "guided"));
           const walked = dates(tourKey(g.key, "walkthrough"));
           const last = [guided.last_taken_at, walked.last_taken_at].filter(Boolean).sort().pop() || null;

@@ -1066,6 +1066,9 @@ function LeadInboxTab() {
     }
   }, [get]);
 
+  // The 90-day untouched count shows in the line at the top, so it is read when the page opens, not only in the window.
+  useEffect(() => { void refreshColdCount(); }, [refreshColdCount]);
+
   const openCold = useCallback(async () => {
     setColdOpen(true);
     setColdResult(null);
@@ -1144,6 +1147,7 @@ function LeadInboxTab() {
   const runShown = recentRun && recentRun.status === "completed" && !dismissedRunIds.has(recentRun.run_id) ? recentRun : null;
   const summary = summaryParts({
     total: meta?.total ?? null,
+    untouched: coldCount,
     capacity: capacity ? { used: capacity.used, cap: capacity.cap, unlimited: capacity.unlimited, full: capacity.full } : null,
     sinceLastVisit: visitPillDismissed ? 0 : sinceLastVisit,
     lastRun: runShown ? { delivered: runShown.summary?.delivered ?? runShown.leads_found ?? 0, target: runShown.summary?.target_count ?? runShown.target_count ?? 0 } : null,
@@ -1538,7 +1542,7 @@ function LeadInboxTab() {
               fullNote={<>An inquiry from your own website still comes through. New B2B searches wait until you have made room.</>}
               action={
                 <button type="button" onClick={() => { setDetailsOpen(false); void openCold(); }} className="rounded-lg border border-current/30 bg-white/80 px-3 py-1.5 text-xs font-semibold hover:bg-white" data-lead-move-cold>
-                  Move cold leads
+                  Move cold leads{coldCount ? ` (${coldCount})` : ""}
                 </button>
               }
             />

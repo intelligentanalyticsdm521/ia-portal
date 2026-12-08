@@ -376,7 +376,7 @@ export const TOPIC: HelpTopic = {
       ],
       open: { label: "Open Senders", route: "/app/services/spark_senders" },
       steps: [
-        "Open Settings (the gear) → SPARK → Senders and scroll below the cold email card to Your sending addresses and Domains they send from. Each shows Ready, Waiting or Failed, and a star on the default.",
+        "Open Settings (the gear) → SPARK → Senders and scroll below the cold email card to Your sending addresses and Domains they send from. Each shows Ready, Waiting or Failed, and a star on the default. The line under Sender setup counts these everyday addresses; the cold email mailboxes belong to Lead Gen and are counted apart.",
         "Click a sender or a domain on the left to open it on the right.",
         "Check now looks up its records again. Add records for me adds them for you, which only works for a domain whose DNS we hold; otherwise the records to add by hand are listed below.",
         "Use by default makes it the address your campaigns go out from. It shows once the domain is Ready and is not the default already.",

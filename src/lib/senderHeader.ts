@@ -31,7 +31,7 @@ export function senderHeaderLine(addresses: Array<{ domain_status?: string | nul
     const m = (cold.mailboxes || []).length;
     // Short enough for the header's one line at 1366 (the domain's name is on the card right under it;
     // the long form was cut off with "..." on the 29 Nov click-through).
-    parts.push(`cold email ${coldDomainReady(cold) ? "ready" : "setting up"}${m ? `, ${m} ${m === 1 ? "mailbox" : "mailboxes"}` : ""}`);
+    parts.push(`cold email ${coldDomainReady(cold) ? "ready" : "setting up"}${m ? `, ${m} ${m === 1 ? "mailbox" : "mailboxes"} (not counted above)` : ""}`);
   }
   return parts.join(" · ");
 }

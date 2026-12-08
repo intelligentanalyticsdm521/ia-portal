@@ -75,7 +75,7 @@ import {
 } from "../../lib/salesAuthority";
 import { SIGNAL_WORDS, quoteChip, quietChip, signalIds, wantsSalesSettings, type SignalsAnswer } from "../../lib/salesSignals";
 import {
-  SALES_WORDS, closeWords, dealsIn, money, openStages, personWords, winChanceOf,
+  SALES_WORDS, closeWords, dealsIn, money, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
   type SalesDeal, type SalesStage,
 } from "../../lib/salesBoard";
 
@@ -178,6 +178,8 @@ export function SparkDealsPage() {
   const [historyFor, setHistoryFor] = useState<SalesDeal | null>(null);
   const askedProposal = useMemo(() => new URLSearchParams(search).get("proposal") || null, [search]);
   const [view, setView] = useState<"board" | "list">("board");
+  // The list shows every deal, won and lost mixed in; "Open" keeps the ones still being worked (Codex 7 Dec).
+  const [listShow, setListShow] = useState<"all" | "open">("all");
   // RR-k2.1: which panel the line of three buttons has open (one at a time; none to start).
   const [panel, setPanel] = useState<DealsPanel | null>(null);
   const [forecastLine, setForecastLine] = useState<{ open: string; month: string; winRate: string } | null>(null);
@@ -444,6 +446,12 @@ export function SparkDealsPage() {
           <span data-view-toggle>
             <FilterPills pills={[{ key: "board", label: SIGNAL_WORDS.boardView }, { key: "list", label: SIGNAL_WORDS.listView }]} active={view} onChange={(k) => setView(k as "board" | "list")} dataTour="deals-view" />
           </span>
+          {view === "list" && (
+            <span data-list-show>
+              <FilterPills pills={[{ key: "all", label: "All deals" }, { key: "open", label: "Open" }]} active={listShow} onChange={(k) => setListShow(k as "all" | "open")} />
+            </span>
+          )}
+          {deals.length > 0 && <span className="text-xs text-slate-600" data-open-deals-line>{openDealsLine(deals)}</span>}
         </div>
       }
       loading={loading}
@@ -496,7 +504,7 @@ export function SparkDealsPage() {
         else setNotice("This proposal is not on a deal. Open it from Quotes & Proposals.");
       }} />}
 
-      {panel === "forecast" && pipelines.length > 0 && <DealsForecastCard get={get} pipelineId={pipelineId} refreshKey={boardTick} />}
+      {panel === "forecast" && pipelines.length > 0 && <DealsForecastCard get={get} pipelineId={pipelineId} refreshKey={boardTick} deals={deals} />}
 
       {panel === "renewals" && pipelines.length > 0 && <AccountGrowthPanel api={{ get, post, put }} onMade={(msg) => { setNotice(msg); void loadBoard(); }} />}
 
@@ -515,7 +523,7 @@ export function SparkDealsPage() {
       ) : view === "list" ? (
         <div data-deals-list>
           <DataTable
-            rows={deals}
+            rows={listShow === "open" ? deals.filter((d) => d.status === "open") : deals}
             columns={listColumns}
             rowKey={(d) => String(d.id)}
             onRowClick={(d) => setOpenDealId(d.id)}
@@ -696,6 +704,11 @@ export function SparkDealsPage() {
             {columns.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </div>
+        {sameOpenDeal(deals, person, form.title, form.value) && (
+          <p className="text-xs text-amber-800" role="status" data-deal-duplicate>
+            This person already has an open deal called "{form.title.trim()}" for the same amount. Open that deal instead, or change the name or amount to make a second one.
+          </p>
+        )}
         {formError && <p className="text-xs text-rose-700" role="alert" data-deal-error>{formError}</p>}
       </SparkDrawer>
 

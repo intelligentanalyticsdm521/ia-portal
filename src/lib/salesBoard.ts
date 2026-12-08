@@ -46,6 +46,23 @@ export function money(v: number | string | null | undefined): string {
   return `$${n.toLocaleString("en-US", cents ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 })}`;
 }
 
+/** The open deals in a few words: how many, the total, and the biggest one. PURE. */
+export function openDealsLine(deals: SalesDeal[]): string {
+  const open = deals.filter((d) => d.status === "open");
+  if (!open.length) return "No open deals.";
+  const total = open.reduce((n, d) => n + (Number(d.value) || 0), 0);
+  const big = open.reduce((b, d) => ((Number(d.value) || 0) > (Number(b.value) || 0) ? d : b), open[0]);
+  return `${open.length} open deal${open.length === 1 ? "" : "s"} worth ${money(total)}. Largest: ${big.title}, ${money(big.value)}.`;
+}
+
+/** An open deal for the same person with the same name and value, if there is one (warn before a second is made). PURE. */
+export function sameOpenDeal(deals: SalesDeal[], person: { kind: string; id: number | string } | null, title: string, value: number | string): SalesDeal | null {
+  const t = (title || "").trim().toLowerCase();
+  if (!person || !t) return null;
+  return deals.find((d) => d.status === "open" && d.title.trim().toLowerCase() === t && (Number(d.value) || 0) === (Number(value) || 0)
+    && (person.kind === "contact" ? String(d.contact_id ?? "") === String(person.id) : String(d.lead_id ?? "") === String(person.id))) || null;
+}
+
 /** "Closes 14 Nov" / "No close date". */
 export function closeWords(date: string | null | undefined): string {
   if (!date) return "No close date";
