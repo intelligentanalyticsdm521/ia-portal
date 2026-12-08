@@ -12,6 +12,9 @@
 // Brand Voice page had, through the same wall (PlanWall). The logo editor and
 // the one-page brand guide PDF are not built yet (the Design Builder's Logo
 // mode), so they are not offered here.
+//
+// "Not picked yet" (8 Dec 2026, the website sign-up's Brand step, decision 8): a business that skipped the brand at
+// sign-up sees the mark at the top, with Keep this as my brand (arion/build/BrandNotPicked.tsx).
 import { useSearchParams } from "react-router-dom";
 import { Lock } from "lucide-react";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
@@ -21,6 +24,7 @@ import { useProductAccess } from "../../hooks/useProductAccess";
 import { tabOpen, tabsFor } from "../../arion/arionNavMap";
 import { BrandIdentityPage } from "../settings/BrandIdentityPage";
 import { VoicePage } from "./VoicePage";
+import { BrandNotPicked } from "../../arion/build/BrandNotPicked";
 
 export function BrandKitPage() {
   const [params, setParams] = useSearchParams();
@@ -61,6 +65,8 @@ export function BrandKitPage() {
           );
         })}
       </div>
+      {/* Skip for now on the website's Brand step: "Not picked yet" until they keep it or pick their own (8 Dec 2026). */}
+      <BrandNotPicked />
       <div role="tabpanel">
         {active.id === "identity" ? (
           <BrandIdentityPage embedded />
