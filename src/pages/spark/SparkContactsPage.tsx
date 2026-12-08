@@ -174,6 +174,8 @@ export function SparkContactsPage() {
    * still can't point at a record they didn't just create.
    */
   const [justCreatedId, setJustCreatedId] = useState<number | null>(null);
+  // After a save the window closes; this line on the page still says who was saved (8 Dec 2026).
+  const [addedNotice, setAddedNotice] = useState<string | null>(null);
   const [importText, setImportText] = useState("");
   /** Rows parsed from an uploaded .csv/.xlsx, ready to send. */
   const [importFileRows, setImportFileRows] = useState<ReturnType<typeof toContact>[] | null>(null);
@@ -475,6 +477,7 @@ export function SparkContactsPage() {
       // justCreatedId. If the response has no id we simply mark nothing,
       // which is the safe direction: no hook beats the wrong hook.
       if (newId) setJustCreatedId(newId);
+      setAddedNotice(`Saved ${[form.first_name, form.last_name].filter(Boolean).join(" ").trim() || form.email}.`);
       setDrawer(null);
       setForm({ first_name: "", last_name: "", email: "", phone: "", title: "" });
       setCompany(NO_COMPANY);
@@ -783,6 +786,11 @@ export function SparkContactsPage() {
       error={error}
     >
       <SparkUsageCapacityBanner metric="contacts" className="mb-3" />
+      {addedNotice && (
+        <div role="status" data-testid="customer-saved-notice" style={{ padding: 12, margin: "8px 0", background: "#F0FDF4", border: "1px solid #BBF7D0", borderRadius: 8, color: "#15803D", fontSize: 13 }}>
+          <strong>{addedNotice}</strong>
+        </div>
+      )}
       {/* IDA Basic after Add a website (MOCKUP_ADD_A_WEBSITE_2026-11-11): keep the new website's contacts apart. */}
       <AddWebsiteFollowupCard />
       <ReportBar product="spark" detail={insightsPayload?.detail} reports={[
@@ -930,6 +938,7 @@ export function SparkContactsPage() {
           // Keep the new person's id so its row carries the walkthrough hook (justCreatedId),
           // and refresh the list and the usage strip, as the old form did.
           if (added.contact_id) setJustCreatedId(added.contact_id);
+          setAddedNotice(`Saved ${added.name}.`);
           void reload({ quiet: true });
         }}
       />

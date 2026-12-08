@@ -39,7 +39,7 @@ test("OLIVER > Customers refreshes quietly while the drawer or a record is open 
   // The page wrapper swaps its children for a spinner while loading: a loud reload unmounted the
   // open drawer (the Saved. box never showed) and closed the record after Add location.
   assert.match(oliver, /const reload = useCallback\(async \(opts\?: \{ quiet\?: boolean \}\) => \{\s*(\/\/[^\n]*\n\s*)*if \(!opts\?\.quiet\) setLoading\(true\);/);
-  assert.match(oliver, /door="oliver-customers"[\s\S]*?onCreated=\{\(\) => \{ void reload\(\{ quiet: true \}\); \}\}/);
+  assert.match(oliver, /door="oliver-customers"[\s\S]*?onCreated=\{\(added\) => \{ setAddedNotice\(`Saved \$\{added\.name\}\.`\); void reload\(\{ quiet: true \}\); \}\}/);
   assert.doesNotMatch(oliver, /onChanged=\{reload\}/, "every record on this page refreshes quietly");
   // The same on SPARK > Contacts and SPARK > Companies.
   const spark = read("src/pages/spark/SparkContactsPage.tsx");
