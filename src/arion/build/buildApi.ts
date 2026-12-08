@@ -30,6 +30,9 @@ export interface BuildBusiness {
   team: { name: string; role: string }[];
   phone: string;
   email: string;
+  /** Step A's "Show my phone / email on my website" ticks; new builds start unticked; missing (an old draft) = shown. */
+  showPhone?: boolean;
+  showEmail?: boolean;
   websiteUrl: string;
   address: { line1: string; city: string; state: string; postal: string };
   hours: Record<string, { open: string | null; close: string | null; closed: boolean }> | null;
