@@ -165,15 +165,9 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     if (params.get('welcome') === '1' && active) {
       const other = welcomeEmailForOther(window.location.search, accountEmail(active));
       if (!other) return; // the link's own sign-in: the session check runs as it
-      // The link's email already signed in on this browser: make that sign-in the active one and load again.
-      const known = accounts.find((a) => accountEmail(a) === other);
-      const switchKey = `welcome_switch:${other}`;
-      if (known && sessionStorage.getItem(switchKey) !== '1') {
-        sessionStorage.setItem(switchKey, '1'); // once per email per tab: never a reload loop
-        msal.setActiveAccount(known);
-        window.location.reload();
-      }
-      // Otherwise the choice screen below (Sign in as / Continue as), never an automatic jump to create-account.
+      // Approved mockup MOCKUP_MULTI_SIGNIN_2026-12-08 (decision 4A): a link for another email ASKS first, even when
+      // that email already signed in on this browser: the choice screen below offers Continue as Y (a switch, no
+      // password) or Stay as X. Never a silent switch, never an automatic jump to create-account.
       return;
     }
     // A signin=1 link (the setup page's "Already have one? Sign in instead") with someone signed in asks on the link
@@ -836,6 +830,24 @@ export function AppGate({ children }: { children: React.ReactNode }) {
       const q = p.toString();
       window.location.assign(`${window.location.pathname}${q ? `?${q}` : ''}`);
     };
+    // The link's email already signed in on this browser: Continue as Y switches to it (no password), as the mockup.
+    const knownOther = (() => { try { return msal.getAllAccounts().find((a) => accountEmail(a) === welcomeForOther) ?? null; } catch { return null; } })();
+    if (knownOther) {
+      return (
+        <div className="mx-auto max-w-md px-6 py-16" data-welcome-other data-welcome-known>
+          <h1 className="text-lg font-semibold">This link is for {welcomeForOther}</h1>
+          <p className="mt-2 text-sm text-gray-700">Continue as {welcomeForOther}? It is already signed in on this browser, so no password is needed.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" data-welcome-switch className="rounded-md bg-violet-600 px-4 py-2 text-sm font-semibold text-white" onClick={() => switchSignIn(msal, knownOther, null)}>
+              Continue as {welcomeForOther}
+            </button>
+            <button type="button" data-welcome-continue className="rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-800" onClick={continueAsCurrent}>
+              Stay as {current || 'this sign-in'}
+            </button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="mx-auto max-w-md px-6 py-16" data-welcome-other>
         <h1 className="text-lg font-semibold">This link is for {welcomeForOther}</h1>

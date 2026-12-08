@@ -76,7 +76,7 @@ export const TOPIC: HelpTopic = {
       heading: "A link for another email",
       asks: ["you're signed in as", "continue as", "stay as", "this link is for another email", "welcome back this link is for the sign-in you are already using", "already has a sign-in sign in instead"],
       text: [
-        "When a welcome link is for a different email than the one signed in, and that email already has a sign-in in this browser, the Portal makes it the one in use. Otherwise it says This link is for Y: Sign in as Y opens Microsoft's sign-in with the email filled in (Microsoft's page has Create one if it has no sign-in yet), and Continue as X carries on as you are. The setup page's Already have one? Sign in instead link, opened while someone else is signed in, asks first the same way.",
+        "When a welcome link is for a different email than the one signed in, the Portal asks first and never switches by itself: it says This link is for Y. When Y already has a sign-in in this browser, Continue as Y switches to it with no password, and Stay as X carries on as you are. Otherwise Sign in as Y opens Microsoft's sign-in with the email filled in (Microsoft's page has Create one if it has no sign-in yet), and Continue as X carries on as you are. The setup page's Already have one? Sign in instead link, opened while someone else is signed in, asks first the same way.",
         "On First, create your sign-in, when this browser is signed in as someone else, a line says that sign-in stays as it is and the new one is added next to it. Already have one? Sign in instead opens Microsoft's sign-in with the email filled in.",
       ],
     },

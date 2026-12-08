@@ -36,9 +36,11 @@ test("the active sign-in survives a page load; Sign in as Y (already here) makes
   const pca = readFileSync(new URL("../src/auth/pca.ts", import.meta.url), "utf8");
   assert.match(pca, /const current = msal\.getActiveAccount\(\);\n  if \(current && existing\.some\(\(a\) => a\.homeAccountId === current\.homeAccountId\)\) return;/);
   const gate = readFileSync(new URL("../src/app/AppGate.tsx", import.meta.url), "utf8");
-  assert.match(gate, /const known = accounts\.find\(\(a\) => accountEmail\(a\) === other\);/);
-  assert.match(gate, /welcome_switch:\$\{other\}/);
-  assert.match(gate, /msal\.setActiveAccount\(known\);\n\s+window\.location\.reload\(\);/);
+  // Approved mockup (decision 4A): a link for an email already signed in here ASKS first; Continue as Y switches (no password).
+  assert.doesNotMatch(gate, /welcome_switch:/, "no silent switch on a welcome link");
+  assert.match(gate, /data-welcome-known/);
+  assert.match(gate, /onClick=\{\(\) => switchSignIn\(msal, knownOther, null\)\}/);
+  assert.ok(gate.indexOf("data-welcome-known") < gate.indexOf(">Session not established<"), "the question comes before the dead end");
 });
 
 test("signed in as someone else: a choice screen (Sign in as / Continue as), never 'Session not established' or a silent create", () => {

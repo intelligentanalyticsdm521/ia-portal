@@ -146,8 +146,7 @@ test("a link for another email draws the link screen and never bootstraps first 
   assert.match(gate, /if \(linkScreen\.kind === 'create'\) \{\s*setFlag\(`welcome_create_redirect:\$\{email\}`\);\s*login\(\{ create: true, loginHint: email \}\);/);
   assert.match(gate, /else login\(\{ loginHint: email, prompt: 'login' \}\);/);
   assert.match(gate, /window\.history\.replaceState\(window\.history\.state, '', `\$\{window\.location\.pathname\}\$\{withoutLinkParams\(window\.location\.search\)\}/);
-  // Merged onto review/1117 (8 Dec 2026): the welcome=1 flow keeps its production switch to a known sign-in (once per
-  // email per tab); the link screen is only for the setup page's signin=1 link, so exactly ONE silent switch remains.
-  assert.equal((gate.match(/msal\.setActiveAccount\(known\);/g) || []).length, 1, "one silent switch: the welcome=1 production flow");
+  // Approved mockup (decision 4A): no silent switch anywhere; a known email is a Continue as Y button (switchSignIn).
+  assert.equal((gate.match(/msal\.setActiveAccount\(known\);/g) || []).length, 0, "no silent switch");
   assert.match(gate, /q\.get\('signin'\) === '1' && q\.get\('welcome'\) !== '1'/, "the link screen is for signin=1 links only");
 });
