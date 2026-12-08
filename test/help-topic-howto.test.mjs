@@ -90,7 +90,7 @@ describe("2. /app/help/<id> draws the topic's own How To", () => {
     const t = HELP_TOPICS.find((x) => x.id === "plan-limits");
     const html = ui.render(ui.TopicHowTo, { topic: t, walk: null, onTopic: noop });
     assert.match(html, /<h1[^>]*>When you reach a plan limit<\/h1>/);
-    for (const h of ["Two messages, the same on every limit", "Social networks (ARION)", "Social posts a month (ARION Free)", "Storage (ARION)", "Users (OLIVER)", "Contacts and emails (SPARK)"]) assert.ok(html.includes(`data-howto-section="${esc(h)}"`), h);
+    for (const h of ["Two messages, the same on every limit", "Social networks (ARION)", "Social posts a month (ARION)", "Storage (ARION)", "Users (OLIVER)", "Contacts and emails (SPARK)"]) assert.ok(html.includes(`data-howto-section="${esc(h)}"`), h);
   });
   test("the page keeps Tour and Self Guided (the topic's own launches) and Open <page>", () => {
     const t = HELP_TOPICS.find((x) => x.id === "plan-limits");

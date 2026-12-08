@@ -162,6 +162,20 @@ function engineSections(q: string, meaning: ReadonlyMap<string, number> | null, 
 }
 
 /**
+ * The words the help is searched with (ask-ida-pass3-1208, test bank x01#2): a correction or a short follow-up ("No, I
+ * mean the rate for my second location") is searched together with the owner's question before it ("Where is the sales
+ * tax setting?"), so IDA gets that topic's How To (Steps: add a sales tax rate) and not only pages about locations.
+ * Anything else is searched as itself. PURE.
+ */
+const FOLLOW_ON = /^\s*((no|nope|nah|actually|wait|sorry)\b[\s,.!-]*((i|we) (mean|meant)\b)?|(i|we) (mean|meant)\b|what about\b|and (the|my|for)\b|how about\b|same for\b)/i;
+export function helpQueryOf(text: string, lastAsked: string | null | undefined): string {
+  const t = String(text || "").trim();
+  const before = String(lastAsked || "").trim();
+  if (!before || before === t) return t;
+  return FOLLOW_ON.test(t) || (t.split(/\s+/).length <= 6 && /\b(it|that|this|them|those|there)\b/i.test(t)) ? `${before} ${t}` : t;
+}
+
+/**
  * The help that fits a question, at most HELP_EXCERPTS_MAX pieces; [] when nothing fits. `meaning`: the meaning model's
  * near sections the panel already fetched for IDA Basic (lib/idaBasic/serverCorpus.ts semanticMap), or null.
  */

@@ -265,6 +265,21 @@ export interface ArgusDoPartsProps {
   loadPreview?: (proposalId: string) => Promise<WebsiteChangeView | null>;
 }
 
+/**
+ * Whether a bubble part draws anything (8 Dec 2026, clicked on IA's production Ask IDA: an empty IDA bubble stood under
+ * the owner-words card because the turn's last parts, the how record and an empty sources list, draw nothing). PURE.
+ */
+export function bubbleDraws(p: Part): boolean {
+  switch (p.type) {
+    case "text": return String(p.text || "").trim().length > 0;
+    case "link": return true;
+    case "sources": return lookedAtOfParts([p]).length > 0;
+    case "suggestions": return (p.items || []).length > 0;
+    case "question": return true;
+    default: return false;
+  }
+}
+
 /** One IDA turn, part by part, beside IDA's orb, with where IDA routed it on top. */
 export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, onUndo, onOpen, cards = {}, onCard, onSeeAll, onShowWork, loadPreview }: ArgusDoPartsProps) {
   const hops = routesOfTurn(parts, answered, cards);
@@ -277,6 +292,8 @@ export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, o
       // IDA's Documents pane setting (8 Dec 2026, clicked on the review stack): drawn as a card so it runs and shows; in the
       // bubble it drew nothing and the pane never hid what IDA said it hid.
       || p.type === "docs_filter";
+    // A part that draws nothing never opens (or joins) a bubble: no empty IDA bubble under a card.
+    if (!card && !bubbleDraws(p)) return;
     const last = groups[groups.length - 1];
     if (!card && last && !last.card) last.parts.push({ p, i });
     else groups.push({ card, parts: [{ p, i }] });

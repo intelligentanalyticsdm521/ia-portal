@@ -185,6 +185,27 @@ export function askingOrder(action: string, named: ReadonlyArray<string>, waitin
   return [...named.filter((id) => waiting.includes(id)), ...writeOrdered.filter((id) => waiting.includes(id) && !named.includes(id))];
 }
 
+/**
+ * A short mark of an article's words (length + a 32-bit hash), kept when the owner presses Send my notes and answers,
+ * so the card can tell a real rewrite from the same words coming back (pass 3: the card said "Rewritten" while the
+ * text had not changed). PURE.
+ */
+export function bodyMark(md: string | null | undefined): string {
+  const s = String(md || "").replace(/\s+/g, " ").trim();
+  let h = 0;
+  for (let k = 0; k < s.length; k++) h = (Math.imul(h, 31) + s.charCodeAt(k)) | 0;
+  return `${s.length}:${(h >>> 0).toString(36)}`;
+}
+
+/** After a Send: "changed" (a real rewrite), "same" (the words came back unchanged), "unknown" (sent before marks were kept). PURE. */
+export function rewriteOutcome(markAtSend: string | null | undefined, bodyNow: string | null | undefined): "changed" | "same" | "unknown" {
+  if (!markAtSend) return "unknown";
+  return bodyMark(bodyNow) === markAtSend ? "same" : "changed";
+}
+
+/** The line for a rewrite that came back with the same words: say so, never "Rewritten". PURE. */
+export const SAME_WORDS_LINE = "The rewrite came back with the same words, so nothing changed. Press Send my notes and answers again, or change the words yourself in the plan.";
+
 /** "Rewritten with your notes and 2 of 7 answers." beside a rewrite (ask-ida-pass2-1208 item 4). PURE. */
 export function usedWords(item: { notes?: string | null; questions?: ReadonlyArray<{ a: string | null }> }): string {
   const qs = item.questions || [];

@@ -86,7 +86,7 @@ describe("1. the rail is the scope's ARION navigation", () => {
       // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): the one-row Workflows section is gone.
       // 23 Oct 2026 (IA Insights redesign): the IA Insights section was the "Insights" row under Dashboard.
       // 1 Nov 2026 (IA Insights BI, approved): Insights is the last section again, a dropdown.
-      "", "Website", "Hosting", "Website Analytics", "SEO", "Business Profile", "Creative Studio", "Insights",
+      "", "Website", "Hosting", "Website Analytics", "SEO", "Google Business Profile", "Creative Studio", "Insights",
     ]);
     // 11 Nov 2026 (Brandon): "Social Hub still belongs in Creative Studio"; nothing sits on its own under Dashboard.
     assert.deepEqual(ARION.groups[0].items.filter((i) => !i.merged).map((i) => i.label), ["Dashboard"]);
@@ -107,8 +107,9 @@ describe("1. the rail is the scope's ARION navigation", () => {
   test("SEO: Overview, Keywords & Rankings, Search Performance, Site Audit, Redirects & 404s, Links & Mentions, AI Search", () => {
     assert.deepEqual(labels("SEO"), ["Overview", "Keywords & Rankings", "Search Performance", "Site Audit", "Redirects & 404s", "Links & Mentions", "AI Search"]);
   });
-  test("Business Profile: Overview, Locations, Reviews, Listings, Performance, Services", () => {
-    assert.deepEqual(labels("Business Profile"), ["Overview", "Locations", "Reviews", "Listings", "Performance", "Services"]);
+  // 8 Dec 2026 (Brandon, F1): the section is named Google Business Profile (the business's own Business Profile is a setting).
+  test("Google Business Profile: Overview, Locations, Reviews, Listings, Performance, Services", () => {
+    assert.deepEqual(labels("Google Business Profile"), ["Overview", "Locations", "Reviews", "Listings", "Performance", "Services"]);
   });
   // 22 Oct 2026 (Brandon): Design Hub is Design Studio and Social Hub is Social Studio; the group keeps its name.
   // 1 Nov 2026 (Brandon; names decided 27 Oct): Social Studio, Canvas Studio, Media Studio. Brand kit is a setting.

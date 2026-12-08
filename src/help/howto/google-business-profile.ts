@@ -17,8 +17,8 @@ export const TOPIC: HelpTopic = {
   answer:
     "Your Google Business Profile is your listing on Google Search and Maps. You connect it at {path}: press Connect Google and choose the Google account that manages your listing, or create a listing you own there. If an agency looks after your business, it connects it for you.",
   learn: "To learn how:",
-  path: ["Digital Presence", "Business Profile", "Overview"],
-  open: { label: "Open Business Profile", route: "/app/services/arion_business_overview" },
+  path: ["Digital Presence", "Google Business Profile", "Overview"],
+  open: { label: "Open Google Business Profile", route: "/app/services/arion_business_overview" },
   tour: ["arion.arion_business_overview", "settings.settings_integrations"],
   selfGuided: ["arion.arion_business_overview"],
   asks: [
@@ -72,10 +72,10 @@ export const TOPIC: HelpTopic = {
         "bring my google reviews into the portal",
       ],
       steps: [
-        "Open Digital Presence → Business Profile → Overview.",
+        "Open Digital Presence → Google Business Profile → Overview.",
         "Under I already have a Google Business Profile, press Connect Google.",
         "Google shows its list of accounts. Choose the Google account that is an owner or manager of your listing. It can be a different email than the one you sign in here with. If it is, a page says You signed in to Google as that email, which is different from your IDA email, and asks Connect this Google account's listings to your business? Press Confirm to go on, or Use a different Google account to choose again. Nothing is connected until you confirm, and your confirmation is recorded.",
-        "Press Allow on Google's screen. You come back to Business Profile.",
+        "Press Allow on Google's screen. You come back to Google Business Profile.",
         "If that Google account manages one listing, or one on your website's address, it is chosen for you and the page shows it. If it manages more, pick yours under Choose your business listing and press Use this listing. Show all listings on my Google account lists the rest.",
       ],
     },
@@ -99,7 +99,7 @@ export const TOPIC: HelpTopic = {
         "make a new google listing from scratch",
       ],
       steps: [
-        "Open Digital Presence → Business Profile → Overview.",
+        "Open Digital Presence → Google Business Profile → Overview.",
         "Under I need one created, press Get started. The window that opens is called Create your Google Business Profile.",
         "Fill in Business name, Business category and Business phone, then your address, or tick I serve customers at their locations and list the areas you serve.",
         "Press Connect Google & Create and sign in with your Google account. The listing is created under your account, so it stays yours.",
@@ -119,7 +119,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "If you press Cancel on Google's screen, nothing is connected and the page says so, with Back to go where you were.",
         "A just-created listing shows no reviews or numbers until Google verifies it. Postcards can take up to two weeks.",
-        "If Business Profile says it is waiting on Google, there is nothing for you to do: your listing shows as soon as Google lets it be read again.",
+        "If Google Business Profile says it is waiting on Google, there is nothing for you to do: your listing shows as soon as Google lets it be read again.",
       ],
     },
     // 17 Nov 2026 (the bank written from the screens): words read from src/pages/settings/TenantSettings.tsx (the Google
@@ -170,14 +170,14 @@ export const TOPIC: HelpTopic = {
         "Open Account menu (top right) → Business settings → Connected Accounts and find the Google Business Profile card.",
         "To show a different listing from the same Google account, press Select Business and pick the listing this website shows.",
         "When a page says Google Business Profile: Reconnect Needed, Google wants you to sign in again: press Reconnect on the card and sign in. Reconnect is also how you change to a different Google account.",
-        "Digital Presence → Business Profile → Overview has the same choice: Choose your business listing lists the listings on your Google account, and Use this listing picks one.",
+        "Digital Presence → Google Business Profile → Overview has the same choice: Choose your business listing lists the listings on your Google account, and Use this listing picks one.",
         "If a page says Google Business Profile: waiting on Google, there is nothing to do: your listing shows again when Google lets it be read.",
       ],
     },
     // 17 Nov 2026 (round 2): moved here from arion-basics (one home for the Google listing). Words read from
     // src/arion/pages/business/BusinessLocations.tsx and BusinessServices.tsx.
     {
-      heading: "Steps: see your Google locations and set the primary one (Business Profile, Locations)",
+      heading: "Steps: see your Google locations and set the primary one (Google Business Profile, Locations)",
       open: { label: "Open Locations", route: "/app/services/arion_business_locations" },
       asks: [
         "how do I see all my google locations",
@@ -200,15 +200,15 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "To connect or create your listing first, see the How To called Connect your Google Business Profile.",
-        "To see each place on its own, open Digital Presence → Business Profile → Locations. If it is not connected yet, click Connect Google Business Profile, which opens Digital Presence → Business Profile → Overview, where Connect Google is.",
+        "To see each place on its own, open Digital Presence → Google Business Profile → Locations. If it is not connected yet, click Connect Google Business Profile, which opens Digital Presence → Google Business Profile → Overview, where Connect Google is.",
         "Re-sync from Google refreshes what you see. A second shop or office is added on Google itself, in your Google Business Profile account; press Re-sync from Google afterwards and it shows here as its own row.",
-        "Your business has one Primary location: its row says Primary and Current primary, and Business Profile's Overview, Reviews, Performance and Services show it. To make another one the main one, press Set as primary on its row. That button is grey when your plan does not have multiple locations; point at it and it names the plan that does.",
+        "Your business has one Primary location: its row says Primary and Current primary, and Google Business Profile's Overview, Reviews, Performance and Services show it. To make another one the main one, press Set as primary on its row. That button is grey when your plan does not have multiple locations; point at it and it names the plan that does.",
         "These are your Google listings. A branch of your business that jobs, workers and invoices belong to is something else: Settings (the gear) → OLIVER → Locations (see OLIVER basics).",
         "On a phone each location is a card with its address, status and Set as primary.",
       ],
     },
     {
-      heading: "Steps: add or remove a service on your Google profile (Business Profile, Services)",
+      heading: "Steps: add or remove a service on your Google profile (Google Business Profile, Services)",
       open: { label: "Open Services", route: "/app/services/arion_business_services" },
       asks: [
         "how do I list the services I offer on google",
@@ -226,7 +226,7 @@ export const TOPIC: HelpTopic = {
         "it says save failed on my google services",
       ],
       steps: [
-        "Open Digital Presence → Business Profile → Services. It needs your Google Business Profile connected: see the How To called Connect your Google Business Profile.",
+        "Open Digital Presence → Google Business Profile → Services. It needs your Google Business Profile connected: see the How To called Connect your Google Business Profile.",
         "Your services lists what is on your Google Business Profile now, each marked Google service or Custom. With none it says No services listed yet.",
         "Suggested for your category offers services for your category: click one to add it.",
         "To add your own, type a name under Add a custom service (for example Emergency call-outs), add a short description if you like, and press Add service.",

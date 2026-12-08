@@ -91,7 +91,8 @@ test("ask-ida-pass2-1208-content 4: after Send, still writing, then the rewrite 
   assert.match(c, /data-content-rewriting>/);
   assert.match(c, /\{OWNER_WORDS\.rewriting\}\{seconds \? ` \(\$\{seconds\} s\)` : ""\}/);
   assert.match(c, /const rewritten = shown\.filter\(\(i\) => sent\.includes\(i\.item_id\) && i\.status === "drafted"\);/);
-  assert.match(c, /<p className="text-\[11px\] text-emerald-800" data-content-used>\{usedWords\(i\)\}<\/p>\s*<ArticleBody md=\{i\.draft_body\} \/>/);
+  // Since 8 Dec (same-words fix): the used line shows only for a real rewrite; the same words get SAME_WORDS_LINE.
+  assert.match(c, /: <p className="text-\[11px\] text-emerald-800" data-content-used>\{usedWords\(i\)\}<\/p>\}\s*<ArticleBody md=\{i\.draft_body\} \/>/);
   assert.match(c, /if \(!stillWriting \|\| gaveUp\) return;/, "the poll runs until the row is written (30 minutes)");
   assert.match(plan(), /ARION is rewriting \$\{p\.topic\} with your notes and answers/, "the month card never says 'writing your questions' for a rewrite");
 });

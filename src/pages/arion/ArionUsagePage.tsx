@@ -41,13 +41,16 @@ interface BaseTier { key: BaseKey; name: string; monthly: number; badge?: string
 // Pro $99.99 / Business $199.99 (key `lite` is Free). The numbers are platform-api's catalog (the same
 // copy as arion-api lib/pricing.js ARION_PLANS); test/arion-spark-plan-pricing.test.mjs pins them.
 // Existing businesses keep the price they pay. Items not built yet say "(coming soon)".
+// 8 Dec 2026 (Brandon's ARION Free decisions, platform-api 216): F1 no "Google Business Profile: connect and view"
+// on Free (Google Business Profile is Standard and up); F2 Creative Studio (Social Hub, Canvas Studio, Media Studio)
+// from Pro; F3 Insights Overview, Trends and Reports from Standard.
 const BASE_TIERS: BaseTier[] = [
   { key: "lite", name: "Free", monthly: 0, sites: "1 website on a free IDA address",
-    bullets: ["Up to 5 pages in Website Studio", "Forms that send your leads to SPARK", "Hosting, SSL, basic backups and site health", "Google Business Profile: connect and view", "1 social network, 10 posts a month", "Design Studio", "1 GB storage", "Your own domain, no badge and a mailbox: custom domain add-on ($9.99 a month)", "AI: pay as you go"] },
+    bullets: ["Up to 5 pages in Website Studio", "Forms that send your leads to SPARK", "Hosting, SSL, basic backups and site health", "1 GB storage", "Your own domain, no badge and a mailbox: custom domain add-on ($9.99 a month)", "AI: pay as you go"] },
   { key: "standard", name: "Standard", monthly: 49.99, sites: "1 website on your own domain",
-    bullets: ["Unlimited pages", "Full backups, firewall, vulnerability scans and speed", "Google Analytics, Search Console and Bing", "Google Business Profile: locations, posts, services and performance", "Your reviews in one place", "Facebook and Instagram, 30 days ahead", "Media Library and brand voice", "1 business mailbox (coming soon)", "10 GB storage"] },
+    bullets: ["Unlimited pages", "Full backups, firewall, vulnerability scans and speed", "Google Analytics, Search Console and Bing", "Google Business Profile: locations, posts, services and performance", "Your reviews in one place", "Insights: Overview, Trends and Reports", "Brand voice", "1 business mailbox (coming soon)", "10 GB storage"] },
   { key: "pro", name: "Pro", monthly: 99.99, badge: "Most Popular", highlight: true, sites: "1 website + staging",
-    bullets: ["Everything in Standard", "Change your site by asking IDA (AI usage)", "Audience, content and conversion analytics, Insights Intelligence", "Bing Places and Apple listings", "LinkedIn, 90 days ahead (TikTok, YouTube, comments and messages coming soon)", "Image Studio and background remover", "IDA Shop included", "3 business mailboxes (coming soon)", "50 GB storage", "ARION agent add-on ($10 a month), Free AI usage plan"] },
+    bullets: ["Everything in Standard", "Change your site by asking IDA (AI usage)", "Audience, content and conversion analytics, Insights Intelligence", "Bing Places and Apple listings", "Creative Studio: Social Hub, Canvas Studio and Media Studio", "Facebook, Instagram and LinkedIn, 90 days ahead (TikTok, YouTube, comments and messages coming soon)", "Image Studio and background remover", "IDA Shop included", "3 business mailboxes (coming soon)", "50 GB storage", "ARION agent add-on ($10 a month), Free AI usage plan"] },
   { key: "business", name: "Business", monthly: 199.99, sites: "3 websites included",
     bullets: ["Everything in Pro", "3 websites included, $19.99 a month each extra", "Analytics reports", "Multiple locations", "Several accounts per network, unlimited scheduling, approvals, CSV export", "ARION agent included, Lite AI usage plan", "10 business mailboxes (coming soon)", "200 GB storage"] },
 ];
@@ -103,21 +106,18 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
     { label: "Audience, content, conversions and Insights Intelligence", lite: false, std: false, pro: true, biz: true, status: "built" },
     { label: "Analytics reports", lite: false, std: false, pro: false, biz: true, status: "built" } ] },
   { section: "Google Profile, Listings & Reviews", rows: [
-    { label: "Google Business Profile: connect and view", lite: true, std: true, pro: true, biz: true, status: "built" },
     { label: "Full Google Business Profile (locations, posts, services, performance) and reviews", lite: false, std: true, pro: true, biz: true, status: "built" },
     { label: "Bing Places and Apple listings", lite: false, std: false, pro: true, biz: true, status: "built" },
     { label: "Multiple locations", lite: false, std: false, pro: false, biz: true, status: "built" } ] },
   { section: "Social Media", rows: [
-    { label: "1 network, 10 posts a month", lite: true, std: false, pro: false, biz: false, status: "built" },
-    { label: "Facebook and Instagram, 30 days ahead, 30 days of analytics", lite: false, std: true, pro: true, biz: true, status: "built" },
-    { label: "LinkedIn, 90 days ahead, 90 days of analytics", lite: false, std: false, pro: true, biz: true, status: "built" },
+    { label: "Facebook, Instagram and LinkedIn, 90 days ahead, 90 days of analytics", lite: false, std: false, pro: true, biz: true, status: "built" },
     { label: "Several accounts per network, unlimited scheduling, approvals, CSV export", lite: false, std: false, pro: false, biz: true, status: "built" } ] },
   { section: "Creative Studio", rows: [
-    { label: "Design Studio", lite: true, std: true, pro: true, biz: true, status: "built" },
-    { label: "Media Library and brand voice", lite: false, std: true, pro: true, biz: true, status: "built" },
+    { label: "Social Hub, Canvas Studio and Media Studio", lite: false, std: false, pro: true, biz: true, status: "built" },
+    { label: "Brand voice", lite: false, std: true, pro: true, biz: true, status: "built" },
     { label: "Image Studio and background remover", lite: false, std: false, pro: true, biz: true, status: "built" } ] },
   { section: "AI & Insights", rows: [
-    { label: "Insights: Health, Trends, Reports", lite: true, std: true, pro: true, biz: true, status: "built" },
+    { label: "Insights: Overview, Trends, Reports", lite: false, std: true, pro: true, biz: true, status: "built" },
     { label: "ARION agent (Pro: $10 a month add-on, Business: included)", lite: false, std: false, pro: true, biz: true, status: "built" },
     { label: "Included AI usage (Pro: Free plan, Business: Lite plan)", lite: false, std: false, pro: true, biz: true, status: "built" } ] },
 ];

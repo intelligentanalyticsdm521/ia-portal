@@ -74,7 +74,8 @@ test("Gate B: the How To covers users and contacts, and the Team and Contacts st
   assert.match(how, /heading: "Users \(OLIVER\)"/);
   assert.match(how, /heading: "Contacts and emails \(SPARK\)"/);
   assert.match(how, /Imported 400 of 500\. Kept 400, held 100\./);
-  assert.match(how, /A post counts in the month it goes out/);
+  // 8 Dec 2026 (Brandon, F2): Social Hub is ARION Pro and up, so the posts-a-month section says so (no Free count).
+  assert.match(how, /Social Hub comes with ARION Pro and up \(8 Dec 2026\), and Pro and Business have no monthly number of social posts/);
   assert.match(read("src/journeys/content/oliverPages.ts"), /Add worker shows a red box with Add an extra user and See OLIVER plans/);
   assert.match(read("src/journeys/content/sparkPages.ts"), /Save contact shows a red box in the New contact drawer/);
 });

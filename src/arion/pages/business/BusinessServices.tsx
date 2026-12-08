@@ -4,7 +4,7 @@ import { useArionData } from '../../useArionData';
 import { Card, TierGate, EmptyPanel, Loading, ConsultingUpsell } from '../../components/Ui';
 import { GbpStatusCard } from './GbpStatusCard';
 
-// Business Profile → Services (built 2026-07-22, Brandon: "why is this
+// Google Business Profile → Services (built 2026-07-22, Brandon: "why is this
 // coming soon instead of just a feature?"). Reads/writes the location's
 // serviceItems via the Business Information API — same OAuth grant as the
 // rest of GBP, editable even before the listing is verified. Google's

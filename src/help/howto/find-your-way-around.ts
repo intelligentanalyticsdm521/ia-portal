@@ -234,7 +234,7 @@ export const TOPIC: HelpTopic = {
         "Your own profile is you, the person who signs in: your first and last name, and the email you sign in with. Open Account menu (top right) → Account Settings. It opens on the Profile tab.",
         "The business profile is the company: its name, address, phone, email, hours and logo, printed on invoices, quotes and emails. Open Account menu (top right) → Business settings → Business Profile.",
         "Brand Identity is the look: logo, colors, fonts, voice and tagline. Open Account menu (top right) → Business settings → Brand Identity.",
-        "Your Google Business Profile is your listing on Google Search and Maps: its hours, photos, reviews and posts. Open Digital Presence → Business Profile → Overview.",
+        "Your Google Business Profile is your listing on Google Search and Maps: its hours, photos, reviews and posts. Open Digital Presence → Google Business Profile → Overview.",
         "What your agents know about the business (what you sell, where you work, how you talk, your time zone) is one more page: Account menu (top right) → Business settings → Your business.",
       ],
     },

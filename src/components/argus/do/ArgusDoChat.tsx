@@ -51,7 +51,7 @@ import { semanticMap } from "../../../lib/idaBasic/serverCorpus";
 import { DIDNT_WORK_LABEL, FIXED_LABEL, type TicketPrefill } from "../../../lib/idaBasic/route";
 import { warmIdaBasic, type Turn } from "../../../lib/idaBasic/engine";
 import type { ChatMessage } from "../../../lib/askArgus";
-import { helpExcerptsFor, onScreenExcerpt, pageTextOf, withOnScreen } from "../../../lib/idaHelpContext";
+import { helpExcerptsFor, helpQueryOf, onScreenExcerpt, pageTextOf, withOnScreen } from "../../../lib/idaHelpContext";
 import {
   DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, basicTurnsSince, DO_INTRO, DO_PAGE_STARTS, PLAN_SOCIAL_START, doEmptyStarts, doRoute, typedCardAnswer,
   type ArgusDoApi, type PermissionChoice, type SchedulePicked,
@@ -216,7 +216,9 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     // What the owner sees on the page (its numbers, names, empty states) leads the help, with what the page is for and
     // its Open, so the answer uses the page and never says it can't see it (Insights 29 Nov; every page D-S4-IDA-CANT-SEE).
     const screen = onScreenExcerpt(pathname, entry?.name ?? null, typeof document !== "undefined" ? pageTextOf(document.querySelector("main") as HTMLElement | null) : null, entry?.answer ?? null);
-    const help = withOnScreen(helpExcerptsFor(text, HELP_INDEX, meaning, pathname), screen);
+    // A correction or short follow-up is searched with the question before it (ask-ida-pass3-1208, test bank x01#2).
+    const lastAsked = [...(state.entries as Array<{ from: string; text?: string }>)].reverse().find((e) => e.from === "you" && e.text && e.text !== text)?.text || null;
+    const help = withOnScreen(helpExcerptsFor(helpQueryOf(text, lastAsked), HELP_INDEX, meaning, pathname), screen);
     setFreeBusy(true);
     void contentFor().catch(() => null).then((content) => {
       setFreeBusy(false);

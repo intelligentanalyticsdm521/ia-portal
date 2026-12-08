@@ -9,7 +9,7 @@
 // ... IDA Basic can help them get connected"). A business connects its OWN
 // Google account (arion-api POST /arion/integrations/google/connect, the same
 // sign-in as Analytics and Search Console) and picks its listing, or creates one
-// it owns, on Digital Presence > Business Profile > Overview (walked by Brandon
+// it owns, on Digital Presence > Google Business Profile > Overview (walked by Brandon
 // 22 Jul 2026). An agency's client is told its agency connects it (arion-api
 // GET /arion/agency/identity agencyClient).
 //

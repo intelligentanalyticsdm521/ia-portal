@@ -12,7 +12,9 @@
 //   answer     answers given in the chat are SAVED into the piece's answers (the same ones its form shows); only the
 //              form's Send my notes and answers sends them to ARION for the rewrite (ask-ida-pass2-1208)
 //   questions  a piece's questions (its article one tap away), or ONE question asked in the chat (ask-ida-pass2-1208)
-//   show       the previews of those drafts
+//   show       those drafts: each written draft's ARTICLE in the chat (the first open, the others one tap away), with
+//              its document card (ask-ida-pass3-1208, Codex 8 Dec 2026: "put the lawn science article in the chat so I
+//              can read it" drew only a Preview card)
 // Then each draft named shows as its document card (DraftDocs: Preview opens it in the right pane), with the result in words. Done once: a reload shows
 // the result again, never does it twice.
 //
@@ -36,7 +38,7 @@ import { arionRewritePath, tellBody } from "../../../lib/draftPreview";
 import { draftNumbers } from "../../../lib/chatPreview";
 import {
   CONTENT_CHANGED, actionDoneWords, actionErrorWords, actionIsFresh, actionLineNow, askingOrder, mergeAnswers, movedIso, needsPress, notNowWords,
-  plannedAtOf, pressWords, rowStateWords, usedWords, writeResultNow, writeSplit, writingRows,
+  plannedAtOf, pressWords, rowStateWords, usedWords, writeResultNow, writeSplit, writingRows, bodyMark, rewriteOutcome, SAME_WORDS_LINE,
 } from "../../../lib/contentState";
 import { OWNER_WORDS, ownerPieceStep, questionWords } from "../../../lib/ownerWords";
 import { writeOrder } from "../../../lib/contentPlanChat";
@@ -52,6 +54,10 @@ const saveDone = (id: string, words: string) => { try { window.localStorage.setI
 const SENT_KEY = (id: string) => `ida.contentSent.${id}`;
 const readSent = (id: string): string[] => { try { return (window.localStorage.getItem(SENT_KEY(id)) || "").split(",").filter(Boolean); } catch { return []; } };
 const saveSent = (id: string, ids: string[]) => { try { window.localStorage.setItem(SENT_KEY(id), ids.join(",")); } catch { /* shown while this tab is open */ } };
+// The words each sent row had when Send was pressed (bodyMark): a rewrite is only called one when the words changed.
+const MARK_KEY = (id: string) => `ida.contentSentMark.${id}`;
+const readMarks = (id: string): Record<string, string> => { try { return JSON.parse(window.localStorage.getItem(MARK_KEY(id)) || "{}") || {}; } catch { return {}; } };
+const saveMarks = (id: string, m: Record<string, string>) => { try { window.localStorage.setItem(MARK_KEY(id), JSON.stringify(m)); } catch { /* shown while this tab is open */ } };
 const POLL_MS = 5_000;
 const POLL_GIVE_UP_MS = 4 * 60_000;
 /** A write: each piece is researched and written one at a time (a Take's first draft and questions take minutes). */
@@ -90,6 +96,7 @@ export function ContentActionCard(p: ContentActionProps) {
   const [nothingStarted, setNothingStarted] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
   const [sent, setSent] = useState<string[]>(() => readSent(p.id));
+  const [marks, setMarks] = useState<Record<string, string>>(() => readMarks(p.id));
   const [focus, setFocus] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
   // action draft: the row ARION made for this card's topic (kept so a reload shows the same row).
@@ -272,9 +279,12 @@ export function ContentActionCard(p: ContentActionProps) {
   const sendAnswers = async (i: PlanItem, answers: Array<string | null>, notes: string | null) => {
     setAnswering(true);
     try {
+      const markNow = bodyMark(i.draft_body);
       await api.answer(i.item_id, answers, notes);
       const next = [...new Set([...sent, i.item_id])];
       saveSent(p.id, next); setSent(next);
+      const nextMarks = { ...marks, [i.item_id]: markNow };
+      saveMarks(p.id, nextMarks); setMarks(nextMarks);
       setWaitingFor((w) => ({ ...w, [i.item_id]: "answers" }));
       changed(i.item_id);
       await read();
@@ -364,8 +374,10 @@ export function ContentActionCard(p: ContentActionProps) {
       {/* The rewrite this card asked for, in full, with what it used (ask-ida-pass2-1208 item 4). */}
       {rewritten.map((i) => (
         <section key={`re-${i.item_id}`} className="space-y-1" aria-label={OWNER_WORDS.newVersion} data-content-rewrite={i.item_id}>
-          <p className="text-[11px] font-semibold text-slate-900">{OWNER_WORDS.newVersion}: {i.draft_title || i.topic}</p>
-          <p className="text-[11px] text-emerald-800" data-content-used>{usedWords(i)}</p>
+          <p className="text-[11px] font-semibold text-slate-900">{rewriteOutcome(marks[i.item_id], i.draft_body) === "same" ? "Unchanged" : OWNER_WORDS.newVersion}: {i.draft_title || i.topic}</p>
+          {rewriteOutcome(marks[i.item_id], i.draft_body) === "same"
+            ? <p className="text-[11px] text-amber-800" data-content-same-words>{i.error ? `${i.error} ` : ""}{SAME_WORDS_LINE}</p>
+            : <p className="text-[11px] text-emerald-800" data-content-used>{usedWords(i)}</p>}
           <ArticleBody md={i.draft_body} />
         </section>
       ))}
@@ -375,6 +387,13 @@ export function ContentActionCard(p: ContentActionProps) {
         tz={tz} waitingOf={sources.waitingOf} weekOf={sources.weekOf} brand={sources.brand} busy={busy}
         onApprove={(i) => void approve(i)} loadPreview={sources.loadPreview}
       />
+      {/* show: each written draft's article in the chat, the first open and the others one tap away (ask-ida-pass3-1208). */}
+      {act === "show" && shown.filter((i) => i.status === "drafted").map((i, n) => (
+        <section key={`read-${i.item_id}`} className="space-y-1" aria-label={i.draft_title || i.topic} data-content-read={i.item_id}>
+          <p className="text-[11px] font-semibold text-slate-900">{i.draft_title || i.topic}</p>
+          <FoldedArticle md={i.draft_body} open={n === 0} />
+        </section>
+      ))}
       {/* A question card: ONE question asked in the chat, or all of them with their boxes; the article one tap away. */}
       {asks && qItem && qItem.status === "questions" && qNumber && (
         <div className="space-y-1.5 rounded-lg bg-amber-50 p-3 ring-1 ring-amber-200" data-content-question={qNumber}>

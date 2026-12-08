@@ -150,7 +150,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "Digital Presence → SEO → Search Performance: the actual searches that showed your website on Google and Bing, and how often people clicked.",
         "Digital Presence → SEO → Redirects & 404s: keeps old addresses working when a page moves.",
-        "For a local business, your Google listing matters as much as your website: see Digital Presence → Business Profile → Overview.",
+        "For a local business, your Google listing matters as much as your website: see Digital Presence → Google Business Profile → Overview.",
       ],
     },
     {

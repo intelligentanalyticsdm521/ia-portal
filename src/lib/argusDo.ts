@@ -1140,7 +1140,12 @@ export const CORRECTION = /^\s*((no|nope|nah|wait|actually|sorry)\b[\s,.!-]*(i|w
  * about Avery?") when that answer came from IDA's server (the last turn here is the owner's, with no IDA Basic answer
  * after it): it goes back to the server, which has the answer it follows (test bank m05#2: IDA Basic's How To). PURE.
  */
-const FOLLOW_UP = /^\s*(and|also|what about|how about|how does (that|this|it) compare|compared (to|with)|vs\.?|versus|same for|now)\b|\b(that|this|it|those|them|these)\b[^.?!]{0,40}\b(compare|last|before|previous|next|instead|again)\b/i;
+// ask-ida-pass3-1208 (test bank x02#2): "Where do I see them?" right after "How many invoices are overdue?" means those
+// invoices; IDA Basic's page finder answered "Shared customers". A short where/how/show question about "them", "it",
+// "those" follows the server's answer.
+const FOLLOW_UP = /^\s*(and|also|what about|how about|how does (that|this|it) compare|compared (to|with)|vs\.?|versus|same for|now)\b|\b(that|this|it|those|them|these)\b[^.?!]{0,40}\b(compare|last|before|previous|next|instead|again)\b|^\s*(where|how|when|can|could|show)\b[^.?!]{0,30}\b(them|those|these|they|it|that)\s*[?.!]*\s*$/i;
+export const BARE_REPLY = /^\s*(no|nope|nah|no thanks|no thank you|not now|yes|yeah|yep|yes please|ok|okay|sure|do it|go ahead)\s*[.!]*\s*$/i;
+export const VAGUE_FIX = /^\s*(please |can you |could you |just )?(fix|sort out|clean up|handle|take care of|deal with)\s+(everything|it all|all of it|all of this|all my stuff|whatever('?s| is) (wrong|broken))\b[^.?!]{0,40}[.?!]*\s*$/i;
 export function followsServerAnswer(text: string, turns: ReadonlyArray<{ from: string }>): boolean {
   const last = turns.length ? turns[turns.length - 1] : null;
   return !!last && last.from === "you" && String(text || "").trim().split(/\s+/).length <= 14 && FOLLOW_UP.test(String(text || ""));
@@ -1195,6 +1200,10 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   // answer was troubleshooting (then "that didn't work" is about its steps: IDA Basic's next step).
   const lastIda = [...(deps.turns || [])].reverse().find((x) => x.from === "ida");
   if (CORRECTION.test(t) && !lastIda?.basic?.trouble) return { kind: "do" };
+  // A bare yes or no with no card waiting (the Portal answers a waiting card itself before this) is a reply to IDA's
+  // last answer, never a problem report (ask-ida-pass3-1208, test bank m03#2: "no" got "Let's get jobs and the schedule
+  // working"). IDA Basic's troubleshooting keeps its own "no" (that step did not work).
+  if (BARE_REPLY.test(t) && !lastIda?.basic?.trouble) return { kind: "do" };
   // A follow-up to an answer IDA's server gave stays with it (test bank m05#2).
   if (followsServerAnswer(t, deps.turns || [])) return { kind: "do" };
   // A where/how question about the business's own numbers is IDA's to answer from its data (test bank B2).
@@ -1209,6 +1218,9 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   // (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING, 16 Nov 2026): "I'm having problems getting my
   // LinkedIn posts to work" is troubleshooting, never the connect answer. Where IDA does work, "who owes
   // me money" and "what should I work on today" stay IDA's: its look-ups read the same records, and more.
+  // "Fix everything that's wrong", "sort it all out" (test bank v03): no problem is named, so it is not troubleshooting
+  // (IDA Basic answered "Let's get Ask IDA working"); IDA looks at the business and asks what to fix first.
+  if (VAGUE_FIX.test(t)) return { kind: "do" };
   const turns = deps.turns || [];
   // A strategy for more engagement on social posts is advice, IDA's to answer from the business's own posts and numbers,
   // even right after an IDA Basic answer (N-ASK-IDA-ENGAGEMENT, Brandon's walk 19 Nov 2026: the follow-up "no I mean I

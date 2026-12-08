@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
     "which product did the work",
   ],
   minutes: 6,
-  updated: "2026-11-20",
+  updated: "2026-12-08",
   sections: [
     {
       heading: "What it is",
@@ -62,6 +62,7 @@ export const TOPIC: HelpTopic = {
         "If the plan has your Take series, ARION offers 3 to 5 topics in the chat: tick 2 or 3 and press Use these topics. Your Take pieces are written once you pick.",
         "Press Write these drafts. The pieces that need your own words (co-authored and Take) are written first: for each, one at a time, the chat shows Your words, piece 1 of 4, then 1. The first draft, in full, to read (the places for your own words are highlighted, For you: ...), 2. Your notes on this draft (what to change, cut or add), and 3. its 5 to 10 questions. Write your notes, answer what you can (leave any blank) and press Send my notes and answers; ARION rewrites the piece with both, in your style, and a Take piece ends with its Take section. Piece 2 shows after you send piece 1. After you send, the card says ARION is rewriting it with your notes and answers (Still writing, with the seconds), then the new version shows in full in the same chat, with your notes and answers marked used.",
         "Ask for a piece by name (Show me the snow mold article) and that piece is drawn first; any other piece is one tap away with Read it now. Ask for its questions (Show me the questions for the snow mold piece) and they show with the article one tap away; Ask me the questions one at a time puts one question at a time in the chat, each with its box. A question you type in the chat (Did it start?) is answered as a question; only Send my notes and answers sends your answers.",
+        "Ask to read a written draft (Put the lawn science article in the chat so I can read it, Show me the draft waiting for my approval) and the article itself shows in the chat under its card: the first one open, any other one tap away with Read the article, and Hide the article folds it. Ask What is waiting on me (or Which of my posts are waiting on me) and IDA answers with a numbered list: each piece's date and title, what it needs from you (your yes, or your notes and answers) and how to do it, plus how many other requests wait in Needs you.",
         "Every finished draft is a document in the chat: one small card each, numbered 1, 2, 3 by date, with its title, what it is (Blog post, Social post, Reel, Carousel), its date and where it stands (Written, waiting for your yes, or Approved, goes out Dec 4). The line on top counts them: 12 written, 3 approved, 9 waiting. Approve on a card is your yes (it goes out on its planned date); Approve all approves every one still waiting.",
         "Press Preview on a card (or the card itself). The draft opens in the pane on the right, under Documents; on a phone it fills the screen. A blog post opens as the article to read: its headline, cover picture and formatted words. Screen sizes switches to Extra wide / Desktop / Tablet / Phone and Show the preview (your website's own design); Reading switches back. A social post shows per network (Facebook, Instagram, LinkedIn tabs) with its picture, its reel playing or its carousel slides to swipe.",
         "Under the open draft: Approve, Change it (it starts your message in the chat's box, like Change draft 3: you finish the sentence and send it), and a small Open in Website Studio or Open in Social Hub link for where it lives. Back and Next step through every document in the chat; All documents goes back to the list. Open the full plan opens the Plan tab, the same plan in full; you never need it to finish the job.",
@@ -128,6 +129,18 @@ export const TOPIC: HelpTopic = {
         "Hide closes the pane so the conversation has the room. Documents at the top of the chat brings it back.",
         "Panel at the top of the chat goes back to the page you were on with this chat docked beside it.",
         "On a smaller screen one thing shows at a time: the conversation; Your chats at the top opens the list; Documents at the top of the chat opens the pane over the chat, and the arrow at its top left goes back.",
+      ],
+    },
+    {
+      // ask-ida-pass3-1208: what IDA puts on a card for you, and the two things it never does.
+      heading: "Steps: post now, archive campaigns, who to call, a quote by the hour",
+      asks: ["post this on facebook now", "post to instagram right now", "schedule my words on facebook", "can ida post for me", "archive my email drafts", "clean up my campaigns", "get rid of the duplicate emails", "who should i call first", "which lead do i call first", "quote 4 hours at our usual rate", "make a quote by the hour", "charge a customer's card", "can ida charge a card", "text my customers", "can ida send a text"],
+      steps: [
+        "Post this on Facebook right now: and your words. IDA puts your words, exactly as you typed them, on a card: Post this on Facebook now? Allow once posts them; to schedule them instead press Change something and say the day and time; No does nothing. An account that isn't connected keeps it as a draft in Social Hub, and the card says so.",
+        "The emails (after Clean up my stuff), or Archive the duplicate fall cleanup drafts: IDA lists your campaigns and, for the ones you name, shows a card: Archive 9 campaigns? Allow once takes them off the Campaigns list; nothing is deleted, Restore brings one back and Undo brings them all back. A campaign a journey sends is never archived.",
+        "Which one should I call first? IDA reads your Call list in its own order (hottest first) and names the person at the top, with the next two, their score, phone and why now.",
+        "Make a quote for a customer for spring cleanup, 4 hours at our usual rate: the rate is the service's own price per hour in Invoicing & Administration → Products & Services, times the hours. If the service has no hourly price, IDA asks for your rate and makes nothing yet: add a price per hour to the service and ask again, or say use the list price.",
+        "IDA never charges a card or sends a text. Charge a customer's card gets one line with where you do it (Invoicing & Administration → Customers → Contacts, the customer, Invoices tab, Charge now) and an offer to send a payment reminder instead; Text my customers gets one line with where (CRM & Marketing → Outreach → Campaigns → New campaign → Text, or Conversations for one person) and an offer to write the words.",
       ],
     },
     {

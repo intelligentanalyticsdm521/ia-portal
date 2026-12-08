@@ -10,7 +10,7 @@ import type { HelpTopic } from "./types";
 //                   posts from both wait: Agents & Automations → Workflows → Workflows, Needs you
 //   expenses        Ledger & Reporting → Ledger → Inbox
 //   weekly report   Invoicing & Administration → Insights → Overview
-//   Google reviews  Digital Presence → Business Profile → Reviews
+//   Google reviews  Digital Presence → Google Business Profile → Reviews
 // The Tour and Self Guided are the Settings walkthrough's Notifications step
 // (journeys/content/accountPages.ts NOTIFICATIONS_STEP); the practice only shows, it never
 // switches anything or sends a test.
@@ -66,7 +66,7 @@ export const TOPIC: HelpTopic = {
         "Posts ready for my OK: when an agent holds a blog or social post for your OK. One notification counts every post waiting, and a newer one replaces the older. A tap opens the post's role in Settings (the gear) → IDA (ARION - Blog or ARION - Social) on its Needs you tab, where you press Approve, Edit or Skip. When posts from both wait, it opens Automations → Workflows → Workflows on Needs you, showing ARION's.",
         "Expenses that need a category: at most once a day, at 7:00 am your time, when bank lines wait for a category. A tap opens Ledger & Reporting → Ledger → Inbox, where you pick a category for each.",
         "My weekly report: every Monday at 6:00 am, last week's money in and out, jobs done, new leads and new reviews. A tap opens Invoicing & Administration → Insights → Overview.",
-        "New Google reviews (off until you turn it on): a new review on your Google profile. A tap opens Digital Presence → Business Profile → Reviews.",
+        "New Google reviews (off until you turn it on): a new review on your Google profile. A tap opens Digital Presence → Google Business Profile → Reviews.",
       ],
     },
     {

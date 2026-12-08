@@ -56,8 +56,8 @@ test("only a decided yes opens the logo editor: Lite and Standard are locked, an
 });
 
 test("the locked choice: the plan words, a lock and the upgrade link that opens the plan change and comes back", () => {
-  assert.equal(lockedWords({ key: "my_brand_assets", allowed: false, needs: "ARION Standard" }), "Comes with ARION Standard (Media Studio).");
-  assert.equal(lockedWords(null), "Comes with ARION Standard (Media Studio).", "10 Nov 2026: Media Studio is Standard and up");
+  assert.equal(lockedWords({ key: "my_brand_assets", allowed: false, needs: "ARION Pro" }), "Comes with ARION Pro (Media Studio).");
+  assert.equal(lockedWords(null), "Comes with ARION Pro (Media Studio).", "8 Dec 2026 (Brandon, F2): Media Studio is ARION Pro and up");
   assert.match(STEP, /const locked = c\.id === 'make' && !opens;/);
   assert.match(STEP, /const opens = makeOneOpens\(cs\);/);
   assert.match(STEP, /data-testid="build-logo-upgrade" href=\{upgradeHref\(/);

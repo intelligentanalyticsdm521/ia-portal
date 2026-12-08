@@ -7,7 +7,7 @@ import { MANAGER_NAMES } from "../lib/managerNames";
 
 const SECTION_MAP: Record<string, string> = {
   website: 'Website', hosting: 'Hosting', analytics: 'Website Analytics',
-  seo: 'SEO', search: 'Search', business: 'Business Profile',
+  seo: 'SEO', search: 'Search', business: 'Google Business Profile',
   brand: 'Brand', dashboard: 'Dashboard',
 };
 
@@ -43,7 +43,7 @@ const MOVED_TITLES: Record<string, { section: string; page: string }> = {
   arion_seo_rankings: { section: 'SEO', page: 'Keywords & Rankings' },
   arion_seo_links_mentions: { section: 'SEO', page: 'Links & Mentions' },
   arion_seo_ai_search: { section: 'SEO', page: 'AI Search' },
-  arion_business_listings: { section: 'Business Profile', page: 'Listings' },
+  arion_business_listings: { section: 'Google Business Profile', page: 'Listings' },
   arion_seo_reports: { section: 'Insights', page: 'SEO report' },
   // IA Insights (23 Oct 2026): one "Insights" row; its areas and catalogue sit on the old keys.
   arion_ia_insights_health: { section: 'Insights', page: 'Overview' },
@@ -61,7 +61,7 @@ const MOVED_TITLES: Record<string, { section: string; page: string }> = {
   arion_plugin_provisioning: { section: 'Settings', page: 'Plugin Provisioning' },
   arion_analytics_audience: { section: 'Website Analytics', page: 'Audience' },
   arion_website_menus: { section: 'Website', page: 'Menus' },
-  arion_business_locations: { section: 'Business Profile', page: 'Locations' },
+  arion_business_locations: { section: 'Google Business Profile', page: 'Locations' },
 };
 
 export function deriveNames(pathname: string): { section: string; page: string } {

@@ -53,7 +53,13 @@ export function ownerSlotCount(md: string | null | undefined): number {
 
 /** A question as shown under its one number: any number or bullet it already starts with is dropped. PURE. */
 export function questionWords(q: string | null | undefined): string {
-  return String(q || "").replace(/^\s*(?:(?:\d+\s*[.)]\s*)+|[-*•]\s+)/, "").trim();
+  const s = String(q || "").replace(/^\s*(?:(?:\d+\s*[.)]\s*)+|[-*•]\s+)/, "").trim();
+  // A question stored without its question mark (IA's Dec 11 piece, 8 Dec 2026: "What's one quiet win ... noticed it")
+  // gets it back; anything already ending in punctuation, or not asked as a question, stays as written.
+  if (!s || /[.?!:)"'”]$/.test(s) || s.split(/\s+/).length < 3) return s;
+  const QW = "what|what's|whats|how|why|who|whom|whose|which|when|where|is|are|was|were|do|does|did|can|could|would|should|will|have|has|had";
+  // Asked at the start ("What's one quiet win...") or after a lead-in and a comma ("Looking back at the year, what word...").
+  return new RegExp(`^(${QW}|any|anything|tell me|in your)\\b|,\\s*(${QW})\\b`, "i").test(s) ? `${s}?` : s;
 }
 
 /** The button's count: "0 of 8 answered", "notes and 3 of 8 answered". PURE. */

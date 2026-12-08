@@ -86,6 +86,10 @@ export const TOOL_PRODUCT: Readonly<Record<string, RoutedProduct>> = Object.free
   refund_payment: "oliver",
   // "Plan my December posts" (D-IDA-PLAN-REQUEST-GOT-DRAFT-PICKER, 20 Nov 2026): ARION's month plan.
   plan_content_month: "arion",
+  // ask-ida-pass3-1208: the Call list, archive campaigns, and post your own words now.
+  call_list: "spark",
+  archive_campaigns: "spark",
+  post_social_now: "arion",
 });
 
 /** A permission kind's product, when the tool is not one the Portal knows yet. */
@@ -99,6 +103,8 @@ export const KIND_PRODUCT: Readonly<Record<string, RoutedProduct>> = Object.free
   "internal.bank_lines": "stella",
   "website.publish": "arion",
   "helpers.turn_on": "argus",
+  "spark.campaign_archive": "spark",
+  "social.post_now": "arion",
   "content.plan_month": "arion",
 });
 
@@ -243,7 +249,7 @@ export type RoutedEntry =
   | { from: "help" | "note" };
 
 export interface ChatRouting {
-  /** "Read the request, found 3 jobs". */
+  /** "Read the request: 3 things to do" (never "jobs": Codex 8 Dec 2026 read "found 1 job" beside an answer about 14 scheduled jobs). */
   idaLine: string;
   hops: RouteHop[];
 }
@@ -265,7 +271,7 @@ export function chatRouting(entries: readonly RoutedEntry[], answered: Readonly<
   }
   if (!hops.length) return null;
   const jobs = hops.length;
-  return { idaLine: `Read the request, found ${jobs} ${jobs === 1 ? "job" : "jobs"}`, hops };
+  return { idaLine: `Read the request: ${jobs} ${jobs === 1 ? "thing" : "things"} to do`, hops };
 }
 
 // -- a product the business does not have ------------------------------------------------------------
@@ -343,5 +349,5 @@ export function keptChatRouting(messages: readonly KeptMessageLike[]): ChatRouti
     else hops.push({ product, what, status, href: link?.to || null, lookup: !m.action });
   }
   if (!hops.length) return null;
-  return { idaLine: `Read the request, found ${hops.length} ${hops.length === 1 ? "job" : "jobs"}`, hops };
+  return { idaLine: `Read the request: ${hops.length} ${hops.length === 1 ? "thing" : "things"} to do`, hops };
 }

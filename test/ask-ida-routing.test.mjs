@@ -95,7 +95,7 @@ describe("B. the chat: Where this went", () => {
       { from: "argus", parts: [{ type: "steps", items: [{ label: "Email draft", state: "done" }] }, { type: "done", summary: "Scheduled.", links: [{ label: "Open it", href: "/app/services/spark_campaigns" }], undo: null, ok: true }] },
     ];
     const r = chatRouting(entries, { r2: { choice: "allow_once" } });
-    assert.equal(r.idaLine, "Read the request, found 3 jobs");
+    assert.equal(r.idaLine, "Read the request: 3 things to do");
     assert.deepEqual(r.hops.map((h) => [h.product, h.what, h.status]), [["spark", "Email draft", "done"], ["arion", "Social post draft", "allowed"], ["stella", "Snow income", "done"]]);
     assert.equal(r.hops[0].href, "/app/services/spark_campaigns", "the done card's link opens it");
     assert.equal(chatRouting([{ from: "you", text: "hi" }]), null, "nothing reached a product yet");

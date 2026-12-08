@@ -42,7 +42,7 @@ const src = (google, over = {}) => ({
 describe("1. a self-serve business connects its own", () => {
   test("not connected: the steps on Business Profile, the same-email rule, a Connect button", async () => {
     const a = await answerData("channel", Q, src({ connected: false, agencyClient: false, agencyName: "Intelligent Analytics" }), INDEX);
-    assert.match(a.text, /^Google Business Profile isn't connected yet for Summit Lawn\. To connect it:\n1\. Press Connect Google Business Profile below, or open Digital Presence → Business Profile → Overview\./);
+    assert.match(a.text, /^Google Business Profile isn't connected yet for Summit Lawn\. To connect it:\n1\. Press Connect Google Business Profile below, or open Digital Presence → Google Business Profile → Overview\./);
     assert.match(a.text, /Under I already have a Google Business Profile, press Connect Google\. Google shows its list of accounts/);
     assert.match(a.text, /pick yours under Choose your business listing and press Use this listing/);
     assert.match(a.text, /Under I need one created, press Get started/);
@@ -56,8 +56,8 @@ describe("1. a self-serve business connects its own", () => {
   });
   test("connected: says so and where it is", async () => {
     const a = await answerData("channel", Q, src({ connected: true, agencyClient: false, agencyName: null }), INDEX);
-    assert.match(a.text, /^Google Business Profile is connected for Summit Lawn\. Your listing, reviews and performance are on Digital Presence → Business Profile → Overview\./);
-    assert.equal(a.pages[0].open, "Open Business Profile");
+    assert.match(a.text, /^Google Business Profile is connected for Summit Lawn\. Your listing, reviews and performance are on Digital Presence → Google Business Profile → Overview\./);
+    assert.equal(a.pages[0].open, "Open Google Business Profile");
   });
   test("nothing could be read: says so, the steps still come", async () => {
     for (const s of [src(new Error("500")), src(undefined)]) {
@@ -142,7 +142,7 @@ describe("5. Gate B: Tour, Self Guided and How To", () => {
     const { topicById } = await import("../src/help/topics.ts");
     const t = topicById("google-business-profile");
     assert.ok(t, "the topic is listed");
-    assert.deepEqual(t.path, ["Digital Presence", "Business Profile", "Overview"]);
+    assert.deepEqual(t.path, ["Digital Presence", "Google Business Profile", "Overview"]);
     assert.ok(t.tour.includes("arion.arion_business_overview"));
     assert.deepEqual(t.selfGuided, ["arion.arion_business_overview"]);
     const how = t.sections.map((s) => [s.heading, ...(s.text || []), ...(s.steps || [])].join(" ")).join(" ");

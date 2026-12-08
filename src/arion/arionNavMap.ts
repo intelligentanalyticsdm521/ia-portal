@@ -62,7 +62,7 @@ export const ARION_TABBED_PAGES: Readonly<Record<string, readonly ArionPageTab[]
     { id: "vulnerabilities", label: "Vulnerabilities", gate: "arion_website_security_vulnerabilities", wordpressOnly: true },
     { id: "plugins", label: "Plugins", gate: "arion_website_updates", wordpressOnly: true },
   ],
-  // Business Profile > Listings: Google, Bing Places and Apple Maps in one place.
+  // Google Business Profile > Listings: Google, Bing Places and Apple Maps in one place.
   arion_business_listings: [
     { id: "all", label: "All", gate: "arion_business_listings" },
     { id: "google", label: "Google", gate: "arion_business_overview" },
@@ -99,7 +99,7 @@ export const MOVED_ARION_KEYS: Readonly<Record<string, string>> = Object.freeze(
   arion_website_updates: "arion_website_security_overview?tab=plugins",
   // Website > Settings is split: identity and what visitors see -> Brand & Layout.
   arion_website_settings: "arion_website_design",
-  // Business Profile: Bing Places + Apple Maps -> Listings; posts -> Social Hub.
+  // Google Business Profile: Bing Places + Apple Maps -> Listings; posts -> Social Hub.
   arion_business_bing_overview: "arion_business_listings?tab=bing",
   arion_business_apple_overview: "arion_business_listings?tab=apple",
   arion_business_posts: "my_brand_calendar?posts=google",
