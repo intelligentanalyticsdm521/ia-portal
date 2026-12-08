@@ -8,6 +8,8 @@ import { questionWords } from "../src/lib/ownerWords.ts";
 test("questionWords gives a stored question its question mark back, and leaves the rest as written", () => {
   assert.equal(questionWords("1. What's one quiet or small win from this year that actually felt like real progress to you"), "What's one quiet or small win from this year that actually felt like real progress to you?");
   assert.equal(questionWords("Is there a specific moment or week this year that sums it up"), "Is there a specific moment or week this year that sums it up?");
+  assert.equal(questionWords("Looking back at the year as a whole, what word or short phrase would you use to describe how it went"), "Looking back at the year as a whole, what word or short phrase would you use to describe how it went?");
+  assert.equal(questionWords("Rake early, then mow short"), "Rake early, then mow short");
   assert.equal(questionWords("How did it go?"), "How did it go?");
   assert.equal(questionWords("Name one customer you helped."), "Name one customer you helped.");
   assert.equal(questionWords("Your favourite tool"), "Your favourite tool");
