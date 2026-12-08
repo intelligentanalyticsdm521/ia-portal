@@ -72,6 +72,25 @@ export const CALL_OUTCOMES: ReadonlyArray<{ key: CallOutcome; label: string; tit
   { key: "booked", label: "Booked", title: "They booked. Their lifecycle status moves forward and the call is done." },
 ]);
 
+// 8 Dec 2026 (Brandon, Q11): "Called" can carry "follow up in N days". On a Lead Inbox lead that is the lead's
+// own follow-up task (the one its window lists under Follow-ups), written through the lead's note.
+/** The whole days typed, 1 to 365; null when the box is empty or not a number. PURE. */
+export function followUpDaysOf(raw: string | null | undefined): number | null {
+  const n = parseInt(String(raw ?? "").trim(), 10);
+  return Number.isFinite(n) && n > 0 ? Math.min(365, n) : null;
+}
+/** The note the follow-up rides on. PURE. */
+export function calledFollowUpNote(name: string | null | undefined, days: number): string {
+  return `Called ${String(name || "this lead").trim()}. Follow up in ${days} day${days === 1 ? "" : "s"}.`;
+}
+/** The sentence after a Called that set a follow-up. PURE. */
+export function followUpSetWords(days: number, now: number = Date.now()): string {
+  const due = new Date(now + days * 86400000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `Follow-up set for ${due}, in ${days} day${days === 1 ? "" : "s"}. You will find it in the lead's Follow-ups.`;
+}
+/** Only a Lead Inbox row can carry it: a contact row has no follow-up of this kind here. PURE. */
+export const canFollowUp = (t: Pick<CallTask, "kind" | "lead_id">): boolean => t.kind === "lead" && !!t.lead_id;
+
 /** urgent 4, high 3, normal 2, low 1, none 0 (the server's callList.priorityRank). */
 export function priorityRank(p: string | null | undefined): number {
   return ({ urgent: 4, high: 3, normal: 2, low: 1 } as Record<string, number>)[String(p || "").toLowerCase()] || 0;

@@ -14,7 +14,7 @@
 //               phone, LinkedIn; per-person Promote; the primary marked
 //   Notes     — free text; "follow up in 7 days" also raises the task
 //   Activity  — the system timeline (notes, promotions, lifecycle, emails)
-//   Actions   — Move to contacts, Modify lifecycle, Suppress domain, Dismiss
+//   Actions   — Move to contacts, Modify lifecycle, Block email domain, Dismiss
 //               (20 Oct 2026: Move to contacts carries the stage over, and a
 //               Lead is asked "Make them a Prospect too?"; Set the stage is the
 //               customer lifecycle's, and the lead stays in the Lead Inbox)
@@ -297,9 +297,9 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
   const suppress = () => {
     if (!lead) return;
     setAsk({
-      title: `Suppress ${lead.domain || name}?`,
+      title: `Block ${lead.domain || name}?`,
       body: "Future searches will skip this business, and nothing is sent to it.",
-      confirmLabel: "Yes, suppress it",
+      confirmLabel: "Yes, block it",
       onConfirm: () => suppressNow(),
       confirmTour: "lead-window-suppress-confirm",
     });
@@ -375,7 +375,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
           actions={[
             { key: "move", label: busy === "promote" ? "Moving…" : lead.contact_id ? "Move more people" : "Move to contacts", tone: "accent", disabled: !!busy || locked, onClick: () => promote(selected.size ? [...selected] : null, true), title: "Moves them from your Lead Inbox to your contacts, with their lifecycle status", tour: "lead-window-move" },
             { key: "lifecycle", label: "Modify lifecycle", onClick: () => setTab("actions"), title: "Where they are in your customer lifecycle", tour: "lead-window-lifecycle" },
-            { key: "suppress", label: busy === "suppress" ? "Suppressing…" : "Suppress domain", tone: "danger", disabled: !!busy, onClick: suppress, title: "Blocks this business from every future search and every outbound send", tour: "lead-window-suppress" },
+            { key: "suppress", label: busy === "suppress" ? "Blocking…" : "Block email domain", tone: "danger", disabled: !!busy, onClick: suppress, title: "Blocks this business from every future search and every outbound send", tour: "lead-window-suppress" },
             { key: "dismiss", label: busy === "dismiss" ? "Dismissing…" : "Dismiss", tone: "danger", disabled: !!busy, onClick: dismiss, title: "Takes it out of your inbox without blocking the business", tour: "lead-window-dismiss" },
             spamSubmissionId && websiteSpam.ready ? { key: "spam", label: LEAD_SPAM_TITLE, tone: "danger", inMore: true, disabled: !!busy, onClick: markSpam, tour: "lead-window-spam" } : null,
           ]}
@@ -833,7 +833,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
               </ActionRow>
 
               <ActionRow
-                title="Suppress domain"
+                title="Block email domain"
                 body="Blocks this business from every future search and every outbound send. Use it for competitors and for anyone who asks not to be contacted."
               >
                 <button
@@ -842,7 +842,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                   onClick={suppress}
                   className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
                 >
-                  {busy === "suppress" ? "Suppressing…" : "Suppress domain"}
+                  {busy === "suppress" ? "Blocking…" : "Block email domain"}
                 </button>
               </ActionRow>
 

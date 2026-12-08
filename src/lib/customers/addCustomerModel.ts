@@ -150,6 +150,8 @@ export interface AddCustomerState {
   listIds: number[];
   tags: string[];
   marketing: boolean;
+  /** 8 Dec 2026 (Brandon, Q4): a note typed on SPARK's New contact, saved with the contact. */
+  notes: string;
   // OLIVER's box
   paymentTerms: string;
   poNumber: string;
@@ -205,7 +207,7 @@ export function initialAddState(door: AddDoor, seed?: Partial<AddCustomerState>)
     sameAsBilling: true,
     locations: [emptyLocation("Main")],
     website: "", industry: "", domain: "",
-    lifecycleStage: "lead", listIds: [], tags: [], marketing: true,
+    lifecycleStage: "lead", listIds: [], tags: [], marketing: true, notes: "",
     paymentTerms: "", poNumber: "", taxExempt: false, taxCertificate: "", placeholder: false,
     ...seed,
   };
@@ -276,6 +278,9 @@ export function saveProblems(s: AddCustomerState): string[] {
   });
   return out;
 }
+/** The note typed in the For SPARK box, trimmed; "" when none. Sent after the save, to the record's own notes. */
+export const typedNote = (s: AddCustomerState): string => t(s.notes);
+
 export const canSave = (s: AddCustomerState): boolean => saveProblems(s).length === 0;
 
 // ── paste a list of addresses (scope 3.1: one per line; the name defaults to the street) ──

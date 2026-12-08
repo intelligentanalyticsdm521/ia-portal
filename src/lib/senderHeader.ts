@@ -24,16 +24,15 @@ export function coldDomainReady(s: ColdDomainView | null | undefined): boolean {
 }
 
 export function senderHeaderLine(addresses: Array<{ domain_status?: string | null }>, cold?: ColdDomainView | null): string {
+  // 8 Dec 2026 (Codex): "0 sending addresses · 0 ready to send" sat above two cold email mailboxes. The line now names both
+  // kinds of sending apart: "Everyday sending: 0 addresses. Cold email: 2 mailboxes, ready".
   const n = addresses.length;
   const ready = addresses.filter((a) => a.domain_status === "verified").length;
-  const parts = [`${n} sending ${n === 1 ? "address" : "addresses"}`, `${ready} ready to send`];
-  if (cold?.domain) {
-    const m = (cold.mailboxes || []).length;
-    // Short enough for the header's one line at 1366 (the domain's name is on the card right under it;
-    // the long form was cut off with "..." on the 29 Nov click-through).
-    parts.push(`cold email ${coldDomainReady(cold) ? "ready" : "setting up"}${m ? `, ${m} ${m === 1 ? "mailbox" : "mailboxes"} (not counted above)` : ""}`);
-  }
-  return parts.join(" · ");
+  const everyday = `Everyday sending: ${n} ${n === 1 ? "address" : "addresses"}${n > 0 ? `, ${ready} ready` : ""}`;
+  if (!cold?.domain) return everyday;
+  const m = (cold.mailboxes || []).length;
+  const state = coldDomainReady(cold) ? "ready" : "setting up";
+  return `${everyday}. Cold email: ${m} ${m === 1 ? "mailbox" : "mailboxes"}, ${state}`;
 }
 
 /** The empty detail pane's hint: the list is on the left on a computer, above on a phone or tablet. */

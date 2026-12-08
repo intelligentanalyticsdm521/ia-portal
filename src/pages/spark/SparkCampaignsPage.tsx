@@ -14,7 +14,7 @@ import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
 import { PRODUCT_COLORS } from "../../config/productTheme";
 // 27 Oct 2026: system sends never list; a journey's campaign shows its real sends.
-import { isSystemCampaign, rowNumbers, openRateText, clickRateText, loadAllCampaigns, type CampaignListRowData } from "../../lib/campaignListRow";
+import { isSystemCampaign, rowNumbers, openedWords, clickedWords, appOriginOf, statusBadgeOf, loadAllCampaigns, type CampaignListRowData } from "../../lib/campaignListRow";
 // Draft / Ready / Archived, Used by, and the campaign window (27 Oct 2026, D-CAMPAIGN-SENDS-DESIGN).
 import { lifecycleOf, lifecycleBadgeClass, LIFECYCLE_WORDS, sendStateNote, usedByText } from "../../lib/campaignWindow";
 import { SparkCampaignWindow } from "../../components/spark/SparkCampaignWindow";
@@ -242,7 +242,10 @@ export function SparkCampaignsPage() {
       sortAccessor: (c) => (c.name || "").toLowerCase(),
       render: (c) => (
         <div>
-          <span className="font-medium text-slate-900">{c.name}</span>
+          <span className="font-medium text-slate-900">{appOriginOf(c.name).name}</span>
+          {appOriginOf(c.name).label && (
+            <span className="ml-2 rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800" data-campaign-app-origin title="Saved here by your own AI app">{appOriginOf(c.name).label}</span>
+          )}
           {bNote.has(c.id) && (
             <div className="mt-0.5 text-xs font-normal text-amber-700" data-tour="campaign-ab-b-unsent">
               {bNote.get(c.id)}
@@ -281,12 +284,13 @@ export function SparkCampaignsPage() {
       key: "status", header: "Status", sortable: true, phone: "status",
       sortAccessor: (c) => LIFECYCLE_ORDER[c.life],
       render: (c) => {
-        // A Ready campaign that went out says so under the badge, so the Sent filter's rows read as sent (Codex 8 Dec).
-        const note = sendStateNote(c) || (c.nums.lastSentAt && c.life === "ready" ? `Sent ${new Date(c.nums.lastSentAt).toLocaleDateString()}` : null);
+        // A campaign that went out reads Sent with its day in the badge itself; Ready means ready to send (Codex 8 Dec).
+        const badge = statusBadgeOf(c, sendStateNote(c));
+        const note = badge.note;
         return (
           <span data-tour="campaign-status" className="inline-block">
-            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${lifecycleBadgeClass(c.life)}`}>
-              {LIFECYCLE_WORDS[c.life]}
+            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${badge.sent ? "bg-sky-100 text-sky-800" : lifecycleBadgeClass(c.life)}`} data-campaign-badge={badge.label}>
+              {badge.label}
             </span>
             {note && <span className="mt-0.5 block text-[11px] text-slate-500">{note}</span>}
           </span>
@@ -312,13 +316,13 @@ export function SparkCampaignsPage() {
           data-tour="campaign-open-rate"
           title={nums.tracked === 0 && nums.sent ? "These emails carried no open or click tracking, so opens cannot be known for them." : undefined}
         >
-          {openRateText(nums)}
+          {openedWords(nums)}
         </span>
       ),
     },
     {
       key: "click", header: "Click rate",
-      render: ({ nums }) => <span data-tour="campaign-click-rate">{clickRateText(nums)}</span>,
+      render: ({ nums }) => <span data-tour="campaign-click-rate">{clickedWords(nums)}</span>,
     },
     {
       key: "lastSent", header: "Last sent", sortable: true,

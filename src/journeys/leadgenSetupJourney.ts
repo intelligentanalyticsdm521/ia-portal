@@ -420,7 +420,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     onPage: [
       {
         title: "A row's menu",
-        body: "The dots at the end of a row: Move to contacts (so your campaigns can reach them), Make a deal, Add to call list, Check fit (SPARK Pro), Modify lifecycle, Suppress domain and Dismiss. Tick several rows and a bar above the list offers Move to contacts, Modify lifecycle and Add to call list (and Check fit on SPARK Pro).",
+        body: "The dots at the end of a row: Move to contacts (so your campaigns can reach them), Make a deal, Add to call list, Check fit (SPARK Pro), Modify lifecycle, Block email domain and Dismiss. Tick several rows and a bar above the list offers Move to contacts, Modify lifecycle and Add to call list (and Check fit on SPARK Pro).",
         targetSelector: '[data-tour="lead-row-menu"], [data-tour="lead-tab-inbox"]',
         placement: "left",
         whenMissing: "The menu shows on each row once leads are here.",

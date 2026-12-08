@@ -48,19 +48,62 @@ export interface BandCounts { all: number; hot: number; warm: number; cold: numb
  * over the whole inbox; no number rather than a made-up one). Without: All / Verified / Not verified
  * (the verified filter's values "all" / "true" / "false").
  */
-export function primaryPills(showIntel: boolean, counts: BandCounts | null): Array<{ key: string; label: string; count?: number }> {
+export function primaryPills(
+  showIntel: boolean,
+  counts: BandCounts | null,
+  inquiries?: { count: number } | null,
+): Array<{ key: string; label: string; count?: number; title?: string }> {
+  // 8 Dec 2026 (Brandon, Q10 / Codex 6): with `inquiries` given the row also carries the hover words (Cold is a SCORE:
+  // under 55, never "untouched for 90 days") and a "Website inquiries" pill, apart from the B2B prospects IDA found.
+  const extras = inquiries !== undefined;
+  const scoreTitle: Record<string, string> = {
+    all: "Everyone in your Lead Inbox",
+    hot: "Score 80 or more",
+    warm: "Score 55 to 79",
+    cold: `Score under 55 (not the same as untouched for 90 days)`,
+  };
+  const inquiry = extras && inquiries && inquiries.count > 0
+    ? [{ key: WEBSITE_INQUIRY_PILL, label: WEBSITE_INQUIRIES_LABEL, count: inquiries.count, title: WEBSITE_INQUIRIES_HOVER }]
+    : [];
   if (showIntel) {
-    return (["all", "hot", "warm", "cold"] as const).map((k) => ({
+    return [...(["all", "hot", "warm", "cold"] as const).map((k) => ({
       key: k,
       label: k === "all" ? "All" : k[0].toUpperCase() + k.slice(1),
       ...(counts ? { count: counts[k] } : {}),
-    }));
+      ...(extras ? { title: scoreTitle[k] } : {}),
+    })), ...inquiry];
   }
   return [
     { key: "all", label: "All" },
     { key: "true", label: "Verified" },
     { key: "false", label: "Not verified" },
+    ...inquiry,
   ];
+}
+
+/** The pill's key, label and hover. Website inquiries are the people who came to the owner's own website (a form, a chat, a landing page). */
+export const WEBSITE_INQUIRY_PILL = "website";
+export const WEBSITE_INQUIRIES_LABEL = "Website inquiries";
+export const WEBSITE_INQUIRIES_HOVER = "People who contacted you through your own website: forms, chat and landing pages. The businesses IDA found for you are not in this view.";
+
+/** The raw lead sources that are the owner's own website. PURE. */
+export const WEBSITE_SOURCE_KEYS: readonly string[] = Object.freeze(["web_chat", "arion_form", "spark_form", "landing_page"]);
+export const isWebsiteSourceKey = (k: string): boolean => WEBSITE_SOURCE_KEYS.includes(String(k || "").toLowerCase());
+
+/** The website source keys present in the inbox's per-source counts, and how many leads they hold. PURE. */
+export function websiteInquiryCounts(sourceCounts: Record<string, number> | null | undefined): { keys: string[]; count: number } {
+  const keys: string[] = [];
+  let count = 0;
+  for (const [k, n] of Object.entries(sourceCounts || {})) {
+    if (isWebsiteSourceKey(k) && Number(n) > 0) { keys.push(k); count += Number(n); }
+  }
+  return { keys, count };
+}
+
+/** "103 left this month": new leads the plan still allows this month (Lead Gen's real allowance). PURE. */
+export function leftThisMonthWords(left: number | null | undefined): string | null {
+  if (left == null || !Number.isFinite(Number(left))) return null;
+  return `${Math.max(0, Math.floor(Number(left))).toLocaleString("en-US")} left this month`;
 }
 
 export interface FilterState {
@@ -95,6 +138,8 @@ export interface SummaryInputs {
   rescoredOn?: string | null;
   /** Leads nobody has touched for 90 days that never became a contact (GET /leads/cold total). */
   untouched?: number | null;
+  /** New leads the plan still allows this month (GET /usage lead_gen.remaining). */
+  leftThisMonth?: number | null;
 }
 
 /** RR-k1.4: "250 of 500 leads · 14 new since your last visit · last run delivered 48 of 50". */
@@ -105,6 +150,8 @@ export function summaryParts(i: SummaryInputs): string[] {
   // who are not a contact yet. Someone already in Contacts is never listed or counted here.
   if (c && !c.unlimited && c.cap) parts.push(`${c.used} of ${c.cap} leads`);
   else if (i.total != null) parts.push(`${i.total} ${i.total === 1 ? "lead" : "leads"}`);
+  const left = leftThisMonthWords(i.leftThisMonth);
+  if (left) parts.push(left);
   if ((i.sinceLastVisit ?? 0) > 0) parts.push(`${i.sinceLastVisit} new since your last visit`);
   if (i.lastRun) parts.push(`last run delivered ${i.lastRun.delivered} of ${i.lastRun.target}`);
   if ((i.untouched ?? 0) > 0) parts.push(`${i.untouched} untouched for 90 days`);
@@ -155,9 +202,9 @@ export function wantsFiltersPanel(selector: string | null | undefined): boolean 
 // are right and count different things: the box counts leads nobody has touched for 90 days that never became
 // a contact (LUMEN GET /leads/cold); the pill counts leads whose SCORE is Cold. The line says which, and that
 // the pill is the other one.
-/** The count line in "Move cold leads out". PURE. */
+/** The count line in "Move untouched leads out". PURE. */
 export function coldLeadsLine(n: number): string {
   if (n === 0) return "You have no leads untouched for 90 days right now.";
   const s = n === 1 ? "" : "s";
-  return `You have ${n.toLocaleString("en-US")} lead${s} nobody has touched for 90 days. That is not the Cold pill above the list: Cold there is the lead's score.`;
+  return `You have ${n.toLocaleString("en-US")} lead${s} untouched for 90 days. That is not the Cold pill above the list: Cold there is the lead's score (under 55).`;
 }

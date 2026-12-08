@@ -218,10 +218,28 @@ export function forecastButtonWords(f: { open: string; month: string; winRate: s
   return f ? `Open ${f.open} · this month ${f.month} · win rate ${f.winRate}` : "Forecast";
 }
 
+/** The dates (YYYY-MM-DD) before today, oldest first, as "Nov 4". PURE. */
+export function overdueDates(dates: Array<string | null | undefined>, today: Date = new Date()): string[] {
+  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  return dates
+    .map((d) => String(d || "").slice(0, 10))
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d < iso)
+    .sort()
+    .map((d) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }));
+}
+function overdueClause(total: number, late: string[]): string {
+  if (!late.length) return "";
+  const list = late.length > 1 ? `${late.slice(0, -1).join(", ")} and ${late[late.length - 1]}` : late[0];
+  const who = late.length === total ? (total === 1 ? "overdue" : total === 2 ? "both overdue" : "all overdue") : `${late.length} overdue`;
+  return `, ${who}: ${list}`;
+}
+
 /** "2 renewals due" (and the upsells beside them); "Renewals and upsells" when none are open. */
-export function renewalsButtonWords(renewals: number, upsells: number): string {
+export function renewalsButtonWords(renewals: number, upsells: number, renewalDates?: Array<string | null | undefined>, today: Date = new Date()): string {
   const parts: string[] = [];
-  if (renewals > 0) parts.push(`${renewals} ${renewals === 1 ? "renewal" : "renewals"} due`);
+  // 8 Dec 2026 (Codex): a renewal whose date has passed says so: "2 renewals due, both overdue: Nov 4 and Nov 12".
+  const late = overdueDates(renewalDates || [], today);
+  if (renewals > 0) parts.push(`${renewals} ${renewals === 1 ? "renewal" : "renewals"} due${overdueClause(renewals, late)}`);
   if (upsells > 0) parts.push(`${upsells} ${upsells === 1 ? "upsell" : "upsells"} suggested`);
   return parts.length ? parts.join(" · ") : "Renewals and upsells";
 }

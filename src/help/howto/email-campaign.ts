@@ -53,7 +53,7 @@ export const TOPIC: HelpTopic = {
       ],
       text: [
         "One email to a list of people, sent now or at a time you pick. Email Basic is a quick text email; Email Studio designs a branded one. (SMS sends a short text instead.)",
-        "Each campaign is Draft (still being written), Ready (finished, or already sent) or Archived (put away).",
+        "Each campaign is Draft (still being written), Ready (finished and not sent yet), Sent (it went out, with its send date) or Archived (put away).",
       ],
     },
     {
@@ -86,7 +86,7 @@ export const TOPIC: HelpTopic = {
         "Open CRM & Marketing → Outreach → Campaigns, then click + New campaign.",
         "Pick Email Basic or Email Studio. (You can't switch between email and text later.)",
         "Type the Campaign name. Only you see it.",
-        "Under Recipients (list), pick who gets it. You can leave it blank for now and pick before sending.",
+        "Under Recipients (list), pick who gets it. All customers is the first choice: it sends to everyone marked Customer, Re-engaged customer or Past customer who has an email address, and the box under it shows how many people will get it before you send. You can leave it blank for now and pick before sending.",
         "Type the Subject. Write with AI can suggest one; type {{ to add a merge word like their first name.",
         "Pick the From sender. No sender yet? Set one up under Settings (the gear) → SPARK → Senders.",
         "Write the message under Body. For Email Studio, click Open Email Studio: it opens on the start screen every studio has (pick a ready-made email or one of your templates, or start blank). Design it in the Design Studio: Send me a test mails it to you exactly as a real send would, Save draft keeps it in the campaign, and Use this email brings it back to the campaign.",
@@ -145,7 +145,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open CRM & Marketing → Outreach → Campaigns.",
         "Click Email or SMS to pick the channel.",
-        "Click All, Draft, Ready, Sent or Archived to see only those; each shows how many it has. Sent lists every campaign that has gone out, the newest first (a sent campaign shows Ready with its send date under it): open one to see who opened and clicked.",
+        "Click All, Draft, Ready, Sent or Archived to see only those; each shows how many it has. Sent lists every campaign that has gone out, the newest first (a sent campaign's status reads Sent, with its date under it): open one to see who opened and clicked.",
         "Type part of a name or subject in the search box on the right.",
         "Click Name, Status or Last sent at the top of the list to sort by it; click again to turn the order round, a third time to go back.",
         "Past 25 campaigns the list goes onto pages: use Previous and Next under it.",
@@ -172,7 +172,7 @@ export const TOPIC: HelpTopic = {
         "who got my campaign",
       ],
       text: [
-        "The list shows Sent to, Open rate, Click rate and Last sent. A campaign that went out reads Ready, never Draft.",
+        "The list shows Sent to, Open rate, Click rate and Last sent. Open and click rates come with the people, for example 12 opened (25%) and 3 clicked (6%). A campaign that went out reads Sent, never Draft or Ready. A campaign your own AI app saved shows a small From label by its name, naming the AI app that saved it. The Campaign performance chart above the list counts the same sends, opens and clicks as these rows, for the last 30 days.",
         "Open the campaign to see its window: Totals adds up every send (sent, delivered, bounced, opened, clicked, replied, unsubscribed); Sends lists each send, newest first, and opening one shows its people; What went out keeps the exact copy each send used; Revisions lists every save.",
         "The window's header shows the status; its foot has Edit (back to the composer) and the status buttons: Mark ready, Back to draft, Archive, and Restore on an archived one. Used by names any journey that sends the campaign.",
       ],

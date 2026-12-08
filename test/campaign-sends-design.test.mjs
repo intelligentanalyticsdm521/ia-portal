@@ -59,7 +59,7 @@ test("the page: Name · Status · Used by · Sent to · Open rate · Click rate 
   assert.deepEqual(heads, ["Name", "Status", "Used by", "Sent to", "Open rate", "Click rate", "Last sent"]);
   assert.match(page, /lifecycleOf\(/, "the status cell reads Draft / Ready / Archived");
   assert.match(page, /usedByText\(c\.journeys\)/);
-  assert.match(page, /clickRateText\(nums\)/);
+  assert.match(page, /clickedWords\(nums\)/);
   assert.match(page, /<SparkCampaignWindow/, "a sent / Ready campaign opens the campaign window");
   assert.doesNotMatch(page, /statusText\(/, "the old 'In use by' status cell is gone");
   assert.doesNotMatch(page, /SparkNewsletter|EmailStudio/, "nothing of Newsletter Studio is touched");

@@ -32,7 +32,7 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { stageLabel } from "../../lib/lifecycleStages";
 import {
   CALL_OUTCOMES, CALL_SORTS, NO_FILTERS, activeFilterCount, applyOutcome, bandOfRow, dueWords, facetCounts,
-  filterCallTasks, normalizeCallTask, outcomeWords, priorityWords, readFilters, sortBy, sortCallTasks, telHref, whyNowWords,
+  calledFollowUpNote, canFollowUp, filterCallTasks, followUpDaysOf, followUpSetWords, normalizeCallTask, outcomeWords, priorityWords, readFilters, sortBy, sortCallTasks, telHref, whyNowWords,
   writeFilters, type CallFilters, type CallOutcome, type CallSort, type CallTask, type FacetOption,
 } from "../../lib/callList";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
@@ -130,6 +130,18 @@ export function SparkCallListPage() {
     return sort === "score" ? sortCallTasks(kept) : sortBy(kept, sort);
   }, [rows, filters, sort]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Q11: "follow up in N days" typed beside a row's buttons; Called turns it into the lead's follow-up.
+  const [followDays, setFollowDays] = useState<Record<number, string>>({});
+  const followUpBox = (t: CallTask) => canFollowUp(t) ? (
+    <label key="follow-up" className="mb-1 flex items-center gap-1.5 text-[11px] text-slate-600" data-call-follow-up>
+      Follow up in
+      <input type="number" min={1} max={365} inputMode="numeric" value={followDays[t.task_id] ?? ""} placeholder="days"
+        onChange={(e) => setFollowDays((m) => ({ ...m, [t.task_id]: e.target.value }))}
+        className="w-16 rounded border border-slate-300 px-1.5 py-1 text-xs" data-call-follow-up-days aria-label="Follow up in how many days" />
+      days <span className="text-slate-400">(set when you click Called)</span>
+    </label>
+  ) : null;
+
   async function record(t: CallTask, outcome: CallOutcome) {
     setBusy(t.task_id); setNotice(null);
     setRowError((e) => { const n = { ...e }; delete n[t.task_id]; return n; });
@@ -138,7 +150,18 @@ export function SparkCallListPage() {
       const body = (r && typeof r === "object" && r.data && typeof r.data === "object") ? r.data : r;
       const updated = body && typeof body === "object" && (body as Record<string, unknown>).task_id != null ? normalizeCallTask(body as Record<string, unknown>) : null;
       setRows((list) => applyOutcome(list, updated, t.task_id));
-      setNotice(outcomeWords(outcome, t.name));
+      let words = outcomeWords(outcome, t.name);
+      const days = outcome === "called" && canFollowUp(t) ? followUpDaysOf(followDays[t.task_id]) : null;
+      if (days) {
+        try {
+          await post(`/api/v1/leads/${t.lead_id}/notes`, { content: calledFollowUpNote(t.name || t.business, days), follow_up_days: days });
+          words = `${words} ${followUpSetWords(days)}`;
+          setFollowDays((m) => { const n = { ...m }; delete n[t.task_id]; return n; });
+        } catch (err) {
+          words = `${words} The follow-up was not saved. ${apiErrorMessage(err)}`;
+        }
+      }
+      setNotice(words);
     } catch (err) {
       setRowError((e) => ({ ...e, [t.task_id]: `That was not saved. ${apiErrorMessage(err)}` }));
     } finally { setBusy(null); }
@@ -259,6 +282,7 @@ export function SparkCallListPage() {
                       <div className="text-xs text-slate-400">{t.locked ? "Phone hidden until the run is paid" : "No phone on file"}</div>
                     )}
                     <div className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">How did it go?</div>
+                    {followUpBox(t)}
                     <div className="mt-1 flex flex-wrap gap-2" data-call-outcomes>
                       {CALL_OUTCOMES.map((o) => (
                         <button key={o.key} type="button" title={o.title} disabled={busy === t.task_id} onClick={() => void record(t, o.key)}
@@ -341,6 +365,7 @@ export function SparkCallListPage() {
                       {t.source && <div className="text-[11px] text-slate-500">{t.source.label}</div>}
                     </td>
                     <td className="px-3 py-2" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                      {followUpBox(t)}
                       <div className="flex flex-wrap gap-1" data-call-outcomes>
                         {CALL_OUTCOMES.map((o) => (
                           <button key={o.key} type="button" title={o.title} disabled={busy === t.task_id} onClick={() => void record(t, o.key)}

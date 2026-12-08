@@ -32,6 +32,8 @@ import { useAppState } from "../../app/AppState";
 import { Button, DataTable, EmptyState, FilterPills, type Column } from "../../components/oliver/ui";
 import { DealCardActions } from "../../components/spark/sales/DealCardActions";
 import { DealWindow } from "../../components/spark/sales/DealWindow";
+import { SparkContactModal } from "../../components/spark/SparkContactModal";
+import { SparkLeadModal } from "../../components/spark/SparkLeadModal";
 import { getForecast } from "../../lib/salesApi";
 import { expectedThisMonth, rateWords } from "../../lib/salesForecast";
 import {
@@ -187,6 +189,8 @@ export function SparkDealsPage() {
   const [phoneStage, setPhoneStage] = useState<number | null>(null);
   // The deal whose record window is open (a click on its card or its row).
   const [openDealId, setOpenDealId] = useState<number | null>(null);
+  // 8 Dec 2026 (Brandon, Q6): the deal's person, opened from their name in the deal window.
+  const [openPerson, setOpenPerson] = useState<{ kind: "contact" | "lead"; id: number } | null>(null);
   // RR-k4.2: the team (OLIVER /tenant-users, the list Authority settings already reads) and you.
   // You = the person signed in to this business (its own user record), else the sign-in's name; the dev
   // sign-in's stand-in account is not on any team, which is why the business's user comes first.
@@ -291,11 +295,15 @@ export function SparkDealsPage() {
     if (!ready) return;
     const found: Person[] = [];
     try {
-      const leads = await get<{ data: LeadRow[] }>("/api/v1/leads?limit=100");
-      for (const l of leads.data || []) {
-        if (l.contact_id) continue;
-        const name = nameOf(l);
-        if (!q || name.toLowerCase().includes(q.toLowerCase()) || String(l.email || "").toLowerCase().includes(q.toLowerCase())) found.push({ kind: "lead", id: l.id, name, email: l.email, line: personSecondLine({ email: l.email, phone: l.phone, town: cityLine(parsePlace(l.relevance_json || null)), created_at: l.created_at }) });
+      // A typed search looks through the whole Lead Inbox, up to five pages of a hundred (Codex 8 Dec: the picker must find by typing).
+      for (let page = 1; page <= (q ? 5 : 1); page++) {
+        const leads = await get<{ data: LeadRow[]; meta?: { total_pages?: number } }>(`/api/v1/leads?limit=100&page=${page}`);
+        for (const l of leads.data || []) {
+          if (l.contact_id) continue;
+          const name = nameOf(l);
+          if (!q || name.toLowerCase().includes(q.toLowerCase()) || String(l.email || "").toLowerCase().includes(q.toLowerCase())) found.push({ kind: "lead", id: l.id, name, email: l.email, line: personSecondLine({ email: l.email, phone: l.phone, town: cityLine(parsePlace(l.relevance_json || null)), created_at: l.created_at }) });
+        }
+        if (page >= Number(leads.meta?.total_pages || 1)) break;
       }
     } catch { /* the Lead Inbox is not on this plan: contacts only */ }
     try {
@@ -409,7 +417,7 @@ export function SparkDealsPage() {
   const panelButtons: Array<{ key: DealsPanel; label: string; show: boolean; tone?: "amber" }> = [
     { key: "approvals", label: approvalsButtonWords(approvals.length), show: approverHere && approvals.length > 0, tone: "amber" },
     { key: "forecast", label: forecastButtonWords(forecastLine), show: pipelines.length > 0 },
-    { key: "renewals", label: renewalsButtonWords(growthOpen("renewal"), growthOpen("upsell")), show: pipelines.length > 0 },
+    { key: "renewals", label: renewalsButtonWords(growthOpen("renewal"), growthOpen("upsell"), deals.filter((d) => d.status === "open" && (d as GrowthDeal).growth_kind === "renewal").map((d) => d.expected_close_date)), show: pipelines.length > 0 },
   ];
   const shownStage = isPhone ? (columns.find((s) => s.id === phoneStage) || columns[0] || null) : null;
   const boardColumns = isPhone ? (shownStage ? [shownStage] : []) : columns;
@@ -619,6 +627,14 @@ export function SparkDealsPage() {
         gates={gates}
         measureWords={measureWords}
         onClose={() => setOpenDealId(null)}
+        onOpenPerson={() => {
+          if (!openDeal) return;
+          // One window at a time: the deal's window closes, the person's opens.
+          if (openDeal.contact_id) setOpenPerson({ kind: "contact", id: Number(openDeal.contact_id) });
+          else if (openDeal.lead_id) setOpenPerson({ kind: "lead", id: Number(openDeal.lead_id) });
+          else return;
+          setOpenDealId(null);
+        }}
         onAction={(k) => {
           if (!openDeal) return;
           // A step that opens its own window closes this one first, so one window is on screen at a time.
@@ -626,6 +642,18 @@ export function SparkDealsPage() {
           runAction(openDeal, k);
         }}
         onMove={(to) => { if (openDeal) void moveDeal(openDeal.id, to); }}
+      />
+
+      <SparkContactModal
+        contactId={openPerson?.kind === "contact" ? openPerson.id : null}
+        open={openPerson?.kind === "contact"}
+        onClose={() => setOpenPerson(null)}
+      />
+      <SparkLeadModal
+        leadId={openPerson?.kind === "lead" ? openPerson.id : null}
+        open={openPerson?.kind === "lead"}
+        onClose={() => setOpenPerson(null)}
+        onRemoved={() => setOpenPerson(null)}
       />
 
       <SparkDrawer
@@ -636,7 +664,8 @@ export function SparkDealsPage() {
         footer={
           <>
             <button onClick={() => setDrawerOpen(false)} className="spark-btn spark-btn-secondary" data-deal-cancel>Cancel</button>
-            <button onClick={() => void createDeal()} disabled={!person} className="spark-btn spark-btn-primary" data-create-deal>Make the deal</button>
+            {!person && <span className="mr-auto self-center text-xs text-slate-500" data-create-deal-why>Pick a customer first</span>}
+            <button onClick={() => void createDeal()} disabled={!person} title={!person ? "Pick a customer first" : undefined} className="spark-btn spark-btn-primary" data-create-deal>Make the deal</button>
           </>
         }
       >

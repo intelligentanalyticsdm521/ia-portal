@@ -749,7 +749,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "One line about your inbox",
         body:
-          "How many leads you have out of your room, how many are new since your last visit, and what the last lead run delivered. Details opens the whole story: the room left with Move cold leads, the monthly re-score, and the last run's skipped businesses.",
+          "How many leads you have out of your room, how many are new since your last visit, and what the last lead run delivered. Details opens the whole story: the room left with Move untouched leads, the monthly re-score, and the last run's skipped businesses.",
         targetSelector: "[data-tour='lead-summary'], [data-tour='lead-tab-inbox']",
         placement: "bottom",
       },
@@ -763,7 +763,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Act on a row, or on many",
         body:
-          "Open a row for the lead's own window: notes, tags, the chat, and Add to call list; its foot has Move to contacts, Modify lifecycle, and Suppress domain and Dismiss on the left. Tick several rows and the bar above the list offers Move to contacts, Modify lifecycle and Add to call list for all of them at once.",
+          "Open a row for the lead's own window: notes, tags, the chat, and Add to call list; its foot has Move to contacts, Modify lifecycle, and Block email domain and Dismiss on the left. Tick several rows and the bar above the list offers Move to contacts, Modify lifecycle and Add to call list for all of them at once.",
         targetSelector: "[data-bulk-bar], [data-tour='lead-row-menu'], [data-tour='lead-tab-inbox']",
         placement: "bottom",
       },

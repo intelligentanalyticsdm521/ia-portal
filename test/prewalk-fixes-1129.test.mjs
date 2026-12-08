@@ -145,11 +145,11 @@ describe("SPARK", () => {
     assert.equal(lostOwnTarget(true, false, null), false, "nothing found is the old two-tick rule");
   });
 
-  test("Move cold leads out says its count is untouched leads, not the Cold pill", () => {
+  test("Move untouched leads out says its count is untouched leads, not the Cold pill", () => {
     const line = coldLeadsLine(73);
-    assert.match(line, /73 leads nobody has touched for 90 days/);
+    assert.match(line, /73 leads untouched for 90 days/);
     assert.match(line, /not the Cold pill/);
-    assert.equal(coldLeadsLine(1).includes("1 lead nobody"), true);
+    assert.equal(coldLeadsLine(1).includes("1 lead untouched"), true);
     assert.match(coldLeadsLine(0), /no leads untouched for 90 days/);
     assert.match(read("src/pages/spark/SparkLeadInboxPage.tsx"), /: coldLeadsLine\(coldCount\)\}/);
   });

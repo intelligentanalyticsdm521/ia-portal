@@ -38,7 +38,12 @@ export interface ShownCampaign {
 /** How many campaigns each pill would show (the channel's rows, before search). */
 export function campaignStatusCounts(rows: Array<Pick<ShownCampaign, "life"> & { nums?: Pick<RowNumbers, "lastSentAt"> }>): Record<CampaignStatusFilter, number> {
   const out: Record<CampaignStatusFilter, number> = { all: rows.length, draft: 0, ready: 0, sent: 0, archived: 0 };
-  for (const r of rows) { out[r.life] += 1; if (r.nums?.lastSentAt) out.sent += 1; }
+  // Ready means ready to send and not sent: a campaign that went out counts under Sent, not Ready (Codex 8 Dec).
+  for (const r of rows) {
+    const sent = !!r.nums?.lastSentAt;
+    if (!(r.life === "ready" && sent)) out[r.life] += 1;
+    if (sent) out.sent += 1;
+  }
   return out;
 }
 
@@ -52,7 +57,7 @@ export function campaignMatchesSearch(c: Pick<ShownCampaign, "name" | "subject">
 /** The rows a pill and the search box leave. */
 export function filterCampaigns<T extends Pick<ShownCampaign, "name" | "subject" | "life"> & { nums?: Pick<RowNumbers, "lastSentAt"> }>(rows: T[], status: CampaignStatusFilter, q: string): T[] {
   // Sent: every campaign that has gone out, the newest send first (Codex 8 Dec: "see who opened").
-  const hit = (r: T) => (status === "all" || (status === "sent" ? !!r.nums?.lastSentAt : r.life === status));
+  const hit = (r: T) => (status === "all" || (status === "sent" ? !!r.nums?.lastSentAt : status === "ready" ? r.life === "ready" && !r.nums?.lastSentAt : r.life === status));
   const kept = rows.filter((r) => hit(r) && campaignMatchesSearch(r, q));
   return status === "sent" ? kept.sort((a, b) => (Date.parse(b.nums?.lastSentAt || "") || 0) - (Date.parse(a.nums?.lastSentAt || "") || 0)) : kept;
 }
