@@ -16,6 +16,8 @@
  *   needs_reconnect  amber with Reconnect Gusto; never a green tick over a dead connection
  */
 
+import { localDayIso } from "./localDay";
+
 export type ConnectionState = "not_set_up" | "not_connected" | "connected" | "needs_reconnect";
 
 /**
@@ -156,6 +158,15 @@ const parts = (iso: string | null | undefined) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
   return m ? { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]) } : null;
 };
+/** The owner's own day for a stored time: a timestamp is read on the browser's clock, not cut at its UTC date
+ * (a run posted at 6 PM Central read "8 Dec" on 7 Dec, 7 Dec 2026); a plain date stays as it is. PURE. */
+export function ownerDay(stamp: string | Date): string {
+  const s = stamp instanceof Date ? stamp.toISOString() : String(stamp);
+  if (!/T\d/.test(s)) return s.slice(0, 10);
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? s.slice(0, 10) : localDayIso(d);
+}
+
 /** "13 Nov 2026". */
 export function dayMonthYear(iso: string | null | undefined): string {
   const p = parts(iso);
@@ -275,7 +286,7 @@ export function readsList(label: string): { reads: string[]; never: string[] } {
 /** The amber words of a connection that stopped working (never a green tick over it). */
 export function reconnectWords(c: PayrollConnection): string {
   const company = c.company_name || "your company";
-  const since = c.last_sync_at ? ` on ${dayMonth(String(c.last_sync_at).slice(0, 10))}` : "";
+  const since = c.last_sync_at ? ` on ${dayMonth(ownerDay(c.last_sync_at))}` : "";
   const why = c.last_error ? `: ${c.last_error.replace(/\.$/, "")}` : "";
   return `${c.label} stopped answering for ${company}${since}${why}. Reconnect to keep runs coming in. Nothing already in your books changes.`;
 }
@@ -421,7 +432,7 @@ export function runSubtitle(run: Pick<PayrollRun, "period_start" | "period_end" 
   bits.push(run.provider === "import" ? `From ${label} (an imported report).` : `From ${label}.`);
   if (run.status === "posted") {
     const when = run.processed_at || run.posted_at;
-    const day = when ? dayMonth(String(when).slice(0, 10)) : "";
+    const day = when ? dayMonth(ownerDay(when)) : "";
     if (run.provider !== "import" && run.processed_at) bits.push(`Posted ${day} when ${label} processed it.`);
     else if (day) bits.push(`Posted ${day}.`);
   }
