@@ -453,8 +453,9 @@ export const PICK_PLANS_STEPS: JourneyStep[] = [
   planStep("plans_where", "Where you pick a plan", "Pick your plans: two places",
     "A product you do not have yet is bought on the pricing page. The Start and plan buttons on getida.ai open it with your choice already filled in. A product you already have is changed here, in Plan & Pricing. Either way you see the plan, what it includes and the full price before anything is charged.",
     ["pricing page", "sign up", "choose a plan", "pick a plan", "buy a product", "which plan"]),
-  planStep("plans_cards", "One card for each product", "One card for each product",
-    "ARION, SPARK, OLIVER, STELLA and ARGUS are bought from their cards: pick one, then its plan. FORGE's card sells HESTIA for Nonprofits: See HESTIA plans opens Standard, Pro and Premium, each with its staff users (5, 10 or 25; volunteers are free). FORGE's other lines, Custom Data Solutions and IDA Visual Analytics, say Book a discovery call, because they are built with you. Consulting is not on the pricing page.",
+  // 8 Dec 2026: the pricing page opens on the job picker (src/pages/signup/JobPicker.tsx); the id stays for the Tour.
+  planStep("plans_cards", "Start from the job", "Start from the job",
+    "The pricing page asks What do you want to get done first? Press a job (Get a website, Find and keep customers, Quote, schedule and get paid, Keep the books, Automate the routine, Run my nonprofit) and its product opens with the price, what you get to start and Plans and prices, every plan with what it includes and the add-ons. Run my nonprofit sells HESTIA for Nonprofits: See HESTIA plans opens Standard, Pro and Premium, each with its staff users (5, 10 or 25; volunteers are free). FORGE's other lines, Custom Data Solutions and IDA Visual Analytics, say Book a discovery call, because they are built with you. Consulting is not on the pricing page.",
     ["forge discovery call", "book a discovery call", "custom software", "products on the pricing page", "hestia plans", "buy hestia"]),
   planStep("plans_cycle_free", "Monthly, Annual and Free", "Monthly or Annual, and the Free plans",
     "Monthly or Annual: Annual takes 10% off and shows the yearly total on each plan. Free plans need no card: ARION Free, SPARK Free, STELLA Free and ARGUS Free. You can move to a paid plan any time.",

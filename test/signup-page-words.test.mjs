@@ -133,25 +133,31 @@ test("no em dash in any words the sign-up flow can put on screen (comments are n
   }
 });
 
-test("/pricing: the platform cards read the catalog, say no em dash, and match getida.ai when the catalog has the approved prices", async () => {
+// 8 Dec 2026: the platform cards became the job picker (JobPicker.tsx); each pane reads the same catalogs.
+test("/pricing: the job picker reads the catalog, says no em dash, and matches getida.ai when the catalog has the approved prices", async () => {
   go("/pricing");
   const { host, unmount } = ui.mount();
   try {
     await settle();
-    const text = host.textContent;
-    assert.match(text, /Start with one\. Add more later: bundle 2 or more platforms and save 5%\./);
-    assert.ok(!text.includes(EM), "no em dash on the page");
-    const card = (name) => byText(host, "div.rounded-2xl", new RegExp(`^${name[0]}${name}`));
-    for (const p of ["ARION", "SPARK", "STELLA"]) assert.match(card(p).textContent, /From \$49\.99\/mo/, `${p} reads the catalog's lowest price`);
-    assert.match(card("OLIVER").textContent, /Free to start/);
+    assert.match(host.textContent, /Start with one and add more later: bundle 2 or more platforms and save 5%\./);
+    const pane = async (k) => { await click(host.querySelector(`[data-job-pill=${k}]`)); return host.querySelector(`[data-pane=${k}]`); };
+    for (const k of ["arion", "spark", "stella"]) {
+      const p = await pane(k);
+      assert.match(p.querySelector("[data-pane-price]").textContent, /Paid plans from \$49\.99\/mo/, `${k} reads the catalog's lowest price`);
+      assert.ok(!p.textContent.includes(EM), `${k}: no em dash`);
+    }
+    assert.match((await pane("oliver")).querySelector("[data-pane-price]").textContent, /^Free/);
     // ARGUS is bought here (15 Nov 2026); FORGE's HESTIA too (16 Nov 2026), its other lines book a discovery call; nothing waits for 2027.
-    assert.match(card("ARGUS").textContent, /Free to start\. No card needed\./);
-    assert.match(card("ARGUS").textContent, /Add to your plan/);
-    assert.match(card("FORGE").textContent, /Book a discovery call/);
-    assert.match(card("FORGE").textContent, /HESTIA for Nonprofits from \$175\.00\/mo/, "FORGE's card reads HESTIA's lowest price from the catalog");
+    const argus = await pane("argus");
+    assert.match(argus.querySelector("[data-pane-price]").textContent, /Free.*With every IDA account/);
+    assert.match(argus.textContent, /Add ARGUS to my plan/);
+    assert.match(host.querySelector("[data-card-secondary=forge]").textContent, /Book a discovery call/);
+    assert.match((await pane("forge_hestia")).querySelector("[data-pane-price]").textContent, /\$175\.00\/mo/, "HESTIA reads its lowest price from the catalog");
+    const text = host.textContent;
+    assert.ok(!text.includes(EM), "no em dash on the page");
     assert.ok(!/2027|Get notified|Proposal-based/.test(text), "no launch waitlist words");
     assert.ok(!/\$19\.99/.test(text), "no price the catalog does not hold");
-    assert.ok(!/Loading price/.test(text), "every card has finished loading (IA Consulting is a quote and never waits for a price)");
+    assert.ok(!/Loading price/.test(text), "every pane has finished loading");
   } finally { unmount(); }
 });
 
@@ -174,7 +180,8 @@ test("Ask IDA > Start free: /pricing?demo=<visit> -> free OLIVER sign-up sends t
     await settle();
     assert.equal(dom.window.location.search, "", "the visit id is taken off the address bar");
     assert.equal(sessionStorage.getItem("iadm.signup.demoVisit.v1"), VISIT, "and kept for this tab, lower-cased");
-    await click(byText(byText(host, "div.rounded-2xl", /^OOLIVER/), "button", /Add to your plan/));
+    await click(host.querySelector("[data-job-pill=oliver]"));
+    await click(byText(host, "button", /Start OLIVER Free/));
     await click(host.querySelector("[data-plan-price=lite]").closest("button"));
     await typeInto(host.querySelector("input[type=email]"), "owner@example.com");
     await click(byText(host, "button", /Get started free/));

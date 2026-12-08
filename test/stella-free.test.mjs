@@ -374,7 +374,9 @@ test("S3 a paid plan: Pro's total monthly and yearly with the note, Continue to 
     assert.match(host.textContent, /STELLA Free/, "the cart line");
     await click(byText(host, "button", /\+ Add another product/));
     assert.match(host.textContent, /STELLA Free/, "the cart banner names STELLA Free");
+    // 8 Dec 2026: the platform list is the job picker; STELLA's pane says Free and No card needed.
+    await click(host.querySelector("[data-job-pill=stella]"));
     const stellaCard = [...host.querySelectorAll("[data-free-plan]")].find((e) => /No card needed/.test(e.textContent));
-    assert.ok(stellaCard, "the STELLA tile on the platform list says Free to start. No card needed.");
+    assert.ok(stellaCard, "the STELLA pane on the job picker says Free. No card needed.");
   } finally { unmount(); }
 });

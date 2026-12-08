@@ -42,7 +42,11 @@ import {
 } from '../../lib/stellaPlans';
 import { readSignupLink, SIGNUP_LINK_CHOICE_KEYS, SIGNUP_SEO_LEVELS, type SignupLink } from '../../lib/signupLink';
 import { PRODUCT_COLORS as THEME } from '../../config/productTheme';
-import { BRAND, IDA_BRAND } from "../../config/brand";
+import { IDA_BRAND, SIGN_IN, SIGN_IN_WHITE_LABELS } from "../../config/brand";
+import { JobPicker, PricingHeader } from './JobPicker';
+import {
+  EMPTY_PICKER_CATALOGS, pricingBrandLook, type PickerCatalogs, type PickerKey,
+} from '../../lib/pricingPicker';
 import { LEGAL_LINKS } from "../../config/legalLinks";
 import { keepDemoVisitFromAddress } from "../../lib/demoVisit";
 import { FreeWebsiteSignup } from './FreeWebsiteSignup';
@@ -60,112 +64,21 @@ const PRODUCT_COPY: Record<SignupProduct, { title: string; sub: string }> = {
   argus:  { title: 'Let ARGUS run the routine', sub: 'ARGUS runs the routine for you and connects your outside apps, so IDA and your products can reach them. ARGUS Free comes with every account; Pro and Business come with any product\'s Pro or Business plan.' },
 };
 
-/** Every platform that appears on State 1 (the selector grid). The purchasable
- *  platforms (arion/oliver/spark/stella/argus, and FORGE's HESTIA) flow through to
- *  State 2 checkout; FORGE's other lines are booked by a discovery call. */
-type PlatformKey = 'arion' | 'spark' | 'oliver' | 'stella' | 'forge' | 'argus';
-
-interface PlatformCardSpec {
-  key: PlatformKey;
-  name: string;
-  tagline: string;
-  /** Starting price displayed on the card. null = grey/non-priced. */
-  fromUsd: number | null;
-  /** Accent color used for the card border + button. */
-  accent: string;
-  /** Tertiary label when the platform isn't yet purchasable. */
-  status?: 'active' | 'coming-soon' | 'proposal-only';
-  /** Where the Select button leads. 'state2' = inline State 2 render. */
-  select:
-    | { kind: 'state2'; platform: SignupProduct }
-    | { kind: 'external'; url: string }
-    | { kind: 'disabled'; reason: string };
-  /** The button's words when they are not the default (an external card's). */
-  button?: string;
-  /** What the price is the price of, when the card is a product line (FORGE: HESTIA for Nonprofits). */
-  priceOf?: string;
-  /** A second, smaller link under the button (FORGE's lines that are booked, not bought). */
-  secondary?: { lead: string; label: string; url: string };
-}
+// The pricing page's first step is the job picker (JobPicker.tsx, approved 8 Dec 2026, option A of
+// reviews/MOCKUP_PRICING_PICKER_2026-12-08.html). It replaced the six platform cards; everything the cards did
+// stays (test/pricing-picker-parity-1208.test.mjs): each product's live starting price, its button into the plan
+// step, In your plan: edit, HESTIA's plans and the discovery call for FORGE's other lines. IA Consulting is not an
+// IDA AI product (Brandon, 15 Nov 2026) and is not on the page.
 
 /** FORGE's lines other than HESTIA (Custom Data Solutions, IDA Visual Analytics) are booked with Intelligent
  *  Analytics (getida.ai Pricing, 15 Nov 2026: "Book a discovery call"). HESTIA for Nonprofits is bought here
  *  (16 Nov 2026): oliver-api sets it up for the new business. */
 const FORGE_BOOKING_URL = 'https://book.getida.ai/intelligent-analytics/';
 
-// fromUsd is null on every active platform card — the live "From $X/mo"
-// price is computed from the catalog API on State 1 mount (per
-// feedback_no_fabricated_catalog: never hardcode prices). The fallback path
-// shows "Loading…" until the catalog responds, then locks in the real min
-// monthly. Coming-soon / proposal-only cards stay null forever.
-const PLATFORM_CARDS: PlatformCardSpec[] = [
-  {
-    key: 'arion',
-    name: 'ARION',
-    tagline: 'AI-built websites + SEO automation. Done in minutes.',
-    fromUsd: null,
-    accent: THEME.arion,
-    status: 'active',
-    select: { kind: 'state2', platform: 'arion' },
-  },
-  {
-    key: 'spark',
-    name: 'SPARK',
-    tagline: 'CRM, email marketing, and lead capture in one workspace.',
-    fromUsd: null,
-    accent: THEME.spark,
-    status: 'active',
-    select: { kind: 'state2', platform: 'spark' },
-  },
-  {
-    key: 'oliver',
-    name: 'OLIVER',
-    tagline: 'Field-service operations: jobs, scheduling, invoicing.',
-    fromUsd: null,
-    accent: THEME.oliver,
-    status: 'active',
-    select: { kind: 'state2', platform: 'oliver' },
-  },
-  {
-    // Self-serve from 2026-08-22 (Phase B3). The "From $X/mo" price is the
-    // live minimum of oliver-api /signup/catalog?product=stella (Standard
-    // $49.99), never a hardcoded number — same rule as the other three.
-    key: 'stella',
-    name: 'STELLA',
-    tagline: 'Bookkeeping + unit economics: books that live next to your jobs',
-    fromUsd: null,
-    accent: THEME.stella,
-    status: 'active',
-    select: { kind: 'state2', platform: 'stella' },
-  },
-  {
-    // getida.ai Pricing (15 Nov 2026): ARGUS Free, Standard, Pro, Business, bought here like the
-    // others. The tagline is the site's (design.mjs ARGUS.tag); the price is the catalog's.
-    key: 'argus',
-    name: 'ARGUS',
-    tagline: 'Workflows, webhooks and your outside apps',
-    fromUsd: null,
-    accent: THEME.argus,
-    status: 'active',
-    select: { kind: 'state2', platform: 'argus' },
-  },
-  {
-    // FORGE (design.mjs FORGE.tag). HESTIA for Nonprofits is bought here (16 Nov 2026); Custom Data
-    // Solutions and IDA Visual Analytics are set up with our sister company, so they book a discovery call.
-    key: 'forge',
-    name: 'FORGE',
-    tagline: 'Software built for you, on the same platform',
-    fromUsd: null,
-    accent: THEME.forge,
-    status: 'active',
-    select: { kind: 'state2', platform: 'forge_hestia' },
-    button: 'See HESTIA plans →',
-    priceOf: 'HESTIA for Nonprofits',
-    secondary: { lead: 'Custom Data Solutions or IDA Visual Analytics?', label: 'Book a discovery call', url: FORGE_BOOKING_URL },
-  },
-  // IA Consulting is not an IDA AI product (Brandon, 15 Nov 2026: "IA Consulting that isn't a product we sell");
-  // the card is gone from Pricing. IA's consulting is booked from intelligentanalyticsdm.com.
-];
+/** The address's white label (the sign-in's record: IDA AI on app.getida.ai, Intelligent Analytics on its
+ *  portal address, any agency by its host line). Brandon 8 Dec 2026: "a white labeled one for Intelligent
+ *  Analytics or any agency". */
+const PRICING_BRAND = pricingBrandLook(SIGN_IN, !!SIGN_IN_WHITE_LABELS[SIGN_IN.whiteLabelKey]?.logo);
 
 /** Initial selected platform from URL params. Accepts both ?platform= (per
  *  IA_Portal_GetStarted_PlanManagement_Spec_v1_0) and ?product= (legacy).
@@ -231,7 +144,9 @@ export function SignupPage() {
   // The Talk to IDA demo's Start free link (?demo=<visitId>): kept for the sign-up, never shown
   // (lib/demoVisit.ts). Read once, before anything else reads the address.
   useState(keepDemoVisitFromAddress);
-  const params = useMemo(readParams, []);
+  // What the address asked for. Read once on open; the job picker's start buttons (8 Dec 2026) set it again
+  // the way a getida.ai Start button would (?platform=oliver&plan=free), so the plan step opens on Free.
+  const [params, setParams] = useState<SignupLink>(readParams);
 
   /** State 1 (selector) ↔ State 2 (platform pricing) is driven by this
    *  single piece of state. null = render the selector. */
@@ -314,19 +229,17 @@ export function SignupPage() {
   // OLIVER / SPARK / STELLA (unified oliver-api catalog)
   const [cat, setCat] = useState<SignupCatalog | null>(null);
 
-  // State 1 live "From $X/mo" prices — fetched once on mount so the selector
-  // grid never shows a stale or fabricated number. Per
-  // feedback_no_fabricated_catalog: ALWAYS pull from catalog APIs. The
-  // resulting prices are the MIN monthly across each product's catalog,
-  // applied to PLATFORM_CARDS.fromUsd at render time.
-  const [livePrices, setLivePrices] = useState<Record<SignupProduct, number | null>>({
-    arion: null, oliver: null, spark: null, stella: null, argus: null, forge_hestia: null,
-  });
+  // The job picker's catalogs (State 1), fetched once on mount so the picker never shows a stale or
+  // fabricated number (feedback_no_fabricated_catalog: ALWAYS pull from catalog APIs). The same calls the
+  // plan step makes: each pane's starting price, and its Plans and prices tab (every tier's card and the
+  // add-ons) read from them (lib/pricingPicker.ts). Monthly; the plan step has Monthly / Annual.
+  const [pickerCats, setPickerCats] = useState<PickerCatalogs>(EMPTY_PICKER_CATALOGS);
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [arionP, oliverP, sparkP, stellaP, argusP, hestiaP] = await Promise.all([
-        fetchPlanCatalog('arion').catch(() => []),
+      const [arionP, arionSeoP, oliverP, sparkP, stellaP, argusP, hestiaP] = await Promise.all([
+        fetchPlanCatalog('arion').catch(() => [] as PlanCatalogEntry[]),
+        fetchArionSeoAddons().catch(() => null),
         fetchSignupCatalog('oliver', 'monthly').catch(() => null),
         fetchSignupCatalog('spark', 'monthly').catch(() => null),
         fetchSignupCatalog('stella', 'monthly').catch(() => null),
@@ -334,15 +247,9 @@ export function SignupPage() {
         fetchSignupCatalog('forge_hestia', 'monthly').catch(() => null),
       ]);
       if (cancelled) return;
-      const minOf = (ns: Array<number | null | undefined> | undefined): number | null =>
-        (ns || []).filter((n): n is number => typeof n === 'number').sort((a, b) => a - b)[0] ?? null;
-      setLivePrices({
-        arion: minOf(arionP.map((p: PlanCatalogEntry) => p.pricing?.monthly_usd)),
-        oliver: minOf(oliverP?.plans?.map((p) => p.monthly_usd)),
-        spark: minOf(sparkP?.volumes?.map((v) => v.monthly_usd)),
-        stella: minOf(stellaP?.plans?.map((p) => p.monthly_usd)),
-        argus: minOf(argusP?.plans?.map((p) => p.monthly_usd)),
-        forge_hestia: minOf(hestiaP?.plans?.map((p) => p.monthly_usd)),
+      setPickerCats({
+        arion: arionP, arionSeo: (arionSeoP as PickerCatalogs['arionSeo']) || null,
+        oliver: oliverP, spark: sparkP, stella: stellaP, argus: argusP, forge_hestia: hestiaP,
       });
     })();
     return () => { cancelled = true; };
@@ -659,34 +566,39 @@ export function SignupPage() {
     setArionFreeOpen(true);
   }
 
-  // State 1 — platform selector. Renders when no ?platform=/?product= is set
-  // (or after the user clicks "Back to All Platforms").
+  // The job picker's start button (8 Dec 2026): each product's own way in, as its getida.ai Start button
+  // opens it. ARION Free opens Start your free website; SPARK, OLIVER and STELLA open the plan step on their
+  // Free plan; ARGUS and HESTIA open their plans. A product already in Your plan opens its step to edit.
+  function startFromPicker(k: PickerKey) {
+    if (cart.some((it) => it.product === k)) { gotoPlatform(k); return; }
+    if (k === 'arion') { setSelectedPlatform('arion'); openArionFree(); return; }
+    if (k === 'argus' || k === 'forge_hestia') { gotoPlatform(k); return; }
+    const url = new URL(window.location.href);
+    url.searchParams.set('platform', k);
+    url.searchParams.set('plan', 'free');
+    url.searchParams.delete('product');
+    window.history.replaceState(null, '', url.toString());
+    setParams(readSignupLink(url.search));
+    if (k === 'spark') setSparkFree(true);
+    else if (k === 'oliver') setOliverPlan('lite');
+    else setStellaPlan('lite');
+    gotoPlatform(k);
+  }
+
+  // State 1: the job picker. Renders when no ?platform=/?product= is set
+  // (or after the user clicks "Back to all platforms").
   if (!selectedPlatform) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <header className="border-b border-gray-200 bg-white">
-          <div className="mx-auto max-w-6xl px-6 py-4 flex items-center justify-between">
-            <a href="/" className="text-xl font-bold text-gray-900">{BRAND.platformName}</a>
-            <a href="/" className="text-sm text-gray-600 hover:text-gray-900">Already have an account? Sign in</a>
-          </div>
-        </header>
-        <main className="mx-auto max-w-6xl px-6 py-12">
-          <div className="text-center mb-10">
-            <h1 className="text-4xl font-bold text-gray-900">Pick the platform that fits your business</h1>
-            <p className="mt-3 text-lg text-gray-600">
-              Start with one. Add more later: bundle 2 or more platforms and save 5%.
-            </p>
-          </div>
-
+        <PricingHeader brand={PRICING_BRAND} />
+        <main className="mx-auto max-w-6xl px-4 md:px-6 py-5 md:py-10">
           {params.cancelled && (
-            <div className="mx-auto max-w-2xl mb-8 rounded-lg bg-amber-50 border border-amber-200 px-4 py-2 text-sm text-amber-900 text-center">
-              Checkout canceled. Nothing was charged. Pick a platform to try again.
+            <div className="mx-auto max-w-2xl mb-4 rounded-lg bg-amber-50 border border-amber-200 px-4 py-2 text-sm text-amber-900 text-center">
+              Checkout canceled. Nothing was charged. Pick a job to try again.
             </div>
           )}
 
-          {/* F-108 — cart preview banner. Shows what's queued so far +
-              bundle discount + a button to head straight to checkout
-              without configuring another product. */}
+          {/* F-108: Your plan (the cart), the bundle saving and Checkout, above the picker as before. */}
           <CartBanner
             cart={cart}
             email={email} name={name}
@@ -700,111 +612,28 @@ export function SignupPage() {
             onEdit={(p) => gotoPlatform(p as SignupProduct)}
           />
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {PLATFORM_CARDS.map((card) => {
-              const disabled = card.select.kind === 'disabled';
-              const cardPlatform = card.select.kind === 'state2' ? card.select.platform : null;
-              const inCart = cardPlatform != null
-                && cart.some((it) => it.product === cardPlatform);
-              // 15 Nov 2026: no card waits for a launch any more. ARGUS is bought here; FORGE's
-              // button books a discovery call (card.select external, its own words).
-              const isWaitlist = false;
-              const onSelect = () => {
-                if (card.select.kind === 'state2') gotoPlatform(card.select.platform);
-                else if (card.select.kind === 'external') window.location.href = card.select.url;
-              };
-              return (
-                <div
-                  key={card.key}
-                  className={`rounded-2xl border-2 p-6 flex flex-col bg-white transition ${
-                    disabled && !isWaitlist
-                      ? 'border-gray-200 opacity-60'
-                      : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 mb-3">
-                    <div
-                      aria-hidden
-                      className="h-10 w-10 rounded-lg flex items-center justify-center text-white font-bold"
-                      style={{ background: card.accent }}
-                    >
-                      {card.name[0]}
-                    </div>
-                    <div>
-                      <div className="text-lg font-bold text-gray-900">{card.name}</div>
-                      {card.status === 'coming-soon' && (
-                        <div className="text-[11px] font-semibold uppercase tracking-wide text-amber-600">Coming soon</div>
-                      )}
-                      {card.status === 'proposal-only' && (
-                        <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Proposal-based</div>
-                      )}
-                    </div>
-                  </div>
-                  <p className="text-sm text-gray-600 flex-1">{card.tagline}</p>
-                  {(() => {
-                    // Live price from State 1 catalog fetch, falls back to
-                    // the static card.fromUsd (which is null for active
-                    // products — they wait for the catalog). Coming-soon
-                    // cards have no price and skip the block entirely.
-                    const live = cardPlatform ? livePrices[cardPlatform] : null;
-                    // FORGE's card is priced by HESTIA, one of its lines: say so ("HESTIA for Nonprofits from $175.00/mo").
-                    const price = live ?? card.fromUsd;
-                    if (price == null) {
-                      // Active products that haven't loaded yet — show
-                      // skeleton instead of a fake number.
-                      // Only a card priced from a catalog waits for one; IA Consulting (a quote) never
-                      // gets a price, so it said "Loading price…" for good (seen 11 Nov 2026).
-                      if (card.status === 'active' && cardPlatform) {
-                        return <div className="mt-4 text-sm text-gray-400">Loading price…</div>;
-                      }
-                      return null;
-                    }
-                    if (price === 0) {
-                      // OLIVER Payments is free (21 Oct 2026): no "$0.00/mo". STELLA Free
-                      // (13 Nov 2026) has no fees at all, so it never says the Payments words.
-                      return (
-                        <div className="mt-4 text-sm text-gray-500" data-free-plan>
-                          <span className="text-gray-900 font-semibold">Free</span>
-                          {cardPlatform === 'stella' || cardPlatform === 'argus' ? ' to start. No card needed.' : ' to start. Fees apply on payments received.'}
-                        </div>
-                      );
-                    }
-                    return (
-                      <div className="mt-4 text-sm text-gray-500" data-card-price={card.key}>
-                        {card.priceOf ? `${card.priceOf} from ` : 'From '}<span className="text-gray-900 font-semibold">{money(price)}</span>/mo
-                      </div>
-                    );
-                  })()}
-                  <button
-                    onClick={onSelect}
-                    disabled={disabled && !isWaitlist}
-                    className={`mt-5 rounded-lg px-4 py-2 text-sm font-semibold shadow disabled:cursor-not-allowed disabled:bg-gray-300 ${
-                      inCart ? 'text-emerald-700 border-2 border-emerald-500 bg-emerald-50' :
-                      isWaitlist ? 'text-white bg-slate-700 hover:bg-slate-800' :
-                      'text-white'
-                    }`}
-                    style={(disabled && !isWaitlist) || inCart || isWaitlist ? undefined : { background: card.accent }}
-                    title={disabled && !isWaitlist ? (card.select.kind === 'disabled' ? card.select.reason : '') : ''}
-                  >
-                    {disabled
-                      ? (card.select.kind === 'disabled' ? card.select.reason : 'Unavailable')
-                      : inCart ? '✓ In your plan: edit' :
-                        card.select.kind === 'external' ? (card.button || 'Request a quote →') : (card.button || 'Add to your plan →')}
-                  </button>
-                  {card.secondary && (
-                    <p className="mt-2 text-xs text-gray-500" data-card-secondary={card.key}>
-                      {card.secondary.lead}{' '}
-                      <a href={card.secondary.url} className="font-semibold text-gray-700 underline underline-offset-2 hover:text-gray-900">{card.secondary.label}</a>
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <JobPicker
+            cats={pickerCats}
+            brand={PRICING_BRAND}
+            inCart={(k) => cart.some((it) => it.product === k)}
+            onStart={startFromPicker}
+            onSeePlans={(k) => gotoPlatform(k)}
+            feesPath={FEES_PATH}
+          />
 
-          <p className="mt-10 text-center text-xs text-gray-500">
-            Already a customer? <a href="/" className="underline">Sign in</a> to manage your plan from the portal.
-          </p>
+          <div className="mt-6 grid gap-1.5 border-t border-gray-200 pt-4 text-[13px] text-gray-500 md:text-center" data-pricing-foot>
+            <p className="flex md:justify-center gap-2">
+              <span aria-hidden className="mt-1 h-2.5 w-2.5 flex-none rounded-full" style={{ background: 'linear-gradient(135deg, #8B3DFF, #22C3D6)' }} />
+              <span><b className="text-gray-700">IDA, the AI, comes with every plan.</b> IDA Basic is free; IDA Advanced and IDA Ultra are paid.</span>
+            </p>
+            <p data-card-secondary="forge">
+              Custom Data Solutions or IDA Visual Analytics?{' '}
+              <a href={FORGE_BOOKING_URL} className="font-semibold underline underline-offset-2" style={{ color: PRICING_BRAND.link }} data-forge-discovery>Book a discovery call</a>
+            </p>
+            <p>
+              Already a customer? <a href="/" className="underline" style={{ color: PRICING_BRAND.link }}>Sign in</a> to manage your plan from the portal.
+            </p>
+          </div>
         </main>
       </div>
     );
@@ -813,12 +642,7 @@ export function SignupPage() {
   // State 2 — selected platform's pricing component.
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto max-w-6xl px-6 py-4 flex items-center justify-between">
-          <a href="/" className="text-xl font-bold text-gray-900">{BRAND.platformName}</a>
-          <a href="/" className="text-sm text-gray-600 hover:text-gray-900">Already have an account? Sign in</a>
-        </div>
-      </header>
+      <PricingHeader brand={PRICING_BRAND} />
 
       <main className="mx-auto max-w-6xl px-6 py-12">
         <button
