@@ -9,7 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { doRoute, basicTurnsSince, businessWhereAsk, CORRECTION, STUCK_ASK, STUCK_TICKET } from "../src/lib/argusDo.ts";
+import { doRoute, basicTurnsSince, businessWhereAsk, followsServerAnswer, CORRECTION, STUCK_ASK, STUCK_TICKET } from "../src/lib/argusDo.ts";
 import { dataIntentOf, answerData } from "../src/lib/askArgusData.ts";
 import { rulesFollowed } from "../src/lib/idaWork.ts";
 import { dockOpenChat, takeDockChat } from "../src/lib/askIda.ts";
@@ -24,6 +24,13 @@ test("B1: corrections go to IDA with the question before them", () => {
     assert.deepEqual(doRoute(q, "/app/overview", deps(turns)), { kind: "do" }, q);
   }
   for (const q of ["no", "Now show me December", "Not sure where to start"]) assert.equal(CORRECTION.test(q), false, q);
+});
+
+test("B1 (bank k02, m05): 'Not Avery, the other one' is a correction; a follow-up to the server's answer goes back to it", () => {
+  const afterServer = [{ from: "you", text: "Who owes me money?" }];
+  assert.deepEqual(doRoute("Not Avery, the other one with the big invoice.", "/app/overview", deps(afterServer)), { kind: "do" });
+  assert.deepEqual(doRoute("How does that compare to the month before?", "/app/overview", deps([{ from: "you", text: "How much did I invoice this month?" }])), { kind: "do" });
+  assert.equal(followsServerAnswer("How does that compare to the month before?", [{ from: "you", text: "q" }, { from: "ida", text: "a", basic: null }]), false, "after IDA Basic's own answer it stays IDA Basic's");
 });
 
 test("B1: after IDA Basic's troubleshooting, 'that didn't work' stays IDA Basic's next step", () => {

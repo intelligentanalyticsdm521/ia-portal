@@ -1056,7 +1056,18 @@ export const STUCK_TICKET = "Send a support ticket";
  * (test bank B1). It goes to IDA's server with the question before it; IDA Basic's troubleshooting answers it only
  * when IDA Basic's last answer was a troubleshooting answer (then "that didn't work" is about those steps). PURE.
  */
-export const CORRECTION = /^\s*((no|nope|nah|wait|actually|sorry)\b[\s,.!-]*(i|we) (meant|mean|wanted|asked)\b|(i|we) (meant|mean)\b|what i (meant|asked|wanted)\b|scratch that\b|not that\b|wrong (one|month|week|year|number|customer|invoice|amount)\b|that('?s| is) (wrong|not right|not it|not what i (asked|meant|wanted))\b|that (doesn'?t|does not|didn'?t|did not) look right\b|that('?s| is) not correct\b|(no|nope)[\s,.!-]+(last|this|next) (month|week|year|quarter)\b|(no|nope)[,.!]?\s+(the )?(other|previous|last) one\b)/i;
+export const CORRECTION = /^\s*((no|nope|nah|wait|actually|sorry)\b[\s,.!-]*(i|we) (meant|mean|wanted|asked)\b|(i|we) (meant|mean)\b|what i (meant|asked|wanted)\b|scratch that\b|not that\b|wrong (one|month|week|year|number|customer|invoice|amount)\b|that('?s| is) (wrong|not right|not it|not what i (asked|meant|wanted))\b|that (doesn'?t|does not|didn'?t|did not) look right\b|that('?s| is) not correct\b|(no|nope)[\s,.!-]+(last|this|next) (month|week|year|quarter)\b|(no|nope)[,.!]?\s+(the )?(other|previous|last) one\b|not\s+[a-z][\w'.-]*( [a-z][\w'.-]*)?,\s+(the|i meant|i mean)\b|the other one\b)/i;
+
+/**
+ * A short follow-up about IDA's last answer ("How does that compare to the month before?", "and last month?", "what
+ * about Avery?") when that answer came from IDA's server (the last turn here is the owner's, with no IDA Basic answer
+ * after it): it goes back to the server, which has the answer it follows (test bank m05#2: IDA Basic's How To). PURE.
+ */
+const FOLLOW_UP = /^\s*(and|also|what about|how about|how does (that|this|it) compare|compared (to|with)|vs\.?|versus|same for|now)\b|\b(that|this|it|those|them|these)\b[^.?!]{0,40}\b(compare|last|before|previous|next|instead|again)\b/i;
+export function followsServerAnswer(text: string, turns: ReadonlyArray<{ from: string }>): boolean {
+  const last = turns.length ? turns[turns.length - 1] : null;
+  return !!last && last.from === "you" && String(text || "").trim().split(/\s+/).length <= 14 && FOLLOW_UP.test(String(text || ""));
+}
 
 /**
  * A where/how question about the BUSINESS ("Where are my leads coming from?", "Where is my money going?", "How are my
@@ -1107,6 +1118,8 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   // answer was troubleshooting (then "that didn't work" is about its steps: IDA Basic's next step).
   const lastIda = [...(deps.turns || [])].reverse().find((x) => x.from === "ida");
   if (CORRECTION.test(t) && !lastIda?.basic?.trouble) return { kind: "do" };
+  // A follow-up to an answer IDA's server gave stays with it (test bank m05#2).
+  if (followsServerAnswer(t, deps.turns || [])) return { kind: "do" };
   // A where/how question about the business's own numbers is IDA's to answer from its data (test bank B2).
   if (businessWhereAsk(t)) return { kind: "do" };
   // Planning a month of content is IDA's (ARION's month plan), never IDA Basic's canned How To.
