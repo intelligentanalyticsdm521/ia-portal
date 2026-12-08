@@ -22,7 +22,8 @@ const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 
 test("Team: Add worker and Add yourself show the users box; the note shows above the list", () => {
   const src = read("src/pages/oliver/OliverWorkersPage.tsx");
-  assert.match(src, /const lim = planLimitFromError\(e\);\s*if \(lim\) setLimit\(lim\); else setErr\(\(e as Error\)\.message\);/);
+  // 8 Dec 2026: the save error goes through apiErrorMessage (D-WORKER-SAVE-RAW-400: "OLIVER API 400" was shown raw).
+  assert.match(src, /const lim = planLimitFromError\(e\);\s*if \(lim\) setLimit\(lim\); else setErr\(apiErrorMessage\(e\) \|\| "That was not saved\. Please try again\."\);/);
   assert.match(src, /\{limit && <PlanLimitBox limit=\{limit\} className="mb-4" testid="add-worker-limit" \/>\}/);
   assert.match(src, /if \(lim\) setSelfLimit\(lim\);/);
   assert.match(src, /<PlanLimitNotes kinds=\{\["users"\]\} className="my-2" \/>/);
