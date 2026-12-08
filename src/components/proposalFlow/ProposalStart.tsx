@@ -34,7 +34,7 @@ import { locationsToReview, locationsWithoutMap, mapPill, templateNeedsMaps } fr
 import type { TemplateEntry } from "../../builder/templateLibraryModel";
 import {
   customerBadge, customerFromRow, customerSubline, defaultTicked, fillRequest, fillingLine, fillsFrom,
-  locationAddress, newCustomerSeed, nextStep, pickFromEntry, stepChips, stepsFor, toggleLocation,
+  locationAddress, newCustomerSeed, nextStep, pickFromEntry, stepChips, stepsFor, toggleLocation, severalShortcut, SEVERAL_LABEL,
   type StartCustomer, type StartLocation, type StartStep, type TemplatePick,
 } from "../../lib/proposalFlow/startModel";
 
@@ -106,6 +106,8 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
   const [maps, setMaps] = useState<{ pick: TemplatePick; ids: string[]; missing: StartLocation[]; toReview: StartLocation[] } | null>(null);
   /** Does the picked template count a measured area (Paved lot, Walks)? */
   const [pickNeedsMaps, setPickNeedsMaps] = useState(false);
+  /** Q16: "Proposal for several locations" was pressed in the template picker. */
+  const [several, setSeveral] = useState(false);
 
   /* ── Step 1: the customer list (searched on the server, most recent first) ── */
   useEffect(() => {
@@ -228,7 +230,8 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
     if (!entry || !customer) return;
     if (entry.blank) { onStudio({ customerId: customer.contact_id }); return; }
     const savedId = savedIdOf(entryId);
-    const needs = templateNeedsMaps(savedId ? templates.find((x) => x.id === savedId)?.document : templateByKey(entryId)?.build());
+    // The several-locations shortcut measures and reviews the maps of every ticked location, whatever the template counts.
+    const needs = several || templateNeedsMaps(savedId ? templates.find((x) => x.id === savedId)?.document : templateByKey(entryId)?.build());
     setPickNeedsMaps(needs);
     const p = pickFromEntry(entryId, entry.title, () => {
       const t = templateByKey(entryId);
@@ -346,6 +349,17 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
           <div data-proposal-start="template">
             <StepChips chips={chips} />
             {error && <div role="alert" data-flow-error style={{ color: "#991B1B", background: "#FEE2E2", borderRadius: 6, padding: "8px 10px", fontSize: 13, marginBottom: 8 }}>{error}</div>}
+            {customer && (
+              <div data-flow-several style={{ marginBottom: 8 }}>
+                <button type="button" data-tour="proposal-start-several" data-testid="proposal-several" aria-pressed={several}
+                  style={{ ...linkBtn, fontWeight: several ? 700 : 600 }}
+                  onClick={() => {
+                    const r = severalShortcut(steps.includes("locations") ? locations.length : 1);
+                    setSeveral(r.ok); setError(r.ok ? "" : r.words);
+                  }}>{SEVERAL_LABEL}</button>
+                {several && <span data-testid="proposal-several-note" style={{ marginLeft: 8, fontSize: 12.5, color: C.muted }}>{severalShortcut(steps.includes("locations") ? locations.length : 1).words}</span>}
+              </div>
+            )}
             {!kit.logo_url && !identity.logoUrl && (
               <div data-flow-no-brand style={{ fontSize: 12.5, color: C.warn, background: C.warnBg, borderRadius: 6, padding: "6px 10px", marginBottom: 8 }}>
                 Add your logo and colors so every template wears them: Settings &gt; Brand identity.

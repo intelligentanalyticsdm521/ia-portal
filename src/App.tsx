@@ -160,6 +160,7 @@ const ConsultingRequestsBoardPageAdmin = lazy(() => import('./pages/consulting/C
 // Sept-A F7 — founder-only client-facing error log viewer.
 const ErrorLogPageAdmin = lazy(() => import('./pages/admin/ErrorLogPage'));
 // Business groups, phase 1 (11 Nov 2026): All businesses and Add a business to your group.
+const WaitingOnReplyPage = lazy(() => import('./components/WaitingOnReply'));
 const AllBusinessesPage = lazy(() => import('./pages/businesses/AllBusinessesPage'));
 const AddBusinessPage = lazy(() => import('./pages/businesses/AddBusinessPage'));
 // Foundation §3A3 — founder queue for ARION website change requests.
@@ -337,6 +338,8 @@ export function App() {
 
             {/* Overview */}
             <Route path="overview" element={<OverviewPage />} />
+            {/* Home > Needs you > Waiting on your reply: Conversations and Service Requests in one list (8 Dec 2026, Q5). */}
+            <Route path="waiting-on-reply" element={<Suspense fallback={null}><WaitingOnReplyPage /></Suspense>} />
 
             {/* Business groups (approved mockup MOCKUP_BUSINESS_GROUP_2026-11-11): the top-bar
                 business picker's All businesses, and Add a business to your group. */}

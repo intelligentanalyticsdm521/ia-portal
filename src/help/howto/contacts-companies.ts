@@ -33,7 +33,7 @@ export const TOPIC: HelpTopic = {
     "how do I delete a list",
   ],
   minutes: 6,
-  updated: "2026-11-29",
+  updated: "2026-12-08",
   sections: [
     {
       heading: "What they are",
@@ -53,7 +53,7 @@ export const TOPIC: HelpTopic = {
         "Type the First name and Last name. You need one name or an email to save.",
         "Type their Email and Phone. + Add another email and + Add another phone add more rows, each with a label (Work, Personal, Mobile, Office). The first row is marked Main: sends use it.",
         "Optional: type their Address.",
-        "If they work at a business you already have, tick This person works at a business I already have, search for the Business, and pick their Role there and Title. Not in the list? Choose Business at the top instead.",
+        "If they work at a business, type its name in Business (optional): pick one you already have, or press Add as a new business and it is made and linked when you save. Then pick their Role there and Title. This is a business beside the box switches the form to Business.",
         "In the For SPARK box: Lifecycle status (it starts at Lead), Tags, Add to lists, and the Marketing emails switch.",
         "Click Save contact. The drawer says Saved. and what was made; click Done. Saving a contact never emails them.",
         "If the drawer shows This might already be in your records, read the card and press an answer (Use this record, Keep both people and so on) before saving. Nothing is joined unless you press it.",

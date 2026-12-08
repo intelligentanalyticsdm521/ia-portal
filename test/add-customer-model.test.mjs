@@ -47,7 +47,7 @@ test("every door keeps its page's words and opens on the card the mockup shows",
   assert.equal(ADD_DOORS["spark-companies"].save, "Save contact");
   assert.equal(ADD_DOORS["oliver-customers"].title, "New customer");
   assert.equal(ADD_DOORS["oliver-customers"].save, "Create customer");
-  assert.equal(ADD_DOORS["oliver-customers"].type, "business");
+  assert.equal(ADD_DOORS["oliver-customers"].type, "individual"); // 8 Dec 2026 Q8: was business; Brandon asked for Individual first
   assert.equal(ADD_DOORS["proposal-start"].save, "Create customer and continue");
   assert.equal(ADD_DOORS["oliver-new-job"].save, "Create customer and continue");
   for (const d of Object.values(ADD_DOORS)) assert.ok(d.path.includes(" > "), `${d.key} names its full path`);
@@ -69,7 +69,8 @@ test("an individual needs one name or an email (the looser rule), nothing more",
 
 test("a business needs only its name", () => {
   const s = initialAddState(oliver);
-  assert.equal(s.type, "business");
+  assert.equal(s.type, "individual", "8 Dec 2026 Q8: the OLIVER Contacts door opens on Individual, so the test switches to Business as an owner does");
+  s.type = "business";
   assert.deepEqual(saveProblems(s), ["Type the business name."]);
   s.businessName = "Customer 1";
   assert.deepEqual(saveProblems(s), [], "no main contact, no address, no location asked for");
@@ -135,6 +136,7 @@ test("the property manager with 4 sites: one body, 4 locations, one location con
 
 test("one location, same as the billing address: one location carrying the billing address", () => {
   const s = initialAddState(oliver);
+  s.type = "business"; // 8 Dec 2026 Q8: the door opens on Individual now
   s.businessName = "Lakeside Dental";
   s.billing = { street: "40 Lake Rd", city: "Clive", state: "IA", zip: "50325" };
   const locs = sentLocations(s);

@@ -123,6 +123,7 @@ import { sendAnswerWords } from "../../lib/salesAuthority";
 import { PhoneStop } from "../../components/mobile/PhoneStop";
 import { useIsPhone } from "../../hooks/useBreakpoint";
 import { brandColor } from "../../config/brand";
+import { restorePath, versionPath, versionsPath, type TemplateVersion, type TemplateVersionView } from "../../lib/templateVersions";
 
 export interface ProposalApi {
   get: <T>(p: string) => Promise<T>;
@@ -1036,6 +1037,24 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
       },
     };
   }), [libraryEntries, savedTemplates, openSavedDoc, clauses, kit, builtTemplate, title]);
+  /**
+   * Document Studio > Your templates > Versions (Brandon, 8 Dec 2026, Q17): the versions each Save template updates kept,
+   * with View, and Put back (the picker asks first). A put back reloads your templates so the cards show the restored one.
+   */
+  const startVersions = useMemo(() => ({
+    list: async (t: StudioTemplate) => rows<any>(await api.get<any>(versionsPath(savedIdOf(t.id) || t.id))) as TemplateVersion[],
+    view: async (t: StudioTemplate, v: TemplateVersion) => {
+      const r = await api.get<any>(versionPath(savedIdOf(t.id) || t.id, v.version_id));
+      return (r && typeof r === "object" && "data" in r ? r.data : r) as TemplateVersionView;
+    },
+    restore: async (t: StudioTemplate, v: TemplateVersion) => {
+      await api.post(restorePath(savedIdOf(t.id) || t.id, v.version_id), {});
+      const r = await api.get<any>("/proposal-templates");
+      setSavedTemplates(rows<any>(r).map((x: any) => ({
+        id: x.proposal_template_id || x.template_id, name: x.name, description: x.description, document: x.document, body: x.body,
+      })));
+    },
+  }), [api]);
   const blankSite = useCallback(() => siteOf(applyBrandDefaults(emptyDocument(), brandDefaults(kit)), title.trim() || "Untitled document"), [kit, title]);
 
   /* ── Saving ──────────────────────────────────────────────────────────── */
@@ -1500,6 +1519,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
           browserCopy={false}
           initial={opened}
           startTemplates={startTemplates}
+          startVersions={startVersions}
           starter={() => startTemplates[0]?.site() ?? blankSite()}
           blank={blankSite}
           data={ctx.merge}

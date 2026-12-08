@@ -23,6 +23,8 @@ import type { BrandKit } from "../../lib/brandKit";
 import { TEMPLATE_SOURCES, categoriesFor, isBlankPick, studioEntries, studioOfKind, type StudioKind, type StudioTemplate } from "../studioTemplates";
 import { STUDIOS } from "../studios";
 import { brandColor } from "../../config/brand";
+import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
+import { VERSIONS_EMPTY, VERSIONS_LABEL, outlineOf, putBackAsk, versionLine, type TemplateVersion, type TemplateVersionView } from "../../lib/templateVersions";
 
 const STUDIO: Record<StudioKind, { eyebrow: string; product: IadmModalProduct; search: string; empty: string }> = {
   canvas: { eyebrow: "CANVAS STUDIO", product: "spark", search: "Search: try “holiday”, “offer” or “story”", empty: "No templates of your own yet. Inside the canvas, Save as template keeps one here for everyone in your business." },
@@ -59,6 +61,13 @@ export interface StudioTemplatePickerProps {
   onRename?: (t: StudioTemplate, name: string) => Promise<void>;
   /** Your templates: remove it from the account; answers when done. */
   onDelete?: (t: StudioTemplate) => Promise<void>;
+  /** Your templates: the versions each save kept (Document Studio, Q17). Absent: no Versions button. */
+  versions?: {
+    list: (t: StudioTemplate) => Promise<TemplateVersion[]>;
+    view: (t: StudioTemplate, v: TemplateVersion) => Promise<TemplateVersionView>;
+    /** Put the template back to that version; answers when done. */
+    restore: (t: StudioTemplate, v: TemplateVersion) => Promise<void>;
+  };
   /** A line above the cards (a template list that did not load). */
   notice?: string | null;
   /** Inside a builder (Website Studio): above its full screen. */
@@ -73,6 +82,39 @@ export function StudioTemplatePicker(p: StudioTemplatePickerProps) {
   const words = WEB_WORDS[p.kind] ?? (one ? { title: STUDIOS[one].start.title, subtitle: STUDIOS[one].start.subtitle } : undefined);
   const entries = useMemo(() => studioEntries(p.templates, p.kind, p.kit, { blank: !!p.onBlank }), [p.templates, p.kind, p.kit, p.onBlank]);
   const [asking, setAsking] = useState<{ t: StudioTemplate; what: "rename" | "delete"; name: string; busy: boolean; error: string | null } | null>(null);
+
+  /** Q17: the Versions list of one of your templates: who, when, View, and Put back (asks first). */
+  const [vers, setVers] = useState<{ t: StudioTemplate; rows: TemplateVersion[] | null; error: string | null; viewing: { v: TemplateVersion; outline: string[] } | null; done: string | null } | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmAsk | null>(null);
+  const openVersions = async (t: StudioTemplate) => {
+    setVers({ t, rows: null, error: null, viewing: null, done: null });
+    try {
+      const rows = await p.versions!.list(t);
+      setVers((c) => (c && c.t.id === t.id ? { ...c, rows } : c));
+    } catch (e) {
+      setVers((c) => (c ? { ...c, rows: [], error: (e as Error).message || "The versions did not load." } : c));
+    }
+  };
+  const viewVersion = async (t: StudioTemplate, v: TemplateVersion) => {
+    try {
+      const full = await p.versions!.view(t, v);
+      setVers((c) => (c ? { ...c, viewing: { v, outline: outlineOf(full.document) }, error: null } : c));
+    } catch (e) {
+      setVers((c) => (c ? { ...c, error: (e as Error).message || "That version did not open." } : c));
+    }
+  };
+  const putBack = (t: StudioTemplate, v: TemplateVersion) => {
+    const q = putBackAsk(t.name, v);
+    setConfirm({
+      ...q,
+      onConfirm: () => {
+        void p.versions!.restore(t, v).then(
+          () => { setVers((c) => (c ? { ...c, viewing: null, error: null, done: `${t.name} is back to how it was before update ${v.version_number}.` } : c)); void openVersions(t).then(() => setVers((c) => (c ? { ...c, done: `${t.name} is back to how it was before update ${v.version_number}.` } : c))); },
+          (e) => setVers((c) => (c ? { ...c, error: (e as Error).message || "It could not be put back. Nothing changed." } : c)),
+        );
+      },
+    });
+  };
 
   const pick = (id: string) => {
     if (isBlankPick(id)) { p.onBlank?.(); return; }
@@ -118,7 +160,46 @@ export function StudioTemplatePicker(p: StudioTemplatePickerProps) {
     </form>
   );
 
+  const versionsPanel = vers && (
+    <div data-testid="studio-template-versions" style={{ border: "1px solid #CBD5E1", borderRadius: 8, padding: 12, background: "#F8FAFC", display: "grid", gap: 8, fontSize: 13 }}>
+      <b>{VERSIONS_LABEL}: {vers.t.name}</b>
+      {vers.done && <span role="status" data-testid="studio-template-versions-done" style={{ color: "#15803D" }}>{vers.done}</span>}
+      {vers.error && <span role="alert" style={{ color: "#B91C1C", fontSize: 12 }}>{vers.error}</span>}
+      {vers.rows === null ? <span>Loading…</span> : vers.rows.length === 0 ? <span data-testid="studio-template-versions-empty">{VERSIONS_EMPTY}</span> : (
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
+          {vers.rows.map((v) => (
+            <li key={v.version_id} data-testid="studio-template-version" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
+              <span style={{ minWidth: 0, flex: "1 1 240px" }}>
+                <span style={{ fontWeight: 600 }}>{versionLine(v)}</span>
+                {v.changes.length > 0 && <span style={{ display: "block", fontSize: 12, color: "#5A7A8A" }}>{v.changes.join("; ")}</span>}
+              </span>
+              <span style={{ display: "flex", gap: 6 }}>
+                <button type="button" data-testid="studio-template-version-view" onClick={() => void viewVersion(vers.t, v)}
+                  style={{ border: "1px solid #CBD5E1", background: "#fff", borderRadius: 6, padding: "4px 10px", fontWeight: 600, fontSize: 12, cursor: "pointer" }}>View</button>
+                {v.can_put_back && (
+                  <button type="button" data-testid="studio-template-version-putback" onClick={() => putBack(vers.t, v)}
+                    style={{ border: 0, borderRadius: 6, padding: "4px 10px", fontWeight: 700, fontSize: 12, cursor: "pointer", background: brandColor("#0C4A60"), color: "#fff" }}>Put back</button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {vers.viewing && (
+        <div data-testid="studio-template-version-outline" style={{ borderTop: "1px solid #E2E8F0", paddingTop: 8 }}>
+          <b style={{ fontSize: 12 }}>The template before update {vers.viewing.v.version_number}</b>
+          <ul style={{ margin: "4px 0 0 18px", padding: 0, fontSize: 12.5 }}>
+            {vers.viewing.outline.length ? vers.viewing.outline.map((l, i) => <li key={i}>{l}</li>) : <li>This version has no sections to show.</li>}
+          </ul>
+        </div>
+      )}
+      <span><button type="button" onClick={() => setVers(null)} style={{ border: "1px solid #CBD5E1", background: "#fff", borderRadius: 6, padding: "6px 12px", fontWeight: 600, fontSize: 12, cursor: "pointer" }}>Close</button></span>
+    </div>
+  );
+
   return (
+    <>
+    <ConfirmDialog ask={confirm} product={p.product ?? s.product} z={(p.z ?? 1000) + 50} onClose={() => setConfirm(null)} />
     <TemplateLibrary
       open
       z={p.z}
@@ -133,7 +214,7 @@ export function StudioTemplatePicker(p: StudioTemplatePickerProps) {
       sources={TEMPLATE_SOURCES}
       searchPlaceholder={s.search}
       emptyText={(src) => (src === "yours" ? s.empty : null)}
-      notice={<>{p.notice && <div style={{ fontSize: 12, color: "#B45309" }}>{p.notice}</div>}{ask}</>}
+      notice={<>{p.notice && <div style={{ fontSize: 12, color: "#B45309" }}>{p.notice}</div>}{ask}{versionsPanel}</>}
       cardActions={(e) => {
         const t = p.templates.find((x) => x.id === e.id);
         if (!t || t.source !== "yours") return null;
@@ -143,6 +224,10 @@ export function StudioTemplatePicker(p: StudioTemplatePickerProps) {
               <button type="button" data-testid="studio-template-rename" title={`Rename ${t.name}`}
                 onClick={() => setAsking({ t, what: "rename", name: t.name, busy: false, error: null })}>Rename</button>
             )}
+            {p.versions && (
+              <button type="button" data-testid="studio-template-versions-open" title={`See the saved versions of ${t.name}`}
+                onClick={() => void openVersions(t)}>{VERSIONS_LABEL}</button>
+            )}
             {p.onDelete && (
               <button type="button" data-testid="studio-template-delete" title={`Delete ${t.name} from your templates`}
                 onClick={() => setAsking({ t, what: "delete", name: t.name, busy: false, error: null })}>Delete</button>
@@ -151,6 +236,7 @@ export function StudioTemplatePicker(p: StudioTemplatePickerProps) {
         );
       }}
     />
+    </>
   );
 }
 

@@ -7743,11 +7743,13 @@
     "Home"
    ],
    "route": "/app/overview",
-   "answer": "Your starting page: every product you have and what needs you today.",
+   "answer": "Your starting page: every product you have and what needs you today, including who is waiting on your reply in Conversations and Service Requests.",
    "asks": [
     "where is the home page",
     "go back to the start",
-    "main dashboard"
+    "main dashboard",
+    "who is waiting on my reply",
+    "waiting on your reply"
    ],
    "synonyms": [],
    "feature": {
@@ -7761,7 +7763,11 @@
    "related": [],
    "tourStep": "settings.portal_overview",
    "inMenu": false,
-   "parent": null
+   "parent": null,
+   "routes": [
+    "/app/overview",
+    "/app/waiting-on-reply"
+   ]
   },
   {
    "id": "settings_hub",
