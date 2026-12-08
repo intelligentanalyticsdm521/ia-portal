@@ -26,3 +26,9 @@ test("AppGate: a tab's own pick first, then the business of this address, then h
   const n = (gate.match(/sessionMatch\?\.tenantId \|\| hostDefaultTenant\(tenants, v\.homeTenantId, window\.location\.hostname\) \|\| homeMatch\?\.tenantId \|\| tenants\[0\]\.tenantId/g) || []).length;
   assert.equal(n, 2, "both the super-user and the member branch");
 });
+
+test("home is found whatever the case of its id (the IA team's home came lower-cased, tenants[] upper-cased)", () => {
+  const gate = readFileSync(new URL("../src/app/AppGate.tsx", import.meta.url), "utf8");
+  assert.match(gate, /tenants\.find\(\(t\) => String\(t\.tenantId\)\.toLowerCase\(\) === String\(v\.homeTenantId\)\.toLowerCase\(\)\)/);
+  assert.doesNotMatch(gate, /t\.tenantId === v\.homeTenantId/);
+});

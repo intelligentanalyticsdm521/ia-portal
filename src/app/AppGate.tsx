@@ -270,8 +270,10 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         // and across days. Now: pins live in sessionStorage (per-tab,
         // ephemeral). Founders default to home tenant on every fresh open;
         // explicit per-tab swap via super-user picker still works.
+        // CASE-INSENSITIVE (8 Dec 2026): platform-api sends the IA team's homeTenantId lower-cased and tenants[] comes
+        // back from SQL upper-cased, so the exact match never found home and every fresh tab opened tenants[0] (IDA).
         const homeMatch = v.homeTenantId
-          ? tenants.find((t) => t.tenantId === v.homeTenantId)
+          ? tenants.find((t) => String(t.tenantId).toLowerCase() === String(v.homeTenantId).toLowerCase())
           : null;
         const isSuperUser = !!v.user?.isSuperUser;
         // Read through lib/actAsSession so the picker cannot write a key this
