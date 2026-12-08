@@ -9042,7 +9042,7 @@
     "Plan & Pricing"
    ],
    "route": "/app/settings/plan-pricing",
-   "answer": "HESTIA for Nonprofits is bought on the pricing page: press See HESTIA plans on the FORGE card and pick Standard, Pro or Premium. A business that already has an account adds it in Account menu (top right) → Business settings → Plan & Pricing: the FORGE card's See FORGE plans opens FORGE Plan & Pricing. Each plan includes a number of staff users; volunteers are free.",
+   "answer": "HESTIA for Nonprofits is bought on the pricing page: press Run my nonprofit, then See HESTIA plans, and pick Standard, Pro or Premium. A business that already has an account adds it in Account menu (top right) → Business settings → Plan & Pricing: the FORGE card's See FORGE plans opens FORGE Plan & Pricing. Each plan includes a number of staff users; volunteers are free.",
    "asks": [
     "how do I buy hestia",
     "how much is hestia",
@@ -9155,7 +9155,7 @@
     "Plan & Pricing"
    ],
    "route": "/app/settings/plan-pricing",
-   "answer": "You pick a plan for each product on the pricing page, with the full price shown before anything is charged. ARION, SPARK, OLIVER, STELLA, ARGUS and FORGE's HESTIA for Nonprofits are bought there, each with a Free plan where one exists; FORGE's other lines book a discovery call. A product you already have is changed in Account menu (top right) → Business settings → Plan & Pricing. That page shows each product's card, its plan and what it includes.",
+   "answer": "The pricing page starts with What do you want to get done first?: press a job and the product that does it opens, with its price, what you get to start and every plan with what it includes. ARION, SPARK, OLIVER, STELLA, ARGUS and FORGE's HESTIA for Nonprofits are bought there, each with a Free plan where one exists, and the full price shows before anything is charged; FORGE's other lines book a discovery call. A product you already have is changed in Account menu (top right) → Business settings → Plan & Pricing. That page shows each product's card, its plan and what it includes.",
    "asks": [
     "which plan should I pick",
     "how do I sign up",

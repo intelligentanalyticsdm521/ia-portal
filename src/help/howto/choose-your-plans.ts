@@ -9,13 +9,16 @@ import type { HelpTopic } from "./types";
 //   platform-api lib/featureCatalog.js  argusLevel (Pro and Business come with any product's Pro or Business)
 // The pricing page is public, so the Tour and Self Guided run from Plan & Pricing (journeys/content/accountPages.ts
 // PICK_PLANS_STEPS). Amounts live in Stripe and are never written here.
+// 8 Dec 2026: the pricing page opens on the job picker (src/pages/signup/JobPicker.tsx, lib/pricingPicker.ts; option A
+// of reviews/MOCKUP_PRICING_PICKER_2026-12-08.html, approved with "Not sure? Tell us what you do", each product's plan
+// cards and add-ons in its Plans and prices tab, and the white label for Intelligent Analytics or any agency).
 export const TOPIC: HelpTopic = {
   id: "choose-your-plans",
   group: "start",
   title: "Pick your plans on the pricing page",
   short: "Pick your plans",
   answer:
-    "You pick a plan for each product on the pricing page, with the full price shown before anything is charged. ARION, SPARK, OLIVER, STELLA, ARGUS and FORGE's HESTIA for Nonprofits are bought there, each with a Free plan where one exists; FORGE's other lines book a discovery call. A product you already have is changed in {path}. That page shows each product's card, its plan and what it includes.",
+    "The pricing page starts with What do you want to get done first?: press a job and the product that does it opens, with its price, what you get to start and every plan with what it includes. ARION, SPARK, OLIVER, STELLA, ARGUS and FORGE's HESTIA for Nonprofits are bought there, each with a Free plan where one exists, and the full price shows before anything is charged; FORGE's other lines book a discovery call. A product you already have is changed in {path}. That page shows each product's card, its plan and what it includes.",
   learn: "To learn how plans work:",
   path: ["Account menu (top right)", "Business settings", "Plan & Pricing"],
   open: { label: "Open Plan & Pricing", route: "/app/settings/plan-pricing" },
@@ -46,13 +49,14 @@ export const TOPIC: HelpTopic = {
     "book a discovery call",
   ],
   minutes: 4,
-  updated: "2026-11-16", // 16 Nov 2026 later: the ARGUS card on Plan & Pricing (components/billing/ArgusPlanCardDetails.tsx)
+  updated: "2026-12-08", // 8 Dec 2026: the job picker (What do you want to get done first?) and the agency's own look // 16 Nov 2026 later: the ARGUS card on Plan & Pricing (components/billing/ArgusPlanCardDetails.tsx)
   sections: [
     {
       heading: "Where you pick a plan",
       asks: ["where is the pricing page", "where do i buy a product i don't have yet", "the start button on getida.ai", "do i see the full price before i'm charged"],
       text: [
-        "A product you do not have yet is bought on the pricing page. The Start and plan buttons on getida.ai open it with your choice already filled in, so you do not pick twice.",
+        "A product you do not have yet is bought on the pricing page. It opens on What do you want to get done first?, six jobs in plain words. The Start and plan buttons on getida.ai skip straight to the product with your choice already filled in, so you do not pick twice.",
+        "On an agency's own portal address the same page wears the agency's name, logo and colors. The products, plans and prices are the same.",
         "A product you already have is changed in Account menu (top right) → Business settings → Plan & Pricing.",
         "Either way, you see the plan, what it includes and the full price on the payment page before anything is charged.",
       ],
@@ -73,9 +77,14 @@ export const TOPIC: HelpTopic = {
         "check again button after paying",
         "what happens right after i pay",
         "the sign-up steps after buying arion",
+        "what do you want to get done first",
+        "not sure tell us what you do",
+        "see all plans and add-ons",
       ],
       steps: [
-        "Open the pricing page. One card for each product: ARION, SPARK, OLIVER, STELLA, ARGUS and FORGE (HESTIA for Nonprofits). Press the one you want.",
+        "Open the pricing page. Under What do you want to get done first?, press a job: Get a website (ARION), Find and keep customers (SPARK), Quote, schedule and get paid (OLIVER), Keep the books (STELLA), Automate the routine (ARGUS) or Run my nonprofit (HESTIA for Nonprofits). Not sure? Type what you do in Not sure? Tell us what you do and press the job it suggests.",
+        "The product opens under the jobs: its price and start button on top, then three tabs. What it does says what it is for; What you get to start lists the first plan; Plans and prices shows every plan (press Free, Standard, Pro or Business to see what each includes) and the add-ons. Goes well with at the bottom opens a product that works with it. On a phone the jobs fold into a Job bar; press Change to pick another.",
+        "Press the start button (for example Start OLIVER Free, or See HESTIA plans), or See all plans and add-ons under Plans and prices. Either opens the product's plan step.",
         "Choose Monthly or Annual at the top. Annual takes 10% off, and each plan shows its yearly total.",
         "Pick the plan. A Free plan needs no card and says so on its button; you can move to a paid plan any time.",
         "Press the button at the bottom of the step. A paid plan goes on to the payment page, where the full price is shown first. A Free plan goes straight to setting up your account.",
@@ -96,13 +105,14 @@ export const TOPIC: HelpTopic = {
         "why does forge say book a discovery call",
         "is consulting on the pricing page",
         "start your free website",
+        "goes well with",
       ],
       text: [
         "ARION: Free (one website on a free address; Start free opens Start your free website) or a paid plan. Under the plans are the SEO levels Essentials, Growth and Authority; each is priced on its own, and you can add one later.",
         "SPARK: Free, or two choices. First how much you send: the slider sets your contacts, emails and texts. Then the features you want, Pro or Business. A SPARK Leads card (Essentials, Growth or Authority) adds lead search. The total at the bottom updates as you move.",
         "OLIVER: plan cards side by side. OLIVER Free has no monthly price.",
         "STELLA: STELLA Free comes first: real books, with bank data brought in by importing statements. Automatic bank sync and the paid plans are extra.",
-        "FORGE: See HESTIA plans opens HESTIA for Nonprofits: Standard, Pro or Premium, with 5, 10 or 25 staff users; volunteers are free, and more staff users can be added. Custom Data Solutions and IDA Visual Analytics are built with you, so under the button they say Book a discovery call. Consulting is not on the pricing page.",
+        "FORGE: Run my nonprofit, then See HESTIA plans, opens HESTIA for Nonprofits: Standard, Pro or Premium, with 5, 10 or 25 staff users; volunteers are free, and more staff users can be added. Custom Data Solutions and IDA Visual Analytics are built with you, so the bottom of the pricing page says Book a discovery call. Consulting is not on the pricing page.",
       ],
     },
     {
