@@ -564,8 +564,15 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
             <Field title="Your current website (optional)" sub="We read it for words and pictures to keep."><input className={input} value={business.websiteUrl} onChange={(e) => setB({ websiteUrl: e.target.value })} placeholder="yourbusiness.com" /></Field>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field title="Phone"><input className={input} value={business.phone} onChange={(e) => setB({ phone: e.target.value })} /></Field>
-            <Field title="Email"><input className={input} value={business.email} onChange={(e) => setB({ email: e.target.value })} /></Field>
+            <div className="grid gap-1">
+              <Field title="Phone"><input className={input} value={business.phone} onChange={(e) => setB({ phone: e.target.value })} /></Field>
+              <label className="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={business.showPhone !== false} onChange={(e) => setB({ showPhone: e.target.checked })} data-testid="build-show-phone" />Show my phone number on my website</label>
+            </div>
+            <div className="grid gap-1">
+              <Field title="Email"><input className={input} value={business.email} onChange={(e) => setB({ email: e.target.value })} /></Field>
+              <label className="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={business.showEmail !== false} onChange={(e) => setB({ showEmail: e.target.checked })} data-testid="build-show-email" />Show my email on my website</label>
+              <span className={hint}>Your contact form sends messages to this email.</span>
+            </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field title="Your first name" sub={address.kind === 'buy' ? 'The contact on your domain. Needed to register it.' : 'The contact on your domain, if you buy one.'}><input className={input} value={business.contactFirstName || ''} onChange={(e) => setB({ contactFirstName: e.target.value })} data-testid="build-contact-first" /></Field>

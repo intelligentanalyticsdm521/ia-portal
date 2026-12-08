@@ -107,6 +107,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Check Tell us about your business: your business name, what you do, your services (one per line; each gets its own page), where you work, phone, email, hours and the rest. It is filled in from your Business Profile, and what you change is saved back to it.",
+        "Under Phone and Email are two tick boxes, Show my phone number on my website and Show my email on my website (both unticked to start, so your number and email are not printed on your pages). Tick one to show it. Your Call and Email buttons and your contact form still use them either way: the form sends its messages to your email.",
         "Press Next. IDA opens on the side (on a phone it fills the screen), in the same look as Ask IDA.",
         "IDA asks one question at a time, only about what changes your website and is not already answered: what a service actually is, how people buy or book, whether you want an online shop, what makes you different, and pictures you have. The top line says Question 1 of about 6.",
         "Press one of the quick answers under the question, or type your own answer and press Send.",
