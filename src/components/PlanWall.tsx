@@ -21,17 +21,16 @@ import FeatureLocked from './FeatureLocked';
 import { productColor, productOfServiceKey } from '../config/productTheme';
 import { SERVICE_CATALOG } from '../config/serviceCatalog';
 import { tabbedPageLocks } from '../arion/arionNavMap';
-import { ShopFeeTotals } from '../arion/pages/website/shop/ShopFeeTotals';
 import { LeadsPlanCard, SalesPlanAdds } from './spark/sales/SalesPlanCard';
 import { SALES_PAGE_KEYS } from '../lib/salesPlans';
 
 /**
- * A page whose lock card says one thing more: the Shop's total per sale at each
- * ARION plan (22 Oct 2026); a SPARK Sales page, what its plan adds and its price,
+ * A page whose lock card says one thing more: a SPARK Sales page, what its plan adds and its price,
  * and Find leads, the SPARK Leads package's price (Sales & Leads menu, 2 Nov 2026).
  */
 const LOCK_EXTRAS: Record<string, (needs: string) => ReactNode> = {
-  arion_website_shop: () => <ShopFeeTotals />,
+  // The Shop's lock card shows no fees (Brandon, 8 Dec 2026: "we don't need to advertise this until they go to add
+  // the shop"): the fees show on the Shop page once the Shop is on the plan (WebsiteShop.tsx ShopFeeTotals).
   spark_leadgen_new: () => <LeadsPlanCard inline />,
   ...Object.fromEntries(SALES_PAGE_KEYS.map((k) => [k, (needs: string) => <SalesPlanAdds needs={needs} />])),
 };

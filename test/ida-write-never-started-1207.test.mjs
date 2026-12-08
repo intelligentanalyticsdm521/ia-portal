@@ -28,13 +28,14 @@ test("each row's state in plain words; the card keeps reading while one waits or
 
 test("the card sends the write as the owner's ask, polls by row state (also after a reload), and shows the questions here", () => {
   const c = read("src/components/argus/knowledge/ContentActionCard.tsx");
-  assert.match(c, /api\.write\(writeOrder\(mine\.map\(\(i\) => i\.item_id\), all\), \{ asked: true \}\)/);
+  // ask-ida-owner-words-1208: only the rows still to write go (a piece at its first draft is ready, never re-sent).
+  assert.match(c, /api\.write\(writeOrder\(split\.send\.map\(\(i\) => i\.item_id\), all\), \{ asked: true \}\)/);
   assert.match(c, /const stillWriting = writingRows\(mineRows\)\.length > 0;/);
   assert.match(c, /if \(!stillWriting \|\| gaveUp\) return;/, "the poll is driven by the rows, not by this tab having sent it");
   assert.match(c, /WRITE_POLL_GIVE_UP_MS = 30 \* 60_000/);
   assert.match(c, /ARION is still on it/);
   assert.match(c, /<QuestionsBox key=\{asking\[0\]\.item_id\}/);
-  assert.match(c, /api\.answer\(i\.item_id, answers\)/);
+  assert.match(c, /api\.answer\(i\.item_id, answers, notes\)/);
   assert.match(c, /AlertCircle/, "a write that started nothing is marked, not ticked");
   const api = read("src/lib/arionApi.ts");
   assert.match(api, /body: \{ itemIds: params\.itemIds, \.\.\.\(params\.asked \? \{ asked: true \} : \{\}\) \}/);

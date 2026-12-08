@@ -318,6 +318,17 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged }: Props) {
         })}
         onDecline={d.skip ? (_r, reason) => void run("skip", { reason }) : undefined}
       />
+      {approve.approve_anyway && !saved && (
+        <p className="mt-1 text-[11px] text-slate-600" data-approve-anyway>
+          Held for its wording only. If you have read it and it is fine as it is,{" "}
+          <button
+            type="button"
+            disabled={!!busy}
+            onClick={() => void run("approve", { edits: null, scheduledFor: schedule ? localToIso(when) : null, approveAnyway: true })}
+            className="font-semibold text-violet-700 underline disabled:opacity-50"
+          >Approve anyway</button>.
+        </p>
+      )}
       {saidLine}
       {building && (
         <DraftEditor kind={draftKind} view={shownView} brand={brand} onClose={() => setBuilding(false)} onSaved={onSaved}

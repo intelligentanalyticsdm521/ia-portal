@@ -40,3 +40,26 @@ export function paidLine(planName?: string | null, sessionId?: string | null): s
   if (!n) return 'Payment received';
   return `Payment received: ${/^arion\b/i.test(n) ? n : `ARION ${n}`}`;
 }
+
+/** The signed-in account's email (MSAL AccountInfo: username, else the token's email claim), lower case, or ''. */
+export function accountEmail(account: { username?: string | null; idTokenClaims?: Record<string, unknown> | null } | null | undefined): string {
+  if (!account) return '';
+  const claims = (account.idTokenClaims || {}) as Record<string, unknown>;
+  const emails = Array.isArray(claims.emails) ? (claims.emails as unknown[]) : [];
+  const v = account.username || (typeof claims.email === 'string' ? claims.email : '') || (typeof emails[0] === 'string' ? emails[0] : '');
+  return String(v || '').trim().toLowerCase();
+}
+
+/**
+ * A welcome link (?welcome=1&prefill_email=...) for a DIFFERENT email than the one signed in: the link's email, else
+ * null. 8 Dec 2026: signing up a second business in a browser signed in as the first one must open the create-account
+ * page for the new email, not the portal as the old one (the setup page then waited forever). Pure.
+ */
+export function welcomeEmailForOther(search: string, signedInEmail: string): string | null {
+  let p: URLSearchParams;
+  try { p = new URLSearchParams(search); } catch { return null; }
+  if (p.get('welcome') !== '1') return null;
+  const want = String(p.get('prefill_email') || '').trim().toLowerCase();
+  if (!want || !signedInEmail) return null;
+  return want === signedInEmail.trim().toLowerCase() ? null : want;
+}

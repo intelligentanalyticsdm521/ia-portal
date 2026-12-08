@@ -108,6 +108,11 @@ async function ensureActiveAccount(msal: IPublicClientApplication, result?: Auth
   }
 
   const existing = msal.getAllAccounts();
+  // Keep the sign-in that is already active (MSAL remembers it across loads) when it is still in the cache. Until
+  // 8 Dec 2026 every load reset it to the FIRST sign-in the browser knew, so a second login (Life IQ after IA Game
+  // Lab, same browser) was dropped right after signing in and the portal said "Session not established".
+  const current = msal.getActiveAccount();
+  if (current && existing.some((a) => a.homeAccountId === current.homeAccountId)) return;
   if (existing.length > 0) {
     msal.setActiveAccount(existing[0]);
   }

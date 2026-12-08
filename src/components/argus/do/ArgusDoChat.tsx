@@ -69,7 +69,8 @@ import { useIdaWorkingIn } from "../../../hooks/useArgusDo";
 import { WorkingInStrip } from "../../ida/InClientCards";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { contentStateOf, earlierOf, monthsToSend, shownMonth } from "../../../lib/contentState";
-import { useComposerFill } from "../../ida/ChatPane";
+import { useChatPane, useComposerFill } from "../../ida/ChatPane";
+import { documentsState } from "../../../lib/chatDocuments";
 import { InterviewCurrent, InterviewHistory, PlanInterviewContext, usePlanInterview } from "../../ida/PlanInterview";
 import { strategyStarterOf, type StrategyFlowRef } from "../../../lib/strategyFlow";
 
@@ -115,6 +116,9 @@ export interface ArgusDoChatProps {
   /** Words put in the box once, for the owner to finish and send (the plan's Change something). Never sent by itself. */
   fillOnce?: { n: number; text: string } | null;
 }
+
+/** Every screen-made first message already sent, by the ask itself (a chat drawn again never sends it twice). */
+export const AUTO_ASKS_SENT = new WeakSet<object>();
 
 export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onStepAside, locked, foot, onSeeAll, onShowWork, autoAsk = null, strategy = null, onStrategy = null, onInterviewView = null, fillOnce = null }: ArgusDoChatProps) {
   const { pathname } = useLocation();
@@ -189,8 +193,12 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   // (LUMEN drops it for IDA Basic), and an older chat's earlier messages go with its first turn (D-IDA-NOT-A-REAL-CHAT).
   const knowledge = useAgentKnowledge();
   const arionOn = locked?.("arion") !== true;
+  // The Documents pane rides along (titles and status only), so IDA can hide what is approved or sent when asked.
+  const docsPane = useChatPane();
+  const docsFor = () => (docsPane && docsPane.docs.length ? { documents: documentsState(docsPane.docs, docsPane.hideDone), docsHidden: docsPane.hideDone } : {});
   const contentFor = async () => {
-    if (!arionOn || !knowledge.ready) return null;
+    const extra = docsFor();
+    if (!arionOn || !knowledge.ready) return extra.documents ? { shown: null, months: [], ...extra } : null;
     const shown = shownMonth(state.entries as Parameters<typeof shownMonth>[0]);
     let tz: string | null = null;
     const months = await Promise.all(monthsToSend(shown).map(async (month) => {
@@ -198,7 +206,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
       tz = tz || out.find((o) => o?.timeZone)?.timeZone || null;
       return { month, roles: [...CONTENT_ROLES], items: out.flatMap((o) => o?.items || []) };
     }));
-    return contentStateOf(months, tz, shown);
+    return { ...contentStateOf(months, tz, shown), ...extra };
   };
   // meaning: the meaning model's near sections already fetched for IDA Basic, so the help leads with IDA Basic's own
   // sections (D-ASK-IDA-PANEL-MISSES-QUESTIONS-THE-BANK-PASSES, 27 Nov 2026).
@@ -212,7 +220,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     setFreeBusy(true);
     void contentFor().catch(() => null).then((content) => {
       setFreeBusy(false);
-      void store.ask(api, text, page, help, { content, earlier: earlierOf(chat.kept) });
+      void store.ask(api, text, page, help, { content, earlier: earlierOf(chat.kept), project: chat.project ?? null });
     });
   };
   const choose = (requestId: string, choice: PermissionChoice, change?: string, pick?: SchedulePicked) => void store.answer(api, requestId, choice, change, pick);
@@ -289,10 +297,13 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   };
 
   // A screen asked for this chat with its first message ("Plan my social media"): sent once, when the chat is ready.
+  // Once per ask, also when this chat is drawn again (the small chat and the side panel are two of it; production
+  // audit 8 Dec 2026: one "Plan my social media" ran twice, two chats, 28 credits): AUTO_ASKS_SENT keeps the ask.
   const autoSeen = useRef(0);
   useEffect(() => {
-    if (!autoAsk || autoAsk.n === autoSeen.current || state.loading || busy) return;
+    if (!autoAsk || autoAsk.n === autoSeen.current || AUTO_ASKS_SENT.has(autoAsk) || state.loading || busy) return;
     autoSeen.current = autoAsk.n;
+    AUTO_ASKS_SENT.add(autoAsk);
     void send(autoAsk.text);
   }, [autoAsk, state.loading, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 

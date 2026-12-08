@@ -3,7 +3,7 @@ import { AGENCY_PLATFORM_ENABLED } from '../config/featureFlags';
 import { AGENCY_START_KEY, AGENCY_START_PATH } from '../lib/agencyWorkspace';
 import { useIsAuthenticated, useMsal } from '@azure/msal-react';
 import { BrowserAuthError, InteractionStatus } from '@azure/msal-browser';
-import { useAccessToken } from '../auth/useAccessToken';
+import { useAccessToken, signedInAccount } from '../auth/useAccessToken';
 import { useAppState } from './AppState';
 import { PlatformApiError, selectTenant, sessionVerify } from '../lib/platformApi';
 import { retryWithBackoff } from '../lib/authRetry';
@@ -16,7 +16,7 @@ import {
 } from '../lib/emergencyActAs';
 import { getActAsTenantId } from '../lib/actAsSession';
 import { finishHandoff, takeHandoffSignIn } from '../lib/businessAddress';
-import { setupReturnFrom } from '../arion/build/signInLink';
+import { setupReturnFrom, welcomeEmailForOther, accountEmail } from '../arion/build/signInLink';
 import { SIGN_IN } from "../config/brand";
 
 /**
@@ -125,16 +125,41 @@ export function AppGate({ children }: { children: React.ReactNode }) {
   // interstitial sign-in screen and send them straight to Entra's Create-account
   // page (login() detects the welcome context → prompt=create + email hint).
   // Guarded by a ref + sessionStorage so a cancelled/returned redirect can't loop.
+  // 8 Dec 2026 (Brandon, signing up Life IQ in the browser that was signed in as IA Game Lab): a welcome link for
+  // ANOTHER email while someone is signed in went straight into the portal as the signed-in person, and the setup
+  // page waited forever for a sign-in that was never made. A welcome link for a different email now opens the
+  // create-account page for that email (welcomeForOther), and the once-only guard is per email.
   const welcomeRedirectRef = useRef(false);
+  const welcomeForOther = welcomeEmailForOther(window.location.search, accountEmail(activeAccount));
   useEffect(() => {
-    if (isAuthenticated) return;
+    // Decide only once MSAL has finished starting up and reading its cache: before that nobody looks signed in, and
+    // a link for another email jumped straight to create-account even with someone signed in (8 Dec 2026).
+    if (inProgress !== InteractionStatus.None) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('welcome') !== '1') return;
-    if (welcomeRedirectRef.current || sessionStorage.getItem('welcome_create_redirect') === '1') return;
+    const accounts = msal.getAllAccounts();
+    const active = signedInAccount(msal, accounts) ?? null;
+    if (active) {
+      const other = welcomeEmailForOther(window.location.search, accountEmail(active));
+      if (!other) return; // the link's own sign-in: the session check runs as it
+      // The link's email already signed in on this browser: make that sign-in the active one and load again.
+      const known = accounts.find((a) => accountEmail(a) === other);
+      const switchKey = `welcome_switch:${other}`;
+      if (known && sessionStorage.getItem(switchKey) !== '1') {
+        sessionStorage.setItem(switchKey, '1'); // once per email per tab: never a reload loop
+        msal.setActiveAccount(known);
+        window.location.reload();
+      }
+      // Otherwise the choice screen below (Sign in as / Continue as), never an automatic jump to create-account.
+      return;
+    }
+    const hint = params.get('prefill_email') || undefined;
+    const guardKey = `welcome_create_redirect:${String(hint || '').toLowerCase()}`;
+    if (welcomeRedirectRef.current || sessionStorage.getItem(guardKey) === '1') return;
     welcomeRedirectRef.current = true;
-    sessionStorage.setItem('welcome_create_redirect', '1');
-    login({ create: true, loginHint: params.get('prefill_email') || undefined });
-  }, [isAuthenticated, login]);
+    sessionStorage.setItem(guardKey, '1');
+    login({ create: true, loginHint: hint });
+  }, [inProgress, isAuthenticated, welcomeForOther, login, msal]);
 
   // Your businesses (17 Nov 2026): a business picked on the other address arrives here
   // (main.tsx consumeBusinessHandoff). This address has its own sign-in cache, so sign in once,
@@ -152,6 +177,9 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     async function run() {
       if (!isAuthenticated) return;
       if (!activeAccount) return;
+      // A welcome link for another email: the create-account page opens instead (above); never open the portal as
+      // the person who happens to be signed in.
+      if (welcomeEmailForOther(window.location.search, accountEmail(activeAccount))) return;
 
       // Already bootstrapped for this session — don't re-run
       if (bootstrapDoneRef.current) return;
@@ -709,6 +737,46 @@ export function AppGate({ children }: { children: React.ReactNode }) {
           ))}
           .
         </p>
+      </div>
+    );
+  }
+
+  // A link for another email while someone else is signed in (8 Dec 2026, Brandon stuck on Life IQ behind IA Game
+  // Lab): the session check is held back so the portal never opens as the wrong person, and this screen says why and
+  // offers both ways on. Before this the person saw "Session not established" and a Retry that could not help.
+  if (isAuthenticated && welcomeForOther) {
+    const current = accountEmail(activeAccount);
+    const continueAsCurrent = () => {
+      const p = new URLSearchParams(window.location.search);
+      p.delete('welcome'); p.delete('prefill_email');
+      const q = p.toString();
+      window.location.assign(`${window.location.pathname}${q ? `?${q}` : ''}`);
+    };
+    return (
+      <div className="mx-auto max-w-md px-6 py-16" data-welcome-other>
+        <h1 className="text-lg font-semibold">This link is for {welcomeForOther}</h1>
+        <p className="mt-2 text-sm text-gray-700">
+          You're signed in as {current || 'another sign-in'}. Sign in as {welcomeForOther} to keep going with its setup.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            data-welcome-sign-in-as
+            className="rounded-md bg-violet-600 px-4 py-2 text-sm font-semibold text-white"
+            onClick={() => { void login({ signInAs: true, loginHint: welcomeForOther }); }}
+          >
+            Sign in as {welcomeForOther}
+          </button>
+          <button
+            type="button"
+            data-welcome-continue
+            className="rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-800"
+            onClick={continueAsCurrent}
+          >
+            Continue as {current || 'this sign-in'}
+          </button>
+        </div>
+        <p className="mt-3 text-xs text-gray-500">No sign-in yet for {welcomeForOther}? Microsoft's page has "Create one" under the email box.</p>
       </div>
     );
   }

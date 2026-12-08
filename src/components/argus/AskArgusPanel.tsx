@@ -364,10 +364,12 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
   // they are never sent to the server, so without this a reload showed the chat empty).
   const onKept = useCallback((msgs: ChatMessage[]) => session.update((s) => keepDoMessages(s, doChatId, msgs)), [session, doChatId]);
   const doChatRef = useMemo(
-    () => ({ id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation, kept: chat?.messages ?? null, onKept }),
-    [doChatId, chat?.do_conversation_id, onConversation, chat?.messages, onKept],
+    () => ({ id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation, kept: chat?.messages ?? null, onKept, project: project ? { name: project.name, instructions: project.instructions || null } : null }),
+    [doChatId, chat?.do_conversation_id, onConversation, chat?.messages, onKept, project],
   );
   const onDoAsked = (text: string) => {
+    // A starter asked is spent (production audit 8 Dec 2026: one "Plan my social media" ran in two chats).
+    setAutoAsk(null);
     if (chat) { session.update((s) => touchChat(s, chat.id, nowIso(), text)); return; }
     session.claimDraft((s, id) => newChat(s, { id, now: nowIso(), via: "bubble", doer: true, title: text, projectId: draftProject }));
   };
@@ -618,7 +620,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
       )}
       {isPhone && phone === "work" && (
         <div className="min-h-0 flex-1 overflow-y-auto" data-ida-phone="work">
-          <HowIdaColumn routing={work.routing} looked={work.looked} web={work.web} rules={work.rules} screen />
+          <HowIdaColumn routing={work.routing} looked={work.looked} web={work.web} rules={work.rules} answers={work.answers} screen />
         </div>
       )}
       {/* The chat stays mounted on a phone while another screen shows, so a reply in progress is kept. */}

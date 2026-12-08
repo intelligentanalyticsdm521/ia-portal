@@ -388,7 +388,7 @@ test("Needs you asks each product's own endpoint at once, and a failure is never
 
 test("each button calls the route the row names, after checking it belongs to that product", () => {
   assert.match(useNeeds, /if \(!decidePathOk\(source, path\)\) \{/);
-  assert.match(useNeeds, /approveBody\(row\.source, d\.approve\.path, d\.approve, input\.edits \|\| null, input\.scheduledFor\)/);
+  assert.match(useNeeds, /approveBody\(row\.source, d\.approve\.path, d\.approve, input\.edits \|\| null, input\.scheduledFor, input\.approveAnyway\)/);
   assert.match(arionApi, /if \(!decidePathOk\('arion', params\.path\)\) \{/);
   assert.match(useNeeds, /const result = decisionResult\(which, out\);/, "a 2xx that says it failed is not said in green");
 });

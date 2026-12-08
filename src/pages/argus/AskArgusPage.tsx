@@ -682,8 +682,8 @@ export function AskArgusPage() {
   // they are never sent to the server, so without this a reload showed the chat empty).
   const onKept = useCallback((msgs: ChatMessage[]) => session.update((s) => keepDoMessages(s, doChatId, msgs)), [session, doChatId]);
   const doChatRef = useMemo(
-    () => ({ id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation, kept: chat?.messages ?? null, onKept }),
-    [doChatId, chat?.do_conversation_id, onConversation, chat?.messages, onKept],
+    () => ({ id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation, kept: chat?.messages ?? null, onKept, project: project ? { name: project.name, instructions: project.instructions || null } : null }),
+    [doChatId, chat?.do_conversation_id, onConversation, chat?.messages, onKept, project],
   );
   const onDoAsked = (text: string) => {
     // An asked starter is spent: a chat opened later never asks it a second time (D-SBP-START-INTERVIEW-SENT-TWICE,
@@ -1382,7 +1382,7 @@ export function AskArgusPage() {
         {(!planView || workView) && (
           <ChatPaneColumn
             happening={workView && home && !home.locked && home.happening ? <PlanHappening happening={home.happening[workPiece] || null} short={home.strategies.find((x) => x.piece === workPiece)?.short || ""} /> : null}
-            how={<HowIdaColumn routing={view === "projects" || view === "needs" ? null : work.routing} looked={view === "projects" || view === "needs" ? [] : work.looked} web={work.web} rules={view === "projects" || view === "needs" ? [] : work.rules} screen />}
+            how={<HowIdaColumn routing={view === "projects" || view === "needs" ? null : work.routing} looked={view === "projects" || view === "needs" ? [] : work.looked} web={work.web} rules={view === "projects" || view === "needs" ? [] : work.rules} answers={view === "projects" || view === "needs" ? [] : work.answers} screen />}
           />
         )}
       </PaneGrid>

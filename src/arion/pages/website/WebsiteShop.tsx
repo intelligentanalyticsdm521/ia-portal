@@ -12,7 +12,6 @@ import { loadShopContext } from '../../../lib/useShopContextLoader';
 import { ShopProducts } from './shop/ShopProducts';
 import { ShopOrders } from './shop/ShopOrders';
 import { ShopStorefront } from './shop/ShopStorefront';
-import { ShopFeeTotals } from './shop/ShopFeeTotals';
 
 /**
  * ARION → Website → Shop
@@ -126,9 +125,8 @@ export function WebsiteShop() {
 }
 
 /**
- * ARION Lite or Standard: the Shop's tabs, and the locked card with the upgrade.
- * The fee sentence is the TOTAL per sale at each plan (ShopFeeTotals); our
- * share is only on /fees.
+ * ARION Lite or Standard: the Shop's tabs, and the locked card with the upgrade (no fees: they show once the
+ * Shop is on the plan).
  */
 function ShopLocked({ needs }: { needs: string }) {
   return (
@@ -150,7 +148,7 @@ function ShopLocked({ needs }: { needs: string }) {
             <p style={{ margin: '0 0 8px', fontSize: 14, color: '#0B1C24' }}>
               Sell products and take donations straight from your website, paid through OLIVER Payments. The Shop is part of {needs} and up.
             </p>
-            <ShopFeeTotals style={{ margin: '0 0 16px' }} />
+            {/* No fees on the locked card (Brandon, 8 Dec 2026: "we don't need to advertise this until they go to add the shop"). */}
             <a href="/app/settings/plan-pricing" className="abtn abtn-sky" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }} data-tour="shop-upgrade">
               Upgrade to {needs}
             </a>

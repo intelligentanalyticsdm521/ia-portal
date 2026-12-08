@@ -16,8 +16,8 @@ import type { DoState } from "../lib/argusDoStore";
 import type { ChatMessage } from "../lib/askArgus";
 import { chatRouting, keptChatRouting, type ChatRouting, type RoutedEntry } from "../lib/idaRouting";
 import {
-  chatLookedAt, chatUsage, keptChatUsage, kindsOfTurns, lookedAtOfSources, rulesFollowed,
-  type ChatUsage, type LookedItem, type RuleLine,
+  answersHow, chatLookedAt, chatUsage, keptChatUsage, kindsOfTurns, lookedAtOfSources, rulesFollowed,
+  type AnswerHow, type ChatUsage, type LookedItem, type RuleLine,
 } from "../lib/idaWork";
 import { usedPercent, type CreditBalance, type UsagePlanAnswer } from "../lib/usagePlan";
 
@@ -28,6 +28,8 @@ export interface IdaWorkView {
   usage: ChatUsage;
   rules: RuleLine[];
   month: string | null;
+  /** Each answer: which IDA and model, the tools that ran (ok or failed), the work it started. */
+  answers: AnswerHow[];
 }
 
 let RULES: Promise<PermissionRule[] | null> | null = null;
@@ -82,6 +84,7 @@ export function useIdaWork({ doChat, doState, kept, api, show }: {
       usage,
       rules: rulesFollowed(kinds, rules),
       month: pct === null ? null : `${pct}%`,
+      answers: doChat ? answersHow(doState.entries) : [],
     };
   }, [doChat, doState, kept, kinds, rules, balance, payload]);
 }

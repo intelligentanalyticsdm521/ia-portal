@@ -141,6 +141,15 @@ export function writeAnswerWords(body: unknown): { started: number; held: string
   return { started, held };
 }
 
+/** POST /arion/content-plan/piece's answer: the new row, its month, how many started and why not. PURE. */
+export function readPieceAnswer(body: unknown): { itemId: string | null; month: string | null; started: number; held: string[] } {
+  const d = unwrapData(body);
+  const o = isRec(d) ? d : {};
+  const w = writeAnswerWords(body);
+  const id = s(o.item_id);
+  return { itemId: id && /^[0-9a-f-]{36}$/i.test(id) ? id.toLowerCase() : null, month: /^\d{4}-\d{2}$/.test(s(o.month)) ? s(o.month) : null, started: typeof o.started === "number" ? o.started : w.started, held: w.held };
+}
+
 /** The role's Needs you and Plan tab (the Portal's agent page). */
 export const roleTab = (roleKey: string, tab: "plan" | "needs"): string => `/app/services/argus_agent_arion?role=${encodeURIComponent(roleKey)}&tab=${tab}`;
 

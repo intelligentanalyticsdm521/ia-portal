@@ -249,7 +249,7 @@ describe("H: the wiring", () => {
     assert.ok(read > 0, "the way back is read");
     assert.ok(verify > read, "read before the first await, while the address is the one we came in on");
     assert.ok(select > verify && back > select, "only after the session check and the business are done");
-    assert.match(src, /import \{ setupReturnFrom \} from '\.\.\/arion\/build\/signInLink';/);
+    assert.match(src, /import \{ setupReturnFrom, welcomeEmailForOther, accountEmail \} from '\.\.\/arion\/build\/signInLink';/);
   });
 });
 

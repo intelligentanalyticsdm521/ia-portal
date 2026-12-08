@@ -33,9 +33,26 @@ import { DEV_AUTH, DEV_TOKEN_RESULT } from '../lib/devAuth';
  * that already guarded on it (`ready: !!account`) still work unchanged. Use
  * useAccessToken().activeAccount where you need the honest `| null`.
  */
+/**
+ * The sign-in the portal works as: MSAL's active account when it is still in the cache, else the first one. Pure
+ * apart from reading MSAL. (8 Dec 2026: reading accounts[0] everywhere made a second sign-in unusable.)
+ */
+export function signedInAccount(
+  instance: { getActiveAccount(): AccountInfo | null },
+  accounts: AccountInfo[],
+): AccountInfo | undefined {
+  const active = instance.getActiveAccount();
+  if (active && accounts.some((a) => a.homeAccountId === active.homeAccountId)) {
+    return accounts.find((a) => a.homeAccountId === active.homeAccountId) ?? active;
+  }
+  return accounts[0];
+}
+
 export function useActiveAccount(): AccountInfo {
-  const { accounts } = useMsal();
-  const first = accounts[0];
+  const { instance, accounts } = useMsal();
+  // The ACTIVE sign-in (the one last signed in with), else the first. Until 8 Dec 2026 this was always accounts[0],
+  // so in a browser with two sign-ins (IA Game Lab, then Life IQ) the newer one was never used and signing in looped.
+  const first = signedInAccount(instance, accounts) as AccountInfo;
   // Memoize on the account KEY, never on `accounts` (or the object) — MSAL
   // rebuilds the accounts array with fresh AccountInfo instances on its own
   // events, including the acquireTokenSilent calls our fetches make. Keyed on
@@ -56,8 +73,8 @@ export function useActiveAccount(): AccountInfo {
 export function useAccessToken() {
   const { instance, accounts } = useMsal();
 
-  // Same key-based memo as useActiveAccount above — see the loop note there.
-  const firstAccount = accounts[0];
+  // Same key-based memo as useActiveAccount above — see the loop note there. The ACTIVE sign-in, not accounts[0].
+  const firstAccount = signedInAccount(instance, accounts);
   const firstAccountKey = firstAccount?.homeAccountId ?? firstAccount?.localAccountId ?? null;
   const activeAccount: AccountInfo | null = useMemo(
     // Under dev auth there is no MSAL account and never will be. Hand back a
@@ -92,7 +109,7 @@ export function useAccessToken() {
     }
   }, [instance, activeAccount]);
 
-  const login = useCallback((opts?: { create?: boolean; loginHint?: string }) => {
+  const login = useCallback((opts?: { create?: boolean; loginHint?: string; signInAs?: boolean }) => {
     // Welcome/activation links land on /app/...?welcome=1&prefill_email=... —
     // a first-time client. Send them straight to Entra's Create-account page
     // (prompt=create) pre-filled with their email, instead of the sign-in
@@ -102,7 +119,11 @@ export function useAccessToken() {
     const wantCreate = opts?.create ?? (params.get('welcome') === '1');
     const loginHint = opts?.loginHint ?? (params.get('prefill_email') || undefined);
     const req: Parameters<typeof instance.loginRedirect>[0] = { scopes: authScopes };
-    if (wantCreate) {
+    if (opts?.signInAs && loginHint) {
+      // "Sign in as <email>" (8 Dec 2026): Microsoft's sign-in page for that email, never the one already signed in.
+      req.prompt = 'login';
+      req.loginHint = loginHint;
+    } else if (wantCreate) {
       req.prompt = 'create';
       if (loginHint) req.loginHint = loginHint;
     }

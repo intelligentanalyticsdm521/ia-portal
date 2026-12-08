@@ -946,6 +946,8 @@ export interface DecideApprove {
   label: string;
   edits: Array<"title" | "subject" | "body">;
   edits_required?: true;
+  /** Held for wording only: the owner may approve it as written (ARION's approve_anyway). */
+  approve_anyway?: true;
   when?: "schedule";
 }
 export interface DecideSkip { path: string; reason: "optional" | "required" }
@@ -1085,9 +1087,10 @@ export interface DecideEdits {
  */
 export function approveBody(
   source: NeedsSource, path: string, approve: Pick<DecideApprove, "edits" | "when">,
-  edits: DecideEdits | null, scheduledFor?: string | null,
+  edits: DecideEdits | null, scheduledFor?: string | null, approveAnyway?: boolean,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
+  if (approveAnyway && source === "arion" && path.startsWith("/arion/content-agent/")) out.approve_anyway = true;
   const allowed = new Set(approve.edits || []);
   if (edits) {
     if (source === "arion" && path.startsWith("/arion/content-agent/")) {

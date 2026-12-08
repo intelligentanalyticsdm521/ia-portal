@@ -47,18 +47,19 @@ test("Lite and Standard: the plan refusal is the locked card with an upgrade, ne
   const locked = shop.slice(shop.indexOf("function ShopLocked"), shop.indexOf("function ShopComingSoon"));
   assert.match(locked, /Upgrade to \{needs\}/);
   assert.match(locked, /href="\/app\/settings\/plan-pricing"/);
-  assert.match(locked, /<ShopFeeTotals /);
+  // 8 Dec 2026 (Brandon): "we don't need to advertise this until they go to add the shop": no fees on the locked card.
+  assert.doesNotMatch(locked, /<ShopFeeTotals /);
   assert.doesNotMatch(locked, /ErrorBanner|0\.15|15¢|our fee/i);
 });
 
-test("the plan surfaces' fee sentence: the per-plan totals from /public/fees, linked to /fees; the page wall's card shows it too", () => {
+test("the plan surfaces' fee sentence: the per-plan totals from /public/fees, linked to /fees; no lock card shows it (8 Dec 2026)", () => {
   const totals = code(read("src/arion/pages/website/shop/ShopFeeTotals.tsx"));
   assert.match(totals, /\/public\/fees/);
   assert.match(totals, /shop\?\.summary/, "the per-plan totals, never our share");
   assert.match(totals, /<a href="\/fees"[^>]*>See full fee terms<\/a>/);
   assert.doesNotMatch(totals, /0\.15|15¢|ours|our fee/i);
   const wall = code(read("src/components/PlanWall.tsx"));
-  assert.match(wall, /arion_website_shop: \(\) => <ShopFeeTotals \/>/);
+  assert.doesNotMatch(wall, /ShopFeeTotals/);
   assert.match(wall, /extra=\{serviceKey && LOCK_EXTRAS\[serviceKey\]/);
   assert.match(code(read("src/components/FeatureLocked.tsx")), /\{extra && <div className="mt-2">\{extra\}<\/div>\}/);
 });

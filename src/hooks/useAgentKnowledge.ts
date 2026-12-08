@@ -12,11 +12,11 @@ import {
   getAgentSetupQuestions, getBusinessProfile, getRoleKnowledge, postAgentSetupConfirm, postKnowledgeDecision, putRolePlaybook,
 } from '../lib/platformApi';
 import {
-  getArionContentPlan, patchArionContentPlanItem, postArionAgentSetupRead, postArionContentPlanPropose, postArionContentPlanWrite, postArionPlannedDraftImage,
+  getArionContentPlan, patchArionContentPlanItem, postArionAgentSetupRead, postArionContentPlanPropose, postArionContentPlanWrite, postArionContentPlanPiece, postArionPlannedDraftImage,
   getArionSocialWeek, postArionSocialWeekApprove, postArionSocialWeekSkip, getArionSocialStyle,
   postArionContentPlanAnswers, getArionTakeTopics, postArionTakeTopicsOffer, postArionTakeTopicsPick, postArionDraftApprove,
 } from '../lib/arionApi';
-import { readEarlyNote, readPlanStatus, readTakeTopics, writeAnswerWords } from '../lib/contentPlanChat';
+import { readEarlyNote, readPieceAnswer, readPlanStatus, readTakeTopics, writeAnswerWords } from "../lib/contentPlanChat";
 import { readWeek, readPostStyle } from '../lib/socialHub';
 import {
   normalizeConfirmAnswer, normalizeKnowledge, normalizePlanItems, normalizeProposal, normalizeQuestions, planTimeZone,
@@ -76,7 +76,7 @@ export function useAgentKnowledge() {
     return { items: normalizePlanItems(body, roleKey), timeZone: planTimeZone(body), planning: readPlanStatus(body), earlyNote: readEarlyNote(body) };
   }, [arion]);
   // Ask IDA's chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026): the answers, the Take topics and the yes on a draft.
-  const answer = useCallback(async (itemId: string, answers: Array<string | null>) => postArionContentPlanAnswers({ ...(await arion()), itemId, answers }), [arion]);
+  const answer = useCallback(async (itemId: string, answers: Array<string | null>, notes: string | null = null) => postArionContentPlanAnswers({ ...(await arion()), itemId, answers, notes }), [arion]);
   const takeTopics = useCallback(async (month: string) => readTakeTopics(await getArionTakeTopics({ ...(await arion()), month })), [arion]);
   const offerTakeTopics = useCallback(async (month: string) => readTakeTopics(await postArionTakeTopicsOffer({ ...(await arion()), month })), [arion]);
   const pickTakeTopics = useCallback(async (month: string, picks: number[]) => {
@@ -90,6 +90,8 @@ export function useAgentKnowledge() {
     [arion],
   );
   const write = useCallback(async (itemIds: string[], opts?: { asked?: boolean }) => writeAnswerWords(await postArionContentPlanWrite({ ...(await arion()), itemIds, asked: opts?.asked === true })), [arion]);
+  // ONE blog piece on the owner's topic (ask-ida-owner-words-1208): the new row's id and whether ARION started it.
+  const piece = useCallback(async (topic: string, ownerInput: boolean, write = true) => readPieceAnswer(await postArionContentPlanPiece({ ...(await arion()), topic, ownerInput, write })), [arion]);
   const makeImage = useCallback(async (outputId: string) => postArionPlannedDraftImage({ ...(await arion()), outputId }), [arion]);
   // Social Hub > Drafts (IDA runs your social media, 16 Nov 2026).
   const socialWeek = useCallback(async (start?: string | null) => readWeek(await getArionSocialWeek({ ...(await arion()), start })), [arion]);
@@ -100,8 +102,8 @@ export function useAgentKnowledge() {
 
   const ready = !!activeTenantId && !!PLATFORM_API_BASE && !!ARION_API_BASE;
   return useMemo(
-    () => ({ ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write, makeImage, socialWeek, socialStyle, approveWeek, skipDraft, answer, takeTopics, offerTakeTopics, pickTakeTopics, approveDraft }),
-    [ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write, makeImage, socialWeek, socialStyle, approveWeek, skipDraft, answer, takeTopics, offerTakeTopics, pickTakeTopics, approveDraft],
+    () => ({ ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write, piece, makeImage, socialWeek, socialStyle, approveWeek, skipDraft, answer, takeTopics, offerTakeTopics, pickTakeTopics, approveDraft }),
+    [ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write, piece, makeImage, socialWeek, socialStyle, approveWeek, skipDraft, answer, takeTopics, offerTakeTopics, pickTakeTopics, approveDraft],
   );
 }
 

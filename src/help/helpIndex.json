@@ -275,10 +275,10 @@
    "feature": {
     "key": "arion_website_performance_images",
     "product": "arion",
-    "min_tier": "standard",
+    "min_tier": null,
     "addon": null,
     "availability": "live",
-    "plan": "ARION Standard"
+    "plan": null
    },
    "related": [
     "arion_website_overview",
@@ -1252,10 +1252,10 @@
    "feature": {
     "key": "arion_business_overview",
     "product": "arion",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "ARION Standard"
    },
    "related": [
     "arion_business_locations",
@@ -12344,10 +12344,10 @@
    "feature": {
     "key": "arion_business_overview",
     "product": "arion",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "ARION Standard"
    },
    "related": [],
    "tourStep": "arion.arion_business_overview",

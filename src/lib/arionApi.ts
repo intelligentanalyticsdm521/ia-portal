@@ -4275,8 +4275,9 @@ export function getArionContentPlan(params: ArionCallParams & { month: string; r
 }
 
 /** The owner's answers to a planned piece's questions (Ask IDA's chat, D-IDA-CONTENT-PLAN-NOT-IN-CHAT). */
-export function postArionContentPlanAnswers(params: ArionCallParams & { itemId: string; answers: Array<string | null> }) {
-  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.answers(params.itemId), method: 'POST', body: { answers: params.answers } });
+export function postArionContentPlanAnswers(params: ArionCallParams & { itemId: string; answers: Array<string | null>; notes?: string | null }) {
+  // The owner's notes on the first draft ride with the answers (ask-ida-owner-words-1208); ARION's rewrite reads both.
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.answers(params.itemId), method: 'POST', body: { answers: params.answers, ...(params.notes ? { notes: params.notes } : {}) } });
 }
 /** The month's Take topics: kept (GET), offered (POST, one model call, kept), picked (POST). */
 export function getArionTakeTopics(params: ArionCallParams & { month: string }) {
@@ -4302,6 +4303,11 @@ export function patchArionContentPlanItem(params: ArionCallParams & {
 /** asked: the owner asked for it in Ask IDA's words (a Take row then takes its offered topic and is written, never held; D-IDA-WRITE-NEVER-STARTED). */
 export function postArionContentPlanWrite(params: ArionCallParams & { itemIds: string[]; asked?: boolean }) {
   return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.write, method: 'POST', body: { itemIds: params.itemIds, ...(params.asked ? { asked: true } : {}) }, timeoutMs: 60_000 });
+}
+
+/** ONE blog piece on the owner's topic, written now (ask-ida-owner-words-1208): { item_id, month, started, refused }. */
+export function postArionContentPlanPiece(params: ArionCallParams & { topic: string; ownerInput: boolean; write?: boolean }) {
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.piece, method: 'POST', body: { topic: params.topic, owner_input: params.ownerInput, ...(params.write === false ? { write: false } : {}) }, timeoutMs: 60_000 });
 }
 
 /** Social Hub > Plan: this business's post style in words (7 Dec 2026: infographics by default). */
