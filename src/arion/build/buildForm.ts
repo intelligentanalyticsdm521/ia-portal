@@ -37,7 +37,7 @@ export const FONT_NAMES = ['Inter', 'Roboto', 'Open Sans', 'Lato', 'Montserrat',
 export function emptyBusiness(): BuildBusiness {
   return {
     name: '', kind: '', industry: '', description: '', tagline: '', targetAudience: '', brandVoice: '', services: [], serviceArea: null,
-    differentiators: '', licenses: '', reviewsUrl: '', social: [], team: [], phone: '', email: '', websiteUrl: '',
+    differentiators: '', licenses: '', reviewsUrl: '', social: [], team: [], phone: '', email: '', showPhone: false, showEmail: false, websiteUrl: '',
     address: { line1: '', city: '', state: '', postal: '' }, hours: null,
   };
 }
