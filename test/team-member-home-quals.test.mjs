@@ -84,7 +84,8 @@ test("the record's sections and routes", () => {
   // lib/workerAvailability.ts saveWorkerAvailability, whose PUT test/worker-availability.test.mjs pins.
   assert.equal((page.match(/saveWorkerAvailability\(api, workerIdForSync, slots\)/g) || []).length, 2, "both saves of weekly hours use the PUT helper");
   assert.doesNotMatch(page, /api\.post\(`\/availability\/workers\//);
-  assert.match(page, /onSaved=\{\(note\) => \{ setEditingId\(null\); if \(note\) setInviteNote\(note\); reload\(\); \}\}/, "the map's answer is shown after Save");
+  // 8 Dec 2026: a saved worker always says so ("Saved <name>."), and the map's answer follows it.
+  assert.match(page, /onSaved=\{\(note, name\) => \{\s+setEditingId\(null\);[\s\S]{0,300}\$\{note\.text\}[\s\S]{0,200}else if \(note\) setInviteNote\(note\);\s+reload\(\);/, "the map's answer is shown after Save");
 });
 
 test("Coverage: the post box names the business's list; a site off the map says so", () => {

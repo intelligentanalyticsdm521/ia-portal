@@ -173,8 +173,8 @@ export function CommandDashboard() {
             <Card label="Jobs today" value={oliverToday?.jobs_today ?? "—"} accent="blue" href="/app/services/oliver_job_board" />
             <Card label="Overdue invoices" value={oliverToday?.overdue_invoices ?? "—"} accent={oliverToday?.overdue_invoices ? "rose" : "gray"} href="/app/services/oliver_invoices" />
             <Card label="Open service requests" value={oliverToday?.open_requests ?? "—"} accent="amber" href="/app/services/oliver_service_requests" />
-            <Card label="Draft invoices" value={oliverBilling?.draft_count ?? "—"} accent={oliverBilling?.draft_count ? "amber" : "gray"} href="/app/services/oliver_invoices" />
-            <Card label="Customers owe you" value={oliverBilling ? money2(oliverBilling.outstanding) : "—"} accent={oliverBilling?.outstanding ? "rose" : "gray"} href="/app/services/oliver_billing_overview" />
+            <Card label="Draft invoices" value={oliverBilling?.draft_count ?? "-"} accent={oliverBilling?.draft_count ? "amber" : "gray"} href="/app/services/oliver_invoices" />
+            <Card label="Customers owe you" value={oliverBilling ? money2(oliverBilling.outstanding) : "-"} accent={oliverBilling?.outstanding ? "rose" : "gray"} href="/app/services/oliver_billing_overview" />
             <Card label="Disputes open" value={oliverToday?.disputes_open ?? "—"} accent={oliverToday?.disputes_open ? "rose" : "gray"} href="/app/services/oliver_disputes" />
             <Card label="Active jobs" value={oliverStats?.activeJobs ?? "—"} href="/app/services/oliver_job_board" />
             <Card label="Revenue today" value={oliverToday ? `$${Number(oliverToday.revenue_today).toLocaleString()}` : "—"} accent="emerald" href="/app/services/oliver_billing_overview" />

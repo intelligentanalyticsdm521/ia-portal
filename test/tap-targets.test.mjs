@@ -110,10 +110,10 @@ test('"Explain this page" and "Do it with me" carry the phone tap target', () =>
   const helpClass = HELP.match(/export const HELP_BUTTON_CLASS =([\s\S]*?);\n/)[1];
   assert.match(helpClass, /max-md:min-h-\[40px\]/,
     "the 40px phone tap target must be in the class, not only in the comment");
-  // BOTH buttons use it. The first draft raised only the first one, which is
+  // EVERY button uses it (Explain this page on a How To guide, 8 Dec 2026, is the third). The first draft raised only the first one, which is
   // the half-fix that looks done.
   const uses = (stripComments(HELP).match(/className=\{HELP_BUTTON_CLASS\}/g) || []).length;
-  assert.equal(uses, 2, `both buttons must use it, found ${uses}`);
+  assert.equal(uses, 3, `all three buttons must use it, found ${uses}`);
   assert.ok(!/className="inline-flex items-center gap-1\.5 rounded-lg border/.test(HELP),
     "the inline copy of the class string is gone");
 });

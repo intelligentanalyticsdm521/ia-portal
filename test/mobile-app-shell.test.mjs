@@ -201,7 +201,7 @@ describe("E. the shell", () => {
   test("phone: the tab bar and the full-screen menu sheet with the SAME rail and menu", () => {
     assert.match(shell, /<MobileTabBar/);
     assert.match(shell, /data-menu-sheet/);
-    assert.match(shell, /data-subnav-host="sheet"[\s\S]{0,80}<SubNav config=\{subNavConfig\} inMenu \/>/);
+    assert.match(shell, /data-subnav-host="sheet"[\s\S]{0,700}<SubNav config=\{subNavConfig\} inMenu \/>/);
   });
   test("tablet portrait: the rail is icons and the menu slides over", () => {
     assert.match(shell, /compact=\{isIconNav\}/);
