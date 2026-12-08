@@ -500,12 +500,15 @@ function ProductSignupFlow({ sessionId, email, product, plan = '', products, onF
         // the buyer email pre-filled so they see signup, not a "what's your
         // email" prompt. Entra External ID's combined sign-in/sign-up UI
         // routes unknown emails to the create-account path automatically.
+        // prompt=login (8 Dec 2026): a browser already signed in as someone
+        // else gets the email box for THIS buyer, not "Pick an account".
+        // MSAL sends loginHint as login_hint, so it is not repeated here.
         try {
           const pca = await getMsalInitialized();
           await pca.loginRedirect({
             scopes: authScopes,
+            prompt: 'login',
             loginHint: email,
-            extraQueryParameters: { login_hint: email },
           });
         } catch (msalErr) {
           // If MSAL redirect fails (rare — usually a misconfig), fall back
