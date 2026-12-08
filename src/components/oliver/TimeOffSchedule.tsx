@@ -45,7 +45,7 @@ export function WhoIsOffWeek({ reloadKey = 0 }: { reloadKey?: number }) {
     <section className="iadm-card mb-4" aria-label={W.whoOff} data-tour="schedule-who-off" data-schedule-week={data.start}>
       <div className="iadm-card-body space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" className="min-h-[44px] min-w-0 flex-1 text-left" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-who-off-toggle>
+          <button type="button" className="min-h-[44px] min-w-0 flex-1 text-left" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-who-off-toggle data-tour="schedule-off-open">
             <span className="block text-sm font-bold text-slate-900">{data.title} <span className="text-xs font-semibold text-oliver-teal">{open ? "Hide the week" : "Show the week"}</span></span>
             <span className="block text-xs text-slate-500" data-who-off-line>{open ? data.week_words : offLine}</span>
           </button>

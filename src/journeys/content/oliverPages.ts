@@ -378,6 +378,15 @@ export const OLIVER_PAGES: PageContentMap = {
     ],
     doIt: [
       {
+        targetSelector: '[data-tour="schedule-off-open"]',
+        advance: "click",
+        waitForMs: 4000,
+        title: "Open the week",
+        body: "The Who's off card shows one line: who is off this week. Press Show the week to open the week by person.",
+        placement: "bottom",
+        whenMissing: "Who's off shows once your business has STELLA Payroll and a team. Press Next.",
+      },
+      {
         targetSelector: '[data-tour="schedule-off-next"]',
         advance: "click",
         waitForMs: 6000,

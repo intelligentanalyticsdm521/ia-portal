@@ -244,7 +244,11 @@ describe("PBP-34 Search and Help list a FORGE software's walkthrough only when t
   const sections = (js) => buildHelpTree(js).find((g) => g.key === "forge")?.sections.map((s) => s.label) ?? [];
   test("the page-by-page finding: IDA Visual Analytics & Custom Reports is not listed for a business whose menu has only HESTIA", () => {
     assert.ok(!sections(hestiaOnly).includes("IDA Visual Analytics & Custom Reports"));
-    assert.equal(searchHelpTree("visual analytics", buildHelpTree(hestiaOnly)).sections.length, 0, "Search finds nothing for it");
+    // 8 Dec 2026 (Codex fix 6): Search also reads How To body text, so other sections that MENTION visual analytics may
+    // be found; what must never be listed is the Visual Analytics walkthrough or its How To.
+    const vaHits = searchHelpTree("visual analytics", buildHelpTree(hestiaOnly)).sections;
+    assert.ok(!vaHits.some((s) => s.section.label === "IDA Visual Analytics & Custom Reports"), "Search never lists the Visual Analytics walkthrough");
+    assert.ok(!vaHits.flatMap((s) => (s.section.howTos || []).map((t) => t.id)).includes("custom-reports"), "nor its How To");
     assert.ok(searchHelpTree("grants", buildHelpTree(hestiaOnly)).sections.some((s) => s.section.label === "Grants"), "HESTIA's own sections still are");
     assert.ok(!buildHelpTree(hestiaOnly).find((g) => g.key === "forge").sections.flatMap((s) => s.howTos.map((t) => t.id)).includes("custom-reports"), "its How To is not filed under another section either");
   });
