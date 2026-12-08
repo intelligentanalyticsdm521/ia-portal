@@ -96,6 +96,21 @@ function Problems({ list }: { list: string[] }) {
   return <ul role="alert" className="list-disc rounded-md bg-amber-50 px-6 py-2 text-sm text-amber-900">{list.map((p) => <li key={p}>{p}</li>)}</ul>;
 }
 
+/** The live site in a frame. If it has not loaded in 10 seconds (a browser refusing the frame, a site still starting) say so and point at the full-size link, never a broken-page icon. */
+function LiveFrame({ src }: { src: string }) {
+  const [loaded, setLoaded] = useState(false);
+  const [late, setLate] = useState(false);
+  useEffect(() => { setLoaded(false); setLate(false); const t = setTimeout(() => setLate(true), 10000); return () => clearTimeout(t); }, [src]);
+  return (
+    <>
+      {!loaded && late && (
+        <div className="p-6 text-sm text-slate-600" data-testid="build-preview-fallback">Your website is live, but this preview could not show it here. Use <a className="font-medium underline" href={src} target="_blank" rel="noreferrer">See it full size</a> to open it.</div>
+      )}
+      <iframe title="Your new website" src={src} onLoad={() => setLoaded(true)} className={`h-[480px] w-full bg-white${!loaded && late ? ' hidden' : ''}`} data-testid="build-preview-live" />
+    </>
+  );
+}
+
 export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mode = 'new', seeProHref = '/app/settings/plan-pricing', uploadPicture, openLabel = 'Open my portal', moveSiteHref = '/app/services/arion_website_pages?move=site', askLearning = false }: WebsiteBuildWizardProps) {
   const [pre, setPre] = useState<Prefill | null>(null);
   /** Step B's plan answer, asked again when the owner comes back from changing the plan. */
@@ -449,7 +464,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
         <div className="mt-3 max-w-3xl overflow-hidden rounded-lg border border-slate-200">
           <div className="bg-slate-100 px-3 py-1.5 text-xs text-slate-600">{shown}</div>
           {live && where
-            ? <iframe title="Your new website" src={where} className="h-[480px] w-full bg-white" data-testid="build-preview-live" />
+            ? <LiveFrame src={where} />
             : previewHtml
               ? <iframe title="Your new website" srcDoc={previewHtml} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" className="h-[480px] w-full bg-white" data-testid="build-preview" />
               : <div className="p-6 text-sm text-slate-500">Showing your home page...</div>}
