@@ -137,7 +137,7 @@ test("part 3: the Checker card, its answers, the Approve label and block; Essent
   assert.match(CHECKER, /onAnswer\(f, "looks_right"\)/); assert.match(CHECKER, /onAnswer\(f, "fix_it"\)/); assert.match(CHECKER, /onAnswer\(f, null\)/, "an answered finding can be un-answered");
   assert.match(CHECKER, /if \(checker\.state === "upsell"\)/); assert.match(CHECKER, /data-tour="payroll-checker-see-growth">\{checker\.upsell\.button\}/);
   assert.match(RUN, /findings\/\$\{encodeURIComponent\(f\.finding_id\)\}\/answer`, \{ answer: a \}/);
-  assert.match(RUN, /const to = a === "fix_it" \? safeAppRoute\(f\.fix\?\.route\) : null;\s*if \(to\) navigate\(to\);/, "Fix it posts the answer, then goes where the server says");
+  assert.match(RUN, /if \(a === "fix_it"\) \{ const to = safeAppRoute\(f\.fix\?\.route\); if \(to\) navigate\(to\); return; \}/, "Fix it only goes where the server says; it saves no answer (8 Dec 2026)");
   assert.match(RUN, /disabled=\{busy \|\| !!data\?\.approve\?\.blocked\} onClick=\{approve\} data-tour="payroll-approve"[^>]*>\{data\?\.approve\?\.label \|\| W\.approve\}/);
   assert.match(RUN, /if \(code === "checker_unanswered" \|\| code === "balance_short"\) await load\(\);/);
   assert.match(RUN, /data\?\.timing\?\.approve_by_words/, "the header carries the timing words");

@@ -248,12 +248,12 @@ function ReviewPage({ draftId, changing }: { draftId: string; changing: boolean 
   };
   /** Looks right, Fix it, or un-answer (null). Fix it then opens the place the server names. */
   const answer = async (f: Finding, a: "looks_right" | "fix_it" | null) => {
+    // Fix it only goes to the place that fixes it; it saves nothing (8 Dec 2026, Codex: a cancelled edit left a "You went to fix it" marker).
+    if (a === "fix_it") { const to = safeAppRoute(f.fix?.route); if (to) navigate(to); return; }
     setBusy(true); setNotice(null);
     try {
       const next = await post<ReviewData>(`${base}/findings/${encodeURIComponent(f.finding_id)}/answer`, { answer: a });
       if (next?.draft) setData(next); else await load();
-      const to = a === "fix_it" ? safeAppRoute(f.fix?.route) : null;
-      if (to) navigate(to);
     } catch (e) { setNotice({ tone: "bad", text: apiErrorMessage(e) }); }
     finally { setBusy(false); }
   };

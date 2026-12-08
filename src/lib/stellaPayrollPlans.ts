@@ -206,7 +206,7 @@ export interface ForecastData {
 
 // ── IDA-guided switch (part 6) ───────────────────────────────────────────────────────────────
 export interface SwitchNeed { key: string; title: string; status: "read" | "needed" | "unreadable"; status_words: string; file: null | { file_id: string; name: string }; words: string; how: string | null }
-export interface SwitchPerson { key: string; name: string; tag: string | null; status: "matched" | "differs" | "who" | "not_in_old"; status_words: string; amounts_words: string; words: string | null }
+export interface SwitchPerson { key: string; name: string; tag: string | null; status: "matched" | "differs" | "who" | "not_in_old"; status_words: string; amounts_words: string; words: string | null; worker_id?: string | null }
 export interface SwitchQuestion { key: string; n: number; total: number; title: string; saw_words: string; options: Array<{ value: string; title: string; words: string }>; answer: string | null; next_words: string | null }
 export interface SwitchData {
   locked: boolean; locked_words: string | null; title: string; sub: string; provider: string | null; providers: Array<{ key: string; name: string }>;

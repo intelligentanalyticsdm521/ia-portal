@@ -884,7 +884,7 @@ export const TOPIC: HelpTopic = {
         "A customer is someone you do work for and bill. Open Invoicing & Administration → Customers → Contacts and click + New customer.",
         "A contact is anyone you market to or talk to, customer or not. Open CRM & Marketing → CRM → Contacts. A customer is also a contact: it is one shared record, so a change to their name, email or phone shows in both places.",
         "A vendor (supplier) is someone you pay. Open Ledger & Reporting → Ledger → Vendors & Customers.",
-        "A worker is a person on your crew who does jobs and uses the crew app. Open Invoicing & Administration → Team → Workers and click + Add worker.",
+        "A worker is a person on your crew who does jobs and uses the crew app. Open Invoicing & Administration → Team → Workers and click + Add worker. Save closes the editor and the Workers page says Saved and the person's name. A worker with no location ticked shows your default location in the Locations column.",
         "A team member is a person with a sign-in to this Portal (office staff, your accountant). Open Account menu (top right) → Business settings → Team Members and press Invite teammate.",
         "Team Access (Settings (the gear) → OLIVER → Team Access) only chooses whether a team member is an Admin or an Accountant inside OLIVER.",
       ],

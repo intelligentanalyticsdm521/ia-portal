@@ -154,6 +154,11 @@ export function PayrollSwitchPage() {
                           <b>{p.name}</b>{p.tag && <span style={{ ...pill("plain"), marginLeft: 6 }}>{p.tag}</span>}
                           <span style={{ ...pill(personTone(p.status)), marginLeft: 6 }}>{p.status_words}</span>
                           {p.words && <div style={{ color: P.muted, marginTop: 2 }}>{p.words}</div>}
+                          {p.worker_id && p.status !== "not_in_old" && (
+                            <div style={{ marginTop: 4 }}>
+                              <Link to={`${PAYROLL_ROUTES.people}&person=${encodeURIComponent(p.worker_id)}&tab=details`} data-switch-person-link={p.key}>See {p.name}'s totals</Link>
+                            </div>
+                          )}
                         </td>
                         <td style={{ padding: "8px", borderBottom: `1px solid ${P.line}`, color: P.ink, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{p.amounts_words}</td>
                       </tr>

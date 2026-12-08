@@ -333,7 +333,10 @@ function PersonWindow({ workerId, onClose, onSaved, startOnDetails, focus, revie
                   Payroll Checker's Fix it uses. */}
               <div style={{ ...card, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 12 }} data-tour="payroll-person-leaving">
                 <span>Leaving? Set the last day worked on the worker record; IDA then sets up final pay.</span>
-                <Link to={`/app/services/oliver_workers?worker=${encodeURIComponent(workerId)}`} style={{ ...btn("plain"), textDecoration: "none" }} data-tour="payroll-person-last-day">Last day worked and final pay</Link>
+                <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 8 }}>
+                  <Link to={`/app/services/oliver_workers?worker=${encodeURIComponent(workerId)}`} style={{ ...btn("plain"), textDecoration: "none" }} data-tour="payroll-person-last-day">Last day worked and final pay</Link>
+                  <Link to={`/app/services/oliver_workers?worker=${encodeURIComponent(workerId)}`} style={{ ...btn("plain"), textDecoration: "none" }} data-tour="payroll-person-edit-worker">Edit in Team &gt; Workers</Link>
+                </span>
               </div>
               {su && employee && (
                 <div style={{ ...card, display: "flex", flexDirection: "column", gap: 6 }} data-tour="payroll-person-earlier-pay">

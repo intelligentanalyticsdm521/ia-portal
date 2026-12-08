@@ -16,7 +16,7 @@ import PhoneInput from "../../components/PhoneInput";
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
 import { useOliverLocations } from "../../hooks/useOliverLocations";
-import { withLocation, parseIdList, locationNameOf, type OliverLocation } from "../../lib/oliverLocations";
+import { withLocation, parseIdList, locationNameOf, locationOptionLabel, type OliverLocation } from "../../lib/oliverLocations";
 import { addSelfNote, addSelfFailureNote, sameWorkerId, type AddSelfResult } from "../../lib/crewSelf";
 import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
 import { PlanLimitBox, PlanLimitNotes } from "../../components/planLimit/PlanLimit";
@@ -298,7 +298,9 @@ function WorkersListPage() {
       key: "locations", header: "Locations",
       render: (w: Worker) => {
         const names = parseIdList(w.location_ids).map((id) => locationNameOf(id, loc.locations)).filter(Boolean);
-        return <span className="text-xs text-slate-600">{names.length ? names.join(", ") : "—"}</span>;
+        // None ticked means the default location, in the same words the editor uses (8 Dec 2026, Codex: a dash here, "Main location (default)" there).
+        const dflt = loc.defaultLocation;
+        return <span className="text-xs text-slate-600">{names.length ? names.join(", ") : dflt ? locationOptionLabel(dflt) : "—"}</span>;
       },
     } satisfies Column<Worker>] : []),
   ];
@@ -374,7 +376,13 @@ function WorkersListPage() {
         <WorkerDrawer
           workerId={editingId}
           onClose={() => setEditingId(null)}
-          onSaved={(note) => { setEditingId(null); if (note) setInviteNote(note); reload(); }}
+          onSaved={(note, name) => {
+            setEditingId(null);
+            // A saved worker always says so (8 Dec 2026, Codex: Save closed the editor with no message); the home-address words follow it.
+            if (name) setInviteNote({ ok: note ? note.ok : true, text: note?.text ? `Saved ${name}. ${note.text}` : `Saved ${name}.` });
+            else if (note) setInviteNote(note);
+            reload();
+          }}
           onRemoved={(text) => setInviteNote({ ok: true, text })}
           api={{ get, post, patch, put, del }}
           locations={loc.multi ? loc.activeLocations : []}
@@ -409,7 +417,7 @@ function parseStringArray(v: Worker["regions"] | Worker["skills"]): string[] {
 }
 
 function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, defaultLocationId }: {
-  workerId: string | "new"; onClose: () => void; onSaved: (note?: { ok: boolean; text: string }) => void; api: WorkerDrawerApi;
+  workerId: string | "new"; onClose: () => void; onSaved: (note?: { ok: boolean; text: string }, savedName?: string) => void; api: WorkerDrawerApi;
   /** The sentence after Make inactive / Make active again / Delete, shown on the list. */
   onRemoved?: (text: string) => void;
   /** Active locations to offer — EMPTY for a single-location business, which hides the control and sends no location_ids. */
@@ -540,7 +548,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
       }
       // F-74 — replace category assignments (idempotent PUT)
       await api.put(`/service-categories/by-worker/${workerIdForSync}`, { category_ids: selectedCategoryIds }).catch(() => null);
-      onSaved(homeNote);
+      onSaved(homeNote, `${worker!.first_name || ""} ${worker!.last_name || ""}`.trim() || "the worker");
     } catch (e) {
       // A user past the plan's number (3.9): the sentence and the way up; the drawer and what was typed stay.
       const lim = planLimitFromError(e);

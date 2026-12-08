@@ -118,6 +118,8 @@ export function FasterDepositsCard({ faster, onReserve }: { faster: FasterDeposi
         <div style={{ flex: "1 1 220px", minWidth: 0 }}><b style={{ fontSize: 13, color: P.ink }}>{faster.reserve.title}</b><div style={{ fontSize: 12, color: P.muted }}>{faster.reserve.words}</div></div>
         {faster.reserve.status_words && <span style={pill(faster.reserve.status === "held" ? "ok" : "warn")}>{faster.reserve.status_words}</span>}
         {faster.reserve.button && <button type="button" style={btn("primary")} onClick={onReserve} data-tour="payroll-reserve-open">{faster.reserve.button}</button>}
+        {/* Asked for / On: the amount, why, and "nothing taken until IDA asks again" are one press away (8 Dec 2026, Codex). */}
+        {!faster.reserve.button && faster.reserve.status && <button type="button" style={btn()} onClick={onReserve} data-tour="payroll-reserve-see">See the reserve</button>}
       </div>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap", padding: "8px 0", borderTop: `1px solid ${P.line}` }} data-faster-way="clean">
         <span aria-hidden style={letter}>B</span>
@@ -150,11 +152,11 @@ export function ReserveWindow({ open, onClose, onDone }: { open: boolean; onClos
     finally { setBusy(false); }
   };
   return (
-    <IadmModal open onClose={onClose} product="stella" size="md" eyebrow="STELLA PAYROLL" title={data?.title || "Set up a payroll reserve"}
+    <IadmModal open onClose={onClose} product="stella" size="md" eyebrow="STELLA PAYROLL" title={data?.status ? "Your payroll reserve" : data?.title || "Set up a payroll reserve"}
       footer={(
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          <button type="button" style={btn()} onClick={onClose} data-tour="payroll-reserve-cancel">{W.cancel}</button>
-          <button type="button" style={btn("primary", busy || !data?.can_request)} disabled={busy || !data?.can_request} onClick={request} data-tour="payroll-reserve-confirm">{data?.confirm_label || "Set up the reserve"}</button>
+          <button type="button" style={btn()} onClick={onClose} data-tour="payroll-reserve-cancel">{data?.status ? "Close" : W.cancel}</button>
+          {!data?.status && <button type="button" style={btn("primary", busy || !data?.can_request)} disabled={busy || !data?.can_request} onClick={request} data-tour="payroll-reserve-confirm">{data?.confirm_label || "Set up the reserve"}</button>}
         </div>
       )}>
       <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 10 }} data-tour="payroll-reserve-window">
