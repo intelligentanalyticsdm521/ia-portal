@@ -92,8 +92,9 @@ test("E: Write these drafts sends his pieces first; questions one at a time in t
 
   const card = read("src/components/argus/knowledge/ContentPlanChatCard.tsx");
   assert.match(card, /Your words, piece \{step\} of \{total\}/, "each piece clearly labeled");
-  assert.match(card, /data-plan-send-answers>Send my answers</);
-  assert.match(card, /api\.answer\(item\.item_id, answers\)/);
+  // ask-ida-owner-words-1208: one Send for his notes and answers.
+  assert.match(card, /data-plan-send-answers>\{busy \? OWNER_WORDS\.sending : OWNER_WORDS\.send\}</);
+  assert.match(card, /api\.answer\(item\.item_id, answers, notes\)/);
   assert.match(read("src/components/ida/ChatPane.tsx"), /data-doc-approve>\{approveLabel\}</, "his yes in the chat, on the draft's document card (20 Nov 2026: documents, not inline previews)");
   assert.match(read("src/components/argus/knowledge/DraftReader.tsx"), /data-plan-approve=\{item\.item_id\}>\{PANE_WORDS\.approve\}</, "and on the opened draft, in the right pane");
   assert.match(card, /api\.approveDraft\(item\.output_id\)/);

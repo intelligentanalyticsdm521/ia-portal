@@ -19,7 +19,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, FileText, X } from "lucide-react";
-import { PANE_WORDS, mergeDocs, paneState, placeWords, stepDoc, type ChatDoc, type PaneTab } from "../../lib/chatDocuments";
+import { PANE_WORDS, hiddenWords, isDoneDoc, mergeDocs, newerHide, paneState, placeWords, stepDoc, visibleDocs, type ChatDoc, type DocsHide, type PaneTab } from "../../lib/chatDocuments";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { IDA_ACCENT } from "./IdaParts";
 
@@ -47,6 +47,12 @@ interface PaneCtx {
   setNote: (note: string) => void;
   toCome: string[];
   setToCome: (lines: string[]) => void;
+  /** Hide approved and sent (ask-ida-owner-words-1208): the list without the done ones; nothing is deleted. */
+  hideDone: boolean;
+  /** Set it (the pane's button, or IDA's docs_filter part with the time IDA said it); the newer setting wins. */
+  applyHide: (hide: boolean, at?: number) => void;
+  /** The documents the list shows (all, or without the done ones). */
+  shownDocs: ChatDoc[];
 }
 
 const Ctx = createContext<PaneCtx | null>(null);
@@ -68,11 +74,23 @@ export function ChatPaneProvider({ chatKey, children }: { chatKey: string | null
   const [toCome, setToComeState] = useState<string[]>([]);
   const setNote = useCallback((n: string) => setNoteState((was) => (was === n ? was : n)), []);
   const setToCome = useCallback((lines: string[]) => setToComeState((was) => (was.join("|") === lines.join("|") ? was : lines)), []);
+  // Hide approved and sent, per chat: kept in this browser, and said by IDA in the chat (the newer wins).
+  const [hideSet, setHideSet] = useState<DocsHide | null>(() => readHide(chatKey));
+  useEffect(() => { setHideSet(readHide(chatKey)); }, [chatKey]);
+  const applyHide = useCallback((hide: boolean, at: number = Date.now()) => {
+    setHideSet((was) => {
+      const next = newerHide(was, { hide, at });
+      if (next !== was) saveHide(chatKey, next);
+      return next;
+    });
+  }, [chatKey]);
 
   // Another chat: its own documents, nothing open, Documents first.
   useEffect(() => { setOpenKey(null); setTabState("docs"); setPhoneOpen(false); setNoteState(""); setToComeState([]); }, [chatKey]);
 
   const merged = useMemo(() => mergeDocs(owners), [owners]);
+  const hideDone = !!hideSet?.hide;
+  const shownDocs = useMemo(() => visibleDocs(merged.docs, hideDone), [merged, hideDone]);
   // The open document left the chat (taken out of the plan): back to the list.
   useEffect(() => { if (openKey && !merged.ownerOf[openKey]) setOpenKey(null); }, [openKey, merged]);
 
@@ -90,9 +108,20 @@ export function ChatPaneProvider({ chatKey, children }: { chatKey: string | null
 
   const value = useMemo<PaneCtx>(() => ({
     docs: merged.docs, ownerOf: merged.ownerOf, openKey, tab, hidden, phone, phoneOpen, readerEl, setReaderEl,
-    open, close, setTab, hide, show, register, unregister, fill, setComposer, note, setNote, toCome, setToCome,
-  }), [merged, openKey, tab, hidden, phone, phoneOpen, readerEl, open, close, setTab, hide, show, register, unregister, fill, setComposer, note, setNote, toCome, setToCome]);
+    open, close, setTab, hide, show, register, unregister, fill, setComposer, note, setNote, toCome, setToCome, hideDone, applyHide, shownDocs,
+  }), [merged, openKey, tab, hidden, phone, phoneOpen, readerEl, open, close, setTab, hide, show, register, unregister, fill, setComposer, note, setNote, toCome, setToCome, hideDone, applyHide, shownDocs]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+const HIDE_KEY = (chatKey: string | null) => `ida.docsHide.${chatKey || "new"}`;
+function readHide(chatKey: string | null): DocsHide | null {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(HIDE_KEY(chatKey)) || "null");
+    return v && typeof v.hide === "boolean" && typeof v.at === "number" ? { hide: v.hide, at: v.at } : null;
+  } catch { return null; }
+}
+function saveHide(chatKey: string | null, v: DocsHide | null) {
+  try { if (v) window.localStorage.setItem(HIDE_KEY(chatKey), JSON.stringify(v)); } catch { /* the list still hides for now */ }
 }
 
 /** The chat's box takes words from a document's Change it and from a question's chips (the owner finishes and sends). */
@@ -215,6 +244,29 @@ export function PaneNote() {
   return <small className="whitespace-nowrap text-[12.5px] font-normal text-slate-500" data-chat-note>· {pane.note}</small>;
 }
 
+/**
+ * IDA's docs_filter part (ask-ida-owner-words-1208): sets the pane's Hide approved and sent as IDA said, at the time IDA
+ * said it (a later click on the pane's own button wins), and says what it hid with Show all. Where there is no pane
+ * (the bubble, the side panel) it says where the list is.
+ */
+export function DocsFilterLine({ hide, titles, at }: { hide: boolean; titles: string[]; at: string | null }) {
+  const pane = useChatPane();
+  const when = at ? Date.parse(at) : NaN;
+  useEffect(() => {
+    if (pane) pane.applyHide(hide, Number.isNaN(when) ? 0 : when);
+  }, [pane?.applyHide, hide, when]); // eslint-disable-line react-hooks/exhaustive-deps
+  const line = hide
+    ? (titles.length ? `Hidden from Documents: ${titles.length} approved or sent (${titles.join(", ")}). Nothing was deleted.` : "Nothing approved or sent to hide in Documents.")
+    : "Documents shows everything again.";
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] text-slate-700" data-do-part="docs_filter" data-docs-filter={hide ? "hide" : "show"}>
+      <Check className="h-3.5 w-3.5 flex-none text-emerald-700" aria-hidden />
+      <span className="min-w-0 flex-1">{line}{pane ? "" : " The list is in the Documents pane of the Ask IDA page."}</span>
+      {pane && hide && pane.hideDone && <button type="button" onClick={() => pane.applyHide(false)} className="font-semibold text-slate-900 underline" data-docs-filter-show-all>{PANE_WORDS.showAll}</button>}
+    </div>
+  );
+}
+
 /** "Documents (3)" in the chat's head: the pane back after Hide; on a phone, the pane over the chat. */
 export function PaneShowButton() {
   const pane = useChatPane();
@@ -222,7 +274,7 @@ export function PaneShowButton() {
   if (!pane.phone && !pane.hidden) return null;
   return (
     <button type="button" onClick={pane.show} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50" data-pane-show data-tour="ida-pane-show">
-      {PANE_WORDS.show}{pane.docs.length ? ` (${pane.docs.length})` : ""}
+      {PANE_WORDS.show}{pane.shownDocs.length ? ` (${pane.shownDocs.length})` : ""}
     </button>
   );
 }
@@ -253,8 +305,12 @@ export function ChatPaneColumn({ how, empty = PANE_WORDS.empty, happening = null
     >{label}</button>
   );
   const open = pane.openKey ? pane.docs.find((d) => d.key === pane.openKey) || null : null;
-  const back = stepDoc(pane.docs, pane.openKey, -1);
-  const next = stepDoc(pane.docs, pane.openKey, 1);
+  // Back and Next walk the list as shown (an opened hidden one walks the whole list).
+  const walk = open && pane.shownDocs.some((d) => d.key === open.key) ? pane.shownDocs : pane.docs;
+  const back = stepDoc(walk, pane.openKey, -1);
+  const next = stepDoc(walk, pane.openKey, 1);
+  const doneCount = pane.docs.filter(isDoneDoc).length;
+  const hiddenCount = pane.docs.length - pane.shownDocs.length;
   return (
     <aside
       className={pane.phone
@@ -270,7 +326,7 @@ export function ChatPaneColumn({ how, empty = PANE_WORDS.empty, happening = null
         {pane.phone && (
           <button type="button" onClick={pane.hide} aria-label={PANE_WORDS.closePhone} title={PANE_WORDS.closePhone} className="mr-1 rounded-lg p-1.5 text-slate-700 hover:bg-slate-100" data-pane-phone-back><ArrowLeft className="h-4 w-4" aria-hidden /></button>
         )}
-        {tabBtn("docs", `${PANE_WORDS.docs}${pane.docs.length ? ` (${pane.docs.length})` : ""}`)}
+        {tabBtn("docs", `${PANE_WORDS.docs}${pane.shownDocs.length ? ` (${pane.shownDocs.length})` : ""}`)}
         {happening && tabBtn("prog", PANE_WORDS.prog)}
         {tabBtn("how", PANE_WORDS.how)}
         <span className="flex-1" />
@@ -280,14 +336,22 @@ export function ChatPaneColumn({ how, empty = PANE_WORDS.empty, happening = null
       {tab === "docs" && !open && (
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2.5" data-pane-doclist>
           {pane.docs.length === 0 && pane.toCome.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-[12.5px] text-slate-500" data-pane-empty>{empty}</p>}
-          {pane.docs.map((d) => <DocCard key={d.key} doc={d} onPreview={() => pane.open(d.key)} />)}
+          {/* Hide approved and sent (ask-ida-owner-words-1208): only the list changes; Show all brings them back. */}
+          {(doneCount > 0 || pane.hideDone) && (
+            <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-600" data-pane-hide-done={pane.hideDone ? "on" : "off"}>
+              {pane.hideDone
+                ? <><span data-pane-hidden-count>{hiddenWords(hiddenCount) || "Nothing approved or sent to hide."}</span><button type="button" onClick={() => pane.applyHide(false)} className="font-semibold text-slate-900 underline" data-pane-show-all>{PANE_WORDS.showAll}</button></>
+                : <button type="button" onClick={() => pane.applyHide(true)} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-900 hover:bg-slate-50" data-pane-hide-done-btn>{PANE_WORDS.hideDone} ({doneCount})</button>}
+            </div>
+          )}
+          {pane.shownDocs.map((d) => <DocCard key={d.key} doc={d} onPreview={() => pane.open(d.key)} />)}
           {/* What this chat will make next, said plainly (the plan interview: the brief, then the plan). */}
           {pane.toCome.map((line) => <p key={line} className="rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-[12.5px] text-slate-500" data-pane-to-come>{line}</p>)}
         </div>
       )}
       {tab === "docs" && open && (
         <div className="flex min-h-0 flex-1 flex-col" data-pane-reader={open.key}>
-          <ReaderHead place={placeWords(pane.docs, pane.openKey)} onAll={pane.close} onBack={back ? () => pane.open(back) : null} onNext={next ? () => pane.open(next) : null} />
+          <ReaderHead place={placeWords(walk, pane.openKey)} onAll={pane.close} onBack={back ? () => pane.open(back) : null} onNext={next ? () => pane.open(next) : null} />
           {/* The card that made the document draws its preview in here (useChatDocs.preview). */}
           <div ref={pane.setReaderEl} className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-pane-reader-body />
         </div>

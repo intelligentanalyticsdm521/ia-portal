@@ -64,7 +64,8 @@ import { isAiStarter } from "../../../lib/businessPlan";
 import { MANAGERS } from "../../../lib/managers";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { contentStateOf, earlierOf, monthsToSend, shownMonth } from "../../../lib/contentState";
-import { useComposerFill } from "../../ida/ChatPane";
+import { useChatPane, useComposerFill } from "../../ida/ChatPane";
+import { documentsState } from "../../../lib/chatDocuments";
 import { InterviewCurrent, InterviewHistory, PlanInterviewContext, usePlanInterview } from "../../ida/PlanInterview";
 import { strategyStarterOf, type StrategyFlowRef } from "../../../lib/strategyFlow";
 
@@ -172,8 +173,12 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   // (LUMEN drops it for IDA Basic), and an older chat's earlier messages go with its first turn (D-IDA-NOT-A-REAL-CHAT).
   const knowledge = useAgentKnowledge();
   const arionOn = locked?.("arion") !== true;
+  // The Documents pane rides along (titles and status only), so IDA can hide what is approved or sent when asked.
+  const docsPane = useChatPane();
+  const docsFor = () => (docsPane && docsPane.docs.length ? { documents: documentsState(docsPane.docs, docsPane.hideDone), docsHidden: docsPane.hideDone } : {});
   const contentFor = async () => {
-    if (!arionOn || !knowledge.ready) return null;
+    const extra = docsFor();
+    if (!arionOn || !knowledge.ready) return extra.documents ? { shown: null, months: [], ...extra } : null;
     const shown = shownMonth(state.entries as Parameters<typeof shownMonth>[0]);
     let tz: string | null = null;
     const months = await Promise.all(monthsToSend(shown).map(async (month) => {
@@ -181,7 +186,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
       tz = tz || out.find((o) => o?.timeZone)?.timeZone || null;
       return { month, roles: [...CONTENT_ROLES], items: out.flatMap((o) => o?.items || []) };
     }));
-    return contentStateOf(months, tz, shown);
+    return { ...contentStateOf(months, tz, shown), ...extra };
   };
   // The help leads with IDA Basic's own sections (lib/idaHelpContext.ts, D-ASK-IDA-PANEL-MISSES-QUESTIONS-THE-BANK-PASSES, 27 Nov 2026).
   const ask = (text: string) => {

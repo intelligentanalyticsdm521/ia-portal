@@ -76,7 +76,7 @@ export function useAgentKnowledge() {
     return { items: normalizePlanItems(body, roleKey), timeZone: planTimeZone(body), planning: readPlanStatus(body), earlyNote: readEarlyNote(body) };
   }, [arion]);
   // Ask IDA's chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026): the answers, the Take topics and the yes on a draft.
-  const answer = useCallback(async (itemId: string, answers: Array<string | null>) => postArionContentPlanAnswers({ ...(await arion()), itemId, answers }), [arion]);
+  const answer = useCallback(async (itemId: string, answers: Array<string | null>, notes: string | null = null) => postArionContentPlanAnswers({ ...(await arion()), itemId, answers, notes }), [arion]);
   const takeTopics = useCallback(async (month: string) => readTakeTopics(await getArionTakeTopics({ ...(await arion()), month })), [arion]);
   const offerTakeTopics = useCallback(async (month: string) => readTakeTopics(await postArionTakeTopicsOffer({ ...(await arion()), month })), [arion]);
   const pickTakeTopics = useCallback(async (month: string, picks: number[]) => {

@@ -78,7 +78,8 @@ test("C: content_action is read strictly", () => {
 test("D: the chat sends the state; an older chat in a work business is a work chat", () => {
   const chat = read("src/components/argus/do/ArgusDoChat.tsx");
   assert.match(chat, /store\.ask\(api, text, page, help, \{ content, earlier: earlierOf\(chat\.kept\) \}\)/);
-  assert.match(chat, /if \(!arionOn \|\| !knowledge\.ready\) return null;/);
+  // ask-ida-owner-words-1208: without ARION only the Documents pane's titles go (no plan months).
+  assert.match(chat, /if \(!arionOn \|\| !knowledge\.ready\) return extra\.documents \? \{ shown: null, months: \[\], \.\.\.extra \} : null;/);
   assert.match(read("src/lib/argusDo.ts"), /if \(opts\.content\) body\.content = opts\.content;/);
   assert.match(read("src/lib/argusDoStore.ts"), /!state\.conversationId && extra\?\.earlier\?\.length \? \{ earlier: extra\.earlier \}/);
   assert.match(read("src/pages/argus/AskArgusPage.tsx"), /const doChat = doOn && \(!chat \|\| isDoChat\(chat\) \|\| !chat\.context\);/);

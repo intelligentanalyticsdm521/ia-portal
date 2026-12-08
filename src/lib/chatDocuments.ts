@@ -31,7 +31,40 @@ export const PANE_WORDS = Object.freeze({
   download: "Download",
   empty: "Documents from this chat show here: drafts, a newsletter, your brief, your plan. Ask IDA for one and it lands here.",
   closePhone: "Back to the chat",
+  // ask-ida-owner-words-1208 (8 Dec 2026): "can you clear the documents section for anything that has been approved".
+  hideDone: "Hide approved and sent",
+  showAll: "Show all",
 });
+
+/** "3 approved or sent are hidden." under the list while they are. PURE. */
+export function hiddenWords(n: number): string {
+  return n ? `${n} approved or sent ${n === 1 ? "is" : "are"} hidden.` : "";
+}
+
+/** A document that is done: approved (goes out on its date), sent or went out. Nothing else is ever hidden. PURE. */
+export function isDoneDoc(d: Pick<ChatDoc, "tone">): boolean {
+  return d.tone === "ok";
+}
+
+/** The list the pane shows: all, or without the done ones. PURE. */
+export function visibleDocs<T extends Pick<ChatDoc, "tone">>(docs: ReadonlyArray<T>, hideDone: boolean): T[] {
+  return hideDone ? docs.filter((d) => !isDoneDoc(d)) : [...docs];
+}
+
+/** The pane's hide setting: kept per chat in this browser, and said by IDA in the chat; the newer one wins. */
+export interface DocsHide { hide: boolean; at: number }
+
+/** The newer of two hide settings (null: none). PURE. */
+export function newerHide(a: DocsHide | null, b: DocsHide | null): DocsHide | null {
+  if (!a) return b;
+  if (!b) return a;
+  return b.at >= a.at ? b : a;
+}
+
+/** The documents as IDA reads them with a message (titles and status only; at most 60). PURE. */
+export function documentsState(docs: ReadonlyArray<ChatDoc>, hideDone: boolean): Array<{ title: string; status: string; done: boolean; hidden: boolean }> {
+  return docs.slice(0, 60).map((d) => ({ title: d.title.slice(0, 160), status: d.status.slice(0, 80), done: isDoneDoc(d), hidden: hideDone && isDoneDoc(d) }));
+}
 
 export type PaneTab = "docs" | "prog" | "how";
 

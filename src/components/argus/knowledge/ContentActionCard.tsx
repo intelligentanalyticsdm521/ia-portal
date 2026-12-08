@@ -27,7 +27,8 @@ import { usePreviewSources } from "../../../hooks/usePreviewSources";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { arionRewritePath, tellBody } from "../../../lib/draftPreview";
 import { draftNumbers } from "../../../lib/chatPreview";
-import { actionDoneWords, actionErrorWords, movedIso, rowStateWords, writingRows } from "../../../lib/contentState";
+import { actionDoneWords, actionErrorWords, actionIsFresh, movedIso, rowStateWords, writeResultNow, writeSplit, writingRows } from "../../../lib/contentState";
+import { ownerPieceStep } from "../../../lib/ownerWords";
 import { writeOrder } from "../../../lib/contentPlanChat";
 import type { PlanItem } from "../../../lib/agentKnowledge";
 import type { ContentActionKind } from "../../../lib/argusDo";
@@ -45,6 +46,8 @@ const WRITE_POLL_GIVE_UP_MS = 30 * 60_000;
 export interface ContentActionProps {
   id: string; month: string; roles: string[]; action: ContentActionKind; items: string[]; refs: string[];
   change: string | null; date: string | null; answers: string[] | null; words: string;
+  /** When IDA made this card (ISO); a card drawn after ACTION_FRESH_MS only shows its rows. */
+  at?: string | null;
 }
 
 export function ContentActionCard(p: ContentActionProps) {
@@ -77,15 +80,23 @@ export function ContentActionCard(p: ContentActionProps) {
       let all: PlanItem[] = [];
       try { all = await read(); } catch (err) { setResult(`I couldn't read the plan just now. ${apiErrorMessage(err)}`); return; }
       if (readDone(p.id) || p.action === "show") return;
+      // Drawn later (another browser, another day): the rows show as they are; the ask is never done twice.
+      if (!actionIsFresh(p.at)) return;
       setWorking(true);
       const mine = p.items.map((id) => all.find((i) => i.item_id === id)).filter((i): i is PlanItem => !!i);
       let ok = 0; const failed: string[] = []; const wait: Record<string, string> = {};
+      const already = { ready: 0, moving: 0 };
       const name = (i: PlanItem) => i.draft_title || i.topic;
       try {
         if (p.action === "write") {
-          // The owner asked in words: a Take row takes its offered topic and is written (never held silently).
-          const out = await api.write(writeOrder(mine.map((i) => i.item_id), all), { asked: true });
-          ok = out.started; failed.push(...out.held);
+          // Only rows still to write go to ARION; a piece at its first draft is ready here (ask-ida-owner-words-1208).
+          const split = writeSplit(mine);
+          already.ready = split.ready.length; already.moving = split.moving.length;
+          if (split.send.length) {
+            // The owner asked in words: a Take row takes its offered topic and is written (never held silently).
+            const out = await api.write(writeOrder(split.send.map((i) => i.item_id), all), { asked: true });
+            ok = out.started; failed.push(...out.held);
+          }
         } else {
           for (const i of mine) {
             try {
@@ -112,9 +123,9 @@ export function ContentActionCard(p: ContentActionProps) {
           }
         }
       } catch (err) { failed.push(actionErrorWords(apiErrorMessage(err))); }
-      const words = actionDoneWords(p.action, ok, failed, mine.length || p.items.length);
+      const words = actionDoneWords(p.action, ok, failed, mine.length || p.items.length, already);
       saveDone(p.id, words);
-      if (alive.current) { setResult(words); setWaitingFor(wait); setWorking(false); setNothingStarted(ok === 0 && failed.length > 0); }
+      if (alive.current) { setResult(words); setWaitingFor(wait); setWorking(false); setNothingStarted(ok === 0 && failed.length > 0 && already.ready === 0); }
       try { await read(); } catch { /* shown on the next read */ }
     })();
   }, [api.ready]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -153,9 +164,9 @@ export function ContentActionCard(p: ContentActionProps) {
   }, [stillWriting, gaveUp, read]);
 
   const [answering, setAnswering] = useState(false);
-  const sendAnswers = async (i: PlanItem, answers: Array<string | null>) => {
+  const sendAnswers = async (i: PlanItem, answers: Array<string | null>, notes: string | null) => {
     setAnswering(true);
-    try { await api.answer(i.item_id, answers); setWaitingFor((w) => ({ ...w, [i.item_id]: "answers" })); await read(); }
+    try { await api.answer(i.item_id, answers, notes); setWaitingFor((w) => ({ ...w, [i.item_id]: "answers" })); await read(); }
     catch (err) { setResult(`Your answers weren't sent. ${actionErrorWords(apiErrorMessage(err))}`); }
     finally { setAnswering(false); }
   };
@@ -170,13 +181,17 @@ export function ContentActionCard(p: ContentActionProps) {
     try { await api.approveDraft(i.output_id); await read(); } catch (err) { setResult(`It wasn't approved. ${apiErrorMessage(err)}`); } finally { setBusy(false); }
   };
 
+  // The line as the rows stand now (a first draft that is here is never "Nothing was started").
+  const said = rows === null ? result : writeResultNow(p.action, result, mineRows);
+  const saidNothing = said !== result ? false : nothingStarted || (said || "").startsWith("Nothing was started");
+
   return (
     <div className="space-y-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[13px] text-slate-800" data-do-part="content_action" data-content-action={p.action}>
       <p className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-900" role="status">
         {working || pending || (stillWriting && !gaveUp) ? <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-700" aria-hidden />
-          : nothingStarted || (result || "").startsWith("Nothing was started") ? <AlertCircle className="h-3.5 w-3.5 text-red-700" aria-hidden />
+          : saidNothing ? <AlertCircle className="h-3.5 w-3.5 text-red-700" aria-hidden />
           : <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden />}
-        {working ? `${p.words}...` : pending ? (p.action === "answer" ? "ARION is rewriting it with your answers..." : "ARION is writing the new version...") : result || p.words}
+        {working ? `${p.words}...` : pending ? (p.action === "answer" ? "ARION is rewriting it with your answers..." : "ARION is writing the new version...") : said || (actionIsFresh(p.at) || p.action === "show" ? p.words : "Asked earlier in this chat. Where each piece is now:")}
       </p>
       {stillWriting && gaveUp && <p className="text-[11px] text-amber-800" data-content-still-writing>ARION is still on it. This card shows each piece when it's done; Needs you has it too.</p>}
       {p.change && <p className="text-[11px] text-slate-600">Your words: "{p.change}"</p>}
@@ -187,7 +202,8 @@ export function ContentActionCard(p: ContentActionProps) {
         tz={tz} waitingOf={sources.waitingOf} weekOf={sources.weekOf} brand={sources.brand} busy={busy}
         onApprove={(i) => void approve(i)} loadPreview={sources.loadPreview}
       />
-      {shown.filter((i) => i.status !== "drafted").map((i) => (
+      {/* A piece at its first draft is drawn in full below (the QuestionsBox), not as a second line here. */}
+      {shown.filter((i) => i.status !== "drafted" && !(asking[0] && i.item_id === asking[0].item_id)).map((i) => (
         <p key={i.item_id} className={`rounded-lg px-3 py-2 text-[12px] ring-1 ${i.status === "failed" ? "bg-red-50 text-red-900 ring-red-200" : "bg-slate-50 ring-slate-200"}`} data-content-row={i.status}>
           {(i.status === "approved" || i.status === "drafting") && <Loader2 className="mr-1 inline h-3 w-3 animate-spin text-sky-700" aria-hidden />}
           <b>{i.label ? `${i.label}: ` : ""}{i.topic}</b> · {rowStateWords(i.status, i.error)}
@@ -195,7 +211,7 @@ export function ContentActionCard(p: ContentActionProps) {
       ))}
       {/* A piece that needs the owner's words: its first draft and questions, answered here (one at a time). */}
       {asking[0] && (
-        <QuestionsBox key={asking[0].item_id} item={asking[0]} step={1} total={asking.length} tz={tz} busy={answering} onSend={(a) => void sendAnswers(asking[0], a)} />
+        <QuestionsBox key={asking[0].item_id} item={asking[0]} {...ownerPieceStep(mineRows, asking[0].item_id)} tz={tz} busy={answering} onSend={(a, n) => void sendAnswers(asking[0], a, n)} />
       )}
       {rows !== null && p.action === "remove" && p.items.filter((id) => !shown.some((i) => i.item_id === id)).length > 0 && (
         <p className="text-[11px] text-slate-600">{p.refs.length ? `${p.refs.join(", ")}: ` : ""}no longer in the plan.</p>

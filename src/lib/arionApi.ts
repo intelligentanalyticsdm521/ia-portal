@@ -4268,8 +4268,9 @@ export function getArionContentPlan(params: ArionCallParams & { month: string; r
 }
 
 /** The owner's answers to a planned piece's questions (Ask IDA's chat, D-IDA-CONTENT-PLAN-NOT-IN-CHAT). */
-export function postArionContentPlanAnswers(params: ArionCallParams & { itemId: string; answers: Array<string | null> }) {
-  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.answers(params.itemId), method: 'POST', body: { answers: params.answers } });
+export function postArionContentPlanAnswers(params: ArionCallParams & { itemId: string; answers: Array<string | null>; notes?: string | null }) {
+  // The owner's notes on the first draft ride with the answers (ask-ida-owner-words-1208); ARION's rewrite reads both.
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.answers(params.itemId), method: 'POST', body: { answers: params.answers, ...(params.notes ? { notes: params.notes } : {}) } });
 }
 /** The month's Take topics: kept (GET), offered (POST, one model call, kept), picked (POST). */
 export function getArionTakeTopics(params: ArionCallParams & { month: string }) {

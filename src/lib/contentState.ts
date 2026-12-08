@@ -22,7 +22,12 @@ export interface StateRow {
   /** The website address once it went out (the newsletter recaps the month from these). */
   url?: string | null; published?: boolean;
 }
-export interface ContentState { shown: string | null; months: Array<{ month: string; roles: string[]; items: StateRow[] }> }
+export interface ContentState {
+  shown: string | null; months: Array<{ month: string; roles: string[]; items: StateRow[] }>;
+  /** The chat's Documents pane as the owner sees it (ask-ida-owner-words-1208): IDA's documents tool reads it. */
+  documents?: Array<{ title: string; status: string; done: boolean; hidden: boolean }>;
+  docsHidden?: boolean;
+}
 
 /** One month's rows as the model reads them. PURE. */
 export function monthState(items: PlanItem[], tz: string | null): StateRow[] {
@@ -80,12 +85,54 @@ export function earlierOf(kept: ReadonlyArray<{ from: string; text?: string }> |
  * What the chat says it did, per row. PURE. A write says how many ARION STARTED, and "Nothing was started" when none
  * did (D-IDA-WRITE-NEVER-STARTED, 7 Dec 2026: the card read "Sent to ARION to write: 0 of 2." and nothing started).
  */
-export function actionDoneWords(action: string, ok: number, failed: string[], total: number): string {
+export function actionDoneWords(action: string, ok: number, failed: string[], total: number, already: { ready?: number; moving?: number } = {}): string {
   const verb: Record<string, string> = { approve: "Approved", move: "Moved", remove: "Taken out", answer: "Sent your answers for", change: "Asked ARION to change", show: "Showing" };
+  // ask-ida-owner-words-1208 (8 Dec 2026): a piece already at its first draft is READY, never "Nothing was started.
+  // Not done: It can't be written from here." under "first draft written: your questions are below".
+  const ready = already.ready || 0;
+  const moving = already.moving || 0;
+  const readyWords = ready === 0 ? ""
+    : ready === 1 ? "The first draft is ready below: read it, add your notes, then answer its questions."
+    : `${ready} first drafts are ready. The first one is below: read it, add your notes, then answer its questions; the next shows after you send it.`;
+  const movingWords = moving ? `${moving} ${moving === 1 ? "is" : "are"} already written or being written.` : "";
   const head = action === "show" ? ""
-    : action === "write" ? (ok > 0 ? `ARION started writing ${ok} of ${total}.` : "Nothing was started.")
+    : action === "write" ? (ok > 0 ? `ARION started writing ${ok} of ${total - ready - moving}.` : ready || moving ? "" : "Nothing was started.")
     : `${verb[action] || "Done"}: ${ok} of ${total}.`;
-  return [head, ...failed.map((f) => `Not done: ${f}`)].filter(Boolean).join(" ");
+  return [head, readyWords, movingWords, ...failed.map((f) => `Not done: ${f}`)].filter(Boolean).join(" ");
+}
+
+/** A write's rows split: still to write (a topic, or failed) and already past it (ready for the owner, or moving). PURE. */
+export function writeSplit<T extends { status: string }>(rows: ReadonlyArray<T>): { send: T[]; ready: T[]; moving: T[] } {
+  return {
+    send: rows.filter((r) => r.status === "proposed" || r.status === "failed"),
+    ready: rows.filter((r) => r.status === "questions"),
+    moving: rows.filter((r) => r.status === "approved" || r.status === "drafting" || r.status === "drafted"),
+  };
+}
+
+/**
+ * A write card's line as the rows stand now: a kept "Nothing was started..." (saved in this browser before 8 Dec, or
+ * a held row) never sits over a piece that is now at its first draft; that piece is ready. Else the kept words. PURE.
+ */
+export function writeResultNow(action: string, result: string | null, rows: ReadonlyArray<{ status: string }>): string | null {
+  if (action !== "write" || !result || !result.startsWith("Nothing was started")) return result;
+  const split = writeSplit(rows);
+  if (!split.ready.length && !split.moving.length) return result;
+  return actionDoneWords("write", 0, [], rows.length, { ready: split.ready.length, moving: split.moving.length });
+}
+
+/** How long a content card from IDA may still do its ask when it is first drawn (another device, a later visit: no). */
+export const ACTION_FRESH_MS = 15 * 60_000;
+
+/**
+ * Whether a content card does its ask now. A card carries when IDA made it (at); drawn later (another browser, the
+ * chat opened the next day) it only shows the rows, never does the ask again (8 Dec 2026: the 7 Dec write card ran
+ * again in another browser and said "Nothing was started"). A card without at (made before) keeps the old rule. PURE.
+ */
+export function actionIsFresh(at: string | null | undefined, now = Date.now()): boolean {
+  if (!at) return true;
+  const t = Date.parse(at);
+  return Number.isNaN(t) ? false : now - t < ACTION_FRESH_MS;
 }
 
 /** The card's rows still on their way to a draft (waiting their turn, or being written): the card reads again while any is. PURE. */

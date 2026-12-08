@@ -155,7 +155,13 @@ export type Part =
    */
   /** The newsletter IDA wrote with the owner (a draft issue in Newsletter Studio); action publish = the owner's yes, done once by the card. */
   | { type: "newsletter"; issueId: number; action: "publish" | null }
-  | { type: "content_action"; id: string; month: string; roles: string[]; action: ContentActionKind; items: string[]; refs: string[]; change: string | null; date: string | null; answers: string[] | null; words: string };
+  | { type: "content_action"; id: string; month: string; roles: string[]; action: ContentActionKind; items: string[]; refs: string[]; change: string | null; date: string | null; answers: string[] | null; words: string; at?: string | null }
+  /**
+   * The chat's Documents pane, as IDA was asked (ask-ida-owner-words-1208, 8 Dec 2026: "can you clear the documents
+   * section for anything that has been approved"): hide = true hides what is approved or sent (nothing deleted), false
+   * shows all again. titles = what IDA said it hid. at = when IDA said it (the newer of this and the pane's own button wins).
+   */
+  | { type: "docs_filter"; hide: boolean; titles: string[]; at: string | null };
 
 export const CONTENT_ACTIONS = Object.freeze(["approve", "change", "move", "remove", "write", "answer", "show"] as const);
 export type ContentActionKind = (typeof CONTENT_ACTIONS)[number];
@@ -376,6 +382,10 @@ export function readPart(v: unknown): Part | null {
       const issueId = typeof v.issueId === "number" && Number.isInteger(v.issueId) && v.issueId > 0 ? v.issueId : null;
       return issueId ? { type: "newsletter", issueId, action: v.action === "publish" ? "publish" : null } : null;
     }
+    case "docs_filter": {
+      if (typeof v.hide !== "boolean") return null;
+      return { type: "docs_filter", hide: v.hide, titles: arr(v.titles).map(str).filter(Boolean).slice(0, 60), at: str(v.at) && !Number.isNaN(Date.parse(str(v.at))) ? str(v.at) : null };
+    }
     case "content_action": {
       const id = str(v.id); const month = str(v.month); const action = str(v.action) as ContentActionKind;
       const items = arr(v.items).map(str).filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 40);
@@ -386,6 +396,8 @@ export function readPart(v: unknown): Part | null {
         type: "content_action", id, month, roles: roles.length ? roles : ["arion.blog", "arion.social"], action, items,
         refs: arr(v.refs).map(str).filter(Boolean).slice(0, 40), change: strOrNull(v.change), date,
         answers: Array.isArray(v.answers) ? v.answers.map((a) => (typeof a === "string" ? a : "")).slice(0, 10) : null, words: str(v.words) || "Working on it",
+        // When IDA made the card (ask-ida-owner-words-1208): drawn later, it shows its rows and never does the ask again.
+        at: !Number.isNaN(Date.parse(str(v.at))) && str(v.at) ? str(v.at) : null,
       };
     }
     case "strategy_flow": {

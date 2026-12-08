@@ -8,8 +8,9 @@
 //   2. The topics: "Topics for January 2027: nothing is written yet", each row with Keep, View (every detail,
 //      read-only), Edit and Remove (the Plan tab's PlanRow), and how it follows his direction.
 //   3. His Take series: ARION offers 3 to 5 topics (once), he picks 2 or 3 (his rule).
-//   4. Write these drafts: the pieces that need his words go first; for each, one at a time, its questions are
-//      asked right here; his answers are sent and ARION rewrites it.
+//   4. Write these drafts: the pieces that need his words go first; for each, one at a time, right here: the first
+//      draft in full, his notes on it, then its questions (ask-ida-owner-words-1208, 8 Dec 2026: "one article > notes
+//      > questions"); his notes and answers are sent and ARION rewrites it, a Take ending with its Take section.
 //   5. Every finished draft is a DOCUMENT (approved mockup MOCKUP_PLAN_INTERVIEW_IN_CHAT_2026-11-20 decisions 3 and 6;
 //      Brandon 20 Nov 2026: "I just need the article to be like this is done preview it and it pulls up a preview
 //      this is unreadable"): one line on top ("12 written, 3 approved, 9 waiting"), then a small card per draft with
@@ -30,39 +31,61 @@ import { monthSummary } from "../../../lib/chatDocuments";
 import { useArionTeam } from "../../../hooks/useTeam";
 import { useMockupBrand } from "../../../hooks/useMockupBrand";
 import { approvableOf, draftNumbers, weeksToRead, type WaitingLike } from "../../../lib/chatPreview";
+import { OWNER_WORDS, ownerDraftHtml, ownerSendWords, questionWords, takeEnding } from "../../../lib/ownerWords";
 import type { WeekDraft } from "../../../lib/socialHub";
 
 const BTN = "rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40";
 const PLAIN = "inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px] text-slate-700 disabled:opacity-40";
 
-/** One piece that needs the owner's words: its questions, answered here. */
-export function QuestionsBox({ item, step, total, tz, busy, onSend }: { item: PlanItem; step: number; total: number; tz: string | null; busy: boolean; onSend: (answers: Array<string | null>) => void }) {
+/** The first draft as a readable article in the chat (ownerDraftHtml: every word escaped; the owner's places marked). */
+const ARTICLE = "max-h-[60vh] overflow-y-auto rounded-lg bg-white px-3 py-2 text-[13px] leading-relaxed text-slate-800 ring-1 ring-slate-200"
+  + " [&_h1]:mb-2 [&_h1]:text-[16px] [&_h1]:font-bold [&_h1]:text-slate-900 [&_h2]:mb-1 [&_h2]:mt-3 [&_h2]:text-[14px] [&_h2]:font-bold [&_h2]:text-slate-900"
+  + " [&_h3]:mt-2 [&_h3]:font-semibold [&_p]:my-1.5 [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5"
+  + " [&_a]:text-sky-700 [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-slate-300 [&_blockquote]:pl-2 [&_blockquote]:italic"
+  + " [&_mark]:my-1 [&_mark]:block [&_mark]:rounded [&_mark]:bg-amber-100 [&_mark]:px-2 [&_mark]:py-1.5 [&_mark]:text-amber-950 [&_mark]:ring-1 [&_mark]:ring-amber-300";
+
+/**
+ * One piece that needs the owner's words, in his order (ask-ida-owner-words-1208, 8 Dec 2026: "one article > notes >
+ * questions"): the first draft to read, his notes on it, then its questions; one Send for both. The next piece shows
+ * only after this one is sent.
+ */
+export function QuestionsBox({ item, step, total, tz, busy, onSend }: { item: PlanItem; step: number; total: number; tz: string | null; busy: boolean; onSend: (answers: Array<string | null>, notes: string | null) => void }) {
   const qs = item.questions || [];
   const [answers, setAnswers] = useState<string[]>(() => qs.map((q) => q.a || ""));
-  const [showDraft, setShowDraft] = useState(false);
+  const [notes, setNotes] = useState("");
+  const html = useMemo(() => ownerDraftHtml(item.first_draft), [item.first_draft]);
   const filled = answers.filter((a) => a.trim()).length;
+  const send = ownerSendWords(filled, qs.length, !!notes.trim());
   return (
     <div className="space-y-2 rounded-lg bg-amber-50 p-3 ring-1 ring-amber-200" data-plan-questions={item.item_id}>
       <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900">Your words, piece {step} of {total}</p>
       <p className="text-xs font-semibold text-slate-900">{item.label ? `${item.label}: ` : ""}{item.topic}</p>
-      <p className="text-[11px] text-slate-700">Goes out {formatInZone(item.planned_at, tz)}. ARION wrote a first draft without your words; answer what you can (leave any blank) and it rewrites the piece with your answers, in your style.</p>
-      {item.first_draft && (
-        <button type="button" className="text-[11px] font-semibold text-sky-700 underline" onClick={() => setShowDraft((v) => !v)} data-plan-first-draft>{showDraft ? "Hide the first draft" : "Read the first draft"}</button>
-      )}
-      {showDraft && item.first_draft && <p className="max-h-64 overflow-auto whitespace-pre-line rounded bg-white p-2 text-[11px] text-slate-800 ring-1 ring-slate-200">{item.first_draft}</p>}
-      <ol className="space-y-2">
-        {qs.map((q, i) => (
-          <li key={i}>
-            <label className="block text-xs text-slate-900">
-              <span className="font-medium">{i + 1}. {q.q}</span>
+      <p className="text-[11px] text-slate-700">Goes out {formatInZone(item.planned_at, tz)}. Read ARION's first draft, add your notes, then answer what you can (leave any blank). ARION rewrites it with your notes and answers, in your style{takeEnding(item.label)}.</p>
+      <section aria-label={OWNER_WORDS.draftHead} data-plan-first-draft>
+        <p className="mb-1 text-[11px] font-semibold text-slate-900">1. {OWNER_WORDS.draftHead}</p>
+        {item.first_draft
+          ? <div className={ARTICLE} data-plan-first-draft-body dangerouslySetInnerHTML={{ __html: html }} />
+          : <p className="text-[11px] text-slate-600">{OWNER_WORDS.noDraft}</p>}
+      </section>
+      <label className="block" data-plan-notes>
+        <span className="block text-[11px] font-semibold text-slate-900">2. {OWNER_WORDS.notesHead}</span>
+        <span className="block text-[11px] text-slate-600">{OWNER_WORDS.notesHint}</span>
+        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs" data-plan-notes-box />
+      </label>
+      <div data-plan-question-list>
+        <p className="text-[11px] font-semibold text-slate-900">3. {OWNER_WORDS.questionsHead}</p>
+        <div className="mt-1 space-y-2">
+          {qs.map((q, i) => (
+            <label key={i} className="block text-xs text-slate-900" data-plan-question={i}>
+              <span className="font-medium">{i + 1}. {questionWords(q.q)}</span>
               <textarea value={answers[i] || ""} onChange={(e) => setAnswers((a) => a.map((x, j) => (j === i ? e.target.value : x)))} rows={2} className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs" data-plan-answer={i} />
             </label>
-          </li>
-        ))}
-      </ol>
+          ))}
+        </div>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={BTN} disabled={busy || filled === 0} onClick={() => onSend(answers.map((a) => a.trim() || null))} data-plan-send-answers>Send my answers</button>
-        <span className="text-[11px] text-slate-600">{filled} of {qs.length} answered</span>
+        <button type="button" className={BTN} disabled={busy || !send.ready} onClick={() => onSend(answers.map((a) => a.trim() || null), notes.trim() || null)} data-plan-send-answers>{busy ? OWNER_WORDS.sending : OWNER_WORDS.send}</button>
+        <span className="text-[11px] text-slate-600" data-plan-send-count>{send.count}</span>
       </div>
     </div>
   );
@@ -187,9 +210,9 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
     } catch (err) { setError(apiErrorMessage(err)); } finally { setBusy(null); }
   };
 
-  const answer = async (item: PlanItem, answers: Array<string | null>) => {
+  const answer = async (item: PlanItem, answers: Array<string | null>, notes: string | null) => {
     setBusy(item.item_id); setError(null);
-    try { await api.answer(item.item_id, answers); setNote("Thanks. ARION is rewriting it with your answers now; it shows here when it's done."); await read(); } catch (err) { setError(apiErrorMessage(err)); } finally { setBusy(null); }
+    try { await api.answer(item.item_id, answers, notes); setNote(`Thanks. ARION is rewriting it with your ${notes ? "notes and answers" : "answers"} now; it shows here when it's done.`); await read(); } catch (err) { setError(apiErrorMessage(err)); } finally { setBusy(null); }
   };
 
   const approve = async (item: PlanItem) => {
@@ -342,7 +365,7 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
 
       {/* The pieces that need his words: one at a time, asked here. */}
       {current && (
-        <QuestionsBox key={current.item_id} item={current} step={Math.max(1, pieces.findIndex((p) => p.item_id === current.item_id) + 1)} total={Math.max(pieces.length, asking.length)} tz={tz} busy={busy !== null} onSend={(a) => void answer(current, a)} />
+        <QuestionsBox key={current.item_id} item={current} step={Math.max(1, pieces.findIndex((p) => p.item_id === current.item_id) + 1)} total={Math.max(pieces.length, asking.length)} tz={tz} busy={busy !== null} onSend={(a, n) => void answer(current, a, n)} />
       )}
       {!current && pieces.some((p) => p.status === "approved" || p.status === "drafting") && (
         <p className="flex items-center gap-1.5 text-[12px] text-slate-700" role="status" data-plan-owner-working>
