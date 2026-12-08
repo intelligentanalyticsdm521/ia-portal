@@ -144,6 +144,9 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         window.location.reload();
         return;
       }
+      // Signed in as someone else and that email is not known here: the choice screen below (Sign in as / Continue
+      // as), never an automatic jump to create-account (it hit Life IQ's existing login, 8 Dec 2026).
+      if (isAuthenticated) return;
     }
     const params = new URLSearchParams(window.location.search);
     if (params.get('welcome') !== '1') return;
@@ -731,6 +734,46 @@ export function AppGate({ children }: { children: React.ReactNode }) {
           ))}
           .
         </p>
+      </div>
+    );
+  }
+
+  // A link for another email while someone else is signed in (8 Dec 2026, Brandon stuck on Life IQ behind IA Game
+  // Lab): the session check is held back so the portal never opens as the wrong person, and this screen says why and
+  // offers both ways on. Before this the person saw "Session not established" and a Retry that could not help.
+  if (isAuthenticated && welcomeForOther) {
+    const current = accountEmail(activeAccount);
+    const continueAsCurrent = () => {
+      const p = new URLSearchParams(window.location.search);
+      p.delete('welcome'); p.delete('prefill_email');
+      const q = p.toString();
+      window.location.assign(`${window.location.pathname}${q ? `?${q}` : ''}`);
+    };
+    return (
+      <div className="mx-auto max-w-md px-6 py-16" data-welcome-other>
+        <h1 className="text-lg font-semibold">This link is for {welcomeForOther}</h1>
+        <p className="mt-2 text-sm text-gray-700">
+          You're signed in as {current || 'another sign-in'}. Sign in as {welcomeForOther} to keep going with its setup.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            data-welcome-sign-in-as
+            className="rounded-md bg-violet-600 px-4 py-2 text-sm font-semibold text-white"
+            onClick={() => { void login({ signInAs: true, loginHint: welcomeForOther }); }}
+          >
+            Sign in as {welcomeForOther}
+          </button>
+          <button
+            type="button"
+            data-welcome-continue
+            className="rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-800"
+            onClick={continueAsCurrent}
+          >
+            Continue as {current || 'this sign-in'}
+          </button>
+        </div>
+        <p className="mt-3 text-xs text-gray-500">No sign-in yet for {welcomeForOther}? Microsoft's page has "Create one" under the email box.</p>
       </div>
     );
   }

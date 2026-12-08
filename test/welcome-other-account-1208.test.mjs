@@ -35,3 +35,13 @@ test("the active sign-in survives a page load; a link's email that already signe
   assert.match(gate, /welcome_switch:\$\{welcomeForOther\}/);
   assert.match(gate, /msal\.setActiveAccount\(known\);\n\s+window\.location\.reload\(\);/);
 });
+
+test("signed in as someone else: a choice screen (Sign in as / Continue as), never 'Session not established' or a silent create", () => {
+  const gate = readFileSync(new URL("../src/app/AppGate.tsx", import.meta.url), "utf8");
+  assert.match(gate, /if \(isAuthenticated && welcomeForOther\) \{\n    const current = accountEmail\(activeAccount\);/);
+  assert.ok(gate.indexOf("data-welcome-other") < gate.indexOf(">Session not established<"), "the choice comes before the dead end");
+  assert.match(gate, /login\(\{ signInAs: true, loginHint: welcomeForOther \}\)/);
+  assert.match(gate, /\/\/ as\), never an automatic jump to create-account[^\n]*\n      if \(isAuthenticated\) return;/);
+  const tok = readFileSync(new URL("../src/auth/useAccessToken.ts", import.meta.url), "utf8");
+  assert.match(tok, /if \(opts\?\.signInAs && loginHint\) \{[\s\S]{0,200}req\.prompt = 'login';\n      req\.loginHint = loginHint;/);
+});
