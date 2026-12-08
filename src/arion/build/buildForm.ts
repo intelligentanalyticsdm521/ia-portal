@@ -124,7 +124,7 @@ export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: B
     if (!b.industry.trim()) out.push('Say what you do, in a few words.');
     if (!b.services.length) out.push('Add at least one service (one per line).');
     if (b.email && !EMAIL.test(b.email.trim())) out.push('That email does not look right.');
-    if (b.websiteUrl && !URL_OK.test(b.websiteUrl.trim()) && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(b.websiteUrl.trim())) out.push('Your current website should be an address like summitlawn.com.');
+    if (b.websiteUrl && !URL_OK.test(b.websiteUrl.trim()) && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(b.websiteUrl.trim())) out.push('Your current website should be an address like yourbusiness.com.');
     if (b.reviewsUrl && !URL_OK.test(b.reviewsUrl.trim())) out.push('The reviews link should start with https://.');
     for (const x of b.social) if (x.href && !URL_OK.test(x.href.trim())) { out.push('Each social link should start with https://.'); break; }
     // Year you started (template library screens): optional; when typed, a real year.
@@ -151,7 +151,7 @@ export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: B
   if (step === 'address' && !s.update) {
     if (s.address.kind === 'free' && !s.addressOk) out.push('Pick a free address that is available.');
     if (s.address.kind === 'buy' && !s.domainBought) out.push('Buy a domain first, or bring one you own.');
-    if (s.address.kind === 'byod' && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(s.address.domain)) out.push('Type the domain you own, like summitlawn.com.');
+    if (s.address.kind === 'byod' && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(s.address.domain)) out.push('Type the domain you own, like yourbusiness.com.');
   }
   return out;
 }
@@ -183,6 +183,50 @@ export function lookThumb(lookId: string, colors: { primary: string; secondary: 
   if (lookId === 'modern') return { background: '#F8FAFC', color: p };
   if (lookId === 'minimal') return { background: '#0F172A', color: '#fff' };
   return { background: p, color: '#fff' };
+}
+
+/** Black or white, whichever reads on this fill (WCAG relative luminance). */
+export function readableText(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec((hex || '').trim());
+  if (!m) return '#FFFFFF';
+  const n = parseInt(m[1], 16);
+  const ch = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const lum = 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+  return lum > 0.4 ? '#111827' : '#FFFFFF';
+}
+
+export interface LookPreview {
+  /** The tiny page's background, and the colour of its text. */
+  page: { background: string; color: string };
+  /** The strip across the top, holding the business name (heading font). */
+  header: { background: string; color: string };
+  /** The one headline bar. */
+  headline: string;
+  /** Colour bands (Bold only), drawn under the header. */
+  bands: string[];
+  /** The button: the main colour, with text that reads on it. */
+  button: { background: string; color: string };
+  /** The link underline / accent mark: the accent or second colour. */
+  accent: string;
+}
+
+/**
+ * A tiny page for a look in step C, drawn in the business's own colours and laid out the way that look
+ * renders: Classic puts the main colour across the top; Bold uses colour bands; Modern is a light page with
+ * the colour on the button and link; Minimal is a dark page with the colour as the one bright thing.
+ * Every look draws the main colour on a button and the accent (else second colour) as a link/underline.
+ */
+export function lookPreview(lookId: string, colors: { primary: string; secondary: string | null; accent?: string | null }, accents: string[]): LookPreview {
+  const p = colors.primary || '#1D4ED8';
+  const accent = (lookId === 'bold' && accents[0]) || colors.accent || colors.secondary || accents[0] || p;
+  const button = { background: p, color: readableText(p) };
+  if (lookId === 'bold') {
+    const b2 = accents[1] || colors.secondary || accent;
+    return { page: { background: '#FFFFFF', color: '#111827' }, header: { background: p, color: readableText(p) }, headline: accents[0] || accent, bands: [accent, b2], button: { background: accent, color: readableText(accent) }, accent: p };
+  }
+  if (lookId === 'modern') return { page: { background: '#F8FAFC', color: '#111827' }, header: { background: '#F8FAFC', color: '#111827' }, headline: '#CBD5E1', bands: [], button, accent };
+  if (lookId === 'minimal') return { page: { background: '#0F172A', color: '#F8FAFC' }, header: { background: '#0F172A', color: '#F8FAFC' }, headline: '#334155', bands: [], button, accent };
+  return { page: { background: '#FFFFFF', color: '#111827' }, header: { background: p, color: readableText(p) }, headline: '#CBD5E1', bands: [], button, accent };
 }
 
 /* -- The answers so far survive a refresh (Brandon, production walk 6 Nov 2026:
@@ -309,4 +353,10 @@ export function previewDoc(files: Record<string, SiteFile>, siteUrl: string | nu
   const base = siteUrl && /^https?:\/\//.test(siteUrl) ? `<base href="${siteUrl.replace(/"/g, '')}" target="_blank">` : '<base target="_blank">';
   out = /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, (h) => `${h}${base}`) : `${base}${out}`;
   return out;
+}
+
+/** ARION Free ('lite' is the free plan's tier name): the website lives on its free address (8 Dec 2026 hotfix). */
+export function isFreeTier(tier: string | null | undefined): boolean {
+  const t = String(tier || 'lite').toLowerCase();
+  return t === 'lite' || t === 'free';
 }
