@@ -179,6 +179,8 @@ export const IDA_REGISTRY: Readonly<Record<IdaProduct, RegistryArea[]>> = Object
       on("social.plan_save", "Save your Social plan", "ask", { eachTime: true }),
       // "Plan my December posts" (D-IDA-PLAN-REQUEST-GOT-DRAFT-PICKER, 20 Nov 2026): asked EVERY time; nothing is written or published.
       on("content.plan_month", "Plan a month of posts", "ask", { eachTime: true }),
+      // Post your words now (ask-ida-pass3 line in LUMEN's registry): asked EVERY time on a card.
+      on("social.post_now", "Post your words to social now", "ask", { eachTime: true }),
       soon("arion.social_reply", "Reply to comments"),
     ] },
     { area: "Reviews and Google profile", lines: [soon("arion.review_reply", "Reply to reviews"), soon("arion.google_update", "Update hours, photos and posts on Google")] },
@@ -190,6 +192,8 @@ export const IDA_REGISTRY: Readonly<Record<IdaProduct, RegistryArea[]>> = Object
     { area: "Contacts", lines: [soon("contact.add", "Add customers and contacts", "always", { inClient: IN_CLIENT_NAMED }), soon("spark.contacts_merge", "Merge duplicates")] },
     { area: "Campaigns", lines: [
       on("send.campaign", "Schedule email campaigns", "ask", { limitLabel: "Most people per send", inClient: IN_CLIENT_OWNER }),
+      // ask-ida-pass3-1208: archive campaigns (nothing is deleted; Undo restores them), asked first by default.
+      on("spark.campaign_archive", "Archive email campaigns", "ask", { note: "Nothing is deleted; Undo restores them" }),
       soon("spark.text_campaign", "Send text campaigns", "never"),
     ] },
     { area: "Sales", lines: [

@@ -73,7 +73,7 @@ test("D-PBP-S5-LOCATIONS-IDA: on Business Profile > Locations, 'how do I add a s
   // the Google locations 0.74; on this page it is still a "Do you mean" (the page band, DECIDE_DEFAULT.doubtClose).
   const meaning = semanticMap({ mean: 0.2115, max: 1, scores: [
     { id: "oliver-basics#steps-add-change-or-close-a-location-a-branch-of-your-business", cos: 1 },
-    { id: "google-business-profile#steps-see-your-google-locations-and-set-the-primary-one-business-profile-locatio", cos: 0.7415 },
+    { id: "google-business-profile#steps-see-your-google-locations-and-set-the-primary-one-google-business-profile-", cos: 0.7415 },
     { id: "add-a-website#who-it-is-for-step-1", cos: 0.7345 },
   ] });
   assert.equal(basicRoute("how do I add a second location", [], { ...DEPS, here: LOCATIONS, meaning }).result.kind, "choose");
