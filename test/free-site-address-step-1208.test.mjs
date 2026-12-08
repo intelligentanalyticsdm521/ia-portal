@@ -30,3 +30,7 @@ test("placeholders are generic, never a made-up business", () => {
   assert.doesNotMatch(wiz, /summitlawn|Springfield|Family owned since 2009/);
   assert.match(wiz, /placeholder="yourbusiness"/);
 });
+
+test("a draft saved before the fix (address kind buy) cannot pull a free website off its free address", () => {
+  assert.match(wiz, /setAddress\(isFreeTier\(p\.site\.tier\) \? \{ \.\.\.d\.address, kind: 'free', label: p\.address\.label, domain: '' \} : d\.address\)/);
+});

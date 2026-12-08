@@ -181,7 +181,9 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
           setAccentMode(d.accentMode);
           if (d.ownAccents.length) setOwnAccents(d.ownAccents);
           if (d.pages.length) setPages(d.pages);
-          if (mode !== 'update' && !p.site.connectedDomain) { setSiteType(d.siteType); setAddress(d.address); }
+          // A free website keeps its free address even when a draft saved before the 8 Dec hotfix says 'buy' (Brandon hit this
+          // on IA Game Lab: the free address showed but 'Buy a domain first' still blocked Build).
+          if (mode !== 'update' && !p.site.connectedDomain) { setSiteType(isFreeTier(p.site.tier) ? 'static' : d.siteType); setAddress(isFreeTier(p.site.tier) ? { ...d.address, kind: 'free', label: p.address.label, domain: '' } : d.address); }
           // The ARGUS conversation and the shop's products come back too (interview scope).
           if (d.interview) setInterview(d.interview);
           if (d.products) setProducts(d.products);
