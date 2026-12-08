@@ -11,6 +11,7 @@ import { resolveAuthRedirects } from './redirectOrigins';
 import { authSettingsFor } from './brandAuth';
 import { BRAND_KEY, ADDRESS_BRAND_KEY } from '../config/brand';
 import { browserStores, forgetOpenChats } from '../lib/askArgusOpenChat';
+import { readUses, writeUses, markUsed, forget, nextSignIn, signInsToDrop } from './signIns';
 
 let pca: IPublicClientApplication | null = null;
 let initPromise: Promise<void> | null = null;
@@ -100,6 +101,11 @@ function buildConfigFromEnv(): Configuration {
 }
 
 async function ensureActiveAccount(msal: IPublicClientApplication, result?: AuthenticationResult | null) {
+  chooseActiveAccount(msal, result);
+  await keepRecentSignIns(msal);
+}
+
+function chooseActiveAccount(msal: IPublicClientApplication, result?: AuthenticationResult | null) {
   const accountFromResult: AccountInfo | null = result?.account ?? null;
 
   if (accountFromResult) {
@@ -113,8 +119,67 @@ async function ensureActiveAccount(msal: IPublicClientApplication, result?: Auth
   // Lab, same browser) was dropped right after signing in and the portal said "Session not established".
   const current = msal.getActiveAccount();
   if (current && existing.some((a) => a.homeAccountId === current.homeAccountId)) return;
+  // Several sign-ins (8 Dec 2026): when none is active (the active one signed out), the most recently used
+  // of the others becomes active (auth/signIns.ts), else the first.
   if (existing.length > 0) {
-    msal.setActiveAccount(existing[0]);
+    const nextId = nextSignIn(existing.map((a) => a.homeAccountId), readUses());
+    msal.setActiveAccount(existing.find((a) => a.homeAccountId === nextId) ?? existing[0]);
+  }
+}
+
+/**
+ * Several sign-ins in one browser (approved mockup MOCKUP_MULTI_SIGNIN_2026-12-08, decision 2A): the active
+ * sign-in is marked used now, and at most 5 sign-ins are kept: the one unused the longest is removed from this
+ * browser (MSAL clearCache for that account only; its server session is left alone). Never throws.
+ */
+async function keepRecentSignIns(msal: IPublicClientApplication): Promise<void> {
+  try {
+    const active = msal.getActiveAccount();
+    let uses = readUses();
+    if (active) uses = markUsed(uses, active.homeAccountId, Date.now());
+    const all = msal.getAllAccounts();
+    for (const id of signInsToDrop(all.map((a) => a.homeAccountId), uses, active?.homeAccountId)) {
+      const account = all.find((a) => a.homeAccountId === id);
+      if (account) {
+        try { await msal.clearCache({ account }); } catch { /* left in place */ }
+      }
+      uses = forget(uses, id);
+      logAuthEvent('signins.dropped_oldest', { kept: all.length - 1 });
+    }
+    writeUses(uses);
+  } catch { /* storage or cache unavailable: nothing is dropped */ }
+}
+
+/**
+ * Account menu, Switch sign-in (screen 1): make another sign-in in this browser the active one and open the
+ * Portal again as it. No password unless its sign-in expired. `to` null reloads the same address (a link for
+ * that email: the session check then runs as it); otherwise Home, where the business picker shows that
+ * sign-in's businesses.
+ */
+export function switchSignIn(instance: IPublicClientApplication, account: AccountInfo, to: string | null = '/app/overview'): void {
+  writeUses(markUsed(readUses(), account.homeAccountId, Date.now()));
+  instance.setActiveAccount(account);
+  clearStaleInteractionFlags();
+  if (to === null) window.location.reload();
+  else window.location.assign(to);
+}
+
+/**
+ * Account menu, Add another sign-in (screen 1): Microsoft's sign-in, asking which account (prompt=login, so the
+ * sign-in already in the browser is never reused silently). The sign-ins already here stay; the new one becomes
+ * active when it comes back (ensureActiveAccount takes the redirect's account).
+ */
+export async function addSignIn(instance: IPublicClientApplication): Promise<void> {
+  const req = { scopes: authScopes, prompt: 'login' as const };
+  try {
+    await instance.loginRedirect(req);
+  } catch (err) {
+    if (err instanceof BrowserAuthError && err.errorCode === 'interaction_in_progress') {
+      clearStaleInteractionFlags();
+      await instance.loginRedirect(req);
+      return;
+    }
+    throw err;
   }
 }
 
@@ -181,9 +246,16 @@ export function clearStaleInteractionFlags(): void {
  * page, a stale `interaction_in_progress` would otherwise make this call throw
  * and leave them wedged (that's what locked Brandon out previously).
  */
-export async function hardLogout(instance: IPublicClientApplication): Promise<void> {
+export async function hardLogout(
+  instance: IPublicClientApplication,
+  opts: { only?: 'active' } = {},
+): Promise<void> {
   const account =
     instance.getActiveAccount() ?? instance.getAllAccounts()[0] ?? undefined;
+  // Several sign-ins (8 Dec 2026, decisions 3A and 5A): "Sign out of this sign-in" and the idle auto-logout
+  // remove ONLY the active sign-in from this browser; the others stay, and the most recently used of them is
+  // active when the page comes back (ensureActiveAccount). "Sign out of all" (no opts) clears every one, as before.
+  const onlyActive = opts.only === 'active' && !!account;
 
   const claims = (account?.idTokenClaims ?? {}) as Record<string, unknown>;
   const loginHint =
@@ -207,7 +279,13 @@ export async function hardLogout(instance: IPublicClientApplication): Promise<vo
   clearStaleInteractionFlags();
   // 19 Nov 2026: the next sign-in opens Ask IDA on a new chat (lib/askArgusOpenChat.ts).
   { const st = browserStores(); forgetOpenChats(st.session, st.local); }
-  try { await instance.clearCache?.(); } catch { /* ignore */ }
+  if (onlyActive && account) {
+    try { await instance.clearCache?.({ account }); } catch { /* ignore */ }
+    writeUses(forget(readUses(), account.homeAccountId));
+  } else {
+    try { await instance.clearCache?.(); } catch { /* ignore */ }
+    writeUses({});
+  }
 
   // Build the end-session URL BY HAND rather than going through
   // logoutRedirect().

@@ -52,7 +52,7 @@ test("the probe reads our /health: ok, 503 with db, unreachable on a thrown fetc
 });
 
 test("Retry restarts the sign-in check: the bootstrap effect depends on the retry tick and every button bumps it (G3)", () => {
-  assert.match(gate, /\}, \[isAuthenticated, activeAccount, retryTick\]\);/, "the bootstrap effect re-runs on retryTick");
+  assert.match(gate, /\}, \[isAuthenticated, activeAccount, retryTick(?:, linkScreenKey)?\]\);/, "the bootstrap effect re-runs on retryTick (and once the several-sign-ins link screen is answered, 8 Dec 2026)");
   assert.match(gate, /const \[retryTick, setRetryTick\] = useState\(0\);/);
   assert.match(gate, /function startOver\(\) \{[\s\S]*?setRetryTick\(\(t\) => t \+ 1\);[\s\S]*?\}/);
   assert.match(gate, /onClick=\{\(\) => \{ autoRetriesRef\.current = 0; startOver\(\); \}\}\s*>\s*Retry/, "Retry");

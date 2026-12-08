@@ -16,7 +16,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { paidLine, signInLinkFor } from './signInLink';
+import { paidLine, signInLinkFor, signInInsteadLinkFor } from './signInLink';
 
 export interface CheckoutWho { email: string; planName: string }
 
@@ -32,13 +32,18 @@ export interface SignInFirstProps {
   go?: (href: string) => void;
   /** Told once, when the sign-in is made. */
   onVerified?: () => void;
+  /**
+   * The email this browser is signed in as, when anyone (several sign-ins, approved mockup
+   * MOCKUP_MULTI_SIGNIN_2026-12-08, screen 3): a different one shows the plain line that it stays.
+   */
+  signedInAs?: string | null;
   /** The website setup. */
   children: ReactNode;
 }
 
 type State = 'checking' | 'waiting' | 'verified';
 
-export function SignInFirst({ sessionId, check, info, everyMs = 4000, go, onVerified, children }: SignInFirstProps) {
+export function SignInFirst({ sessionId, check, info, everyMs = 4000, go, onVerified, signedInAs, children }: SignInFirstProps) {
   const [state, setState] = useState<State>('checking');
   const [who, setWho] = useState<CheckoutWho | null>(null);
   const done = useRef(false);
@@ -95,6 +100,15 @@ export function SignInFirst({ sessionId, check, info, everyMs = 4000, go, onVeri
     const href = signInLinkFor(email, sessionId);
     if (go) go(href); else window.location.href = href;
   };
+  // "Already have one? Sign in instead" (screen 3): Microsoft's sign-in with the email filled in, not a
+  // second failed create when the email already has a sign-in.
+  const signInInstead = () => {
+    if (!email) return;
+    const href = signInInsteadLinkFor(email, sessionId);
+    if (go) go(href); else window.location.href = href;
+  };
+  const other = String(signedInAs || '').trim();
+  const someoneElse = !!email && !!other && other.toLowerCase() !== email.trim().toLowerCase();
 
   return (
     <div data-testid="signin-first" className="mx-auto max-w-xl rounded-2xl bg-white p-6 shadow">
@@ -112,14 +126,28 @@ export function SignInFirst({ sessionId, check, info, everyMs = 4000, go, onVeri
           {email || 'One moment.'}
         </div>
       </div>
+      {someoneElse && (
+        <div data-testid="signin-someone-else" className="mt-4 break-words rounded-md border-l-4 border-[#EF6C33] bg-orange-50 px-3 py-2 text-sm text-gray-800">
+          This browser is signed in as {other}. That will stay as it is. This new sign-in is added next to it.
+        </div>
+      )}
       <button
         type="button"
         data-testid="signin-create"
         disabled={!email}
         onClick={create}
-        className="mt-5 rounded-lg bg-[#EF6C33] px-6 py-3 font-semibold text-white hover:bg-[#d75a25] disabled:opacity-50"
+        className="mt-5 break-words rounded-lg bg-[#EF6C33] px-6 py-3 font-semibold text-white hover:bg-[#d75a25] disabled:opacity-50"
       >
-        Create my sign-in
+        {someoneElse ? `Create sign-in for ${email}` : 'Create my sign-in'}
+      </button>
+      <button
+        type="button"
+        data-testid="signin-instead"
+        disabled={!email}
+        onClick={signInInstead}
+        className="ml-0 mt-3 block rounded-lg border border-gray-300 bg-white px-6 py-3 font-semibold text-gray-800 hover:bg-gray-50 disabled:opacity-50"
+      >
+        Already have one? Sign in instead
       </button>
       {email && (
         <p data-testid="signin-note" className="mt-3 text-xs text-gray-500">

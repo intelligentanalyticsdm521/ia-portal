@@ -232,7 +232,7 @@ describe("H: the wiring", () => {
   test("H1 the page after payment draws the website setup only inside SignInFirst, asking arion-api /onboarding/build/verified", () => {
     const src = fs.readFileSync(new URL("src/pages/signup/OnboardingFlow.tsx", ROOT), "utf8");
     const flow = src.slice(src.indexOf("function ArionWebsiteBuildFlow()"), src.indexOf("export function ArionOnboardingFlow()"));
-    assert.match(flow, /<SignInFirst sessionId=\{sessionId\} check=\{check\} info=\{info\} onVerified=\{\(\) => setSignedUp\(true\)\}>\s*<WebsiteBuildWizard api=\{api\}[^\n]*\/>\s*<\/SignInFirst>/);
+    assert.match(flow, /<SignInFirst sessionId=\{sessionId\} check=\{check\} info=\{info\} onVerified=\{\(\) => setSignedUp\(true\)\}(?: signedInAs=\{signedInAs\})?>\s*<WebsiteBuildWizard api=\{api\}[^\n]*\/>\s*<\/SignInFirst>/);
     assert.equal(flow.match(/<WebsiteBuildWizard/g).length, 1, "no setup drawn outside the sign-in");
     assert.match(flow, /signInMade\(transport\)/);
     assert.match(flow, /fetchSessionInfo\(sessionId\)/);
@@ -249,7 +249,8 @@ describe("H: the wiring", () => {
     assert.ok(read > 0, "the way back is read");
     assert.ok(verify > read, "read before the first await, while the address is the one we came in on");
     assert.ok(select > verify && back > select, "only after the session check and the business are done");
-    assert.match(src, /import \{ setupReturnFrom, welcomeEmailForOther, accountEmail \} from '\.\.\/arion\/build\/signInLink';/);
+    // 8 Dec 2026 (several sign-ins): the link screen replaced the silent switch, so AppGate imports linkScreenFor.
+    assert.match(src, /import \{ setupReturnFrom, accountEmail, linkScreenFor, withoutLinkParams \} from '\.\.\/arion\/build\/signInLink';/);
   });
 });
 

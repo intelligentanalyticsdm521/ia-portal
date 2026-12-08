@@ -5,6 +5,7 @@ import {
   type AuthenticationResult
 } from '@azure/msal-browser';
 import { useMsal } from '@azure/msal-react';
+import { pickActiveAccount } from './signIns';
 import { useCallback, useMemo } from 'react';
 import { authScopes } from './msalConfig';
 import { clearStaleInteractionFlags, hardLogout } from './pca';
@@ -33,9 +34,12 @@ import { DEV_AUTH, DEV_TOKEN_RESULT } from '../lib/devAuth';
  * that already guarded on it (`ready: !!account`) still work unchanged. Use
  * useAccessToken().activeAccount where you need the honest `| null`.
  */
+// pickActiveAccount (several sign-ins, 8 Dec 2026): the ACTIVE sign-in, not accounts[0]. See ./signIns.ts.
+export { pickActiveAccount };
+
 export function useActiveAccount(): AccountInfo {
-  const { accounts } = useMsal();
-  const first = accounts[0];
+  const { instance, accounts } = useMsal();
+  const first = pickActiveAccount(instance, accounts) as AccountInfo;
   // Memoize on the account KEY, never on `accounts` (or the object) — MSAL
   // rebuilds the accounts array with fresh AccountInfo instances on its own
   // events, including the acquireTokenSilent calls our fetches make. Keyed on
@@ -57,7 +61,7 @@ export function useAccessToken() {
   const { instance, accounts } = useMsal();
 
   // Same key-based memo as useActiveAccount above — see the loop note there.
-  const firstAccount = accounts[0];
+  const firstAccount = pickActiveAccount(instance, accounts);
   const firstAccountKey = firstAccount?.homeAccountId ?? firstAccount?.localAccountId ?? null;
   const activeAccount: AccountInfo | null = useMemo(
     // Under dev auth there is no MSAL account and never will be. Hand back a
@@ -92,7 +96,7 @@ export function useAccessToken() {
     }
   }, [instance, activeAccount]);
 
-  const login = useCallback((opts?: { create?: boolean; loginHint?: string }) => {
+  const login = useCallback((opts?: { create?: boolean; loginHint?: string; prompt?: 'login' }) => {
     // Welcome/activation links land on /app/...?welcome=1&prefill_email=... —
     // a first-time client. Send them straight to Entra's Create-account page
     // (prompt=create) pre-filled with their email, instead of the sign-in
@@ -105,6 +109,11 @@ export function useAccessToken() {
     if (wantCreate) {
       req.prompt = 'create';
       if (loginHint) req.loginHint = loginHint;
+    } else if (opts?.loginHint) {
+      // A link for an email that already has a sign-in (several sign-ins, 8 Dec 2026): Microsoft's sign-in
+      // with that email filled in, never the create-account page.
+      req.loginHint = opts.loginHint;
+      if (opts.prompt) req.prompt = opts.prompt;
     }
     // Self-heal a stuck session: if a PRIOR interaction (e.g. an aborted
     // logout where the user closed the "pick an account" page) left
@@ -125,8 +134,13 @@ export function useAccessToken() {
     // idle auto-logout via hardLogout() so the two paths can never diverge.
     // It sends `logoutHint` (not just `account`), which is what actually tells
     // Entra to skip the server-side account picker. See pca.ts.
-    return hardLogout(instance);
+    // Several sign-ins (8 Dec 2026, decision 3A): plain Sign out is "Sign out of
+    // this sign-in"; the other sign-ins in this browser stay.
+    return hardLogout(instance, { only: 'active' });
   }, [instance]);
 
-  return { activeAccount, getToken, login, logout };
+  // "Sign out of all": every sign-in in this browser, as Sign out did before 8 Dec 2026.
+  const logoutAll = useCallback(() => hardLogout(instance), [instance]);
+
+  return { activeAccount, getToken, login, logout, logoutAll };
 }

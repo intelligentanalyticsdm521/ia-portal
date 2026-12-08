@@ -5,6 +5,7 @@ import { useBreakpoint } from '../hooks/useBreakpoint';
 import { useAppState } from '../app/AppState';
 import { useAccessToken } from '../auth/useAccessToken';
 import { AccountMenu } from './AccountMenu';
+import { useSignIns } from '../auth/useSignIns';
 import { ArgusBalanceBadge } from './ArgusBalanceBadge';
 import { BusinessPicker } from './BusinessPicker';
 import { DevBusinessPicker } from './DevBusinessPicker';
@@ -58,6 +59,9 @@ export function HeaderBar() {
   const tenantLabel = active?.tenant?.tenantFullName || active?.tenant?.tenantName || 'Your account';
   const rawUserLabel = active?.user?.displayName || activeAccount?.name || activeAccount?.username || 'Signed in';
   const userLabel = rawUserLabel === 'unknown' ? 'Signed in' : rawUserLabel;
+  // Several sign-ins (approved mockup MOCKUP_MULTI_SIGNIN_2026-12-08): the account menu's Switch sign-in,
+  // Add another sign-in and Sign out of all; the open business is remembered as this sign-in's business.
+  const signIns = useSignIns(active?.tenant?.tenantFullName || active?.tenant?.tenantName || null);
   const userEmail = activeAccount?.username || '';
 
   // F-117 — Cmd/Ctrl+K opens global search palette from anywhere
@@ -192,7 +196,7 @@ export function HeaderBar() {
             </div>
           )}
 
-          <div className="iadm-header-account"><AccountMenu userLabel={userLabel} userEmail={userEmail} onSignOut={() => logout()} /></div>
+          <div className="iadm-header-account"><AccountMenu userLabel={userLabel} userEmail={userEmail} onSignOut={() => logout()} signIns={signIns} /></div>
         </div>
       </div>
 
