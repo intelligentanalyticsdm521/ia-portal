@@ -56,7 +56,8 @@ test("1: one chat per strategy and year, opened by the plan page's button; a sta
   const open = page.slice(page.indexOf("const openStrategyChat = ("), page.indexOf("const openInterview = "));
   assert.doesNotMatch(open, /setAutoAsk\(|send\(|askInPlan\(|newChat\(|claimDraft/, "no starter is sent and no chat is made");
   // 7 Dec 2026: on the plan screen (pills + seven tabs) it opens in the Ask IDA panel; the old page keeps its address.
-  assert.match(open, /planWorkRoute\(chatViewRoute\("plan"\), ref\.piece, ref\.year\) : planTabsRoute\(ref\.piece, "strategy", \{ panel: "interview"/);
+  // 8 Dec 2026: planHere is the plan's address, with ?old=1 kept while the old page is walked beside the tabs.
+  assert.match(open, /planWorkRoute\(planHere, ref\.piece, ref\.year\) : planTabsRoute\(ref\.piece, "strategy", \{ panel: "interview"/);
   const chat = read("src/components/argus/do/ArgusDoChat.tsx");
   assert.match(chat, /const starter = onStrategy \? strategyStarterOf\(text\) : null;\n\s*if \(starter\) \{ setInput\(""\); onStrategy!\(starter\); return; \}/);
   assert.match(page, /setAutoAsk\(null\);/, "an asked starter is spent");

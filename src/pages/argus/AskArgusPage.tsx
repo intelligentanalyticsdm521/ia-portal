@@ -172,10 +172,10 @@ import {
 } from "../../lib/askArgus";
 import { StrategicBusinessPlanPage } from "../ida/StrategicBusinessPlanPage";
 import { PlanTabsPage } from "../ida/PlanTabsPage";
-import { planTabsRoute } from "../../lib/planTabs";
+import { planTabsRoute, withOld } from "../../lib/planTabs";
 import { BP_WORDS, isAiStarter } from "../../lib/businessPlan";
 import { MANAGERS } from "../../lib/managers";
-import { IDA_MANAGERS_ENABLED } from "../../config/featureFlags";
+import { IDA_MANAGERS_ENABLED, SBP_TABS } from "../../config/featureFlags";
 import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE, usageFullWords, type CreditBalance } from "../../lib/usagePlan";
 
 
@@ -872,7 +872,11 @@ export function AskArgusPage() {
   // THE PLAN AS PILLS + SEVEN TABS (approved 7 Dec 2026, pages/ida/PlanTabsPage): the screen Ask IDA > Strategic Business
   // Plan opens. The old page stays reachable (?old=1) until Brandon has walked both (Gate D). On the new screen the
   // interview runs in the Ask IDA panel (?panel=interview): the same plan thread, nothing sent, no chat made.
-  const oldPlan = params.get("old") === "1";
+  // 8 Dec 2026: behind the Portal build setting VITE_SBP_TABS (config/featureFlags.ts SBP_TABS, off in .env.production
+  // until Brandon has walked both): while it is off the old page is the only one, exactly as it was.
+  const oldPlan = !SBP_TABS || params.get("old") === "1";
+  // The old page's own places (Work on it with IDA, Back to the plan) keep ?old=1 while Brandon walks it.
+  const planHere = withOld(chatViewRoute("plan"), SBP_TABS && params.get("old") === "1");
   const interviewPanel = planViewOn && !workView && !oldPlan && params.get("panel") === "interview";
   const workOn = workView || interviewPanel;
   const planYear = Number(params.get("year")) || defaultPlanYear();
@@ -915,7 +919,7 @@ export function AskArgusPage() {
     const ref = planChatRef(chat);
     if (!ref) return;
     setActiveId(null);
-    navigate(planTabsRoute(ref.piece, "strategy", { panel: "interview", year: ref.year ? String(ref.year) : null }), { replace: true });
+    navigate(SBP_TABS ? planTabsRoute(ref.piece, "strategy", { panel: "interview", year: ref.year ? String(ref.year) : null }) : planWorkRoute(chatViewRoute("plan"), ref.piece, ref.year), { replace: true });
   }, [chat?.id, planViewOn, view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The same store ArgusDoChat draws (keyed by the chat and its conversation), so the column follows it.
@@ -994,13 +998,13 @@ export function AskArgusPage() {
   // the answers the server already has, whatever this screen's width and whether or not the doing chat is on.
   const openStrategyChat = (ref: StrategyFlowRef) => {
     setTicketOpen(false); setSelProject(null); setListOpen(false);
-    navigate(oldPlan || workView ? planWorkRoute(chatViewRoute("plan"), ref.piece, ref.year) : planTabsRoute(ref.piece, "strategy", { panel: "interview", year: ref.year ? String(ref.year) : null }));
+    navigate(oldPlan || workView ? planWorkRoute(planHere, ref.piece, ref.year) : planTabsRoute(ref.piece, "strategy", { panel: "interview", year: ref.year ? String(ref.year) : null }));
   };
   const openInterview = (row: { piece: StrategyFlowRef["piece"]; name: string }, year: number) => openStrategyChat({ piece: row.piece, year });
   const openWork = (piece: StrategyFlowRef["piece"] | null, fill?: string | null) => {
     if (fill) setPlanFill((f) => ({ n: (f?.n || 0) + 1, text: fill }));
     setTicketOpen(false); setSelProject(null); setListOpen(false);
-    navigate(planWorkRoute(chatViewRoute("plan"), piece, Number(params.get("year")) || null));
+    navigate(planWorkRoute(planHere, piece, Number(params.get("year")) || null));
   };
   // The interview in the Ask IDA panel of the plan screen: the plan's own thread, drawn as the panel's chat.
   const planInterview = doChat ? (
@@ -1226,10 +1230,10 @@ export function AskArgusPage() {
           {workView ? (
             <div className="flex min-h-0 flex-1 flex-col" data-ida-plan-work={workPiece}>
               {home && !home.locked && home.strategies
-                ? <PlanWorkHead home={home} piece={workPiece} onPiece={(p) => openWork(p)} onPlan={() => navigate(`${chatViewRoute("plan")}&show=doc`)} right={<PlanPaneButtons />} />
+                ? <PlanWorkHead home={home} piece={workPiece} onPiece={(p) => openWork(p)} onPlan={() => navigate(`${planHere}&show=doc`)} right={<PlanPaneButtons />} />
                 : <div className="flex flex-none items-center gap-3 border-b border-slate-200 bg-white px-4 py-2.5 text-[12.5px] text-slate-600" role={homeError ? "alert" : "status"} data-plan-work-loading>
                     <span>{homeError || home?.lockedWords || home?.message || "Loading your plan..."}</span>
-                    <button type="button" className="font-semibold underline" onClick={() => navigate(chatViewRoute("plan"))}>{HOME_WORDS.backToPlan}</button>
+                    <button type="button" className="font-semibold underline" onClick={() => navigate(planHere)}>{HOME_WORDS.backToPlan}</button>
                   </div>}
               {!pieceFrom(params.get("piece")) && !home ? (
                 <div className="min-h-0 flex-1" data-plan-work-waiting />

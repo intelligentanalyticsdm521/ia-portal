@@ -44,8 +44,8 @@ import { FLOW_PIECES, FLOW_TABS, flowTabFrom, type FlowStepKey, type FlowTab } f
 import { defaultPlanYear } from "../../lib/businessPlan";
 import { Earn, Locked, OneType } from "../stella/ProfitPlanPage";
 import { PP_WORDS, ULTRA_UPGRADE_ROUTE, profitState, type ProfitPayload } from "../../lib/profitPlan";
-import { IDA_MANAGERS_ENABLED } from "../../config/featureFlags";
-import { planPlaceFrom, planTabsRoute } from "../../lib/planTabs";
+import { IDA_MANAGERS_ENABLED, SBP_TABS } from "../../config/featureFlags";
+import { planPlaceFrom, planTabsRoute, withOld } from "../../lib/planTabs";
 
 const LINE = "#E2E6EF";
 const INK = "#0B1020";
@@ -106,10 +106,12 @@ function WasNow({ was, now, why }: { was?: string | null; now?: string | null; w
  * entry, change the destination"; pages/ida/PlanTabsPage). An old link's ?tab= lands where that part went. The page as
  * it was stays reachable with ?old=1 until Brandon has walked both (Gate D), and is what shows while the managers'
  * switch is off (Ask IDA > Strategic Business Plan is not on the menu then).
+ * 8 Dec 2026: behind the Portal build setting VITE_SBP_TABS (config/featureFlags.ts SBP_TABS; off in .env.production
+ * until Brandon has walked both): while it is off the row opens this page as it was, with its own Tour.
  */
 export function ManagerPlanPage({ m }: { m: ManagerDef }) {
   const [params] = useSearchParams();
-  if (IDA_MANAGERS_ENABLED && params.get("old") !== "1") {
+  if (IDA_MANAGERS_ENABLED && SBP_TABS && params.get("old") !== "1") {
     const to = planPlaceFrom({ get: (k) => (k === "plan" ? m.kind : params.get(k)) });
     return <Navigate replace to={planTabsRoute(m.kind, to.tab, { sub: to.sub, panel: to.panel })} />;
   }
@@ -385,7 +387,7 @@ export function ReportTab({ m, data, go, year, quarter, typeKey, weeksElsewhere 
   const stampRow = (
     <div className="flex flex-wrap items-center gap-2 text-[12px]" style={{ color: MUTED }} data-same-run>
       {stamp && <span className="rounded-full px-2.5 py-px font-semibold" style={{ background: "rgba(139,61,255,.08)", color: "#7A36E0" }}>{stamp}</span>}
-      <Link to={BUSINESS_PLAN_ROUTE} className="underline" data-open-plan>{MANAGER_WORDS.openPlan}</Link>
+      <Link to={withOld(BUSINESS_PLAN_ROUTE, params.get("old") === "1")} className="underline" data-open-plan>{MANAGER_WORDS.openPlan}</Link>
       <span>·</span>
       <button type="button" className="underline disabled:opacity-50" disabled={running} onClick={() => void runAgain()} data-action="run-again">{MANAGER_WORDS.runAgain}</button>
     </div>
@@ -465,8 +467,9 @@ export function StellaEarnings({ typeKey, go }: { typeKey: string | null; go: (n
   }, [get, ready]);
   useEffect(() => { load(); }, [load]);
   const state = profitState(d);
-  const toPlan = () => navigate(BUSINESS_PLAN_ROUTE);
-  const toCounted = () => navigate(`${BUSINESS_PLAN_ROUTE}&tab=counted`);
+  const [sp] = useSearchParams();
+  const toPlan = () => navigate(withOld(BUSINESS_PLAN_ROUTE, sp.get("old") === "1"));
+  const toCounted = () => navigate(withOld(`${BUSINESS_PLAN_ROUTE}&tab=counted`, sp.get("old") === "1"));
   return (
     <section className="flex flex-col gap-2" data-stella-earnings data-tour="stella-report-earn">
       <h3 className="m-0 text-[13px] font-bold" style={{ color: INK }}>What your jobs earn</h3>

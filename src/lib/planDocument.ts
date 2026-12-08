@@ -13,7 +13,7 @@ export interface PlanDocInput {
   logo: string | null; brand: string; business: string | null; year: number; title: string; question: string; status: string; run: string | null; manager: string;
   summary: { verdict: string[]; tiles: Array<{ label: string; big: string; sub: string }>; moves: string[] };
   stand: { charts: DocChart[]; working: string[]; notWorking: string[]; notRead: string };
-  strategy: { goal: string | null; how: string | null; initiatives: Array<{ title: string; what: string; who: string; expected: string; status: string }>; gaps: string[]; working: string[]; consultant: string[]; changes: Array<{ title: string; was: string; now: string; why: string | null }> };
+  strategy: { goal: string | null; how: string | null; initiatives: Array<{ title: string; what: string; why?: string | null; who: string; expected: string; status: string }>; gaps: string[]; working: string[]; consultant: string[]; changes: Array<{ title: string; was: string; now: string; why: string | null }> };
   days: { month: string; tasks: DocTask[]; notes: string[]; checks: string[] };
   forecast: Array<{ title: string; last: string; flat: string; plan: string | null; goal: string | null; from: string }>;
   budget: { rows: Array<{ plan: string | null; item: string; forWhat: string; when: string; monthly: string; total: string }>; monthly: string; total: string; toPrice: number; empty: string };
@@ -85,7 +85,7 @@ export function planDocumentHtml(d: PlanDocInput): string {
     <div class="two"><div><h3>Working</h3>${list(d.stand.working, "Nothing yet.")}</div><div><h3>Not working</h3>${list(d.stand.notWorking, "Nothing yet.")}</div></div>
     <p class="src">Not read this run: ${esc(d.stand.notRead)}</p></section>`);
   s.push(`<section data-doc="strategy"><h2>3. Strategy</h2>${d.strategy.goal ? `<p class="verdict"><b>The goal:</b> ${esc(d.strategy.goal)}</p>` : ""}${d.strategy.how ? `<p><b>How:</b> ${esc(d.strategy.how)}</p>` : ""}
-    ${d.strategy.initiatives.map((i, n) => `<div class="init"><b>${n + 1}. ${esc(i.title)}</b> <span class="pill">${esc(i.status)}</span><br><span class="muted">What</span> ${esc(i.what)}<br><span class="muted">Who</span> ${esc(i.who)}<br><span class="muted">Expected</span> ${esc(i.expected)}</div>`).join("") || `<p class="muted">No initiatives yet.</p>`}
+    ${d.strategy.initiatives.map((i, n) => `<div class="init"><b>${n + 1}. ${esc(i.title)}</b> <span class="pill">${esc(i.status)}</span><br><span class="muted">What</span> ${esc(i.what)}<br>${i.why ? `<span class="muted">Why</span> ${esc(i.why)}<br>` : ""}<span class="muted">Who</span> ${esc(i.who)}<br><span class="muted">Expected</span> ${esc(i.expected)}</div>`).join("") || `<p class="muted">No initiatives yet.</p>`}
     ${d.strategy.gaps.length ? `<h3>Gaps it closes</h3>${list(d.strategy.gaps, "")}` : ""}${d.strategy.working.length ? `<h3>What's working</h3>${list(d.strategy.working, "")}` : ""}${d.strategy.consultant.length ? `<h3>Consultant work asked for</h3>${list(d.strategy.consultant, "")}` : ""}
     ${d.strategy.changes.length ? `<h3>Changes waiting for your yes</h3>${d.strategy.changes.map((x) => `<div class="init"><b>${esc(x.title)}</b><br><span class="muted">Was</span> ${esc(x.was)}<br><span class="muted">Now</span> ${esc(x.now)}${x.why ? `<br><span class="muted">Why</span> ${esc(x.why)}` : ""}</div>`).join("")}` : ""}</section>`);
   s.push(`<section data-doc="days"><h2>4. 90 days</h2><p class="muted">${esc(d.days.month)} · status comes from your plan's own records</p>

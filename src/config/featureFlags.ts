@@ -164,3 +164,17 @@ export const INTEGRATIONS_APP_PAGES: boolean = integrationsAppPagesFlag(viteEnv)
 // apps are not approved yet, so no business can connect either one: leave it off in production
 // until one is.
 export const WORKFLOW_CONNECTED_APPS: boolean = readSwitch(viteEnv.VITE_WORKFLOW_CONNECTED_APPS, viteEnv.PROD !== true);
+
+// THE STRATEGIC BUSINESS PLAN AS PLAN PILLS + SEVEN TABS (mockup "Strategy Plan Tabs", approved by Brandon 8 Dec 2026:
+// "Approved, build it"; built 7 Dec 2026 as pages/ida/PlanTabsPage.tsx). Gate D (WORK_PROCESS section 9): nothing is
+// retired until Brandon has walked BOTH screens. ON: Ask IDA > Strategic Business Plan opens the plan pills + seven tabs,
+// the four Insights > <X> Strategy rows open it with that plan picked, and its More menu still opens the old page. OFF:
+// the plan page and the four strategy pages exactly as they were, with their own Tours and Self Guided
+// (journeys/content/sbpPageTutorials.ts) and How To. Read the same way as CONSULTING_CLIENT_V2: OFF on a production
+// build unless VITE_SBP_TABS=on is set (.env.production says off), ON in DEV (the review host) and in the node test
+// runner, which has no import.meta.env. test/sbp-tabs-1208.test.mjs pins "off" in .env.production.
+/** Pure: the switch from a settings bag (testable under node). */
+export function sbpTabsFlag(env: Record<string, unknown> | undefined | null): boolean {
+  return readSwitch(env?.VITE_SBP_TABS, env?.PROD !== true);
+}
+export const SBP_TABS: boolean = sbpTabsFlag(viteEnv);

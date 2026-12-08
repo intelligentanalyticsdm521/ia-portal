@@ -73,7 +73,8 @@ test("item 5 (A1): verdicts read On track / Keep an eye on / Needs attention; Wa
   // 7 Dec 2026 (the plan as pills + seven tabs): the four strategy rows open the one plan screen; their stop for the
   // findings is Where you stand (journeys/content/planTabsContent.ts, one text for all four).
   for (const f of ["arionPages", "sparkPages", "oliverPages", "stellaPages"]) {
-    assert.match(read(`src/journeys/content/${f}.ts`), /_plan: planTabsPageContent\("(arion|spark|oliver|stella)"\)/, `${f}: its strategy row uses the plan screen's words`);
+    // 8 Dec 2026: strategyRowContent is the plan screen's words while VITE_SBP_TABS is on (planTabsContent.ts).
+    assert.match(read(`src/journeys/content/${f}.ts`), /_plan: strategyRowContent\("(arion|spark|oliver|stella)"\)/, `${f}: its strategy row uses the plan screen's words`);
   }
   const line = read("src/journeys/content/planTabsContent.ts").split("\n").find((l) => l.includes('title: "Where you stand"'));
   assert.match(line, /On track, Keep an eye on or Needs attention/, "the Where you stand tour stop");

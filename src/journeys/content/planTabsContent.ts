@@ -5,6 +5,8 @@
 // PURE: no React.
 import type { PageContent } from "../pageGuide";
 import { MANAGER_NAMES, type ManagerNameKind } from "../../lib/managerNames";
+import { SBP_TABS } from "../../config/featureFlags";
+import { SBP_PAGE_STRATEGY_ROWS } from "./sbpPageTutorials";
 
 const SHORT: Readonly<Record<ManagerNameKind, string>> = Object.freeze({ arion: "Digital Brand", spark: "Growth", oliver: "Operations", stella: "Financial" });
 const OFF = "This shows once IDA as your manager is switched on for your business and it has IDA Ultra. Press Next.";
@@ -51,4 +53,13 @@ export function planTabsPageContent(kind: ManagerNameKind): PageContent {
       { targetSelector: "[data-plan-needs]", advance: "click", title: "Open Needs you", body: "Click Needs you: what waits for you on every plan. Approve the week, or each line's Approve, Change something or Skip, is your own step; this walk does not press them. Close it and click Finish.", placement: "bottom" },
     ],
   };
+}
+
+/**
+ * The Tour and Self Guided of a product's Insights > <X> Strategy row: the plan screen's (above) while the Portal build
+ * setting VITE_SBP_TABS is on, the strategy page's as it was while it is off (journeys/content/sbpPageTutorials.ts), so
+ * a Tour never teaches a screen the switch has not shown (8 Dec 2026).
+ */
+export function strategyRowContent(kind: ManagerNameKind, tabs: boolean = SBP_TABS): PageContent {
+  return tabs ? planTabsPageContent(kind) : SBP_PAGE_STRATEGY_ROWS[kind];
 }

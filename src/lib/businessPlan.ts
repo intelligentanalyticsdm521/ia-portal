@@ -65,12 +65,18 @@ export interface BusinessPlanPage {
 /** One strategy's start row on the Strategic Business Plan (A-SBP-CONSULTANT-FLOW, approved 20 Nov 2026). */
 export interface StartRow { piece: Piece; name: string; agent: string; questions: number; focus: Focus; live: boolean; state: "not_started" | "started" | "written" | "soon"; answered: number; step: number | null; words: string }
 export interface PlanVersion { id: string; version: number; status: "draft" | "approved" | "replaced"; writtenFrom: "data_only" | "interview"; label: string | null; createdAt: string | null; summary: string | null }
+/**
+ * A card the owner approved in a strategy's Who does what, as the plan keeps it. detail (what it is), closes (the gap
+ * it closes: the initiative's Why) and effort (the time or AI usage it takes) are kept on plans written from 8 Dec 2026
+ * (LUMEN strategyFlow partOf); a plan written before has none of them and the screen leaves those lines out.
+ */
+export interface PlanCard { title: string; product: string | null; change: string | null; knowBy: string | null; detail?: string | null; closes?: string | null; effort?: string | null }
 export interface PlanPart {
   piece: Piece; name: string; label: string; writtenAt: string; goal: string | null; rateLine: string | null; brief: string | null; oneLine: string | null;
   recommended: { title: string; math: string } | null;
   working: Array<{ title: string; detail: string }>; gaps: Array<{ title: string; detail: string; verdict: string }>;
-  you: Array<{ title: string; product: string | null; change: string | null; knowBy: string | null }>;
-  ida: Array<{ title: string; product: string | null; change: string | null; knowBy: string | null }>;
+  you: Array<PlanCard>;
+  ida: Array<PlanCard>;
   consultant: Array<{ title: string; status: string }>; skipped: Array<{ title: string; reason: string | null }>;
   checkInDay: number | null; watchOnly: boolean;
 }

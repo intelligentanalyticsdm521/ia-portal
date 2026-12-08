@@ -107,7 +107,7 @@ test("Gate B: a How To per manager, Let IDA manage your <area>, each with its To
   for (const t of HELP_TOPICS.filter((x) => /^manage-/.test(x.id))) {
     const key = t.tour[0].split(".")[1];
     // 7 Dec 2026: a strategy row's words are the plan screen's (journeys/content/planTabsContent.ts).
-    assert.match(content, new RegExp(`\\n  ${key}: (\\{|planTabsPageContent\\()`), `${key} has its walkthrough words`);
+    assert.match(content, new RegExp(`\\n  ${key}: (\\{|planTabsPageContent\\(|strategyRowContent\\()`), `${key} has its walkthrough words`); // 8 Dec 2026: strategyRowContent follows VITE_SBP_TABS
     assert.deepEqual(t.selfGuided, t.tour);
     for (const s of t.sections) for (const line of [...(s.text || []), ...(s.steps || [])]) assert.doesNotMatch(line, /—|–|tenant|credits/i, line);
   }

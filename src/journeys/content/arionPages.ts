@@ -11,7 +11,7 @@
 import type { PageContentMap } from "../pageGuide";
 import { BRAND } from "../../config/brand";
 import { MANAGER_NAMES } from "../../lib/managerNames";
-import { planTabsPageContent } from "./planTabsContent";
+import { strategyRowContent } from "./planTabsContent";
 
 export const ARION_PAGES: PageContentMap = {
   // ── Dashboard ───────────────────────────────────────────────────────────
@@ -1095,7 +1095,7 @@ export const ARION_PAGES: PageContentMap = {
   },
   // IDA as your manager (16 Nov 2026, MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16, built as drawn). IDA Ultra since 17 Nov 2026; names from src/lib/managerNames.ts; behind VITE_IDA_MANAGERS.
   // 7 Dec 2026: this row opens the one plan screen with its plan picked (journeys/content/planTabsContent.ts).
-  arion_ia_insights_presence_plan: planTabsPageContent("arion"),
+  arion_ia_insights_presence_plan: strategyRowContent("arion"),
   arion_ia_insights_intelligence: {
     title: "Intelligence: where things are heading",
     body:

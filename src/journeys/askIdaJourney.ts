@@ -36,6 +36,8 @@
 import type { Journey, JourneyStep } from "./types";
 import { PLATFORM_BLUE } from "../config/productTheme";
 import { ARGUS_DO_STEPS } from "./argusDoJourney";
+import { SBP_TABS } from "../config/featureFlags";
+import { SBP_PAGE_FLOW_START, SBP_PAGE_PLAN, SBP_PAGE_STRATEGY } from "./content/sbpPageTutorials";
 
 const PAGE = "/app/services/argus_chat?view=chats";
 const NEW_CHAT = "/app/services/argus_chat?view=new";
@@ -43,7 +45,7 @@ const PROJECTS = "/app/services/argus_chat?view=projects";
 const NEEDS = "/app/services/argus_chat?view=needs";
 const PLAN = "/app/services/argus_chat?view=plan";
 const PLAN_OFF = "The Strategic Business Plan shows here once the IDA managers are switched on for your business and it has IDA Ultra.";
-const FLOW_START = "The interview shows here once it is open: on your Strategic Business Plan pick a strategy, open its Strategy tab and press the interview button, or type Let's do my 2027 business plan in the chat. Press Next.";
+const FLOW_START = !SBP_TABS ? SBP_PAGE_FLOW_START : "The interview shows here once it is open: on your Strategic Business Plan pick a strategy, open its Strategy tab and press the interview button, or type Let's do my 2027 business plan in the chat. Press Next.";
 export const ASK_IDA_SECTION = "Ask IDA: bubble, panel, full chat";
 
 export const ASK_IDA_STEPS: JourneyStep[] = [
@@ -336,6 +338,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
     label: "Strategic Business Plan",
     sectionLabel: ASK_IDA_SECTION,
     route: PLAN,
+    ...(SBP_TABS ? {
     keywords: ["strategic business plan", "business plan", "ida business manager", "my plan for next year", "actionable plan", "what do we do next year", "updates to the platforms", "your focus", "focus watch off", "run again", "how it's counted", "plan tabs", "90 days", "forecast", "budget", "monthly review", "needs you", "plan pdf", "where you stand"],
     // THE PLAN AS PLAN PILLS + SEVEN TABS (approved by Brandon 7 Dec 2026; pages/ida/PlanTabsPage.tsx; mockup
     // walks/MOCKUP_STRATEGY_PLAN_TABS_2026-12-07). One screen for the whole-business plan and the four strategies.
@@ -380,6 +383,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
       { targetSelector: "[data-plan-more]", advance: "click", waitForMs: 8000, title: "More", body: "Click More.", placement: "bottom" },
       { targetSelector: "[data-plan-counted]", advance: "click", title: "How it's counted", body: "Click How it's counted: your minutes per call, email and visit, how overhead is shared and Too few to judge, one place read by every report. Close it and click Finish when you are done.", placement: "left" },
     ],
+    } : SBP_PAGE_PLAN),
   },
   {
     // The interview INSIDE THE PLAN (approved mockup walks/MOCKUP_PLAN_INTERVIEW_IN_CHAT_2026-11-20.html v6, 22 Nov 2026;
@@ -392,12 +396,12 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
     sectionLabel: ASK_IDA_SECTION,
     route: PLAN,
     keywords: ["let's do my 2027 business plan", "start the interview", "continue in chat", "business plan interview", "strategy interview", "digital brand strategy interview", "work on it with ida", "is anything running", "am i done with my plan", "what's happening", "step 2 of 5", "which strategy am i on", "answer a question", "skip a question", "right now line", "my brief", "write my brief", "where you are", "your goal", "use it change it skip", "ask ia about this", "check-in day", "write my 2027 plan", "write it from my data only", "documents pane"],
-    explain: {
+    explain: SBP_TABS ? {
       title: "Work on your plan with IDA, like a consultant would",
       body: "Open your Strategic Business Plan, pick a strategy's pill, open its Strategy tab and press Start the interview (or Continue, or Open the interview), or type Let's do my 2027 business plan in Ask IDA. The interview opens in the Ask IDA panel beside your plan, never as a separate chat in your list. The line under Ask IDA names the strategy you are in; the plan's tabs beside it show where it stands. The conversation is in the middle: short questions, one at a time; your brief as a document; where you stand and a realistic goal; then the plan one step at a time, each showing the actual text IDA wrote; your check-in day; and Write my 2027 plan. On the right, Documents holds the brief, Where you are today and the plan, and What's happening says what is waiting on you, running or done. Digital Brand is first, then Growth (your revenue goal), Operations (8 questions, a margin goal in percent) and Financial (9 questions, books first, a profit goal in dollars). If your books are missing invoices, IDA says she can't write the Financial plan yet: Open Ledger > Transactions, then Read my books again.",
       targetSelector: '[data-tour="pt-ida-panel"], [data-tour="sbp-work-head"], [data-tour="pt-pills"], [data-tour="ida-business-plan"], [data-tour="rail-ask-ida"]',
       placement: "bottom",
-    },
+    } : SBP_PAGE_STRATEGY.explain,
     onPage: [
       { title: "Where you are, at the top", body: "The four strategies each say where they are: not started, step 2 of 5, or done. Press one to work on it. Under them are the five steps of the one you are in, with a check on the ones that are done, and one line: where you are, like You're on: Discover, question 2 of 12, and whether anything is running.", targetSelector: '[data-tour="sbp-work-head"]', placement: "bottom", whenMissing: FLOW_START },
       { title: "IDA's question", body: "IDA asks one question at a time; the small line under it starts with Right now: and gives your real numbers, or says why IDA asks.", targetSelector: '[data-tour="ida-plan-interview"], [data-tour="argus-do-chat"]', placement: "left", whenMissing: FLOW_START },
@@ -413,9 +417,11 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
     // Self Guided: open the interview's chat and read each part as it comes. Every answer, Use it, Skip, Write my brief
     // and Write my plan is the owner's own press; this walk only points.
     doIt: [
+      ...(SBP_TABS ? ([
       { targetSelector: '[data-seven-tab="strategy"]', advance: "click", waitForMs: 8000, title: "Open Strategy", body: "Pick a strategy's pill first if you are on Whole business, then click the Strategy tab.", placement: "bottom", whenMissing: PLAN_OFF },
       { targetSelector: "[data-sbp-start-interview], [data-sbp-work]", advance: "click", waitForMs: 8000, title: "Open the interview", body: "Click Start the interview, Continue the interview or Open the interview. It opens in the Ask IDA panel beside your plan. Nothing is sent or written by opening it.", placement: "bottom", whenMissing: "Pick a strategy's pill (Digital Brand, Growth, Operations or Financial) and open its Strategy tab: the interview button is at the top. Press Next." },
       { targetSelector: '[data-tour="pt-ida-panel"], [data-tour="sbp-work-head"]', advance: "next", waitForMs: 15000, title: "Where you are", body: "The line under Ask IDA names the strategy this interview is for. To switch, pick another plan's pill and open its interview. Click Next.", placement: "left", whenMissing: FLOW_START },
+      ] as NonNullable<JourneyStep["doIt"]>) : SBP_PAGE_STRATEGY.firstSteps),
       { targetSelector: '[data-tour="ida-plan-interview"]', advance: "next", waitForMs: 15000, title: "IDA's message", body: "This is the one thing waiting for you: a question, your brief, your goal or a plan step. Everything before it is above, with your answers. Click Next.", placement: "left", whenMissing: FLOW_START },
       { targetSelector: '[data-tour="argus-do-message"]', advance: "next", waitForMs: 8000, title: "Answer here", body: "Type your answer and send it, or tap an example under the question to start from its words. Skip leaves a question out. Answer as many as you like, then click Next.", placement: "top" },
       { targetSelector: '[data-tour="ida-plan-interview"]', advance: "next", waitForMs: 6000, title: "After the questions", body: "When all the questions are answered, IDA shows your brief as a document card (Open, then Looks right), then where you stand and a goal to use or change, then the plan one step at a time: Use it, Change it or Skip on each. Each press is yours; this walk does not press them. Click Next.", placement: "left", whenMissing: FLOW_START },
