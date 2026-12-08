@@ -260,7 +260,10 @@ export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, o
   // The text, links, sources and suggestions sit in ARGUS's bubble; the cards stand on their own (as the mockup draws them).
   const groups: Array<{ card: boolean; parts: Array<{ p: Part; i: number }> }> = [];
   parts.forEach((p, i) => {
-    const card = p.type === "permission" || p.type === "done" || p.type === "steps" || p.type === "refused" || p.type === "card" || p.type === "social_plan" || p.type === "strategy_flow" || p.type === "content_plan" || p.type === "content_action" || p.type === "newsletter";
+    const card = p.type === "permission" || p.type === "done" || p.type === "steps" || p.type === "refused" || p.type === "card" || p.type === "social_plan" || p.type === "strategy_flow" || p.type === "content_plan" || p.type === "content_action" || p.type === "newsletter"
+      // IDA's Documents pane setting (8 Dec 2026, clicked on the review stack): drawn as a card so it runs and shows; in the
+      // bubble it drew nothing and the pane never hid what IDA said it hid.
+      || p.type === "docs_filter";
     const last = groups[groups.length - 1];
     if (!card && last && !last.card) last.parts.push({ p, i });
     else groups.push({ card, parts: [{ p, i }] });
