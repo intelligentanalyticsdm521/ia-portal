@@ -45,7 +45,7 @@ import { openBuilder } from '../../builder/builderOpen';
 import { Lock } from 'lucide-react';
 import {
   STEPS, DAYS, NETWORKS, FONT_NAMES, type StepId, type BuildDraft, draftKey, readDraft, emptyBusiness, blankHours, hoursOrNull, servicesFromText, areaFromText, areaText,
-  problemsFor, startingPages, compilePreview, previewDoc, siteAnswers, LIVE_WAIT_NOTE_MS, lookThumb, registrantFrom, registrantProblems,
+  problemsFor, startingPages, compilePreview, previewDoc, siteAnswers, LIVE_WAIT_NOTE_MS, lookPreview, registrantFrom, registrantProblems, isFreeTier,
 } from './buildForm';
 import { BUSINESS_KINDS } from '../../lib/businessProfileForm';
 import { LogoStep } from './LogoStep';
@@ -163,7 +163,8 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
       // The type the site was made with (the consulting cart's New website (WordPress) makes a WordPress site); Fast otherwise.
       setSiteType(p.site.siteType === 'wordpress' ? 'wordpress' : 'static');
       // Update my whole site: the website stays on the domain it has.
-      setAddress({ kind: 'buy', label: p.address.label, domain: p.site.connectedDomain || (mode === 'update' ? p.site.domain || '' : '') });
+      // ARION Free (8 Dec 2026 hotfix D-FREESITE-ADDRESS-STEP-BUY-ONLY): a free website already has its free address, picked at sign-up.
+      setAddress({ kind: isFreeTier(p.site.tier) && mode !== 'update' && !p.site.connectedDomain ? 'free' : 'buy', label: p.address.label, domain: p.site.connectedDomain || (mode === 'update' ? p.site.domain || '' : '') });
       // A first build shows the build it has; Update starts a new one unless one is still running.
       const showing = mode === 'update' ? ['queued', 'running'] : ['queued', 'running', 'ready'];
       if (p.latestBuild && showing.includes(p.latestBuild.status)) setBuild(p.latestBuild);
@@ -216,7 +217,8 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
 
   // The free address: is it free?
   useEffect(() => {
-    if (address.kind !== 'free' || !address.label) { setFreeCheck(null); return; }
+    // A free website's own address is already its own: nothing to check.
+    if (address.kind !== 'free' || !address.label || (pre && isFreeTier(pre.site.tier))) { setFreeCheck(null); return; }
     let cancelled = false;
     const label = address.label;
     const t = setTimeout(() => {
@@ -240,9 +242,9 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
   const state = useMemo(() => ({
     business: { ...business, services: servicesFromText(servicesText), serviceArea: areaFromText(areaInput, business.serviceArea) },
     brand: brand as BuildBrand, look, pages, address, products, update: keepAddress,
-    addressOk: !!freeCheck && freeCheck.ok && freeCheck.label === address.label,
+    addressOk: (address.kind === 'free' && !!pre && isFreeTier(pre.site.tier) && !!address.label) || (!!freeCheck && freeCheck.ok && freeCheck.label === address.label),
     domainBought: !!bought && bought === address.domain,
-  }), [business, servicesText, areaInput, brand, look, pages, address, freeCheck, bought, products, keepAddress]);
+  }), [business, servicesText, areaInput, brand, look, pages, address, freeCheck, bought, products, keepAddress, pre]);
 
   /* ── ARGUS on the side: one call per owner turn; a failure never blocks. ── */
   const ask = async (base: InterviewState, skip = false) => {
@@ -536,13 +538,13 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
               </select>
             </Field>
           </div>
-          <Field title="What you do" sub="Picks the starting pages and words."><input className={input} value={business.industry} onChange={(e) => setB({ industry: e.target.value })} placeholder="Lawn care and landscaping" data-testid="build-industry" /></Field>
+          <Field title="What you do" sub="Picks the starting pages and words."><input className={input} value={business.industry} onChange={(e) => setB({ industry: e.target.value })} placeholder="What your business does" data-testid="build-industry" /></Field>
           <Field title="Your services (one per line)" sub={serviceCount ? `Each gets its own page under Services (${serviceCount}).` : 'Each gets its own page under Services.'}>
             <textarea className={`${input} min-h-[96px]`} value={servicesText} onChange={(e) => setServicesText(e.target.value)} data-testid="build-services" />
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field title="Where you work" sub="Towns or cities, separated by commas."><input className={input} value={areaInput} onChange={(e) => setAreaInput(e.target.value)} placeholder="For example: Springfield, Riverside, Fairview" /></Field>
-            <Field title="Your current website (optional)" sub="We read it for words and pictures to keep."><input className={input} value={business.websiteUrl} onChange={(e) => setB({ websiteUrl: e.target.value })} placeholder="summitlawn.com" /></Field>
+            <Field title="Where you work" sub="Towns or cities, separated by commas."><input className={input} value={areaInput} onChange={(e) => setAreaInput(e.target.value)} placeholder="The towns or areas you serve" /></Field>
+            <Field title="Your current website (optional)" sub="We read it for words and pictures to keep."><input className={input} value={business.websiteUrl} onChange={(e) => setB({ websiteUrl: e.target.value })} placeholder="yourbusiness.com" /></Field>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field title="Phone"><input className={input} value={business.phone} onChange={(e) => setB({ phone: e.target.value })} /></Field>
@@ -571,7 +573,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
               );
             })}
           </fieldset>
-          <Field title="What makes you different"><textarea className={input} value={business.differentiators} onChange={(e) => setB({ differentiators: e.target.value })} placeholder="Family owned since 2009, same crew every visit, free estimates in 24 hours" /></Field>
+          <Field title="What makes you different"><textarea className={input} value={business.differentiators} onChange={(e) => setB({ differentiators: e.target.value })} placeholder="What customers like about you" /></Field>
           <Field title="Your story"><textarea className={input} value={business.description} onChange={(e) => setB({ description: e.target.value })} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field title="One line about you (tagline)"><input className={input} value={business.tagline} onChange={(e) => setB({ tagline: e.target.value })} /></Field>
@@ -698,10 +700,20 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
           <p className="max-w-2xl text-sm text-slate-500">Every look uses YOUR brand colors and fonts. Bold adds accent colors worked out from your brand colors. You can switch looks later without retyping a word.</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {looks.map((l) => {
-              const t = lookThumb(l.id, brand.colors, l.id === 'bold' ? accents : []);
+              const t = lookPreview(l.id, brand.colors, l.id === 'bold' ? accents : []);
               return (
                 <button key={l.id} type="button" data-testid={`build-look-${l.id}`} onClick={() => setLook(l.id)} className={`overflow-hidden rounded-lg border text-left ${look === l.id ? 'border-2 border-slate-900' : 'border-slate-200'}`}>
-                  <div className="flex h-24 items-end p-2 text-[11px]" style={{ background: t.background, color: t.color, fontFamily: brand.fonts.heading }}>{business.name || 'Your business'}</div>
+                  <div className="grid h-28 grid-rows-[auto_1fr] overflow-hidden" style={{ background: t.page.background, color: t.page.color }} data-testid={`build-look-preview-${l.id}`} aria-hidden>
+                    <div className="truncate px-2 py-1 text-[11px] font-bold" style={{ background: t.header.background, color: t.header.color, fontFamily: brand.fonts.heading }}>{business.name || 'Your business'}</div>
+                    <div className="grid content-center gap-1.5 px-2" style={{ fontFamily: brand.fonts.body }}>
+                      {t.bands.length > 0 && <div className="flex h-2 gap-0.5">{t.bands.map((c, i) => <span key={i} className="flex-1 rounded-sm" style={{ background: c }} />)}</div>}
+                      <span className="block h-2 w-4/5 rounded-sm" style={{ background: t.headline }} />
+                      <span className="flex items-center gap-2">
+                        <span className="rounded px-2 py-0.5 text-[10px] font-semibold" data-preview="button" style={{ background: t.button.background, color: t.button.color }}>Call us</span>
+                        <span className="text-[10px] font-semibold underline" data-preview="link" style={{ color: t.accent, textDecorationColor: t.accent }}>Learn more</span>
+                      </span>
+                    </div>
+                  </div>
                   <div className="p-2 text-xs"><strong>{l.name}</strong>{pre.suggestedLook === l.id && <span className="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">Suggested</span>}<div className="text-slate-500">{l.blurb}</div></div>
                 </button>
               );
@@ -813,13 +825,19 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
           </div>
           <fieldset className="grid gap-2 text-sm">
             <legend className="text-xs font-semibold text-slate-700">Address</legend>
+            {pre && isFreeTier(pre.site.tier) && !keepAddress ? (
+              <div className="grid gap-1" data-testid="build-free-address">
+                <span>Your free address: <strong>{address.label}.{pre.address.freeDomain}</strong>. It is yours.</span>
+                <span className={hint}>Want your own domain instead? It comes with ARION Standard. You can add it any time from Digital Presence &gt; Website.</span>
+              </div>
+            ) : (<>
             {/* No free address (Brandon, 6 Nov 2026: "we don't want them to be doing a free address. That's not an option we want."): a website goes on a domain the business buys or brings. */}
             <label className="flex items-center gap-2"><input type="radio" checked={address.kind === 'buy'} onChange={() => setAddress({ ...address, kind: 'buy' })} /> Buy a domain</label>
             {address.kind === 'buy' && (
               <div className="ml-6 grid gap-2">
                 <span className={hint}>{pre.address.domainRule} The domain is registered to your business (you own it), with privacy protection on.</span>
                 <span className="flex gap-2">
-                  <input className={input} value={domainQuery} onChange={(e) => setDomainQuery(e.target.value)} placeholder="summitlawn" />
+                  <input className={input} value={domainQuery} onChange={(e) => setDomainQuery(e.target.value)} placeholder="yourbusiness" />
                   <button type="button" className={btn} disabled={busy} onClick={async () => { setBusy(true); setDomainMsg(null); try { setDomains((await api.checkDomains(domainQuery)).results); } catch (e) { setDomainMsg((e as Error).message); } finally { setBusy(false); } }}>Search</button>
                 </span>
                 {domains?.map((d) => (
@@ -847,10 +865,11 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
             <label className="flex items-center gap-2"><input type="radio" checked={address.kind === 'byod'} onChange={() => setAddress({ ...address, kind: 'byod' })} /> Bring a domain I own</label>
             {address.kind === 'byod' && (
               <div className="ml-6 grid gap-1">
-                <input className={`${input} max-w-xs`} value={address.domain} onChange={(e) => setAddress({ ...address, domain: e.target.value.toLowerCase().trim() })} placeholder="summitlawn.com" />
+                <input className={`${input} max-w-xs`} value={address.domain} onChange={(e) => setAddress({ ...address, domain: e.target.value.toLowerCase().trim() })} placeholder="yourbusiness.com" />
                 <span className={hint}>Your website goes on this domain once its nameservers point to us. We show you how after the build.</span>
               </div>
             )}
+            </>)}
           </fieldset>
           <p className="text-xs text-slate-500" data-testid="build-move-site">Moving an existing website? <a className="font-semibold text-blue-700 underline" href={moveSiteHref} data-tour="build-move-site">Bring your current site over</a> instead: we read your WordPress or HTML website and turn every page into Website Studio pages, in Staging, for you to check first.</p>
           </>)}
