@@ -143,7 +143,7 @@ import { ArgusDoChat } from "../../components/argus/do/ArgusDoChat";
 import {
   ASK_IDA_FOOT, ASK_IDA_PLACEHOLDER, ASK_IDA_TITLE, EDIT_PROJECT_LABEL, HIDE_WORK_LABEL, NEEDS_LABEL, NEW_CHAT_LABEL, NEW_PROJECT_LABEL,
   OTHER_CHATS_HEAD, PANEL_LABEL, PROJECTS_HEAD, SEARCH_EMPTY, SEARCH_LABEL, SHOW_WORK_LABEL, SHRINK_TITLE,
-  chatSize, chatsInHead, pageBeforeChat, searchChats, shortWhen,
+  chatSize, chatsInHead, dockOpenChat, pageBeforeChat, searchChats, shortWhen,
 } from "../../lib/askIda";
 import type { RoutedProduct } from "../../lib/idaRouting";
 import { FoldIcon, IDA_ACCENT, IdaHdLogo, IdaOrb, ListHead, ListItem } from "../../components/ida/IdaParts";
@@ -1054,7 +1054,7 @@ export function AskArgusPage() {
   );
 
   // Panel: the same chat, docked beside the page you were on.
-  const shrink = () => { chatSize.set("panel"); navigate(pageBeforeChat()); };
+  const shrink = () => { dockOpenChat(); chatSize.set("panel"); navigate(pageBeforeChat()); };
 
   // The open chat's head (the mockup's): the orb, its title, its project, then Panel. The Project
   // picker, Rename and Delete stay as small controls (a chat moves into a project here).

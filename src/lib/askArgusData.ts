@@ -39,12 +39,14 @@ import type { GoogleBusinessState } from "./googleBusinessConnect";
 // 16 Nov 2026 (D-ASKIDA-CANNED-HELP-MISSES-QUESTION): "channel", connecting a social
 // network, answered with its live state and the steps (lib/socialConnect.ts).
 // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): "today", what to work on, from the business's own records.
-export type DataIntent = "flow" | "call_list" | "leads" | "campaigns" | "approvals" | "plan" | "channel" | "today";
+// ask-ida-pass2-1208 (test bank B17): "who owes me money" is "owed", the number from Invoices > Who to chase, never a How To.
+export type DataIntent = "flow" | "call_list" | "leads" | "campaigns" | "approvals" | "plan" | "channel" | "today" | "owed";
 
 // -- which question is about the business's own data ------------------------------------
 
 const WF = "(?:journeys?|workflows?|automations?|flows?|sequences?|drips?)";
 const INTENTS: ReadonlyArray<[DataIntent, RegExp]> = [
+  ["owed", /\bwho (still )?owes (me|us)\b|\bhow much (am i|are we|is) (still )?owed\b|\bwho hasn'?t paid\b|^\s*(show me |list |what are |any )?(my |the )?(unpaid|overdue|outstanding|past[- ]due|late) invoices\s*\??\s*$|\bmoney (i'?m|we'?re|i am|we are) owed\b/i],
   ["approvals", /\b(waiting|wait|pending|needs?|need)\b.{0,30}\b(approv\w*|my ok|my okay|sign.?off)|\bwhat('?s| is| are)? (waiting|pending) (for|on) me\b|\bapprovals? (waiting|pending)\b|\banything (for me )?to approve\b|\bwhat (do|should|must) i (need to )?approve\b|\bwhat needs me\b/i],
   ["call_list", /\bmy call ?list\b|\bwho (should|do|must|can) i (call|phone|ring)\b|\bwho (i )?(should|need to) call\b|\bhow many calls\b|\bcalls? (for |to make )?(today|this week)\b|\bmy calls\b|\bwho to call\b|\bmy call tasks\b/i],
   ["leads", /\bhow many (new )?(leads|inquiries)\b|\bleads? (do i have )?(left|remaining)\b|\b(lead|leads) (allowance|balance|left)\b|\bleads? (have i|did i) used?\b|\bmy lead inbox\b|\bnew leads (today|this week)\b/i],
@@ -171,6 +173,7 @@ export const DATA_GATE: Readonly<Record<DataIntent, string | null>> = Object.fre
   // Each network's own plan line is read in the answer (my_brand_social_connect_<network>).
   channel: null,
   today: null,
+  owed: "oliver_invoices",
 });
 
 /** The help page each data answer links to. */
@@ -183,6 +186,7 @@ export const DATA_PAGE: Readonly<Record<DataIntent, string>> = Object.freeze({
   plan: "settings_plan_pricing",
   channel: "my_brand_calendar",
   today: "spark_approvals",
+  owed: "oliver_invoices",
 });
 
 const card = (index: HelpIndex, id: string, features: DataSources["features"]): HelpCard | null => {
@@ -360,6 +364,25 @@ async function leadsAnswer(src: DataSources, index: HelpIndex): Promise<LocalAns
     lines.push("Lead searches aren't part of your plan, so there's no monthly allowance. Your own leads (forms, chats, texts, calls) still land in the Lead Inbox.");
   }
   return { text: lines.join("\n"), pages: [page, run].filter(Boolean) as HelpCard[] };
+}
+
+// -- who owes the business (ask-ida-pass2-1208, B17) -----------------------------------------
+
+/** GET /invoices/owed (the Who to chase list): the count and the total first, then the three biggest customers. */
+async function owedAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnswer> {
+  const page = card(index, DATA_PAGE.owed, src.features);
+  if (!src.oliverGet) return { text: `What customers owe is on ${page?.name || "Invoices"}, under Who to chase.`, pages: page ? [page] : [] };
+  const body = await src.oliverGet<{ data?: { owed?: number; overdue?: number; invoice_count?: number; customers?: Array<{ label?: string; company?: string | null; people?: string[]; owed?: number; invoice_count?: number }> } }>("/invoices/owed");
+  const d = body?.data || {};
+  const count = Number(d.invoice_count) || 0;
+  if (!count) return { text: "Nobody owes you anything right now: no invoice is open.", pages: page ? [page] : [] };
+  const two = (v: number) => `$${(Math.round((Number(v) || 0) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const people = [...(d.customers || [])].sort((a, b) => (Number(b.owed) || 0) - (Number(a.owed) || 0));
+  const nameOf = (c: { label?: string; company?: string | null; people?: string[] }) => c.label || (c.company ? `${c.company}${c.people?.length ? ` (${c.people[0]})` : ""}` : c.people?.[0] || "A customer");
+  const lines = [`${plural(people.length, "customer owes", "customers owe")} you ${two(Number(d.owed) || 0)} on ${plural(count, "open invoice")}${Number(d.overdue) ? ` (${two(Number(d.overdue))} of it past due)` : ""}.`];
+  for (const c of people.slice(0, 3)) lines.push(`- ${nameOf(c)}: ${two(Number(c.owed) || 0)}`);
+  if (people.length > 3) lines.push(`The rest are on ${page?.name || "Invoices"}, under Who to chase.`);
+  return { text: lines.join("\n"), pages: page ? [page] : [] };
 }
 
 // -- campaigns ------------------------------------------------------------------------------
@@ -570,6 +593,7 @@ export async function answerData(intent: DataIntent, question: string, src: Data
       case "plan": return await planAnswer(src, index);
       case "channel": return await channelAnswer(question, src);
       case "today": return await todayAnswer(src, index);
+      case "owed": return await owedAnswer(src, index);
     }
   } catch {
     const c = card(index, DATA_PAGE[intent], src.features);

@@ -14,7 +14,7 @@
 //
 // Nothing here asks a server or a model: it reads the turns the chat already has. PURE.
 import type { Part, PermissionMode, PermissionRule, SourceItem } from "./argusDo";
-import { DEFAULT_MODES, KIND_LABELS } from "./argusDo";
+import { DEFAULT_MODES, KIND_LABELS, KIND_LIMITS, limitWords } from "./argusDo";
 import { PRODUCT_NAMES, ROUTED_PRODUCTS, productOfHref, type RoutedProduct } from "./idaRouting";
 
 export interface LookedItem {
@@ -172,7 +172,10 @@ export function rulesFollowed(kinds: readonly string[], rules: readonly Permissi
     const label = r?.label || KIND_LABELS[kind] || kind;
     // "Turn helpers on or off (follow-ups, reminders)" reads as its first part in the column.
     const short = label.replace(/\s*\([^)]*\)\s*$/, "");
-    return { kind, label: short, mode, words: `${short}: ${RULE_MODE_WORDS[mode]}` };
+    // An Always with a limit says it (Codex 8 Dec 2026 chase-late-invoices: the card said "more than the Always limit of
+    // up to 10 a day" while this column said only "Always").
+    const limit = mode === "always" && KIND_LIMITS[kind] ? `, ${limitWords({ kind, limit: r?.limit ?? null }).toLowerCase()}` : "";
+    return { kind, label: short, mode, words: `${short}: ${RULE_MODE_WORDS[mode]}${limit}` };
   });
 }
 

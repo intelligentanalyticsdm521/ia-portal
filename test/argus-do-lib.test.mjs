@@ -17,6 +17,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import {
+  STUCK_ASK,
   DO_PATHS, createArgusDoApi, readAnswer, readPart, readRules, readSummary, readConversation, readEnabled, isPortalPath,
   doFailure, DO_FAILED_WORDS, DO_OFF_WORDS, ruleProblem, ruleFixed, limitFor, limitWords, limitFromTyped, limitToTyped, KIND_LIMITS, setWords, permissionButtons,
   answeredWords, showMeFirstAsk, undoLabel, yesterdayIso, doRoute, FREE_HELP, legacyConversationKey, takeLegacyConversationId, DO_GONE_WORDS, KIND_ORDER, DEFAULT_MODES,
@@ -262,7 +263,9 @@ describe("5. free help first, everything else to ARGUS", () => {
       const r = doRoute(q, "/app/services/spark_call_list", deps());
       assert.equal(r.kind, "free", q);
     }
-    assert.deepEqual(doRoute("I'm stuck", "/app/overview", deps()), { kind: "free", route: { kind: "ticket" } });
+    // ask-ida-pass2-1208 (Codex im-stuck): "I'm stuck" asks what is wrong in the chat; a ticket is the button beside it.
+    assert.deepEqual(doRoute("I'm stuck", "/app/overview", deps()), { kind: "free", route: { kind: "answer", message: { text: STUCK_ASK, suggestions: ["Send a support ticket"] } } });
+    assert.deepEqual(doRoute("Send a support ticket", "/app/overview", deps()), { kind: "free", route: { kind: "ticket" } });
   });
   test("questions about the business and work go to ARGUS (the scope's own examples)", () => {
     for (const q of ["What are my projected sales next quarter?", "How can we increase sales?", "Chase my late invoices", "Send an invoice to Lee", "Write a social post about spring", "what is my open rate", "yes"]) {

@@ -51,7 +51,7 @@ import { warmIdaBasic, type Turn } from "../../../lib/idaBasic/engine";
 import type { ChatMessage } from "../../../lib/askArgus";
 import { helpExcerptsFor } from "../../../lib/idaHelpContext";
 import {
-  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, DO_INTRO, DO_PAGE_STARTS, PLAN_SOCIAL_START, doEmptyStarts, doRoute, typedCardAnswer,
+  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, basicTurnsSince, DO_INTRO, DO_PAGE_STARTS, PLAN_SOCIAL_START, doEmptyStarts, doRoute, typedCardAnswer,
   type ArgusDoApi, type PermissionChoice, type SchedulePicked,
 } from "../../../lib/argusDo";
 import { launchHelpTopic, launchJourneyStep, type HelpMode, type TopicMode } from "../../walkthroughs/walkthroughLaunchBus";
@@ -178,7 +178,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const arionOn = locked?.("arion") !== true;
   // The Documents pane rides along (titles and status only), so IDA can hide what is approved or sent when asked.
   const docsPane = useChatPane();
-  const docsFor = () => (docsPane && docsPane.docs.length ? { documents: documentsState(docsPane.docs, docsPane.hideDone), docsHidden: docsPane.hideDone } : {});
+  const docsFor = () => (docsPane ? { documents: documentsState(docsPane.docs, docsPane.hideDone), docsHidden: docsPane.hideDone } : {});
   const contentFor = async () => {
     const extra = docsFor();
     if (!arionOn || !knowledge.ready) return extra.documents ? { shown: null, months: [], ...extra } : null;
@@ -198,7 +198,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     setFreeBusy(true);
     void contentFor().catch(() => null).then((content) => {
       setFreeBusy(false);
-      void store.ask(api, text, page, help, { content, earlier: earlierOf(chat.kept), project: chat.project ?? null });
+      // earlier: the kept chat's messages, and the turns IDA Basic answered here since the last answer (every turn, test bank B12).
+      void store.ask(api, text, page, help, { content, earlier: [...earlierOf(chat.kept), ...basicTurnsSince(state.entries as Parameters<typeof basicTurnsSince>[0])], project: chat.project ?? null });
     });
   };
   const choose = (requestId: string, choice: PermissionChoice, change?: string, pick?: SchedulePicked) => void store.answer(api, requestId, choice, change, pick);

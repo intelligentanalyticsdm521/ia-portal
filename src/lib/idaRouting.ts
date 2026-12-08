@@ -51,6 +51,12 @@ export const TOOL_PRODUCT: Readonly<Record<string, RoutedProduct>> = Object.free
   new_inquiries: "spark",
   overdue_invoices: "oliver",
   invoice_totals: "oliver",
+  // ask-ida-pass2-1208: the readers for who owes, jobs, a customer, spending and leads (crew_hours has no product: null).
+  who_owes: "oliver",
+  jobs_week: "oliver",
+  find_customer: "oliver",
+  spending: "stella",
+  leads_summary: "spark",
   bank_inbox: "stella",
   month_close_readiness: "stella",
   website_pages: "arion",
