@@ -89,8 +89,8 @@ export const SALES_WORDS = Object.freeze({
   boardSubtitle: "Your Sales pipeline, with what it should bring in on top. One deal per person; make a proposal from any card, and signing it makes them a Customer and the deal Won.",
   newDeal: "New deal",
   pickPerson: "Who is this deal for?",
-  pickPersonHelp: "Choose someone from your Lead Inbox or your contacts. Nothing is typed twice.",
-  noPeople: "Nobody matches. People come into your Lead Inbox from your website, chats and lead searches.",
+  pickPersonHelp: "Choose the person this deal is for, from your Lead Inbox or your contacts. Search by their name or email (not the deal or service name). Nothing is typed twice.",
+  noPeople: "Nobody has that name or email. A service name like Spring Cleanup goes in the deal name, after you pick the person. People come into your Lead Inbox from your website, chats and lead searches.",
   proposalMoved: "They were moved from your Lead Inbox to your contacts so the proposal can go to them.",
 });
 

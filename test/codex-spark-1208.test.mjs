@@ -68,3 +68,29 @@ test("Help list can be searched by a page name like NPS", () => {
   assert.equal(searchHelpTree(tree, "zzz").length, 0);
   assert.equal(searchHelpTree(tree, "").length, 1);
 });
+
+test("round 3: phone typed whole stays 555-0142; stored 7 digits read 555-0142", async () => {
+  const { formatPhone } = await import("../src/components/PhoneInput.tsx");
+  assert.equal(formatPhone("555-0142"), "555-0142");
+  assert.equal(formatPhone("5550142"), "(555) 014-2");
+  const { formatPhone: stored } = await import("../src/lib/formatPhone.ts");
+  assert.equal(stored("5550142"), "555-0142");
+  assert.equal(stored("5551234567"), "+1 (555) 123-4567");
+});
+test("round 3: Contacts search checks every word of a full name", () => {
+  const p = src("src/pages/spark/SparkContactsPage.tsx");
+  assert.match(p, /words\.length > 1 \? words\[0\] : search/);
+  assert.match(p, /words\.every\(\(w\) => JSON\.stringify\(r\)/);
+});
+test("round 3: Campaigns has a Sent pill, newest send first", async () => {
+  const { filterCampaigns, campaignStatusCounts } = await import("../src/lib/campaignListView.ts");
+  const rows = [
+    { name: "a", life: "ready", nums: { lastSentAt: "2026-01-01" } }, { name: "b", life: "draft", nums: {} },
+    { name: "c", life: "ready", nums: { lastSentAt: "2026-07-16" } },
+  ];
+  assert.deepEqual(filterCampaigns(rows, "sent", "").map((r) => r.name), ["c", "a"]);
+  assert.equal(campaignStatusCounts(rows).sent, 2);
+});
+test("round 3: the deal's person search says to search by person, not service", () => {
+  assert.match(src("src/lib/salesBoard.ts"), /Search by their name or email \(not the deal or service name\)/);
+});

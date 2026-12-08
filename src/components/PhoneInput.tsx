@@ -46,6 +46,8 @@ export function formatPhone(raw: string): string {
   if (raw == null) return "";
   const s = String(raw);
   if (s.trim().startsWith("+")) return s;
+  // A whole local number typed or pasted at once, "555-0142": keep it as it is (no area code to build).
+  if (/^\s*\d{3}[-. ]\d{4}\s*$/.test(s)) return s.trim().replace(/[. ]/, "-");
   const d = s.replace(/\D/g, "").slice(0, 10);
   if (d.length === 0) return "";
   if (d.length <= 3) return `(${d}`;

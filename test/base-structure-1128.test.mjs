@@ -49,10 +49,10 @@ test("BASE-6: the page label is OLIVER Invoices' own, and a list in memory is cu
 const row = (name, life, subject = null, lastSentAt = null) => ({ name, life, subject, nums: { sent: 0, opened: 0, clicked: 0, tracked: null, lastSentAt } });
 
 test("BASE-5: status pills All, Draft, Ready, Archived with counts; search matches name or subject; Email / SMS stays first", () => {
-  assert.deepEqual(CAMPAIGN_STATUS_PILLS.map((p) => p.label), ["All", "Draft", "Ready", "Archived"]);
+  assert.deepEqual(CAMPAIGN_STATUS_PILLS.map((p) => p.label), ["All", "Draft", "Ready", "Sent", "Archived"]);
   assert.deepEqual(CAMPAIGN_CHANNEL_PILLS.map((p) => p.label), ["Email", "SMS"]);
   const rows = [row("Spring tune-up", "ready", "Book your spring visit"), row("Fall promo", "draft"), row("Old one", "archived"), row("Welcome back", "ready")];
-  assert.deepEqual(campaignStatusCounts(rows), { all: 4, draft: 1, ready: 2, archived: 1 });
+  assert.deepEqual(campaignStatusCounts(rows), { all: 4, draft: 1, ready: 2, sent: 0, archived: 1 });
   assert.equal(campaignMatchesSearch(rows[0], "SPRING VISIT".split(" ")[1]), true, "subject, any case");
   assert.equal(campaignMatchesSearch(rows[0], "  "), true, "blank search keeps everything");
   assert.deepEqual(filterCampaigns(rows, "ready", "").map((r) => r.name), ["Spring tune-up", "Welcome back"]);

@@ -189,13 +189,18 @@ export function SparkContactsPage() {
     setError(null);
     try {
       const params = new URLSearchParams({ view: "mixed", page: String(page), limit: String(PAGE_SIZE) });
-      if (search) params.set("search", search);
+      // A full name ("Jordan Price") is not one string in the records (first and last name are apart), so the
+      // server is asked with its first word and every word is checked here (Codex 8 Dec: search found nobody
+      // while New contact found the same person).
+      const words = search.trim().split(/\s+/).filter(Boolean);
+      if (search) params.set("search", words.length > 1 ? words[0] : search);
       // The server's search matches a LOCATION's name, street, city and
       // postcode as well as the person's own fields, so typing a street finds
       // the customer it belongs to.
       const raw = await get<{ data: MixedCustomerRow[]; meta: MixedListMeta }>(`/api/v1/customers?${params}`);
-      setRows(raw.data || []);
-      setTotal(raw.meta?.total || 0);
+      const every = (raw.data || []).filter((r) => words.length < 2 || words.every((w) => JSON.stringify(r).toLowerCase().includes(w.toLowerCase())));
+      setRows(every);
+      setTotal(words.length > 1 ? every.length : (raw.meta?.total || 0));
       setListMeta(raw.meta || null);
     } catch (err) { setError(err); }
     finally { setLoading(false); }

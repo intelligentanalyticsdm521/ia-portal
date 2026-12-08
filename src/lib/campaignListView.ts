@@ -5,13 +5,14 @@
 import type { Lifecycle } from "./campaignWindow";
 import type { RowNumbers } from "./campaignListRow";
 
-export type CampaignStatusFilter = "all" | Lifecycle;
+export type CampaignStatusFilter = "all" | Lifecycle | "sent";
 
 /** The status pills, in order: All, Draft, Ready, Archived. */
 export const CAMPAIGN_STATUS_PILLS: Array<{ key: CampaignStatusFilter; label: string }> = [
   { key: "all", label: "All" },
   { key: "draft", label: "Draft" },
   { key: "ready", label: "Ready" },
+  { key: "sent", label: "Sent" },
   { key: "archived", label: "Archived" },
 ];
 
@@ -35,9 +36,9 @@ export interface ShownCampaign {
 }
 
 /** How many campaigns each pill would show (the channel's rows, before search). */
-export function campaignStatusCounts(rows: Array<Pick<ShownCampaign, "life">>): Record<CampaignStatusFilter, number> {
-  const out: Record<CampaignStatusFilter, number> = { all: rows.length, draft: 0, ready: 0, archived: 0 };
-  for (const r of rows) out[r.life] += 1;
+export function campaignStatusCounts(rows: Array<Pick<ShownCampaign, "life"> & { nums?: Pick<RowNumbers, "lastSentAt"> }>): Record<CampaignStatusFilter, number> {
+  const out: Record<CampaignStatusFilter, number> = { all: rows.length, draft: 0, ready: 0, sent: 0, archived: 0 };
+  for (const r of rows) { out[r.life] += 1; if (r.nums?.lastSentAt) out.sent += 1; }
   return out;
 }
 
@@ -49,8 +50,11 @@ export function campaignMatchesSearch(c: Pick<ShownCampaign, "name" | "subject">
 }
 
 /** The rows a pill and the search box leave. */
-export function filterCampaigns<T extends Pick<ShownCampaign, "name" | "subject" | "life">>(rows: T[], status: CampaignStatusFilter, q: string): T[] {
-  return rows.filter((r) => (status === "all" || r.life === status) && campaignMatchesSearch(r, q));
+export function filterCampaigns<T extends Pick<ShownCampaign, "name" | "subject" | "life"> & { nums?: Pick<RowNumbers, "lastSentAt"> }>(rows: T[], status: CampaignStatusFilter, q: string): T[] {
+  // Sent: every campaign that has gone out, the newest send first (Codex 8 Dec: "see who opened").
+  const hit = (r: T) => (status === "all" || (status === "sent" ? !!r.nums?.lastSentAt : r.life === status));
+  const kept = rows.filter((r) => hit(r) && campaignMatchesSearch(r, q));
+  return status === "sent" ? kept.sort((a, b) => (Date.parse(b.nums?.lastSentAt || "") || 0) - (Date.parse(a.nums?.lastSentAt || "") || 0)) : kept;
 }
 
 /** The Last sent column's sort value: the time, or nothing (never sent sorts last). */

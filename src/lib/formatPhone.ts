@@ -14,6 +14,8 @@ export function formatPhone(raw: string): string {
   let cc = "";
   if (d.length === 11) { cc = d[0]; d = d.slice(1); }
   else if (d.length === 10) { cc = "1"; }
+  // A stored 7-digit local number (no area code) reads "555-0142", not "(555) 014-2".
+  if (d.length === 7 && !cc) return `${d.slice(0, 3)}-${d.slice(3)}`;
   const a = d.slice(0, 3);
   const b = d.slice(3, 6);
   const c = d.slice(6, 10);
