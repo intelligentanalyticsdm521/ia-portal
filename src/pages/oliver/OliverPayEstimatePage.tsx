@@ -13,7 +13,7 @@
 // this pay period from their hours on the business's jobs and their rate. An ESTIMATE: IDA pays no
 // one, holds back and files no tax, and "Record who was paid" adds nothing to the books (it is
 // checked against the bank lines in STELLA). Owner and admins only (oliver-api routes/payEstimate.js).
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
 import { useOliverApi, isTierGateError } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
@@ -86,6 +86,16 @@ export function OliverPayEstimatePage({ home = "oliver" }: { home?: "oliver" | "
   const people = est?.people || [];
   const canChange = !!est?.can_change;
   const p0 = est?.period.start || "";
+  // Fix it from the Payroll Checker (?worker=, with ?start= the draft's period): that person's Adjust window opens once
+  // (D-PAYROLL-FIXIT-WRONG-PERIOD, 8 Dec 2026: "Fix it → Start a payroll run > Luis Ortega" left Luis nowhere).
+  const fixFor = useRef<string | null>(new URLSearchParams(location.search).get("worker"));
+  useEffect(() => {
+    const id = fixFor.current;
+    if (!id || !est) return;
+    fixFor.current = null;
+    const person = est.people.find((x) => String(x.worker_id).toLowerCase() === id.toLowerCase());
+    if (person && est.can_change) setAdjusting(person);
+  }, [est]);
 
   const actions = useMemo(() => (canChange ? {
     onAdjust: (p: PayPerson) => setAdjusting(p),
