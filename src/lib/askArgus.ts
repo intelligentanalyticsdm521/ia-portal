@@ -1198,6 +1198,8 @@ const NAVIGATE = /^(how (do|can|should|would) i|how to|how does|how do|where('?s
  * Asking for advice about the business ("how can I increase sales?", "how do I get more leads?")
  * is a question for IDA, not a hunt for a page (13 Nov 2026: "increase sales" answered with Sales tax).
  */
+/** The business's own number ("my projected sales", "how much profit did I make"): a data question, never a page. */
+export const BUSINESS_NUMBER = /\b(my|our)\s+(projected|expected|forecast(ed)?)\s+(sales|revenue|income|cash)\b|\b(projected|forecast(ed)?|expected)\s+(sales|revenue|income)\b|\bhow much (profit|revenue|money|cash|sales)\b|\bhow much (did|have) (i|we) (make|made|earn|earned|sell|sold)\b/i;
 export const ADVICE = /\b(increase|grow|improve|boost|raise|double|get more|win more|make more|bring in|attract|keep more|retain|reduce|cut|lower|save)\b.*\b(sales|revenue|leads?|customers?|clients?|jobs?|bookings?|profit|margin|money|cash|costs?|expenses?|churn|reviews?|traffic|reach)\b|\b(more|better) (sales|leads|customers|clients|jobs|revenue|profit|reviews)\b/i;
 /** Words a misspelled question is read against, beside the index's own words. */
 const QUESTION_WORDS = ["where", "what", "which", "how", "does", "call", "calls", "list", "journey", "workflow", "workflows", "automation", "leads", "left", "many", "approval", "approve", "waiting", "campaign", "campaigns", "scheduled", "plan", "usage", "lifecycle", "change", "find", "show", "work", "works", "today"];
@@ -1226,7 +1228,7 @@ export function routeLocally(text: string, pendingAction: boolean, deps: LocalDe
     const h = helpRoute(t, deps, m);
     if (h) return h;
   }
-  if (!HOW_TO.test(t) || ADVICE.test(t)) return { kind: "research" };
+  if (!HOW_TO.test(t) || ADVICE.test(t) || BUSINESS_NUMBER.test(t)) return { kind: "research" };
   const hits = deps.searchSteps(t, 3);
   // A walkthrough step answers only when its words cover the question (D-ASKIDA-CANNED-HELP-MISSES-QUESTION).
   if (hits.length && hits[0].score >= 12 && wordsCover(t, `${hits[0].step.label}\n${hits[0].step.explain.title}\n${hits[0].step.explain.body}`)) {
@@ -1259,6 +1261,9 @@ function helpRoute(text: string, deps: LocalDeps, m: IntentLike): LocalRoute | n
     return { kind: "answer", message: { text: m.intent.reply, cta: m.intent.cta, tourId: m.intent.tour, ...(topic ? { pages: [toCard(topic, help.features ?? null, prepareIndex(help.index).byId)] } : {}) } };
   }
   if (ADVICE.test(t)) return null;
+  // "What are my projected sales?" asks for the business's number, never where the Sales menu is (test bank b06: IDA
+  // Basic answered "Sales: the Sales section of the menu"). ask-ida-pass3-1208.
+  if (BUSINESS_NUMBER.test(t) && !/^\s*(how (do|can|should) i|how to|where (is|are|do|can)|show me how)\b/i.test(t)) return null;
   const navigate = (NAVIGATE.test(t) || (HOW_TO.test(t) && !/^(what|can i)\b/i.test(t)));
   // "Tell me about my revenue", "what is my open rate": about the business's own numbers, not where a page is.
   if (!navigate && /\bmy\b/i.test(t) && !/^(change|add|set|update|edit|delete|remove|connect|invite|turn|cancel|upgrade|import|reset|find|open)\b/i.test(t)) return null;

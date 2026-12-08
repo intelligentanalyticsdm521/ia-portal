@@ -94,6 +94,6 @@ describe("2. the whole bank, on the panel's path (IDA Advanced/Ultra business)",
 describe("3. the panel sends these pieces", () => {
   test("ArgusDoChat's ask sends helpExcerptsFor's pieces (production has no meaning fetch in this chat; review/1117 passes its map)", () => {
     const chat = read("src/components/argus/do/ArgusDoChat.tsx");
-    assert.match(chat, /const help = helpExcerptsFor\(text, HELP_INDEX\);/);
+    assert.match(chat, /const help = helpExcerptsFor\(helpQueryOf\(text, lastAsked\), HELP_INDEX\);/); // ask-ida-pass3-1208
   });
 });

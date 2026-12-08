@@ -12,7 +12,9 @@
 //   answer     answers given in the chat are SAVED into the piece's answers (the same ones its form shows); only the
 //              form's Send my notes and answers sends them to ARION for the rewrite (ask-ida-pass2-1208)
 //   questions  a piece's questions (its article one tap away), or ONE question asked in the chat (ask-ida-pass2-1208)
-//   show       the previews of those drafts
+//   show       those drafts: each written draft's ARTICLE in the chat (the first open, the others one tap away), with
+//              its document card (ask-ida-pass3-1208, Codex 8 Dec 2026: "put the lawn science article in the chat so I
+//              can read it" drew only a Preview card)
 // Then each draft named shows as its document card (DraftDocs: Preview opens it in the right pane), with the result in words. Done once: a reload shows
 // the result again, never does it twice.
 //
@@ -375,6 +377,13 @@ export function ContentActionCard(p: ContentActionProps) {
         tz={tz} waitingOf={sources.waitingOf} weekOf={sources.weekOf} brand={sources.brand} busy={busy}
         onApprove={(i) => void approve(i)} loadPreview={sources.loadPreview}
       />
+      {/* show: each written draft's article in the chat, the first open and the others one tap away (ask-ida-pass3-1208). */}
+      {act === "show" && shown.filter((i) => i.status === "drafted").map((i, n) => (
+        <section key={`read-${i.item_id}`} className="space-y-1" aria-label={i.draft_title || i.topic} data-content-read={i.item_id}>
+          <p className="text-[11px] font-semibold text-slate-900">{i.draft_title || i.topic}</p>
+          <FoldedArticle md={i.draft_body} open={n === 0} />
+        </section>
+      ))}
       {/* A question card: ONE question asked in the chat, or all of them with their boxes; the article one tap away. */}
       {asks && qItem && qItem.status === "questions" && qNumber && (
         <div className="space-y-1.5 rounded-lg bg-amber-50 p-3 ring-1 ring-amber-200" data-content-question={qNumber}>

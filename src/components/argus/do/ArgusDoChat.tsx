@@ -49,7 +49,7 @@ import { useIdaBasicLog } from "../../../hooks/useIdaBasicLog";
 import { DIDNT_WORK_LABEL, FIXED_LABEL, type TicketPrefill } from "../../../lib/idaBasic/route";
 import { warmIdaBasic, type Turn } from "../../../lib/idaBasic/engine";
 import type { ChatMessage } from "../../../lib/askArgus";
-import { helpExcerptsFor } from "../../../lib/idaHelpContext";
+import { helpExcerptsFor, helpQueryOf } from "../../../lib/idaHelpContext";
 import {
   DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, basicTurnsSince, DO_INTRO, DO_PAGE_STARTS, PLAN_SOCIAL_START, doEmptyStarts, doRoute, typedCardAnswer,
   type ArgusDoApi, type PermissionChoice, type SchedulePicked,
@@ -194,7 +194,9 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   // The help leads with IDA Basic's own sections (lib/idaHelpContext.ts, D-ASK-IDA-PANEL-MISSES-QUESTIONS-THE-BANK-PASSES, 27 Nov 2026).
   const ask = (text: string) => {
     const page = { path: pathname, ...(entry?.name ? { title: entry.name } : {}) };
-    const help = helpExcerptsFor(text, HELP_INDEX);
+    // A correction or short follow-up is searched with the question before it (ask-ida-pass3-1208, test bank x01#2).
+    const lastAsked = [...(state.entries as Array<{ from: string; text?: string }>)].reverse().find((e) => e.from === "you" && e.text && e.text !== text)?.text || null;
+    const help = helpExcerptsFor(helpQueryOf(text, lastAsked), HELP_INDEX);
     setFreeBusy(true);
     void contentFor().catch(() => null).then((content) => {
       setFreeBusy(false);
