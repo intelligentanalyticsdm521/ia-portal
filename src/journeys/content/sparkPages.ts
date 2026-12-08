@@ -255,6 +255,9 @@ export const SPARK_PAGES: PageContentMap = {
 
   // ── Outreach ────────────────────────────────────────────────────────────
   spark_campaigns: {
+    // The campaign practice is a whole job (start, save, reopen, delete): a section's Self Guided ends here, it does
+    // not run on into Newsletter Studio (Codex 8 Dec 2026).
+    practiceEndsSection: true,
     title: "Campaigns: one message to a group",
     body:
       "Pick who, write it, send or schedule. Because you organized first, you're mailing a segment that makes sense rather than blasting everyone. Start smaller than feels right: a good email to 200 engaged people beats a generic one to 2,000.",
@@ -323,8 +326,9 @@ export const SPARK_PAGES: PageContentMap = {
       {
         targetSelector: 'button[data-tour="new-campaign"]',
         advance: "click",
+        nextClicks: true,
         title: "Start a campaign",
-        body: "Click New campaign. Nothing sends until you explicitly tell it to: we're stopping at draft.",
+        body: "Click New campaign (Next clicks it for you). Nothing sends until you explicitly tell it to: we're stopping at draft.",
         placement: "bottom",
       },
       {
@@ -335,6 +339,7 @@ export const SPARK_PAGES: PageContentMap = {
         // N-HELP-RING-SETTLE / PBP-15 (28 Nov 2026): the card sat on the other two channels the words name.
         keepClear: '[data-tour="campaign-channel-studio"], [data-tour="campaign-channel-sms"]',
         advance: "click",
+        nextClicks: true,
         waitForMs: 2500,
         title: "Email Basic, Email Studio or text message?",
         body: "Pick Email Basic. The choice changes what you write next: Email Basic is a quick text email with a subject line, Email Studio (Pro) designs a branded email, SMS is one short message. You can't switch between email and text later, so this is the one decision to make deliberately.",
@@ -387,6 +392,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         targetSelector: 'button[data-tour="campaign-delete"]',
         advance: "click",
+        nextClicks: true,
         waitForMs: 2000,
         title: "And tidy it away",
         body: "Delete draft sits bottom-left, away from Send now on purpose. It only ever appears on drafts: once a campaign has gone out you can't delete it, because its results are part of your reporting.",
@@ -395,7 +401,8 @@ export const SPARK_PAGES: PageContentMap = {
       {
         targetSelector: 'button[data-tour="campaign-delete-confirm"]',
         advance: "click",
-        waitForMs: 1500,
+        waitForMs: 5000,
+        whenMissing: "The Just checking window opens when you click Delete draft in the step before, and it is not open now. Press Back, click Delete draft, then come forward again.",
         title: "Confirm, and we're done",
         body: "A Just checking window asks first. Click Delete draft (Keep it goes back). That's the full loop: created, saved, reopened and removed, with nothing left behind and nothing ever sent.",
         placement: "top",

@@ -44,6 +44,8 @@ export interface PageContent {
   whenMissing?: string;
   /** No stop of its own in the group's Tour: a stop before it speaks for it (JourneyStep.foldInTour). */
   foldInTour?: boolean;
+  /** Its practice stops a section's Self Guided (JourneyStep.practiceEndsSection). */
+  practiceEndsSection?: boolean;
   /** Hands-on sub-steps for the interactive walkthrough. */
   doIt?: InteractiveStep[];
   /**
@@ -125,6 +127,7 @@ export function buildPageSteps(
         // PBP-34: a stop in one FORGE software's group needs that group in the business's menu.
         ...(c.needs || group.softwareKey ? { needs: { ...(c.needs || {}), ...(group.softwareKey ? { software: group.softwareKey } : {}) } } : {}),
         ...(c.foldInTour ? { foldInTour: true } : {}),
+        ...(c.practiceEndsSection ? { practiceEndsSection: true } : {}),
       });
     }
   }

@@ -30,7 +30,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, CheckCircle2, ChevronDown, ChevronRight, Clock, MousePointer2, Play, RotateCcw, Sparkles } from "lucide-react";
 import { DOCS_ROUTE, docRoute } from "../help/helpDocs";
-import type { HelpTreeGroup, HelpWalk } from "../help/helpTree";
+import { howToSaysIt, type HelpTreeGroup, type HelpWalk } from "../help/helpTree";
 import { formatTakenDate, tourKey } from "../help/tourDates";
 import { railGroupColor } from "../config/productTheme";
 
@@ -65,6 +65,12 @@ interface Props {
   /** The search box's words (optional: a panel drawn without one lists everything). */
   query?: string;
   onQuery?: (q: string) => void;
+  /**
+   * The page the person is on, when it has its own walkthrough: its Tour and Self Guided in one click from Help
+   * (the same two the page's Explain this page buttons start), above the groups. Codex 8 Dec 2026: the Team tour
+   * took seven clicks through Help > OLIVER > Team.
+   */
+  thisPage?: { label: string; hasSelf: boolean; onTour: () => void; onSelf: () => void } | null;
 }
 
 /** The tree narrowed to what the words name: a group, a section or one of a section's pages ("NPS"). PURE. */
@@ -73,7 +79,7 @@ export function searchHelpTree(tree: HelpTreeGroup[], query: string): HelpTreeGr
   if (!q) return tree;
   const has = (t: string) => t.toLowerCase().includes(q);
   return tree
-    .map((g) => (has(g.label) || has(g.tagline) ? g : { ...g, sections: g.sections.filter((s) => has(s.label) || s.pages.some(has) || (s.howTos || []).some((h) => has(h.title))) }))
+    .map((g) => (has(g.label) || has(g.tagline) ? g : { ...g, sections: g.sections.filter((s) => has(s.label) || s.pages.some(has) || (s.howTos || []).some((h) => has(h.title) || howToSaysIt(h, query))) }))
     .filter((g) => has(g.label) || has(g.tagline) || g.sections.length > 0);
 }
 
@@ -115,7 +121,7 @@ function keepOnScreen(el: HTMLDivElement | null): void {
   if (shift) el.style.left = `${-shift}px`;
 }
 
-export function HelpMenuPanel({ tree: fullTree, open, onToggle, onStart, onRead, dates, loadingDates, done, query = "", onQuery }: Props) {
+export function HelpMenuPanel({ tree: fullTree, open, onToggle, onStart, onRead, dates, loadingDates, done, query = "", onQuery, thisPage }: Props) {
   const tree = searchHelpTree(fullTree, query);
   return (
     <div
@@ -146,6 +152,21 @@ export function HelpMenuPanel({ tree: fullTree, open, onToggle, onStart, onRead,
           <input type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search Help, for example NPS or invoices"
             aria-label="Search Help" className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" data-help-search />
           {query.trim() && tree.length === 0 && <div className="mt-1 text-xs text-slate-500">Nothing in Help has that word. Try a shorter one.</div>}
+        </div>
+      )}
+      {thisPage && !query.trim() && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-iadm-blueMid bg-white px-3 py-2" data-help-this-page>
+          <div className="min-w-0 text-xs text-slate-700"><span className="font-semibold text-slate-900">This page:</span> {thisPage.label}</div>
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={thisPage.onTour} className={`${ROW_BTN} ${TOUR_BTN}`} data-help-this-page-tour>
+              <Play className="h-3 w-3" /> Tour
+            </button>
+            {thisPage.hasSelf && (
+              <button type="button" onClick={thisPage.onSelf} className={`${ROW_BTN} ${SELF_BTN}`} data-help-this-page-self>
+                <MousePointer2 className="h-3 w-3" /> Self Guided
+              </button>
+            )}
+          </div>
         </div>
       )}
       <div className="max-h-[65vh] divide-y overflow-y-auto" data-tour="help-topics">

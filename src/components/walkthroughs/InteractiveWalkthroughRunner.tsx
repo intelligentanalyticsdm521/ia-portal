@@ -69,6 +69,12 @@ export interface InteractiveStep {
   /** Said plainly while this step's own target is not on the page yet (only a
    *  fallback, or nothing, is), in place of the generic "can't find" note. */
   whenMissing?: string;
+  /**
+   * A click step whose click is safe to make for the person: Next performs it (clicks the lit control), then moves on.
+   * Next on "Click New campaign" then opens the window, instead of leaving the next step looking for a control that
+   * is not there yet, which looked like the walkthrough had closed (Codex 8 Dec 2026).
+   */
+  nextClicks?: boolean;
   /** Things the card must not sit on, beside its target: a CSS selector list (placeTooltip `avoid`),
    *  for example the list a search box opens under itself, or the button the step's words name. */
   keepClear?: string;
@@ -537,6 +543,20 @@ export function InteractiveWalkthroughRunner({ flow: given, open, onClose, accen
     }
   }
 
+  /** The Next button: a step that says Next may click for the person (nextClicks) does so, then the click moves the walk on. */
+  function pressNext() {
+    if (step.nextClicks && !notFound && advancedForStep.current !== stepIdx) {
+      const el = findTourTarget(step.targetSelector);
+      if (el) {
+        leftByClick.current = step;
+        el.click();
+        window.setTimeout(nextOrFinish, 600); // the document click listener moves on first; the latch makes this a no-op then
+        return;
+      }
+    }
+    nextOrFinish();
+  }
+
   function finish() {
     markInteractiveCompleted(flow.id);
     onClose();
@@ -752,7 +772,7 @@ export function InteractiveWalkthroughRunner({ flow: given, open, onClose, accen
                   steps keep it disabled until something's typed, so Next never
                   skips past a field the next step depends on. */}
               <button
-                onClick={nextOrFinish}
+                onClick={pressNext}
                 disabled={!notFound && step.advance === "input" && !typedOk}
                 className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold disabled:opacity-40"
                 style={{ background: accent, color: textOnColor(accent) }}

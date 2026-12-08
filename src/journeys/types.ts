@@ -79,6 +79,11 @@ export interface JourneyStep {
    * Explain this page still shows it; a Tour that is started ON it starts with it.
    */
   foldInTour?: boolean;
+  /**
+   * Its practice is a whole job on its own: a SECTION's Self Guided stops after it, instead of running on into the
+   * next page's practice (Campaigns, then Newsletter Studio: Codex 8 Dec 2026). The full walkthrough still goes on.
+   */
+  practiceEndsSection?: boolean;
   /** Set by journeys/businessRules.ts on a page this business's plan locks: the plan that has it ("HESTIA Pro"). */
   lockedNeeds?: string;
   /** TOUR mode — the consultant explaining. */
@@ -296,7 +301,11 @@ export function journeyToInteractive(
 ): InteractiveFlow {
   const doable = doableSteps(journey);
   if (scope && doable.some((s) => s.id === fromStepId)) {
-    const steps = scopedSteps(doable, fromStepId, scope);
+    let steps = scopedSteps(doable, fromStepId, scope);
+    if (scope === "section") {
+      const end = steps.findIndex((s) => s.practiceEndsSection);
+      if (end >= 0) steps = steps.slice(0, end + 1);
+    }
     const only = stepsToInteractiveSteps(steps);
     return {
       id: scopedRunId(journey.interactiveId, steps, scope),

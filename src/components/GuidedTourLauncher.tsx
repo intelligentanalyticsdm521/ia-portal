@@ -15,6 +15,7 @@
 // component, mounted in the header on every page, runs the tour or the Self Guided
 // walk over the page.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { HelpCircle } from "lucide-react";
 import { GuidedTour, hasCompletedTour, resetTour, type TourDef } from "./GuidedTour";
 import {
@@ -30,7 +31,9 @@ import { topicAccent, topicSelfGuided, topicTour } from "../journeys/helpTopics"
 import { topicById, topicStartStep } from "../help/topics";
 import { useEnabledServices } from "../hooks/useEnabledServices";
 import { useHelpTree } from "../help/useHelpTree";
-import { useBusinessJourneys, wantHelpBusiness } from "../help/useHelpBusiness";
+import { useBusinessJourneys, useHelpBusiness, wantHelpBusiness } from "../help/useHelpBusiness";
+import { stepForBusiness } from "../journeys/businessRules";
+import { findStepForPath } from "./PageHelpButton";
 import { tourKey, useMarkTour, useTourState } from "../help/tourState";
 import type { HelpTreeGroup, HelpWalk } from "../help/helpTree";
 import { HelpMenuPanel, type HelpLaunchMode } from "./HelpMenuPanel";
@@ -44,6 +47,16 @@ function HelpMenu() {
   const ref = useRef<HTMLDivElement>(null);
   const tree = useHelpTree();
   const mark = useMarkTour();
+  // The page the person is on: its own Tour and Self Guided, one click from Help (Codex 8 Dec 2026).
+  const { pathname, search } = useLocation();
+  const { business } = useHelpBusiness();
+  const pageStep = useMemo(() => findStepForPath(pathname, search, (s) => stepForBusiness(s, business)), [pathname, search, business]);
+  const thisPage = pageStep ? {
+    label: pageStep.label,
+    hasSelf: Array.isArray(pageStep.doIt) && pageStep.doIt.length > 0,
+    onTour: () => { setOpen(false); launchJourneyStep(pageStep.id, "explain", "page"); },
+    onSelf: () => { setOpen(false); launchJourneyStep(pageStep.id, "doIt", "page"); },
+  } : null;
 
   // PBP-37: the phone Menu's Help row opens this same dropdown (a phone's top bar has no ?).
   // On the next tick, so the tap that asked for it is not read as a click outside the panel.
@@ -98,13 +111,14 @@ function HelpMenu() {
         <HelpCircle className="h-3.5 w-3.5" />
         <span className="hidden lg:inline">Help</span>
       </button>
-      {open && <HelpMenuDates tree={tree} expanded={expanded} onToggle={toggle} onStart={start} onRead={() => setOpen(false)} />}
+      {open && <HelpMenuDates thisPage={thisPage} tree={tree} expanded={expanded} onToggle={toggle} onStart={start} onRead={() => setOpen(false)} />}
     </div>
   );
 }
 
 /** The panel with its dates, read each time it opens, so a page load reads nothing it does not show. */
-function HelpMenuDates({ tree, expanded, onToggle, onStart, onRead }: {
+function HelpMenuDates({ tree, expanded, onToggle, onStart, onRead, thisPage }: {
+  thisPage: React.ComponentProps<typeof HelpMenuPanel>["thisPage"];
   tree: HelpTreeGroup[];
   expanded: Set<string>;
   onToggle: (key: string) => void;
@@ -116,6 +130,7 @@ function HelpMenuDates({ tree, expanded, onToggle, onStart, onRead }: {
   return (
     <HelpMenuPanel
       tree={tree}
+      thisPage={thisPage}
       query={query}
       onQuery={setQuery}
       open={expanded}

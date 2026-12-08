@@ -31,6 +31,7 @@ import { ALL_JOURNEYS, START_JOURNEY } from "../journeys";
 import { journeyToTour, type Journey, type JourneyProduct, type JourneyStep } from "../journeys/types";
 import { HELP_TOPICS, type HelpTopic } from "./topics";
 import { selfLockedReason } from "../journeys/businessRules";
+import { stem, tokenize } from "../lib/helpAnswer";
 
 /** A walkthrough's two ways in: the step its Tour opens on, and its Self Guided (null: no hands-on steps). */
 export interface HelpWalk {
@@ -142,6 +143,37 @@ export function buildHelpTree(journeys: Journey[] = ALL_JOURNEYS, topics: readon
   return groups;
 }
 
+/** Words an owner uses for the same thing in a question and in a How To ("boost length" finds "lasts 90 days"). */
+const HOWTO_SAME_WORDS: Record<string, string[]> = {
+  length: ["long", "last", "lasts", "days", "duration"], long: ["length", "last", "lasts", "days"], duration: ["long", "last", "lasts", "days"],
+  expire: ["last", "lasts", "days", "end", "run"], expires: ["last", "lasts", "days", "end", "run"],
+};
+
+const howToWordCache = new WeakMap<HelpTopic, Set<string>>();
+/** Every word a How To says: title, short name, asks, and each section's heading, paragraphs, steps and asks. */
+function howToWords(t: HelpTopic): Set<string> {
+  let w = howToWordCache.get(t);
+  if (!w) {
+    const parts: string[] = [t.title, t.short, ...(t.asks || [])];
+    for (const s of t.sections || []) parts.push(s.heading, ...(s.text || []), ...(s.steps || []), ...(s.asks || []));
+    w = new Set(tokenize(parts.join(" . ")));
+    howToWordCache.set(t, w);
+  }
+  return w;
+}
+
+/**
+ * Does this How To say what was typed? Every meaningful word of the question (small words dropped, plurals
+ * folded) is somewhere in its text, not only in its title: "how long does a boost last" and "boost length"
+ * both find "When you reach a plan limit" (Help search, 8 Dec 2026). No server, the same word list IDA Basic uses.
+ */
+export function howToSaysIt(t: HelpTopic, query: string): boolean {
+  const q = tokenize(query);
+  if (!q.length) return false;
+  const have = howToWords(t);
+  return q.every((w) => have.has(w) || (HOWTO_SAME_WORDS[w] || []).some((x) => have.has(stem(x))));
+}
+
 export interface HelpSearchResults {
   groups: HelpTreeGroup[];
   sections: Array<{ group: HelpTreeGroup; section: HelpTreeSection }>;
@@ -168,6 +200,8 @@ export function searchHelpTree(query: string, tree: HelpTreeGroup[], limits = { 
       s: all(section.label) ? 3
         : all(`${section.label} ${section.pages.join(" ")}`) ? 2
         : section.howTos.some((t) => all([t.short, t.title, ...t.asks].join(" "))) ? 1
+        // A How To that says it in its text only ranks below one named or asked for that way.
+        : section.howTos.some((t) => howToSaysIt(t, query)) ? 0.5
         : 0,
     }))),
     limits.sections,
