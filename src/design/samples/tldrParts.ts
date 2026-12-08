@@ -297,3 +297,98 @@ export function footer(id: string, l: Lay, business: string, n: number, N: numbe
   if (N > 1) out.push(para(`${id}-ct`, `${n} / ${N}`, l.x + 600, l.footerY, 300, 36, 26, c, "right", { fontWeight: 600 }));
   return out;
 }
+
+/* ── The infographic family (7 Dec 2026) ─────────────────────────────────── */
+/*
+ * The owner's ask, 7 Dec 2026: "A simple background picture with like 1-2 sentence that have like a fun design or
+ * that switch the sentences. I don't need fancy slides... either a actual graph or a background picture."
+ * One frame (4:5), a background picture or a REAL chart, one or two short bold sentences, a small logo, about
+ * 8 seconds, looping. Four looks (approved mockup reviews/ia-infographics): two sentences that swap over a
+ * picture, one line with a marker on its key word over a picture, a ring that fills with its number counting up,
+ * bars that grow. A chart is drawn only from a number that has its source; nothing here makes a number up.
+ */
+
+export const INFO_IDS = ["ia-info-photo-swap", "ia-info-photo-marker", "ia-info-chart-ring", "ia-info-chart-bars"] as const;
+export type InfoId = (typeof INFO_IDS)[number];
+export const isInfoId = (v: unknown): v is InfoId => (INFO_IDS as readonly string[]).includes(String(v));
+
+export const INFO_NAMES: Record<InfoId, string> = {
+  "ia-info-photo-swap": "Infographic: picture, two sentences that swap",
+  "ia-info-photo-marker": "Infographic: picture, one line with a marker",
+  "ia-info-chart-ring": "Infographic: a ring that fills",
+  "ia-info-chart-bars": "Infographic: bars that grow",
+};
+
+/**
+ * Hard word limits. Over the limit = cut at a word boundary. A sentence may be up to 12 words: the writer is asked for
+ * nine or fewer and never sends a sentence chopped mid-thought (arion-api lib/socialPlan/infographic.js fitSentence),
+ * and twelve still fit the frame at the smallest size.
+ */
+export const INFO_LIMITS = { tag: 3, sentence: 12, line: 12, mark: 3, caption: 12, headline: 8, label: 6, source: 16, minBars: 2, maxBars: 4 } as const;
+/** One loop, seconds (the approved mockup's 8 s; the ask: 5 to 10 s). */
+export const INFO_SECONDS = 8;
+
+export interface PhotoSwapFields { tag?: string; first: string; second: string; mark?: string; photo?: string }
+export interface PhotoMarkerFields { tag?: string; line: string; mark?: string; photo?: string }
+export interface ChartRingFields { tag?: string; value: string; caption: string; headline: string; mark?: string; source: string }
+export interface ChartBarsFields { tag?: string; headline: string; mark?: string; rows: { label: string; value: string }[]; prefix?: string; suffix?: string; source: string }
+export type InfoFields = PhotoSwapFields | PhotoMarkerFields | ChartRingFields | ChartBarsFields;
+
+const lettersOf = (v: string) => v.toLowerCase().replace(/[^a-z0-9%$]+/g, " ").trim();
+/** The marked words, kept only when they are in the sentence, word for word (else nothing is marked). PURE. */
+export function markIn(mark: unknown, sentence: string): string {
+  const m = cutWords(mark, INFO_LIMITS.mark);
+  return m && ` ${lettersOf(sentence)} `.includes(` ${lettersOf(m)} `) ? m : "";
+}
+/** A picture address that can be drawn: a data picture or an https address. PURE. */
+export function photoOf(v: unknown): string | undefined {
+  const s = String(v ?? "").trim();
+  return /^data:image\/(png|jpe?g|webp);base64,/i.test(s) || /^https:\/\//i.test(s) ? s : undefined;
+}
+
+/**
+ * Clean one infographic's fields: word limits, the marked word really in its sentence, and for a chart a number
+ * AND its source (no source, no chart). `fields` is null when what the look needs is missing. PURE.
+ */
+export function cleanInfoFields(id: InfoId, raw: unknown): Cleaned<InfoFields> {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const problems: string[] = [];
+  const L = INFO_LIMITS;
+  const cut = (label: string, v: unknown, n: number) => { const o = str(v); const c = cutWords(o, n); if (c !== o) problems.push(`${label} was cut to ${n} words`); return c; };
+  const none = (why: string): Cleaned<InfoFields> => ({ fields: null, problems: [...problems, why] });
+  const tag = cutWords(r.tag, L.tag) || undefined;
+  switch (id) {
+    case "ia-info-photo-swap": {
+      const first = cut("the first sentence", r.first, L.sentence);
+      const second = cut("the second sentence", r.second, L.sentence);
+      if (!first || !second) return none("two short sentences are needed");
+      return { fields: { tag, first, second, mark: markIn(r.mark, second) || undefined, photo: photoOf(r.photo) }, problems };
+    }
+    case "ia-info-photo-marker": {
+      const line = cut("the line", r.line, L.line);
+      if (!line) return none("a line is needed");
+      return { fields: { tag, line, mark: markIn(r.mark, line) || undefined, photo: photoOf(r.photo) }, problems };
+    }
+    case "ia-info-chart-ring": {
+      const value = cleanNumber(r.value);
+      const source = cut("the source", r.source, L.source);
+      if (!value) return none("a number is needed");
+      if (!source) return none("a number with no source is not used");
+      const n = valueOf(value);
+      if (!(n >= 0 && n <= 100)) return none("a ring shows a share out of 100");
+      const headline = cut("the headline", r.headline, L.headline);
+      const caption = cut("the caption", r.caption, L.caption);
+      if (!caption) return none("what the number counts is needed");
+      return { fields: { tag, value, caption, headline, mark: markIn(r.mark, headline) || undefined, source }, problems };
+    }
+    case "ia-info-chart-bars": {
+      const source = cut("the source", r.source, L.source);
+      const rows = arr<Record<string, unknown>>(r.rows).map((x) => ({ label: cutWords(x?.label, L.label), value: cleanNumber(x?.value) })).filter((x) => x.label && x.value).slice(0, L.maxBars);
+      if (rows.length < L.minBars) return none(`at least ${L.minBars} bars with real numbers are needed`);
+      if (!source) return none("a number with no source is not used");
+      const headline = cut("the headline", r.headline, L.headline);
+      if (!headline) return none("a headline is needed");
+      return { fields: { tag, headline, mark: markIn(r.mark, headline) || undefined, rows, prefix: str(r.prefix).slice(0, 3) || undefined, suffix: str(r.suffix).slice(0, 4) || undefined, source }, problems };
+    }
+  }
+}

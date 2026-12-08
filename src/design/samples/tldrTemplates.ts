@@ -23,10 +23,13 @@ import {
   para, pictureOf, shape, buttonOf, cutWords, valueOf,
   type BeforeAfterFields, type CarouselFields, type CompareFields, type HowtoFields, type Lay, type QuoteFields, type StatFields, type TakeFields,
   type TldrFields, type TldrFormat, type TldrId, type TldrPage,
+  INFO_IDS, INFO_NAMES, cleanInfoFields, isInfoId,
+  type ChartBarsFields, type ChartRingFields, type InfoId, type PhotoMarkerFields, type PhotoSwapFields,
 } from "./tldrParts";
+import { chartBarsPages, chartRingPages, estimateWidth, photoMarkerPages, photoSwapPages, type InfoCtx, type WidthOf } from "./infographicPages";
 
-export { TLDR_IDS, TLDR_NAMES, cleanFields };
-export type { TldrFormat, TldrId };
+export { TLDR_IDS, TLDR_NAMES, cleanFields, INFO_IDS, INFO_NAMES, cleanInfoFields, isInfoId };
+export type { TldrFormat, TldrId, InfoId, WidthOf };
 
 export interface TldrEnd { cta?: string | null; site?: string | null; line?: string | null }
 export interface TldrOptions {
@@ -35,9 +38,17 @@ export interface TldrOptions {
   end?: TldrEnd;
   /** "story": the story frames (T8a for the stat, T8b for the how-to); every other template is the same in a story. */
   variant?: "story";
+  /** The infographic family: the browser's own text measuring (the render server, the editor); an estimate without it. */
+  widthOf?: WidthOf;
+  /** The infographic family: false when the business has no logo (its name is set instead). Absent = it has one. */
+  logo?: boolean;
+  /** The infographic family: the logo's own width over its height, when known (the render server measures it). */
+  logoAspect?: number | null;
 }
 export interface TldrDeck {
-  id: TldrId;
+  id: TldrId | InfoId;
+  /** The infographic family: the still picture when it is not one of the pages (two sentences that swap: both, stacked). */
+  stillDoc?: DesignDoc;
   format: TldrFormat;
   pages: DesignDoc[];
   /** The page that is the still picture (the PNG). */
@@ -465,14 +476,15 @@ function comparePages(c: Ctx, f: CompareFields): TldrPage[] {
 
 /* ── The generator ───────────────────────────────────────────────────────── */
 
-function dress(id: TldrId, pages: TldrPage[], format: TldrFormat, business: string): DesignDoc[] {
+function dress(id: TldrId | InfoId, pages: TldrPage[], format: TldrFormat, business: string, suffix = ""): DesignDoc[] {
   const theme = { ...DEFAULT_THEME, preset: "classic" as const };
   const size: PageSize = { ...FORMAT_SIZE[format], unit: "px" };
-  const slug = id.replace(/^ia-/, "");
+  const slug = id.replace(/^ia-/, "") + suffix;
+  const name = isInfoId(id) ? INFO_NAMES[id] : TLDR_NAMES[id];
   return pages.map((p, i) => {
     const pid = i === 0 ? slug : `${slug}-${i + 1}`;
     return {
-      schema: "ia-design", version: 1, mode: "designhub", id: pid, title: i === 0 ? TLDR_NAMES[id] : p.title, size, theme,
+      schema: "ia-design", version: 1, mode: "designhub", id: pid, title: i === 0 ? name : p.title, size, theme,
       ext: { motion: { ...p.motion } },
       sections: [{ id: `${pid}-canvas`, style: { base: { background: p.background } }, columns: [{ id: `${pid}-canvas-c1`, widgets: p.widgets.map((w) => ({ ...w, id: `${pid}-${w.id}` })) }] }],
     } as DesignDoc;
@@ -484,7 +496,8 @@ function dress(id: TldrId, pages: TldrPage[], format: TldrFormat, business: stri
  * One template laid out from its fields at a format: the pages (with their moves and lengths) and which page is
  * the still. Fields are cleaned first (word limits); null when what the template needs is missing. PURE.
  */
-export function tldrDeck(id: TldrId, raw: unknown, opts: TldrOptions): TldrDeck | null {
+export function tldrDeck(id: TldrId | InfoId, raw: unknown, opts: TldrOptions): TldrDeck | null {
+  if (isInfoId(id)) return infoDeck(id, raw, opts);
   const { fields } = cleanFields(id, raw);
   if (!fields) return null;
   const l = layOf(opts.format);
@@ -511,6 +524,54 @@ export function tldrDeck(id: TldrId, raw: unknown, opts: TldrOptions): TldrDeck 
   const seconds = Math.round(pages.reduce((a, p) => a + (p.motion.seconds || 3), 0) * 10) / 10;
   return { id, format: opts.format, pages: docs, still, slides, seconds };
 }
+
+/**
+ * The infographic family (7 Dec 2026): one frame, a background picture or a real chart, one or two short sentences,
+ * about 8 seconds. Null when the look's fields are missing (a chart with no number or no source is never drawn). PURE.
+ */
+function infoDeck(id: InfoId, raw: unknown, opts: TldrOptions): TldrDeck | null {
+  const { fields } = cleanInfoFields(id, raw);
+  if (!fields) return null;
+  const business = String(opts.business || "").trim().slice(0, 60);
+  const c: InfoCtx = { l: layOf(opts.format), business, widthOf: opts.widthOf || estimateWidth, logo: opts.logo !== false, logoAspect: typeof opts.logoAspect === "number" && opts.logoAspect > 0 ? opts.logoAspect : null };
+  let pages: TldrPage[];
+  let stillPage: TldrPage | null = null;
+  switch (id) {
+    case "ia-info-photo-swap": { const made = photoSwapPages(c, fields as PhotoSwapFields); pages = made.pages; stillPage = made.still; break; }
+    case "ia-info-photo-marker": pages = photoMarkerPages(c, fields as PhotoMarkerFields); break;
+    case "ia-info-chart-ring": pages = chartRingPages(c, fields as ChartRingFields); break;
+    case "ia-info-chart-bars": pages = chartBarsPages(c, fields as ChartBarsFields); break;
+  }
+  const docs = dress(id, pages, opts.format, business);
+  const seconds = Math.round(pages.reduce((a, p) => a + (p.motion.seconds || 3), 0) * 10) / 10;
+  return { id, format: opts.format, pages: docs, still: docs.length - 1, slides: [], seconds, ...(stillPage ? { stillDoc: dress(id, [stillPage], opts.format, business, "-still")[0] } : {}) };
+}
+
+/** Placeholder words for the infographic looks in Canvas Studio's picker (the owner types over them and chooses a picture). */
+export const INFO_PLACEHOLDERS: Record<InfoId, unknown> = {
+  "ia-info-photo-swap": { tag: "Your topic", first: "A short first sentence.", second: "Then the answer, just as short.", mark: "answer" },
+  "ia-info-photo-marker": { tag: "Your topic", line: "One short line. One key word.", mark: "key" },
+  "ia-info-chart-ring": { tag: "One number", value: "58", caption: "of what you counted, in a few words", headline: "What the number means.", mark: "means", source: "Where the number came from" },
+  "ia-info-chart-bars": { tag: "A comparison", headline: "What the bars show", mark: "show", rows: [{ label: "The first thing", value: "58" }, { label: "The second thing", value: "42" }], suffix: "%", source: "Where the numbers came from" },
+};
+
+const INFO_WHAT: Record<InfoId, { useCase: string; bestFor: string }> = {
+  "ia-info-photo-swap": { useCase: "Your picture behind two short sentences: the first slides out and the second slides in. About 8 seconds, made to loop; save it as a video or a picture.", bestFor: "A claim and its answer. Choose your own picture under This design, Background." },
+  "ia-info-photo-marker": { useCase: "Your picture behind one short line, with a marker that swipes under the key word. About 8 seconds, made to loop.", bestFor: "One thought people can read in a second." },
+  "ia-info-chart-ring": { useCase: "A ring that fills while its number counts up, what it counts, one line under it, and where the number came from.", bestFor: "One true share out of 100, always with its source." },
+  "ia-info-chart-bars": { useCase: "A headline over two to four bars that grow with their numbers, and where the numbers came from.", bestFor: "A real comparison, always with its source." },
+};
+
+/** Canvas Studio's infographic looks: the same generator over placeholder words, 4:5, under the Infographics chip. */
+export const INFO_TEMPLATES: IaTemplate[] = INFO_IDS.map((id) => ({
+  id, name: INFO_NAMES[id], categories: ["Infographics", "Posts"],
+  ...INFO_WHAT[id],
+  site: (b: string): DesignSite => {
+    const deck = tldrDeck(id, INFO_PLACEHOLDERS[id], { format: "portrait", business: b, end: {} })!;
+    const theme = { ...DEFAULT_THEME, preset: "classic" as const };
+    return { schema: "ia-design-site", version: 1, id: `design-${id}`, name: b || "Your Business", theme, header: [], footer: [], pages: deck.pages };
+  },
+}));
 
 /* ── The templates in Canvas Studio's picker (placeholders the owner types over) ─────────────── */
 

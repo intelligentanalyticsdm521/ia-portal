@@ -4,6 +4,9 @@
 // under the plan's twelve headings. Edit opens the existing Playbook editor (RoleKnowledgeModal: every
 // save a version in History); Change it with IDA opens the plan chat in Ask IDA; History lists the
 // versions. Under it, the month's topic list stays (question 4: Plan next month, Write these drafts).
+// Post style (7 Dec 2026, Brandon: "update IDA that these are the types of posts I want"): one line saying what this
+// business's posts look like (infographics by default), read from arion-api GET /arion/social-style; left out when it
+// cannot be read. It is changed in the plan's own words, like everything else about how IDA works.
 import { useCallback, useEffect, useState } from "react";
 import { History, MessageSquare, Pencil } from "lucide-react";
 import { useAgentKnowledge } from "../../hooks/useAgentKnowledge";
@@ -11,7 +14,7 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { historyOf, type RoleKnowledge } from "../../lib/agentKnowledge";
 import { openAskArgus } from "../../lib/askArgusOpen";
 import { CHANGE_SOCIAL_PLAN_ASK, PLAN_SOCIAL_START } from "../../lib/argusDo";
-import { CHANGE_WITH_IDA, PLAN_WITH_IDA, planSections, planVersionLine, tableOf } from "../../lib/socialHub";
+import { CHANGE_WITH_IDA, PLAN_WITH_IDA, POST_STYLE_CHANGE, POST_STYLE_LABEL, planSections, planVersionLine, tableOf, type PostStyle } from "../../lib/socialHub";
 import { RoleKnowledgeModal } from "../argus/knowledge/RoleKnowledgeModal";
 import { ContentPlanPanel } from "../argus/knowledge/ContentPlanPanel";
 import { IDA_ACCENT } from "../ida/IdaParts";
@@ -44,11 +47,14 @@ export function SocialPlanTab({ businessName, onOpenDrafts }: { businessName?: s
   const [error, setError] = useState<string | null>(null);
   const [editor, setEditor] = useState<false | "edit" | "history">(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [style, setStyle] = useState<PostStyle | null>(null);
 
   const load = useCallback(async () => {
     if (!api.ready) return;
     setError(null);
     try { setData(await api.knowledge(ROLE)); } catch (err) { setError(apiErrorMessage(err) || "Your Social plan could not be read just now."); }
+    // The post style is one more line, never a reason the plan does not show.
+    try { setStyle(await api.socialStyle()); } catch { setStyle(null); }
   }, [api]);
   useEffect(() => { void load(); }, [load]);
 
@@ -96,6 +102,12 @@ export function SocialPlanTab({ businessName, onOpenDrafts }: { businessName?: s
           </dl>
           <p className="mt-2 text-[11px] text-slate-500">The headings are the same for every business; the words under them are yours. Days and times are written as you said them, and Social Media's switch stays as you set it.</p>
         </section>
+      )}
+      {style && (
+        <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800" data-social-post-style={style.style} data-tour="social-post-style">
+          <span className="mr-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{POST_STYLE_LABEL}</span>
+          {style.words} <span className="text-xs text-slate-500">{POST_STYLE_CHANGE}</span>
+        </p>
       )}
       {/* The month's topic list stays (question 4): Plan next month, then Write these drafts. */}
       <ContentPlanPanel role={ROLE} roleName="Social Media" onOpenNeedsYou={onOpenDrafts} />

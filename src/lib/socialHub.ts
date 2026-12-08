@@ -256,4 +256,18 @@ export const SOCIAL_WEEK_PATHS = Object.freeze({
   week: (start?: string | null) => `/arion/social-week${start ? `?start=${encodeURIComponent(start)}` : ""}`,
   approve: "/arion/social-week/approve",
   skip: (outputId: string) => `/arion/social-week/${encodeURIComponent(outputId)}/skip`,
+  /** This business's post style, in words (7 Dec 2026: infographics by default). */
+  style: "/arion/social-style",
 });
+
+/** A business's post style as Social Hub > Plan shows it (arion-api GET /arion/social-style). */
+export interface PostStyle { style: "infographic" | "tldr"; words: string; from: "plan" | "setting" | "default" }
+export const POST_STYLE_LABEL = "Post style";
+/** Where the style can be changed, in words (the plan is the one place the owner changes how IDA works). */
+export const POST_STYLE_CHANGE = "To change it, say so in your plan's Pictures section (Edit, or Change it with IDA).";
+/** GET /arion/social-style's answer ({ data } or bare), or null when it is not a style. PURE. */
+export function readPostStyle(body: unknown): PostStyle | null {
+  const b = (body && typeof body === "object" && "data" in (body as Record<string, unknown>) ? (body as { data: unknown }).data : body) as Record<string, unknown> | null;
+  if (!b || (b.style !== "infographic" && b.style !== "tldr") || typeof b.words !== "string" || !b.words.trim()) return null;
+  return { style: b.style, words: b.words.trim(), from: b.from === "plan" || b.from === "setting" ? b.from : "default" };
+}
