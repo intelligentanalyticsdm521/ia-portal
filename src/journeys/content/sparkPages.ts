@@ -7,7 +7,7 @@
 import type { PageContentMap } from "../pageGuide";
 import { BRAND } from "../../config/brand";
 import { MANAGER_NAMES } from "../../lib/managerNames";
-import { planTabsPageContent } from "./planTabsContent";
+import { strategyRowContent } from "./planTabsContent";
 // 26 Nov 2026 (Gate B): the new widgets are taught only where the build offers them.
 import { STUDIO_OFFERED_WIDGETS } from "../../design/offeredSwitch";
 
@@ -1595,7 +1595,7 @@ export const SPARK_PAGES: PageContentMap = {
   },
   // IDA as your manager (16 Nov 2026, MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16, built as drawn). IDA Ultra since 17 Nov 2026; names from src/lib/managerNames.ts; behind VITE_IDA_MANAGERS.
   // 7 Dec 2026: this row opens the one plan screen with its plan picked (journeys/content/planTabsContent.ts).
-  spark_ia_insights_growth_plan: planTabsPageContent("spark"),
+  spark_ia_insights_growth_plan: strategyRowContent("spark"),
   spark_ia_insights_reports: {
     title: "Every SPARK report, as a full table",
     body:

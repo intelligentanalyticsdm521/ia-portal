@@ -10,7 +10,7 @@
 // bank connections or real payment rails. Nothing here deletes financial data.
 import type { PageContentMap } from "../pageGuide";
 import { MANAGER_NAMES } from "../../lib/managerNames";
-import { planTabsPageContent } from "./planTabsContent";
+import { strategyRowContent } from "./planTabsContent";
 
 /** Accounting's Move from QuickBooks tab (pages/stella/accounting/AccountingPage.tsx, ?tab=move). */
 const MOVE_TAB = "/app/services/stella_ledger_accounting?tab=move";
@@ -480,7 +480,7 @@ export const STELLA_PAGES: PageContentMap = {
   // drill-in. Your plan and How it's counted moved to Ask IDA > Strategic Business Plan (journeys/askIdaJourney.ts
   // askida.plan). The Self Guided opens one job type and comes back; nothing is changed.
   // 7 Dec 2026: this row opens the one plan screen with its plan picked (journeys/content/planTabsContent.ts).
-  stella_ia_insights_books_plan: planTabsPageContent("stella"),
+  stella_ia_insights_books_plan: strategyRowContent("stella"),
 
   // ── Unit Economics ───────────────────────────────────────────────────────
   // Added 2026-09-01: 20 of STELLA's 28 nav pages had no teaching copy, the

@@ -111,6 +111,15 @@ export function planTabsRoute(plan: PlanKey, tab: PlanTabKey = "summary", extra:
 /** The old screens stay reachable until Brandon has walked both (Gate D). */
 export const OLD_PLAN_ROUTE = `${BUSINESS_PLAN_ROUTE}&old=1`;
 export const oldStrategyRoute = (piece: Piece): string => `/app/services/${PLAN_INSIGHTS[piece].page}?old=1`;
+/**
+ * While Brandon walks the OLD screens (opened from the new screen's More menu, ?old=1), their links to each other keep
+ * ?old=1, so walking the old plan page never drops him into the new tabs halfway (8 Dec 2026, Gate D: he walks both).
+ * `on` is "this old screen was opened with ?old=1". PURE.
+ */
+export function withOld(route: string, on: boolean): string {
+  if (!on || /[?&]old=1(&|$)/.test(route)) return route;
+  return `${route}${route.includes("?") ? "&" : "?"}old=1`;
+}
 
 /* ── the words ───────────────────────────────────────────────────────────── */
 
@@ -134,6 +143,7 @@ export const PT_WORDS = Object.freeze({
   doIt: "Do it",
   seeInitiative: "See initiative",
   seeTasks: "See its tasks",
+  closes: (gap: string) => `It closes: ${gap}`,
   changeWithIda: "Change it with IDA",
   talk: "Talk it through with IDA",
   setFocus: "Set to Focus",
@@ -392,6 +402,8 @@ export function doItFor(piece: Piece, product: string | null, title: string): Do
 
 export interface PlanTask {
   key: string; piece: Piece; title: string; text: string | null; who: string; yours: boolean; product: string | null; knowBy: string | null;
+  /** The gap it closes (the initiative's Why) and the time or AI usage it takes, from the card the owner approved; null on a plan written before 8 Dec 2026. */
+  why: string | null; effort: string | null;
   status: TaskStatus; since: string | null;
   /** The record that proves the status ("your plan's step", or null: nothing proves more than Scheduled). */
   proof: string | null; doIt: DoIt;
@@ -406,12 +418,13 @@ const norm = (s: string) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g,
 export function planTasks(piece: Piece, part: PlanPart | null | undefined, happening: Happening | null | undefined): PlanTask[] {
   if (!part) return [];
   const items = (happening?.items || []).map((i) => ({ ...i, n: norm(i.words) }));
-  const one = (c: { title: string; product: string | null; knowBy: string | null; text?: string | null }, yours: boolean, i: number): PlanTask => {
+  const one = (c: { title: string; product: string | null; knowBy: string | null; text?: string | null; detail?: string | null; closes?: string | null; effort?: string | null }, yours: boolean, i: number): PlanTask => {
     const head = norm(c.title).slice(0, 60);
     const hit = head ? items.find((x) => x.n.includes(head)) : undefined;
     const status: TaskStatus = hit ? STATE_STATUS[hit.state] : "scheduled";
     return {
-      key: `${piece}:${yours ? "you" : "ida"}:${i}`, piece, title: c.title, text: c.text || null, yours, product: c.product || null, knowBy: c.knowBy || null,
+      key: `${piece}:${yours ? "you" : "ida"}:${i}`, piece, title: c.title, text: c.detail || c.text || null, yours, product: c.product || null, knowBy: c.knowBy || null,
+      why: c.closes ? PT_WORDS.closes(c.closes) : null, effort: c.effort || null,
       who: yours ? "You" : c.product ? `IDA, in ${c.product}` : "IDA",
       status, since: hit?.since || null, proof: hit ? "your plan's step" : null, doIt: doItFor(piece, c.product || null, c.title),
     };

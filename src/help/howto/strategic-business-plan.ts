@@ -1,5 +1,7 @@
 import type { HelpTopic } from "./types";
 import { BUSINESS_PLAN_NAMES, MANAGER_NAMES } from "../../lib/managerNames";
+import { SBP_TABS } from "../../config/featureFlags";
+import { PAGE_TOPIC } from "./strategic-business-plan-page";
 
 // Gate B for the Strategic Business Plan (approved by Brandon 17 Nov 2026 with all 14 Recommended answers:
 // walks/MOCKUP_STRATEGIC_BUSINESS_PLAN_2026-11-17; scope SCOPE_STRATEGIC_BUSINESS_PLAN_2026-11-17). The How To for
@@ -20,7 +22,10 @@ import { BUSINESS_PLAN_NAMES, MANAGER_NAMES } from "../../lib/managerNames";
 const P = BUSINESS_PLAN_NAMES.plan;
 const BM = BUSINESS_PLAN_NAMES.name;
 const DB = MANAGER_NAMES.arion.plan;
-export const TOPIC: HelpTopic = {
+// 8 Dec 2026 (mockup approved again, "Approved, build it"): the tabs are behind the Portal build setting VITE_SBP_TABS
+// (config/featureFlags.ts SBP_TABS, off in .env.production until Brandon has walked both screens). While it is off,
+// Help teaches the page as it was (help/howto/strategic-business-plan-page.ts); this text is the tabs'.
+const TABS_TOPIC: HelpTopic = {
   id: "strategic-business-plan",
   group: "ida",
   title: `Read and approve your ${P}`,
@@ -48,7 +53,7 @@ export const TOPIC: HelpTopic = {
     "business plan interview",
   ],
   minutes: 9,
-  updated: "2026-12-07",
+  updated: "2026-12-08",
   sections: [
     {
       heading: "What it is",
@@ -174,7 +179,7 @@ export const TOPIC: HelpTopic = {
         "Your plan reads like the document a consultant hands you: seven tabs in the document's order (Summary, Where you stand, Strategy, 90 days, Forecast, Budget, Monthly review), for the whole business and for each strategy. Press a plan's pill, then a tab.",
         "On a strategy, Open the plan in the line under its title goes back to Whole business.",
         "Summary holds where you stand, your goals for the year (up to three) and three priorities; See initiative opens the strategy that explains each.",
-        "A strategy's Strategy tab has its goal, how to reach it, each initiative (what, who and what is expected), the gaps it closes, what is working and what you told IDA. A strategy you have not done says This strategy is not written yet, with Start the interview and Work on it with IDA.",
+        "A strategy's Strategy tab has its goal, how to reach it, each initiative (what, why, who and what is expected; the line on its row says the time or AI usage it takes), the gaps it closes, what is working and what you told IDA. A strategy you have not done says This strategy is not written yet, with Start the interview and Work on it with IDA.",
         "90 days has the tasks for the month; the month buttons and Rest of the year pick the month. Monthly review has Check-ins: each goal's number at the start and the goal, and the changes you said yes or no to.",
         "Press PDF at the top right to get the plan you are on as a document: a cover with your agency's logo, then the same seven tabs. It opens your browser's print window; choose Save as PDF. Nothing is sent anywhere.",
         "While a draft waits, Approve the plan is at the top right, and Change something starts your words in the Ask IDA panel; finish the sentence and send it.",
@@ -291,3 +296,5 @@ export const TOPIC: HelpTopic = {
     },
   ],
 };
+
+export const TOPIC: HelpTopic = SBP_TABS ? TABS_TOPIC : PAGE_TOPIC;

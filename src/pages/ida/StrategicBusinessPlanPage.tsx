@@ -61,6 +61,7 @@ import { PhonePanes, PhoneStepper } from "../../components/ida/planTabs/parts";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { PlanBinder } from "../../components/ida/PlanBinder";
 import { PlanMode } from "../../components/ida/PlanWork";
+import { withOld } from "../../lib/planTabs";
 
 const INK = "#0B1020";
 const MUTED = "#5A6478";
@@ -344,12 +345,12 @@ export function StrategicBusinessPlanPage({ chat, onAsk, onInterview, onWork }: 
             {!plan ? null : (
               <>
                 <Stands page={page} profit={profit} />
-                <PartsBox parts={page.parts || null} paths={Object.fromEntries(page.strategies.map((s) => [s.piece, s.path]))} />
+                <PartsBox parts={page.parts || null} paths={Object.fromEntries(page.strategies.map((s) => [s.piece, withOld(s.path, params.get("old") === "1")]))} />
                 <JobsEarn profit={profit} onType={(k) => go({ type: k })} />
                 <StepsBox steps={page.steps} decisions={page.decisions} busy={busy}
                   onDecide={(s, body) => void doing(`step:${s.id}`, () => decideStep(lumen, s.id, body))}
                   onChange={(s) => ask(stepChangeStarter(s))} />
-                <StrategiesBox strategies={page.strategies} findings={page.findings} />
+                <StrategiesBox strategies={page.strategies.map((s) => ({ ...s, path: withOld(s.path, params.get("old") === "1") }))} findings={page.findings} />
                 <FindingsBox findings={page.findings} />
                 <SmallAccounts small={page.smallAccounts ?? null} ruleOnly />
                 <UpdatesBox updates={page.updates} busy={busy}
