@@ -51,7 +51,8 @@ export const ADD_DOORS: Record<AddDoorKey, AddDoor> = {
   },
   "oliver-customers": {
     key: "oliver-customers", product: "oliver", path: "OLIVER > Customers > Contacts > + New customer",
-    title: "New customer", save: "Create customer", saving: "Creating…", type: "business",
+    // 8 Dec 2026 (Brandon, Q8): Contacts > + New customer opens on Individual (homeowner).
+    title: "New customer", save: "Create customer", saving: "Creating…", type: "individual",
   },
   "oliver-new-job": {
     key: "oliver-new-job", product: "oliver", path: "OLIVER > Jobs > + New job > New customer",
@@ -126,6 +127,8 @@ export interface AddCustomerState {
   works: boolean;
   worksAccountId: number | null;
   worksAccountName: string;
+  /** The business typed on the form is new: it is created when the person is saved. */
+  worksNew: boolean;
   worksRole: CompanyRoleChoice;
   worksTitle: string;
   // Business
@@ -190,7 +193,7 @@ export function initialAddState(door: AddDoor, seed?: Partial<AddCustomerState>)
     type: door.type,
     person: emptyPerson(INDIVIDUAL_EMAIL_LABEL),
     address: emptyAddress(),
-    works: false, worksAccountId: null, worksAccountName: "", worksRole: "", worksTitle: "",
+    works: false, worksAccountId: null, worksAccountName: "", worksNew: false, worksRole: "", worksTitle: "",
     businessName: "",
     main: emptyPerson(),
     // The mockup draws two rows to start: the office phone and the Billing email (where invoices go).
@@ -251,7 +254,8 @@ export function saveProblems(s: AddCustomerState): string[] {
       out.push("Type a first name, a last name or an email.");
     }
     if (badEmail(s.person.emails)) out.push("Enter a complete email address, like name@example.com.");
-    if (s.works && !s.worksAccountId) out.push("Pick the business this person works at, or untick the box.");
+    if (s.works && !s.worksAccountId && !s.worksNew) out.push("Pick the business this person works at, or clear the box.");
+    if (!s.works && t(s.worksAccountName)) out.push("Pick the business from the list, or choose Add as a new business, or clear the box.");
     return out;
   }
   if (!t(s.businessName)) out.push("Type the business name.");

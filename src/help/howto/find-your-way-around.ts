@@ -57,7 +57,7 @@ export const TOPIC: HelpTopic = {
     "why can't I edit on my phone",
   ],
   minutes: 3,
-  updated: "2026-11-29",
+  updated: "2026-12-08",
   sections: [
     {
       heading: "What you see",
@@ -148,6 +148,7 @@ export const TOPIC: HelpTopic = {
         "The name, logo, colors, tab icon and sign-in page follow the web address you opened the Portal from, so IDA's address shows IDA AI and an agency's address shows that agency's logo and its own sign-in words. It is the same Portal: your sign-in, your businesses and your data are the same on either, and the pages and steps in every Tour and How To are the same.",
         "Your plans live in one place: click your name, then Plan & Pricing (a product you do not have yet is bought on the pricing page; the How To Pick your plans shows both). Each product's card shows its plan; STELLA's card, for example, shows Free with See paid plans, or a paid plan with Move to STELLA Free (the move happens when the paid period ends, and your books stay).",
         "Home also has Get started: the next few things to do in each product you have (your first contacts, quote, invoice, crew and so on). Each one ticks itself once it is done, and stays ticked. Press Done beside a step to tick it yourself, or the X at the top of the list to hide the whole list. Both stick for this business on every computer you sign in on. The slim next step strip under the top bar has its own X that works the same way. To bring either back, open Tutorials from the account menu (top right) and turn on Get started on Home or Next step under the header.",
+        "Home also shows a Needs you line, Waiting on your reply, while anybody is waiting on you: it counts the unread messages in Conversations and the service requests nobody has answered, together. Press See who and one list opens, the one waiting longest first, each row marked Conversations or Service Requests; press a row (Reply) to open the place where you answer it. It is not shown when nobody is waiting.",
       ],
     },
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.

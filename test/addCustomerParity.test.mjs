@@ -69,7 +69,7 @@ const ROWS = [
     [[F.person, /kind="phone"/], [F.points, /<PhoneInput /]]],
   [4, "A", "Company: search existing, Add as new company, help line", "port (works at a business I already have; Add as new company = choose Business)",
     [[F.sparkContacts, /<CompanyTypeahead value=\{company\}/]],
-    [[F.drawer, /This person works at a business I already have/], [F.drawer, /<CompanyTypeahead /], [F.drawer, /Not in the list\? Choose Business at the top/]]],
+    [[F.drawer, /Business \(optional\)/], [F.drawer, /<CompanyTypeahead /], [F.drawer, /allowCreate/], [F.drawer, /This is a business/]]],
   [5, "G, H, I", "Company name as plain text", "port, changed form (the Business card)",
     [[F.oliverCustomers, /label="Company name"/], [F.newJob, /Company \(optional\)/], [F.jobForm, /Company \(optional\)/]],
     [[F.drawer, /Business name \*/], [F.drawer, /title: "Business", line: "A company or property\. One or several locations\."/]]],
@@ -211,7 +211,7 @@ test("the drawer starts as the mockup draws it: two business rows (Office phone,
   const { initialAddState, ADD_DOORS } = await import("../src/lib/customers/addCustomerModel.ts");
   const s = initialAddState(ADD_DOORS["oliver-customers"]);
   assert.deepEqual(s.businessPoints.map((r) => r.label), ["Office phone", "Billing email"]);
-  assert.equal(s.type, "business");
+  assert.equal(s.type, "individual"); // 8 Dec 2026 Q8: Contacts > + New customer opens on Individual (was business)
   assert.equal(initialAddState(ADD_DOORS["spark-contacts"]).type, "individual");
   assert.equal(initialAddState(ADD_DOORS["spark-companies"]).type, "business");
 });

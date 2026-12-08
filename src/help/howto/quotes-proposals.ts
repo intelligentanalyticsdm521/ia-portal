@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "how do I add a line to a quote",
   ],
   minutes: 5,
-  updated: "2026-11-28",
+  updated: "2026-12-08",
   sections: [
     {
       heading: "What quotes and proposals are",
@@ -238,12 +238,12 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Billing → Quotes & Proposals and click Create a proposal. From a customer's own card, click + New proposal at the top instead: the customer is already picked and you start on the template.",
         "1 Customer. Type in Search customers by name, email, phone or company, or pick one under Recent. Each card says Individual or Business, how many locations it has, and carries a yellow tag when you do not have their real name or contact yet. + New customer opens the same New customer box as Customers: the name you typed in the search is already in Business name. Pick Individual or Business; a business needs only its business name. Under How many locations?, Several locations gives a card for each one, + Add another location adds a card, and Paste a list of addresses turns one address per line into cards. Press Create customer and continue and you are on 2 Template with the new customer picked.",
-        "2 Template. Your templates and IDA templates are two tabs; every card is drawn in your brand kit and its details say what it fills from (the customer, a block for each location, Property Maps, your prices, your proposal fields). Click a card, then press Use and its name. Start blank opens Document Studio with the customer loaded, for a one-off design. Back returns to the customer.",
+        "2 Template. Your templates and IDA templates are two tabs; every card is drawn in your brand kit and its details say what it fills from (the customer, a block for each location, Property Maps, your prices, your proposal fields). Click a card, then press Use and its name. Start blank opens Document Studio with the customer loaded, for a one-off design. Back returns to the customer. For a business with several locations, press Proposal for several locations above the cards first: then pick a template, tick the locations, and every ticked location's map is measured (or its saved map reviewed) before the proposal fills. A customer with one location says so and nothing changes.",
         "3 Locations, for a business with several. Every location is ticked; untick the ones this proposal does not cover. Each row shows Map saved and the date, Map saved and the date, not reviewed yet (a map that was run but whose review was closed before it was saved), or No map yet. A saved map is loaded and nothing is used up. Press Fill the proposal. A person, or a business with one location, skips this step.",
         "When the template counts a measured area and a ticked location has No map yet, Fill the proposal first asks to run the maps (No Property Maps data for these locations, and how many map runs it uses). The steps are under Steps: run the maps for a proposal's locations.",
         "The proposal opens as the customer will see it: Preview as and their name at the top, the page on the left, and on the right What's wrong (or Ready to send), the Numbers and the line that says whether Send is on.",
         "Numbers lists each location with its Per storm and Season amounts and a row for all of them. The two are never added together. Click a location to change How many and Price each for this proposal; it saves when you leave the box.",
-        "Opened Document Studio instead? With a customer picked, This proposal on the right shows their locations as buttons, with a count (for example 2 of 4 locations covered), Select all locations and Clear all locations. To measure the maps for several locations and review each one, close it and start again from Home: under Quick actions press + New proposal, then follow the steps above.",
+        "Opened Document Studio instead? With a customer picked, This proposal on the right shows their locations as buttons, with a count (for example 2 of 4 locations covered), Select all locations and Clear all locations. To measure the maps for several locations and review each one, close it and start again from Home: under Quick actions press + New proposal, pick the customer, press Proposal for several locations, then follow the steps above.",
         "Save draft keeps it and returns to the list, where every proposal has Preview to open this screen again. Send to customer emails it. More has Change locations, Save as template, Download PDF (marked Draft), Update information and Open in Document Studio (one-off design). The customer's name beside Preview as is a button: pick another customer and the same draft fills for them.",
       ],
     },
@@ -354,6 +354,18 @@ export const TOPIC: HelpTopic = {
         "Removed lists what does not: the location blocks fold back into one that repeats for each location, and the customer's name, contact, addresses, measurements, a How many typed for them, a price set by hand for them and values typed on this proposal only. No customer's facts are kept in a template.",
         "A yellow line says how many business fields the template needs and which are blank; set those under Account menu (top right) → Business settings → Your business → Proposal fields.",
         "Press Save template. It is under Your templates the next time you click Create a proposal.",
+      ],
+    },
+    {
+      heading: "Steps: see the versions of a template and put one back",
+      open: { label: "Open Quotes & Proposals", route: "/app/services/oliver_proposals" },
+      asks: ["template versions", "put back an earlier template", "who changed my template", "undo a template update", "restore a proposal template", "see old versions of my template"],
+      steps: [
+        "Open Document Studio from a proposal (More, then Open in Document Studio) or press Start blank. On the start screen choose the Your templates tab.",
+        "Point at one of your templates and press Versions. Each time you pressed Save template updates, a line is kept: Update, who changed it, the date and time, and what changed.",
+        "Press View on a line to see the template as it was before that update: its sections and how many blocks each holds.",
+        "Press Put back. A Just checking window asks Put back the version from before update and a number. Press Yes, put it back and the template returns to that version. What it was a moment ago is kept as a new line, so you can put it back again. Not now changes nothing.",
+        "Proposals already made from the template do not change.",
       ],
     },
     {

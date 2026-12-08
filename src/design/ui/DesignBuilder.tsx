@@ -53,7 +53,7 @@ import { builderStart } from "../studioOpen";
 import { replaceWidget } from "../editOps";
 import { webStudioTemplates, newFromTemplate, type StudioKind, type StudioTemplate } from "../studioTemplates";
 import { STUDIOS, studioOfMode, widgetsForStudio, type StudioId } from "../studios";
-import { StudioTemplatePicker } from "./StudioTemplatePicker";
+import { StudioTemplatePicker, type StudioTemplatePickerProps } from "./StudioTemplatePicker";
 import { PageSearchFields } from "./PageSearchFields";
 import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
@@ -221,6 +221,8 @@ export interface DesignBuilderProps {
    * The builder never opens what was on the screen last (builderStart).
    */
   startTemplates?: StudioTemplate[] | null;
+  /** Your templates' Versions (Document Studio, Q17): passed to the start picker. */
+  startVersions?: StudioTemplatePickerProps["versions"];
   /** A line over the start screen's cards (templates that did not load). */
   startNotice?: string | null;
   /**
@@ -1107,7 +1109,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     const list = props.startTemplates ?? [sample];
     return (
       <Shell onClose={props.onClose} backLabel={props.backLabel} product={product} title={props.studioName ?? studio.name}>
-        <StudioTemplatePicker kind={kind} templates={list} kit={props.kit} product={product} z={1300} notice={props.startNotice ?? null}
+        <StudioTemplatePicker kind={kind} templates={list} kit={props.kit} product={product} z={1300} notice={props.startNotice ?? null} versions={props.startVersions}
           onClose={props.onClose}
           onBlank={() => setSiteRaw(props.blank())}
           onUse={(t) => setSiteRaw(t.id === "studio-sample" ? props.starter() : isEmail || isPage || studio.onePage ? (JSON.parse(JSON.stringify(t.site())) as DesignSite) : newFromTemplate(t))} />

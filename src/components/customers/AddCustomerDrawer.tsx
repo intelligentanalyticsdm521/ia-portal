@@ -41,7 +41,7 @@ import { PlanLimitBox } from "../planLimit/PlanLimit";
 import { marketingAfterRoleChange } from "../../lib/contactCompany";
 import { ROLE_HELP } from "../../lib/customerModel";
 import { PRODUCT_COLORS } from "../../config/productTheme";
-import { CompanyTypeahead } from "./CompanyTypeahead";
+import { CompanyTypeahead, resolveCompanyChoice } from "./CompanyTypeahead";
 import { ContactPointRows, addInputCls, addLabelCls, addGroupHeadCls } from "./ContactPointRows";
 import { PersonFields } from "./PersonFields";
 import { AddressRow, ChoiceCards, LocationRows } from "./LocationRows";
@@ -181,7 +181,13 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
         window.setTimeout(() => dupRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
         return;
       }
-      const body = toSaveBody(s, door, decisionFrom(found, live));
+      // Q8 (8 Dec 2026): a business typed on the Individual form is made here, then this person is linked to it.
+      let toSave = s;
+      if (s.type === "individual" && s.works && s.worksNew && !s.worksAccountId) {
+        const id = await resolveCompanyChoice({ accountId: null, name: s.worksAccountName, createNew: true }, post);
+        toSave = { ...s, worksAccountId: id, worksNew: false };
+      }
+      const body = toSaveBody(toSave, door, decisionFrom(found, live));
       const r = await post<{ data: SavedAnswer; limit_note?: unknown }>("/api/v1/customers", body);
       const added: AddedCustomer = { ...r.data, name: recordName(s), type: s.type };
       // OLIVER hears about its new customer: QuickBooks and the first-customer task, as today.
@@ -307,15 +313,18 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
                   <AddressRow testid="add-address" value={s.address} onChange={(address) => patch({ address })} />
                 </div>
                 <div className="flex flex-col gap-2">
-                  <label className="flex items-center gap-2 text-[12.5px] text-slate-800">
-                    <input type="checkbox" data-testid="add-works-at" checked={s.works} onChange={(e) => patch({ works: e.target.checked })} /> This person works at a business I already have
-                  </label>
+                  <div className="flex items-end gap-2" data-testid="add-works-at">
+                    <div className="flex-1">
+                      <CompanyTypeahead label="Business (optional)" placeholder="Works at a business? Search yours, or type a new one" allowCreate help={null} inputTestId="contact-company"
+                        value={{ accountId: s.worksAccountId, name: s.worksAccountName, createNew: s.worksNew }}
+                        onChange={(c) => patch({ works: c.accountId !== null || c.createNew, worksAccountId: c.accountId, worksAccountName: c.name, worksNew: c.createNew })} />
+                    </div>
+                    <button type="button" data-testid="add-switch-business" className="mb-1 whitespace-nowrap text-[12.5px] font-semibold underline"
+                      style={{ color: accent }} onClick={() => patch({ type: "business" })}>This is a business</button>
+                  </div>
                   {s.works && (
                     <>
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <CompanyTypeahead label="Business" placeholder="Search your businesses" allowCreate={false} help={null} inputTestId="contact-company"
-                          value={{ accountId: s.worksAccountId, name: s.worksAccountName, createNew: false }}
-                          onChange={(c) => patch({ worksAccountId: c.accountId, worksAccountName: c.name })} />
                         <label className={addLabelCls}>Role there
                           <select className={addInputCls} data-testid="add-role" value={s.worksRole}
                             onChange={(e) => {
@@ -334,7 +343,6 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
                       <label className={addLabelCls}>Title
                         <input className={addInputCls} placeholder="Office manager" value={s.worksTitle} onChange={(e) => patch({ worksTitle: e.target.value })} />
                       </label>
-                      <div className="text-[12px] text-slate-500">Not in the list? Choose Business at the top and add it with this person as its main contact.</div>
                     </>
                   )}
                 </div>

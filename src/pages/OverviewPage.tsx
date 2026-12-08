@@ -9,6 +9,8 @@ import { useArgusDoApi, useArgusDoEnabled } from "../hooks/useArgusDo";
 import { ArgusDailySummary } from "../components/argus/do/ArgusDailySummary";
 // Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08, D17 decision 2): waiting time off requests under "Needs you".
 import { TimeOffNeedsYou } from "../components/oliver/TimeOffNeedsYou";
+// People waiting on a reply (Conversations and Service Requests together), 8 Dec 2026, Q5.
+import { WaitingOnReplyNeedsYou } from "../components/WaitingOnReply";
 
 type Tab = "dashboard" | "calendar" | "alerts";
 
@@ -37,6 +39,7 @@ export function OverviewPage() {
       </section>
 
       {argusDoOn && <ArgusDailySummary api={argusDoApi} />}
+      <WaitingOnReplyNeedsYou />
       <TimeOffNeedsYou />
 
       <nav className="flex border-b border-gray-200">

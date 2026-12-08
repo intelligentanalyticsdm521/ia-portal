@@ -37,7 +37,7 @@ export const TOPIC: HelpTopic = {
     "how much storage do I have",
   ],
   minutes: 7,
-  updated: "2026-11-28",
+  updated: "2026-12-08",
   sections: [
     {
       heading: "What OLIVER is",
@@ -273,7 +273,7 @@ export const TOPIC: HelpTopic = {
         "put a company name on a customer",
       ],
       steps: [
-        "Open Invoicing & Administration → Customers → Contacts and click + New customer. The drawer asks Who is this?: Individual (a person, one address) or Business (a company or property, one or several locations). For a person type the First name, Last name, Email (it starts labeled Personal; pick Work or Other if it is not), Phone and Service address; one name or an email is enough. For a business see Steps: add a business customer with its locations (the main contact's email starts labeled Work). Click Create customer and read the Saved. list. Under What next?, Quote them opens a new quote for this customer and Schedule a job opens a new job for them; Add another starts a new form, and Done closes it.",
+        "Open Invoicing & Administration → Customers → Contacts and click + New customer. The drawer asks Who is this? and opens on Individual (a person, one address); press Business (a company or property, one or several locations) to switch, or This is a business beside the Business box. For a person type the First name, Last name, Email (it starts labeled Personal; pick Work or Other if it is not), Phone and Service address; one name or an email is enough. If the person works at a business, type its name in Business (optional) on the same form: pick one you already have, or press Add as a new business and it is made and linked when you press Create customer. For a business see Steps: add a business customer with its locations (the main contact's email starts labeled Work). Click Create customer and read the Saved. list. Under What next?, Quote them opens a new quote for this customer and Schedule a job opens a new job for them; Add another starts a new form, and Done closes it.",
         "To fix a customer, click their row and then Edit customer.",
         "To add a place you work for them, open the customer and click + Add address under Service addresses. The box is called Add service address. Type a Label (Home, Office), the Street address, a Suite / unit (optional), the City, State and ZIP, and any Access notes (gate code, dog warning, etc.). Click Add address. A customer can have several.",
       ],
@@ -606,7 +606,7 @@ export const TOPIC: HelpTopic = {
         "gate code when adding a location",
       ],
       steps: [
-        "Open Invoicing & Administration → Customers → Contacts and click + New customer (it opens on Business). The same drawer opens from + New job, the invoice's customer search and Create a proposal; from + New job and the invoice's customer search it opens on Individual with the name you typed in the search already filled in, and it ends with Create customer and continue and takes you back with the customer picked.",
+        "Open Invoicing & Administration → Customers → Contacts and click + New customer (it opens on Individual; one press on Business switches it). The same drawer opens from + New job, the invoice's customer search and Create a proposal; from + New job and the invoice's customer search it opens on Individual with the name you typed in the search already filled in, and it ends with Create customer and continue and takes you back with the customer picked.",
         "Type the Business name. Under Main contact type who you deal with (First name, Last name, Title, Email, Phone), or leave it empty: it is saved as Main contact not known yet.",
         "Under Business phone and email add the Office phone and the Billing email (invoices go there), then the Billing address.",
         "Under How many locations? choose One location (Same as the billing address, or its own address) or Several locations: a card per location, + Add another location, or Paste a list of addresses, one per line.",
