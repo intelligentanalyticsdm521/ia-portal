@@ -33,3 +33,7 @@ test("Payroll runs links to Run payroll for IDA payroll setup", () => {
   const src = fs.readFileSync(new URL("../src/pages/stella/StellaPayrollRunsPage.tsx", import.meta.url), "utf8");
   assert.match(src, /payrollRowsShown\(stellaPayroll\) && <Link to="\/app\/services\/stella_payroll_runs\?view=run"[^>]*data-tour="stella-payroll-setup-link">IDA payroll setup and this period's payroll: Run payroll<\/Link>/);
 });
+test("final pay says what Set final pay waits on", () => {
+  const src = fs.readFileSync(new URL("../src/components/stella/PayrollFinalPay.tsx", import.meta.url), "utf8");
+  assert.match(src, /\{!choice && <span [^>]*data-final-pay-left>Pick how to pay it, then Set final pay\. Later keeps the last day and decides nothing yet\.<\/span>\}/);
+});

@@ -132,6 +132,8 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
             <div className="flex flex-wrap gap-2">
               <button type="button" className={outline} disabled={busy} onClick={() => put("later")} data-tour="worker-final-pay-later">{p.later_label || "Later"}</button>
               <button type="button" className={filled} style={fill} disabled={busy || !choice} onClick={() => choice && put(choice)} data-tour="worker-final-pay-set">{p.set_label || "Set final pay"}</button>
+              {/* Codex final-pay (8 Dec 2026): Set final pay was grey with no reason. */}
+              {!choice && <span className="self-center text-xs text-slate-500" data-final-pay-left>Pick how to pay it, then Set final pay. Later keeps the last day and decides nothing yet.</span>}
             </div>
           )}>
           <div className="space-y-3 px-5 py-4" data-tour="worker-final-pay-window">
