@@ -23,7 +23,7 @@
  *   8. Consulting upsell
  */
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ResponsiveContainer, AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip as RTooltip,
   PieChart, Pie, Cell,
@@ -97,12 +97,15 @@ export function SeoOverview() {
 
   if (!connected && !hasSeoAddon) {
     return (
+      <>
       <AddonUpsell
         title="SEO Tools: Add-on not active"
         description="Full SEO intelligence across Google, Bing, and AI search engines."
         price="$49.99"
         planName="Essentials"
       />
+      <p data-testid="seo-setup-dashboard-link" style={{ textAlign: 'center', fontSize: 13, marginTop: 12 }}>Looking for what to set up for your online presence? <Link to="/app/services/arion_dashboard">Open the Digital Presence Dashboard</Link>, then its Connections tab.</p>
+      </>
     );
   }
   if (!connected) {

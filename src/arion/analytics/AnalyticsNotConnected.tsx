@@ -30,6 +30,9 @@ export type AnalyticsPage = keyof typeof ANALYTICS_CONNECT_WORDS;
 /** Where Connect Google goes: Connected Accounts, where the Google Analytics card's Connect is. */
 export const ANALYTICS_CONNECT_HREF = '/app/settings/integrations';
 
+/** Which connection supplies which figure, said on every Website Analytics page that is not connected (Codex, 8 Dec 2026). */
+export const ANALYTICS_FIGURES_WORDS = 'Visits and users come from Google Analytics. Search clicks and your average position in Google come from Search Console. Both are connected with Connect Google, and each page then shows a reporting period you can change. Until then the figures show a dash.';
+
 export function AnalyticsNotConnected({
   page = 'crossPlatform',
   title = 'Connect Google Analytics',
@@ -55,6 +58,7 @@ export function AnalyticsNotConnected({
       >
         Connect Google
       </a>
+      <p data-testid="analytics-figures-words" style={{ fontSize: 12, color: '#5A7A8A', maxWidth: 460, margin: '16px auto 0' }}>{ANALYTICS_FIGURES_WORDS}</p>
     </div>
   );
 }

@@ -41,7 +41,7 @@ test("a phone is told before the draft that hand editing needs a tablet or compu
 });
 
 test("Consulting Coming up says what comes next; Plan card says the extra staff price; Automations has See Insights", () => {
-  assert.match(src("src/pages/consulting/v2/ClientHomePage.tsx"), /Calls and project dates your agency sets show up here\. Anything waiting on you shows under Needs you/);
+  assert.match(src("src/pages/consulting/v2/ClientHomePage.tsx"), /None of your open requests has a date yet/);
   assert.match(src("src/pages/settings/TenantSettings.tsx"), /Extra HESTIA staff users are \$\{EXTRA_STAFF_MONTHLY\} a month each/);
   for (const f of ["ArgusWorkflowsPage", "ArgusAutomationsPage"]) assert.match(src(`src/pages/argus/${f}.tsx`), /data-automations-insights-link[^>]*>See Insights/);
 });
@@ -54,4 +54,13 @@ test("Workflows History can be narrowed by words, status and day", () => {
   assert.deepEqual(filterFlowHistory(rows, { ...NO_HISTORY_FILTER, from: "2026-11-06", to: "2026-11-06" }).map((r) => r.flow_run_id), ["1"]);
   assert.deepEqual(filterFlowHistory(rows, { ...NO_HISTORY_FILTER, text: "invoice" }).map((r) => r.flow_run_id), ["3"]);
   assert.match(src("src/components/flows/FlowsActivity.tsx"), /data-flows-history-filter/);
+});
+
+test("round 3: traffic words, Search Performance note, History points to What IDA did, phone note on the list, Home page size link", () => {
+  assert.match(src("src/arion/analytics/AnalyticsNotConnected.tsx"), /Visits and users come from Google Analytics\. Search clicks and your average position in Google come from Search Console/);
+  assert.match(src("src/arion/pages/search/SearchPerformance.tsx"), /No Google search numbers yet\./);
+  assert.match(src("src/components/flows/FlowsActivity.tsx"), /Settings → IDA → What IDA did/);
+  assert.match(src("src/arion/sites/PostsHub.tsx"), /posts-phone-note/);
+  assert.match(src("src/arion/pages/website/HomePageSize.tsx"), /home-page-size-build/);
+  assert.match(src("src/arion/pages/seo/SeoOverview.tsx"), /seo-setup-dashboard-link/);
 });

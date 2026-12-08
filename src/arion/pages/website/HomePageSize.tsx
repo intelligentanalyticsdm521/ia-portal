@@ -42,6 +42,7 @@ export function HomePageSize({ siteId, domain, snapshot }: { siteId: string | nu
   return (
     <div data-testid="home-page-size" style={{ marginBottom: 14, padding: '10px 14px', borderRadius: 8, background: '#F8FAFC', border: '1px solid #E5EEF2', fontSize: 13, color: '#0B1C24' }}>
       <strong>Home page size:</strong> {line}
+      {line.startsWith('not measured yet') && <> <a href={`/app/services/arion_website_pages${siteId ? `?siteId=${encodeURIComponent(siteId)}` : ''}`} data-testid="home-page-size-build">Open Website → Pages</a> to build the home page; the size then shows here.</>}
     </div>
   );
 }

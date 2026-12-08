@@ -20,6 +20,7 @@
 // lib/flowsApi.ts decideRun); when the server says the run is no longer
 // waiting, its sentence is shown on the card.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { runDecisionWords } from "../../lib/flowsApi";
@@ -199,6 +200,11 @@ export function FlowsHistory({ only, words }: { only?: FlowTagFilter; words?: Li
       {error && <div role="alert" className={`mb-2 flex flex-wrap items-center gap-2 text-xs ${TONE.bad.text}`}><span>{error}</span><button type="button" onClick={() => void load()} className={`rounded border px-2 py-0.5 font-semibold ${TONE.bad.strongBorder}`}>Try again</button></div>}
       {failedWords(failed) && <div role="alert" className={`mb-2 rounded px-3 py-2 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`}>{failedWords(failed)}</div>}
       {perFlow === null && <p className="text-xs text-slate-500">Loading...</p>}
+      {perFlow && (
+        <p className="mb-2 text-xs text-slate-600" data-flows-history-ida-link>
+          This list is your workflows' runs, the latest 20 of each. For what IDA did for you, when, and who allowed it, open <Link to="/app/services/argus_settings?view=ida&tab=log" className="font-semibold underline">Settings → IDA → What IDA did</Link>.
+        </p>
+      )}
       {perFlow && all.length > 0 && (
         <div className="mb-3 flex flex-wrap items-end gap-2 text-xs" data-flows-history-filter>
           <label className="flex min-w-[10rem] flex-1 flex-col gap-0.5 text-slate-600">Search
@@ -224,7 +230,7 @@ export function FlowsHistory({ only, words }: { only?: FlowTagFilter; words?: Li
           <span className="text-[11px] text-slate-500" data-flows-history-count>{filtering ? `${matching.length} of ${all.length} runs` : `${all.length} run${all.length === 1 ? "" : "s"}, stopped ones first`}{matching.length > rows.length ? `. Showing the first ${rows.length}` : ""}</span>
         </div>
       )}
-      {perFlow && rows.length === 0 && !error && <p className="text-sm text-slate-600">{filtering && all.length > 0 ? "No runs match. Change or clear the search." : words?.empty || "Nobody has gone through a workflow yet."}</p>}
+      {perFlow && rows.length === 0 && !error && <p className="text-sm text-slate-600">{filtering && all.length > 0 ? "No runs match. Only each workflow's latest 20 runs are listed, so older ones are not here. Change or clear the search." : words?.empty || "Nobody has gone through a workflow yet."}</p>}
       {rows.length > 0 && (
         <ul className="divide-y divide-slate-100">
           {rows.map((r) => {

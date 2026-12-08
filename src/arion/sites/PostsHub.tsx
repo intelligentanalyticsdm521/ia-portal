@@ -132,6 +132,7 @@ function statusOf(p: SitePost): { word: string; tone: string } {
 type View = PostView;
 
 export function PostsHub({ siteId, domain }: { siteId: string; domain: string | null }) {
+  const phoneList = useIsPhone();
   const ops = useSiteOps();
   const [siteEnv] = useSiteEnv(siteId);
   const [data, setData] = useState<PostsState | null>(null);
@@ -345,6 +346,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
         )}
         <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} data-tour="posts-new" onClick={() => (landings.length ? setSetup(true) : setNeedLanding(true))}>+ New post</button>
       </div>
+      {phoneList && <div role="note" data-testid="posts-phone-note" style={{ background: '#FEF3C7', color: '#92400E', border: '1px solid #FCD34D', borderRadius: 8, padding: '10px 12px', margin: '0 0 12px', fontSize: 13 }}>{PHONE_POST_WORDS}</div>}
 
       <Card title="Landing pages" subtitle={`Where your posts live on your website.${limit != null ? ` ${landings.length} of ${limit} used.` : ''}`} action={
         <button type="button" style={small} disabled={atLimit} title={atLimit ? (limit === 0 ? 'Landing pages come with ARION Standard and up.' : `Your plan has ${limit} landing page${limit === 1 ? '' : 's'}.`) : undefined} onClick={() => setLandingModal('new')}>New landing page</button>

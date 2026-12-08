@@ -126,6 +126,11 @@ export function SearchPerformance() {
         <EmptyPanel message="No search performance data available." />
       ) : (
         <>
+          {provider === 'google' && !hasData(g) && (
+            <div role="note" data-testid="search-perf-no-data" style={{ background: '#FFF8E1', borderLeft: '3px solid #D4A800', borderRadius: 4, padding: '10px 14px', marginBottom: 12, fontSize: 13, color: '#5A7A8A', lineHeight: 1.6 }}>
+              <strong style={{ color: '#0B1C24' }}>No Google search numbers yet.</strong> Clicks and Avg Position come from Search Console. Connect Google in Settings → Connected Accounts and pick your website; these cards then fill in for the last {period} days. Website visits and users are on <a href="/app/services/arion_analytics_traffic">Website Analytics → Traffic</a>.
+            </div>
+          )}
           <div className="mcards">
             <MetricCard label="Impressions" value={summary.impressions ?? '--'} />
             <MetricCard label="Clicks" value={summary.clicks ?? '--'} />

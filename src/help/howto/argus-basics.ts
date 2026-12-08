@@ -244,7 +244,7 @@ export const TOPIC: HelpTopic = {
         "Click a workflow's row to open it on the canvas. Pick a trigger on the left, click a step to add it, and click a card to change its options. Save keeps your changes, and Check lists anything not connected.",
         "Press Switch on to save, check and start moving people through it. The row then says Active. At your plan's number of workflows, Switch on says so and holds it back.",
         "Press Pause to stop it. Nobody moves on until it is switched back on, and the row says Paused. There is no button that deletes a whole workflow: pause it.",
-        "After you change a workflow that is on, press Apply changes so people go through the new version. Enroll people adds the people on a list, and History shows who went through it and what each step did. To find one run, use the Search, What happened and From day / To day boxes above the History list (Clear puts everything back). Open Automations → Workflows or Automations and press See Insights to go straight to your scores and reports.",
+        "After you change a workflow that is on, press Apply changes so people go through the new version. Enroll people adds the people on a list, and History shows who went through it and what each step did. To find one run, use the Search, What happened and From day / To day boxes above the History list (Clear puts everything back). History lists each workflow's latest 20 runs; for what IDA did for you and who allowed it, use the link above the list to What IDA did in Settings under IDA. Open Automations → Workflows or Automations and press See Insights to go straight to your scores and reports.",
       ],
     },
     ...CONNECTED_APP_SECTIONS,
