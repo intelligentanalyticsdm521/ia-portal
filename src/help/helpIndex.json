@@ -6,7 +6,7 @@
   "controls": 67,
   "features": 205,
   "pages_with_tour": 247,
-  "topics": 82
+  "topics": 83
  },
  "excluded": {
   "router_keys": {
@@ -270,10 +270,10 @@
    "feature": {
     "key": "arion_website_performance_images",
     "product": "arion",
-    "min_tier": "standard",
+    "min_tier": null,
     "addon": null,
     "availability": "live",
-    "plan": "ARION Standard"
+    "plan": null
    },
    "related": [
     "arion_website_overview",
@@ -1241,10 +1241,10 @@
    "feature": {
     "key": "arion_business_overview",
     "product": "arion",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "ARION Standard"
    },
    "related": [
     "arion_business_locations",
@@ -8945,6 +8945,48 @@
    "topic": "switch-businesses"
   },
   {
+   "id": "topic:several-sign-ins",
+   "kind": "topic",
+   "name": "Several sign-ins",
+   "product": null,
+   "area": "Account menu (top right)",
+   "section": null,
+   "path": [
+    "Account menu (top right)",
+    "Switch sign-in"
+   ],
+   "route": "/app/overview",
+   "answer": "When you have more than one email (for example one per company), this browser can keep up to five sign-ins. Account menu (top right) → Switch sign-in shows the one in use and lists the others under Switch sign-in; Add another sign-in adds one. Several businesses under ONE email stay in the business picker instead.",
+   "asks": [
+    "switch sign-in",
+    "switch accounts",
+    "sign in with another email",
+    "use two logins in one browser",
+    "add another sign-in",
+    "log in as my other company",
+    "switch to my other email",
+    "sign out of one account only",
+    "sign out of all",
+    "which email am i signed in as"
+   ],
+   "synonyms": [
+    "Use several sign-ins in one browser"
+   ],
+   "feature": {
+    "key": "portal_overview",
+    "product": null,
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "settings.portal_overview",
+   "inMenu": false,
+   "parent": "portal_overview",
+   "topic": "several-sign-ins"
+  },
+  {
    "id": "topic:group-bill",
    "kind": "topic",
    "name": "Your group's bill",
@@ -11280,10 +11322,10 @@
    "feature": {
     "key": "arion_business_overview",
     "product": "arion",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "ARION Standard"
    },
    "related": [],
    "tourStep": "arion.arion_business_overview",
