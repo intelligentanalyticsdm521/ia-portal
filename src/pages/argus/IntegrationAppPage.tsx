@@ -27,7 +27,7 @@ import {
   HUB, HUB_ROUTE, APP_PAGE, QBO_MODE, appByKey, pageContentFor, qboLive, qboModeLabel, plainReason, stateFor, askedKeys,
   type HubApp, type AppPageContent, type HubRequests, type LiveState, type BooksMode,
 } from "../../lib/integrationsHub";
-import { MOVE_ROUTES } from "../stella/accounting/moveQboWords";
+import { MOVE_ROUTES, MOVE_LINE, MOVE_FROM_INTEGRATION } from "../stella/accounting/moveQboWords";
 import { Pill } from "./IntegrationsHubPage";
 import { ConnectorPage } from "./ConnectorPage";
 import { ConnectorAppPage } from "./integrationAppPages";
@@ -151,6 +151,14 @@ function QuickBooksPage({ app, content }: { app: HubApp; content: AppPageContent
       connectCard={!connected && (
         <div className="ih-card" data-app-not-connected data-tour="integration-app-connect">
           {live.state === "not_set_up" && <div className="ih-banner plain">{APP_PAGE.notSetUpBanner}</div>}
+          <div className="ih-banner plain" data-app-move-from-qbo>
+            <b>{MOVE_FROM_INTEGRATION.title}</b> {MOVE_FROM_INTEGRATION.lead} {hasStella === false ? MOVE_LINE.oliver : MOVE_LINE.full}
+            <ul style={{ margin: "6px 0", paddingLeft: 18 }}>
+              <li>{MOVE_FROM_INTEGRATION.withConnect}</li>
+              <li>{MOVE_FROM_INTEGRATION.withFiles}</li>
+            </ul>
+            <Link to={moveRoute} className="ih-btn pri" data-app-move-link>{MOVE_FROM_INTEGRATION.button}</Link>
+          </div>
           <div className="ih-btns">
             <button type="button" className={`ih-btn${live.state === "not_set_up" ? " off" : " pri"}`} disabled={live.state === "not_set_up" || busy === "connect"} onClick={startConnect} data-app-connect>{APP_PAGE.connectQuickBooks}</button>
             {live.state === "not_set_up" && (asked ? <Pill text={HUB.youAsked} tone="argus" /> : <button type="button" className="ih-btn" disabled={busy === "tell" || !oliver.ready} onClick={() => void tellMe()} data-app-tell>{HUB.tellMe}</button>)}

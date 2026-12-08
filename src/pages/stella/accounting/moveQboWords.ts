@@ -29,6 +29,15 @@ export const MOVE_LINE = {
   button: "Move from QuickBooks",
 } as const;
 
+/** Codex 8 Dec: the way in from QuickBooks Online's Integrations page, with both methods side by side. */
+export const MOVE_FROM_INTEGRATION = {
+  title: "Moving your books from QuickBooks?",
+  lead: "You do not have to wait for the Connect QuickBooks button. Move from QuickBooks works with files, starting today.",
+  withConnect: "Automatic: press Connect QuickBooks and choose I'm moving my books to STELLA. This is available once Intuit approves IDA's app.",
+  withFiles: "With files: open Move from QuickBooks, run the QuickBooks reports it lists, and upload them. It checks the totals before it brings anything in.",
+  button: "Move from QuickBooks",
+} as const;
+
 /** The Import from another system page's QuickBooks choice (screen 5, Q2). */
 export const IMPORT_POINTER = {
   text: "Use Move from QuickBooks: it brings everything in the right order, your vendors, bills and balances too, and checks the totals.",

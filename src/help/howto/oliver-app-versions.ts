@@ -67,7 +67,7 @@ export const TOPIC: HelpTopic = {
         "build your own app with ida apps",
       ],
       steps: [
-        "Open Settings (the gear) → OLIVER → Your apps.",
+        "Open Settings (the gear) → OLIVER → Your apps. You can also start from Invoicing & Administration → Customers → Customer & Crew Portals: Your apps there has a Choose your app version button that opens the same page.",
         "Under What is your crew app for?, click a card. On-site is work at the customer's place (my jobs, on my way, products, a live estimate, pay on the device, photos). Staffing is people at sites and shifts (who is on, call-offs filled in one tap, live hours and overtime before you assign). Front Desk is a shared tablet at your counter (check in, book a person with a room and equipment, forms, checkout with a staff PIN).",
         "The card you picked shows Picked and the page says Saved. Your crew app is now <the version>. You can change it later; nothing you entered is lost.",
         "Routes & Deliveries, Classes & Memberships and Rentals & Equipment show Coming Q1 2027. Build your own with IDA Apps shows Coming. These cannot be picked yet.",

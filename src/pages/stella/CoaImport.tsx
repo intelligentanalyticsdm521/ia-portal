@@ -16,6 +16,8 @@
 //   kept and why.
 import { useCallback, useEffect, useState } from "react";
 import { Upload, Undo2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { MOVE_ROUTES } from "../stella/accounting/moveQboWords";
 import { useMsal } from "@azure/msal-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { stellaUpload } from "../../lib/stellaApi";
@@ -131,6 +133,11 @@ export function CoaImportModal({ onClose, onImported }: { onClose: () => void; o
           A QuickBooks or Xero chart of accounts export, or any CSV or Excel (.xlsx) sheet with the account name and its type
           (number, parent and description are read when they are there). In QuickBooks: Chart of accounts › Run report › Export.
           In Xero: Accounting › Chart of accounts › Export. Nothing is added until you press Import.
+        </div>
+        {/* Codex 8 Dec: this file is only the chart of accounts; say where the rest of a QuickBooks move goes. */}
+        <div data-coa-import-move style={{ fontSize: 12, color: "#0B1C24", background: "#FDF1F7", border: "1px solid #FCE8F2", borderRadius: 8, padding: "7px 10px", lineHeight: 1.5 }}>
+          This brings in the chart of accounts only. To move your customers, vendors, products, open invoices and balances from QuickBooks too, use{" "}
+          <Link to={MOVE_ROUTES.stella} style={{ fontWeight: 700, textDecoration: "underline" }} onClick={onClose}>Move from QuickBooks</Link>.
         </div>
         <label style={{
           display: "inline-flex", alignItems: "center", gap: 8, alignSelf: "start", padding: "8px 14px", borderRadius: 8,

@@ -106,11 +106,23 @@ export function OliverTemplateLibraryPage() {
         </div>
       )}
 
+      {/* Two different lists (Codex 8 Dec): this page is the LOOK of invoices, quotes and proposals. Proposal wording
+          templates (Proposal for several locations, Your templates) live in Document Studio. Say so here. */}
+      <div data-document-design-proposal-note="1" className="card" style={{ background: "#F8FAFC", border: "1px solid #E2E8F0" }}>
+        <div style={{ fontSize: 12, color: "#1A3A4A", lineHeight: 1.5 }}>
+          <b>Looking for proposal templates, like Proposal for several locations?</b> Those are wording and layout templates, and they are
+          kept in Document Studio, not here. Start a proposal from Home &gt; Quick actions &gt; + New proposal: they are listed under IDA templates, and the ones
+          you save are under Your templates. This page is only the look of your invoices, quotes and proposals (logo, colors, header and footer notes).
+          When you save changes into a proposal template, its earlier version is kept with who changed it and when; a screen to view or put back an
+          earlier version is not built yet.
+        </div>
+      </div>
+
       {data?.templates.length === 0 && (
         <div className="card" style={{ textAlign: "center", padding: 32 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: "#1A3A4A" }}>No templates yet</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: "#1A3A4A" }}>No document designs yet</div>
           <div style={{ fontSize: 12, color: "#5A7A8A", margin: "6px 0 14px" }}>
-            Create your first template and pick which documents use it.
+            Create your first design and pick which documents use it. Proposal wording templates are not listed here: they are in Document Studio.
           </div>
           <Button variant="primary" onClick={() => setEditing("new")}>+ Create your first template</Button>
         </div>

@@ -657,7 +657,7 @@ export const TOPIC: HelpTopic = {
         "make my invoices look professional with my branding",
       ],
       steps: [
-        "Open Settings (the gear) → OLIVER → Document Design. The line at the top of the page says how many templates your plan allows.",
+        "Open Settings (the gear) → OLIVER → Document Design. The line at the top of the page says how many templates your plan allows. The note under it says where proposal wording templates are (for example Proposal for several locations): they are in Document Studio, listed under IDA templates and Your templates when you start a proposal, not on this page.",
         "Click + New template (or + Create your first template). Type a Template name, the Document number prefix (for example INV-), an Accent color (leave it blank to use your brand color), a Header note, the Terms, the Payment instructions and a Footer note.",
         "Under Use this template for, tick the documents that should use it: Invoice, Quote, Proposal and Recurring subscription. The Preview beside it shows the result.",
         "Click Create template. Edit changes one later. Delete removes it, and documents that used it go back to your brand defaults.",

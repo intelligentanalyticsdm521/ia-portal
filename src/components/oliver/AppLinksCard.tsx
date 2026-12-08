@@ -26,6 +26,7 @@
  */
 
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Copy, Check, ExternalLink, Share2, Mail, MessageSquare, QrCode, Smartphone } from "lucide-react";
 // The ONE place this repo decides where oliver-api lives. Four private copies
 // of that fallback used to exist; do not make a fifth.
@@ -47,8 +48,15 @@ const APPS: Array<{ kind: AppKind; host: string; name: string; who: string }> = 
 const DEV_PORTS: Record<AppKind, number> = { customer: 5175, crew: 5176, booking: 5407 };
 const onDevMachine = () => typeof window !== "undefined" && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
 
+// The crew app on a review host does not always run on its default port: VITE_CREW_APP_URL (the repo's
+// .env.development.local, e.g. http://localhost:5186) says where it really is, so Open reaches it (Codex 8 Dec).
+function devOrigin(kind: AppKind): string {
+  const set = kind === "crew" ? String(import.meta.env?.VITE_CREW_APP_URL || "").trim().replace(/\/+$/, "") : "";
+  return set || `http://localhost:${DEV_PORTS[kind]}`;
+}
+
 function appUrl(kind: AppKind, slug: string): string {
-  if (onDevMachine()) return `http://localhost:${DEV_PORTS[kind]}/${slug}/`;
+  if (onDevMachine()) return `${devOrigin(kind)}/${slug}/`;
   const host = APPS.find((a) => a.kind === kind)!.host;
   // Trailing slash on purpose: it is the manifest's start_url, and a scanned
   // code that lands one redirect away from the install scope installs nothing.
@@ -200,6 +208,18 @@ export function AppLinksCard({ slug }: { slug: string | null }) {
         {apps.length === 3 ? "Three" : "Two"} addresses, each one installable to a phone's home screen with your name, your logo and
         your color on the icon. Print the QR code on an invoice, a van or a door hanger.
       </p>
+
+      {/* Findable from here (Codex 8 Dec: owners look for the crew / customer app version in Customer & Crew Portals).
+          The choice itself stays at Settings > OLIVER > Your apps. */}
+      <div data-tour="your-apps-version-link" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+        <span>
+          <span className="font-semibold">Which version of the crew app and customer app do you want?</span>{" "}
+          Pick what each app is for, and see which version you have now.
+        </span>
+        <Link to="/app/services/oliver_app_versions" className="whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50">
+          Choose your app version
+        </Link>
+      </div>
 
       <div className="mt-4 grid gap-3">
         {apps.map((a) => (

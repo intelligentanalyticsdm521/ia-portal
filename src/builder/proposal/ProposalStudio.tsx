@@ -1826,6 +1826,23 @@ function CustomerFields({
           })}
         </span>
       )}
+      {/* Several locations (Codex 8 Dec): say how many are covered, offer all-at-once, and say where the maps are run. */}
+      {contact && locations.length > 1 && (
+        <span data-locations-help="1" style={{ display: "grid", gap: 4, color: "#475569", fontSize: 11, lineHeight: 1.4 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <span data-locations-count="1">{picked.length} of {locations.length} locations covered. Click a name to add or remove it.</span>
+            <button type="button" data-locations-all="1"
+              onClick={() => onPickLocations(picked.length === locations.length ? [] : locations.map((l) => String(l.location_id).toLowerCase()))}
+              style={{ background: "none", border: "none", color: brandColor("#0C4A60"), textDecoration: "underline", cursor: "pointer", fontSize: 11, padding: 0 }}>
+              {picked.length === locations.length ? "Clear all locations" : "Select all locations"}
+            </button>
+          </span>
+          <span data-locations-maps-hint="1">
+            To measure the maps for several locations at once and review each one before you send, close this and start from
+            Home &gt; Quick actions &gt; + New proposal: pick the customer and the template, tick the locations, then press Fill the proposal.
+          </span>
+        </span>
+      )}
     </div>
   );
 }

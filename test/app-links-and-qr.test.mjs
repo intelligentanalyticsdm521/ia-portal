@@ -82,7 +82,8 @@ test('one Share button per app: the phone’s share sheet when there is one, els
   assert.match(card, /Copy the link/);
   // On a dev machine Open goes to the dev ports; in production to the three permanent hosts.
   assert.match(card, /const DEV_PORTS: Record<AppKind, number> = \{ customer: 5175, crew: 5176, booking: 5407 \}/);
-  assert.match(card, /if \(onDevMachine\(\)\) return `http:\/\/localhost:\$\{DEV_PORTS\[kind\]\}\/\$\{slug\}\/`;/);
+  assert.match(card, /return set \|\| `http:\/\/localhost:\$\{DEV_PORTS\[kind\]\}`;/);
+  assert.match(card, /if \(onDevMachine\(\)\) return `\$\{devOrigin\(kind\)\}\/\$\{slug\}\/`;/);
 });
 
 test('the install instructions are two different sentences, and neither says "one tap"', () => {
