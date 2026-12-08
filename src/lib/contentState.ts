@@ -121,6 +121,19 @@ export function writeResultNow(action: string, result: string | null, rows: Read
   return actionDoneWords("write", 0, [], rows.length, { ready: split.ready.length, moving: split.moving.length });
 }
 
+/** Asks the owner presses on the card first (test bank B8/B9): approve and take out are never done by words alone. PURE. */
+export function needsPress(action: string): boolean {
+  return action === "approve" || action === "remove";
+}
+
+/** The card's question and its button while it waits for the owner's press. PURE. */
+export function pressWords(action: string, n: number): { ask: string; yes: string } {
+  const what = n === 1 ? "this one" : `these ${n}`;
+  return action === "approve"
+    ? { ask: `Approve ${what}? Each goes out on its planned date.`, yes: n === 1 ? "Approve" : `Approve ${n}` }
+    : { ask: `Take ${what} out of the plan? A written draft is skipped; nothing is deleted from Needs you.`, yes: n === 1 ? "Take out" : `Take out ${n}` };
+}
+
 /** How long a content card from IDA may still do its ask when it is first drawn (another device, a later visit: no). */
 export const ACTION_FRESH_MS = 15 * 60_000;
 

@@ -91,7 +91,7 @@ export function useAgentKnowledge() {
   );
   const write = useCallback(async (itemIds: string[], opts?: { asked?: boolean }) => writeAnswerWords(await postArionContentPlanWrite({ ...(await arion()), itemIds, asked: opts?.asked === true })), [arion]);
   // ONE blog piece on the owner's topic (ask-ida-owner-words-1208): the new row's id and whether ARION started it.
-  const piece = useCallback(async (topic: string, ownerInput: boolean) => readPieceAnswer(await postArionContentPlanPiece({ ...(await arion()), topic, ownerInput })), [arion]);
+  const piece = useCallback(async (topic: string, ownerInput: boolean, write = true) => readPieceAnswer(await postArionContentPlanPiece({ ...(await arion()), topic, ownerInput, write })), [arion]);
   const makeImage = useCallback(async (outputId: string) => postArionPlannedDraftImage({ ...(await arion()), outputId }), [arion]);
   // Social Hub > Drafts (IDA runs your social media, 16 Nov 2026).
   const socialWeek = useCallback(async (start?: string | null) => readWeek(await getArionSocialWeek({ ...(await arion()), start })), [arion]);

@@ -170,7 +170,7 @@ export type Part =
    */
   | { type: "how"; engine: string; models: string[]; tools: Array<{ name: string; words: string; ok: boolean }>; started: string[] };
 
-export const CONTENT_ACTIONS = Object.freeze(["approve", "change", "move", "remove", "write", "answer", "show", "draft"] as const);
+export const CONTENT_ACTIONS = Object.freeze(["approve", "change", "move", "remove", "write", "answer", "show", "draft", "add"] as const);
 export type ContentActionKind = (typeof CONTENT_ACTIONS)[number];
 
 export interface Turn { parts: Part[] }
@@ -400,8 +400,9 @@ export function readPart(v: unknown): Part | null {
     case "content_action": {
       const id = str(v.id); const month = str(v.month); const action = str(v.action) as ContentActionKind;
       const items = arr(v.items).map(str).filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 40);
-      const topic = action === "draft" ? str(v.topic).slice(0, 300) : "";
-      if (!id || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !CONTENT_ACTIONS.includes(action) || (action === "draft" ? !topic : !items.length)) return null;
+      const ownRow = action === "draft" || action === "add";
+      const topic = ownRow ? str(v.topic).slice(0, 300) : "";
+      if (!id || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !CONTENT_ACTIONS.includes(action) || (ownRow ? !topic : !items.length)) return null;
       const roles = [...new Set(arr(v.roles).map(str).filter((r) => r === "arion.blog" || r === "arion.social"))].sort();
       const date = /^\d{4}-\d{2}-\d{2}$/.test(str(v.date)) ? str(v.date) : null;
       return {
@@ -410,7 +411,7 @@ export function readPart(v: unknown): Part | null {
         answers: Array.isArray(v.answers) ? v.answers.map((a) => (typeof a === "string" ? a : "")).slice(0, 10) : null, words: str(v.words) || "Working on it",
         // When IDA made the card (ask-ida-owner-words-1208): drawn later, it shows its rows and never does the ask again.
         at: !Number.isNaN(Date.parse(str(v.at))) && str(v.at) ? str(v.at) : null,
-        ...(action === "draft" ? { topic, ownerInput: v.ownerInput !== false } : {}),
+        ...(ownRow ? { topic, ownerInput: v.ownerInput !== false } : {}),
       };
     }
     case "strategy_flow": {

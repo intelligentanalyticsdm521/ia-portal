@@ -4299,8 +4299,8 @@ export function postArionContentPlanWrite(params: ArionCallParams & { itemIds: s
 }
 
 /** ONE blog piece on the owner's topic, written now (ask-ida-owner-words-1208): { item_id, month, started, refused }. */
-export function postArionContentPlanPiece(params: ArionCallParams & { topic: string; ownerInput: boolean }) {
-  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.piece, method: 'POST', body: { topic: params.topic, owner_input: params.ownerInput }, timeoutMs: 60_000 });
+export function postArionContentPlanPiece(params: ArionCallParams & { topic: string; ownerInput: boolean; write?: boolean }) {
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.piece, method: 'POST', body: { topic: params.topic, owner_input: params.ownerInput, ...(params.write === false ? { write: false } : {}) }, timeoutMs: 60_000 });
 }
 
 /** Social Hub > Plan: this business's post style in words (7 Dec 2026: infographics by default). */

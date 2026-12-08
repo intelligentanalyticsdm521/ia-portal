@@ -198,3 +198,27 @@ test("audit 5: a screen's first message is sent once, also when the chat is draw
   assert.match(c, /AUTO_ASKS_SENT\.add\(autoAsk\);\s*void send\(autoAsk\.text\);/);
   assert.match(read("src/components/argus/AskArgusPanel.tsx"), /const onDoAsked = \(text: string\) => \{\s*\/\/[^\n]*\n\s*setAutoAsk\(null\);/);
 });
+
+// -- Test bank 8 Dec 2026 (content side) ---------------------------------------------------------------------------
+import { needsPress, pressWords } from "../src/lib/contentState.ts";
+
+test("B8/B9: approve and take out wait for the owner's press on the card; nothing runs as the card is drawn", () => {
+  assert.equal(needsPress("approve"), true);
+  assert.equal(needsPress("remove"), true);
+  for (const a of ["write", "show", "answer", "move", "change", "draft", "add"]) assert.equal(needsPress(a), false, a);
+  assert.deepEqual(pressWords("approve", 2), { ask: "Approve these 2? Each goes out on its planned date.", yes: "Approve 2" });
+  assert.deepEqual(pressWords("remove", 1), { ask: "Take this one out of the plan? A written draft is skipped; nothing is deleted from Needs you.", yes: "Take out" });
+  const c = read("src/components/argus/knowledge/ContentActionCard.tsx");
+  assert.match(c, /if \(needsPress\(p\.action\)\) \{ if \(alive\.current\) setConfirming\(true\); return; \}\s*await runAsk\(all\);/);
+  assert.match(c, /onClick=\{\(\) => \{ setConfirming\(false\); void runAsk\(rows \|\| \[\]\); \}\} data-content-confirm-yes/);
+  assert.match(c, /onClick=\{notNow\} data-content-confirm-no>Not now</);
+});
+
+test("B15: 'add the second one to my plan' is its own card that adds THAT topic (nothing written)", () => {
+  const p = readPart({ type: "content_action", id: "x", month: "2026-12", action: "add", items: [], topic: "Fall aeration: what it fixes" });
+  assert.equal(p.action, "add");
+  assert.equal(p.topic, "Fall aeration: what it fixes");
+  const c = read("src/components/argus/knowledge/ContentActionCard.tsx");
+  assert.match(c, /const out = await api\.piece\(p\.topic \|\| "", p\.ownerInput !== false, false\);/);
+  assert.match(read("src/lib/arionApi.ts"), /\.\.\.\(params\.write === false \? \{ write: false \} : \{\}\)/);
+});
