@@ -545,7 +545,7 @@ export function YourBusinessPage() {
         {draft.serviceAreaKind === 'list' && (
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="States"><input className={input} value={draft.serviceAreaStates} onChange={(e) => set({ serviceAreaStates: e.target.value })} placeholder="IA" /></Field>
-            <Field label="Towns and cities"><input className={input} value={draft.serviceAreaCities} onChange={(e) => set({ serviceAreaCities: e.target.value })} placeholder="For example: Springfield, Riverside" /></Field>
+            <Field label="Towns and cities"><input className={input} value={draft.serviceAreaCities} onChange={(e) => set({ serviceAreaCities: e.target.value })} placeholder="The towns or areas you serve" /></Field>
             <Field label="ZIP code starts"><input className={input} value={draft.serviceAreaZips} onChange={(e) => set({ serviceAreaZips: e.target.value })} placeholder="500, 502" /></Field>
           </div>
         )}

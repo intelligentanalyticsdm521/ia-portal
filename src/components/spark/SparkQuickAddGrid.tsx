@@ -21,9 +21,9 @@ import { IadmModal, IadmButton } from "../IadmModal";
 const COLUMNS = [
   { key: "first_name", label: "First name", width: "w-[13%]", placeholder: "Dana" },
   { key: "last_name",  label: "Last name",  width: "w-[13%]", placeholder: "Whitfield" },
-  { key: "email",      label: "Email",      width: "w-[24%]", placeholder: "dana@acme.com" },
+  { key: "email",      label: "Email",      width: "w-[24%]", placeholder: "you@yourbusiness.com" },
   { key: "phone",      label: "Phone",      width: "w-[15%]", placeholder: "(555) 010-2233" },
-  { key: "company",    label: "Company",    width: "w-[18%]", placeholder: "Acme Supply" },
+  { key: "company",    label: "Company",    width: "w-[18%]", placeholder: "Company name" },
   { key: "title",      label: "Title",      width: "w-[17%]", placeholder: "Operations Lead" },
 ] as const;
 

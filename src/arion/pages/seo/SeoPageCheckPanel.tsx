@@ -97,7 +97,7 @@ export function SeoPageCheckPanel({
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') check(); }}
-          placeholder='e.g. "drain cleaning des moines"'
+          placeholder='e.g. "your service your city"'
           style={{ ...inputStyle, flex: '1 1 200px' }}
         />
         <datalist id={listId}>

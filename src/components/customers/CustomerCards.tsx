@@ -145,7 +145,7 @@ export function BillingCard({
       ) : editing ? (
         <div className="mt-3 grid gap-2 md:grid-cols-2">
           <label className="text-xs"><div className={labelCls}>Billing address</div>
-            <input className={inputCls} value={form.address_line1} onChange={(e) => setForm({ ...form, address_line1: e.target.value })} placeholder="1200 SW Oralabor Rd" /></label>
+            <input className={inputCls} value={form.address_line1} onChange={(e) => setForm({ ...form, address_line1: e.target.value })} placeholder="Street address" /></label>
           <label className="text-xs"><div className={labelCls}>Line 2</div>
             <input className={inputCls} value={form.address_line2} onChange={(e) => setForm({ ...form, address_line2: e.target.value })} /></label>
           <label className="text-xs"><div className={labelCls}>City</div>

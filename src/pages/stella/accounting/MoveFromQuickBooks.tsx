@@ -973,7 +973,7 @@ function BankCard({ bank, dayBeforeIso, statement, onStatement, uncleared, onUnc
               {uncleared.map((u, i) => (
                 <tr key={i}>
                   <td style={td}><DbInput type="date" value={u.date} onChange={(e) => set(i, { date: e.target.value })} aria-label="Date" /></td>
-                  <td style={td}><DbInput value={u.who} placeholder="Check 2214, Valley Supply Co" onChange={(e) => set(i, { who: e.target.value })} aria-label="Who" /></td>
+                  <td style={td}><DbInput value={u.who} placeholder="Check number and payee name" onChange={(e) => set(i, { who: e.target.value })} aria-label="Who" /></td>
                   <td style={{ ...td, width: 130 }}><DbInput inputMode="decimal" value={u.amount} placeholder="-1180.00" onChange={(e) => set(i, { amount: e.target.value })} aria-label="Amount (a check is negative)" style={{ textAlign: "right" }} /></td>
                   <td style={{ ...td, width: 30 }}><button type="button" aria-label="Remove this line" style={{ background: "transparent", border: 0, cursor: "pointer", color: "#64748B" }} onClick={() => onUncleared(uncleared.filter((_, n) => n !== i))}><X size={12} /></button></td>
                 </tr>

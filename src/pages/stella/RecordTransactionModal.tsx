@@ -176,7 +176,7 @@ export function RecordTransactionModal({
             <input
               data-tour="stella-record-counterparty"
               style={mInput}
-              placeholder={isIncome ? "e.g. Johnson Residence" : "e.g. Home Depot"}
+              placeholder={isIncome ? "Customer name" : "Vendor name"}
               value={counterparty}
               onChange={(e) => setCounterparty(e.target.value)}
               autoFocus

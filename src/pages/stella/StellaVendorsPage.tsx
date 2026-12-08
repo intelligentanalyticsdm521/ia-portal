@@ -318,7 +318,7 @@ export function AddCounterpartyModal({ onClose, onCreated, initialName = "" }: {
         <div style={{ padding: 18, display: "grid", gap: 12 }}>
           <label>
             <span style={mLabel}>Name</span>
-            <input style={mInput} placeholder="e.g. SiteOne Landscape Supply" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+            <input style={mInput} placeholder="Vendor name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           </label>
           <label>
             <span style={mLabel}>Type</span>

@@ -1939,7 +1939,7 @@ function Step4BusinessProfile({ profile, setProfile, businessName, setBusinessNa
           hint={arionInCart ? "Used as the place ARION checks rankings in" : undefined}
           tip="Sets the place ARION checks Google Desktop and Mobile rankings in (city + state). Get this right or rankings won't track." />
         <Field label="State" required value={profile.address_state} onChange={(v) => setProfile({ ...profile, address_state: v })}
-          placeholder="IA, AZ, CA…"
+          placeholder="Two-letter state code"
           tip="Two-letter state code. Combined with City to set the place ARION checks rankings in." />
         <Field label="ZIP" value={profile.address_zip} onChange={(v) => setProfile({ ...profile, address_zip: v })} />
       </div>

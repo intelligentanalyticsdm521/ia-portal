@@ -2328,12 +2328,12 @@ function TerritoriesTab() {
               </FormField>
               <FormField label="States (comma-separated)">
                 <input value={states} onChange={(e) => setStates(e.target.value)}
-                  placeholder="TX, OK, LA"
+                  placeholder="Your two-letter state codes"
                   className="w-full text-sm border border-slate-300 rounded p-2 focus:border-[#EF6C33] focus:ring-1 focus:ring-[#EF6C33]" />
               </FormField>
               <FormField label="Cities (comma-separated)">
                 <input value={cities} onChange={(e) => setCities(e.target.value)}
-                  placeholder="Dallas, Houston"
+                  placeholder="Your cities"
                   className="w-full text-sm border border-slate-300 rounded p-2 focus:border-[#EF6C33] focus:ring-1 focus:ring-[#EF6C33]" />
               </FormField>
               <FormField label="ZIP prefixes (comma-separated)">

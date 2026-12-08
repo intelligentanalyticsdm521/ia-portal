@@ -290,7 +290,7 @@ export function SeoKeywords({ focus }: { focus?: 'research' | 'add' } = {}) {
             onKeyDown={(e) => {
               if (e.key === 'Enter') runResearch();
             }}
-            placeholder='e.g. "mobile detailing des moines"'
+            placeholder='e.g. "your service your city"'
             style={{
               flex: 1,
               padding: '0.5rem 0.75rem',
@@ -497,7 +497,7 @@ export function SeoKeywords({ focus }: { focus?: 'research' | 'add' } = {}) {
           data-tour="keyword-paste"
           value={pasteText}
           onChange={(e) => setPasteText(e.target.value)}
-          placeholder={'mobile detailing des moines\nauto detailing near me\nceramic coating, paint correction, interior cleaning'}
+          placeholder={'your service your city\nyour service near me\nanother service, and another'}
           rows={4}
           style={{
             width: '100%',

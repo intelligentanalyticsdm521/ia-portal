@@ -320,7 +320,7 @@ export function SparkRoutingRulesPage() {
                 </FormField>
                 <FormField label="State">
                   <input value={state} onChange={(e) => setState(e.target.value)}
-                    placeholder="TX, NY"
+                    placeholder="Two-letter state codes"
                     className="w-full text-sm border border-slate-300 rounded p-2 focus:border-[#EF6C33] focus:ring-1 focus:ring-[#EF6C33]" />
                 </FormField>
                 <FormField label="City">

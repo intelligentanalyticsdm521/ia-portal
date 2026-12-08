@@ -1118,7 +1118,7 @@ export function SparkContactsPage() {
             onChange={e => setImportText(e.target.value)}
             className="spark-field-textarea font-mono text-xs"
             rows={12}
-            placeholder={`first_name,last_name,email,phone,company,title\nJane,Smith,jane@acme.com,555-1234,Acme Inc.,VP Marketing\nJohn,Doe,john@acme.com,,Acme Inc.,Engineer`}
+            placeholder={`first_name,last_name,email,phone,company,title\nFirst,Last,you@yourbusiness.com,555-1234,Your business,Owner`}
           />
         </div>
         <button

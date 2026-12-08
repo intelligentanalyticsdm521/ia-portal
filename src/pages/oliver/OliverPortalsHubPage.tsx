@@ -660,7 +660,7 @@ function DomainTabStub({ portalKind, status, accent, onSaved }: { portalKind: Po
     // to lowercase before validating so users typing "Portal.Acme.com" work.
     const normalized = customDomain.toLowerCase().trim();
     if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(normalized)) {
-      setMsg("Enter a valid hostname like portal.acme.com");
+      setMsg("Enter a valid hostname like portal.yourbusiness.com");
       return;
     }
     if (normalized.endsWith(`.${BRAND.appDomain}`)) {
@@ -746,7 +746,7 @@ function DomainTabStub({ portalKind, status, accent, onSaved }: { portalKind: Po
       <div className="rounded-md border border-slate-200 bg-white p-3">
         <div className="text-[10px] uppercase font-semibold text-slate-500 mb-2">Bind a custom domain</div>
         <div className="text-[11px] text-slate-600 mb-2">
-          Enter the hostname you want to use (e.g. <code className="font-mono bg-slate-100 px-1">portal.acme.com</code>).
+          Enter the hostname you want to use (e.g. <code className="font-mono bg-slate-100 px-1">portal.yourbusiness.com</code>).
           After you click Bind, the exact CNAME + TXT records you need to add at your DNS provider will appear below: with Copy buttons.
         </div>
         <div className="flex items-center gap-2">

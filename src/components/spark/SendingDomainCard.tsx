@@ -460,7 +460,7 @@ export function SendingDomainCardView({ api, now, onState }: { api: SendingDomai
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") void search(); }}
-                    placeholder="for example acmeplumbing"
+                    placeholder="for example yourbusiness"
                     aria-label="Sending domain name to search for"
                     className="flex-1 rounded border border-slate-300 px-2 py-1 text-sm"
                   />

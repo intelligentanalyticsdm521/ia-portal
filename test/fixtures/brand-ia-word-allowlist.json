@@ -40,7 +40,7 @@
     "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
   },
   "src/components/consulting/OnboardingWizardModal.tsx": {
-    "count": 6,
+    "count": 5,
     "group": "b+c+d",
     "why": "Iowa, the US state abbreviation; the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release; Intelligent Analytics' own account or books (its master Google/Hostinger/Stripe/Ads accounts, staff), where IA itself is the subject"
   },
@@ -118,11 +118,6 @@
     "count": 1,
     "group": "d",
     "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
-  },
-  "src/pages/consulting/ConsultingOnboardClientPageV2.tsx": {
-    "count": 1,
-    "group": "c",
-    "why": "Iowa, the US state abbreviation"
   },
   "src/pages/settings/YourBusinessPage.tsx": {
     "count": 1,

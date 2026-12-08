@@ -351,14 +351,14 @@ export function OrganizationTab() {
           <label className="block text-sm font-medium text-gray-700">
             Business name <span className="text-red-500">*</span>
           </label>
-          <input type="text" value={draft.tenantFullName || ''} onChange={(e) => set({ tenantFullName: e.target.value })} className={cls} placeholder="Acme Corp" />
+          <input type="text" value={draft.tenantFullName || ''} onChange={(e) => set({ tenantFullName: e.target.value })} className={cls} placeholder="Your business name" />
           <p className="mt-1 text-xs text-gray-500">Your full legal/registered name. Used on invoices, Stripe, and contracts.</p>
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700">
             Preferred business name <span className="text-gray-400">(optional)</span>
           </label>
-          <input type="text" value={draft.preferredBusinessName || ''} onChange={(e) => set({ preferredBusinessName: e.target.value })} className={cls} placeholder="e.g. Acme" />
+          <input type="text" value={draft.preferredBusinessName || ''} onChange={(e) => set({ preferredBusinessName: e.target.value })} className={cls} placeholder="The short name customers know you by" />
           <p className="mt-1 text-xs text-gray-500">Shorter brand name shown on booking pages, customer portal, and emails. Defaults to your full business name.</p>
         </div>
         <div>

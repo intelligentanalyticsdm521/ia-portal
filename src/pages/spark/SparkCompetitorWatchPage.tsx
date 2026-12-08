@@ -196,7 +196,7 @@ export function SparkCompetitorWatchPage() {
               <div>
                 <label className="text-[10px] uppercase font-semibold text-slate-500 tracking-wide">Display name</label>
                 <input value={name} onChange={(e) => setName(e.target.value)}
-                  placeholder="Acme Corp"
+                  placeholder="Competitor name"
                   className="mt-1 w-full text-sm border border-slate-300 rounded p-2 focus:border-[#EF6C33] focus:ring-1 focus:ring-[#EF6C33]" />
               </div>
               <div>
