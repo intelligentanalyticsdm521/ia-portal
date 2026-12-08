@@ -94,7 +94,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: see everyone's balances and a person's history",
       open: { label: "Open Balances", route: "/app/services/stella_payroll_runs?view=time_off&tab=balances" },
-      asks: ["time off balances", "how much vacation does an employee have", "sick time left", "pto history for an employee", "when does a new hire start earning", "carried over from last year"],
+      asks: ["time off balances", "how much vacation does an employee have", "sick time left", "pto history for an employee", "when does a new hire start earning", "carried over from last year", "how much vacation is left", "how much pto does my crew have left", "how many sick hours does he have", "vacation balance for one person", "who has the most time off left"],
       steps: [
         "Open Ledger & Reporting → Payroll → Time off and press Balances. The heading says which payroll the balances are after.",
         "Each person shows what is left for each rule. The line under the name says what they earned this year, used, and carried over, or when a new hire starts earning.",

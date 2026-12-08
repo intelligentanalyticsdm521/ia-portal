@@ -48,6 +48,7 @@ import { predict, type NBModel } from "./classifier";
 import { semanticScores, semanticSpace } from "./semantic";
 import { AREAS, PRODUCT_AREA } from "./areas";
 import { PROFIT_DATA_SECTION } from "../profitPlan";
+import { TIME_OFF_BALANCES_SECTION } from "../timeOffAnswer";
 import MODEL_JSON from "./intentModel.json";
 
 const MODEL = MODEL_JSON as unknown as NBModel;
@@ -699,7 +700,7 @@ const actsMatch = (h: Hit) => h.why.some((w) => w.startsWith("action:") || w.sta
 const objMatch = (h: Hit) => h.why.some((w) => w.startsWith("object:"));
 
 export type BasicResult =
-  | { kind: "answer"; doc: SectionDoc; text: string; meta: BasicMeta; state: "social" | "profit" | "engagement" | null; network: string | null; confidence: number; also?: SectionDoc | null }
+  | { kind: "answer"; doc: SectionDoc; text: string; meta: BasicMeta; state: "social" | "profit" | "engagement" | "timeoff" | null; network: string | null; confidence: number; also?: SectionDoc | null }
   | { kind: "choose"; options: SectionDoc[]; text: string; suggestions: string[]; meta: BasicMeta; confidence: number }
   | { kind: "clarify"; text: string; suggestions: string[]; meta: BasicMeta; confidence: number }
   | { kind: "trouble"; area: string; doc: SectionDoc | null; step: number; of: number; text: string; ticket: boolean; meta: BasicMeta; state: "social" | null; network: string | null; tried: string[] }
@@ -965,7 +966,7 @@ function answerOf(doc: SectionDoc, q: Resolved, meta: BasicMeta, confidence: num
     // "profit" (17 Nov 2026): the Profit plan's "See what each kind of job really earns" is answered with the business's
     // own numbers in front (live.ts reads GET /profit-plan; lib/profitPlan profitAnswer writes the line).
     // "engagement" (19 Nov 2026): the engagement How To with the business's own last 30 days of social numbers in front.
-    state: doc.id === ENGAGEMENT_SECTION ? "engagement" : network || q.objects.includes("social") ? "social" : doc.id === PROFIT_DATA_SECTION ? "profit" : null, network, confidence, also,
+    state: doc.id === ENGAGEMENT_SECTION ? "engagement" : network || q.objects.includes("social") ? "social" : doc.id === PROFIT_DATA_SECTION ? "profit" : doc.id === TIME_OFF_BALANCES_SECTION ? "timeoff" : null, network, confidence, also,
   };
 }
 

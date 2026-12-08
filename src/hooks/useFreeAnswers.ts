@@ -29,6 +29,7 @@ import HELP_INDEX_JSON from "../help/helpIndex.json";
 import { brandHelpWords } from "../help/brandHelpWords";
 import { BRAND } from "../config/brand";
 import type { HelpIndex } from "../lib/helpAnswer";
+import { TIME_OFF_API } from "../lib/stellaPayrollTimeOff";
 import type { DataSources } from "../lib/askArgusData";
 import type { LocalDeps } from "../lib/askArgus";
 
@@ -86,6 +87,8 @@ export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
     // 16 Nov 2026 (IDA Basic): "what should I work on today" reads OLIVER's invoices and jobs.
     oliverGet: oliver.ready ? (path) => oliver.get(path) : null,
     profitPlan: stella.ready ? () => stella.get<import("../lib/profitPlan").ProfitPayload>("/profit-plan") : null,
+    // 8 Dec 2026: "how much vacation is left" puts Payroll > Time off > Balances in front of the How To.
+    timeOff: stella.ready ? () => stella.get<import("../lib/stellaPayrollTimeOff").TimeOffData>(TIME_OFF_API.page) : null,
     // 19 Nov 2026 (N-ASK-IDA-ENGAGEMENT): "how can I increase engagement" puts the last 30 days' social numbers in front.
     socialSummary: () => spark.get<import("../lib/idaBasic/route").SocialSummaryLike>("/api/v1/my-brand/social/analytics/summary?days=30"),
     // The last 30 days' failed social posts, for a support ticket's prefill (never shown on screen).
