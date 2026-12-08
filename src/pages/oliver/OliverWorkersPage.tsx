@@ -489,9 +489,6 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
   }
 
   async function save() {
-    // A business with more than one location: every worker works at one at least (8 Dec 2026, Codex: Save on a worker
-    // with none showed "OLIVER API 400: {"error":"location_ids must be a non-empty array ..."}").
-    if (multi && !locationIds.length) { setErr(`Pick at least one location ${worker?.first_name ? `${worker.first_name} works at` : "for this person"}, then Save.`); return; }
     setBusy(true); setErr(null); setLimit(null);
     // The home address's save says whether the map found it; the Team page shows that sentence.
     let homeNote: { ok: boolean; text: string } | undefined;
@@ -512,7 +509,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
         const synced = await api.patch<Worker>(`/workers/${workerIdForSync}`, {
           regions,
           skills,
-          ...(multi ? { location_ids: locationIds } : {}),
+          ...(multi && locationIds.length ? { location_ids: locationIds } : {}),
           ...homeBody(home, null),
         }).catch(() => null);
         homeNote = synced?.home_saved ? { ok: synced.home_saved.located || synced.home_saved.cleared, text: synced.home_saved.words } : undefined;
@@ -520,6 +517,8 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
           await saveWorkerAvailability(api, workerIdForSync, slots);
         }
       } else {
+        // Locations: none ticked keeps the worker on the default location, as the field says, so nothing is sent
+        // (8 Dec 2026, Codex: an empty list came back "OLIVER API 400: location_ids must be a non-empty array").
         // F-44 fix — actually PATCH the worker (was previously a no-op fetch
         // with no body, which silently swallowed every Save click).
         const saved = await api.patch<Worker>(`/workers/${workerIdForSync}`, {
@@ -533,7 +532,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
           ...payChanges(worker!, loadedPay),
           regions,
           skills,
-          ...(multi ? { location_ids: locationIds } : {}),
+          ...(multi && locationIds.length ? { location_ids: locationIds } : {}),
           ...homeBody(home, loadedHome),
         });
         homeNote = saved?.home_saved ? { ok: saved.home_saved.located || saved.home_saved.cleared, text: saved.home_saved.words } : undefined;
