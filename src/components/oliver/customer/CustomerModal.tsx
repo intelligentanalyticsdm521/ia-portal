@@ -909,7 +909,27 @@ export function CustomerModal({
           {/* ── Quotes (list / create panel) ── */}
           {tab === "quotes" && (
             creating === "quote" && customerId && subject ? (
+              <>
+              {/* 8 Dec 2026 (Codex): a quote needs a service location. Said before the form, and the address is added HERE
+                  (the Locations card's own add form), not by cancelling to Overview. */}
+              {detail && locations.length === 0 && (
+                <div data-quote-needs-location style={{ marginBottom: 12 }}>
+                  <div style={{ background: "#FEF3C7", border: "1px solid #FDE68A", color: "#92400E", borderRadius: 6, padding: "8px 12px", fontSize: 12, marginBottom: 8 }}>
+                    A quote needs the address of the work, and {contactName(detail)} has none yet. Add it below (a name for the place and the street address), then finish the quote.
+                  </div>
+                  <LocationsCard
+                    customerKind={subject.kind}
+                    customerId={subject.id}
+                    customerName={contactName(detail)}
+                    locations={locations}
+                    roles={roles}
+                    accent="#2D9CDB"
+                    onChanged={() => { reloadModel(); onChanged?.(); }}
+                  />
+                </div>
+              )}
               <QuoteCreatePanel
+                key={`quote-${locations.length}`}
                 customerName={detail ? contactName(detail) : undefined}
                 customerId={customerId}
                 subject={subject}
@@ -917,6 +937,7 @@ export function CustomerModal({
                 onCancel={() => setCreating(null)}
                 onCreated={() => { setCreating(null); reload(); onChanged?.(); }}
               />
+              </>
             ) : (
               <>
                 <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>

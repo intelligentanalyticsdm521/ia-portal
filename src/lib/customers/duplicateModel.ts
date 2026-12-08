@@ -178,6 +178,13 @@ export function keepAnswers(matches: CustomerMatch[], answers: Answers): Answers
 }
 
 /** Where "Open it" goes (a new tab, so what was typed in the drawer stays). */
+/** The New customer match notice's Start a quote: the existing customer's record, opened on its New quote form (8 Dec 2026). */
+export function quoteLink(m: CustomerMatch, product: AddProduct): string | null {
+  if (product !== "oliver" || m.case !== "already_customer" || m.kind === "company") return null;
+  const link = recordLink(m, product);
+  return link.includes("oliver_contacts?focus=") ? `${link}&quote=1` : null;
+}
+
 export function recordLink(m: CustomerMatch, product: AddProduct): string {
   if (m.kind === "company") {
     return product === "oliver"

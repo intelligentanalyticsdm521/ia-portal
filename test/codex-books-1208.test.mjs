@@ -85,3 +85,20 @@ test("a person's record says whose contact they are; the quote form says how to 
   assert.match(src("src/components/oliver/customer/CustomerModal.tsx"), /`Contact at \$\{detail\.person_company\}`/);
   assert.match(src("src/components/oliver/customer/CreatePanels.tsx"), /No location yet\? Cancel, open Overview/);
 });
+
+// ── Round 4 ──
+import { quoteLink } from "../src/lib/customers/duplicateModel.ts";
+
+test("a quote for a customer with no location says so and adds the address in the quote form", () => {
+  const s = src("src/components/oliver/customer/CustomerModal.tsx");
+  assert.match(s, /data-quote-needs-location[\s\S]*has none yet\. Add it below[\s\S]*<LocationsCard/);
+  assert.match(s, /key=\{`quote-\$\{locations\.length\}`\}/);
+});
+
+test("the Already a customer notice offers Start a quote, opening the record on its quote form", () => {
+  const m = { case: "already_customer", slot: "main", kind: "person", id: "9", name: "Casey", legacy_oliver_uuid: "abc", is_oliver_customer: true };
+  assert.equal(quoteLink(m, "oliver"), "/app/services/oliver_contacts?focus=abc&quote=1");
+  assert.equal(quoteLink(m, "spark"), null);
+  assert.match(src("src/components/customers/DuplicateCheck.tsx"), /Start a quote/);
+  assert.match(src("src/pages/oliver/OliverContactsPage.tsx"), /initialCreating=\{openOnQuote \? "quote" : undefined\}/);
+});

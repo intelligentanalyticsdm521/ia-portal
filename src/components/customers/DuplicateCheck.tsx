@@ -4,7 +4,7 @@
 // exactly the button pressed (lib/customers/duplicateModel.ts). "Open it" opens the
 // record in a new tab so what was typed stays.
 import {
-  cardFor, answerOf, recordLink,
+  cardFor, answerOf, recordLink, quoteLink,
   type Answers, type AnswerId, type CustomerMatch,
 } from "../../lib/customers/duplicateModel";
 import type { AddProduct } from "../../lib/customers/addCustomerModel";
@@ -34,6 +34,12 @@ export function DuplicateCheck({ matches, answers, onAnswer, product, typedName,
             </div>
             <div>{card.sentence}</div>
             <div className="flex flex-wrap items-center gap-2">
+              {quoteLink(m, product) && (
+                <a data-testid="add-dup-start-quote" href={quoteLink(m, product) as string}
+                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[12px] font-semibold text-slate-800 no-underline">
+                  Start a quote
+                </a>
+              )}
               {card.buttons.map((b) => {
                 if (b.id === "open") {
                   return (

@@ -162,6 +162,7 @@ export function OliverContactsPage() {
    */
   const [linkParams, setLinkParams] = useSearchParams();
   const [focusLocationId, setFocusLocationId] = useState<string | null>(null);
+  const [openOnQuote, setOpenOnQuote] = useState(false);
   useEffect(() => {
     const raw = linkParams.get("customer");
     // ?focus=<OLIVER contact id>: the New customer drawer's "Open it" on an "Already a customer" match opens
@@ -169,14 +170,15 @@ export function OliverContactsPage() {
     // owner had to search for the person).
     const focus = linkParams.get("focus");
     if (!raw && !focus) return;
-    if (focus) setPickedId(focus);
+    // &quote=1 (the match notice's Start a quote): the record opens on its New quote form.
+    if (focus) { setPickedId(focus); setOpenOnQuote(linkParams.get("quote") === "1"); }
     const [kind, id] = (raw || "").split(":");
     if (kind === "company" && id) {
       setPickedCompany({ kind: "company", id });
       setFocusLocationId(linkParams.get("location"));
     }
     const next = new URLSearchParams(linkParams);
-    next.delete("customer"); next.delete("location"); next.delete("focus");
+    next.delete("customer"); next.delete("location"); next.delete("focus"); next.delete("quote");
     setLinkParams(next, { replace: true });
   }, [linkParams, setLinkParams]);
   const [showCreate, setShowCreate] = useState(false);
@@ -713,7 +715,7 @@ export function OliverContactsPage() {
           onMerged={() => { void reload(); setSelected(new Set()); }}
         />
       )}
-      {pickedId && <CustomerModal customerId={pickedId} onClose={() => setPickedId(null)} api={{ get, post, patch, del }} onChanged={() => { void reload({ quiet: true }); }} />}
+      {pickedId && <CustomerModal customerId={pickedId} initialCreating={openOnQuote ? "quote" : undefined} onClose={() => { setPickedId(null); setOpenOnQuote(false); }} api={{ get, post, patch, del }} onChanged={() => { void reload({ quiet: true }); }} />}
       {pickedCompany && (
         <CustomerModal
           customerKind={pickedCompany.kind}
