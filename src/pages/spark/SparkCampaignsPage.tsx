@@ -322,7 +322,9 @@ export function SparkCampaignsPage() {
   // 28 Nov click-through: a new draft sorts after the sent campaigns, so with
   // pages of 25 it landed on page 2 and the Self Guided step "There it is: open
   // it back up" had no row to light; D-CAMPAIGNS-NEW-DRAFT-OFF-PAGE-1).
-  const sortedRows = pinFirst(sortRows(shownRows, columns, sort), (c) => c.id === justCreatedId);
+  // The Sent pill opens newest send first until a header is clicked.
+  const effectiveSort: SortState = sort ?? (status === "sent" ? { key: "lastSent", direction: "desc" } : null);
+  const sortedRows = pinFirst(sortRows(shownRows, columns, effectiveSort), (c) => c.id === justCreatedId);
   // D-PHONE390-CAMPAIGNS (29 Nov 2026): 25 cards a page ran to 8 screens at 390; a phone pages ten at a time.
   const perPage = isPhone ? PHONE_PAGE_SIZE : CAMPAIGN_PAGE_SIZE;
   const pageRows = pageSlice(sortedRows, page, perPage);

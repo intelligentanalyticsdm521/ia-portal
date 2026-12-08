@@ -73,7 +73,7 @@ export function searchHelpTree(tree: HelpTreeGroup[], query: string): HelpTreeGr
   if (!q) return tree;
   const has = (t: string) => t.toLowerCase().includes(q);
   return tree
-    .map((g) => (has(g.label) || has(g.tagline) ? g : { ...g, sections: g.sections.filter((s) => has(s.label) || s.pages.some(has)) }))
+    .map((g) => (has(g.label) || has(g.tagline) ? g : { ...g, sections: g.sections.filter((s) => has(s.label) || s.pages.some(has) || (s.howTos || []).some((h) => has(h.title))) }))
     .filter((g) => has(g.label) || has(g.tagline) || g.sections.length > 0);
 }
 

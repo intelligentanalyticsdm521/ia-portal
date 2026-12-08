@@ -94,3 +94,8 @@ test("round 3: Campaigns has a Sent pill, newest send first", async () => {
 test("round 3: the deal's person search says to search by person, not service", () => {
   assert.match(src("src/lib/salesBoard.ts"), /Search by their name or email \(not the deal or service name\)/);
 });
+
+test("round 4: Sent pill opens newest send first; Help search finds How To titles", () => {
+  assert.match(src("src/pages/spark/SparkCampaignsPage.tsx"), /status === "sent" \? \{ key: "lastSent", direction: "desc" \}/);
+  assert.match(src("src/components/HelpMenuPanel.tsx"), /\(s\.howTos \|\| \[\]\)\.some\(\(h\) => has\(h\.title\)\)/);
+});
