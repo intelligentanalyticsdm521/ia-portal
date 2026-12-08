@@ -185,7 +185,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: add many contacts at once (Bulk add)",
-      asks: ["how do I enter lots of people quickly", "I have twenty business cards to type in", "how do I add several contacts in one go", "bulk add button", "type contacts into a grid", "save all on bulk add", "remove this row", "tab off the last box for a new row", "enter people like a spreadsheet", "business cards from a trade show to enter"],
+      asks: ["how do I enter lots of people quickly", "I have twenty business cards to type in", "how do I add several contacts in one go", "bulk add button", "type contacts into a grid", "save all on bulk add", "remove this row", "tab off the last box for a new row", "enter people like a spreadsheet", "business cards from a trade show to enter", "how do I add a bunch of contacts at once", "add a bunch of contacts", "add a bunch of people at once"],
       steps: [
         "Open CRM & Marketing → CRM → Contacts and click Bulk add above the list.",
         "A grid opens called Bulk add contacts. Type First name, Last name, Email and Phone across each row, like a spreadsheet. Press Tab off the last box and a new row appears.",

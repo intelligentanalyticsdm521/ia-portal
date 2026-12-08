@@ -125,7 +125,7 @@ export const TOPIC: HelpTopic = {
         "irs 1099 threshold",
         "who still needs a w-9",
         "is a 1099 download recorded",
-      ],
+       "how do I add a W-9 for a vendor", "add a w-9 for a vendor"],
       open: { label: "Open Vendors & Customers", route: "/app/services/stella_ledger_vendors" },
       steps: [
         "Open Ledger & Reporting → Ledger → Vendors & Customers. Open each contractor you pay, tick 1099 contractor, put in their TIN (EIN or SSN for 1099 filing) and tick W-9 on file once you have their W-9, fill in Street, City, State and ZIP (the address the 1099 prints), then press Save changes. The strip under it says 1099 ready when both are on file, and a vendor brought over from QuickBooks shows Paid in QuickBooks this year as its own line: the year's 1099 counts it with what you paid in IDA.",

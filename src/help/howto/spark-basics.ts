@@ -213,7 +213,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: watch a number for odd changes (anomaly rule)",
-      asks: ["how do I get warned when my contacts suddenly drop", "how do I set up a rule that emails me when something changes", "where are my alerts", "new anomaly rule", "new rule button on alerts", "alert me when my bounce rate jumps", "watch my unsubscribe rate", "tell me when sms sends spike", "set a threshold for an alert", "what are window and baseline on a rule", "which numbers can a rule watch", "comparator and threshold on an anomaly rule", "warn me when inbound webhooks fail"],
+      asks: ["how do I get warned when my contacts suddenly drop", "how do I set up a rule that emails me when something changes", "where are my alerts", "new anomaly rule", "new rule button on alerts", "alert me when my bounce rate jumps", "watch my unsubscribe rate", "tell me when sms sends spike", "set a threshold for an alert", "what are window and baseline on a rule", "which numbers can a rule watch", "comparator and threshold on an anomaly rule", "warn me when inbound webhooks fail", "how do I set up an anomaly alert", "set up an anomaly alert", "anomaly alert"],
       open: { label: "Open Alerts", route: "/app/services/spark_anomaly_alerts" },
       steps: [
         "Alerts has no row of its own in the menu. Open CRM & Marketing → Insights → Overview, click an area and then one of its reports to open the full table. In the list of reports on the left, under More reports, click Alerts: when something moves sharply.",
