@@ -90,3 +90,30 @@ export function useBusinessContact(): BusinessContact {
   }, [tid, activeAccount, getToken]);
   return contact;
 }
+
+const taglineCache = new Map<string, Promise<string | null>>();
+
+/** The active business's one-line tagline from its Business Profile; null until read, or when it cannot be. */
+export function useBusinessTagline(): string | null {
+  const { activeTenantId } = useAppState();
+  const { getToken, activeAccount } = useAccessToken();
+  const tid = String(activeTenantId || "").toLowerCase();
+  const [tagline, setTagline] = useState<string | null>(null);
+  useEffect(() => {
+    if (!tid || !activeAccount) return;
+    let alive = true;
+    let p = taglineCache.get(tid);
+    if (!p) {
+      p = (async () => {
+        const t = await getToken();
+        const res = await getBusinessProfile({ baseUrl: import.meta.env.VITE_PLATFORM_API_BASE_URL, bearerToken: t.accessToken, tenantId: tid });
+        const v = res?.profile?.tagline;
+        return typeof v === "string" && v.trim() ? v.trim() : null;
+      })().catch(() => null);
+      taglineCache.set(tid, p);
+    }
+    p.then((v) => { if (alive) setTagline(v); });
+    return () => { alive = false; };
+  }, [tid, activeAccount, getToken]);
+  return tagline;
+}

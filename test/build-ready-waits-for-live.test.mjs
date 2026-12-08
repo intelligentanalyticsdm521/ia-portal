@@ -25,7 +25,9 @@ test("the Ready screen shows the website as built at once, says the domain is go
   const src = fs.readFileSync(new URL("../src/arion/build/WebsiteBuildWizard.tsx", import.meta.url), "utf8");
   assert.match(src, /siteAnswers\(build\.previewUrl as string\)/);
   assert.match(src, /srcDoc=\{previewHtml\}/);
-  assert.match(src, /live && where\s*\? <iframe title="Your new website" src=\{where\}/);
+  assert.match(src, /live && where\s*\? <LiveFrame src=\{where\} \/>/);
+  assert.match(src, /<iframe title="Your new website" src=\{src\}/);
+  assert.match(src, /build-preview-fallback/);
   assert.match(src, /is going live: your website is on our servers/);
   assert.match(src, /where && live && <a className=\{btn\} href=\{where\}/, "See it full size only once the address answers");
 });
