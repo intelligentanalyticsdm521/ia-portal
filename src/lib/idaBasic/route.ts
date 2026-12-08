@@ -26,7 +26,7 @@ import { prepareIndex, toCard, type FeatureAnswerLike, type HelpCard, type HelpI
 import { connectCard, networkCapReached, networkCapWords, stateOf, NETWORK_NAMES, PLAN_PRICING_CARD, type Network, type SocialConnectionLike } from "../socialConnect";
 import type { ChatMessage } from "../askArgus";
 import { profitAnswer, type ProfitPayload } from "../profitPlan";
-import { timeOffAnswer } from "../timeOffAnswer";
+import { timeOffAnswer, asksTimeOffBalance } from "../timeOffAnswer";
 import type { TimeOffData } from "../stellaPayrollTimeOff";
 
 /** What IDA Basic keeps on an answer: what it was about, and what the ticket needs. */
@@ -234,7 +234,8 @@ export function basicRoute(text: string, turns: readonly Turn[], deps: RouteDeps
   const it = intentOf(t, turns);
   // A problem, or how the last step went: IDA Basic's troubleshooting, before anything else
   // (Brandon, 16 Nov 2026: "I'm having problems getting my linked in posts to work" got "LinkedIn is connected").
-  if (it.intent !== "troubleshoot" && it.intent !== "feedback_bad" && it.intent !== "feedback_good") {
+  // "How much vacation is left" is never the plan's limits ("left"): the Balances answer (8 Dec 2026).
+  if (it.intent !== "troubleshoot" && it.intent !== "feedback_bad" && it.intent !== "feedback_good" && !asksTimeOffBalance(t)) {
     if (TODAY.test(t)) return { kind: "data", intent: "today", asked: t };
     const q = resolve(t, turns);
     // A job to do ("cancel my subscription", "reconnect LinkedIn") is the How To's, not a reader's;

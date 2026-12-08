@@ -48,7 +48,7 @@ import { predict, type NBModel } from "./classifier";
 import { semanticScores, semanticSpace } from "./semantic";
 import { AREAS, PRODUCT_AREA } from "./areas";
 import { PROFIT_DATA_SECTION } from "../profitPlan";
-import { TIME_OFF_BALANCES_SECTION } from "../timeOffAnswer";
+import { TIME_OFF_BALANCES_SECTION, asksTimeOffBalance } from "../timeOffAnswer";
 import MODEL_JSON from "./intentModel.json";
 
 const MODEL = MODEL_JSON as unknown as NBModel;
@@ -291,6 +291,8 @@ export function intentOf(text: string, turns: readonly Turn[] = [], model: NBMod
   if (INSIGHT.test(t)) return { intent: "insight", p: 1, by: "rule" };
   // Asking how to get more engagement is a how-to, never a problem (N-ASK-IDA-ENGAGEMENT, 19 Nov 2026).
   if (engagementRule && asksEngagement(t)) return { intent: "howto", p: 1, by: "rule" };
+  // How much time off is left is the Balances How To with the numbers in front, never a problem (8 Dec 2026).
+  if (asksTimeOffBalance(t)) return { intent: "howto", p: 1, by: "rule" };
   if (isTrouble(t)) return { intent: "troubleshoot", p: 1, by: "rule" };
   if (TODAY.test(t)) return { intent: "data", p: 1, by: "rule" };
   if (/^\s*(where|which page|which menu)\b|\b(can'?t|can not|cannot|could not|couldn'?t) (find|locate|see where)\b/i.test(t)) return { intent: "whereis", p: 1, by: "rule" };
@@ -824,6 +826,11 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
   const engagement = corpus.byId.get(ENGAGEMENT_SECTION);
   if (engagement && asksSocialEngagement(t, [...q.objects, ...subjectOf(turns, corpus).objects])) {
     return answerOf(engagement, q, { objects: remember(q, engagement), action: null, section: engagement.id }, 1);
+  }
+  // How much vacation or sick time is left: the Balances How To, with the business's own balances in front (8 Dec 2026).
+  const balances = corpus.byId.get(TIME_OFF_BALANCES_SECTION);
+  if (balances && asksTimeOffBalance(t)) {
+    return answerOf(balances, q, { objects: remember(q, balances), action: null, section: balances.id }, 1);
   }
 
   if (it.intent === "troubleshoot") {

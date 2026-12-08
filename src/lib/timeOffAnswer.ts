@@ -10,6 +10,17 @@ import type { TimeOffData, BalancePerson } from "./stellaPayrollTimeOff";
 /** The How To section the balances answer belongs to (help/howto/payroll-time-off.ts). */
 export const TIME_OFF_BALANCES_SECTION = "payroll-time-off#steps-see-everyone-s-balances-and-a-person-s-history";
 
+/** Time-off words, an amount word, and no job to do ("add a vacation rule", "approve a time off request", "pay out
+ *  unused vacation at final pay" are How Tos of their own). */
+const TIME_OFF_WORDS = /\b(vacation|pto|paid time off|time off|sick( time| hours?| days?| leave)?)\b/i;
+const AMOUNT_WORDS = /\b(left|balances?|remaining|banked|accrued|available)\b|\bhow (much|many)\b/i;
+const JOB_WORDS = /\b(set ?up|add|create|change|edit|approv\w*|declin\w*|request\w*|ask for|book\w*|pay(ing)? (it |them )?out|payout|final pay|rules?|holidays?|adjust\w*|starting balance|import\w*|switch\w*|work)\b/i;
+/** "how much vacation does each employee have left", "what's Marcus's sick balance": the Balances answer. PURE. */
+export function asksTimeOffBalance(text: string): boolean {
+  const t = String(text || "");
+  return TIME_OFF_WORDS.test(t) && AMOUNT_WORDS.test(t) && !JOB_WORDS.test(t);
+}
+
 /** How many people the answer names before it points to Balances for the rest. */
 export const TIME_OFF_PEOPLE_SHOWN = 6;
 

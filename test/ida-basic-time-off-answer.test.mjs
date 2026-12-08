@@ -28,7 +28,8 @@ const CREW = [
 
 test("the owner's balance questions land on Balances, marked timeoff with the question", () => {
   const deps = { index: HELP_IDX, features: null, flowNames: [], business: "Summit Lawn & Landscape" };
-  for (const q of ["how much vacation is left", "how much pto does my crew have left", "sick time left"]) {
+  for (const q of ["how much vacation is left", "how much pto does my crew have left", "sick time left", "how much vacation does each employee have left",
+    "what's Marcus's sick balance", "how many vacation hours does tara have"]) {
     const r = basicRoute(q, [], deps);
     assert.equal(r.kind, "answer", q);
     assert.equal(r.result.doc.id, TIME_OFF_BALANCES_SECTION, q);
@@ -36,6 +37,10 @@ test("the owner's balance questions land on Balances, marked timeoff with the qu
     assert.equal(r.message.basic.asked, q);
   }
   assert.notEqual(basicRoute("how do I add a worker", [], deps).message?.basic?.state, "timeoff");
+  // A job to do with time off is its own How To, never the balances.
+  for (const q of ["how do I add a vacation rule", "how do I approve a time off request", "pay out unused vacation at final pay", "how does time off work"]) {
+    assert.notEqual(basicRoute(q, [], deps).message?.basic?.state, "timeoff", q);
+  }
 });
 
 test("the line: everyone, or the person named; no rules; nobody; more than six", () => {
