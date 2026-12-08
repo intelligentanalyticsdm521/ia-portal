@@ -278,9 +278,8 @@ describe("C: it never blocks", () => {
     await click($(host, "build-next")); // look -> pages
     await click($(host, "build-next")); // pages -> address
     assert.equal(stepOf(host), "build-step-address");
-    const radios = [...host.querySelectorAll('input[type="radio"]')];
-    await click(radios[radios.length - 1]);
-    await type(host.querySelector('input[placeholder="summitlawn.com"]'), "iagamelab.com");
+    // 8 Dec 2026 hotfix (D-FREESITE-ADDRESS-STEP-BUY-ONLY): a free ('lite') website shows its free address and goes on.
+    assert.ok($(host, "build-free-address"), "the free address is shown");
     await click($(host, "build-start"));
     assert.equal(rec.start.length, 1, "the build starts");
     assert.equal(rec.start[0].interview, undefined, "no interview without a summary");
@@ -358,7 +357,7 @@ describe("D: Pages, the Shop and the read-back", () => {
     // Bring a domain I own, then Build.
     const radios = [...host.querySelectorAll('input[type="radio"]')];
     await click(radios[radios.length - 1]);
-    await type(host.querySelector('input[placeholder="summitlawn.com"]'), "iagamelab.com");
+    await type(host.querySelector('input[placeholder="yourbusiness.com"]'), "iagamelab.com");
     await click($(host, "build-start"));
     assert.equal(rec.start.length, 1);
     const sent = rec.start[0];
