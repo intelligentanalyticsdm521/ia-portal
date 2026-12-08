@@ -92,8 +92,9 @@ test("menus: Team is Workers, Pay estimate (redirects, D6), Performance; STELLA'
   assert.doesNotMatch(ledger, /stella_pay_estimate/, "not in Ledger");
   const payroll = nav.slice(nav.indexOf('label: "Payroll", icon: Wallet'), nav.indexOf('label: "Bills, Assets & Budgets"'));
   // Decision D6 (7 Dec 2026): the Pay estimate folded into STELLA Payroll as "Start a payroll run", the section's
-  // first row (Run payroll, shown once STELLA Payroll is added, follows it).
-  assert.match(payroll, /sectionId: "stella_payroll",\s*items: \[[\s\S]*?\{ key: "stella_pay_estimate", label: "Start a payroll run", route: "\/app\/services\/stella_pay_estimate" \},\s*\{ key: "stella_payroll_runs", id: "stella_run_payroll", label: "Run payroll", route: "\/app\/services\/stella_payroll_runs\?view=run", stellaPayroll: true \}/);
+  // first row (Run payroll, shown once STELLA Payroll is added, follows it; Brandon 8 Dec 2026 Q1: Payroll setup sits
+  // between them while setup is not finished).
+  assert.match(payroll, /sectionId: "stella_payroll",\s*items: \[[\s\S]*?\{ key: "stella_pay_estimate", label: "Start a payroll run", route: "\/app\/services\/stella_pay_estimate" \},[\s\S]*?\{ key: "stella_payroll_runs", id: "stella_payroll_setup", label: "Payroll setup"[^}]*\},\s*\{ key: "stella_payroll_runs", id: "stella_run_payroll", label: "Run payroll", route: "\/app\/services\/stella_payroll_runs\?view=run", stellaPayroll: true \}/);
   // 16 Nov 2026 (feat/payroll-connections-1116): the same line also sends Payroll runs to the Payroll section.
   assert.match(nav, /if \(path\.includes\("\/stella_pay_estimate"\)[^\n]*\) return "stella_payroll";/);
   assert.match(nav, /path\.includes\("\/oliver_pay_estimate"\)[^\n]*return "oliver_team"/);

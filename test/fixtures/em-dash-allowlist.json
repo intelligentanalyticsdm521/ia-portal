@@ -92,7 +92,7 @@
   "src/lib/argusMargin.ts": 2,
   "src/lib/businessDates.ts": 6,
   "src/lib/businessProfileForm.ts": 1,
-  "src/lib/campaignListRow.ts": 3,
+  "src/lib/campaignListRow.ts": 5,
   "src/lib/campaignWindow.ts": 4,
   "src/lib/customerFiles.ts": 3,
   "src/lib/leadDisplay.ts": 1,

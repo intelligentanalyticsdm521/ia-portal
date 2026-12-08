@@ -1064,6 +1064,9 @@
     {"q":"can my crew ask for unpaid time off","intent":"howto","expect":"time-off-requests#how-requests-and-pay-fit-together","page":"Invoicing & Administration > Team > Time off requests","split":"train","also":["payroll-time-off#how-time-off-works"],"added":"7 Dec: paid time off Gate B (feat/payroll-pto-1208)"},
     {"q":"i'm having problems approving time off requests","intent":"troubleshoot","expect":"trouble:timeoffrequests","page":"Invoicing & Administration > Team > Time off requests","split":"train","added":"7 Dec: paid time off Gate B (feat/payroll-pto-1208)"},
     {"q":"i'm having problems with the time off requests page being empty","intent":"troubleshoot","expect":"trouble:timeoffrequests","page":"Invoicing & Administration > Team > Time off requests","split":"train","added":"7 Dec: paid time off Gate B (feat/payroll-pto-1208)"},
-    {"q":"i'm having problems with a job that did not move after approving time off","intent":"troubleshoot","expect":"trouble:timeoffrequests","page":"Invoicing & Administration > Team > Time off requests","split":"test","added":"7 Dec: paid time off Gate B (feat/payroll-pto-1208)"}
+    {"q":"i'm having problems with a job that did not move after approving time off","intent":"troubleshoot","expect":"trouble:timeoffrequests","page":"Invoicing & Administration > Team > Time off requests","split":"test","added":"7 Dec: paid time off Gate B (feat/payroll-pto-1208)"},
+    {"q":"how do I see an older version of my proposal template","intent":"howto","expect":"quotes-proposals#steps-see-the-versions-of-a-template-and-put-one-back","page":"Home > Quick actions > + New proposal > Your templates","split":"test"},
+    {"q":"put back the old wording of a proposal template","intent":"howto","expect":"quotes-proposals#steps-see-the-versions-of-a-template-and-put-one-back","page":"Home > Quick actions > + New proposal > Your templates","split":"test"},
+    {"q":"i changed my template by mistake, can i undo it","intent":"howto","expect":"quotes-proposals#steps-see-the-versions-of-a-template-and-put-one-back","page":"Home > Quick actions > + New proposal > Your templates","split":"test"}
   ]
 }
