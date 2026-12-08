@@ -15,13 +15,16 @@ import type { HelpTopic } from "./types";
 // Payroll Checker, faster deposits and the payroll reserve, extra checks, final pay, the guided switch, and the support
 // doors (Ask IDA first, then IDA support). Words read 7 Dec 2026 from src/lib/stellaPayrollPlans.ts, the payroll pages
 // and the API contract's screen words. Payroll review has its own How To (payroll-review).
+// Paid time off (D13, mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08, approved 7 Dec 2026, D17): the Time off row, the
+// time-off line on Review and approve, final pay from the balance and the switch's starting balances; its own How To is
+// payroll-time-off, and requests are How To time-off-requests.
 export const TOPIC: HelpTopic = {
   id: "stella-payroll",
   group: "stella",
   title: "Run payroll with STELLA Payroll",
   short: "STELLA Payroll",
   answer:
-    "STELLA Payroll pays your team and contractors from the hours on Start a payroll run: IDA AI works out the taxes held back and your employer taxes, pays and files them, W-2s and 1099-NECs, and every payroll posts to your books. It lives in {path}, with People and Taxes & forms beside it. It is a STELLA add-on on any paid STELLA plan, in three plans (Essentials, Growth and Authority) priced on Plan & Pricing. Nothing is charged while you set up, and nothing is paid until you approve each payroll.",
+    "STELLA Payroll pays your team and contractors from the hours on Start a payroll run: IDA AI works out the taxes held back and your employer taxes, pays and files them, W-2s and 1099-NECs, and every payroll posts to your books. It lives in {path}, with People, Taxes & forms and Time off beside it. It is a STELLA add-on on any paid STELLA plan, in three plans (Essentials, Growth and Authority) priced on Plan & Pricing. Nothing is charged while you set up, and nothing is paid until you approve each payroll.",
   learn: "To learn how to pick a plan, set it up and run a payroll:",
   path: ["Ledger & Reporting", "Payroll", "Run payroll"],
   open: { label: "Open Run payroll", route: "/app/services/stella_payroll_runs?view=run" },
@@ -67,7 +70,7 @@ export const TOPIC: HelpTopic = {
         "STELLA Payroll plans shows three cards, priced for the number of people on your People list. On a phone one plan shows at a time: press Essentials, Growth or Authority to switch. Each card says only what that plan adds.",
         "Press How deposits and the penalty promise work for two panes: When your team is paid (4 banking days on Essentials, the day before payday by 3 PM on Growth, payday by 9 AM on Authority) and Penalty promise.",
         "Tap a plan. The confirm window names it (Add STELLA Payroll Growth) and shows what you pay today (nothing), the monthly price from your first payday, the price for each person paid, and your STELLA bill after that. Back to plans returns to the cards; Add and set up payroll adds it.",
-        "Run payroll opens on Set up payroll, and three rows appear under Ledger & Reporting → Payroll: Run payroll, People and Taxes & forms. On Authority, Payroll review shows there too.",
+        "Run payroll opens on Set up payroll, and four rows appear under Ledger & Reporting → Payroll: Run payroll, People, Taxes & forms and Time off (your paid time off rules, paid holidays and balances: How To Set up paid time off and paid holidays). On Authority, Payroll review shows there too.",
       ],
     },
     {
@@ -138,7 +141,7 @@ export const TOPIC: HelpTopic = {
       asks: ["review and approve", "approve payroll", "delete draft", "change hours or pay", "will my bank cover payroll", "what does payroll post to my books", "when do i approve payroll", "approve by day"],
       steps: [
         "Open Ledger & Reporting → Payroll → Start a payroll run, look over the hours, and press Start payroll from these hours. Read What goes to payroll and press Create the draft. After setup, Run payroll also shows your next payroll with Start a payroll run.",
-        "Review and approve shows the total cost, what leaves your bank and on which day, and what your team gets; the line under the title says the day (and time) to approve by on your plan. On Growth and Authority the IDA Payroll Checker comes next (see below). Then the taxes IDA pays and files for you (Form 941, FUTA, Iowa withholding, Iowa unemployment), the money (gross, taxes held back, net, contractors, your employer taxes), your bank's balance with whether it covers it, the entry it posts to your books, and each person's gross and take-home. Someone leaving is marked Final pay.",
+        "Review and approve shows the total cost, what leaves your bank and on which day, and what your team gets; the line under the title says the day (and time) to approve by on your plan. On Growth and Authority the IDA Payroll Checker comes next (see below). Then the taxes IDA pays and files for you (Form 941, FUTA, Iowa withholding, Iowa unemployment), the money (gross, taxes held back, net, contractors, your employer taxes), your bank's balance with whether it covers it, the entry it posts to your books, and each person's gross and take-home. Someone leaving is marked Final pay. Approved paid time off and paid holidays show as a line under the person's name (Includes vacation 8.00 hr and its amount); nobody types them.",
         "Change hours or pay lists the draft's lines; to change one, delete the draft, change it on Start a payroll run and start again. Delete draft throws the draft away (nothing is paid).",
         "Press Approve payroll by the approve-by day: 4 banking days before payday on Essentials (2 after 3 clean payrolls), the banking day before by 3 PM with next-day deposits, payday by 9 AM with same-day deposits. Until IDA moves payroll money the page says so and nothing is approved or paid. Once it does, the page shows where it is: Approved, Money moving, Paid. If your bank returns the debit or someone's bank rejects their pay, the page says so in words.",
       ],
@@ -176,6 +179,7 @@ export const TOPIC: HelpTopic = {
         "Press See what IDA found: each person's year so far matched to People (Matched, 2 totals differ, Who is this?), and the tax history checked against itself: the 941's wages and federal tax, and the Iowa return's Iowa tax, against the register (matches the register, or what differs).",
         "Press Answer questions for the rows IDA could not match: one question at a time, with what IDA saw and the choices. Next question saves your answer; Back goes to the one before.",
         "When all are answered, press Save your year so far: each matched person's Pay earlier this year is filled in and step 5 gets its tick.",
+        "When a report carries time-off balances, Time-off balances in your reports lists them. With your rules saved on Ledger & Reporting → Payroll → Time off, press Use as starting balances: each becomes the person's starting balance, kept in their history.",
       ],
     },
     {
@@ -193,10 +197,10 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Final pay when someone leaves",
       open: { label: "Open Workers", route: "/app/services/oliver_workers" },
-      asks: ["final pay", "someone quit", "last day worked", "pay out unused paid time off", "when is final pay due in iowa", "final paycheck"],
+      asks: ["final pay", "someone quit", "last day worked", "pay out unused paid time off", "when is final pay due in iowa", "final paycheck", "change the hours paid out"],
       steps: [
         "Open Invoicing & Administration → Team → Workers and click the person. Near the end of their window, set Last day worked.",
-        "The final pay window opens: Iowa's deadline (their next regular payday), the hours since the last payroll from your jobs, unused paid time off if your policy pays it out (the first time, it asks whether it does, and you type the unused hours), and the total before taxes.",
+        "The final pay window opens: Iowa's deadline (their next regular payday), the hours since the last payroll from your jobs, unused paid time off, and the total before taxes. With time-off rules on Ledger & Reporting → Payroll → Time off, the unused hours come from each rule's balance and only rules set to pay out are paid; to pay a different number, type it in Change the hours paid out (optional) with Why. Without rules, the first time it asks whether your policy pays it out, and you type the unused hours.",
         "Pick On the next payroll (it goes in with everyone else) or Now, as an extra check (direct deposit or a paper check you hand over), then press Set final pay. Later leaves it: the final pay then goes on the next regular payroll by itself.",
         "On that payroll's Review and approve the person's row is marked Final pay, with the time-off payout on its own line. Their crew app keeps Pay only, so they can still see their pay stubs and W-2.",
       ],

@@ -364,6 +364,38 @@ export const OLIVER_PAGES: PageContentMap = {
     title: "Schedule: the calendar",
     body:
       "Jobs and booking-page reservations by day. Drag a job from Needs scheduling onto a day, then open the job to set the time or assign a worker; on a phone, click Schedule on the job and pick a day and a time on the scheduling calendar. Click a day to see it hour by hour: click a free time, Add job, pick the customer and New job, and the job form opens with that time filled in; nothing is saved until Create job. One rule makes this work: if it isn't on here, it doesn't exist. The moment half the crew works off texts, you've lost the thread.",
+    // STELLA Payroll paid time off (D13, mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 3 screen 3, approved 7 Dec 2026,
+    // D17): the Who's off week and the question before booking someone who is off. The practice only moves the week.
+    onPage: [
+      {
+        title: "Who's off",
+        body: "With STELLA Payroll, the week by person: approved time off shows as Off, paid holidays show for everyone, and the other days show each person's job count. On a phone it shows one day at a time. Putting someone on a job on a day they are off asks Book anyway? first.",
+        more: "The same question comes on a job's + Add worker, the Assign panel, a job dragged to another day, and Offer on Dispatch: Book anyway books them, Cancel leaves the job as it was. The link under the week opens Team > Time off requests.",
+        targetSelector: '[data-tour="schedule-who-off"]',
+        placement: "bottom",
+        whenMissing: "Who's off shows once your business has STELLA Payroll and a team. Press Next.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="schedule-off-next"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "The week after",
+        body: "On the Who's off card, press › to see next week. It only changes what you look at.",
+        placement: "left",
+        whenMissing: "Who's off shows once your business has STELLA Payroll and a team. Press Next.",
+      },
+      {
+        targetSelector: '[data-tour="schedule-off-prev"]',
+        advance: "click",
+        waitForMs: 2500,
+        title: "Back to this week",
+        body: "Press ‹ to come back. Off is approved time off; a holiday's name shows for everyone.",
+        placement: "left",
+        whenMissing: "Press Next.",
+      },
+    ],
   },
   oliver_jobs_archive: {
     body:
@@ -677,10 +709,20 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         // STELLA Payroll plans (7 Dec 2026, part 7): Last day worked and the final pay prompt, only with STELLA Payroll.
         title: "Last day worked, and final pay",
-        body: "With STELLA Payroll, a person's window has Last day worked near the end. Set the date and IDA asks how to pay their final pay: it says the Iowa deadline (their next regular payday), the hours and amount, unused paid time off if your policy pays it out, and two choices: on the next payroll, or now as an extra check. Later leaves it for the next regular payroll.",
+        body: "With STELLA Payroll, a person's window has Last day worked near the end. Set the date and IDA asks how to pay their final pay: it says the Iowa deadline (their next regular payday), the hours and amount, unused paid time off, and two choices: on the next payroll, or now as an extra check. Later leaves it for the next regular payroll.",
         targetSelector: '[data-tour="oliver-workers-list"]',
         placement: "top",
         whenMissing: "No one is on your team yet. Last day worked shows on a person's window once your business has STELLA Payroll. Press Next.",
+      },
+      {
+        // Paid time off (D13, mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 4, approved 7 Dec 2026): with time-off rules the
+        // final pay window fills the unused hours from each rule's balance (PayrollFinalPay.tsx, data-final-pay-tracked).
+        title: "Unused time off at final pay",
+        body: "With time-off rules on Payroll > Time off, the final pay window lists each rule's unused hours from the person's balance; only rules set to pay out are paid. Change the hours paid out (optional) takes another number, with Why.",
+        more: "Without time-off rules the window works as before: it asks whether your written policy pays out unused paid time off, and you type the hours.",
+        targetSelector: '[data-tour="oliver-workers-list"]',
+        placement: "top",
+        whenMissing: "No one is on your team yet. The final pay window shows once your business has STELLA Payroll. Press Next.",
       },
     ],
     // The practice opens one person and leaves with Cancel: nothing is saved.
@@ -736,6 +778,88 @@ export const OLIVER_PAGES: PageContentMap = {
         title: "Leave without saving",
         body: "Press Cancel at the bottom of the window. Nothing was saved. Click Finish.",
         placement: "top",
+      },
+    ],
+  },
+  // Time off requests (STELLA Payroll paid time off, D13; mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 3, approved by
+  // Brandon 7 Dec 2026 with the recommended answer on all 5 cards, D17; decision 2: answered next to the team and the
+  // schedule, plus Home's Needs you). A row with the Workers key and its own id. Self Guided opens the Approve window and
+  // leaves with Back, and opens Say no and leaves with the X: nothing is answered.
+  oliver_time_off_requests: {
+    title: "Time off requests: answer them and cover the jobs",
+    body:
+      "The days off your crew asks for in the crew app. Each request shows the person's jobs those days; Approve moves them to someone else in the same step. Approved days show as Off on the schedule, and paid time off goes on the right payroll by itself.",
+    more:
+      "Home shows a Needs you card with Answer while a request waits. Approve and move opens a window with each job and who takes it: IDA suggests someone with the same skills who is free that day, or Move to their next working day, or Leave it unassigned. It says what is paid and on which payroll. Say no asks why (optional; they see it). A request past the person's balance arrives with the rest unpaid, and Unpaid is a kind of its own: it blocks the schedule with no pay. Payroll > Time off > Requests shows the same list to read. Only the owner and admins answer.",
+    whenMissing: "Time off requests shows under Team. Press Next.",
+    onPage: [
+      {
+        title: "A request waiting for you",
+        body: "Who, the days, the hours (paid and any unpaid), their note, and the jobs they are on those days. Say no, See the jobs, and Approve and move their jobs (Approve when there are no jobs).",
+        targetSelector: '[data-tour="time-off-request-card"]',
+        placement: "bottom",
+        whenMissing: "Nothing is waiting. A request your crew sends from the crew app's Pay tab shows here. Press Next.",
+      },
+      {
+        title: "Answered this month",
+        body: "Each request you answered this month, with Approved or Not approved and when.",
+        targetSelector: '[data-tour="time-off-answered"]',
+        placement: "top",
+        whenMissing: "Nothing answered this month yet. Press Next.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="time-off-approve-open"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Open Approve",
+        body: "On a waiting request, press Approve and move their jobs (or Approve). The window opens; nothing is approved until you press Approve in it.",
+        placement: "top",
+        whenMissing: "Nothing is waiting, so there is nothing to open. Press Next.",
+      },
+      {
+        targetSelector: '[data-tour="time-off-approve-window"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Who takes each job",
+        body: "Each job with IDA's pick: someone with the same skills who is free that day. Change any line to another person, Move to their next working day, or Leave it unassigned. Under it: what is paid and on which payroll. Press Next.",
+        placement: "right",
+        whenMissing: "Press Next.",
+      },
+      {
+        targetSelector: '[data-tour="time-off-approve-back"]',
+        advance: "click",
+        title: "Back, without answering",
+        body: "Press Back. The request is still waiting. Approve is your own step for a real answer.",
+        placement: "top",
+        whenMissing: "Press Next.",
+      },
+      {
+        targetSelector: '[data-tour="time-off-say-no"]',
+        advance: "click",
+        waitForMs: 2500,
+        title: "Say no",
+        body: "Press Say no. A small window asks why; nothing is sent until you press Say no in it.",
+        placement: "top",
+        whenMissing: "Nothing is waiting. Press Next.",
+      },
+      {
+        targetSelector: '[data-tour="time-off-decline-words"]',
+        advance: "next",
+        waitForMs: 2500,
+        title: "Why (optional)",
+        body: "What you type here, the person sees with the notice in the crew app. Press Next.",
+        placement: "bottom",
+        whenMissing: "Press Next.",
+      },
+      {
+        targetSelector: '[data-tour="modal-close"]',
+        advance: "click",
+        title: "Leave it waiting",
+        body: "Press the X to close. Nothing was sent.",
+        placement: "left",
+        whenMissing: "Press Next.",
       },
     ],
   },
