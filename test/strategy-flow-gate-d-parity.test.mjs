@@ -34,7 +34,7 @@ const ROWS = [
   [3, "SBP Your actionable plan (Approve / Skip with a reason / Change / Undo / Mark it done / second yes)", "roll-up, every button kept",
     () => has(SBP, "<StepsBox steps={page.steps} decisions={page.decisions}", "data-sbp-step-approve", "data-sbp-step-skip", "data-sbp-skip-reason")],
   [4, "SBP The four strategies (status pill, one line, manager, focus, quarter, Open the strategy)", "same cards, plus each interview's progress",
-    () => has(SBP, "<StrategiesBox strategies={page.strategies} findings={page.findings} />", "data-sbp-start-row={r.piece}", "{r.words}")],
+    () => has(SBP, "<StrategiesBox strategies={page.strategies", "findings={page.findings} />", "data-sbp-start-row={r.piece}", "{r.words}")], // 8 Dec: the old page passes each strategy path through withOld() while the tabs are being walked
   [5, "SBP What IDA found, one verdict each", "kept on the plan and on each strategy's Where you are",
     () => has(SBP, "<FindingsBox findings={page.findings} />") && has(MP, 'tab === "report" && (!flow || flowTab === "assess") && <ReportTab')],
   [6, "SBP Your focus (Focus / Watch / Off, set by you)", "same; a Watch strategy stops at the goal",

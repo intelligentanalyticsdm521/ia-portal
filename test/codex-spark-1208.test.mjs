@@ -97,5 +97,6 @@ test("round 3: the deal's person search says to search by person, not service", 
 
 test("round 4: Sent pill opens newest send first; Help search finds How To titles", () => {
   assert.match(src("src/pages/spark/SparkCampaignsPage.tsx"), /status === "sent" \? \{ key: "lastSent", direction: "desc" \}/);
-  assert.match(src("src/components/HelpMenuPanel.tsx"), /\(s\.howTos \|\| \[\]\)\.some\(\(h\) => has\(h\.title\)\)/);
+  // 8 Dec 2026 (Codex fix 6): Search also reads How To body text (howToSaysIt), still title first.
+  assert.match(src("src/components/HelpMenuPanel.tsx"), /\(s\.howTos \|\| \[\]\)\.some\(\(h\) => has\(h\.title\)( \|\| howToSaysIt\(h, query\))?\)/);
 });
