@@ -228,8 +228,7 @@ describe("4. not covered: IDA's AI answers, with the help that fits", () => {
     const chat = read("src/components/argus/do/ArgusDoChat.tsx");
     // 29 Nov 2026 (D-PBP-S1-INSIGHTS-*-IDA, every page since D-S4-IDA-CANT-SEE): what is on screen leads the help (withOnScreen).
     // ask-ida-pass3-1208: a correction or short follow-up is searched with the question before it (helpQueryOf).
-    assert.match(chat, /const page = { path: pathname, [^
-]*};[sS]{0,1100}const help = withOnScreen(helpExcerptsFor(helpQueryOf(text, lastAsked), HELP_INDEX, meaning, pathname), screen);[sS]{0,300}store.ask(api, text, page, help, /);
+    assert.match(chat, /const page = \{ path: pathname, [^\n]*\};[\s\S]{0,1100}const help = withOnScreen\(helpExcerptsFor\(helpQueryOf\(text, lastAsked\), HELP_INDEX, meaning, pathname\), screen\);[\s\S]{0,300}store\.ask\(api, text, page, help, /);
   });
 });
 

@@ -80,7 +80,7 @@ test("D-PBP-S5-LOCATIONS-IDA: on Business Profile > Locations, 'how do I add a s
   assert.equal(basicRoute("how do I add a second location", [], { ...DEPS, meaning }).result.kind, "answer");
   // Asked anywhere else it is still OLIVER's branches (the bank's answer).
   assert.equal(basicRoute("how do I add a second location", [], DEPS).result.doc.id.startsWith("oliver-basics#steps-add-change-or-close-a-location"), true);
-  const steps = section(GBP, "Steps: see your Google locations and set the primary one (Business Profile, Locations)").steps.join(" ");
+  const steps = section(GBP, "Steps: see your Google locations and set the primary one (Google Business Profile, Locations)").steps.join(" ");
   assert.match(steps, /added on Google itself[\s\S]*Re-sync from Google/);
   assert.match(steps, /Settings \(the gear\) → OLIVER → Locations/);
 });

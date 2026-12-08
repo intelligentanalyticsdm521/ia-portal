@@ -81,7 +81,7 @@ export const TOPIC: HelpTopic = {
         "Your business hours (Business Profile) are the one home: booking pages, the customer portal, invoices, email signatures, Your business and IDA's agents read them, so you set them once.",
         "A booking page follows them unless you change a day on that page under When you're available; then it keeps its own hours until you press Go back to my business hours (the How To Set up your booking page and customer portal, Steps: set booking length, gaps, capacity and how far ahead people can book).",
         "Your website's Opening hours are set in Website Studio: Site settings, Business details for search, + Add hours (the How To Get your website found on Google and AI search). They are what your home page tells search engines. A new header or footer made from a start fills in your Business Profile's hours by itself. The AI website build asks your hours too, filled in from your Business Profile, and saves what you change back to it.",
-        "Your Google listing's hours are kept on Google. Digital Presence → Business Profile → Overview changes its name, phone, website and description, not its hours: change those on Google.",
+        "Your Google listing's hours are kept on Google. Digital Presence → Google Business Profile → Overview changes its name, phone, website and description, not its hours: change those on Google.",
       ],
     },
     {

@@ -4,10 +4,10 @@ import { InfoCard } from '../../components/Ui';
 
 // D-PBP-S5-BIZPROFILE-CONNECT (29 Nov 2026): Reviews, Performance and Services said "Connect your Google Business
 // Profile in Settings → Connected Accounts" (that page is under the Account menu, not Settings) while Overview has
-// the Connect Google button and Ask IDA named Overview. ONE path everywhere: Digital Presence → Business Profile →
+// the Connect Google button and Ask IDA named Overview. ONE path everywhere: Digital Presence → Google Business Profile →
 // Overview, Connect Google (help/howto/google-business-profile.ts, lib/googleBusinessConnect.ts). Reconnect stays
 // on Connected Accounts, where the card's Reconnect is, with its real menu path.
-export const GBP_CONNECT_PATH_WORDS = 'Business Profile → Overview';
+export const GBP_CONNECT_PATH_WORDS = 'Google Business Profile → Overview';
 export const GBP_OVERVIEW_ROUTE = '/app/services/arion_business_overview';
 export type GbpSurface = 'insights' | 'reviews' | 'overview' | 'services';
 
@@ -57,7 +57,7 @@ export function gbpErrorBody(err: string | null | undefined, surface: GbpSurface
   }
 }
 
-/** The card offers Open Business Profile Overview when the fix is there and the card is not on Overview already. PURE. */
+/** The card offers Open Google Business Profile Overview when the fix is there and the card is not on Overview already. PURE. */
 export function gbpOffersOverview(err: string | null | undefined, surface: GbpSurface): boolean {
   if (surface === 'overview') return false;
   return !err || err === 'gbp_location_not_selected' || !['gbp_quota_exceeded', 'gbp_api_disabled', 'gbp_auth_expired', 'location_not_found'].includes(err);
@@ -69,7 +69,7 @@ export function GbpStatusCard({ error, surface }: { error: string | null | undef
       <p style={{ margin: 0 }}>{gbpErrorBody(error, surface)}</p>
       {gbpOffersOverview(error, surface) && (
         <Link to={GBP_OVERVIEW_ROUTE} className="abtn abtn-sky" data-testid="gbp-open-overview" style={{ display: 'inline-block', marginTop: 10, textDecoration: 'none' }}>
-          Open Business Profile Overview
+          Open Google Business Profile Overview
         </Link>
       )}
     </InfoCard>

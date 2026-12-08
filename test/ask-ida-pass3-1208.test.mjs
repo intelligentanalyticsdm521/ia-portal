@@ -69,7 +69,7 @@ test("ask-ida-pass3-1208 x01#2: a correction searches the help with the question
   const pieces = helpExcerptsFor(helpQueryOf("No, I mean the rate for my second location.", "Where is the sales tax setting?"), INDEX);
   assert.ok(pieces.some((p) => /Add a rate/.test(p.text)), pieces.map((p) => p.title).join(" | "));
   const chat = read("src/components/argus/do/ArgusDoChat.tsx");
-  assert.match(chat, /helpExcerptsFor\(helpQueryOf\(text, lastAsked\), HELP_INDEX\)/);
+  assert.match(chat, /helpExcerptsFor\(helpQueryOf\(text, lastAsked\), HELP_INDEX[,)]/);
 });
 
 test("ask-ida-pass3-1208 how: 'things to do', never 'found 1 job'", () => {
