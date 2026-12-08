@@ -17,6 +17,10 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Check, UserPlus, X } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
+// Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 3): booking someone who is off asks first. The server
+// answers 409 worker_off with the question ("Luis is off Mon 12 Jul. Book him anyway?"); Book anyway sends confirm_off.
+import { useAskFirst } from "./TimeOffSchedule";
+import { offWordsFromError } from "../../lib/stellaPayrollTimeOff";
 
 interface WorkerAvailability {
   worker_id: string;
@@ -45,6 +49,7 @@ export function AssignWorkerPanel({ jobId, dateYmd, jobTitle, onClose, onAssigne
   const [gated, setGated] = useState(false);
   const [busyWorker, setBusyWorker] = useState<string | null>(null);
   const [assigned, setAssigned] = useState<string | null>(null);
+  const [askFirstWindow, askFirst] = useAskFirst();
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -71,7 +76,14 @@ export function AssignWorkerPanel({ jobId, dateYmd, jobTitle, onClose, onAssigne
     setBusyWorker(w.worker_id);
     setError(null);
     try {
-      await post("/dispatch/assign", { job_id: jobId, worker_id: w.worker_id });
+      try {
+        await post("/dispatch/assign", { job_id: jobId, worker_id: w.worker_id });
+      } catch (e) {
+        const off = offWordsFromError(e);
+        if (!off) throw e;
+        if (!(await askFirst(off))) return;
+        await post("/dispatch/assign", { job_id: jobId, worker_id: w.worker_id, confirm_off: true });
+      }
       setAssigned(w.worker_id);
       onAssigned?.();
     } catch (e) {
@@ -89,6 +101,7 @@ export function AssignWorkerPanel({ jobId, dateYmd, jobTitle, onClose, onAssigne
 
   return (
     <div className="mb-3 rounded-lg border border-slate-200 bg-white">
+      {askFirstWindow}
       <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
         <div className="flex items-center gap-1.5">
           <UserPlus className="h-3.5 w-3.5 text-slate-500" />

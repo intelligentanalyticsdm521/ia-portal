@@ -20,6 +20,7 @@ export const PAYROLL_ROUTES = {
   run: "/app/services/stella_payroll_runs?view=run",
   people: "/app/services/stella_payroll_runs?view=people",
   taxes: "/app/services/stella_payroll_runs?view=taxes",
+  timeOff: "/app/services/stella_payroll_runs?view=time_off",
   runs: "/app/services/stella_payroll_runs",
   // Decision D6: the Pay estimate is STELLA Payroll's "Start a payroll run" (the old OLIVER address redirects here).
   payEstimate: "/app/services/stella_pay_estimate",
@@ -29,8 +30,9 @@ export const PAYROLL_ROUTES = {
 } as const;
 
 /** The views of the Payroll runs address (no new catalog page: the rows share stella_payroll_runs' plan answer). */
-export type PayrollView = "run" | "people" | "taxes" | "review";
-export const payrollViewFrom = (v: string | null): PayrollView | null => (v === "run" || v === "people" || v === "taxes" || v === "review" ? v : null);
+// Time off (paid time off, mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 decision 1): Payroll > Time off is a view too.
+export type PayrollView = "run" | "people" | "taxes" | "review" | "time_off";
+export const payrollViewFrom = (v: string | null): PayrollView | null => (v === "run" || v === "people" || v === "taxes" || v === "review" || v === "time_off" ? v : null);
 
 export const PAYROLL_WORDS = {
   footer: "Payroll services provided by IDA AI",
@@ -161,6 +163,9 @@ export interface DraftLine {
   salary_amount: number; piece_amount: number; piece_jobs: number; hours_worked: number; bonus: number; reimbursement: number;
   other_pay: number; contractor_payment: number; gross_pay: number; total?: number; words?: string; estimated: number | null;
   employee_taxes?: number | null; employer_taxes?: number | null; net_pay?: number | null; payment_method: string | null;
+  // Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 4 screen 1): approved time off and paid holidays on the line,
+  // "Includes vacation 6.50 hr $156.00 (approved 28 Jun) · holiday 8.00 hr $192.00" (or why a holiday is not paid yet).
+  pto_hours?: number; pto_amount?: number; holiday_hours?: number; holiday_amount?: number; time_off_words?: string | null;
 }
 export interface DraftPlan {
   period: { start: string; end: string; label: string }; pay_date: string; debit_date: string; approve_by: string;

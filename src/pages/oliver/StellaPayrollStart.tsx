@@ -89,6 +89,7 @@ export function StartPayrollModal({ start, onClose }: { start: string; onClose: 
             <div style={{ minWidth: 0, flex: "1 1 260px" }}>
               <div style={{ fontWeight: 600, fontSize: 13 }}>{l.display_name} {l.worker_type === "contractor" && <TypePill type="contractor" small />}</div>
               <div style={{ fontSize: 11, color: PE.muted }}>{l.words}</div>
+              {l.time_off_words && <div style={{ fontSize: 11, color: PE.muted }} data-time-off-line>{l.time_off_words}</div>}
             </div>
             <b style={{ fontVariantNumeric: "tabular-nums" }}>{money(l.total ?? 0)}</b>
           </div>

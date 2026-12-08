@@ -215,6 +215,8 @@ export interface SwitchData {
   can_see_found: boolean; found_label: string;
   found: null | { title: string; sub: string; need_count: number; need_words: string | null; people: SwitchPerson[]; tax_history: { title: string; words: string } };
   questions: SwitchQuestion[]; answer_label: string | null; can_save: boolean; save_label: string; saved: boolean; saved_words: string | null;
+  // Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 "Nothing dropped" row 6): the balances the reports carry.
+  time_off?: null | { title: string; words: string; rows: Array<{ name: string; matched: boolean; done: boolean; words: string; note: string | null }>; can_use: boolean; use_label: string; route: string };
 }
 
 // ── Extra check and final pay (part 7) ───────────────────────────────────────────────────────
@@ -236,7 +238,10 @@ export interface ExtraCheck {
 export interface ExtraCheckForm { worker_id: string; reason: string; for_pay_date: string; hours: string; rate: string; amount: string; method: string; check_number: string }
 export interface FinalPayData {
   on: boolean; title?: string; sub?: string; deadline_words?: string; rows?: Array<{ k: string; v: string }>; total?: { k: string; v: string };
-  pto?: { policy_pays: boolean | null; ask_policy_words: string; hours: number | null; hours_label: string; hint: string };
+  pto?: { policy_pays: boolean | null; ask_policy_words?: string; hours: number | null; hours_label: string; hint: string;
+    // Tracked paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 4 screen 3): the rows come from each rule's balance;
+    // a typed number overrides them, with a reason.
+    tracked?: boolean; balance_hours?: number; overridden?: boolean; override_reason?: string | null; reason_label?: string };
   choices?: Array<{ key: "next_payroll" | "extra_check"; title: string; words: string }>;
   crew_words?: string; later_label?: string; set_label?: string;
   saved?: null | { last_day_worked: string; choice: string; choice_words: string };

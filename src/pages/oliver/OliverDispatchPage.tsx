@@ -7,6 +7,9 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { useOliverLocations } from "../../hooks/useOliverLocations";
 import { withLocation, rowLocationId, rowLocationName, locationNameOf } from "../../lib/oliverLocations";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
+// Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 3): offering a job to someone who is off asks first.
+import { useAskFirst } from "../../components/oliver/TimeOffSchedule";
+import { offWordsFromError } from "../../lib/stellaPayrollTimeOff";
 import {
   PageHeader, FilterBar, EmptyState,
   StatusBadge, Button,
@@ -65,6 +68,7 @@ function fmtDate(d?: string) {
 
 export function OliverDispatchPage() {
   const { get, post, ready } = useOliverApi();
+  const [askFirstWindow, askFirst] = useAskFirst();
   const loc = useOliverLocations();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [workers, setWorkers] = useState<Worker[]>([]);
@@ -116,7 +120,14 @@ export function OliverDispatchPage() {
     setOffering(jobId);
     setOfferError((prev) => ({ ...prev, [jobId]: "" }));
     try {
-      await post("/dispatch/offer", { job_id: jobId, worker_id: workerId });
+      try {
+        await post("/dispatch/offer", { job_id: jobId, worker_id: workerId });
+      } catch (e) {
+        const off = offWordsFromError(e);
+        if (!off) throw e;
+        if (!(await askFirst(off))) return;
+        await post("/dispatch/offer", { job_id: jobId, worker_id: workerId, confirm_off: true });
+      }
       // Read the row back from the server: the offer is stored now, so what
       // the row says is what the crew app sees.
       await load(true);
@@ -199,6 +210,7 @@ export function OliverDispatchPage() {
 
   return (
     <OliverPageWrapper title="Dispatch" subtitle="Assign and offer jobs to your team" error={error} loading={loading}>
+      {askFirstWindow}
       <PageHeader
         title="Dispatch"
         subtitle="Pick a worker and offer the job: the worker accepts or declines on their device"

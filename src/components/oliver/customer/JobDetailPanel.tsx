@@ -24,6 +24,9 @@ import {
   JOB_LINES_LOCKED_LINE, jobFinishedAndInvoiced, jobMoney, jobOffersCreateInvoice, jobTakesChangeOrders,
 } from "../../../lib/onsiteJob";
 import { brandColor } from "../../../config/brand";
+// Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 3): + Add worker on someone who is off asks first.
+import { useAskFirst } from "../TimeOffSchedule";
+import { offWordsFromError } from "../../../lib/stellaPayrollTimeOff";
 
 interface JobDetail {
   id: string;
@@ -113,6 +116,7 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [askFirstWindow, askFirst] = useAskFirst();
   const [toast, setToast] = useState<string | null>(null);
 
   const [editingDetails, setEditingDetails] = useState(false);
@@ -306,11 +310,19 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
         onChanged?.();
       }}
       onAssignWorker={async (workerId) => {
-        await api.post(`/dispatch/assign`, { job_id: jobId, worker_id: workerId });
+        try {
+          await api.post(`/dispatch/assign`, { job_id: jobId, worker_id: workerId });
+        } catch (e) {
+          const off = offWordsFromError(e);
+          if (!off) throw e;
+          if (!(await askFirst(off))) return;
+          await api.post(`/dispatch/assign`, { job_id: jobId, worker_id: workerId, confirm_off: true });
+        }
         await reload();
         onChanged?.();
       }}
     />
+    {askFirstWindow}
     </>
   );
 }

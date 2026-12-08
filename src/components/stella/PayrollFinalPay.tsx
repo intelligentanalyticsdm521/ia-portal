@@ -37,6 +37,8 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
   const [choice, setChoice] = useState<"next_payroll" | "extra_check" | "">("");
   const [policy, setPolicy] = useState<boolean | null>(null);
   const [hours, setHours] = useState("");
+  // Tracked time off (D13): the hours come from the balance; a typed number is an override and needs a reason.
+  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -51,15 +53,18 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
 
   // The worked-out lines follow the paid-time-off answer and hours as they are typed (the rows and the total only).
   const promptOpen = !!prompt;
+  const tracked = !!prompt?.pto?.tracked;
   useEffect(() => {
-    if (!promptOpen || !day || policy == null) return undefined;
+    if (!promptOpen || !day || (policy == null && !tracked)) return undefined;
     const t = window.setTimeout(() => {
-      const q = new URLSearchParams({ last_day: day, policy_pays: String(policy) });
-      if (policy && hours.trim() !== "" && !Number.isNaN(Number(hours))) q.set("pto_hours", hours.trim());
+      const q = new URLSearchParams({ last_day: day });
+      if (!tracked && policy != null) q.set("policy_pays", String(policy));
+      if ((tracked || policy) && hours.trim() !== "" && !Number.isNaN(Number(hours))) q.set("pto_hours", hours.trim());
+      if (tracked) q.set("pto_reason", reason);
       get<FinalPayData>(`${path}?${q.toString()}`).then((d) => { if (d?.on) setPrompt((p) => (p ? { ...p, rows: d.rows, total: d.total } : p)); }).catch(() => {});
     }, 400);
     return () => window.clearTimeout(t);
-  }, [promptOpen, day, policy, hours, get, path]);
+  }, [promptOpen, day, policy, hours, reason, tracked, get, path]);
 
   const on = !!overview?.addon || !!info?.on;
   if (!on) return null;
@@ -74,7 +79,9 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
       setPrompt(d);
       setChoice((d.saved?.choice === "next_payroll" || d.saved?.choice === "extra_check") ? d.saved.choice : "");
       setPolicy(d.pto?.policy_pays ?? null);
-      setHours(d.pto?.hours == null ? "" : String(d.pto.hours));
+      // Tracked: the box holds only a typed override (empty = IDA's number from the balance).
+      setHours(d.pto?.tracked ? (d.pto.overridden ? String(d.pto.hours ?? "") : "") : d.pto?.hours == null ? "" : String(d.pto.hours));
+      setReason(d.pto?.override_reason || "");
     } catch (e) { setNote({ ok: false, text: apiErrorMessage(e) }); }
     finally { setBusy(false); }
   };
@@ -82,8 +89,12 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
     setBusy(true); setNote(null);
     try {
       const body: Record<string, unknown> = { last_day_worked: day, choice: pick };
-      if (policy != null) body.policy_pays = policy;
-      if (policy && hours.trim() !== "" && !Number.isNaN(Number(hours))) body.pto_hours = Number(hours);
+      if (prompt?.pto?.tracked) {
+        if (hours.trim() !== "" && !Number.isNaN(Number(hours))) { body.pto_hours = Number(hours); body.pto_reason = reason; }
+      } else {
+        if (policy != null) body.policy_pays = policy;
+        if (policy && hours.trim() !== "" && !Number.isNaN(Number(hours))) body.pto_hours = Number(hours);
+      }
       const r = await send<FinalPayData>("PUT", path, body);
       setPrompt(null);
       setInfo((i) => ({ ...(i || { on: true }), ...(r.data || {}), on: true }));
@@ -129,7 +140,24 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
               {(p.rows || []).map((x) => <div key={x.k} className="flex flex-wrap justify-between gap-3 px-3 py-2 text-sm"><dt className="text-gray-600">{x.k}</dt><dd className="tabular-nums text-gray-900">{x.v}</dd></div>)}
               {p.total && <div className="flex flex-wrap justify-between gap-3 px-3 py-2 text-sm font-semibold"><dt className="text-gray-700">{p.total.k}</dt><dd className="tabular-nums text-gray-900">{p.total.v}</dd></div>}
             </dl>
-            {p.pto && (
+            {p.pto?.tracked && (
+              <div className="space-y-2 rounded-md border border-gray-200 p-3" data-tour="worker-final-pay-pto" data-final-pay-tracked>
+                <p className="text-xs text-gray-600">{p.pto.hint}</p>
+                <div className="flex flex-wrap gap-3">
+                  <label className="flex flex-col gap-1 text-xs text-gray-700">
+                    <span className="font-semibold">{p.pto.hours_label}</span>
+                    <input inputMode="decimal" value={hours} placeholder={String(p.pto.balance_hours ?? "")} onChange={(e) => setHours(e.target.value)} className="w-32 rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm" data-tour="worker-final-pay-pto-hours" />
+                  </label>
+                  {hours.trim() !== "" && (
+                    <label className="flex min-w-0 flex-1 basis-48 flex-col gap-1 text-xs text-gray-700">
+                      <span className="font-semibold">{p.pto.reason_label}</span>
+                      <input value={reason} onChange={(e) => setReason(e.target.value)} className="rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm" data-tour="worker-final-pay-pto-reason" />
+                    </label>
+                  )}
+                </div>
+              </div>
+            )}
+            {p.pto && !p.pto.tracked && (
               <div className="space-y-2 rounded-md border border-gray-200 p-3" data-tour="worker-final-pay-pto">
                 {p.pto.policy_pays == null && (
                   <div className="flex flex-wrap items-center gap-2 text-xs text-gray-800">
