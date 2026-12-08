@@ -26,3 +26,12 @@ test("the app opens create-account for that email and never bootstraps as the ot
   assert.match(gate, /welcome_create_redirect:\$\{String\(hint \|\| ''\)\.toLowerCase\(\)\}/);
   assert.match(gate, /if \(welcomeEmailForOther\(window\.location\.search, accountEmail\(activeAccount\)\)\) return;/);
 });
+
+test("the active sign-in survives a page load; a link's email that already signed in here becomes the active one", () => {
+  const pca = readFileSync(new URL("../src/auth/pca.ts", import.meta.url), "utf8");
+  assert.match(pca, /const current = msal\.getActiveAccount\(\);\n  if \(current && existing\.some\(\(a\) => a\.homeAccountId === current\.homeAccountId\)\) return;/);
+  const gate = readFileSync(new URL("../src/app/AppGate.tsx", import.meta.url), "utf8");
+  assert.match(gate, /const known = msal\.getAllAccounts\(\)\.find\(\(a\) => accountEmail\(a\) === welcomeForOther\);/);
+  assert.match(gate, /welcome_switch:\$\{welcomeForOther\}/);
+  assert.match(gate, /msal\.setActiveAccount\(known\);\n\s+window\.location\.reload\(\);/);
+});

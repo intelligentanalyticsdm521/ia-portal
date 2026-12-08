@@ -133,6 +133,18 @@ export function AppGate({ children }: { children: React.ReactNode }) {
   const welcomeForOther = welcomeEmailForOther(window.location.search, accountEmail(activeAccount));
   useEffect(() => {
     if (isAuthenticated && !welcomeForOther) return;
+    // The link's email already signed in on this browser: make that sign-in the active one and load again (the
+    // session check then runs as it, claims its invitation and goes back to the setup page).
+    if (welcomeForOther) {
+      const known = msal.getAllAccounts().find((a) => accountEmail(a) === welcomeForOther);
+      const switchKey = `welcome_switch:${welcomeForOther}`;
+      if (known && sessionStorage.getItem(switchKey) !== '1') {
+        sessionStorage.setItem(switchKey, '1'); // once per email per tab: never a reload loop
+        msal.setActiveAccount(known);
+        window.location.reload();
+        return;
+      }
+    }
     const params = new URLSearchParams(window.location.search);
     if (params.get('welcome') !== '1') return;
     const hint = params.get('prefill_email') || undefined;
@@ -141,7 +153,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     welcomeRedirectRef.current = true;
     sessionStorage.setItem(guardKey, '1');
     login({ create: true, loginHint: hint });
-  }, [isAuthenticated, welcomeForOther, login]);
+  }, [isAuthenticated, welcomeForOther, login, msal]);
 
   // Your businesses (17 Nov 2026): a business picked on the other address arrives here
   // (main.tsx consumeBusinessHandoff). This address has its own sign-in cache, so sign in once,
