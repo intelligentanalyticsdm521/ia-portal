@@ -63,8 +63,10 @@ export function PayrollFrame({ name, children, note }: { name: string; children?
 }
 
 /** The business's plan beside a payroll page's title ("Growth"). Nothing while it is not known. */
-export function PlanPill({ name }: { name?: string | null }) {
+export function PlanPill({ name, onOpen }: { name?: string | null; onOpen?: () => void }) {
   if (!name) return null;
+  // The plan's name opens Compare plans (8 Dec 2026: Haiku and Codex both clicked it first to compare plans, and it did nothing).
+  if (onOpen) return <button type="button" onClick={onOpen} title="Compare plans" style={{ ...pill("stella"), alignSelf: "center", border: "none", cursor: "pointer" }} data-payroll-plan={name} data-tour="payroll-plan-pill">{name}</button>;
   return <span style={{ ...pill("stella"), alignSelf: "center" }} data-payroll-plan={name}>{name}</span>;
 }
 

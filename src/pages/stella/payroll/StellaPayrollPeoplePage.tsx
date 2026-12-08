@@ -100,7 +100,13 @@ const OPENING_FIELDS: ReadonlyArray<readonly [string, string]> = [
   ["gross_wages", "Gross wages"], ["federal_income_tax", "Federal income tax withheld"], ["social_security_tax", "Social security withheld"],
   ["medicare_tax", "Medicare withheld"], ["iowa_income_tax", "Iowa income tax withheld"], ["social_security_wages", "Social security wages"],
   ["medicare_wages", "Medicare wages"], ["futa_wages", "FUTA wages"], ["iowa_unemployment_wages", "Iowa unemployment wages"],
+  // The four the guided switch reads from a report (8 Dec 2026, N-PAYROLL-TYPED-OPENING-FIELDS: typed by hand they were
+  // missing, so a W-2 for someone with 401(k) or section 125 pay came out wrong). Server: payrollTaxContext readOpeningBody.
+  ["federal_income_wages", "Federal taxable wages (W-2 box 1)"], ["iowa_income_wages", "Iowa wages (W-2 box 16)"],
+  ["retirement_401k", "401(k) taken from pay"], ["futa_exempt_wages", "FUTA-exempt wages (section 125)"],
 ];
+/** Blank means "IDA works it out" (box 1 = gross less 401(k); box 16 = box 1), never $0. */
+const DERIVED_WHEN_BLANK = new Set(["federal_income_wages", "iowa_income_wages"]);
 
 const input: CSSProperties = { border: "1px solid #CBD5E1", borderRadius: 6, padding: "7px 9px", background: "#fff", fontSize: 13, minHeight: 32, width: "100%", boxSizing: "border-box" };
 const label: CSSProperties = { fontSize: 11, color: P.muted, fontWeight: 600 };
@@ -193,7 +199,11 @@ function PersonWindow({ workerId, onClose, onSaved, startOnDetails, focus, revie
     setBusy(true); setNote(null);
     try {
       const body: Record<string, unknown> = { tax_year: data?.setup?.year };
-      for (const [k] of OPENING_FIELDS) body[k] = opening[k] === "" ? 0 : Number(opening[k]);
+      for (const [k] of OPENING_FIELDS) {
+        const blank = (opening[k] ?? "") === "";
+        if (blank && DERIVED_WHEN_BLANK.has(k)) continue;
+        body[k] = blank ? 0 : Number(opening[k]);
+      }
       await put(`/ledger/payroll/stella/people/${encodeURIComponent(workerId)}/ytd`, body);
       setNote({ tone: "ok", text: "Saved. IDA counts this pay in the year's wage bases and on the W-2." });
       await load();
@@ -321,7 +331,7 @@ function PersonWindow({ workerId, onClose, onSaved, startOnDetails, focus, revie
               {su && employee && (
                 <div style={{ ...card, display: "flex", flexDirection: "column", gap: 6 }} data-tour="payroll-person-earlier-pay">
                   <div style={{ ...h3, margin: 0 }}>{W.earlierPay} ({su.year})</div>
-                  <div style={faint}>Only if {p.first_name} was paid in {su.year} before STELLA Payroll (another payroll or by hand): the totals from that payroll's report. Wage bases left blank are the same as gross wages.</div>
+                  <div style={faint}>Only if {p.first_name} was paid in {su.year} before STELLA Payroll (another payroll or by hand): the totals from that payroll's report. Wage bases left blank are the same as gross wages; box 1 left blank is gross less 401(k), box 16 left blank is the same as box 1.</div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,150px),1fr))", gap: 6 }}>
                     {OPENING_FIELDS.map(([k, t]) => (
                       <label key={k} style={{ display: "flex", flexDirection: "column", gap: 2 }}><span style={label}>{t}</span>

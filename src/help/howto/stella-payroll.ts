@@ -120,7 +120,7 @@ export const TOPIC: HelpTopic = {
         "Click a person. On Payroll details enter date of birth and start date (employees) and the home or mailing address. Press Save.",
         "Press Invite to set up pay (or Send reminders on People for everyone not ready). No text or email is sent yet: tell them to open Pay in their crew app, accept, and fill in their details, Social Security number, W-4 and Iowa W-4 (contractors: W-9) and their bank or paper check. The window then shows what they did; the SSN only as its last 4 digits.",
         "Office staff who are not field crew: tick Office staff: the crew app shows Pay only, then Save. Their crew app sign-in shows the Pay tab and nothing else.",
-        "Someone paid earlier this year before STELLA Payroll: enter their totals under Pay earlier this year and press Save earlier pay. IDA counts them in the year's wage bases and on the W-2.",
+        "Someone paid earlier this year before STELLA Payroll: enter their totals under Pay earlier this year (from the old payroll's year-to-date report, including federal taxable wages for W-2 box 1, Iowa wages for box 16, 401(k) taken from pay and FUTA-exempt wages when it shows them) and press Save earlier pay. IDA counts them in the year's wage bases and on the W-2.",
         "Until a person finishes they can still be paid, by paper check with default withholding. Pay stubs and Tax forms show on their window once they are paid.",
       ],
     },

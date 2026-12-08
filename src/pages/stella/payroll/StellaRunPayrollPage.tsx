@@ -68,6 +68,7 @@ function SetupPage() {
   const [editing, setEditing] = useState<"pay_schedule" | "earlier_pay" | null>(null);
   const [reserve, setReserve] = useState(false);
   const [extra, setExtra] = useState(() => params.get("extra") === "1");
+  const [plansOpen, setPlansOpen] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -88,7 +89,7 @@ function SetupPage() {
   const guided = !!data?.plan?.features?.guided_switch;
   const help$ = (
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-      <PlanPill name={data?.plan?.name} />
+      <PlanPill name={data?.plan?.name} onOpen={() => setPlansOpen(true)} />
       {allDone && <button type="button" style={btn()} onClick={() => setExtra(true)} data-tour="payroll-extra-check">{PW.extraCheck}</button>}
       <button type="button" style={btn()} onClick={() => setHelp(true)} data-tour="payroll-get-help">{W.getHelp}</button>
     </div>
@@ -161,6 +162,7 @@ function SetupPage() {
       )}
       <ReserveWindow open={reserve} onClose={() => setReserve(false)} onDone={(message) => { setReserve(false); setNotice({ tone: "ok", text: message }); stellaPayrollChanged(); void load(); }} />
       <ExtraCheckWindow open={extra} onClose={() => setExtra(false)} prefill={extraPrefill(params)} />
+      <StellaPayrollPlans open={plansOpen} onClose={() => setPlansOpen(false)} show={data?.plan?.key || undefined} />
       <GetPayrollHelp open={help} onClose={() => setHelp(false)} />
     </StellaShell>
   );
@@ -282,7 +284,7 @@ function ReviewPage({ draftId, changing }: { draftId: string; changing: boolean 
   const title = d ? `Payroll for ${longDay(d.pay_date)}` : "Payroll";
   const help$ = (
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-      <PlanPill name={data?.plan?.name} />
+      <PlanPill name={data?.plan?.name} onOpen={() => setPlans(data?.plan?.key || "growth")} />
       <button type="button" style={btn()} onClick={() => setHelp(true)} data-tour="payroll-get-help">{W.getHelp}</button>
     </div>
   );
