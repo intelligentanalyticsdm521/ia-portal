@@ -14,7 +14,7 @@
 //
 // Nothing here asks a server or a model: it reads the turns the chat already has. PURE.
 import type { Part, PermissionMode, PermissionRule, SourceItem } from "./argusDo";
-import { DEFAULT_MODES, KIND_LABELS } from "./argusDo";
+import { DEFAULT_MODES, KIND_LABELS, KIND_LIMITS, limitWords } from "./argusDo";
 import { PRODUCT_NAMES, ROUTED_PRODUCTS, productOfHref, type RoutedProduct } from "./idaRouting";
 
 export interface LookedItem {
@@ -172,10 +172,28 @@ export function rulesFollowed(kinds: readonly string[], rules: readonly Permissi
     const label = r?.label || KIND_LABELS[kind] || kind;
     // "Turn helpers on or off (follow-ups, reminders)" reads as its first part in the column.
     const short = label.replace(/\s*\([^)]*\)\s*$/, "");
-    return { kind, label: short, mode, words: `${short}: ${RULE_MODE_WORDS[mode]}` };
+    // An Always with a limit says it (Codex 8 Dec 2026 chase-late-invoices: the card said "more than the Always limit of
+    // up to 10 a day" while this column said only "Always").
+    const limit = mode === "always" && KIND_LIMITS[kind] ? `, ${limitWords({ kind, limit: r?.limit ?? null }).toLowerCase()}` : "";
+    return { kind, label: short, mode, words: `${short}: ${RULE_MODE_WORDS[mode]}${limit}` };
   });
 }
 
+
+/**
+ * One line of an answer's work in How IDA did this, labelled for what it was (ask-ida-pass2-1208 item 7; Codex 8 Dec
+ * 2026: "Show me a document preview" read "Started: Showed the 2026-12 content plan"): a card that only SHOWS something
+ * is "Shown", never "Started"; the month card is named in words ("December 2026 in the chat"). PURE.
+ */
+export function startedLine(s: string): { label: "Shown" | "Started"; words: string } {
+  const plan = /^Showed the (\d{4})-(0[1-9]|1[0-2]) content plan$/.exec(s);
+  if (plan) {
+    const month = new Date(Date.UTC(Number(plan[1]), Number(plan[2]) - 1, 15)).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+    return { label: "Shown", words: `${month} in the chat: its plan, written drafts and pieces waiting for you` };
+  }
+  if (/^(Showed|Here they are$|Your first draft to read|The questions for |Question \d+ of \d+|The newsletter card$)/.test(s)) return { label: "Shown", words: s.replace(/^Showed /, "") };
+  return { label: "Started", words: s };
+}
 
 /** One answer's line in How IDA did this (ask-ida-owner-words-1208, Codex 8 Dec 2026). */
 export interface AnswerHow { n: number; engine: string; tools: Array<{ words: string; ok: boolean }>; started: string[] }

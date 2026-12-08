@@ -215,3 +215,12 @@ export function notePage(pathname: string): void {
 export function pageBeforeChat(): string {
   return lastPage;
 }
+
+/**
+ * The full page's Panel docks THE OPEN CHAT (Codex 8 Dec 2026 follow-up-correction: Panel went to Home and the side
+ * panel showed only its chat list, the chat pushed out of sight). Set by the full page, read once by the panel,
+ * which then opens with its list folded so the chat shows.
+ */
+let dockChat = false;
+export function dockOpenChat(): void { dockChat = true; }
+export function takeDockChat(): boolean { const d = dockChat; dockChat = false; return d; }

@@ -176,7 +176,7 @@ export type Part =
   | { type: "newsletter"; issueId: number; action: "publish" | null }
   | { type: "content_action"; id: string; month: string; roles: string[]; action: ContentActionKind; items: string[]; refs: string[]; change: string | null; date: string | null; answers: string[] | null; words: string; at?: string | null;
       /** action draft: ONE new blog piece on the owner's topic (ask-ida-owner-words-1208), with or without their questions. */
-      topic?: string | null; ownerInput?: boolean }
+      topic?: string | null; ownerInput?: boolean; question?: number | null; keep?: boolean }
   /**
    * The chat's Documents pane, as IDA was asked (ask-ida-owner-words-1208, 8 Dec 2026: "can you clear the documents
    * section for anything that has been approved"): hide = true hides what is approved or sent (nothing deleted), false
@@ -187,9 +187,9 @@ export type Part =
    * How IDA did this answer (Codex 8 Dec 2026: the pane said only "No web pages were used in this chat"): which IDA
    * and model, each tool that ran (ok or failed), the work it started. Drawn in How IDA did this, never in the chat.
    */
-  | { type: "how"; engine: string; models: string[]; tools: Array<{ name: string; words: string; ok: boolean }>; started: string[] };
+  | { type: "how"; engine: string; models: string[]; tools: Array<{ name: string; words: string; ok: boolean }>; started: string[]; route?: string };
 
-export const CONTENT_ACTIONS = Object.freeze(["approve", "change", "move", "remove", "write", "answer", "show", "draft", "add"] as const);
+export const CONTENT_ACTIONS = Object.freeze(["approve", "change", "move", "remove", "write", "answer", "show", "draft", "add", "questions"] as const);
 export type ContentActionKind = (typeof CONTENT_ACTIONS)[number];
 
 export interface Turn { parts: Part[] }
@@ -426,7 +426,7 @@ export function readPart(v: unknown): Part | null {
     }
     case "how": {
       const tools = arr(v.tools).filter(isRec).map((t) => ({ name: str(t.name), words: str(t.words) || str(t.name), ok: t.ok !== false })).filter((t) => t.name).slice(0, 20);
-      return { type: "how", engine: str(v.engine) || "IDA", models: arr(v.models).map(str).filter(Boolean).slice(0, 4), tools, started: arr(v.started).map(str).filter(Boolean).slice(0, 10) };
+      return { type: "how", engine: str(v.engine) || "IDA", models: arr(v.models).map(str).filter(Boolean).slice(0, 4), tools, started: arr(v.started).map(str).filter(Boolean).slice(0, 10), ...(str(v.route) ? { route: str(v.route) } : {}) };
     }
     case "docs_filter": {
       if (typeof v.hide !== "boolean") return null;
@@ -447,6 +447,7 @@ export function readPart(v: unknown): Part | null {
         // When IDA made the card (ask-ida-owner-words-1208): drawn later, it shows its rows and never does the ask again.
         at: !Number.isNaN(Date.parse(str(v.at))) && str(v.at) ? str(v.at) : null,
         ...(ownRow ? { topic, ownerInput: v.ownerInput !== false } : {}),
+        ...(Number.isInteger(v.question) && (v.question as number) >= 1 && (v.question as number) <= 10 ? { question: v.question as number } : {}), ...(v.keep === true ? { keep: true } : {}),
       };
     }
     case "strategy_flow": {
@@ -689,7 +690,7 @@ export interface AskOptions {
   /** The month plan's state as this screen read it from ARION (lib/contentState.ts): IDA's model reads it (IDA Advanced/Ultra only, server side). */
   content?: unknown;
   /** A chat that started before IDA's work chats: its earlier messages, for the first turn on the server (20 Nov 2026). */
-  earlier?: Array<{ from: "you" | "ida"; text: string }> | null;
+  earlier?: Array<{ from: "you" | "ida"; text: string; basic?: boolean }> | null;
   /** The chat's project (its name and instructions), with every message (ask-ida-owner-words-1208). */
   project?: { name: string; instructions: string | null } | null;
 }
@@ -1102,9 +1103,60 @@ export function limitFor(kind: string, value: number | null): Record<string, unk
 
 // -- free help first ---------------------------------------------------------------------------------
 
+/**
+ * The turns IDA Basic answered here in the browser since IDA's server last answered (test bank B12: a follow-up after
+ * a Basic answer lost its topic, because those turns never reached the server). Sent as `earlier` with every turn,
+ * each marked basic, at most 8, newest last. PURE.
+ */
+export function basicTurnsSince(entries: ReadonlyArray<{ from: string; text?: string; message?: { text?: string } }>): Array<{ from: "you" | "ida"; text: string; basic: true }> {
+  const list = entries || [];
+  let i = list.length - 1;
+  while (i >= 0 && list[i].from !== "argus") i -= 1;
+  return list.slice(i + 1).flatMap((e) => {
+    const text = e.from === "you" ? e.text : e.from === "help" ? e.message?.text : null;
+    return typeof text === "string" && text.trim() ? [{ from: (e.from === "you" ? "you" : "ida") as "you" | "ida", text: text.slice(0, 800), basic: true as const }] : [];
+  }).slice(-8);
+}
+
 /** A how-do-I or where-is question: the free help index answers it, no AI usage. */
 export const FREE_HELP = /^(how (do|can|should) i|how to|how does|where('?s| (do|can|is|are)\b)|show me how|teach me|walk me through|take me to|i need help|help me find|i can'?t find|take a tour|tour\b)/i;
-const STUCK = /\b(i'?m stuck|i am stuck|submit a ticket|open a ticket|support ticket|talk to (a )?(person|human|someone))\b/i;
+/** Asking for a person or a ticket by name: the support form opens. */
+const TICKET = /\b(submit a ticket|open a ticket|send a ticket|support ticket|talk to (a )?(person|human|someone))\b/i;
+/** "I'm stuck" alone (the starter): IDA asks what is wrong in the chat first (Codex 8 Dec 2026 im-stuck: it opened the form). */
+const STUCK_ALONE = /^\s*(i'?m|i am) (so |really |a bit )?stuck\s*[.!]*\s*$/i;
+const STUCK_WORDS = /^\s*(i'?m|i am) (so |really |a bit )?stuck\b[\s,.!:;-]*/i;
+export const STUCK_ASK = "What are you stuck on? Tell me what you were trying to do and what happened, and I'll help you here. If you'd rather a person looks at it, send a support ticket.";
+export const STUCK_TICKET = "Send a support ticket";
+
+/**
+ * "No, I meant last month", "That doesn't look right", "Scratch that, I meant ...": a correction of the last answer
+ * (test bank B1). It goes to IDA's server with the question before it; IDA Basic's troubleshooting answers it only
+ * when IDA Basic's last answer was a troubleshooting answer (then "that didn't work" is about those steps). PURE.
+ */
+export const CORRECTION = /^\s*((no|nope|nah|wait|actually|sorry)\b[\s,.!-]*(i|we) (meant|mean|wanted|asked)\b|(i|we) (meant|mean)\b|what i (meant|asked|wanted)\b|scratch that\b|not that\b|wrong (one|month|week|year|number|customer|invoice|amount)\b|that('?s| is) (wrong|not right|not it|not what i (asked|meant|wanted))\b|that (doesn'?t|does not|didn'?t|did not) look right\b|that('?s| is) not correct\b|(no|nope)[\s,.!-]+(last|this|next) (month|week|year|quarter)\b|(no|nope)[,.!]?\s+(the )?(other|previous|last) one\b|not\s+[a-z][\w'.-]*( [a-z][\w'.-]*)?,\s+(the|i meant|i mean)\b|the other one\b)/i;
+
+/**
+ * A short follow-up about IDA's last answer ("How does that compare to the month before?", "and last month?", "what
+ * about Avery?") when that answer came from IDA's server (the last turn here is the owner's, with no IDA Basic answer
+ * after it): it goes back to the server, which has the answer it follows (test bank m05#2: IDA Basic's How To). PURE.
+ */
+const FOLLOW_UP = /^\s*(and|also|what about|how about|how does (that|this|it) compare|compared (to|with)|vs\.?|versus|same for|now)\b|\b(that|this|it|those|them|these)\b[^.?!]{0,40}\b(compare|last|before|previous|next|instead|again)\b/i;
+export function followsServerAnswer(text: string, turns: ReadonlyArray<{ from: string }>): boolean {
+  const last = turns.length ? turns[turns.length - 1] : null;
+  return !!last && last.from === "you" && String(text || "").trim().split(/\s+/).length <= 14 && FOLLOW_UP.test(String(text || ""));
+}
+
+/**
+ * A where/how question about the BUSINESS ("Where are my leads coming from?", "Where is my money going?", "How are my
+ * sales doing?"), not about a page (test bank B2). The page finder answers only a question that names a page, a
+ * setting or a thing to do on the screen. PURE.
+ */
+const BUSINESS_SUBJECT = /\b(my|our)\s+(leads?|money|cash|customers?|clients?|sales|revenue|income|profit|spend(ing)?|expenses?|costs?|jobs?|crew|hours|business|invoices|payments|bookings?|reviews?|traffic)\b/i;
+const NAMES_A_PAGE = /\b(page|screen|setting|settings|menu|tab|button|link|form|template|logo|report|find|change|edit|set ?up|turn (on|off)|connect|upload|add|delete|remove|export|import|print|download)\b/i;
+export function businessWhereAsk(text: string): boolean {
+  const t = String(text || "").trim();
+  return /^(where|how)\b/i.test(t) && BUSINESS_SUBJECT.test(t) && !NAMES_A_PAGE.test(t) && !/^how (do|can|should|would) (i|we)\b|^how to\b/i.test(t);
+}
 
 // A request to PLAN a month of content (D-IDA-PLAN-REQUEST-GOT-DRAFT-PICKER, 20 Nov 2026). Brandon: "We need to
 // plan my December posts. This should cover How - to videos ..." IDA Basic's model read it as trouble (p 0.99)
@@ -1134,7 +1186,19 @@ export function asksToPlanMonth(text: string): boolean {
 export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kind: "free"; route: BubbleRoute } | { kind: "do" } {
   const t = text.trim();
   if (!t) return { kind: "do" };
-  if (STUCK.test(t)) return { kind: "free", route: { kind: "ticket" } };
+  if (TICKET.test(t)) return { kind: "free", route: { kind: "ticket" } };
+  // "I'm stuck": asked what is wrong, here in the chat; the ticket is the second choice (a button), never the first.
+  if (STUCK_ALONE.test(t)) return { kind: "free", route: { kind: "answer", message: { text: STUCK_ASK, suggestions: [STUCK_TICKET] } } };
+  // "I'm stuck, I can't find where to change my invoice logo": the question after it is routed as itself.
+  if (STUCK_WORDS.test(t) && t.replace(STUCK_WORDS, "").trim()) return doRoute(t.replace(STUCK_WORDS, "").trim(), pathname, deps);
+  // A correction of the last answer goes to IDA with the question before it (test bank B1), unless IDA Basic's last
+  // answer was troubleshooting (then "that didn't work" is about its steps: IDA Basic's next step).
+  const lastIda = [...(deps.turns || [])].reverse().find((x) => x.from === "ida");
+  if (CORRECTION.test(t) && !lastIda?.basic?.trouble) return { kind: "do" };
+  // A follow-up to an answer IDA's server gave stays with it (test bank m05#2).
+  if (followsServerAnswer(t, deps.turns || [])) return { kind: "do" };
+  // A where/how question about the business's own numbers is IDA's to answer from its data (test bank B2).
+  if (businessWhereAsk(t)) return { kind: "do" };
   // Planning a month of content is IDA's (ARION's month plan), never IDA Basic's canned How To.
   if (asksToPlanMonth(t)) return { kind: "do" };
   // Writing is IDA's work, also as a follow-up to an IDA Basic answer (Codex 8 Dec 2026, Ask IDA's full page: "write it

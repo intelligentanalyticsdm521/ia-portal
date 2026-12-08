@@ -18,7 +18,7 @@ import {
   RULES_LINK_LABEL, SEE_IT_ALL_LABEL, SHOW_WORK_LABEL, WORK_LIVE, WORK_TITLE,
 } from "../../lib/askIda";
 import { PRODUCT_NAMES, STATUS_SHORT, type ChatRouting } from "../../lib/idaRouting";
-import { lookedLine, type AnswerHow, type LookedItem, type RuleLine } from "../../lib/idaWork";
+import { lookedLine, startedLine, type AnswerHow, type LookedItem, type RuleLine } from "../../lib/idaWork";
 import { IDA_ACCENT, IDA_DARK, IDA_GLOW, IdaOrb } from "./IdaParts";
 import { IDA_PERMISSIONS_ROUTE } from "../../lib/idaSettings";
 import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE } from "../../lib/usagePlan";
@@ -152,7 +152,7 @@ export function HowIdaColumn({ routing, looked, web, rules, screen = false, answ
               {a.tools.map((t, i) => (
                 <span key={i} className="block text-[#C9D2EE]" data-ida-answer-tool={t.ok ? "ok" : "failed"}>{t.ok ? "Done" : "Failed"}: {t.words}</span>
               ))}
-              {a.started.map((s, i) => <span key={`s${i}`} className="block text-[#AEB8D6]" data-ida-answer-started>Started: {s}</span>)}
+              {a.started.map((s, i) => { const l = startedLine(s); return <span key={`s${i}`} className="block text-[#AEB8D6]" data-ida-answer-started={l.label}>{l.label}: {l.words}</span>; })}
               {!a.tools.length && !a.started.length && <span className="block text-[#94A0BD]">No tools ran.</span>}
             </div>
           ))}

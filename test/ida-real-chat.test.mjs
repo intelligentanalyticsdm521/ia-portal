@@ -77,7 +77,8 @@ test("C: content_action is read strictly", () => {
 
 test("D: the chat sends the state; an older chat in a work business is a work chat", () => {
   const chat = read("src/components/argus/do/ArgusDoChat.tsx");
-  assert.match(chat, /store\.ask\(api, text, page, help, \{ content, earlier: earlierOf\(chat\.kept\), project: chat\.project \?\? null \}\)/);
+  // ask-ida-pass2-1208 (B12): and the turns IDA Basic answered in the browser since the last answer, every turn.
+  assert.match(chat, /store\.ask\(api, text, page, help, \{ content, earlier: \[\.\.\.earlierOf\(chat\.kept\), \.\.\.basicTurnsSince\(state\.entries[\s\S]{0,80}?\)\], project: chat\.project \?\? null \}\)/);
   // ask-ida-owner-words-1208: without ARION only the Documents pane's titles go (no plan months).
   assert.match(chat, /if \(!arionOn \|\| !knowledge\.ready\) return extra\.documents \? \{ shown: null, months: \[\], \.\.\.extra \} : null;/);
   assert.match(read("src/lib/argusDo.ts"), /if \(opts\.content\) body\.content = opts\.content;/);
@@ -87,7 +88,7 @@ test("D: the chat sends the state; an older chat in a work business is a work ch
 
 test("E: ContentActionCard does each action once, with the owner's own routes, then shows the previews", () => {
   const c = read("src/components/argus/knowledge/ContentActionCard.tsx");
-  assert.match(c, /if \(readDone\(p\.id\) \|\| p\.action === "show"\) return;/, "never twice");
+  assert.match(c, /if \(readDone\(p\.id\) \|\| p\.action === "show" \|\| asks\) return;/, "never twice");
   assert.match(c, /await api\.approveDraft\(i\.output_id\)/);
   assert.match(c, /arionRewritePath\(outputId\), tellBody\(note, null\)/);
   assert.match(c, /api\.patchItem\(i\.item_id, \{ planned_at: at \}\)/);

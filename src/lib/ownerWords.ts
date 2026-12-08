@@ -22,6 +22,13 @@ export const OWNER_WORDS = Object.freeze({
   send: "Send my notes and answers",
   sending: "Sending...",
   noDraft: "The first draft isn't here yet. ARION writes it before the questions; read the plan again in a minute.",
+  // ask-ida-pass2-1208: the article one tap away, another piece one tap away, one question at a time in the chat.
+  readArticle: "Read the article",
+  hideArticle: "Hide the article",
+  readNow: "Read it now",
+  answerInChat: "Answer it in the chat box below. IDA saves it here with the others; nothing is sent until you press Send my notes and answers.",
+  rewriting: "ARION is rewriting it with your notes and answers. Still writing",
+  newVersion: "The new version",
 });
 
 /** The prompt line ARION leaves where the owner's part goes ("[Brandon: your personal hook goes here ...]"). */

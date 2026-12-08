@@ -74,7 +74,7 @@ import {
   ALL_CHATS_LABEL, ASK_IDA_PLACEHOLDER, ASK_IDA_REPLY_PLACEHOLDER, CLOSE_LABEL, CLOSE_PANEL_TITLE, CLOSE_SMALL_TITLE, FULL_PAGE_LABEL, FULL_PAGE_TITLE,
   HIDE_LIST_LABEL, NEEDS_LABEL, NEW_CHAT_LABEL, NEW_PROJECT_LABEL, PANEL_LABEL, PANEL_LISTS, PANEL_TITLE, PANEL_WIDTH, PHONE_BACK_LABEL,
   PHONE_CHATS_LABEL, PHONE_CHATS_TITLE, PROJECTS_HEAD, RECENT_HEAD, SEARCH_EMPTY, SEARCH_LABEL, SHOW_LIST_LABEL, THIS_CHAT_PROJECTS, THIS_CHAT_RECENT,
-  WORK_TITLE, searchChats, shortWhen, type ChatSize, type PanelList,
+  WORK_TITLE, searchChats, shortWhen, takeDockChat, type ChatSize, type PanelList,
 } from "../../lib/askIda";
 import { launchHelpTopic, launchJourneyStep, type HelpMode, type TopicMode } from "../walkthroughs/walkthroughLaunchBus";
 import { topicForTourId } from "../../help/topics";
@@ -270,6 +270,8 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
   const [list, setList] = useState<PanelList>("recent");
   // "Hide the list": the chat takes the full height of the panel.
   const [listHidden, setListHidden] = useState(false);
+  // Docked from the full page's Panel: the open chat shows, its list folded (Show the list unfolds it).
+  useEffect(() => { if (size === "panel" && takeDockChat()) setListHidden(true); }, [size]);
   const [phone, setPhone] = useState<PhoneScreen>("chat");
   // IDA Basic's ticket, filled in (16 Nov 2026): the question, the business, the area, what was tried.
   const [ticketPrefill, setTicketPrefill] = useState<TicketPrefill | null>(null);

@@ -76,7 +76,8 @@ export function useAgentKnowledge() {
     return { items: normalizePlanItems(body, roleKey), timeZone: planTimeZone(body), planning: readPlanStatus(body), earlyNote: readEarlyNote(body) };
   }, [arion]);
   // Ask IDA's chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026): the answers, the Take topics and the yes on a draft.
-  const answer = useCallback(async (itemId: string, answers: Array<string | null>, notes: string | null = null) => postArionContentPlanAnswers({ ...(await arion()), itemId, answers, notes }), [arion]);
+  // keep (ask-ida-pass2-1208): an answer given in the chat is saved, never sent; only the card's Send sends.
+  const answer = useCallback(async (itemId: string, answers: Array<string | null>, notes: string | null = null, keep = false) => postArionContentPlanAnswers({ ...(await arion()), itemId, answers, notes, keep }), [arion]);
   const takeTopics = useCallback(async (month: string) => readTakeTopics(await getArionTakeTopics({ ...(await arion()), month })), [arion]);
   const offerTakeTopics = useCallback(async (month: string) => readTakeTopics(await postArionTakeTopicsOffer({ ...(await arion()), month })), [arion]);
   const pickTakeTopics = useCallback(async (month: string, picks: number[]) => {
@@ -91,7 +92,7 @@ export function useAgentKnowledge() {
   );
   const write = useCallback(async (itemIds: string[], opts?: { asked?: boolean }) => writeAnswerWords(await postArionContentPlanWrite({ ...(await arion()), itemIds, asked: opts?.asked === true })), [arion]);
   // ONE blog piece on the owner's topic (ask-ida-owner-words-1208): the new row's id and whether ARION started it.
-  const piece = useCallback(async (topic: string, ownerInput: boolean, write = true) => readPieceAnswer(await postArionContentPlanPiece({ ...(await arion()), topic, ownerInput, write })), [arion]);
+  const piece = useCallback(async (topic: string, ownerInput: boolean, write = true, plannedAt: string | null = null) => readPieceAnswer(await postArionContentPlanPiece({ ...(await arion()), topic, ownerInput, write, plannedAt })), [arion]);
   const makeImage = useCallback(async (outputId: string) => postArionPlannedDraftImage({ ...(await arion()), outputId }), [arion]);
   // Social Hub > Drafts (IDA runs your social media, 16 Nov 2026).
   const socialWeek = useCallback(async (start?: string | null) => readWeek(await getArionSocialWeek({ ...(await arion()), start })), [arion]);

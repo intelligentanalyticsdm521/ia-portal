@@ -619,6 +619,8 @@ export interface PlanItem {
   questions?: Array<{ q: string; a: string | null }>;
   /** The first draft ARION wrote before asking (no owner's words in it). */
   first_draft?: string | null;
+  /** The owner's notes on the first draft, kept with the answers (ask-ida-pass2-1208: marked used beside the rewrite). */
+  notes?: string | null;
   /** The written draft's own status (pending = waiting for the owner's yes, approved, ...), and, when read withDrafts, its words. */
   draft_status?: string | null;
   draft_title?: string | null;
@@ -659,6 +661,7 @@ export function normalizePlanItem(raw: unknown): PlanItem | null {
       .map((x) => { const q = obj(x); return { q: str(q.q) || str(q.question) || "", a: str(q.a) || str(q.answer) }; })
       .filter((x) => x.q),
     first_draft: str(o.first_draft) || str(o.first_draft_md),
+    notes: str(o.notes),
     draft_status: str(o.draft_status),
     draft_title: str(o.draft_title),
     draft_body: str(o.draft_body),

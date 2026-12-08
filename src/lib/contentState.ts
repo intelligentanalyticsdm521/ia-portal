@@ -19,6 +19,8 @@ import { draftedRows } from "./contentPlanChat";
 export interface StateRow {
   id: string; n?: number; t?: number; role: string; kind: string; label: string | null; topic: string; title: string | null;
   when: string; date: string | null; status: string; draft: string | null; yours: boolean; questions: string[];
+  /** Which of its questions already have the owner's answer saved (ask-ida-pass2-1208: one at a time asks the next open one). */
+  answered?: boolean[];
   /** The website address once it went out (the newsletter recaps the month from these). */
   url?: string | null; published?: boolean;
 }
@@ -42,6 +44,7 @@ export function monthState(items: PlanItem[], tz: string | null): StateRow[] {
     title: (i.draft_title || "").slice(0, 160) || null, when: formatInZone(i.planned_at, tz), date: i.planned_at ? i.planned_at.slice(0, 10) : null,
     status: i.status, draft: i.draft_status || null, yours: !!i.owner_input,
     questions: i.status === "questions" ? (i.questions || []).map((q) => q.q).slice(0, 10) : [],
+    ...(i.status === "questions" ? { answered: (i.questions || []).slice(0, 10).map((q) => !!(q.a && q.a.trim())) } : {}),
     ...(i.published_url ? { url: i.published_url } : {}), ...(i.published_at ? { published: true } : {}),
   });
   return [...draftNumbers(drafted).map((x) => row(x.item)), ...draftNumbers(others).map((x) => row(x.item))];
@@ -121,6 +124,86 @@ export function writeResultNow(action: string, result: string | null, rows: Read
   return actionDoneWords("write", 0, [], rows.length, { ready: split.ready.length, moving: split.moving.length });
 }
 
+/**
+ * A card's line as its rows stand NOW (ask-ida-pass2-1208 item 5; Codex 8 Dec 2026: "Nothing was started" beside a card
+ * "Written, waiting for your yes"). For ANY card: the server's row state wins over the words the card kept (in this
+ * browser or from an older version). A "Nothing was started" or "Not done: ..." line never stands beside a row that
+ * already has its first draft or is written: such lines about those rows go, and when every row is past them the line
+ * says where they are. Else the kept words. PURE.
+ */
+export function actionLineNow(action: string, result: string | null, rows: ReadonlyArray<{ status: string; topic?: string; draft_title?: string | null; draft_status?: string | null }>): string | null {
+  // A refused approve, move, change or take out names a real reason about THAT ask (a written row it could not approve):
+  // it stays. The writing asks are the ones a row's own state answers.
+  if (!["write", "draft", "add", "show", "questions"].includes(action)) return result;
+  if (!result || !rows.length || !/^(Nothing was started|Not added)|\bNot done\b/.test(result)) return result;
+  const past = rows.filter((r) => r.status === "questions" || r.status === "drafted" || r.status === "approved" || r.status === "drafting");
+  if (!past.length) return result;
+  const names = past.flatMap((r) => [r.topic, r.draft_title].filter((x): x is string => !!x && x.trim().length > 3).map((x) => x.toLowerCase()));
+  const kept = result
+    .replace(/^(Nothing was started|Not added)\.\s*/, "")
+    .split(/(?=Not done: )/)
+    .map((s) => s.trim())
+    .filter((s) => s && !(s.startsWith("Not done: ") && (past.length === rows.length || names.some((n) => s.toLowerCase().includes(n)))));
+  const still = rows.length - past.length;
+  const head = rowsNowWords(past);
+  return [head, ...(still ? kept : kept.filter((s) => !s.startsWith("Not done: ")))].filter(Boolean).join(" ") || head;
+}
+
+/** Where rows past "not started" are now, in one or two sentences. PURE. */
+export function rowsNowWords(rows: ReadonlyArray<{ status: string; draft_status?: string | null }>): string {
+  const ready = rows.filter((r) => r.status === "questions").length;
+  const written = rows.filter((r) => r.status === "drafted");
+  const moving = rows.filter((r) => r.status === "approved" || r.status === "drafting").length;
+  const out: string[] = [];
+  if (ready === 1) out.push("Its first draft is written; the questions are waiting for you.");
+  else if (ready > 1) out.push(`${ready} first drafts are written; their questions are waiting for you.`);
+  if (written.length) {
+    const waiting = written.filter((r) => r.draft_status === "pending").length;
+    out.push(written.length === 1 ? (waiting ? "Written, waiting for your yes." : "Written.") : `${written.length} written${waiting ? `, ${waiting} waiting for your yes` : ""}.`);
+  }
+  if (moving) out.push(moving === 1 ? "ARION is writing it now." : `ARION is writing ${moving} now.`);
+  return out.join(" ");
+}
+
+/**
+ * Answers given in the chat merged into the ones already saved (ask-ida-pass2-1208 item 2): a new answer fills its
+ * slot, a blank never wipes a saved one, so the chat and the card's form show the same answers. PURE.
+ */
+export function mergeAnswers(saved: ReadonlyArray<{ a: string | null }>, given: ReadonlyArray<string | null | undefined>): Array<string | null> {
+  return saved.map((q, i) => {
+    const g = typeof given[i] === "string" ? given[i]!.trim() : "";
+    return g || (q.a && q.a.trim() ? q.a.trim() : null);
+  });
+}
+
+/**
+ * The order a card draws its pieces waiting for the owner's words (ask-ida-pass2-1208 item 3): for a show or questions
+ * card, the order IDA named them in (the piece the owner asked for first); else the writing order. PURE.
+ */
+export function askingOrder(action: string, named: ReadonlyArray<string>, waiting: ReadonlyArray<string>, writeOrdered: ReadonlyArray<string>): string[] {
+  if (action !== "show" && action !== "questions") return writeOrdered.filter((id) => waiting.includes(id));
+  return [...named.filter((id) => waiting.includes(id)), ...writeOrdered.filter((id) => waiting.includes(id) && !named.includes(id))];
+}
+
+/** "Rewritten with your notes and 2 of 7 answers." beside a rewrite (ask-ida-pass2-1208 item 4). PURE. */
+export function usedWords(item: { notes?: string | null; questions?: ReadonlyArray<{ a: string | null }> }): string {
+  const qs = item.questions || [];
+  const n = qs.filter((q) => q.a && q.a.trim()).length;
+  const bits = [item.notes && item.notes.trim() ? "your notes" : "", n ? `${n} of ${qs.length} ${qs.length === 1 ? "answer" : "answers"}` : ""].filter(Boolean);
+  return bits.length ? `Rewritten with ${bits.join(" and ")} (used).` : "Rewritten.";
+}
+
+/**
+ * The window event a content card sends after it changed a row (an answer saved from the chat, answers sent, a date
+ * moved): every content card in the chat reads its rows again, so the card's form and the chat agree. detail = item id.
+ */
+export const CONTENT_CHANGED = "ida-content-changed";
+
+/** The day a new piece goes on the plan, at ARION's own default hour (15:00 UTC). null for no day. PURE. */
+export function plannedAtOf(day: string | null | undefined): string | null {
+  return day && /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(`${day}T15:00:00.000Z`)) ? `${day}T15:00:00.000Z` : null;
+}
+
 /** Asks the owner presses on the card first (test bank B8/B9): approve and take out are never done by words alone. PURE. */
 export function needsPress(action: string): boolean {
   return action === "approve" || action === "remove";
@@ -132,6 +215,11 @@ export function pressWords(action: string, n: number): { ask: string; yes: strin
   return action === "approve"
     ? { ask: `Approve ${what}? Each goes out on its planned date.`, yes: n === 1 ? "Approve" : `Approve ${n}` }
     : { ask: `Take ${what} out of the plan? A written draft is skipped; nothing is deleted from Needs you.`, yes: n === 1 ? "Take out" : `Take out ${n}` };
+}
+
+/** The line after the owner's Not now (never "Not done" beside a written row, ask-ida-pass2-1208 item 5). PURE. */
+export function notNowWords(action: string): string {
+  return action === "approve" ? "Not approved: you said not now." : "Kept in the plan: you said not now.";
 }
 
 /** How long a content card from IDA may still do its ask when it is first drawn (another device, a later visit: no). */

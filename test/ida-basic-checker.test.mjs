@@ -748,6 +748,7 @@ describe("11. a strategy for more engagement on social posts (N-ASK-IDA-ENGAGEME
   test("where IDA does work (IDA Advanced), both turns go to IDA, like \"how can I increase sales\"", () => {
     assert.equal(doRoute(FIRST, "/app/overview", { ...DO_DEPS, turns: [] }).kind, "do");
     assert.equal(doRoute(SECOND, "/app/overview", { ...DO_DEPS, turns: HIS_TURNS }).kind, "do");
+    assert.equal(doRoute(SECOND.replace(/^no I mean /i, ""), "/app/overview", { ...DO_DEPS, turns: HIS_TURNS }).kind, "do");
   });
   test("his two good answers that day stay IDA's: \"ok my sales are down any suggestions on how to increase sales\" and \"what is my best job in your opinion\"", () => {
     assert.equal(doRoute("ok my sales are down any suggestions on how to increase sales", "/app/overview", { ...DO_DEPS, turns: [] }).kind, "do");
@@ -780,7 +781,11 @@ describe("11. a strategy for more engagement on social posts (N-ASK-IDA-ENGAGEME
     try {
       setEngagementRule(false);
       assert.equal(basic(SHORTFALL).result?.kind, "trouble");
-      assert.notEqual(doRoute(SECOND, "/app/overview", { ...DO_DEPS, turns: HIS_TURNS }).kind, "do");
+      // ask-ida-pass2-1208 (test bank B1): "no I mean ..." is a correction, which goes to IDA on its own rule, so the
+      // engagement rule is proven on the same ask without the correction words; his own words still go to IDA.
+      const PLAIN = SECOND.replace(/^no I mean /i, "");
+      assert.notEqual(doRoute(PLAIN, "/app/overview", { ...DO_DEPS, turns: HIS_TURNS }).kind, "do");
+      assert.equal(doRoute(SECOND, "/app/overview", { ...DO_DEPS, turns: HIS_TURNS }).kind, "do", "the correction rule");
     } finally { setEngagementRule(true); }
   });
 });

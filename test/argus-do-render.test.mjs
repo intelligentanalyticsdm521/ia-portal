@@ -458,12 +458,14 @@ describe("D. busy, errors, keyboard, screen reader, free help", () => {
     assert.equal(m.host.querySelector("[data-chat-note]"), null);
     assert.deepEqual(doCalls(), []);
   });
-  test("D5 I'm stuck opens the ticket form, free", async () => {
+  // ask-ida-pass2-1208 (Codex im-stuck): IDA asks what is wrong in the chat first; the ticket form is the button beside it.
+  test("D5 I'm stuck asks what is wrong here, free; the ticket is the second choice", async () => {
     server(ON);
     m = ui.mount("panel");
     await settle();
     await ask(m.host, "I'm stuck");
-    assert.match(text(m.host), /Tell us what's wrong/);
+    assert.match(text(m.host), /What are you stuck on?/);
+    assert.match(text(m.host), /Send a support ticket/);
     assert.deepEqual(doCalls(), []);
   });
 });
