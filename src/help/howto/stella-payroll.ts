@@ -188,9 +188,9 @@ export const TOPIC: HelpTopic = {
       asks: ["extra check", "missed hours correction", "pay someone off schedule", "off-cycle payroll", "paper check for payroll", "record a paper check i handed over", "print pay stubs for an extra check", "someone was short on their pay"],
       steps: [
         "Once setup is done, open Ledger & Reporting → Payroll → Run payroll and press Extra check in the header.",
-        "Pick Who, Why and For the payroll of, then type the hours and rate, or an amount. The lines under it work out as you type: the pay, Taxes held back, and what the person gets.",
+        "Pick Who and Why, and For the payroll of only for a correction (leave it on None for a final pay or bonus), then type the hours and rate, or an amount. The lines under it work out as you type: the pay, Taxes held back, and what the person gets.",
         "Pick how it is paid: Direct deposit (it says the approve-by day and the day they are paid), or I'm handing a paper check now (enter the check number; IDA records it and prints their pay stubs page).",
-        "Press Review the extra check, look it over, then Record the extra check. Cancel or Back leaves nothing recorded.",
+        "Press Review the extra check, look it over, then Record the extra check. While anything is missing, Review stays grey and the line beside it says what to add. Cancel or Back leaves nothing recorded.",
         "It shows on Ledger & Reporting → Payroll → Payroll runs as Extra check, with a button to print it. A paper check posts to your books at once like a payroll: wages, payroll taxes and Payroll Liabilities, cleared when the check's bank line is matched. A direct deposit posts when it is paid.",
       ],
     },
@@ -201,7 +201,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Team → Workers and click the person (or, from Ledger & Reporting → Payroll → People → the person, press Last day worked and final pay). Near the end of their window, set Last day worked.",
         "The final pay window opens: Iowa's deadline (their next regular payday), the hours since the last payroll from your jobs, unused paid time off, and the total before taxes. With time-off rules on Ledger & Reporting → Payroll → Time off, the unused hours come from each rule's balance and only rules set to pay out are paid; to pay a different number, type it in Change the hours paid out (optional) with Why. Without rules, the first time it asks whether your policy pays it out, and you type the unused hours.",
-        "Pick On the next payroll (it goes in with everyone else) or Now, as an extra check (direct deposit or a paper check you hand over), then press Set final pay. Later leaves it: the final pay then goes on the next regular payroll by itself.",
+        "Pick On the next payroll (it goes in with everyone else) or Now, as an extra check (direct deposit or a paper check you hand over), then press Set final pay. Later leaves it: the final pay then goes on the next regular payroll by itself. When nothing is owed the window says so: if that is right, pick the next payroll; if something is, pick the extra check and type the amount there.",
         "On that payroll's Review and approve the person's row is marked Final pay, with the time-off payout on its own line. Their crew app keeps Pay only, so they can still see their pay stubs and W-2.",
       ],
     },

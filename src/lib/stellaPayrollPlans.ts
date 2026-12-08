@@ -238,6 +238,8 @@ export interface ExtraCheck {
 export interface ExtraCheckForm { worker_id: string; reason: string; for_pay_date: string; hours: string; rate: string; amount: string; method: string; check_number: string }
 export interface FinalPayData {
   on: boolean; title?: string; sub?: string; deadline_words?: string; rows?: Array<{ k: string; v: string }>; total?: { k: string; v: string };
+  /** Said when the final pay works out to $0.00: what to pick next. */
+  zero_words?: string | null;
   pto?: { policy_pays: boolean | null; ask_policy_words?: string; hours: number | null; hours_label: string; hint: string;
     // Tracked paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 4 screen 3): the rows come from each rule's balance;
     // a typed number overrides them, with a reason.
@@ -288,6 +290,20 @@ export function extraCheckQuery(f: Partial<ExtraCheckForm>): string {
   const s = q.toString();
   return `/ledger/payroll/stella/extra-checks/new${s ? `?${s}` : ""}`;
 }
+/** What is still missing before Review can be pressed, in the order the fields are. PURE. */
+export function extraCheckLeft(f: ExtraCheckForm): string[] {
+  const n = (v: string) => (v.trim() === "" ? null : Number(v));
+  const hours = n(f.hours), rate = n(f.rate), amount = n(f.amount);
+  const paid = (hours != null && hours > 0 && rate != null && rate > 0) || (amount != null && amount > 0);
+  const out: string[] = [];
+  if (!f.worker_id) out.push("who it is for");
+  if (!f.reason) out.push("why");
+  if (!paid) out.push("the hours and rate, or an amount above $0.00");
+  if (!f.method) out.push("how it is paid");
+  else if (f.method === "paper_check" && !f.check_number.trim()) out.push("the check number");
+  return out;
+}
+
 /** What POST extra-checks takes: numbers as numbers, the check number only for a paper check. */
 export function extraCheckBody(f: ExtraCheckForm): Record<string, unknown> {
   const num = (v: string) => (v.trim() === "" || Number.isNaN(Number(v)) ? undefined : Number(v));

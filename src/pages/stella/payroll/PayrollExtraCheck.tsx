@@ -14,7 +14,7 @@ import { usePayrollApi } from "../../../hooks/usePayrollApi";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { IadmModal } from "../../../components/IadmModal";
 import { PAYROLL_WORDS as W, money, dayNoYear } from "../../../lib/stellaPayroll";
-import { PLAN_WORDS as PW, extraCheckQuery, extraCheckBody, type ExtraCheck, type ExtraCheckForm, type ExtraCheckNew } from "../../../lib/stellaPayrollPlans";
+import { PLAN_WORDS as PW, extraCheckQuery, extraCheckBody, extraCheckLeft, type ExtraCheck, type ExtraCheckForm, type ExtraCheckNew } from "../../../lib/stellaPayrollPlans";
 import { P, card, h3, faint, btn, pill, Notice, Row } from "./PayrollParts";
 
 const input: CSSProperties = { border: "1px solid #CBD5E1", borderRadius: 6, padding: "7px 9px", background: "#fff", fontSize: 13, minHeight: 32, width: "100%", boxSizing: "border-box" };
@@ -59,7 +59,8 @@ export function ExtraCheckWindow({ open, onClose, prefill, onRecorded }: {
   if (!open) return null;
   const pv = info?.preview || null;
   const method = pv?.methods.find((m) => m.key === form.method) || null;
-  const ready2 = !!pv && !!method && (!method.needs_check_number || form.check_number.trim() !== "");
+  const left = extraCheckLeft(form);
+  const ready2 = !!pv && !!method && left.length === 0;
   const hourly = !person || person.pay_type === "hourly";
 
   const record = async () => {
@@ -103,6 +104,7 @@ export function ExtraCheckWindow({ open, onClose, prefill, onRecorded }: {
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
       <button type="button" style={btn()} onClick={onClose} data-tour="payroll-extra-cancel">{W.cancel}</button>
       <button type="button" style={btn("primary", !ready2)} disabled={!ready2} onClick={() => { setNote(null); setPane("review"); }} data-tour="payroll-extra-review">{PW.extraCheckReview}</button>
+      {!ready2 && left.length > 0 && <span style={{ ...faint, alignSelf: "center" }} data-extra-left>To review, add {left.join(", ")}.</span>}
     </div>
   ) : pane === "review" ? (
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -130,7 +132,7 @@ export function ExtraCheckWindow({ open, onClose, prefill, onRecorded }: {
               </select></label>
             <label style={{ display: "flex", flexDirection: "column", gap: 3 }}><span style={label}>For the payroll of</span>
               <select style={input} value={form.for_pay_date} onChange={(e) => set("for_pay_date", e.target.value)} data-tour="payroll-extra-payday">
-                <option value="">Pick a payday</option>
+                <option value="">None: only a correction names the payroll it fixes</option>
                 {info.paydays.map((x) => <option key={x.pay_date} value={x.pay_date}>{x.label}</option>)}
               </select></label>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,120px),1fr))", gap: 8 }} data-tour="payroll-extra-amounts">

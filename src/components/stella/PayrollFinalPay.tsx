@@ -61,7 +61,7 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
       if (!tracked && policy != null) q.set("policy_pays", String(policy));
       if ((tracked || policy) && hours.trim() !== "" && !Number.isNaN(Number(hours))) q.set("pto_hours", hours.trim());
       if (tracked) q.set("pto_reason", reason);
-      get<FinalPayData>(`${path}?${q.toString()}`).then((d) => { if (d?.on) setPrompt((p) => (p ? { ...p, rows: d.rows, total: d.total } : p)); }).catch(() => {});
+      get<FinalPayData>(`${path}?${q.toString()}`).then((d) => { if (d?.on) setPrompt((p) => (p ? { ...p, rows: d.rows, total: d.total, zero_words: d.zero_words ?? null } : p)); }).catch(() => {});
     }, 400);
     return () => window.clearTimeout(t);
   }, [promptOpen, day, policy, hours, reason, tracked, get, path]);
@@ -140,6 +140,7 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
               {(p.rows || []).map((x) => <div key={x.k} className="flex flex-wrap justify-between gap-3 px-3 py-2 text-sm"><dt className="text-gray-600">{x.k}</dt><dd className="tabular-nums text-gray-900">{x.v}</dd></div>)}
               {p.total && <div className="flex flex-wrap justify-between gap-3 px-3 py-2 text-sm font-semibold"><dt className="text-gray-700">{p.total.k}</dt><dd className="tabular-nums text-gray-900">{p.total.v}</dd></div>}
             </dl>
+            {p.zero_words && <p className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-700" data-final-pay-zero>{p.zero_words}</p>}
             {p.pto?.tracked && (
               <div className="space-y-2 rounded-md border border-gray-200 p-3" data-tour="worker-final-pay-pto" data-final-pay-tracked>
                 <p className="text-xs text-gray-600">{p.pto.hint}</p>
