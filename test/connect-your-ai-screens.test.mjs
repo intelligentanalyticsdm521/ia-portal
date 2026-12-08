@@ -171,12 +171,12 @@ const ROWS = [
   { id: G2, app: "ChatGPT", person: "crew@yourbusiness.com", can: "Look only", connectedAt: "2026-11-12T15:00:00Z", lastUsedAt: null, canDisconnect: true },
 ];
 const ON = { enabled: true, connectorUrl: "https://mcp.getida.ai", rollout: true, reason: null };
-// Each app's CURRENT steps (read 16 Nov 2026 from claude.com/docs/connectors/custom/add-unlisted,
-// developers.openai.com/apps-sdk/deploy/connect-chatgpt and docs.x.ai/grok/connectors).
+// Each app's CURRENT steps (re-read 8 Dec 2026 from claude.com/docs/connectors/custom/add-unlisted,
+// developers.openai.com/apps-sdk/deploy/connect-chatgpt and docs.grok.com/grok/connectors).
 const APPS = [
-  ["Claude", "Customize > Connectors", "Add > Add custom connector", "Give it a name, paste the address, then Continue and Add", "Press Connect and sign in", "On a Team or Enterprise plan, an Owner adds it first under Organization settings > Connectors."],
-  ["ChatGPT", "Plugins > the + button > Add custom MCP server", "Give it a name, paste the address", "Pick OAuth sign-in, press I understand and want to continue, then Create as a plugin", "Sign in when ChatGPT asks", "Your ChatGPT plan or workspace must allow custom connectors."],
-  ["Grok", "grok.com/connectors", "New Connector > Custom", "Paste the address, then sign in", "On Grok Business or Enterprise, an admin adds it first."],
+  ["Claude", "Customize > Connectors", "Add > Add custom connector", "Paste the address (and a name if asked), then Continue", "Keep the sign-in settings marked Detected, then Add", "If it shows Connect, press it and sign in", "Works on every Claude plan; the Free plan allows one custom connector. On a Team or Enterprise plan, an Owner adds it first under Organization settings > Connectors."],
+  ["ChatGPT", "Plugins > the + button > Add custom MCP server", "Give it a name and a short description", "Under Connection, paste the address", "Set up the sign-in, press I understand and want to continue, then Create as a plugin", "Check the IDA tools it found", "Your ChatGPT account or workspace settings must allow custom MCP servers."],
+  ["Grok", "grok.com/connectors", "New Connector > Custom", "Paste the address, and sign in if Grok asks", "On Grok Business or Enterprise, an admin adds it first."],
 ];
 const appCards = (h) => [...h.querySelectorAll("[data-connect-ai-app]")].map((c) => [c.querySelector("h3").textContent, ...[...c.querySelectorAll("li")].map((l) => l.textContent), c.querySelector("[data-connect-ai-app-note]").textContent]);
 

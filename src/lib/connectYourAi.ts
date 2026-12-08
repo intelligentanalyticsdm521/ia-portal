@@ -40,7 +40,8 @@ export const NO_ADDRESS_WORDS = "The connector address is not set up yet. Nothin
 
 /**
  * The three cards: the customer's own AI apps and where each one adds a connector. Each app's CURRENT
- * steps (Brandon, 16 Nov 2026, answer 5), read that day from each vendor's own page, never memory:
+ * steps (Brandon, 16 Nov 2026, answer 5), read from each vendor's own page, never memory (re-read 8 Dec 2026;
+ * Grok's page moved to docs.grok.com/grok/connectors):
  *   Claude   claude.com/docs/connectors/custom/add-unlisted (Customize > Connectors > Add > Add custom
  *            connector; Team and Enterprise: an Owner adds it under Organization settings > Connectors)
  *   ChatGPT  developers.openai.com/apps-sdk/deploy/connect-chatgpt (Plugins > + > Add custom MCP server >
@@ -52,17 +53,17 @@ export const NO_ADDRESS_WORDS = "The connector address is not set up yet. Nothin
 export const APP_STEPS: ReadonlyArray<{ app: string; steps: readonly string[]; note: string }> = Object.freeze([
   {
     app: "Claude",
-    steps: ["Customize > Connectors", "Add > Add custom connector", "Give it a name, paste the address, then Continue and Add", "Press Connect and sign in"],
-    note: "On a Team or Enterprise plan, an Owner adds it first under Organization settings > Connectors.",
+    steps: ["Customize > Connectors", "Add > Add custom connector", "Paste the address (and a name if asked), then Continue", "Keep the sign-in settings marked Detected, then Add", "If it shows Connect, press it and sign in"],
+    note: "Works on every Claude plan; the Free plan allows one custom connector. On a Team or Enterprise plan, an Owner adds it first under Organization settings > Connectors.",
   },
   {
     app: "ChatGPT",
-    steps: ["Plugins > the + button > Add custom MCP server", "Give it a name, paste the address", "Pick OAuth sign-in, press I understand and want to continue, then Create as a plugin", "Sign in when ChatGPT asks"],
-    note: "Your ChatGPT plan or workspace must allow custom connectors.",
+    steps: ["Plugins > the + button > Add custom MCP server", "Give it a name and a short description", "Under Connection, paste the address", "Set up the sign-in, press I understand and want to continue, then Create as a plugin", "Check the IDA tools it found"],
+    note: "Your ChatGPT account or workspace settings must allow custom MCP servers.",
   },
   {
     app: "Grok",
-    steps: ["grok.com/connectors", "New Connector > Custom", "Paste the address, then sign in"],
+    steps: ["grok.com/connectors", "New Connector > Custom", "Paste the address, and sign in if Grok asks"],
     note: "On Grok Business or Enterprise, an admin adds it first.",
   },
 ]);
