@@ -19,7 +19,9 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
   const { selectedSite, activeSiteId, sites, setSelectedSiteId, loading, error } = useArionContext();
 
 
-  const domain = selectedSite?.primaryDomain || null;
+  // A free website has no domain of its own; its free address (gamelab.idasites.com) is the link (Brandon, 8 Dec 2026:
+  // "is there no view website button anymore so I can quickly view the site?"; the card showed a dash).
+  const domain = selectedSite?.primaryDomain || selectedSite?.liveAddress || null;
   const created = selectedSite?.createdAt ? new Date(selectedSite.createdAt).toLocaleDateString() : '--';
   const lastActivityIso = selectedSite?.lastContentChangeAt || selectedSite?.updatedAt;
   const lastActivity = lastActivityIso ? new Date(lastActivityIso).toLocaleDateString() : '--';
@@ -89,9 +91,15 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
             ) : (
               <span style={{ fontSize: 14, fontWeight: 500, color: '#9CA3AF' }}>—</span>
             )}
-            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#2D9CDB" strokeWidth="1.5">
-              <path d="M4.5 1.5H2a.5.5 0 00-.5.5v8a.5.5 0 00.5.5h8a.5.5 0 00.5-.5V7.5M7.5 1.5H10.5V4.5M10.5 1.5L5 7"/>
-            </svg>
+            {/* The quick way to view the site (8 Dec 2026): the icon opens the live website in a new tab. */}
+            {domain && !showLoading ? (
+              <a href={`https://${domain}`} target="_blank" rel="noopener noreferrer" data-view-website
+                title="View your website" aria-label="View your website" style={{ display: 'inline-flex', padding: 2 }}>
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#2D9CDB" strokeWidth="1.5" aria-hidden>
+                  <path d="M4.5 1.5H2a.5.5 0 00-.5.5v8a.5.5 0 00.5.5h8a.5.5 0 00.5-.5V7.5M7.5 1.5H10.5V4.5M10.5 1.5L5 7"/>
+                </svg>
+              </a>
+            ) : null}
             {/* 22 Oct 2026: the way in to Add a website, beside the site picker on every ARION page. */}
             {!showLoading && <span style={{ marginLeft: 8 }}><AddWebsiteLink compact /></span>}
           </div>

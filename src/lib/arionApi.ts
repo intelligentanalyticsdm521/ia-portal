@@ -18,6 +18,8 @@ export interface ArionSiteSummary {
   wpUrl: string;
   status: string;
   primaryDomain: string | null;
+  /** The address the website answers on: its own domain, else its free address (<label>.idasites.com). arion-api 8 Dec 2026. */
+  liveAddress?: string | null;
   sslStatus: string | null;
   packageCode: string | null;
   isEcommerceEnabled: boolean;
