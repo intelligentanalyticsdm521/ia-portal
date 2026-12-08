@@ -13,14 +13,14 @@
 // know anyone's capacity. There is no capacity model until October. So this
 // warns with the FACT we actually have: how many jobs that person already has
 // that day. Saying "over capacity" would be inventing a limit nobody set.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, UserPlus, X } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 // Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 3): booking someone who is off asks first. The server
 // answers 409 worker_off with the question ("Luis is off Mon 12 Jul. Book him anyway?"); Book anyway sends confirm_off.
 import { useAskFirst } from "./TimeOffSchedule";
-import { offWordsFromError } from "../../lib/stellaPayrollTimeOff";
+import { offWordsFromError, TIME_OFF_API, mondayOf, type WeekData } from "../../lib/stellaPayrollTimeOff";
 
 interface WorkerAvailability {
   worker_id: string;
@@ -50,6 +50,26 @@ export function AssignWorkerPanel({ jobId, dateYmd, jobTitle, onClose, onAssigne
   const [busyWorker, setBusyWorker] = useState<string | null>(null);
   const [assigned, setAssigned] = useState<string | null>(null);
   const [askFirstWindow, askFirst] = useAskFirst();
+  // Who is off on this day (Codex 8 Dec 2026: the list showed Luis with no sign he was off). The same Who's off week the
+  // page shows; a failed read leaves the list as it was. Words per worker, e.g. "Off" or "Paid holiday".
+  const [offToday, setOffToday] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!ready) return;
+    let live = true;
+    get<WeekData>(TIME_OFF_API.week(mondayOf(dateYmd))).then((d) => {
+      if (!live) return;
+      const m: Record<string, string> = {};
+      for (const p of d?.people || []) {
+        const c = p.cells.find((x) => x.date === dateYmd);
+        if (c && (c.state === "off" || c.state === "holiday")) m[p.worker_id] = c.state === "off" ? "Off" : "Paid holiday";
+      }
+      setOffToday(m);
+    }, () => { /* advice only */ });
+    return () => { live = false; };
+  }, [ready, get, dateYmd]);
+  // The panel is offered the moment a job is booked: bring it into view rather than leave it above the fold.
+  const topRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { topRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }); }, []);
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -100,7 +120,7 @@ export function AssignWorkerPanel({ jobId, dateYmd, jobTitle, onClose, onAssigne
   if (gated) return null;   // Lite: the calendar stays, assignment simply isn't offered.
 
   return (
-    <div className="mb-3 rounded-lg border border-slate-200 bg-white">
+    <div ref={topRef} className="mb-3 rounded-lg border border-slate-200 bg-white" data-assign-worker-panel>
       {askFirstWindow}
       <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
         <div className="flex items-center gap-1.5">
@@ -132,12 +152,14 @@ export function AssignWorkerPanel({ jobId, dateYmd, jobTitle, onClose, onAssigne
             const name = [w.first_name, w.last_name].filter(Boolean).join(" ") || "Unnamed worker";
             const busy = w.assigned_count > 0;
             const isAssigned = assigned === w.worker_id;
+            const offWords = offToday[w.worker_id];
             return (
               <button
                 key={w.worker_id}
                 onClick={() => void assign(w)}
                 disabled={busyWorker === w.worker_id || isAssigned}
-                title={busy ? `Already has ${w.assigned_count} job${w.assigned_count === 1 ? "" : "s"} on ${dayLabel}` : "Free this day"}
+                data-worker-off={offWords || undefined}
+                title={offWords ? `${offWords} on ${dayLabel}. You will be asked before booking.` : busy ? `Already has ${w.assigned_count} job${w.assigned_count === 1 ? "" : "s"} on ${dayLabel}` : "Free this day"}
                 className={`flex items-center gap-1.5 rounded border px-2 py-1 text-xs disabled:opacity-60 ${
                   isAssigned
                     ? "border-emerald-300 bg-emerald-50 text-emerald-800"
@@ -152,6 +174,7 @@ export function AssignWorkerPanel({ jobId, dateYmd, jobTitle, onClose, onAssigne
                     we do not know their limit, so we show the count and let a
                     person judge rather than asserting "over capacity". */}
                 {busy && <span className="tabular-nums opacity-80">{w.assigned_count}</span>}
+                {offWords && <span className="rounded bg-amber-200 px-1 text-[10px] font-semibold text-amber-900">{offWords} {dayLabel}</span>}
               </button>
             );
           })}

@@ -91,7 +91,7 @@ export const TOPIC: HelpTopic = {
         "Under Quick actions, click Schedule job (Reschedule once it has a date). Pick How long will it take?, then a day on the calendar: it opens on this week and each day says how many times are open; Month shows the whole month, like your booking page. The open times for that day show under Available times; click one.",
         "Email the customer the time is ticked: untick it to book without emailing them.",
         "Click Confirm this time. The customer is emailed (unless you unticked it), a job that was an Inquiry or Quoted moves to Scheduled on the Job Board, and the customer moves to the lifecycle status you chose under Settings (the gear) → SPARK → Customer lifecycle (the row 4. When a job is scheduled, Customer unless you changed it). The green line says what moved.",
-        "Or open Invoicing & Administration → Jobs → Schedule and drag the job from Needs scheduling onto a day. On a phone, click Schedule on the job under Needs scheduling: the same calendar and Available times open.",
+        "Or open Invoicing & Administration → Jobs → Schedule and drag the job from Needs scheduling onto a day. On a phone, click Schedule on the job under Needs scheduling: the same calendar and Available times open. Schedule it books the day and time only; right after it, the Assign someone box opens above the calendar, and anyone who is off that day shows an Off badge on their name (you are still asked Book anyway? before booking them).",
       ],
     },
     {
@@ -511,7 +511,7 @@ export const TOPIC: HelpTopic = {
         "Work not done yet that has no date waits under Needs scheduling: an Inquiry, a Quoted job, or a Scheduled, Assigned or Dispatched job with no date. Finished work (Completed, Invoiced, Paid) and cancelled jobs are never on it. On a computer, drag one onto a day. On a phone, pick a day for it under Schedule for.",
         "A job dropped on a day is set for 9:00 AM. Open the job to change the time or assign a worker. Moving a job that already has a time keeps its time of day and its length.",
         "Click a job to open it. Click a Booking request to confirm it on Service Requests.",
-        "With STELLA Payroll, the Who's off card shows the week by person: approved time off as Off and paid holidays for everyone. Putting someone on a job on a day they are off asks Book anyway? first (How To Answer time off requests and cover the jobs).",
+        "With STELLA Payroll, the Who's off card sits shut under one line that names who is off this week (Show the week opens it) and shows the week by person: approved time off as Off and paid holidays for everyone. Putting someone on a job on a day they are off asks Book anyway? first (How To Answer time off requests and cover the jobs).",
         "Click a day to open it hour by hour. The line under How long? says how to book: click a free time to select it, or double-click to book straight away. Pick How long?, click a free time and click Add job at that time. Pick the customer, click Next: what and when, pick New job or New quote and click Continue: the customer's window opens at New job with that start and end filled in (or at New quote). Type the Job title and click Create job; nothing is saved until you do, and closing the window leaves the day as it was.",
       ],
     },

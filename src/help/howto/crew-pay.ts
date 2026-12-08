@@ -74,7 +74,7 @@ export const TOPIC: HelpTopic = {
       asks: ["how does my crew ask for time off", "where does my employee see vacation left", "where do my employees see how much vacation they have", "ask for time off", "take back a time off request", "time off on my pay stubs", "unpaid day off request"],
       steps: [
         "Once you save time-off rules (Ledger & Reporting → Payroll → Time off), the crew app's Pay tab shows a Time off card: what is left for each of their rules, the next paid holiday, and their requests with Waiting, Approved or Not approved.",
-        "They press Ask for time off, pick From, To and Kind (each of their rules, or Unpaid). The hours fill in from their usual days; Change lets them type others. The form says what is left after it, and when they ask for more than they have, it asks to make the rest unpaid.",
+        "Your crew finds it without opening Pay: a Time off link sits at the top of Home, Jobs, Today, Hours and Profile and opens the same form. In Pay it is the Ask for time off button on the card. They pick From, To and Kind (each of their rules, or Unpaid). The hours fill in from their usual days; Change lets them type others. The form says what is left after it, and when they ask for more than they have, it asks to make the rest unpaid.",
         "Send request reaches you right away: you answer on Invoicing & Administration → Team → Time off requests, and Home shows Needs you. Your answer shows on their card as a notice until they press Got it.",
         "Take back withdraws a request that is waiting, or an approved one that has not started.",
         "Their pay stubs page (View beside a payday) shows Time off for each rule: used and earned that payroll, and what is left.",

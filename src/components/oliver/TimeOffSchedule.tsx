@@ -23,6 +23,9 @@ export function WhoIsOffWeek({ reloadKey = 0 }: { reloadKey?: number }) {
   const [data, setData] = useState<WeekData | null>(null);
   const [dayIdx, setDayIdx] = useState(() => { const d = new Date().getDay(); return d === 0 ? 6 : d - 1; });
   const [failed, setFailed] = useState(false);
+  // Panes, not a long scroll (Codex 8 Dec 2026): the week sits shut under one line until the owner opens it, so the
+  // calendar is not pushed down the page. The line already names who is off.
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!ready) return;
     let live = true;
@@ -36,14 +39,19 @@ export function WhoIsOffWeek({ reloadKey = 0 }: { reloadKey?: number }) {
       <button type="button" className="rounded-md border border-gray-300 px-2 py-1 text-xs" onClick={() => setStart(data.next)} aria-label="Week after" data-tour="schedule-off-next">›</button>
     </span>
   );
+  const offNames = data.people.filter((p) => p.cells.some((c) => c.state === "off")).map((p) => p.name);
+  const offLine = offNames.length === 0 ? "Nobody is off this week." : `Off this week: ${offNames.join(", ")}.`;
   return (
     <section className="iadm-card mb-4" aria-label={W.whoOff} data-tour="schedule-who-off" data-schedule-week={data.start}>
       <div className="iadm-card-body space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><h3 className="text-sm font-bold text-slate-900">{data.title}</h3><p className="text-xs text-slate-500">{data.week_words}</p></div>
-          {nav}
+          <button type="button" className="min-h-[44px] min-w-0 flex-1 text-left" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-who-off-toggle>
+            <span className="block text-sm font-bold text-slate-900">{data.title} <span className="text-xs font-semibold text-oliver-teal">{open ? "Hide the week" : "Show the week"}</span></span>
+            <span className="block text-xs text-slate-500" data-who-off-line>{open ? data.week_words : offLine}</span>
+          </button>
+          {open && nav}
         </div>
-        {isPhone ? (
+        {!open ? null : isPhone ? (
           <div className="space-y-1.5" data-schedule-week-phone>
             <div className="flex items-center justify-between gap-2">
               <button type="button" className="rounded-md border border-gray-300 px-3 py-1.5 text-xs" disabled={dayIdx === 0} onClick={() => setDayIdx((i) => Math.max(0, i - 1))}>Back</button>
@@ -73,7 +81,7 @@ export function WhoIsOffWeek({ reloadKey = 0 }: { reloadKey?: number }) {
             </table>
           </div>
         )}
-        <p className="text-xs text-slate-500">{data.note ? `${data.note} ` : ""}Approved time off shows as Off. <Link to={TIME_OFF_ROUTES.requests} className="font-semibold text-oliver-teal">Time off requests</Link></p>
+        {open && <p className="text-xs text-slate-500">{data.note ? `${data.note} ` : ""}Approved time off shows as Off. <Link to={TIME_OFF_ROUTES.requests} className="font-semibold text-oliver-teal">Time off requests</Link></p>}
       </div>
     </section>
   );

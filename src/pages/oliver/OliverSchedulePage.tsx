@@ -226,7 +226,7 @@ export function OliverSchedulePage() {
     setJustScheduled({ jobId, dateYmd: ymd(start) });
     setScheduleNote({
       kind: "ok",
-      text: `Scheduled for ${start.toLocaleDateString()} at ${start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${words ? ` ${words}` : ""}`,
+      text: `Scheduled for ${start.toLocaleDateString()} at ${start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${words ? ` ${words}` : ""} Pick who takes it in the box below.`,
     });
   };
 

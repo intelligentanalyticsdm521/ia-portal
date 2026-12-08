@@ -121,7 +121,7 @@ export function NeedsSchedulingRail({ reloadKey, locationId, onCount, onSchedule
         </button>
       </div>
 
-      <div className="max-h-[520px] overflow-y-auto p-2">
+      <div className="max-h-[220px] overflow-y-auto p-2 lg:max-h-[520px]" data-needs-scheduling-list>
         {loading && <div className="px-1 py-2 text-xs text-slate-500">Loading…</div>}
 
         {error && (
