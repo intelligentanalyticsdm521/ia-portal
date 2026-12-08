@@ -75,8 +75,19 @@ export interface BuildBrand {
   notPickedYet?: boolean;
 }
 
-/** The Brand kit card's offer (arion-api GET {build}/brand-kit). */
-export interface BrandKitOfferView { state: 'included' | 'for_sale' | 'coming_soon'; priceCents: number | null }
+/** The Brand kit card's offer (arion-api GET {build}/brand-kit); brandChoices.ts readOffer reads it. */
+export interface BrandKitOfferView { state: 'included' | 'purchased' | 'for_sale' | 'coming_soon'; priceCents: number | null; kit: unknown }
+
+/** The page to come back to from the Brand kit checkout, without an earlier brand_kit=paid | cancelled. Pure. */
+export function returnUrlWithoutKit(href: string): string {
+  try {
+    const u = new URL(href);
+    u.searchParams.delete('brand_kit');
+    return u.toString();
+  } catch {
+    return href;
+  }
+}
 
 export interface LookOption {
   id: 'classic' | 'bold' | 'modern' | 'minimal';
@@ -318,10 +329,12 @@ export function buildApi(t: BuildTransport) {
     photo: (data: string, filename: string) => t<{ url: string; assetId: string | null; previewUrl: string }>('/photo', { method: 'POST', body: { data, filename }, timeoutMs: 90_000 }),
     /** G. Ready on a template build: Try another style (the same answers, other words and layout). */
     restyle: () => t<{ build: BuildView; reused?: boolean }>('/restyle', { method: 'POST', body: {} }),
-    /** Step B's Brand kit card: included, for sale (the price is set on arion-api) or coming soon. */
+    /** Step B's Brand kit card: included, bought (making / ready), for sale (BRAND_KIT_SALE=on on arion-api) or coming soon. */
     brandKit: () => t<BrandKitOfferView>('/brand-kit'),
-    /** Add Brand kit: a one-time checkout through OLIVER (IA's Stripe), coming back to this step. */
-    brandKitCheckout: () => t<{ checkoutUrl: string | null }>('/brand-kit/checkout', { method: 'POST', body: { returnUrl: typeof window !== 'undefined' ? window.location.href : null } }),
+    /** Add Brand kit: a one-time checkout through OLIVER (IA's Stripe), coming back to this step (brand_kit=paid | cancelled). */
+    brandKitCheckout: () => t<{ checkoutUrl: string | null }>('/brand-kit/checkout', { method: 'POST', body: { returnUrl: typeof window !== 'undefined' ? returnUrlWithoutKit(window.location.href) : null } }),
+    /** Use this logo, from the Brand kit (included, or bought and ready): kept in the Media Library and set as the business logo. */
+    keepKitLogo: (data: string, filename: string, kitLogo: string) => t<KeptLogo & { kitLogo: string }>('/logo', { method: 'POST', body: { data, filename, kitLogo }, timeoutMs: 90_000 }),
     /** Brand kit: was the brand IDA's first pick (Skip for now), and "Keep this as my brand". */
     brandStatus: () => t<{ notPickedYet: boolean; presetName: string | null }>('/brand-status'),
     brandPicked: () => t<{ notPickedYet: boolean }>('/brand-status', { method: 'POST', body: { picked: true } }),

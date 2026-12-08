@@ -189,13 +189,15 @@ test("decisions 4 and 5: the Brand kit card under IDA's picks and on the Logo ta
 });
 
 test("the Brand kit purchase: the server's offer; Coming soon records interest (the waitlist); for sale opens checkout", () => {
-  assert.deepEqual(readOffer({ state: "for_sale", priceCents: 999 }), { state: "for_sale", priceCents: 999 });
-  assert.deepEqual(readOffer(null), { state: "coming_soon", priceCents: null });
-  assert.deepEqual(readOffer({ state: "free!", priceCents: -1 }), { state: "coming_soon", priceCents: null });
+  // 8 Dec 2026 (the purchase finished, test/brand-kit-sale-1208): the offer carries the kit (null until it is theirs).
+  assert.deepEqual(readOffer({ state: "for_sale", priceCents: 999 }), { state: "for_sale", priceCents: 999, kit: null });
+  assert.deepEqual(readOffer(null), { state: "coming_soon", priceCents: null, kit: null });
+  assert.deepEqual(readOffer({ state: "free!", priceCents: -1 }), { state: "coming_soon", priceCents: null, kit: null });
   assert.equal(priceWords(999), "$9.99");
   assert.match(API, /brandKit: \(\) => t<BrandKitOfferView>\('\/brand-kit'\)/);
   assert.match(API, /brandKitCheckout: \(\) => t<\{ checkoutUrl: string \| null \}>\('\/brand-kit\/checkout', \{ method: 'POST'/);
-  assert.match(STEP, /api\.brandKit\(\)\.then\(\(o\) => \{ if \(!cancelled\) setOffer\(readOffer\(o\)\); \}\)\.catch\(\(\) => \{ if \(!cancelled\) setOffer\(COMING_SOON_OFFER\); \}\)/);
+  assert.match(STEP, /api\.brandKit\(\)\.then\(\(o\) => \{\s+if \(cancelled\) return;\s+const next = readOffer\(o\);\s+setOffer\(next\);/);
+  assert.match(STEP, /else setOffer\(COMING_SOON_OFFER\);/);
   assert.match(STEP, /submitWaitlist\(\{ product: 'my_brand'/);
   assert.match(STEP, /data-testid="brand-kit-coming-soon">\{KIT_WORDS\.comingSoon\}/);
   assert.match(STEP, /if \(r\.checkoutUrl\) window\.location\.assign\(r\.checkoutUrl\);/);

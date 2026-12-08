@@ -28,9 +28,10 @@ import {
   type BrandFont, type BrandKitOffer, type BrandPreset, type BrandStart, type FontGroup, type IconStyle,
   FONT_GROUPS, FONT_PAIRS, ICON_STYLES, KIT_WORDS, PANGRAM, PRESET_KINDS, VOICES, COMING_SOON_OFFER, DEFAULT_ICON_STYLE, DEFAULT_VOICE,
   fontStack, fontsForStep, googleFontHref, initials, notPickedYet, onColor, luminance, presetKindFor, presetPatch, presetPool, presetsShown,
-  priceWords, readOffer, readableWords, taglineIdeas, validHex, voiceLine, wordLogoText,
+  priceWords, readOffer, readableWords, taglineIdeas, validHex, voiceLine, wordLogoText, kitCardState, backFromCheckout,
 } from './brandChoices';
 import { submitWaitlist } from '../../lib/signupCheckout';
+import { KitLogoPicker, KitMinis, kitLogoData, printGuide, useKitLogos } from './BrandKitReady';
 
 export interface BrandStepProps {
   api: BuildApi;
@@ -162,13 +163,49 @@ export function BrandStep({ api, brand, setBrand, business, setTagline, siteId, 
 
   useBrandFonts(useMemo(() => [...fonts.map((x) => x.name), ...pool.flatMap((x) => [x.head, x.text])].filter((v, i, a) => a.indexOf(v) === i), [fonts, pool]));
 
-  // The Brand kit card's offer: included, for sale, or coming soon (never a button that cannot work).
+  // The Brand kit card's offer: included, bought (being made / ready), for sale, or coming soon (never a button that
+  // cannot work). Back from a paid checkout it says "Paid. Your Brand kit is being made." and asks again every few
+  // seconds until OLIVER's webhook has reached arion and the kit is ready.
+  const [back] = useState(() => (typeof window !== 'undefined' ? backFromCheckout(window.location.search) : null));
+  const cardState = kitCardState(offer, back);
   useEffect(() => {
     if (!showKit) return;
     let cancelled = false;
-    api.brandKit().then((o) => { if (!cancelled) setOffer(readOffer(o)); }).catch(() => { if (!cancelled) setOffer(COMING_SOON_OFFER); });
-    return () => { cancelled = true; };
-  }, [api, showKit]);
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const ask = () => {
+      api.brandKit().then((o) => {
+        if (cancelled) return;
+        const next = readOffer(o);
+        setOffer(next);
+        const st = kitCardState(next, back);
+        if (st === 'paid_making' && tries++ < 60) timer = setTimeout(ask, 3000);
+        if ((st === 'ready' || st === 'failed') && back && typeof window !== 'undefined') {
+          // The kit is here: the address loses brand_kit=paid, so a reload does not say "Paid" again.
+          try { const u = new URL(window.location.href); u.searchParams.delete('brand_kit'); window.history.replaceState(window.history.state, '', u.toString()); } catch { /* the address stays */ }
+        }
+      }).catch(() => { if (!cancelled) { if (back === 'paid' && tries++ < 60) timer = setTimeout(ask, 3000); else setOffer(COMING_SOON_OFFER); } });
+    };
+    ask();
+    return () => { cancelled = true; if (timer) clearTimeout(timer); };
+  }, [api, showKit, back]);
+  const kitIsTheirs = cardState === 'ready' || cardState === 'included';
+  const kitLogos = offer.kit?.logos || [];
+  const drawn = useKitLogos(kitLogos, { name, tagline: business.tagline, kind }, { colors, heading: head, body: text }, showKit && kitIsTheirs);
+  const [pickedLogo, setPickedLogo] = useState<string | null>(null);
+  const inUse = pickedLogo || offer.kit?.pickedLogo || null;
+  const useKitLogo = async (d: { id: string; kind: string; svg: string }) => {
+    const r = await api.keepKitLogo(kitLogoData(d), `brand-kit-${d.id}.svg`, d.id);
+    setBrand({ logoUrl: r.logoUrl });
+    setPickedLogo(d.id);
+  };
+  const guide = () => {
+    const logo = drawn?.find((d) => d.id === inUse) || drawn?.[0];
+    if (!logo) return;
+    const v = VOICES.find((x) => x.id === voice);
+    const fams = [head, text].filter((f, i, a) => a.indexOf(f) === i).map((f) => googleFontHref(f)).filter(Boolean);
+    printGuide({ name, logoSvg: logo.svg, colors, heading: head, body: text, voiceName: v?.name || 'Friendly', voiceLine: voiceLine(voice, business.name, business.industry), tagline: business.tagline, fontHrefs: fams as string[] });
+  };
 
   /** Every change to where they started or IDA's pick keeps "Not picked yet" right. */
   const choose = (patch: Partial<BuildBrand>) => {
@@ -213,7 +250,30 @@ export function BrandStep({ api, brand, setBrand, business, setTagline, siteId, 
   };
 
   /* ── The Brand kit card (decision 4: under IDA's picks and on the Logo tab, with Not now) ── */
-  const kitCard = !showKit ? null : kitHidden ? (
+  const openKit = () => { setKitTab('logos'); setKitOpen(true); };
+  const kitCard = !showKit ? null : cardState === 'paid_making' ? (
+    <div className="grid gap-1 rounded-lg border border-emerald-300 bg-emerald-50 p-3" data-testid="brand-kit-card" data-state="paid_making">
+      <p role="status" className="text-sm font-semibold text-emerald-900" data-testid="brand-kit-paid-making">{KIT_WORDS.paidMaking}</p>
+      <p className="text-xs text-emerald-900">{KIT_WORDS.paidMakingNote}</p>
+    </div>
+  ) : cardState === 'failed' ? (
+    <div className="grid gap-1 rounded-lg border border-red-300 bg-red-50 p-3" data-testid="brand-kit-card" data-state="failed">
+      <p role="status" className="text-sm text-red-900" data-testid="brand-kit-failed">{KIT_WORDS.failed}</p>
+    </div>
+  ) : kitIsTheirs ? (
+    <div className="grid gap-2 rounded-lg border border-emerald-300 bg-emerald-50/60 p-3" data-testid="brand-kit-card" data-state={cardState}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm"><span className="mr-1 rounded bg-white px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">{cardState === 'ready' ? KIT_WORDS.bought : 'Included'}</span><strong data-testid="brand-kit-ready-title">{cardState === 'ready' ? KIT_WORDS.readyTitle : KIT_WORDS.includedTitle}</strong></span>
+      </div>
+      <div className="flex items-start gap-3">
+        <KitMinis drawn={drawn} />
+        <p className="text-xs text-slate-700">{KIT_WORDS.readyLine}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={primary} data-testid="brand-kit-open" onClick={openKit}>{KIT_WORDS.open}</button>
+      </div>
+    </div>
+  ) : kitHidden ? (
     <p className="text-xs text-slate-500" data-testid="brand-kit-hidden">{KIT_WORDS.hidden} <button type="button" className="font-semibold text-blue-700 underline" onClick={() => setKitHidden(false)}>{KIT_WORDS.showAgain}</button></p>
   ) : (
     <div className="grid gap-2 rounded-lg border border-amber-300 bg-amber-50/60 p-3" data-testid="brand-kit-card">
@@ -230,6 +290,7 @@ export function BrandStep({ api, brand, setBrand, business, setTagline, siteId, 
         <button type="button" className={btn} data-testid="brand-kit-not-now" onClick={() => setKitHidden(true)}>{KIT_WORDS.notNow}</button>
         <span className="text-xs text-slate-500">{KIT_WORDS.enough}</span>
       </div>
+      {back === 'cancelled' && <p role="status" className="text-xs text-slate-700" data-testid="brand-kit-cancelled">{KIT_WORDS.cancelled}</p>}
     </div>
   );
 
@@ -238,23 +299,25 @@ export function BrandStep({ api, brand, setBrand, business, setTagline, siteId, 
       onClick={(e) => { if (e.target === e.currentTarget) setKitOpen(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setKitOpen(false); }}>
       <div role="dialog" aria-modal="true" aria-labelledby="brand-kit-title" className="grid max-h-[90vh] w-full max-w-lg gap-3 overflow-y-auto rounded-t-xl bg-white p-4 sm:rounded-xl" data-testid="brand-kit-sheet">
         <div className="flex items-center justify-between gap-2">
-          <h3 id="brand-kit-title" className="text-base font-bold text-slate-900">{KIT_WORDS.sheetTitle}</h3>
+          <h3 id="brand-kit-title" className="text-base font-bold text-slate-900">{kitIsTheirs ? KIT_WORDS.sheetReadyTitle : KIT_WORDS.sheetTitle}</h3>
           <button type="button" className={btn} autoFocus data-testid="brand-kit-close" onClick={() => setKitOpen(false)}>Close</button>
         </div>
-        <p className="text-xs text-slate-500">{KIT_WORDS.sheetLead}</p>
+        <p className="text-xs text-slate-500">{kitIsTheirs ? KIT_WORDS.sheetReadyLead : KIT_WORDS.sheetLead}</p>
         <div role="tablist" aria-label="Brand kit" className="flex gap-1">
           {(['logos', 'guide'] as const).map((k) => (
             <button key={k} type="button" role="tab" aria-selected={kitTab === k} className={pill(kitTab === k)} onClick={() => setKitTab(k)}>{k === 'logos' ? KIT_WORDS.tabLogos : KIT_WORDS.tabGuide}</button>
           ))}
         </div>
-        {kitTab === 'logos' ? (
+        {kitTab === 'logos' && kitIsTheirs ? (
+          <KitLogoPicker drawn={drawn} pickedLogo={inUse} onUse={useKitLogo} />
+        ) : kitTab === 'logos' ? (
           <div className="grid gap-2">
             <div className="grid grid-cols-3 gap-2">{([0, 1, 2] as const).map((i) => <figure key={i} className="grid justify-items-center rounded-md border border-slate-200 p-2"><PictureLogo i={i} name={name} head={head} colors={colors} /><figcaption className="text-[11px] text-slate-500">{['Badge', 'Monogram', 'Emblem'][i]}</figcaption></figure>)}</div>
             <p className="text-xs text-slate-500">{KIT_WORDS.samples}</p>
           </div>
         ) : (
           <div className="grid gap-3 rounded-md border border-slate-200 p-3 text-xs text-slate-700" data-testid="brand-kit-guide">
-            <div className="flex items-center justify-between gap-2"><WordLogo name={name} head={head} colors={colors} upper={upper} /><span className="text-[11px] text-slate-500">Brand guide, 1 page, PDF</span></div>
+            <div className="flex items-center justify-between gap-2">{kitIsTheirs && drawn?.length ? <img src={kitLogoData(drawn.find((d) => d.id === inUse) || drawn[0])} alt="Your logo" className="h-16 w-16 object-contain" data-testid="brand-kit-guide-logo" /> : <WordLogo name={name} head={head} colors={colors} upper={upper} />}<span className="text-[11px] text-slate-500">Brand guide, 1 page, PDF</span></div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div><strong className="block text-slate-900">Logo</strong>Use on light backgrounds. Keep space around it. Never stretch it.</div>
               <div><strong className="block text-slate-900">Colors</strong><span className="mt-1 flex gap-2">{(['primary', 'secondary', 'accent'] as const).map((k) => <span key={k} className="grid gap-0.5"><i className="inline-block h-5 w-8 rounded border border-slate-200" style={{ background: colors[k] }} />{colors[k]}</span>)}</span></div>
@@ -263,6 +326,14 @@ export function BrandStep({ api, brand, setBrand, business, setTagline, siteId, 
             </div>
           </div>
         )}
+        {kitIsTheirs ? (
+          kitTab === 'guide' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className={primary} disabled={!drawn} data-testid="brand-kit-guide-pdf" onClick={guide}>{KIT_WORDS.guidePdf}</button>
+              <span className="text-xs text-slate-500">{inUse ? 'With the logo you picked.' : 'With your first logo until you pick one.'}</span>
+            </div>
+          )
+        ) : (
         <div className="grid gap-2 rounded-md bg-slate-50 p-3 text-sm">
           <strong>Brand kit{offer.state === 'included' ? ', included with your plan' : offer.priceCents !== null ? `, ${priceWords(offer.priceCents)} once` : ''}</strong>
           <span className="text-xs text-slate-600">{offer.state === 'included' ? KIT_WORDS.included : KIT_WORDS.body}</span>
@@ -281,6 +352,7 @@ export function BrandStep({ api, brand, setBrand, business, setTagline, siteId, 
           {offer.state !== 'included' && <a className="text-xs font-semibold text-blue-700 underline" href={seeProHref} target="_blank" rel="noreferrer" data-testid="brand-kit-plans">{KIT_WORDS.plans}</a>}
           {kitSaid && <p role="status" className="text-xs text-slate-700">{kitSaid}</p>}
         </div>
+        )}
       </div>
     </div>
   );

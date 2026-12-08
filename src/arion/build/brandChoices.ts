@@ -397,20 +397,58 @@ export function presetPatch(pr: BrandPreset): { colors: BrandColors; fonts: { he
 
 /**
  * What the Brand kit card offers (arion-api GET {build}/brand-kit):
- *   included     ARION Standard and up: nothing to buy
- *   for_sale     the setting BRAND_KIT_PRICE_ID is set on arion-api: Add Brand kit opens checkout
+ *   included     ARION Standard and up: nothing to buy, the kit is theirs
+ *   purchased    the website bought it: its kit is being made, or ready
+ *   for_sale     the setting BRAND_KIT_SALE=on is set on arion-api: Add Brand kit opens checkout
  *   coming_soon  not on sale yet: the button says Coming soon, and "Tell me when it is ready" records interest
  */
-export interface BrandKitOffer { state: 'included' | 'for_sale' | 'coming_soon'; priceCents: number | null }
+export type KitLogoKind = 'Badge' | 'Monogram' | 'Emblem';
+export interface KitLogo { id: string; kind: KitLogoKind; palette: number; fonts: number }
+export interface BrandKitMade { status: 'making' | 'ready' | 'failed'; logos: KitLogo[]; pickedLogo: string | null }
+export interface BrandKitOffer { state: 'included' | 'purchased' | 'for_sale' | 'coming_soon'; priceCents: number | null; kit: BrandKitMade | null }
 
-export const COMING_SOON_OFFER: BrandKitOffer = { state: 'coming_soon', priceCents: null };
+export const COMING_SOON_OFFER: BrandKitOffer = { state: 'coming_soon', priceCents: null, kit: null };
+
+const KIT_KINDS: readonly KitLogoKind[] = ['Badge', 'Monogram', 'Emblem'];
+
+function readKit(v: unknown): BrandKitMade | null {
+  if (!v || typeof v !== 'object') return null;
+  const k = v as Record<string, unknown>;
+  const status = k.status === 'ready' || k.status === 'failed' ? k.status : 'making';
+  const logos = (Array.isArray(k.logos) ? k.logos : []).flatMap((x): KitLogo[] => {
+    const l = x && typeof x === 'object' ? (x as Record<string, unknown>) : {};
+    if (typeof l.id !== 'string' || !KIT_KINDS.includes(l.kind as KitLogoKind)) return [];
+    return [{ id: l.id, kind: l.kind as KitLogoKind, palette: Number.isInteger(l.palette) ? (l.palette as number) : 0, fonts: Number.isInteger(l.fonts) ? (l.fonts as number) : 0 }];
+  });
+  return { status, logos: status === 'ready' ? logos : [], pickedLogo: typeof k.pickedLogo === 'string' ? k.pickedLogo : null };
+}
 
 /** A server answer as an offer; anything unreadable is Coming soon (never a button that cannot work). Pure. */
 export function readOffer(v: unknown): BrandKitOffer {
   const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
-  const state = o.state === 'included' || o.state === 'for_sale' ? o.state : 'coming_soon';
+  const state = o.state === 'included' || o.state === 'for_sale' || o.state === 'purchased' ? o.state : 'coming_soon';
   const cents = Number.isInteger(o.priceCents) && (o.priceCents as number) > 0 ? (o.priceCents as number) : null;
-  return { state, priceCents: cents };
+  const kit = state === 'included' || state === 'purchased' ? readKit(o.kit) || { status: state === 'included' ? 'ready' : 'making', logos: [], pickedLogo: null } : null;
+  return { state, priceCents: cents, kit };
+}
+
+/**
+ * The card's one state, from the offer and how the owner came back from checkout (?brand_kit=paid | cancelled):
+ *   coming_soon | for_sale | paid_making ("Paid. Your Brand kit is being made.") | ready | included | failed
+ * Back from a paid checkout before OLIVER's webhook has reached arion is "paid_making" too. Pure.
+ */
+export type KitCardState = 'coming_soon' | 'for_sale' | 'paid_making' | 'ready' | 'included' | 'failed';
+export function kitCardState(offer: BrandKitOffer, back: 'paid' | 'cancelled' | null): KitCardState {
+  if (offer.state === 'included') return 'included';
+  if (offer.state === 'purchased') return offer.kit?.status === 'ready' ? 'ready' : offer.kit?.status === 'failed' ? 'failed' : 'paid_making';
+  if (back === 'paid') return 'paid_making';
+  return offer.state;
+}
+
+/** How the owner came back from the Brand kit checkout (oliver-api adds brand_kit=paid | cancelled). Pure. */
+export function backFromCheckout(search: string): 'paid' | 'cancelled' | null {
+  const v = new URLSearchParams(search).get('brand_kit');
+  return v === 'paid' || v === 'cancelled' ? v : null;
 }
 
 export function priceWords(cents: number | null): string {
@@ -438,6 +476,23 @@ export const KIT_WORDS = Object.freeze({
   tellMe: 'Tell me when it is ready',
   told: 'Thanks. We will email you when the Brand kit is ready.',
   noEmail: 'Add your email on the first step (Your business) and we will tell you when it is ready.',
-  included: 'Included with your plan. Your picture logos and brand guide come to Brand kit when they are ready.',
+  included: 'Included with your plan. Pick one of your 3 picture logos (or keep your word logo) and download the brand guide as a PDF.',
   carriesOn: 'Your sign-up carries on after paying.',
+  // After paying (B1 approved 8 Dec 2026): the card's own words for each state.
+  paidMaking: 'Paid. Your Brand kit is being made.',
+  paidMakingNote: 'This takes a few seconds. You can carry on with your sign-up; the card updates by itself.',
+  readyTitle: 'Your Brand kit is ready',
+  readyLine: 'Your 3 picture logos and your one-page brand guide, in your colors and fonts.',
+  includedTitle: 'Brand kit: included with your plan',
+  open: 'See your Brand kit',
+  sheetReadyTitle: 'Your Brand kit',
+  sheetReadyLead: 'Drawn in the colors and fonts you picked here. Change them and your logos change with them.',
+  useLogo: 'Use this logo',
+  usingLogo: 'Saving...',
+  inUse: 'Your logo now',
+  used: 'Saved as your logo. It is in your Media Library and your Brand kit.',
+  guidePdf: 'Download the brand guide (PDF)',
+  failed: 'Your Brand kit did not finish. You paid, so we will sort it out: tell us and we will make it by hand.',
+  cancelled: 'Checkout closed. Nothing was charged.',
+  bought: 'Bought',
 });
