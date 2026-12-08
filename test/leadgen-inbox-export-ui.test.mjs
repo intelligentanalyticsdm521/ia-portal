@@ -91,7 +91,7 @@ test("the button sits with the filters it exports", () => {
   // search box — not orphaned next to the primary action.
   // Wave 5 (28 Nov 2026, RR-k1.1): the shared FilterBar holds the pills, the search box and, on its
   // right, Filters and Export; the primary action (New B2B Lead Run) is the page header's.
-  const barAt = PAGE.indexOf("<FilterBar\n        pills={primaryPills(showIntel, counts)}");
+  const barAt = PAGE.indexOf("<FilterBar\n        pills={primaryPills(showIntel, counts, websiteInquiries)}");
   const searchAt = PAGE.indexOf('searchPlaceholder="Search business, domain, email…"');
   const filtersAt = PAGE.indexOf("{filtersButtonWords(hiddenCount)}");
   const exportAt = PAGE.indexOf("onClick={onExport}");

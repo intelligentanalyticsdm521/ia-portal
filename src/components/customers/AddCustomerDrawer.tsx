@@ -51,7 +51,7 @@ import { OliverExtras } from "./OliverExtras";
 import {
   ADD_DOORS, BUSINESS_POINT_LABELS, ROLE_OPTIONS, OLD_ADD_FORMS_KEPT,
   initialAddState, saveProblems, toSaveBody, matchKey, worthChecking, recordName,
-  savedLines, savedSentence, savedNextSteps, apiRefusal, mainContactUnknown,
+  savedLines, savedSentence, typedNote, savedNextSteps, apiRefusal, mainContactUnknown,
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
@@ -184,6 +184,17 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
       const body = toSaveBody(s, door, decisionFrom(found, live));
       const r = await post<{ data: SavedAnswer; limit_note?: unknown }>("/api/v1/customers", body);
       const added: AddedCustomer = { ...r.data, name: recordName(s), type: s.type };
+      // 8 Dec 2026 (Brandon, Q4): the note typed on New contact is saved with the record, to the same
+      // notes the contact's Notes tab reads. A refused note never undoes the save: the owner is told.
+      const noteText = !oliver ? typedNote(s) : "";
+      const noteOwner = added.kind === "company" ? added.account_id : added.contact_id;
+      if (noteText && noteOwner) {
+        try {
+          await post(`/api/v1/customers/${added.kind}/${noteOwner}/notes`, { content: noteText });
+        } catch (e) {
+          setNote(`Saved. The note could not be saved (${apiErrorMessage(e)}). Add it from the contact's Notes tab.`);
+        }
+      }
       // OLIVER hears about its new customer: QuickBooks and the first-customer task, as today.
       if (oliver && added.legacy_oliver_uuid) {
         try {

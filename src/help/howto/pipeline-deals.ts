@@ -47,7 +47,8 @@ export const TOPIC: HelpTopic = {
         "Under Who is this deal for?, search by name or email and click the person. They come from your Lead Inbox or your contacts, so nothing is typed twice. The line under each name (their email, or phone when there is no email, then their town and the day they were added) tells two people with one name apart.",
         "Type the Deal (its name; the box asks What are you selling them?), the Value (USD) and the Close date.",
         "Owner is a list of your team and starts as you; pick someone else, or Nobody yet to let round robin choose. Win chance is optional; leave it empty to use the column's own chance.",
-        "Pick the Starting stage (the column it starts in), and click Make the deal.",
+        "Pick the Starting stage (the column it starts in), and click Make the deal. While no one is picked the button is grey and says Pick a customer first beside it.",
+        "Open a deal and click the person's name to open that person's own window (their contact, or their Lead Inbox lead).",
       ],
     },
     {
@@ -92,7 +93,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "In a card's ... menu, under Reach out, click Call (it is the card's main button when they have opened the proposal). Your phone or computer dials the number; then choose how it went (Connected, Voicemail, No answer or Call back), add the next step and notes, and save. The call goes on the deal's history.",
         "In a card's ... menu, under Reach out, click Follow up (the card's main button when the proposal has gone quiet), pick one of the Sales templates and click Start the follow-up. It emails as the deal's owner and stops by itself when they reply, book, sign the proposal, or the deal is won or lost. It shows in Journeys, where you can pause it.",
-        "With SPARK Business, the renewals button above the board opens Renewals and upsells, which makes Renewal deals before a yearly OLIVER plan renews and suggests upsells; Find them now runs it at once.",
+        "With SPARK Business, the renewals button above the board opens Renewals and upsells (a renewal whose date has passed says so on the button, for example 2 renewals due, both overdue: Nov 4 and Nov 12), which makes Renewal deals before a yearly OLIVER plan renews and suggests upsells; Find them now runs it at once.",
       ],
     },
     {

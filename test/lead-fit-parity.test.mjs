@@ -56,9 +56,9 @@ test("Lead Inbox: every column, in order, with Fit right after Score", () => {
 test("Lead Inbox: every row action is still in the row menu and the phone sheet, plus Check fit", () => {
   const menu = INBOX.slice(INBOX.indexOf("const rowMenu = (l: Lead) => ["), INBOX.indexOf("const columns: Column<Lead>[] = ["));
   const labels = [...menu.matchAll(/\{ key: "(\w+)", label: ([^,]+?), /g)].map((m) => m[1]);
-  // Order: Move to contacts, Make a deal, Add to call list, Check fit, Modify lifecycle, Suppress domain, Dismiss.
+  // Order: Move to contacts, Make a deal, Add to call list, Check fit, Modify lifecycle, Block email domain, Dismiss.
   assert.deepEqual(labels, ["move", "deal", "call", "fit", "stage", "suppress", "dismiss"]);
-  for (const words of ["Make a deal", "Add to call list", "Modify lifecycle", "Suppress domain", "Dismiss", "Check fit", "Move to contacts", "In your contacts"]) {
+  for (const words of ["Make a deal", "Add to call list", "Modify lifecycle", "Block email domain", "Dismiss", "Check fit", "Move to contacts", "In your contacts"]) {
     assert.ok(menu.includes(`"${words}"`), `row menu: ${words}`);
   }
   assert.match(menu, /\.\.\.\(showIntel \? \[\{ key: "fit"/, "Check fit is Pro and up");
@@ -68,7 +68,7 @@ test("Lead Inbox: every row action is still in the row menu and the phone sheet,
 });
 
 test("Lead Inbox: every chip row, every sort, and the bulk bar's buttons are still there, plus Fit", () => {
-  assert.match(INBOX, /pills=\{primaryPills\(showIntel, counts\)\}/, "Hot / Warm / Cold (All / Verified / Not verified without scoring)");
+  assert.match(INBOX, /pills=\{primaryPills\(showIntel, counts, websiteInquiries\)\}/, "Hot / Warm / Cold (All / Verified / Not verified without scoring)");
   for (const words of ["Show</span>", "Verified only", "Failed verification", "Source</span>", "All sources", "Lifecycle status</span>", "Any lifecycle status", "Flagged for review"]) {
     assert.ok(INBOX.includes(words), `chip: ${words}`);
   }

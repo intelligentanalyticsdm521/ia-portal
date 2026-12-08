@@ -103,7 +103,7 @@ export const TOPIC: HelpTopic = {
         "Sending lots of first emails to people who don't know you yet is cold email. If it went out from your everyday address, a few spam complaints could hurt the email you send your customers. So cold emails go out from a separate domain (a name close to your business's) with its own sending mailboxes. Replies come to your inbox. The card appears once your business has a Leads package.",
       ],
       steps: [
-        "Open Settings (the gear) → SPARK → Senders. The page is called Sender setup. The line under the title counts your sending addresses and how many are ready to send, and names your cold sending domain with its state and mailboxes. On a phone the list of senders is above the detail: pick one there.",
+        "Open Settings (the gear) → SPARK → Senders. The page is called Sender setup. The line under the title says Everyday sending (how many addresses, and how many are ready) and Cold email (how many mailboxes, and whether it is ready), so cold email mailboxes are never hidden behind a zero. On a phone the list of senders is above the detail: pick one there.",
         "Find the card Sending domain for Cold Emails. If it isn't set up yet, it finds a domain for you and shows it under We'll set up.",
         "Under Your sending mailboxes (change any of them), check the names before the @. Click one and type to change it.",
         "Rather choose the name yourself? Click Pick your own sending domain, type a name and click Search. Use this one shows its monthly price and adds that charge to your plan, so press it only when you mean to.",
@@ -306,7 +306,7 @@ export const TOPIC: HelpTopic = {
         "Your sending addresses: the From address a campaign goes out as, with its reply address and the name people see. Add one with Add sender, at the top right of Settings (the gear) → SPARK → Senders, above the cold email card; your sending addresses are listed below it.",
         "Website domain: the address people type to reach your website. It lives in Digital Presence → Hosting → Domain & DNS.",
         "Business mailboxes: real inboxes on your own domain, like info@ your domain, that you read mail in. Make them in Digital Presence → Hosting → Mailboxes. The sending mailboxes on the cold email card are not these: they only send your cold emails, and replies come to your inbox.",
-        "Cold leads are something else again: leads nobody has touched for 90 days, cleared out in CRM & Marketing → Leads → Lead Inbox with Move cold leads.",
+        "Untouched leads are something else again: leads nobody has touched for 90 days, cleared out in CRM & Marketing → Leads → Lead Inbox with Move untouched leads.",
       ],
     },
     {

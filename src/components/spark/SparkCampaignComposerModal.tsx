@@ -57,6 +57,10 @@ import {
 import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
 import { PlanLimitBox } from "../planLimit/PlanLimit";
 import { useTextEntry } from "../../lib/textEntry";
+import {
+  ALL_CUSTOMERS_FILTERS, ALL_CUSTOMERS_NAME, ALL_CUSTOMERS_VALUE, allCustomersOptionLabel, allCustomersSendQuestion,
+  allCustomersWords, isAllCustomersSegment,
+} from "../../lib/campaignAudience";
 
 const SPARK_COLOR = PRODUCT_COLORS.spark;
 
@@ -239,6 +243,11 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, onDeleted
   const [contentText, setContentText] = useState("");
   const [contentSms, setContentSms] = useState("");
   const [listId, setListId] = useState<number | "">("");
+  // 8 Dec 2026 (Brandon, Q9): the "All customers" choice. It is the saved segment named ALL_CUSTOMERS_NAME;
+  // the count is read before anything is sent.
+  const [allCustomers, setAllCustomers] = useState(false);
+  const [allSegId, setAllSegId] = useState<number | null>(null);
+  const [allCount, setAllCount] = useState<number | null>(null);
   // Campaign Composer v1.1 picker fields (locked 2026-06-24). When the user
   // selects a sender, fromName + fromEmail mirror that row (read-only for
   // backward compat with the legacy free-text columns).
@@ -371,7 +380,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, onDeleted
     setHasSuggestions(false);
     setCreatedId(null); setJustSaved(false);
     setName(""); setSubject(""); setFromName(""); setFromEmail(""); setReplyTo("");
-    setContentHtml(""); setContentText(""); setContentSms(""); setListId("");
+    setContentHtml(""); setContentText(""); setContentSms(""); setListId(""); setAllCustomers(false); setAllCount(null);
     setSenderId(""); setSignatureId("");
     setAbOn(false); setSubjectB(""); setAbMetric("click_rate"); setAbSplit(100);
     setAbAuto(true); setAbHours(4); setAbTestAnyway(false);
@@ -468,6 +477,14 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, onDeleted
           const dj = (c as { document_json?: unknown }).document_json;
           if (t === "email" && (readStudioDesign(dj) || isOldBuilderEmail(dj))) setEmailMode("studio");
           setListId(c.recipient_list_id ?? "");
+          if (c.recipient_segment_id) {
+            get<{ data: Array<{ id: number; name: string }> }>("/api/v1/segments")
+              .then((sg) => {
+                const mine = (sg?.data || []).find((x) => x.id === c.recipient_segment_id);
+                if (mine && isAllCustomersSegment(mine)) { setAllSegId(mine.id); setAllCustomers(true); }
+              })
+              .catch(() => { /* the segment shows as no list picked */ });
+          }
           setSenderId(c.sender_address_id ?? "");
           setSignatureId(c.signature_id ?? "");
           setEditStatus(c.status || null);
@@ -544,8 +561,34 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, onDeleted
     if (channel === "email" && senders.length > 0 && (senderId === "" || senderId == null)) {
       return false;
     }
+    // Q9: All customers needs its saved segment found first (a moment after it is picked).
+    if (allCustomers && !allSegId) return false;
     return true;
-  }, [name, channel, subject, contentHtml, contentSms, senders.length, senderId, abOn, isBHalf, subjectB]);
+  }, [name, channel, subject, contentHtml, contentSms, senders.length, senderId, abOn, isBHalf, subjectB, allCustomers, allSegId]);
+
+  // Q9: choosing All customers finds (or makes, once) its saved segment and reads how many people
+  // will get the email, so the count is on screen before anything is sent.
+  useEffect(() => {
+    if (!allCustomers || !ready) return;
+    let live = true;
+    setAllCount(null);
+    (async () => {
+      try {
+        const pv = await post<{ meta?: { total?: number } }>("/api/v1/segments/preview", { filters: ALL_CUSTOMERS_FILTERS });
+        if (live) setAllCount(Number(pv?.meta?.total ?? 0));
+        if (allSegId) return;
+        const sg = await get<{ data: Array<{ id: number; name: string }> }>("/api/v1/segments");
+        const found = (sg?.data || []).find((x) => isAllCustomersSegment(x));
+        if (found) { if (live) setAllSegId(found.id); return; }
+        const made = await post<{ data?: { id?: number } }>("/api/v1/segments", { name: ALL_CUSTOMERS_NAME, filters: ALL_CUSTOMERS_FILTERS });
+        if (live && made?.data?.id) setAllSegId(made.data.id);
+      } catch (e) {
+        if (live) { setAllCount(null); setError(`Could not count your customers: ${String((e as Error)?.message || e)}`); }
+      }
+    })();
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allCustomers, ready]);
 
   function buildPayload(): Record<string, unknown> {
     const payload: Record<string, unknown> = {
@@ -553,6 +596,9 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, onDeleted
       type: channel,
       recipient_list_id: listId === "" ? null : listId,
     };
+    // Q9: All customers is a saved segment; picking a list clears it again.
+    if (allCustomers && allSegId) payload.recipient_segment_id = allSegId;
+    else if (listId !== "") payload.recipient_segment_id = null;
     if (channel === "email") {
       payload.subject = subject.trim() || null;
       // Send BOTH the picker IDs (v1.1) and the legacy free-text columns
@@ -797,6 +843,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, onDeleted
       ? (abSplit === 100
         ? "Send the A/B test now? Half the list gets Subject A and half gets Subject B."
         : `Send the A/B test now? ${abSplit / 2}% of the list gets Subject A and ${abSplit / 2}% gets Subject B; ${abCfg.enabled && abAuto ? `after ${abHours} ${abHours === 1 ? "hour" : "hours"} the winner goes to the rest on its own.` : "the rest waits for the winner."}`)
+      : allCustomers ? allCustomersSendQuestion(allCount)
       : "Send this campaign now? This will go to every recipient on the list.")) return;
     setSending(true);
     setError(null);
@@ -1204,15 +1251,24 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, onDeleted
                 <select
                   ref={listRef}
                   data-tour="campaign-recipients"
-                  value={listId}
-                  onChange={(e) => setListId(e.target.value === "" ? "" : Number(e.target.value))}
+                  value={allCustomers ? ALL_CUSTOMERS_VALUE : listId}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === ALL_CUSTOMERS_VALUE) { setListId(""); setAllCustomers(true); return; }
+                    setAllCustomers(false);
+                    setListId(v === "" ? "" : Number(v));
+                  }}
                   className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm bg-white focus:border-[#EF6C33] focus:outline-none focus:ring-1 focus:ring-[#EF6C33]"
                 >
                   <option value="">Pick a list (or leave blank for now)</option>
+                  {channel === "email" && <option value={ALL_CUSTOMERS_VALUE} data-all-customers>{allCustomersOptionLabel(allCustomers ? allCount : null)}</option>}
                   {lists.map((l) => (
                     <option key={l.id} value={l.id}>{l.name}{l.contact_count != null ? ` (${l.contact_count})` : ""}</option>
                   ))}
                 </select>
+                {allCustomers && (
+                  <p className="text-[11px] text-slate-700 mt-0.5" data-all-customers-count role="status">{allCustomersWords(allCount)}</p>
+                )}
                 <p className="text-[11px] text-slate-500 mt-0.5">You can change recipients before sending.</p>
               </div>
 

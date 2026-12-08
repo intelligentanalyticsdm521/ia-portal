@@ -54,7 +54,7 @@ export const TOPIC: HelpTopic = {
         "Type their Email and Phone. + Add another email and + Add another phone add more rows, each with a label (Work, Personal, Mobile, Office). The first row is marked Main: sends use it.",
         "Optional: type their Address.",
         "If they work at a business you already have, tick This person works at a business I already have, search for the Business, and pick their Role there and Title. Not in the list? Choose Business at the top instead.",
-        "In the For SPARK box: Lifecycle status (it starts at Lead), Tags, Add to lists, and the Marketing emails switch.",
+        "In the For SPARK box: Lifecycle status (it starts at Lead), Tags, Notes (anything worth remembering; it is saved with the contact and shows on the contact's Notes tab), Add to lists, and the Marketing emails switch.",
         "Click Save contact. The drawer says Saved. and what was made; click Done. Saving a contact never emails them.",
         "If the drawer shows This might already be in your records, read the card and press an answer (Use this record, Keep both people and so on) before saving. Nothing is joined unless you press it.",
       ],

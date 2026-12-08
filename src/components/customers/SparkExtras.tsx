@@ -86,6 +86,11 @@ export function SparkExtras({ state, onChange, accent, accentBg }: {
           </div>
         )}
       </div>
+      <label className={addLabelCls}>Notes
+        <textarea className={addInputCls} data-testid="add-notes" rows={3} maxLength={4000} placeholder="Anything worth remembering about this contact"
+          value={state.notes} onChange={(e) => onChange({ notes: e.target.value })} />
+        <span className="text-[11px] font-normal text-slate-500">Saved with the contact. You will find it on the contact's Notes tab.</span>
+      </label>
       <label className="flex items-center justify-between gap-3 text-[12.5px] text-slate-800">
         <span>
           <b>Marketing emails</b><br />

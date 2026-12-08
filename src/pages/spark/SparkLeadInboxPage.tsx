@@ -41,6 +41,7 @@ import { TOUR_TARGET_EVENT, currentTourTarget, type TourTargetDetail } from "../
 import {
   LEAD_INBOX_WORDS, LEAD_SETTINGS_TABS, PAGE_TABS, filtersButtonWords, headerFromLeadSort, hiddenFilterCount,
   coldLeadsLine, isSettingsTab, leadSortFromHeader, primaryPills, settingsTabForSelector, summaryParts, summaryTone, wantsFiltersPanel,
+  WEBSITE_INQUIRY_PILL, websiteInquiryCounts,
 } from "../../lib/leadInboxView";
 import {
   Sparkles, MoreVertical, Search, X, CheckCircle2, Bell, ShieldCheck, ShieldX,
@@ -714,6 +715,11 @@ function LeadInboxTab() {
   // Grouped by the source KEY, never by the client's own label, so ten Google
   // Ads forms are one chip and not ten.
   const [sourceFilter, setSourceFilter] = useState<string>("all");
+  // 8 Dec 2026 (Brandon, Q10): the "Website inquiries" pill shows the people who came through the owner's own
+  // website, apart from the B2B prospects a lead run found.
+  const [websiteOnly, setWebsiteOnly] = useState(false);
+  // 8 Dec 2026 (Brandon, Q12): new leads the plan still allows this month, from the real allowance (GET /usage lead_gen).
+  const [leftThisMonth, setLeftThisMonth] = useState<number | null>(null);
   // 20 Oct 2026: the customer-lifecycle stage (Lead, Prospect ...), and the
   // two actions on a lead: Move to contacts and Set the stage, on a row or on
   // the rows picked with the checkboxes.
@@ -770,6 +776,7 @@ function LeadInboxTab() {
   // keeps its identity across fetches that changed nothing and the chain
   // settles after one load.
   const sourceCountsKey = JSON.stringify(meta?.source_counts ?? null);
+  const websiteInquiries = useMemo(() => websiteInquiryCounts(JSON.parse(sourceCountsKey)), [sourceCountsKey]);
   const sourceKeysByLabel = useMemo(() => {
     const out: Record<string, string[]> = {};
     for (const rawKey of Object.keys(JSON.parse(sourceCountsKey) || {})) {
@@ -791,7 +798,9 @@ function LeadInboxTab() {
     const qs = new URLSearchParams();
     if (tierFilter !== "all") qs.set("temperature", tierFilter);
     if (verifiedFilter !== "all") qs.set("verified", verifiedFilter);
-    if (sourceFilter !== "all" && sourceKeysByLabel[sourceFilter]?.length) {
+    if (websiteOnly && websiteInquiries.keys.length) {
+      qs.set("source", websiteInquiries.keys.join(","));
+    } else if (sourceFilter !== "all" && sourceKeysByLabel[sourceFilter]?.length) {
       qs.set("source", sourceKeysByLabel[sourceFilter].join(","));
     }
     if (stageFilter !== "all") qs.set("stage", stageFilter);
@@ -799,7 +808,7 @@ function LeadInboxTab() {
     const fit = fitQueryValue(fitFilter);
     if (fit) qs.set("fit", fit);
     return qs;
-  }, [tierFilter, verifiedFilter, sourceFilter, sourceKeysByLabel, stageFilter, flaggedOnly, fitFilter]);
+  }, [tierFilter, verifiedFilter, sourceFilter, sourceKeysByLabel, stageFilter, flaggedOnly, fitFilter, websiteOnly, websiteInquiries]);
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -928,9 +937,9 @@ function LeadInboxTab() {
   const onSuppress = (lead: Lead) => {
     setActionMenuOpen(null);
     setSuppressAsk({
-      title: `Suppress ${lead.domain || leadTitle(lead)}?`,
+      title: `Block ${lead.domain || leadTitle(lead)}?`,
       body: "Future searches will skip this domain, and nothing is sent to it.",
-      confirmLabel: "Yes, suppress it",
+      confirmLabel: "Yes, block it",
       onConfirm: () => void doSuppress(lead),
       confirmTour: "lead-suppress-confirm",
     });
@@ -1068,6 +1077,18 @@ function LeadInboxTab() {
 
   // The 90-day untouched count shows in the line at the top, so it is read when the page opens, not only in the window.
   useEffect(() => { void refreshColdCount(); }, [refreshColdCount]);
+  // Q12: how many new leads the plan still allows this month (the Lead Gen meter's own number; none when the plan has no allowance).
+  useEffect(() => {
+    if (!ready) return;
+    let live = true;
+    get<{ data?: { lead_gen?: { remaining?: number; allowance?: number; plan_monthly?: number; one_time?: number } | null } }>("/api/v1/usage")
+      .then((r) => {
+        const g = r?.data?.lead_gen;
+        if (live) setLeftThisMonth(g && (g.plan_monthly || g.one_time || g.allowance) && typeof g.remaining === "number" ? g.remaining : null);
+      })
+      .catch(() => { if (live) setLeftThisMonth(null); });
+    return () => { live = false; };
+  }, [get, ready]);
 
   const openCold = useCallback(async () => {
     setColdOpen(true);
@@ -1148,6 +1169,7 @@ function LeadInboxTab() {
   const summary = summaryParts({
     total: meta?.total ?? null,
     untouched: coldCount,
+    leftThisMonth,
     capacity: capacity ? { used: capacity.used, cap: capacity.cap, unlimited: capacity.unlimited, full: capacity.full } : null,
     sinceLastVisit: visitPillDismissed ? 0 : sinceLastVisit,
     lastRun: runShown ? { delivered: runShown.summary?.delivered ?? runShown.leads_found ?? 0, target: runShown.summary?.target_count ?? runShown.target_count ?? 0 } : null,
@@ -1174,7 +1196,7 @@ function LeadInboxTab() {
     ? { page: searchPhonePage, total: filteredLeads.length, perPage: PHONE_PAGE_SIZE, onPage: setSearchPhonePage }
     : { page: (page - 1) * (50 / PHONE_PAGE_SIZE) + phoneSub, total: meta?.total ?? leads.length, perPage: PHONE_PAGE_SIZE,
         onPage: (g: number) => { const per = 50 / PHONE_PAGE_SIZE; setPage(Math.ceil(g / per)); setPhoneSub(((g - 1) % per) + 1); } };
-  const anyFilter = tierFilter !== "all" || verifiedFilter !== "all" || sourceFilter !== "all" || stageFilter !== "all" || fitFilter !== "all" || flaggedOnly;
+  const anyFilter = tierFilter !== "all" || verifiedFilter !== "all" || sourceFilter !== "all" || stageFilter !== "all" || fitFilter !== "all" || flaggedOnly || websiteOnly;
 
   if (loading && leads.length === 0) {
     return <PageLoading />;
@@ -1213,7 +1235,7 @@ function LeadInboxTab() {
     { key: "call", label: "Add to call list", title: "Puts a call to them on your Call list (SPARK, Sales, Call list), due today. They stay in your Lead Inbox.", run: () => void addToCallList([l]), hook: "data-row-call-list" },
     ...(showIntel ? [{ key: "fit", label: "Check fit", disabled: !canCheckFit(l), title: canCheckFit(l) ? `Reads up to 3 more pages of their website (About, Team, Careers) and answers your strong fit questions: about half a cent, paid by ${FIT_PAYER}.` : "Fit is checked for business leads with a website. Homeowner leads get no verdict.", run: () => void checkFitOne(l), hook: "data-row-fit-check" }] : []),
     { key: "stage", label: "Modify lifecycle", title: "Changes their lifecycle status only. They stay where they are.", run: () => startSetStage([l]), hook: "data-row-stage" },
-    { key: "suppress", label: "Suppress domain", danger: true, title: "Blocks this business from every future search and every outbound send.", run: () => onSuppress(l), hook: "data-row-suppress" },
+    { key: "suppress", label: "Block email domain", danger: true, title: "Blocks this business from every future search and every outbound send.", run: () => onSuppress(l), hook: "data-row-suppress" },
     { key: "dismiss", label: "Dismiss", title: "Takes it out of your inbox without blocking the business.", run: () => onDismiss(l), hook: "data-row-dismiss" },
   ] as Array<{ key: string; label: string; disabled?: boolean; danger?: boolean; title: string; run: () => void; hook: string }>;
 
@@ -1356,9 +1378,14 @@ function LeadInboxTab() {
           page; Filters opens every other chip, in the page flow; Export sits with them (it exports what
           the filters say). */}
       <FilterBar
-        pills={primaryPills(showIntel, counts)}
-        activePill={showIntel ? tierFilter : verifiedFilter}
-        onPillChange={(k) => { if (showIntel) setTierFilter(k as "all" | Tier); else setVerifiedFilter(k as "all" | "true" | "false"); setPage(1); }}
+        pills={primaryPills(showIntel, counts, websiteInquiries)}
+        activePill={websiteOnly ? WEBSITE_INQUIRY_PILL : showIntel ? tierFilter : verifiedFilter}
+        onPillChange={(k) => {
+          if (k === WEBSITE_INQUIRY_PILL) { setWebsiteOnly(true); setTierFilter("all"); setVerifiedFilter("all"); setPage(1); return; }
+          setWebsiteOnly(false);
+          if (showIntel) setTierFilter(k as "all" | Tier); else setVerifiedFilter(k as "all" | "true" | "false");
+          setPage(1);
+        }}
         pillsDataTour="lead-band-pills"
         search={search}
         onSearchChange={setSearch}
@@ -1405,7 +1432,7 @@ function LeadInboxTab() {
               </div>
             </div>
           )}
-          {sourceFacets.length > 1 && (
+          {sourceFacets.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="w-full shrink-0 sm:w-28 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Source</span>
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -1542,7 +1569,7 @@ function LeadInboxTab() {
               fullNote={<>An inquiry from your own website still comes through. New B2B searches wait until you have made room.</>}
               action={
                 <button type="button" onClick={() => { setDetailsOpen(false); void openCold(); }} className="rounded-lg border border-current/30 bg-white/80 px-3 py-1.5 text-xs font-semibold hover:bg-white" data-lead-move-cold>
-                  Move cold leads{coldCount ? ` (${coldCount})` : ""}
+                  Move untouched leads{coldCount ? ` (${coldCount})` : ""}
                 </button>
               }
             />
@@ -1610,14 +1637,14 @@ function LeadInboxTab() {
         onClose={() => setColdOpen(false)}
         product="spark"
         eyebrow="LEAD INBOX"
-        title="Move cold leads out"
+        title="Move untouched leads out"
         size="lg"
         footer={<IadmButton variant="ghost" onClick={() => setColdOpen(false)}>Close</IadmButton>}
       >
         <div className="px-6 py-5 space-y-4 text-sm text-slate-700">
           <p>
-            A lead is <strong>cold</strong> when nobody has touched it for 90 days and it never became a
-            contact. Cold leads stay in your inbox until you decide what to do with them: nothing here
+            A lead is <strong>untouched</strong> when nobody has touched it for 90 days and it never became a
+            contact. Untouched leads stay in your inbox until you decide what to do with them: nothing here
             happens on its own.
           </p>
           <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm">

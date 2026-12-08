@@ -48,7 +48,7 @@ test("Lead Inbox line carries the 90-day untouched count", () => {
   assert.match(p, /useEffect\(\(\) => \{ void refreshColdCount\(\); \}, \[refreshColdCount\]\)/);
 });
 test("Sender setup says the cold mailboxes are counted apart", () => {
-  assert.match(src("src/lib/senderHeader.ts"), /\(not counted above\)/);
+  assert.match(src("src/lib/senderHeader.ts"), /Cold email: /);
   assert.match(src("src/pages/spark/SparkSenderDomainsPage.tsx"), /data-cold-not-counted/);
 });
 test("NPS score is explained beside the score, with a good range", () => {

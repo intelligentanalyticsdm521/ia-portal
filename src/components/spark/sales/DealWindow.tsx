@@ -26,11 +26,13 @@ export interface DealWindowProps {
   gates: DealActionGates;
   measureWords: string;
   onClose: () => void;
+  /** 8 Dec 2026 (Brandon, Q6): the person's name opens that person (their contact window, or their Lead Inbox window). */
+  onOpenPerson?: () => void;
   onAction: (key: DealActionKey) => void;
   onMove: (stageId: number) => void;
 }
 
-export function DealWindow({ deal, stages, stageName, winChance, owner, signal, growth, next, gates, measureWords, onClose, onAction, onMove }: DealWindowProps) {
+export function DealWindow({ deal, stages, stageName, winChance, owner, signal, growth, next, gates, measureWords, onClose, onOpenPerson, onAction, onMove }: DealWindowProps) {
   if (!deal) return null;
   const run = (k: DealActionKey) => () => onAction(k);
   // Every action the card's menu has, in the menu's order; the footer rule places them.
@@ -96,7 +98,10 @@ export function DealWindow({ deal, stages, stageName, winChance, owner, signal, 
     >
       <div className="p-4 sm:p-5" data-deal-window={deal.id}>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-3">
-          {row(DEAL_WORDS.person, personWords(deal), "person")}
+          {row(DEAL_WORDS.person, onOpenPerson && (deal.contact_id || deal.lead_id) ? (
+            <button type="button" onClick={onOpenPerson} className="text-left font-medium text-sky-700 underline hover:text-sky-900"
+              title="Open this person" data-deal-window-person-link>{personWords(deal)}</button>
+          ) : personWords(deal), "person")}
           {row(DEAL_WORDS.value, money(deal.value), "value")}
           {row(DEAL_WORDS.closes, closeWords(deal.expected_close_date), "close")}
           {row(DEAL_WORDS.winChance, `${winChance}%`, "win")}

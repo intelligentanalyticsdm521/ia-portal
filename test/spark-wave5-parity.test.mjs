@@ -70,7 +70,7 @@ test("Deals page: every feature of 28 Nov 2026 is still there", () => {
     ["New deal: the picked person and Change", "New deal", DEALS, /data-picked-person[\s\S]{0,600}>Change<\/button>/],
     ["New deal: Deal, Value, Close date, Win chance", "New deal", DEALS, /data-tour="deal-title"[\s\S]*data-tour="deal-value"[\s\S]*data-tour="deal-close"[\s\S]*Win chance \(%\), empty = the stage's/],
     ["New deal: Owner", "New deal: the team, set to you; the typed box when the team cannot be read", DEALS, /team\.length > 0 \? \([\s\S]*data-deal-owner-select[\s\S]*placeholder="rep@yourbusiness\.com"/],
-    ["New deal: Cancel and Make the deal", "New deal footer", DEALS, /onClick=\{\(\) => setDrawerOpen\(false\)\} className="spark-btn spark-btn-secondary"( data-deal-cancel)?>Cancel<\/button>[\s\S]{0,200}data-create-deal>Make the deal/],
+    ["New deal: Cancel and Make the deal", "New deal footer", DEALS, /onClick=\{\(\) => setDrawerOpen\(false\)\} className="spark-btn spark-btn-secondary"( data-deal-cancel)?>Cancel<\/button>[\s\S]{0,500}data-create-deal>Make the deal/],
     ["New deal: Starting stage and the error line", "New deal", DEALS, /data-tour="deal-stage"[\s\S]*data-deal-error/],
     ["?lead_id= opens New deal with that person", "same", DEALS, 'new URLSearchParams(search).get("lead_id")'],
     ["?deal=&proposal= opens the proposal", "same", DEALS, "void openProposal(askedDeal, askedProposal)"],
@@ -125,7 +125,7 @@ test("Lead Inbox page: every tab, its (?) and its address are still there", () =
 
 test("Lead Inbox tab: every banner, chip, button, column, action and window is still there", () => {
   check([
-    ["room in the inbox (60/75/90%) and Move cold leads", "Details", INBOX, /<SparkCapacityBanner[\s\S]*Move cold leads/],
+    ["room in the inbox (60/75/90%) and Move untouched leads", "Details", INBOX, /<SparkCapacityBanner[\s\S]*Move untouched leads/],
     ["Last re-scored", "Details (and the line's tone)", INBOX, "Last re-scored {lastRescoredAt.toLocaleDateString()}"],
     ["N new since your last visit (mark as seen)", "the line, and Details", INBOX, /data-lead-mark-seen[\s\S]*new leads since your last visit/],
     ["the run banner: delivered, cached, flagged, skipped, not checked, stop sentence, dismiss", "Details", INBOX, /complete: [\s\S]*cached[\s\S]*flagged for review[\s\S]*Skipped:[\s\S]*run-not-checked[\s\S]*run-diminishing-returns[\s\S]*Under-delivered[\s\S]*dismissRecentRun/],
@@ -152,7 +152,7 @@ test("Lead Inbox tab: every banner, chip, button, column, action and window is s
     ["the lead window", "row click", INBOX, "<SparkLeadModal"],
     ["Make them a Prospect too? and Set the stage", "dialogs", INBOX, /<MoveToContactsDialog[\s\S]*<SetStageDialog/],
     ["Suppress asks first", "the platform's question", INBOX, "<ConfirmDialog ask={suppressAsk}"],
-    ["Move cold leads out: count, Move to Contacts, Remove, result", "its window", INBOX, /title="Move cold leads out"[\s\S]*Move to Contacts[\s\S]*Remove[\s\S]*coldResult/],
+    ["Move untouched leads out: count, Move to Contacts, Remove, result", "its window", INBOX, /title="Move untouched leads out"[\s\S]*Move to Contacts[\s\S]*Remove[\s\S]*coldResult/],
     ["?lead= opens that lead", "same", INBOX, 'new URLSearchParams(window.location.search).get("lead")'],
     ["?verified= follows the Show chip", "same", INBOX, 'url.searchParams.set("verified", verifiedFilter)'],
   ]);
@@ -161,7 +161,7 @@ test("Lead Inbox tab: every banner, chip, button, column, action and window is s
 test("the lead window keeps every tab and Actions row and gains the standard footer", () => {
   const tabList = MODAL.slice(MODAL.indexOf('{ key: "overview"'), MODAL.indexOf("] as Array<{ key: Tab"));
   assert.deepEqual([...tabList.matchAll(/\{ key: "(\w+)"/g)].map((m) => m[1]), ["overview", "contacts", "notes", "conversation", "textscalls", "responder", "activity", "actions"]);
-  for (const title of ['title="Move to contacts"', 'title="Modify lifecycle"', 'title="Suppress domain"', "LEAD_SPAM_TITLE", 'title="Dismiss"']) assert.ok(MODAL.includes(title), title);
+  for (const title of ['title="Move to contacts"', 'title="Modify lifecycle"', 'title="Block email domain"', "LEAD_SPAM_TITLE", 'title="Dismiss"']) assert.ok(MODAL.includes(title), title);
   assert.match(MODAL, /<RecordWindowFooter\s+product="spark"/);
   assert.match(MODAL, /key: "move"[^\n]*tone: "accent"/, "Move to contacts is the next step");
   assert.match(MODAL, /key: "suppress"[^\n]*tone: "danger"/);
