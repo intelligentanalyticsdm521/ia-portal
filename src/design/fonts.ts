@@ -42,9 +42,19 @@ export const FONT_CHOICES: readonly FontChoice[] = [
 ];
 
 const BY_VALUE = new Map(FONT_CHOICES.map((f) => [f.value, f]));
+const BY_LABEL = new Map(FONT_CHOICES.filter((f) => f.kind === "web").map((f) => [f.label.toLowerCase(), f]));
 
+/**
+ * A stored font: the exact stack the Typography list writes, or (Brand kit, the AI website builder)
+ * a bare family or any stack whose FIRST family is a web font ("Oswald", "Oswald,system-ui,sans-serif").
+ * Hotfix 8 Dec 2026: IA Game Lab's Oswald headings never loaded, because only the exact stack matched.
+ */
 export function fontChoice(value: string | undefined): FontChoice | undefined {
-  return value ? BY_VALUE.get(value) : undefined;
+  if (!value) return undefined;
+  const exact = BY_VALUE.get(value);
+  if (exact) return exact;
+  const first = value.split(",")[0].trim().replace(/^['"]|['"]$/g, "").trim().toLowerCase();
+  return first ? BY_LABEL.get(first) : undefined;
 }
 
 /** The web fonts among these families, sorted (deterministic). */
