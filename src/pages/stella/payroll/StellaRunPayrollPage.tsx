@@ -29,6 +29,7 @@ import {
   PAYROLL_WORDS as W, PAYROLL_ROUTES, longDay, dayNoYear, money, plain, masked,
   type PayrollOverviewData, type ReviewData, type SetupStep,
 } from "../../../lib/stellaPayroll";
+import { ownerDay } from "../../../lib/payrollRuns";
 import { PLAN_WORDS as PW, errorCode, safeAppRoute, type ExtraCheckForm, type Finding, type PlanKey } from "../../../lib/stellaPayrollPlans";
 import { P, card, h3, faint, btn, pill, r, Row, Notice, PayrollFooter, GetPayrollHelp, PayrollFrame, PlanPill } from "./PayrollParts";
 import { BankAndTaxesPage } from "./PayrollBankAndTaxes";
@@ -361,7 +362,7 @@ function ReviewPage({ draftId, changing }: { draftId: string; changing: boolean 
                     <div style={h3}>{W.yourBank}</div>
                     {rv.bank ? (
                       <>
-                        <div style={{ fontSize: 12 }}>{rv.bank.name} {masked(rv.bank.mask)} had <b>{money(rv.bank.current)}</b> {rv.bank.as_of ? `on ${dayNoYear(rv.bank.as_of.slice(0, 10))}` : ""} (STELLA bank sync). After this payroll: <b>{money(rv.bank.after)}</b>{rv.bank.taxes_left_out ? " before employer taxes" : ""}.</div>
+                        <div style={{ fontSize: 12 }}>{rv.bank.name} {masked(rv.bank.mask)} had <b>{money(rv.bank.current)}</b> {rv.bank.as_of ? `on ${dayNoYear(ownerDay(rv.bank.as_of))}` : ""} (STELLA bank sync). After this payroll: <b>{money(rv.bank.after)}</b>{rv.bank.taxes_left_out ? " before employer taxes" : ""}.</div>
                         <div style={{ marginTop: 8 }}><span style={pill(rv.bank.enough ? "ok" : "bad")}>{rv.bank.enough ? "✓ Enough to cover it" : "Not enough to cover it"}</span></div>
                       </>
                     ) : <div style={faint}>Connect your payroll bank in STELLA bank sync to see whether it covers this payroll before you approve.</div>}

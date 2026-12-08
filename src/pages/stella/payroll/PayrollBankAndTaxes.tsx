@@ -341,7 +341,9 @@ function AccessSteps({ a, which, busy, onDone }: { a: IowaAccess; which: "withho
         <a href={a.open.url} target="_blank" rel="noreferrer noopener" style={{ ...btn(), textDecoration: "none" }} data-tour={`payroll-iowa-${which}-open`}>{a.open.label}</a>
         {did
           ? (a.status === "waiting" && <button type="button" style={btn("plain", busy)} disabled={busy} onClick={() => onDone(true)} data-tour={`payroll-iowa-${which}-undo`}>{a.undo_label}</button>)
-          : <button type="button" style={btn("primary", busy || !!a.not_ready_words)} disabled={busy || !!a.not_ready_words} onClick={() => onDone(false)} data-tour={`payroll-iowa-${which}-did`}>{a.did_label}</button>}
+          // Off while Iowa has not issued IDA's logon (mockup: "I did it (off while not ready)"), and it LOOKS off: grey, not a
+          // faded raspberry that reads as live beside "Nothing to do today" (D-PAYROLL-IOWA-DID-IT-SHOWN, 8 Dec 2026).
+          : <button type="button" style={btn(a.not_ready_words ? "plain" : "primary", busy || !!a.not_ready_words)} disabled={busy || !!a.not_ready_words} onClick={() => onDone(false)} data-tour={`payroll-iowa-${which}-did`}>{a.did_label}</button>}
       </div>
       <div style={faint}>
         {a.paper.words}{" "}
