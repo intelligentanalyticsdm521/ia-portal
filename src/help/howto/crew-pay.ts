@@ -30,6 +30,7 @@ export const TOPIC: HelpTopic = {
     "your pay page",
     "w-9 for contractors",
     "electronic w-2",
+    "ask for time off in the crew app",
   ],
   minutes: 5,
   updated: "2026-12-07",
@@ -64,6 +65,19 @@ export const TOPIC: HelpTopic = {
         "The Pay tab lists the pay stubs (each payday's take-home, gross and pay period) and, by 31 January, the W-2 or 1099-NEC.",
         "Change bank or W-4 opens How you're paid; the W-4, Iowa W-4 and Your details buttons open those steps. A new W-4 replaces the old one from the next payday.",
         "The old Your pay link (/p/your-pay) now sends people to the crew app's Pay tab.",
+      ],
+    },
+    {
+      // STELLA Payroll paid time off (D13, mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08, approved 7 Dec 2026): the crew app's
+      // Time off card and Ask for time off (crew app src/pages/PayPage.tsx, TimeOffAskPage.tsx; oliver-api routes/employeePay.js).
+      heading: "Time off in the crew app",
+      asks: ["how does my crew ask for time off", "where does my employee see vacation left", "where do my employees see how much vacation they have", "ask for time off", "take back a time off request", "time off on my pay stubs", "unpaid day off request"],
+      steps: [
+        "Once you save time-off rules (Ledger & Reporting → Payroll → Time off), the crew app's Pay tab shows a Time off card: what is left for each of their rules, the next paid holiday, and their requests with Waiting, Approved or Not approved.",
+        "They press Ask for time off, pick From, To and Kind (each of their rules, or Unpaid). The hours fill in from their usual days; Change lets them type others. The form says what is left after it, and when they ask for more than they have, it asks to make the rest unpaid.",
+        "Send request reaches you right away: you answer on Invoicing & Administration → Team → Time off requests, and Home shows Needs you. Your answer shows on their card as a notice until they press Got it.",
+        "Take back withdraws a request that is waiting, or an approved one that has not started.",
+        "Their pay stubs page (View beside a payday) shows Time off for each rule: used and earned that payroll, and what is left.",
       ],
     },
     {

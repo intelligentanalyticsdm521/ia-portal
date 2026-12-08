@@ -303,6 +303,10 @@ const OLIVER_NAV: SubNavConfig = {
       label: "Team", icon: Users, collapsible: true, sectionId: "oliver_team",
       items: [
         { key: "oliver_workers", label: "Workers", route: "/app/services/oliver_workers" },
+        // Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08, approved 7 Dec 2026, D17 decision 2): a request is a
+        // scheduling question first (who covers the jobs), so it is answered next to Workers. A view of the Workers
+        // address (no new catalog page); the page says when STELLA Payroll is not added.
+        { key: "oliver_workers", id: "oliver_time_off_requests", label: "Time off requests", route: "/app/services/oliver_workers?view=time_off" },
         // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16): what each person
         // earned this pay period from their job hours and rate. Between Workers and Performance.
         // Plan: catalog oliver_pay_estimate (Standard and up). Owner and admins only (the API).
@@ -1042,6 +1046,9 @@ const STELLA_NAV: SubNavConfig = {
         { key: "stella_payroll_runs", label: "Payroll runs", route: "/app/services/stella_payroll_runs" },
         { key: "stella_payroll_runs", id: "stella_payroll_people", label: "People", route: "/app/services/stella_payroll_runs?view=people", stellaPayroll: true },
         { key: "stella_payroll_runs", id: "stella_payroll_taxes", label: "Taxes & forms", route: "/app/services/stella_payroll_runs?view=taxes", stellaPayroll: true },
+        // Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08, approved 7 Dec 2026, D17 decision 1): rules, paid holidays,
+        // balances and the requests read-only, next to People and Taxes & forms because it changes pay. Every plan.
+        { key: "stella_payroll_runs", id: "stella_payroll_time_off", label: "Time off", route: "/app/services/stella_payroll_runs?view=time_off", stellaPayroll: true },
         // Payroll review (STELLA Payroll plans, approved 7 Dec 2026, decision 7): the quarterly review and forecasts,
         // tabs Review | Forecasts. Only on the Authority plan; anyone else who opens the address sees "See Authority".
         { key: "stella_payroll_runs", id: "stella_payroll_review", label: "Payroll review", route: "/app/services/stella_payroll_runs?view=review", stellaPayrollReview: true },

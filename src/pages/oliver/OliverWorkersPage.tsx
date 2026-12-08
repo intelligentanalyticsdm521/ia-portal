@@ -6,6 +6,7 @@ import { WorkerRecordSummary } from "../../components/oliver/WorkerRecordSummary
 // STELLA Payroll (plans mockup part 7, approved 7 Dec 2026): Last day worked, and the final pay prompt. Shows only
 // for a business that added STELLA Payroll.
 import { WorkerLastDay } from "../../components/stella/PayrollFinalPay";
+import { OliverTimeOffRequestsPage } from "./OliverTimeOffRequestsPage";
 import { PAY_TYPE_OPTIONS, payTypesFor, workerPayWords, type PayType } from "../../lib/payEstimate";
 import { useOliverApi } from "../../hooks/useOliverApi";
 // D-OLIVER-WORKER-AVAILABILITY-SAVE-WRONG-VERB (17 Nov 2026): the week is saved with a PUT (lib/workerAvailability).
@@ -105,7 +106,17 @@ const FILTER_PILLS = [
   { key: "status:inactive", label: "Inactive" },
 ];
 
+/**
+ * Team > Workers, or Team > Time off requests (?view=time_off: STELLA Payroll paid time off, mockup
+ * MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 3, approved 7 Dec 2026, D17 decision 2), a view of this address.
+ */
 export function OliverWorkersPage() {
+  const [params] = useSearchParams();
+  if (params.get("view") === "time_off") return <OliverTimeOffRequestsPage />;
+  return <WorkersListPage />;
+}
+
+function WorkersListPage() {
   const insightsPayload = useProductInsightsPayload('oliver').payload;
   const { get, post, patch, put, del, ready } = useOliverApi();
   // OLIVER pack 2 — the crew invite. One person at a time, from the row: a

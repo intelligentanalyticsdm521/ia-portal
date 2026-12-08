@@ -396,7 +396,8 @@ function ReviewPage({ draftId, changing }: { draftId: string; changing: boolean 
                         <tr key={l.worker_id} data-final-pay={fin ? "1" : undefined}>
                           <td style={tdS}>{l.display_name}{l.worker_type === "contractor" && <span style={{ ...pill("warn"), marginLeft: 6 }}>contractor</span>}{l.payment_method === "paper_check" && <span style={{ ...pill("plain"), marginLeft: 6 }}>paper check</span>}
                             {fin && <span style={{ ...pill("warn"), marginLeft: 6 }} data-tour="payroll-review-final-pay">{fin.label}</span>}
-                            {fin && <div style={{ fontSize: 11, color: P.muted, marginTop: 2 }}>{fin.words}</div>}</td>
+                            {fin && <div style={{ fontSize: 11, color: P.muted, marginTop: 2 }}>{fin.words}</div>}
+                            {l.time_off_words && <div style={{ fontSize: 11, color: P.muted, marginTop: 2 }} data-tour="payroll-review-time-off" data-time-off-line>{l.time_off_words}</div>}</td>
                           <td style={{ ...tdS, ...r }}>{money(gross)} · {take == null ? "after taxes" : money(take)}</td>
                         </tr>
                       );

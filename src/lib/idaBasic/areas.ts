@@ -78,6 +78,9 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   coverage: { key: "coverage", label: "filling a shift", section: "staffing-coverage#troubleshooting-i-m-having-problems-filling-a-shift" },
   // 19 Nov 2026: OLIVER app versions phase 2, "I'm having problems with the front desk tablet".
   // 7 Dec 2026 (STELLA Payroll plans, approved): approving, the Payroll Checker, linking the bank, Form 8655, faster deposits.
+  // 7 Dec 2026 (STELLA Payroll paid time off, D13 + D17): the rules, holidays and balances, and answering requests.
+  timeoff: { key: "timeoff", label: "time off", section: "payroll-time-off#troubleshooting-i-m-having-problems-with-time-off" },
+  timeoffrequests: { key: "timeoffrequests", label: "time off requests", section: "time-off-requests#troubleshooting-i-m-having-problems-with-time-off-requests" },
   stellapayroll: { key: "stellapayroll", label: "STELLA Payroll", section: "stella-payroll#troubleshooting-i-m-having-problems-with-stella-payroll" },
   frontdesk: { key: "frontdesk", label: "the front desk tablet", section: "front-desk#troubleshooting-i-m-having-problems-with-the-front-desk-tablet" },
   profitplan: { key: "profitplan", label: `your ${MANAGER_NAMES.stella.plan}`, section: `profit-plan#troubleshooting-i-m-having-problems-with-my-${MANAGER_NAMES.stella.plan.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` },

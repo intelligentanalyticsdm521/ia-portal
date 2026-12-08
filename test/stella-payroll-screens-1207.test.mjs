@@ -22,7 +22,8 @@ test("decision 3 + D6: Start a payroll run · Run payroll · Payroll runs · Peo
   const sec = nav.slice(nav.indexOf('sectionId: "stella_payroll"'), nav.indexOf('label: "Month end"'));
   const order = ['label: "Start a payroll run"', 'label: "Run payroll"', 'label: "Payroll runs"', 'label: "People"', 'label: "Taxes & forms"'].map((x) => sec.indexOf(x));
   assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), `order ${order}`);
-  assert.equal((sec.match(/stellaPayroll: true/g) || []).length, 3);
+  // Paid time off (D13, mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08, D17 decision 1): Time off is the fourth row shown only once added.
+  assert.equal((sec.match(/stellaPayroll: true/g) || []).length, 4);
   assert.match(nav, /\.filter\(\(it\) => !it\.stellaPayroll \|\| stellaPayrollOn\)/);
   assert.equal(payrollRowsShown(null), false);
   assert.equal(payrollRowsShown({ addon: { status: "setting_up" } }), true);

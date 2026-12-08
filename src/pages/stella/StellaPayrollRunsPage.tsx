@@ -32,6 +32,8 @@ import { StellaPayrollTaxesPage } from "./payroll/StellaPayrollTaxesPage";
 // shows extra checks and final pay under the runs.
 import { StellaPayrollReviewPage } from "./payroll/StellaPayrollReviewPage";
 import { ExtraChecksList } from "./payroll/PayrollExtraCheck";
+// Paid time off (approved 7 Dec 2026, D17 decision 1): Ledger & Reporting > Payroll > Time off is a view of this address.
+import { StellaPayrollTimeOffPage } from "./payroll/StellaPayrollTimeOffPage";
 import { payrollViewFrom } from "../../lib/stellaPayroll";
 import {
   RUNS_PAGE, RUN_PAGE, PAYROLL_CONNECTION_ROUTE, money, signedMoney, dayMonthYear, periodWords,
@@ -66,6 +68,7 @@ export function StellaPayrollRunsPage() {
   if (view === "people") return <StellaPayrollPeoplePage />;
   if (view === "taxes") return <StellaPayrollTaxesPage />;
   if (view === "review") return <StellaPayrollReviewPage />;
+  if (view === "time_off") return <StellaPayrollTimeOffPage />;
   return <PayrollRunsList />;
 }
 

@@ -25,6 +25,9 @@ import { AssignWorkerPanel } from "../../components/oliver/AssignWorkerPanel";
 import { DaySchedulePanel } from "../../components/oliver/DaySchedulePanel";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+// Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 3 screen 3, approved 7 Dec 2026): Off days and paid holidays
+// on the week, and moving a job onto a day someone on it is off asks first.
+import { WhoIsOffWeek, useAskFirst, offOnNewDay } from "../../components/oliver/TimeOffSchedule";
 import { openTimes, type PickerSlot } from "../../lib/oliver/slotPicker";
 
 import { OPEN_COUNT_MINUTES, monthDaysFromToday } from "../../lib/oliver/monthOpenDays";
@@ -65,6 +68,7 @@ function presentOliverEvent(e: UnifiedEvent): EventPresentation {
 export function OliverSchedulePage() {
   const insightsPayload = useProductInsightsPayload('oliver').payload;
   const { get, post, patch, del, ready } = useOliverApi();
+  const [askFirstWindow, askFirst] = useAskFirst();
   const navigate = useNavigate();
   const loc = useOliverLocations();
   // The job opened from the calendar — the same job panel the Job Board's
@@ -137,6 +141,9 @@ export function OliverSchedulePage() {
     from?: { startIso: string; endIso?: string },
   ) => {
     setScheduleNote(null);
+    // Someone on the job is off that day (approved time off or a paid holiday): ask first.
+    const offWords = await offOnNewDay(get, jobId, dateYmd);
+    if (offWords && !(await askFirst(offWords))) return false;
     try {
       const [y, m, d] = dateYmd.split("-").map(Number);
       const prev = from ? new Date(from.startIso) : null;
@@ -180,7 +187,7 @@ export function OliverSchedulePage() {
       setScheduleNote({ kind: "err", text: `Couldn't move that job: ${apiErrorMessage(e)}` });
       return false;
     }
-  }, [patch, loadKpis]);
+  }, [patch, loadKpis, get, askFirst]);
 
   const today = useMemo(() => ymd(new Date()), []);
   // Phone (mobile app scope; the audit: "an agenda/day list on a phone instead
@@ -255,6 +262,10 @@ export function OliverSchedulePage() {
           {scheduleNote.text}
         </div>
       )}
+
+      {/* Paid time off (D13): who is off this week, and paid holidays for everyone. */}
+      <WhoIsOffWeek reloadKey={reloadKey} />
+      {askFirstWindow}
 
       {/* Assignment is offered right after scheduling — that is when you know
           who should take it. Nothing is auto-assigned (decision 3). */}

@@ -72,6 +72,9 @@ import { TOPIC as payrollRuns } from "./howto/payroll-runs";
 import { TOPIC as stellaPayroll } from "./howto/stella-payroll";
 import { TOPIC as crewPay } from "./howto/crew-pay";
 import { TOPIC as payrollReview } from "./howto/payroll-review";
+// 7 Dec 2026: STELLA Payroll paid time off (D13, mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08, D17).
+import { TOPIC as payrollTimeOff } from "./howto/payroll-time-off";
+import { TOPIC as timeOffRequests } from "./howto/time-off-requests";
 import { TOPIC as stellaBasics } from "./howto/stella-basics";
 import { TOPIC as bankInbox } from "./howto/bank-inbox";
 import { TOPIC as importStatement } from "./howto/import-statement";
@@ -157,8 +160,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   ...(CONSULTING_CLIENT_V2 ? CONSULTING_CLIENT_TOPICS : []),
   askIda, askArgusDoIt, idaWebsiteChanges, strategicBusinessPlan, idaInClientBusiness, approveConsultantWork,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
-  oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, oliverAppVersions, staffingCoverage, frontDesk, payEstimate, manageOffice,
-  stellaBasics, moveFromQuickBooks, bankInbox, importStatement, payrollRuns, stellaPayroll, payrollReview, crewPay, reportsCloseMonth, customReports, profitPlan,
+  oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, oliverAppVersions, staffingCoverage, frontDesk, payEstimate, timeOffRequests, manageOffice,
+  stellaBasics, moveFromQuickBooks, bankInbox, importStatement, payrollRuns, stellaPayroll, payrollTimeOff, payrollReview, crewPay, reportsCloseMonth, customReports, profitPlan,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, websiteExcludeMyVisits, creativeStudioPosts, planYourSocialMedia, draftsFromYourAiApps, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
   headersFooters,
   ...HESTIA_HOWTO,

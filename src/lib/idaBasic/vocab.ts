@@ -185,6 +185,10 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   // 7 Dec 2026 (STELLA Payroll plans): running payroll in IDA is its own job with its own troubleshooting, not the books area
   // (Payroll runs imported from a payroll service stay "payroll").
   { id: "stellapayroll", kind: "object", area: "stellapayroll", label: "STELLA Payroll", words: ["stella payroll", "approve payroll", "approving payroll", "payroll checker", "form 8655", "next-day pay", "next-day deposits", "next-day deposit", "same-day pay", "same-day deposits", "payroll reserve", "payroll plan", "extra check", "final pay", "bank for payroll", "payroll bank", "payroll setup", "govconnectiowa", "myiowaui", "payroll review"] },
+  // 7 Dec 2026 (STELLA Payroll paid time off, D13 + D17): answering a request (OLIVER > Team) is its own job, apart from the
+  // rules, paid holidays and balances (STELLA > Payroll > Time off).
+  { id: "timeoffrequest", kind: "object", area: "timeoffrequests", label: "time off requests", words: ["time off request", "time off requests", "approve time off", "approving time off", "approve a vacation request", "vacation request", "vacation requests", "day off request", "request for time off", "who's off", "whos off", "book anyway", "decline time off", "say no to time off"] },
+  { id: "timeoff", kind: "object", area: "timeoff", label: "time off", words: ["time off", "paid time off", "pto", "vacation hours", "vacation balance", "vacation policy", "sick time", "sick leave", "sick days", "paid holiday", "paid holidays", "holiday pay", "time off balance", "time off balances", "time off rule", "time off rules", "accrue", "accrual", "carry over", "carries over"] },
   { id: "payroll", kind: "object", area: "books", label: "payroll", words: ["payroll", "payroll run", "payroll runs", "pay estimate", "pay period", "paycheck", "paychecks", "pay stub", "gusto", "adp", "paychex", "overtime"] },
   { id: "timezone", kind: "object", area: "account", label: "your time zone", words: ["time zone", "timezone", "time zones"] },
   { id: "tour", kind: "object", area: "general", label: "tours and tutorials", words: ["tour", "tours", "tutorial", "tutorials", "walkthrough", "walkthroughs", "self guided", "onboarding", "how to videos"] },
@@ -281,7 +285,7 @@ const NETWORK_OBJECTS_LIST = ["linkedin", "facebook", "instagram", "tiktok", "yo
 
 /** When a question names several things, the one its area and answer follow: the most specific first. */
 export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
-  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "stellapayroll", "bank", "stripe", "quickbooks", "tax1099", "hestiaplan", "businessplan", "profitplan", "inclient", "consultantwork", "idalevel",
+  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "timeoffrequest", "timeoff", "stellapayroll", "bank", "stripe", "quickbooks", "tax1099", "hestiaplan", "businessplan", "profitplan", "inclient", "consultantwork", "idalevel",
   "pagewidget", "coldsender", "leadjourney", "senderdomain", "mailbox", "domain", "myprofile", "bizprofile", "custsub", "idabill",
   "idalog", "unsub", "conversation", "vendor", "deal", "redirect", "backup", "payroll", "timezone", "seo", "analytics", "tour",
   "webhook", "apiaccess", "qrcode", "survey", "referral", "anomaly", "customfield", "signature", "emailtemplate", "territory", "segment", "list", "signupform", "form", "task",

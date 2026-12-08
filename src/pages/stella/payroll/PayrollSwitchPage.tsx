@@ -165,6 +165,23 @@ export function PayrollSwitchPage() {
                 <div style={h3}>{data.found.tax_history.title}</div>
                 <div style={{ fontSize: 12, color: P.ink }}>{data.found.tax_history.words}</div>
               </div>
+              {data.time_off && (
+                <div style={card} data-tour="payroll-switch-time-off" data-switch-time-off>
+                  <div style={h3}>{data.time_off.title}</div>
+                  <div style={{ ...faint, marginBottom: 6 }}>{data.time_off.words}</div>
+                  {data.time_off.rows.map((r) => (
+                    <div key={r.name} style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", borderTop: `1px solid ${P.line}`, padding: "6px 0", fontSize: 12 }} data-switch-time-off-row={r.matched ? "matched" : "not_matched"}>
+                      <span style={{ color: P.ink }}><b>{r.name}</b>{r.note ? <span style={{ color: P.muted }}> · {r.note}</span> : null}{r.done ? <span style={{ ...pill("ok"), marginLeft: 6 }}>Started</span> : null}</span>
+                      <span style={{ color: P.ink, fontVariantNumeric: "tabular-nums" }}>{r.words}</span>
+                    </div>
+                  ))}
+                  {data.time_off.can_use && (
+                    <button type="button" style={{ ...btn(), marginTop: 8 }} disabled={busy}
+                      onClick={() => run(async () => { const r = await send<unknown>("POST", "/ledger/payroll/stella/time-off/opening-from-switch", {}); const d = await get<SwitchData>("/ledger/payroll/stella/switch"); return { data: d, message: r.message }; })}
+                      data-tour="payroll-switch-time-off-use">{data.time_off.use_label}</button>
+                  )}
+                </div>
+              )}
               {data.saved && data.saved_words && <Notice tone="ok">{data.saved_words}</Notice>}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {questions.length > 0 && data.answer_label && <button type="button" style={btn(data.can_save ? "plain" : "primary")} onClick={() => setAsking(Math.max(0, questions.findIndex((x) => x.answer == null)))} data-tour="payroll-switch-answer">{data.answer_label}</button>}
