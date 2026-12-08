@@ -18,7 +18,7 @@ import {
   RULES_LINK_LABEL, SEE_IT_ALL_LABEL, SHOW_WORK_LABEL, WORK_LIVE, WORK_TITLE,
 } from "../../lib/askIda";
 import { PRODUCT_NAMES, STATUS_SHORT, type ChatRouting } from "../../lib/idaRouting";
-import { lookedLine, type LookedItem, type RuleLine } from "../../lib/idaWork";
+import { lookedLine, type AnswerHow, type LookedItem, type RuleLine } from "../../lib/idaWork";
 import { IDA_ACCENT, IDA_DARK, IDA_GLOW, IdaOrb } from "./IdaParts";
 import { IDA_PERMISSIONS_ROUTE } from "../../lib/idaSettings";
 import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE } from "../../lib/usagePlan";
@@ -89,8 +89,10 @@ const BLOCK_HEAD = "text-[11px] font-semibold uppercase tracking-wider";
  * The full chat's right column, in the dark: How IDA did this. `month` is this month's use so far in
  * words ("18%"), when known. Each line opens that item in its own product.
  */
-export function HowIdaColumn({ routing, looked, web, rules, screen = false }: {
+export function HowIdaColumn({ routing, looked, web, rules, screen = false, answers = [] }: {
   routing: ChatRouting | null;
+  /** Each answer, newest first: which IDA and model, the tools that ran (ok or failed), the work it started. */
+  answers?: readonly AnswerHow[];
   looked: readonly LookedItem[];
   /** Web pages a kept answer used (none in an IDA-does-it chat). */
   web?: number;
@@ -139,6 +141,23 @@ export function HowIdaColumn({ routing, looked, web, rules, screen = false }: {
           </ol>
         )}
       </section>
+
+      {/* Each answer (ask-ida-owner-words-1208, Codex 8 Dec 2026): IDA Basic or IDA Advanced (model), tools ok/failed, work started. */}
+      {answers.length > 0 && (
+        <section className="flex flex-col gap-2 border-t border-white/10 pt-2.5" aria-label="Each answer" data-ida-work-block="answers">
+          <span className={`${BLOCK_HEAD} text-[#94A0BD]`}>Each answer</span>
+          {answers.map((a) => (
+            <div key={a.n} className="text-[12px]" data-ida-answer-how={a.n}>
+              <b className="block text-white">Answer {a.n}: {a.engine}</b>
+              {a.tools.map((t, i) => (
+                <span key={i} className="block text-[#C9D2EE]" data-ida-answer-tool={t.ok ? "ok" : "failed"}>{t.ok ? "Done" : "Failed"}: {t.words}</span>
+              ))}
+              {a.started.map((s, i) => <span key={`s${i}`} className="block text-[#AEB8D6]" data-ida-answer-started>Started: {s}</span>)}
+              {!a.tools.length && !a.started.length && <span className="block text-[#94A0BD]">No tools ran.</span>}
+            </div>
+          ))}
+        </section>
+      )}
 
       <section className="flex flex-col gap-1.5 border-t border-white/10 pt-2.5" aria-label={LOOKED_HEAD} data-ida-work-block="looked">
         <span className={`${BLOCK_HEAD} text-[#94A0BD]`}>{LOOKED_HEAD}</span>

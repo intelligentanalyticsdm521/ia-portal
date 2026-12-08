@@ -160,6 +160,8 @@ export const ARION_PLAN_PATHS = Object.freeze({
     `/arion/content-plan?month=${enc(month)}${roleKey ? `&roleKey=${enc(roleKeyOf(roleKey))}` : ""}`,
   item: (id: string) => `/arion/content-plan/${enc(id)}`,
   write: "/arion/content-plan/write",
+  /** ONE blog piece on the topic the owner named in the chat (ask-ida-owner-words-1208, Codex 8 Dec 2026). */
+  piece: "/arion/content-plan/piece",
   /** The owner's answers to a co-authored or Take row's questions (D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026). */
   answers: (id: string) => `/arion/content-plan/${enc(id)}/answers`,
   /** The month's Take topics: GET kept, POST offer (3 to 5), POST pick (2 or 3). */

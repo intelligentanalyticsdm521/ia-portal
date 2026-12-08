@@ -175,3 +175,25 @@ export function rulesFollowed(kinds: readonly string[], rules: readonly Permissi
     return { kind, label: short, mode, words: `${short}: ${RULE_MODE_WORDS[mode]}` };
   });
 }
+
+
+/** One answer's line in How IDA did this (ask-ida-owner-words-1208, Codex 8 Dec 2026). */
+export interface AnswerHow { n: number; engine: string; tools: Array<{ words: string; ok: boolean }>; started: string[] }
+
+/**
+ * Per answer, newest first (at most 8): IDA Basic (no AI) for a free answer; else the server's how part: which IDA and
+ * model, each tool that ran with ok or failed, and the work it started. An older answer without one says so. PURE.
+ */
+export function answersHow(entries: ReadonlyArray<{ from: string; parts?: readonly Part[] }>): AnswerHow[] {
+  const out: AnswerHow[] = [];
+  let n = 0;
+  for (const e of entries) {
+    if (e.from === "help") { n += 1; out.push({ n, engine: "IDA Basic (from the help pages, no AI)", tools: [], started: [] }); continue; }
+    if (e.from !== "argus") continue;
+    n += 1;
+    const how = (e.parts || []).find((p): p is Extract<Part, { type: "how" }> => p.type === "how");
+    if (!how) { out.push({ n, engine: "Not recorded for this answer (before 8 Dec 2026)", tools: [], started: [] }); continue; }
+    out.push({ n, engine: how.models.length ? `${how.engine} (${how.models.join(", ")})` : how.engine, tools: how.tools.map((t) => ({ words: t.words, ok: t.ok })), started: how.started });
+  }
+  return out.reverse().slice(0, 8);
+}

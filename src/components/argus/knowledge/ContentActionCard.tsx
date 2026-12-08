@@ -48,7 +48,14 @@ export interface ContentActionProps {
   change: string | null; date: string | null; answers: string[] | null; words: string;
   /** When IDA made this card (ISO); a card drawn after ACTION_FRESH_MS only shows its rows. */
   at?: string | null;
+  /** action draft: ONE new blog piece on this topic (POST /arion/content-plan/piece), never another planned row. */
+  topic?: string | null;
+  ownerInput?: boolean;
 }
+
+const PIECE_KEY = (id: string) => `ida.contentPiece.${id}`;
+const readPiece = (id: string): string | null => { try { return window.localStorage.getItem(PIECE_KEY(id)); } catch { return null; } };
+const savePiece = (id: string, itemId: string) => { try { window.localStorage.setItem(PIECE_KEY(id), itemId); } catch { /* the card still shows it now */ } };
 
 export function ContentActionCard(p: ContentActionProps) {
   const api = useAgentKnowledge();
@@ -60,17 +67,27 @@ export function ContentActionCard(p: ContentActionProps) {
   const [busy, setBusy] = useState(false);
   const [nothingStarted, setNothingStarted] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
+  // action draft: the row ARION made for this card's topic (kept so a reload shows the same row).
+  const [piece, setPiece] = useState<{ id: string; month: string } | null>(() => {
+    const kept = p.action === "draft" ? readPiece(p.id) : null;
+    const [id, month] = (kept || "").split("|");
+    return id ? { id, month: month || p.month } : null;
+  });
+  const itemIds = useMemo(() => (p.action === "draft" ? (piece ? [piece.id] : []) : p.items), [p.action, p.items, piece]);
+  const planMonth = p.action === "draft" && piece ? piece.month : p.month;
   const ran = useRef(false);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   const read = useCallback(async () => {
-    const out = await Promise.all(p.roles.map((r) => api.plan(r, p.month, { withDrafts: true })));
+    const out = await Promise.all(p.roles.map((r) => api.plan(r, planMonth, { withDrafts: true })));
     const all = out.flatMap((o) => o.items);
     const zone = out.find((o) => o.timeZone)?.timeZone || null;
     if (alive.current) { setRows(all); if (zone) setTz(zone); }
     return all;
-  }, [api, p.roles, p.month]);
+  }, [api, p.roles, planMonth]);
+  // action draft: read its own row (in its own month) as soon as ARION has made it, and after a reload.
+  useEffect(() => { if (piece && api.ready) void read().catch(() => undefined); }, [piece?.id, read]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Do it once (a reload reads the result kept for this card).
   useEffect(() => {
@@ -88,6 +105,17 @@ export function ContentActionCard(p: ContentActionProps) {
       const already = { ready: 0, moving: 0 };
       const name = (i: PlanItem) => i.draft_title || i.topic;
       try {
+        if (p.action === "draft") {
+          // ONE piece on the owner's topic: its own row, written now (its first draft and questions show here).
+          const out = await api.piece(p.topic || "", p.ownerInput !== false);
+          if (out.itemId) { const month = out.month || p.month; savePiece(p.id, `${out.itemId}|${month}`); if (alive.current) setPiece({ id: out.itemId, month }); }
+          ok = out.started; failed.push(...out.held);
+          if (!out.itemId && !failed.length) failed.push("ARION couldn't make it just now.");
+          const words = ok > 0 ? `ARION started your blog post: ${p.topic}.${p.ownerInput !== false ? " Its first draft and your questions show here in a minute or two." : ""}` : ["Nothing was started.", ...failed.map((f) => `Not done: ${f}`)].join(" ");
+          saveDone(p.id, words);
+          if (alive.current) { setResult(words); setWorking(false); setNothingStarted(ok === 0); }
+          return;
+        }
         if (p.action === "write") {
           // Only rows still to write go to ARION; a piece at its first draft is ready here (ask-ida-owner-words-1208).
           const split = writeSplit(mine);
@@ -131,7 +159,7 @@ export function ContentActionCard(p: ContentActionProps) {
   }, [api.ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The rewrite door (Needs you's "Tell ARION what to change"), through ARION's owner route.
-  const sources = usePreviewSources(p.month, useMemo(() => (rows || []).filter((i) => p.items.includes(i.item_id) && i.status === "drafted"), [rows, p.items]));
+  const sources = usePreviewSources(p.month, useMemo(() => (rows || []).filter((i) => itemIds.includes(i.item_id) && i.status === "drafted"), [rows, itemIds]));
   const postRewrite = async (outputId: string, note: string) => sources.team.post(arionRewritePath(outputId), tellBody(note, null));
 
   // A change or answers: read again until the new version is written.
@@ -151,7 +179,7 @@ export function ContentActionCard(p: ContentActionProps) {
 
   // A write (or answers): read again while any of this card's rows waits its turn or is being written, also after a
   // reload, until each is a draft, its questions, or a failure. Never silent: past 30 minutes it says so.
-  const mineRows = useMemo(() => (rows || []).filter((i) => p.items.includes(i.item_id)), [rows, p.items]);
+  const mineRows = useMemo(() => (rows || []).filter((i) => itemIds.includes(i.item_id)), [rows, itemIds]);
   const stillWriting = writingRows(mineRows).length > 0;
   useEffect(() => {
     if (!stillWriting || gaveUp) return;
@@ -206,7 +234,7 @@ export function ContentActionCard(p: ContentActionProps) {
       {shown.filter((i) => i.status !== "drafted" && !(asking[0] && i.item_id === asking[0].item_id)).map((i) => (
         <p key={i.item_id} className={`rounded-lg px-3 py-2 text-[12px] ring-1 ${i.status === "failed" ? "bg-red-50 text-red-900 ring-red-200" : "bg-slate-50 ring-slate-200"}`} data-content-row={i.status}>
           {(i.status === "approved" || i.status === "drafting") && <Loader2 className="mr-1 inline h-3 w-3 animate-spin text-sky-700" aria-hidden />}
-          <b>{i.label ? `${i.label}: ` : ""}{i.topic}</b> · {rowStateWords(i.status, i.error)}
+          <b>{i.label ? `${i.label}: ` : ""}{i.topic}</b> · {i.status === "questions" ? "first draft written: it shows here after you send the piece below" : rowStateWords(i.status, i.error)}
         </p>
       ))}
       {/* A piece that needs the owner's words: its first draft and questions, answered here (one at a time). */}

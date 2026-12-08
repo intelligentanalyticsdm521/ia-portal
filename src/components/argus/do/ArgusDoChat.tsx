@@ -112,6 +112,9 @@ export interface ArgusDoChatProps {
   fillOnce?: { n: number; text: string } | null;
 }
 
+/** Every screen-made first message already sent, by the ask itself (a chat drawn again never sends it twice). */
+export const AUTO_ASKS_SENT = new WeakSet<object>();
+
 export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onStepAside, locked, foot, onSeeAll, onShowWork, autoAsk = null, strategy = null, onStrategy = null, onInterviewView = null, fillOnce = null }: ArgusDoChatProps) {
   const { pathname } = useLocation();
   const { store, state } = useArgusDoConversation(businessId, chat, api);
@@ -195,7 +198,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     setFreeBusy(true);
     void contentFor().catch(() => null).then((content) => {
       setFreeBusy(false);
-      void store.ask(api, text, page, help, { content, earlier: earlierOf(chat.kept) });
+      void store.ask(api, text, page, help, { content, earlier: earlierOf(chat.kept), project: chat.project ?? null });
     });
   };
   const choose = (requestId: string, choice: PermissionChoice, change?: string, pick?: SchedulePicked) => void store.answer(api, requestId, choice, change, pick);
@@ -264,10 +267,13 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   };
 
   // A screen asked for this chat with its first message ("Plan my social media"): sent once, when the chat is ready.
+  // Once per ask, also when this chat is drawn again (the small chat and the side panel are two of it; production
+  // audit 8 Dec 2026: one "Plan my social media" ran twice, two chats, 28 credits): AUTO_ASKS_SENT keeps the ask.
   const autoSeen = useRef(0);
   useEffect(() => {
-    if (!autoAsk || autoAsk.n === autoSeen.current || state.loading || busy) return;
+    if (!autoAsk || autoAsk.n === autoSeen.current || AUTO_ASKS_SENT.has(autoAsk) || state.loading || busy) return;
     autoSeen.current = autoAsk.n;
+    AUTO_ASKS_SENT.add(autoAsk);
     void send(autoAsk.text);
   }, [autoAsk, state.loading, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 

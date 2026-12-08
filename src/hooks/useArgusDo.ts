@@ -61,6 +61,11 @@ export interface DoChatRef {
   onConversation?: (id: string) => void;
   kept?: readonly ChatMessage[] | null;
   onKept?: (msgs: ChatMessage[]) => void;
+  /**
+   * The chat's project, its name and instructions (ask-ida-owner-words-1208, 8 Dec 2026): sent with EVERY message so
+   * IDA keeps them in a long chat (the IA Articles chat forgot "draft first, then the questions" past 8 turns).
+   */
+  project?: { name: string; instructions: string | null } | null;
 }
 
 export function useArgusDoConversation(

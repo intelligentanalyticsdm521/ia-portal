@@ -20,7 +20,7 @@
 // test/argus-do-lib.test.mjs imports it directly.
 import { ADVICE, OUT_OF_CREDITS_WORDS, type StorageLike } from "./askArgus";
 import { readWebsiteCard, readWebsitePublish, readWebsiteChangeView, websiteChangePath, type WebsiteCard, type WebsitePublish, type WebsiteChangeView } from "./idaWebsiteChanges";
-import { asksAboutThisPage, routeBubble, CLOSEST_WORDS, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
+import { AI_WORK, asksAboutThisPage, routeBubble, CLOSEST_WORDS, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
 import { businessYesterdayIso } from "./businessDates";
 import { connectIntentOf } from "./socialConnect";
 import { intentOf, resolve, TODAY } from "./idaBasic/engine";
@@ -155,15 +155,22 @@ export type Part =
    */
   /** The newsletter IDA wrote with the owner (a draft issue in Newsletter Studio); action publish = the owner's yes, done once by the card. */
   | { type: "newsletter"; issueId: number; action: "publish" | null }
-  | { type: "content_action"; id: string; month: string; roles: string[]; action: ContentActionKind; items: string[]; refs: string[]; change: string | null; date: string | null; answers: string[] | null; words: string; at?: string | null }
+  | { type: "content_action"; id: string; month: string; roles: string[]; action: ContentActionKind; items: string[]; refs: string[]; change: string | null; date: string | null; answers: string[] | null; words: string; at?: string | null;
+      /** action draft: ONE new blog piece on the owner's topic (ask-ida-owner-words-1208), with or without their questions. */
+      topic?: string | null; ownerInput?: boolean }
   /**
    * The chat's Documents pane, as IDA was asked (ask-ida-owner-words-1208, 8 Dec 2026: "can you clear the documents
    * section for anything that has been approved"): hide = true hides what is approved or sent (nothing deleted), false
    * shows all again. titles = what IDA said it hid. at = when IDA said it (the newer of this and the pane's own button wins).
    */
-  | { type: "docs_filter"; hide: boolean; titles: string[]; at: string | null };
+  | { type: "docs_filter"; hide: boolean; titles: string[]; at: string | null }
+  /**
+   * How IDA did this answer (Codex 8 Dec 2026: the pane said only "No web pages were used in this chat"): which IDA
+   * and model, each tool that ran (ok or failed), the work it started. Drawn in How IDA did this, never in the chat.
+   */
+  | { type: "how"; engine: string; models: string[]; tools: Array<{ name: string; words: string; ok: boolean }>; started: string[] };
 
-export const CONTENT_ACTIONS = Object.freeze(["approve", "change", "move", "remove", "write", "answer", "show"] as const);
+export const CONTENT_ACTIONS = Object.freeze(["approve", "change", "move", "remove", "write", "answer", "show", "draft"] as const);
 export type ContentActionKind = (typeof CONTENT_ACTIONS)[number];
 
 export interface Turn { parts: Part[] }
@@ -382,6 +389,10 @@ export function readPart(v: unknown): Part | null {
       const issueId = typeof v.issueId === "number" && Number.isInteger(v.issueId) && v.issueId > 0 ? v.issueId : null;
       return issueId ? { type: "newsletter", issueId, action: v.action === "publish" ? "publish" : null } : null;
     }
+    case "how": {
+      const tools = arr(v.tools).filter(isRec).map((t) => ({ name: str(t.name), words: str(t.words) || str(t.name), ok: t.ok !== false })).filter((t) => t.name).slice(0, 20);
+      return { type: "how", engine: str(v.engine) || "IDA", models: arr(v.models).map(str).filter(Boolean).slice(0, 4), tools, started: arr(v.started).map(str).filter(Boolean).slice(0, 10) };
+    }
     case "docs_filter": {
       if (typeof v.hide !== "boolean") return null;
       return { type: "docs_filter", hide: v.hide, titles: arr(v.titles).map(str).filter(Boolean).slice(0, 60), at: str(v.at) && !Number.isNaN(Date.parse(str(v.at))) ? str(v.at) : null };
@@ -389,7 +400,8 @@ export function readPart(v: unknown): Part | null {
     case "content_action": {
       const id = str(v.id); const month = str(v.month); const action = str(v.action) as ContentActionKind;
       const items = arr(v.items).map(str).filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 40);
-      if (!id || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !CONTENT_ACTIONS.includes(action) || !items.length) return null;
+      const topic = action === "draft" ? str(v.topic).slice(0, 300) : "";
+      if (!id || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !CONTENT_ACTIONS.includes(action) || (action === "draft" ? !topic : !items.length)) return null;
       const roles = [...new Set(arr(v.roles).map(str).filter((r) => r === "arion.blog" || r === "arion.social"))].sort();
       const date = /^\d{4}-\d{2}-\d{2}$/.test(str(v.date)) ? str(v.date) : null;
       return {
@@ -398,6 +410,7 @@ export function readPart(v: unknown): Part | null {
         answers: Array.isArray(v.answers) ? v.answers.map((a) => (typeof a === "string" ? a : "")).slice(0, 10) : null, words: str(v.words) || "Working on it",
         // When IDA made the card (ask-ida-owner-words-1208): drawn later, it shows its rows and never does the ask again.
         at: !Number.isNaN(Date.parse(str(v.at))) && str(v.at) ? str(v.at) : null,
+        ...(action === "draft" ? { topic, ownerInput: v.ownerInput !== false } : {}),
       };
     }
     case "strategy_flow": {
@@ -615,6 +628,8 @@ export interface AskOptions {
   content?: unknown;
   /** A chat that started before IDA's work chats: its earlier messages, for the first turn on the server (20 Nov 2026). */
   earlier?: Array<{ from: "you" | "ida"; text: string }> | null;
+  /** The chat's project (its name and instructions), with every message (ask-ida-owner-words-1208). */
+  project?: { name: string; instructions: string | null } | null;
 }
 
 export interface ArgusDoApi {
@@ -646,6 +661,7 @@ export function createArgusDoApi(t: DoTransport): ArgusDoApi {
       if (opts.help?.length) body.help = opts.help;
       if (opts.content) body.content = opts.content;
       if (opts.earlier?.length) body.earlier = opts.earlier;
+      if (opts.project?.name) body.project = { name: opts.project.name.slice(0, 60), instructions: (opts.project.instructions || "").slice(0, 2000) || null };
       return readAnswer(await t.post<unknown>(DO_PATHS.ask, body));
     },
     answer: async (requestId, choice, change, pick) => {
@@ -1043,6 +1059,10 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   if (STUCK.test(t)) return { kind: "free", route: { kind: "ticket" } };
   // Planning a month of content is IDA's (ARION's month plan), never IDA Basic's canned How To.
   if (asksToPlanMonth(t)) return { kind: "do" };
+  // Writing is IDA's work, also as a follow-up to an IDA Basic answer (Codex 8 Dec 2026, Ask IDA's full page: "write it
+  // using what you know" got IDA Basic's "That's AI work ... Or ask on Ask IDA's full page", on that very page). IDA's
+  // server answers it; a business on IDA Basic gets the one honest line about IDA Advanced from there.
+  if (AI_WORK.test(t) || /^(ok(ay)?,? |yes,? |sure,? |then |now |so )?(just )?(write|draft|rewrite) (it|that|this|them|one|me)\b/i.test(t)) return { kind: "do" };
   // IDA Basic first for a problem, how the last step went, and a follow-up about what was just asked
   // (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING, 16 Nov 2026): "I'm having problems getting my
   // LinkedIn posts to work" is troubleshooting, never the connect answer. Where IDA does work, "who owes

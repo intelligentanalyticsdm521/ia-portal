@@ -4298,6 +4298,11 @@ export function postArionContentPlanWrite(params: ArionCallParams & { itemIds: s
   return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.write, method: 'POST', body: { itemIds: params.itemIds, ...(params.asked ? { asked: true } : {}) }, timeoutMs: 60_000 });
 }
 
+/** ONE blog piece on the owner's topic, written now (ask-ida-owner-words-1208): { item_id, month, started, refused }. */
+export function postArionContentPlanPiece(params: ArionCallParams & { topic: string; ownerInput: boolean }) {
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.piece, method: 'POST', body: { topic: params.topic, owner_input: params.ownerInput }, timeoutMs: 60_000 });
+}
+
 /** Social Hub > Plan: this business's post style in words (7 Dec 2026: infographics by default). */
 export function getArionSocialStyle(params: ArionCallParams) {
   return arionPlanRequest<unknown>({ ...params, path: SOCIAL_WEEK_PATHS.style });

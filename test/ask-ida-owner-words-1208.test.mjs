@@ -137,3 +137,64 @@ test("5: the Documents pane hides what is approved or sent (nothing deleted) and
   assert.match(read("src/components/argus/do/ArgusDoParts.tsx"), /case "docs_filter":\s*\/\/[^\n]*\n\s*return <DocsFilterLine hide=\{p\.hide\} titles=\{p\.titles\} at=\{p\.at\} \/>;/);
   assert.match(read("src/components/argus/do/ArgusDoChat.tsx"), /documents: documentsState\(docsPane\.docs, docsPane\.hideDone\)/, "IDA reads the pane's titles with the message");
 });
+
+// -- Codex run 2026-12-08-askida-content and the production audit (same day) --------------------------------------
+import { doRoute, createArgusDoApi } from "../src/lib/argusDo.ts";
+import { answersHow } from "../src/lib/idaWork.ts";
+import { readPieceAnswer } from "../src/lib/contentPlanChat.ts";
+
+test("A: a direct ask to draft one piece is its own card (action draft, its topic), never a month row", () => {
+  const p = readPart({ type: "content_action", id: "x", month: "2026-12", action: "draft", items: [], refs: [], topic: "Getting your lawn ready for winter", ownerInput: true, at: "2026-12-08T18:00:00Z" });
+  assert.equal(p.action, "draft");
+  assert.equal(p.topic, "Getting your lawn ready for winter");
+  assert.equal(p.ownerInput, true);
+  assert.deepEqual(p.items, []);
+  assert.equal(readPart({ type: "content_action", id: "x", month: "2026-12", action: "draft", items: [] }), null, "no topic, no card");
+  assert.deepEqual(readPieceAnswer({ data: { item_id: "C3333333-3333-4333-8333-333333333333", month: "2026-12", started: 1, refused: [] } }), { itemId: "c3333333-3333-4333-8333-333333333333", month: "2026-12", started: 1, held: [] });
+  const c = read("src/components/argus/knowledge/ContentActionCard.tsx");
+  assert.match(c, /const out = await api\.piece\(p\.topic \|\| "", p\.ownerInput !== false\);/);
+  assert.match(c, /const mineRows = useMemo\(\(\) => \(rows \|\| \[\]\)\.filter\(\(i\) => itemIds\.includes\(i\.item_id\)\), \[rows, itemIds\]\);/, "the card shows only its own row");
+});
+
+test("B: on Ask IDA's own chat, writing is IDA's work, also as a follow-up to an IDA Basic answer", () => {
+  const turns = [{ from: "you", text: "how do I write a blog post" }, { from: "ida", text: "Open Website > Posts ...", basic: { state: "answer" } }];
+  for (const t of ["write it using what you know", "Write the first draft of a blog post about getting your lawn ready for winter", "ok, write it", "draft one for me"]) {
+    assert.deepEqual(doRoute(t, "/app/services/argus_chat", { turns }), { kind: "do" }, t);
+  }
+});
+
+test("C: How IDA did this lists, per answer, which IDA and model, each tool ok or failed, and the work started", () => {
+  const entries = [
+    { from: "you", text: "hi" },
+    { from: "help", message: { text: "Open Website > Posts" } },
+    { from: "argus", parts: [{ type: "text", text: "old" }] },
+    { from: "argus", parts: [{ type: "text", text: "Here is the draft." }, { type: "how", engine: "IDA Advanced", models: ["Sonnet"], tools: [{ name: "show_content", words: "showed content in the chat", ok: true }, { name: "content_do", words: "asked ARION to act on plan rows", ok: false }], started: ["Your first draft to read (T6)"] }] },
+  ];
+  const a = answersHow(entries);
+  assert.equal(a[0].n, 3);
+  assert.equal(a[0].engine, "IDA Advanced (Sonnet)");
+  assert.deepEqual(a[0].tools, [{ words: "showed content in the chat", ok: true }, { words: "asked ARION to act on plan rows", ok: false }]);
+  assert.deepEqual(a[0].started, ["Your first draft to read (T6)"]);
+  assert.match(a[1].engine, /Not recorded/);
+  assert.match(a[2].engine, /^IDA Basic/);
+  assert.equal(readPart({ type: "how", engine: "IDA Advanced", models: ["Sonnet"], tools: [], started: [] }).type, "how");
+  const col = read("src/components/ida/IdaWork.tsx");
+  assert.match(col, /data-ida-answer-tool=\{t\.ok \? "ok" : "failed"\}/);
+  assert.match(read("src/pages/argus/AskArgusPage.tsx"), /answers=\{view === "projects" \|\| view === "needs" \? \[\] : work\.answers\}/);
+});
+
+test("audit 3: the chat's project instructions go with every message", async () => {
+  let sent = null;
+  const api = createArgusDoApi({ get: async () => ({}), post: async (_p, body) => { sent = body; return { data: { conversationId: "c", turn: { parts: [] } } }; } });
+  await api.ask("write the Take", { project: { name: "Content", instructions: "Draft first, then 5-8 questions." } });
+  assert.deepEqual(sent.project, { name: "Content", instructions: "Draft first, then 5-8 questions." });
+  assert.match(read("src/components/argus/do/ArgusDoChat.tsx"), /project: chat\.project \?\? null/);
+  assert.match(read("src/pages/argus/AskArgusPage.tsx"), /project: project \? \{ name: project\.name, instructions: project\.instructions \|\| null \} : null/);
+});
+
+test("audit 5: a screen's first message is sent once, also when the chat is drawn again", () => {
+  const c = read("src/components/argus/do/ArgusDoChat.tsx");
+  assert.match(c, /AUTO_ASKS_SENT\.has\(autoAsk\)/);
+  assert.match(c, /AUTO_ASKS_SENT\.add\(autoAsk\);\s*void send\(autoAsk\.text\);/);
+  assert.match(read("src/components/argus/AskArgusPanel.tsx"), /const onDoAsked = \(text: string\) => \{\s*\/\/[^\n]*\n\s*setAutoAsk\(null\);/);
+});
