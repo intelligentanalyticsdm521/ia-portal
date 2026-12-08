@@ -3,7 +3,7 @@ import { AGENCY_PLATFORM_ENABLED } from '../config/featureFlags';
 import { AGENCY_START_KEY, AGENCY_START_PATH } from '../lib/agencyWorkspace';
 import { useIsAuthenticated, useMsal } from '@azure/msal-react';
 import { BrowserAuthError, InteractionStatus } from '@azure/msal-browser';
-import { useAccessToken } from '../auth/useAccessToken';
+import { useAccessToken, signedInAccount } from '../auth/useAccessToken';
 import { useAppState } from './AppState';
 import { PlatformApiError, selectTenant, sessionVerify } from '../lib/platformApi';
 import { retryWithBackoff } from '../lib/authRetry';
@@ -138,7 +138,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     const params = new URLSearchParams(window.location.search);
     if (params.get('welcome') !== '1') return;
     const accounts = msal.getAllAccounts();
-    const active = msal.getActiveAccount() ?? accounts[0] ?? null;
+    const active = signedInAccount(msal, accounts) ?? null;
     if (active) {
       const other = welcomeEmailForOther(window.location.search, accountEmail(active));
       if (!other) return; // the link's own sign-in: the session check runs as it

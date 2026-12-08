@@ -23,7 +23,7 @@ test("the signed-in email comes from the account's username, else its email clai
 test("the welcome step decides only after MSAL has started, from the cached sign-ins", () => {
   const gate = readFileSync(new URL("../src/app/AppGate.tsx", import.meta.url), "utf8");
   assert.match(gate, /if \(inProgress !== InteractionStatus\.None\) return;/);
-  assert.match(gate, /const active = msal\.getActiveAccount\(\) \?\? accounts\[0\] \?\? null;/);
+  assert.match(gate, /const active = signedInAccount\(msal, accounts\) \?\? null;/);
   assert.match(gate, /welcome_create_redirect:\$\{String\(hint \|\| ''\)\.toLowerCase\(\)\}/);
   assert.match(gate, /if \(welcomeEmailForOther\(window\.location\.search, accountEmail\(activeAccount\)\)\) return;/);
 });
