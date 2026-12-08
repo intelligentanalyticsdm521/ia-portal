@@ -178,8 +178,8 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
             )}
             <div role="radiogroup" aria-label="How to pay the final pay" className="space-y-2" data-tour="worker-final-pay-choices">
               {(p.choices || []).map((c) => (
-                <label key={c.key} className="flex cursor-pointer items-start gap-2 rounded-md border border-gray-200 p-3" style={choice === c.key ? { borderColor: ACCENT } : undefined} data-final-pay-choice={c.key}>
-                  <input type="radio" name="final-pay-choice" className="mt-1" checked={choice === c.key} onChange={() => setChoice(c.key)} />
+                <label key={c.key} className={`flex items-start gap-2 rounded-md border border-gray-200 p-3 ${c.disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`} style={choice === c.key ? { borderColor: ACCENT } : undefined} data-final-pay-choice={c.key} data-final-pay-choice-disabled={c.disabled ? "1" : undefined}>
+                  <input type="radio" name="final-pay-choice" className="mt-1" checked={choice === c.key} disabled={!!c.disabled} onChange={() => setChoice(c.key)} />
                   <span><b className="block text-sm text-gray-900">{c.title}</b><span className="block text-xs text-gray-600">{c.words}</span></span>
                 </label>
               ))}

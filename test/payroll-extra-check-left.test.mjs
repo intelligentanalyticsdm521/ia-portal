@@ -29,3 +29,8 @@ test("the final pay window shows the $0.00 next step and keeps it when the lines
   assert.match(fin, /data-final-pay-zero>\{p\.zero_words\}/);
   assert.match(fin, /zero_words: d\.zero_words \?\? null/);
 });
+test("a final pay choice the server marks disabled cannot be picked, and the How To says why", () => {
+  assert.match(fin, /disabled=\{!!c\.disabled\} onChange=\{\(\) => setChoice\(c\.key\)\}/);
+  const how = fs.readFileSync(new URL("../src/help/howto/stella-payroll.ts", import.meta.url), "utf8");
+  assert.match(how, /it waits until the last day worked has passed, because it is paid right away/);
+});

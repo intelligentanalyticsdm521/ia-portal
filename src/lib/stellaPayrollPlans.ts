@@ -244,7 +244,8 @@ export interface FinalPayData {
     // Tracked paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 4 screen 3): the rows come from each rule's balance;
     // a typed number overrides them, with a reason.
     tracked?: boolean; balance_hours?: number; overridden?: boolean; override_reason?: string | null; reason_label?: string };
-  choices?: Array<{ key: "next_payroll" | "extra_check"; title: string; words: string }>;
+  /** `disabled`: an extra check waits until the last day has passed (its words say so). */
+  choices?: Array<{ key: "next_payroll" | "extra_check"; title: string; words: string; disabled?: boolean }>;
   crew_words?: string; later_label?: string; set_label?: string;
   saved?: null | { last_day_worked: string; choice: string; choice_words: string };
   extra_check_route?: string;
