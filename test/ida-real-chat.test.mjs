@@ -87,7 +87,7 @@ test("D: the chat sends the state; an older chat in a work business is a work ch
 
 test("E: ContentActionCard does each action once, with the owner's own routes, then shows the previews", () => {
   const c = read("src/components/argus/knowledge/ContentActionCard.tsx");
-  assert.match(c, /if \(readDone\(p\.id\) \|\| p\.action === "show"\) return;/, "never twice");
+  assert.match(c, /if \(readDone\(p\.id\) \|\| p\.action === "show" \|\| asks\) return;/, "never twice");
   assert.match(c, /await api\.approveDraft\(i\.output_id\)/);
   assert.match(c, /arionRewritePath\(outputId\), tellBody\(note, null\)/);
   assert.match(c, /api\.patchItem\(i\.item_id, \{ planned_at: at \}\)/);

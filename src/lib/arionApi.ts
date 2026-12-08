@@ -4268,9 +4268,10 @@ export function getArionContentPlan(params: ArionCallParams & { month: string; r
 }
 
 /** The owner's answers to a planned piece's questions (Ask IDA's chat, D-IDA-CONTENT-PLAN-NOT-IN-CHAT). */
-export function postArionContentPlanAnswers(params: ArionCallParams & { itemId: string; answers: Array<string | null>; notes?: string | null }) {
+export function postArionContentPlanAnswers(params: ArionCallParams & { itemId: string; answers: Array<string | null>; notes?: string | null; keep?: boolean }) {
   // The owner's notes on the first draft ride with the answers (ask-ida-owner-words-1208); ARION's rewrite reads both.
-  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.answers(params.itemId), method: 'POST', body: { answers: params.answers, ...(params.notes ? { notes: params.notes } : {}) } });
+  // keep (ask-ida-pass2-1208): saved into the same answers, the piece keeps waiting, nothing is rewritten.
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.answers(params.itemId), method: 'POST', body: { answers: params.answers, ...(params.notes ? { notes: params.notes } : {}), ...(params.keep ? { keep: true } : {}) } });
 }
 /** The month's Take topics: kept (GET), offered (POST, one model call, kept), picked (POST). */
 export function getArionTakeTopics(params: ArionCallParams & { month: string }) {
@@ -4299,8 +4300,9 @@ export function postArionContentPlanWrite(params: ArionCallParams & { itemIds: s
 }
 
 /** ONE blog piece on the owner's topic, written now (ask-ida-owner-words-1208): { item_id, month, started, refused }. */
-export function postArionContentPlanPiece(params: ArionCallParams & { topic: string; ownerInput: boolean; write?: boolean }) {
-  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.piece, method: 'POST', body: { topic: params.topic, owner_input: params.ownerInput, ...(params.write === false ? { write: false } : {}) }, timeoutMs: 60_000 });
+export function postArionContentPlanPiece(params: ArionCallParams & { topic: string; ownerInput: boolean; write?: boolean; plannedAt?: string | null }) {
+  // plannedAt (ask-ida-pass2-1208): the plan day IDA named in the chat ("I put it on your plan for Tue, Dec 15").
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.piece, method: 'POST', body: { topic: params.topic, owner_input: params.ownerInput, ...(params.write === false ? { write: false } : {}), ...(params.plannedAt ? { planned_at: params.plannedAt } : {}) }, timeoutMs: 60_000 });
 }
 
 /** Social Hub > Plan: this business's post style in words (7 Dec 2026: infographics by default). */

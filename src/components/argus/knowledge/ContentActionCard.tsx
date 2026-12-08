@@ -4,13 +4,15 @@
 // "approve the social ones", "make the Dec 8 post shorter", "move the Take to Dec 10", "drop the SMS one", "show me the
 // referral program post"; IDA's model (LUMEN contentChat.js) names the rows and the chat does it HERE, once, with the
 // owner's own sign-in, through the same ARION owner routes the buttons use:
-//   approve  Needs you's Approve (each goes out on its planned date)
-//   change   Tell ARION what to change (the Needs you editor's Rewrite), then the new version shows here
-//   move     the plan row's new day (same time of day)
-//   remove   a topic leaves the plan; a written draft is skipped
-//   write    Write these drafts (pieces that need the owner's words ask their questions here first)
-//   answer   the owner's answers to one piece's questions; ARION rewrites it in their style
-//   show     the previews of those drafts
+//   approve    Needs you's Approve (each goes out on its planned date)
+//   change     Tell ARION what to change (the Needs you editor's Rewrite), then the new version shows here
+//   move       the plan row's new day (same time of day)
+//   remove     a topic leaves the plan; a written draft is skipped
+//   write      Write these drafts (pieces that need the owner's words ask their questions here first)
+//   answer     answers given in the chat are SAVED into the piece's answers (the same ones its form shows); only the
+//              form's Send my notes and answers sends them to ARION for the rewrite (ask-ida-pass2-1208)
+//   questions  a piece's questions (its article one tap away), or ONE question asked in the chat (ask-ida-pass2-1208)
+//   show       the previews of those drafts
 // Then each draft named shows as its document card (DraftDocs: Preview opens it in the right pane), with the result in words. Done once: a reload shows
 // the result again, never does it twice.
 //
@@ -20,6 +22,11 @@
 // ARION STARTED or "Nothing was started" with why, and reads again while any of its rows waits or is being written
 // (also after a reload) until each is a draft, its questions, or a failure in plain words. A piece that needs the
 // owner's words shows its first draft and questions right here, answered in the chat.
+//
+// ask-ida-pass2-1208 (Codex 8 Dec 2026): the piece the owner names is drawn first and any other is one tap away (Read
+// it now); after Send my notes and answers the card says ARION is still rewriting and, when it is done, draws the new
+// version in full with its notes and answers marked used; the rows' state on the server wins over any words this card
+// kept ("Nothing was started" never sits beside a written piece); a new piece names its plan day with Change the date.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
@@ -27,21 +34,30 @@ import { usePreviewSources } from "../../../hooks/usePreviewSources";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { arionRewritePath, tellBody } from "../../../lib/draftPreview";
 import { draftNumbers } from "../../../lib/chatPreview";
-import { actionDoneWords, actionErrorWords, actionIsFresh, movedIso, needsPress, pressWords, rowStateWords, writeResultNow, writeSplit, writingRows } from "../../../lib/contentState";
-import { ownerPieceStep } from "../../../lib/ownerWords";
+import {
+  CONTENT_CHANGED, actionDoneWords, actionErrorWords, actionIsFresh, actionLineNow, askingOrder, mergeAnswers, movedIso, needsPress, notNowWords,
+  plannedAtOf, pressWords, rowStateWords, usedWords, writeResultNow, writeSplit, writingRows,
+} from "../../../lib/contentState";
+import { OWNER_WORDS, ownerPieceStep, questionWords } from "../../../lib/ownerWords";
 import { writeOrder } from "../../../lib/contentPlanChat";
-import type { PlanItem } from "../../../lib/agentKnowledge";
+import { formatInZone, type PlanItem } from "../../../lib/agentKnowledge";
 import type { ContentActionKind } from "../../../lib/argusDo";
 import { DraftDocs } from "./DraftDocs";
-import { QuestionsBox } from "./ContentPlanChatCard";
+import { ArticleBody, FoldedArticle, OtherPieces, QuestionsBox } from "./ContentPlanChatCard";
 
 const DONE_KEY = (id: string) => `ida.contentAction.${id}`;
 const readDone = (id: string): string | null => { try { return window.localStorage.getItem(DONE_KEY(id)); } catch { return null; } };
 const saveDone = (id: string, words: string) => { try { window.localStorage.setItem(DONE_KEY(id), words); } catch { /* the result still shows */ } };
+// The rows whose notes and answers THIS card sent: their rewrite is drawn here in full when ARION is done (and after a reload).
+const SENT_KEY = (id: string) => `ida.contentSent.${id}`;
+const readSent = (id: string): string[] => { try { return (window.localStorage.getItem(SENT_KEY(id)) || "").split(",").filter(Boolean); } catch { return []; } };
+const saveSent = (id: string, ids: string[]) => { try { window.localStorage.setItem(SENT_KEY(id), ids.join(",")); } catch { /* shown while this tab is open */ } };
 const POLL_MS = 5_000;
 const POLL_GIVE_UP_MS = 4 * 60_000;
 /** A write: each piece is researched and written one at a time (a Take's first draft and questions take minutes). */
 const WRITE_POLL_GIVE_UP_MS = 30 * 60_000;
+const PLAIN = "inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px] text-slate-700 disabled:opacity-40";
+const changed = (itemId: string) => { try { window.dispatchEvent(new CustomEvent(CONTENT_CHANGED, { detail: itemId })); } catch { /* the next read shows it */ } };
 
 export interface ContentActionProps {
   id: string; month: string; roles: string[]; action: ContentActionKind; items: string[]; refs: string[];
@@ -51,6 +67,10 @@ export interface ContentActionProps {
   /** action draft: ONE new blog piece on this topic (POST /arion/content-plan/piece), never another planned row. */
   topic?: string | null;
   ownerInput?: boolean;
+  /** action questions: the ONE question IDA asks in the chat (1-based); action answer: the question it answers. */
+  question?: number | null;
+  /** action answer: saved, never sent (LUMEN sends it; an answer card from the chat is always kept either way). */
+  keep?: boolean;
 }
 
 const PIECE_KEY = (id: string) => `ida.contentPiece.${id}`;
@@ -59,6 +79,8 @@ const savePiece = (id: string, itemId: string) => { try { window.localStorage.se
 
 export function ContentActionCard(p: ContentActionProps) {
   const api = useAgentKnowledge();
+  const act = String(p.action);
+  const asks = act === "questions";
   const [rows, setRows] = useState<PlanItem[] | null>(null);
   const [tz, setTz] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(() => readDone(p.id));
@@ -67,6 +89,9 @@ export function ContentActionCard(p: ContentActionProps) {
   const [busy, setBusy] = useState(false);
   const [nothingStarted, setNothingStarted] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
+  const [sent, setSent] = useState<string[]>(() => readSent(p.id));
+  const [focus, setFocus] = useState<string | null>(null);
+  const [seconds, setSeconds] = useState(0);
   // action draft: the row ARION made for this card's topic (kept so a reload shows the same row).
   const [piece, setPiece] = useState<{ id: string; month: string } | null>(() => {
     const kept = p.action === "draft" || p.action === "add" ? readPiece(p.id) : null;
@@ -89,6 +114,13 @@ export function ContentActionCard(p: ContentActionProps) {
   }, [api, p.roles, planMonth]);
   // action draft: read its own row (in its own month) as soon as ARION has made it, and after a reload.
   useEffect(() => { if (piece && api.ready) void read().catch(() => undefined); }, [piece?.id, read]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Another card in this chat changed a row (an answer saved from the chat): read again, so every card agrees.
+  useEffect(() => {
+    if (!api.ready) return undefined;
+    const again = () => { void read().catch(() => undefined); };
+    window.addEventListener(CONTENT_CHANGED, again);
+    return () => window.removeEventListener(CONTENT_CHANGED, again);
+  }, [api.ready, read]);
 
   // Do it once (a reload reads the result kept for this card). Approve and Take out wait for the owner's press
   // (test bank B8/B9, 8 Dec 2026: an approve ran by itself as the card was drawn; "clear them off my list" took out
@@ -99,7 +131,7 @@ export function ContentActionCard(p: ContentActionProps) {
     void (async () => {
       let all: PlanItem[] = [];
       try { all = await read(); } catch (err) { setResult(`I couldn't read the plan just now. ${apiErrorMessage(err)}`); return; }
-      if (readDone(p.id) || p.action === "show") return;
+      if (readDone(p.id) || p.action === "show" || asks) return;
       // Drawn later (another browser, another day): the rows show as they are; the ask is never done twice.
       if (!actionIsFresh(p.at)) return;
       if (needsPress(p.action)) { if (alive.current) setConfirming(true); return; }
@@ -121,7 +153,7 @@ export function ContentActionCard(p: ContentActionProps) {
     try {
       if (p.action === "add") {
         // The owner's chosen topic onto the plan (test bank B15): its own row, by its title; nothing written yet.
-        const out = await api.piece(p.topic || "", p.ownerInput !== false, false);
+        const out = await api.piece(p.topic || "", p.ownerInput !== false, false, plannedAtOf(p.date));
         if (out.itemId) { const month = out.month || p.month; savePiece(p.id, `${out.itemId}|${month}`); if (alive.current) setPiece({ id: out.itemId, month }); }
         const words = out.itemId ? `Added to your blog plan: ${p.topic}. Nothing is written yet; say write it when you want it.` : ["Not added.", ...(out.held.length ? out.held : ["ARION couldn't add it just now."]).map((f) => `Not done: ${f}`)].join(" ");
         saveDone(p.id, words);
@@ -129,8 +161,9 @@ export function ContentActionCard(p: ContentActionProps) {
         return;
       }
       if (p.action === "draft") {
-        // ONE piece on the owner's topic: its own row, written now (its first draft and questions show here).
-        const out = await api.piece(p.topic || "", p.ownerInput !== false);
+        // ONE piece on the owner's topic: its own row, written now (its first draft and questions show here), on the
+        // plan day IDA named in the chat (ask-ida-pass2-1208 item 8).
+        const out = await api.piece(p.topic || "", p.ownerInput !== false, true, plannedAtOf(p.date));
         if (out.itemId) { const month = out.month || p.month; savePiece(p.id, `${out.itemId}|${month}`); if (alive.current) setPiece({ id: out.itemId, month }); }
         ok = out.started; failed.push(...out.held);
         if (!out.itemId && !failed.length) failed.push("ARION couldn't make it just now.");
@@ -148,6 +181,24 @@ export function ContentActionCard(p: ContentActionProps) {
           const out = await api.write(writeOrder(split.send.map((i) => i.item_id), all), { asked: true });
           ok = out.started; failed.push(...out.held);
         }
+      } else if (p.action === "answer") {
+        // Answers given in the chat are SAVED into the piece's answers, never sent (ask-ida-pass2-1208 items 1 and 2):
+        // a plain chat message is never a card answer, and only the form's Send my notes and answers sends them.
+        const i = mine[0];
+        if (!i || i.status !== "questions") failed.push(i ? `${name(i)}: it isn't waiting for your answers any more.` : "That piece isn't on your plan any more.");
+        else {
+          try {
+            await api.answer(i.item_id, mergeAnswers(i.questions || [], p.answers || []), null, true);
+            ok = 1;
+            changed(i.item_id);
+          } catch (err) { failed.push(`${name(i)}: ${actionErrorWords(apiErrorMessage(err))}`); }
+        }
+        const n = (p.answers || []).filter((a) => a && a.trim()).length;
+        const words = ok ? `Saved ${p.question ? `your answer to question ${p.question}` : `${n === 1 ? "your answer" : `your ${n} answers`}`}. Nothing is sent until you press Send my notes and answers.` : failed.map((f) => `Not saved: ${f}`).join(" ");
+        saveDone(p.id, words);
+        if (alive.current) { setResult(words); setWorking(false); setNothingStarted(!ok); }
+        try { await read(); } catch { /* shown on the next read */ }
+        return;
       } else {
         for (const i of mine) {
           try {
@@ -165,9 +216,6 @@ export function ContentActionCard(p: ContentActionProps) {
             } else if (p.action === "remove") {
               if (i.output_id && i.status === "drafted") await api.skipDraft(i.output_id);
               else await api.patchItem(i.item_id, { remove: true });
-            } else if (p.action === "answer") {
-              await api.answer(i.item_id, (p.answers || []).map((a) => (a && a.trim() ? a.trim() : null)));
-              wait[i.item_id] = "answers";
             }
             ok += 1;
           } catch (err) { failed.push(`${name(i)}: ${actionErrorWords(apiErrorMessage(err))}`); }
@@ -180,7 +228,7 @@ export function ContentActionCard(p: ContentActionProps) {
     try { await read(); } catch { /* shown on the next read */ }
   };
   const [confirming, setConfirming] = useState(false);
-  const notNow = () => { const w = "Not done: you said not now."; saveDone(p.id, w); setConfirming(false); setResult(w); };
+  const notNow = () => { const w = notNowWords(p.action); saveDone(p.id, w); setConfirming(false); setResult(w); };
 
 
   // A change or answers: read again until the new version is written.
@@ -212,16 +260,33 @@ export function ContentActionCard(p: ContentActionProps) {
     return () => clearInterval(t);
   }, [stillWriting, gaveUp, read]);
 
+  // The rewrite this card asked for (Send my notes and answers): "still writing" with the seconds while ARION runs.
+  const rewriting = mineRows.filter((i) => sent.includes(i.item_id) && (i.status === "approved" || i.status === "drafting"));
+  useEffect(() => {
+    if (!rewriting.length) { setSeconds(0); return undefined; }
+    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [rewriting.length]);
+
   const [answering, setAnswering] = useState(false);
   const sendAnswers = async (i: PlanItem, answers: Array<string | null>, notes: string | null) => {
     setAnswering(true);
-    try { await api.answer(i.item_id, answers, notes); setWaitingFor((w) => ({ ...w, [i.item_id]: "answers" })); await read(); }
+    try {
+      await api.answer(i.item_id, answers, notes);
+      const next = [...new Set([...sent, i.item_id])];
+      saveSent(p.id, next); setSent(next);
+      setWaitingFor((w) => ({ ...w, [i.item_id]: "answers" }));
+      changed(i.item_id);
+      await read();
+    }
     catch (err) { setResult(`Your answers weren't sent. ${actionErrorWords(apiErrorMessage(err))}`); }
     finally { setAnswering(false); }
   };
 
   const shown = mineRows;
-  const asking = writeOrder(shown.filter((i) => i.status === "questions" && (i.questions || []).length > 0).map((i) => i.item_id), shown)
+  const waitingIds = shown.filter((i) => i.status === "questions" && (i.questions || []).length > 0).map((i) => i.item_id);
+  const orderedIds = askingOrder(act, p.items, waitingIds, writeOrder(waitingIds, shown));
+  const asking = (focus && orderedIds.includes(focus) ? [focus, ...orderedIds.filter((id) => id !== focus)] : orderedIds)
     .map((id) => shown.find((i) => i.item_id === id)!);
   const numbers = new Map(draftNumbers((rows || []).filter((i) => i.status === "drafted")).map((x) => [x.item.item_id, x.n]));
   const approve = async (i: PlanItem) => {
@@ -230,9 +295,38 @@ export function ContentActionCard(p: ContentActionProps) {
     try { await api.approveDraft(i.output_id); await read(); } catch (err) { setResult(`It wasn't approved. ${apiErrorMessage(err)}`); } finally { setBusy(false); }
   };
 
-  // The line as the rows stand now (a first draft that is here is never "Nothing was started").
-  const said = rows === null ? result : writeResultNow(p.action, result, mineRows);
-  const saidNothing = said !== result ? false : nothingStarted || (said || "").startsWith("Nothing was started");
+  // The date of a new piece, and Change the date under it (ask-ida-pass2-1208 item 8).
+  const [newDay, setNewDay] = useState("");
+  const [dating, setDating] = useState(false);
+  const ownItem = ownRow ? mineRows[0] || null : null;
+  const moveDay = async () => {
+    if (!ownItem || !newDay) return;
+    const at = movedIso(ownItem.planned_at, newDay);
+    if (!at) return;
+    setDating(true);
+    try {
+      await api.patchItem(ownItem.item_id, { planned_at: at });
+      const month = newDay.slice(0, 7);
+      if (month !== planMonth) { savePiece(p.id, `${ownItem.item_id}|${month}`); setPiece({ id: ownItem.item_id, month }); }
+      setNewDay("");
+      changed(ownItem.item_id);
+      await read();
+    } catch (err) { setResult(`The date wasn't changed. ${actionErrorWords(apiErrorMessage(err))}`); } finally { setDating(false); }
+  };
+
+  // The line as the rows stand now: the server's row state wins over words this card kept (ask-ida-pass2-1208 item 5;
+  // a first draft that is here is never "Nothing was started", a written piece never "Not done").
+  const kept = result === "Not done: you said not now." ? notNowWords(p.action) : result;
+  const said = rows === null ? kept : actionLineNow(p.action, writeResultNow(p.action, kept, mineRows), mineRows);
+  const saidNothing = said !== kept ? false : nothingStarted || (said || "").startsWith("Nothing was started") || (said || "").startsWith("Not saved");
+
+  // action questions: the piece, and the one question IDA asks in the chat (or all of them with their boxes).
+  const qItem = asks ? shown.find((i) => i.item_id === p.items[0]) || null : null;
+  const qNumber = asks && p.question && qItem ? Math.min(Math.max(1, p.question), (qItem.questions || []).length || 1) : null;
+  // action answer: once every question has an answer saved, the piece's form (with Send) is here too.
+  const answerItem = act === "answer" ? shown.find((i) => i.item_id === p.items[0] && i.status === "questions") || null : null;
+  const allAnswered = !!answerItem && (answerItem.questions || []).every((q) => q.a && q.a.trim());
+  const rewritten = shown.filter((i) => sent.includes(i.item_id) && i.status === "drafted");
 
   return (
     <div className="space-y-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[13px] text-slate-800" data-do-part="content_action" data-content-action={p.action}>
@@ -240,7 +334,7 @@ export function ContentActionCard(p: ContentActionProps) {
         {working || pending || (stillWriting && !gaveUp) ? <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-700" aria-hidden />
           : saidNothing ? <AlertCircle className="h-3.5 w-3.5 text-red-700" aria-hidden />
           : <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden />}
-        {confirming ? "Waiting for your press" : working ? `${p.words}...` : pending ? (p.action === "answer" ? "ARION is rewriting it with your answers..." : "ARION is writing the new version...") : said || (actionIsFresh(p.at) || p.action === "show" ? p.words : "Asked earlier in this chat. Where each piece is now:")}
+        {confirming ? "Waiting for your press" : working ? `${p.words}...` : pending ? (waitingFor[Object.keys(waitingFor)[0]] === "answers" ? "ARION is rewriting it with your notes and answers..." : "ARION is writing the new version...") : said || (actionIsFresh(p.at) || p.action === "show" || asks ? p.words : "Asked earlier in this chat. Where each piece is now:")}
       </p>
       {confirming && (
         <div className="flex flex-wrap items-center gap-2" data-content-confirm={p.action}>
@@ -250,25 +344,67 @@ export function ContentActionCard(p: ContentActionProps) {
         </div>
       )}
       {stillWriting && gaveUp && <p className="text-[11px] text-amber-800" data-content-still-writing>ARION is still on it. This card shows each piece when it's done; Needs you has it too.</p>}
+      {rewriting.length > 0 && !gaveUp && (
+        <p className="flex items-center gap-1.5 text-[12px] text-slate-700" role="status" data-content-rewriting>
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-700" aria-hidden />{OWNER_WORDS.rewriting}{seconds ? ` (${seconds} s)` : ""}... It shows here when it's done.
+        </p>
+      )}
       {p.change && <p className="text-[11px] text-slate-600">Your words: "{p.change}"</p>}
       {rows === null && <p className="text-[11px] text-slate-500">Reading the plan...</p>}
-      {/* Each written draft named: a document card, opening in the right pane (never drawn in the chat). */}
+      {/* A new piece's plan day, with Change the date under it (ask-ida-pass2-1208 item 8). */}
+      {ownItem && ownItem.planned_at && (
+        <div className="flex flex-wrap items-center gap-2 text-[12px]" data-content-plan-day>
+          <span>On your plan for <b>{formatInZone(ownItem.planned_at, tz)}</b>.</span>
+          <label className="flex items-center gap-1 text-[11px] text-slate-700">Change the date
+            <input type="date" value={newDay} onChange={(e) => setNewDay(e.target.value)} className="rounded border border-slate-300 px-1 py-0.5 text-[11px]" data-content-new-day />
+          </label>
+          <button type="button" className={PLAIN} disabled={!newDay || dating} onClick={() => void moveDay()} data-content-move-day>{dating ? "Saving..." : "Save the date"}</button>
+        </div>
+      )}
+      {/* The rewrite this card asked for, in full, with what it used (ask-ida-pass2-1208 item 4). */}
+      {rewritten.map((i) => (
+        <section key={`re-${i.item_id}`} className="space-y-1" aria-label={OWNER_WORDS.newVersion} data-content-rewrite={i.item_id}>
+          <p className="text-[11px] font-semibold text-slate-900">{OWNER_WORDS.newVersion}: {i.draft_title || i.topic}</p>
+          <p className="text-[11px] text-emerald-800" data-content-used>{usedWords(i)}</p>
+          <ArticleBody md={i.draft_body} />
+        </section>
+      ))}
+      {/* Each written draft named: a document card, opening in the right pane. */}
       <DraftDocs
         drafts={shown.filter((i) => i.status === "drafted").map((i) => ({ n: numbers.get(i.item_id) || 0, item: i }))}
         tz={tz} waitingOf={sources.waitingOf} weekOf={sources.weekOf} brand={sources.brand} busy={busy}
         onApprove={(i) => void approve(i)} loadPreview={sources.loadPreview}
       />
-      {/* A piece at its first draft is drawn in full below (the QuestionsBox), not as a second line here. */}
-      {shown.filter((i) => i.status !== "drafted" && !(asking[0] && i.item_id === asking[0].item_id)).map((i) => (
+      {/* A question card: ONE question asked in the chat, or all of them with their boxes; the article one tap away. */}
+      {asks && qItem && qItem.status === "questions" && qNumber && (
+        <div className="space-y-1.5 rounded-lg bg-amber-50 p-3 ring-1 ring-amber-200" data-content-question={qNumber}>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900">{qItem.label ? `${qItem.label}: ` : ""}{qItem.topic} · question {qNumber} of {(qItem.questions || []).length}</p>
+          <p className="text-xs font-medium text-slate-900">{questionWords((qItem.questions || [])[qNumber - 1]?.q)}</p>
+          <p className="text-[11px] text-slate-700">{OWNER_WORDS.answerInChat}</p>
+          <FoldedArticle md={qItem.first_draft} />
+        </div>
+      )}
+      {asks && qItem && qItem.status === "questions" && !qNumber && (
+        <QuestionsBox key={`q-${qItem.item_id}`} item={qItem} step={1} total={1} tz={tz} busy={answering} folded onSend={(a, n) => void sendAnswers(qItem, a, n)} />
+      )}
+      {asks && qItem && qItem.status !== "questions" && <p className="text-[12px] text-slate-700" data-content-row={qItem.status}>{qItem.topic} · {rowStateWords(qItem.status, qItem.error)}</p>}
+      {/* An answer saved from the chat: the article one tap away; with every answer in, the piece's form to send. */}
+      {answerItem && !allAnswered && <FoldedArticle md={answerItem.first_draft} />}
+      {answerItem && allAnswered && (
+        <QuestionsBox key={`a-${answerItem.item_id}`} item={answerItem} step={1} total={1} tz={tz} busy={answering} folded onSend={(a, n) => void sendAnswers(answerItem, a, n)} />
+      )}
+      {/* The rest of the card's rows (a piece waiting for words is drawn below, or one tap away). */}
+      {!asks && act !== "answer" && shown.filter((i) => i.status !== "drafted" && i.status !== "questions").map((i) => (
         <p key={i.item_id} className={`rounded-lg px-3 py-2 text-[12px] ring-1 ${i.status === "failed" ? "bg-red-50 text-red-900 ring-red-200" : "bg-slate-50 ring-slate-200"}`} data-content-row={i.status}>
           {(i.status === "approved" || i.status === "drafting") && <Loader2 className="mr-1 inline h-3 w-3 animate-spin text-sky-700" aria-hidden />}
-          <b>{i.label ? `${i.label}: ` : ""}{i.topic}</b> · {i.status === "questions" ? "first draft written: it shows here after you send the piece below" : rowStateWords(i.status, i.error)}
+          <b>{i.label ? `${i.label}: ` : ""}{i.topic}</b> · {sent.includes(i.item_id) && (i.status === "approved" || i.status === "drafting") ? "ARION is rewriting it with your notes and answers" : rowStateWords(i.status, i.error)}
         </p>
       ))}
-      {/* A piece that needs the owner's words: its first draft and questions, answered here (one at a time). */}
-      {asking[0] && (
+      {/* A piece that needs the owner's words: its first draft and questions, answered here; any other one tap away. */}
+      {!asks && act !== "answer" && asking[0] && (
         <QuestionsBox key={asking[0].item_id} item={asking[0]} {...ownerPieceStep(mineRows, asking[0].item_id)} tz={tz} busy={answering} onSend={(a, n) => void sendAnswers(asking[0], a, n)} />
       )}
+      {!asks && act !== "answer" && asking[0] && <OtherPieces items={asking.slice(1)} tz={tz} onRead={setFocus} />}
       {rows !== null && p.action === "remove" && p.items.filter((id) => !shown.some((i) => i.item_id === id)).length > 0 && (
         <p className="text-[11px] text-slate-600">{p.items.filter((id) => !shown.some((i) => i.item_id === id)).length === 1 ? "It is" : "They are"} no longer in the plan.</p>
       )}

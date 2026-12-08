@@ -45,7 +45,9 @@ test("1: the card's order is article > notes > questions > one Send, with no Rea
   const card = read("src/components/argus/knowledge/ContentPlanChatCard.tsx");
   const box = card.slice(card.indexOf("export function QuestionsBox("), card.indexOf("export function ContentPlanChatCard("));
   const at = (re) => { const m = box.search(re); assert.ok(m >= 0, `missing ${re}`); return m; };
-  const draft = at(/data-plan-first-draft-body dangerouslySetInnerHTML=\{\{ __html: html \}\}/);
+  // ask-ida-pass2-1208: the article is open in the piece's own card (FoldedArticle open), one tap away on a questions card.
+  const draft = at(/<FoldedArticle md=\{item\.first_draft\} open=\{!folded\} \/>/);
+  assert.match(card, /data-plan-first-draft-body dangerouslySetInnerHTML=\{\{ __html: html \}\}/);
   const notes = at(/data-plan-notes-box/);
   const questions = at(/data-plan-question-list/);
   const send = at(/data-plan-send-answers/);
@@ -55,7 +57,7 @@ test("1: the card's order is article > notes > questions > one Send, with no Rea
   assert.match(box, /\{i \+ 1\}\. \{questionWords\(q\.q\)\}/);
   assert.match(box, /onSend\(answers\.map\(\(a\) => a\.trim\(\) \|\| null\), notes\.trim\(\) \|\| null\)/);
   assert.equal(OWNER_WORDS.send, "Send my notes and answers");
-  assert.match(read("src/lib/arionApi.ts"), /body: \{ answers: params\.answers, \.\.\.\(params\.notes \? \{ notes: params\.notes \} : \{\}\) \}/);
+  assert.match(read("src/lib/arionApi.ts"), /body: \{ answers: params\.answers, \.\.\.\(params\.notes \? \{ notes: params\.notes \} : \{\}\), \.\.\.\(params\.keep \? \{ keep: true \} : \{\}\) \}/);
 });
 
 test("1: Send is ready with notes alone or any answer; a Take says it ends with its Take section", () => {
@@ -68,12 +70,13 @@ test("1: Send is ready with notes alone or any answer; a Take says it ends with 
   assert.equal(takeEnding(null), "");
 });
 
-test("1: piece 2 shows only after piece 1 is sent, and is counted as piece 2", () => {
+test("1: piece 2 is counted as piece 2 (and, since ask-ida-pass2-1208, one tap away: Read it now)", () => {
   const rows = [{ item_id: "a", owner_input: true, status: "questions" }, { item_id: "b", owner_input: true, status: "questions" }];
   assert.deepEqual(ownerPieceStep(rows, "a"), { step: 1, total: 2 });
   assert.deepEqual(ownerPieceStep([{ ...rows[0], status: "approved" }, rows[1]], "b"), { step: 2, total: 2 });
   const action = read("src/components/argus/knowledge/ContentActionCard.tsx");
-  assert.match(action, /\{asking\[0\] && \(\s*<QuestionsBox key=\{asking\[0\]\.item_id\} item=\{asking\[0\]\} \{\.\.\.ownerPieceStep\(mineRows, asking\[0\]\.item_id\)\}/, "one piece at a time");
+  assert.match(action, /asking\[0\] && \(\s*<QuestionsBox key=\{asking\[0\]\.item_id\} item=\{asking\[0\]\} \{\.\.\.ownerPieceStep\(mineRows, asking\[0\]\.item_id\)\}/, "one piece at a time");
+  assert.match(action, /<OtherPieces items=\{asking\.slice\(1\)\} tz=\{tz\} onRead=\{setFocus\} \/>/, "the others one tap away");
 });
 
 test("2: one number per question", () => {
@@ -99,7 +102,7 @@ test("4: a write for a piece at its first draft says it is ready, never 'Nothing
   assert.equal(writeResultNow("write", kept, [{ status: "proposed" }]), kept);
   assert.equal(writeResultNow("approve", "Approved: 1 of 1.", [{ status: "questions" }]), "Approved: 1 of 1.");
   const c = read("src/components/argus/knowledge/ContentActionCard.tsx");
-  assert.match(c, /const said = rows === null \? result : writeResultNow\(p\.action, result, mineRows\);/);
+  assert.match(c, /const said = rows === null \? kept : actionLineNow\(p\.action, writeResultNow\(p\.action, kept, mineRows\), mineRows\);/);
 });
 
 test("4: a card drawn later (another browser, another day) shows its rows and never does its ask again", () => {
@@ -152,7 +155,7 @@ test("A: a direct ask to draft one piece is its own card (action draft, its topi
   assert.equal(readPart({ type: "content_action", id: "x", month: "2026-12", action: "draft", items: [] }), null, "no topic, no card");
   assert.deepEqual(readPieceAnswer({ data: { item_id: "C3333333-3333-4333-8333-333333333333", month: "2026-12", started: 1, refused: [] } }), { itemId: "c3333333-3333-4333-8333-333333333333", month: "2026-12", started: 1, held: [] });
   const c = read("src/components/argus/knowledge/ContentActionCard.tsx");
-  assert.match(c, /const out = await api\.piece\(p\.topic \|\| "", p\.ownerInput !== false\);/);
+  assert.match(c, /const out = await api\.piece\(p\.topic \|\| "", p\.ownerInput !== false, true, plannedAtOf\(p\.date\)\);/);
   assert.match(c, /const mineRows = useMemo\(\(\) => \(rows \|\| \[\]\)\.filter\(\(i\) => itemIds\.includes\(i\.item_id\)\), \[rows, itemIds\]\);/, "the card shows only its own row");
 });
 
@@ -219,6 +222,6 @@ test("B15: 'add the second one to my plan' is its own card that adds THAT topic 
   assert.equal(p.action, "add");
   assert.equal(p.topic, "Fall aeration: what it fixes");
   const c = read("src/components/argus/knowledge/ContentActionCard.tsx");
-  assert.match(c, /const out = await api\.piece\(p\.topic \|\| "", p\.ownerInput !== false, false\);/);
+  assert.match(c, /const out = await api\.piece\(p\.topic \|\| "", p\.ownerInput !== false, false, plannedAtOf\(p\.date\)\);/);
   assert.match(read("src/lib/arionApi.ts"), /\.\.\.\(params\.write === false \? \{ write: false \} : \{\}\)/);
 });

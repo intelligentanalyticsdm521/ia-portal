@@ -177,6 +177,21 @@ export function rulesFollowed(kinds: readonly string[], rules: readonly Permissi
 }
 
 
+/**
+ * One line of an answer's work in How IDA did this, labelled for what it was (ask-ida-pass2-1208 item 7; Codex 8 Dec
+ * 2026: "Show me a document preview" read "Started: Showed the 2026-12 content plan"): a card that only SHOWS something
+ * is "Shown", never "Started"; the month card is named in words ("December 2026 in the chat"). PURE.
+ */
+export function startedLine(s: string): { label: "Shown" | "Started"; words: string } {
+  const plan = /^Showed the (\d{4})-(0[1-9]|1[0-2]) content plan$/.exec(s);
+  if (plan) {
+    const month = new Date(Date.UTC(Number(plan[1]), Number(plan[2]) - 1, 15)).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+    return { label: "Shown", words: `${month} in the chat: its plan, written drafts and pieces waiting for you` };
+  }
+  if (/^(Showed|Here they are$|Your first draft to read|The questions for |Question \d+ of \d+|The newsletter card$)/.test(s)) return { label: "Shown", words: s.replace(/^Showed /, "") };
+  return { label: "Started", words: s };
+}
+
 /** One answer's line in How IDA did this (ask-ida-owner-words-1208, Codex 8 Dec 2026). */
 export interface AnswerHow { n: number; engine: string; tools: Array<{ words: string; ok: boolean }>; started: string[] }
 

@@ -33,6 +33,7 @@ import { useMockupBrand } from "../../../hooks/useMockupBrand";
 import { approvableOf, draftNumbers, weeksToRead, type WaitingLike } from "../../../lib/chatPreview";
 import { OWNER_WORDS, ownerDraftHtml, ownerSendWords, questionWords, takeEnding } from "../../../lib/ownerWords";
 import type { WeekDraft } from "../../../lib/socialHub";
+import { CONTENT_CHANGED } from "../../../lib/contentState";
 
 const BTN = "rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40";
 const PLAIN = "inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px] text-slate-700 disabled:opacity-40";
@@ -49,11 +50,62 @@ const ARTICLE = "max-h-[60vh] overflow-y-auto rounded-lg bg-white px-3 py-2 text
  * questions"): the first draft to read, his notes on it, then its questions; one Send for both. The next piece shows
  * only after this one is sent.
  */
-export function QuestionsBox({ item, step, total, tz, busy, onSend }: { item: PlanItem; step: number; total: number; tz: string | null; busy: boolean; onSend: (answers: Array<string | null>, notes: string | null) => void }) {
-  const qs = item.questions || [];
+/** The first draft as an article, open or one tap away (ask-ida-pass2-1208: "the article stays one tap away"). */
+export function FoldedArticle({ md, open: startOpen = false }: { md: string | null | undefined; open?: boolean }) {
+  const [open, setOpen] = useState(startOpen);
+  const html = useMemo(() => ownerDraftHtml(md), [md]);
+  if (!md) return <p className="text-[11px] text-slate-600">{OWNER_WORDS.noDraft}</p>;
+  return (
+    <div data-plan-article-fold={open ? "open" : "closed"}>
+      <button type="button" className={PLAIN} onClick={() => setOpen((o) => !o)} aria-expanded={open} data-plan-read-article>{open ? OWNER_WORDS.hideArticle : OWNER_WORDS.readArticle}</button>
+      {open && <div className={`mt-1 ${ARTICLE}`} data-plan-first-draft-body dangerouslySetInnerHTML={{ __html: html }} />}
+    </div>
+  );
+}
+
+/** A finished article in the chat (the rewrite with the owner's notes and answers, ask-ida-pass2-1208 item 4). */
+export function ArticleBody({ md }: { md: string | null | undefined }) {
+  const html = useMemo(() => ownerDraftHtml(md), [md]);
+  return md ? <div className={ARTICLE} data-plan-rewrite-body dangerouslySetInnerHTML={{ __html: html }} /> : null;
+}
+
+/**
+ * The answers the server holds, kept in step with the form: a field the owner has not typed in follows the server
+ * (an answer IDA saved from the chat one question at a time shows here too); a field they typed in stays theirs.
+ */
+function useServerAnswers(qs: ReadonlyArray<{ a: string | null }>) {
   const [answers, setAnswers] = useState<string[]>(() => qs.map((q) => q.a || ""));
-  const [notes, setNotes] = useState("");
-  const html = useMemo(() => ownerDraftHtml(item.first_draft), [item.first_draft]);
+  const typed = useRef<Set<number>>(new Set());
+  const serverKey = qs.map((q) => q.a || "").join("\u0001");
+  useEffect(() => {
+    setAnswers((cur) => qs.map((q, i) => (typed.current.has(i) ? cur[i] || "" : q.a || "")));
+  }, [serverKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const type = (i: number, v: string) => { typed.current.add(i); setAnswers((a) => qs.map((_, j) => (j === i ? v : a[j] || ""))); };
+  return { answers, type };
+}
+
+/**
+ * The other pieces waiting for the owner's words, each one tap away (ask-ida-pass2-1208 item 3: one at a time is the
+ * default order, never a lock; "it shows here after you send the piece below" is gone).
+ */
+export function OtherPieces({ items, tz, onRead }: { items: PlanItem[]; tz: string | null; onRead: (id: string) => void }) {
+  if (!items.length) return null;
+  return (
+    <ul className="space-y-1" data-plan-other-pieces>
+      {items.map((i) => (
+        <li key={i.item_id} className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-[12px] ring-1 ring-slate-200" data-content-row="questions">
+          <span><b>{i.label ? `${i.label}: ` : ""}{i.topic}</b> · {formatInZone(i.planned_at, tz)} · first draft written, its questions wait for you</span>
+          <button type="button" className={PLAIN} onClick={() => onRead(i.item_id)} data-plan-read-now={i.item_id}>{OWNER_WORDS.readNow}</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function QuestionsBox({ item, step, total, tz, busy, onSend, folded = false }: { item: PlanItem; step: number; total: number; tz: string | null; busy: boolean; onSend: (answers: Array<string | null>, notes: string | null) => void; folded?: boolean }) {
+  const qs = item.questions || [];
+  const { answers, type } = useServerAnswers(qs);
+  const [notes, setNotes] = useState(() => item.notes || "");
   const filled = answers.filter((a) => a.trim()).length;
   const send = ownerSendWords(filled, qs.length, !!notes.trim());
   return (
@@ -63,9 +115,7 @@ export function QuestionsBox({ item, step, total, tz, busy, onSend }: { item: Pl
       <p className="text-[11px] text-slate-700">Goes out {formatInZone(item.planned_at, tz)}. Read ARION's first draft, add your notes, then answer what you can (leave any blank). ARION rewrites it with your notes and answers, in your style{takeEnding(item.label)}.</p>
       <section aria-label={OWNER_WORDS.draftHead} data-plan-first-draft>
         <p className="mb-1 text-[11px] font-semibold text-slate-900">1. {OWNER_WORDS.draftHead}</p>
-        {item.first_draft
-          ? <div className={ARTICLE} data-plan-first-draft-body dangerouslySetInnerHTML={{ __html: html }} />
-          : <p className="text-[11px] text-slate-600">{OWNER_WORDS.noDraft}</p>}
+        <FoldedArticle md={item.first_draft} open={!folded} />
       </section>
       <label className="block" data-plan-notes>
         <span className="block text-[11px] font-semibold text-slate-900">2. {OWNER_WORDS.notesHead}</span>
@@ -78,7 +128,7 @@ export function QuestionsBox({ item, step, total, tz, busy, onSend }: { item: Pl
           {qs.map((q, i) => (
             <label key={i} className="block text-xs text-slate-900" data-plan-question={i}>
               <span className="font-medium">{i + 1}. {questionWords(q.q)}</span>
-              <textarea value={answers[i] || ""} onChange={(e) => setAnswers((a) => a.map((x, j) => (j === i ? e.target.value : x)))} rows={2} className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs" data-plan-answer={i} />
+              <textarea value={answers[i] || ""} onChange={(e) => type(i, e.target.value)} rows={2} className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs" data-plan-answer={i} />
             </label>
           ))}
         </div>
@@ -107,6 +157,7 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
   const [offering, setOffering] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [gaveUp, setGaveUp] = useState(false);
+  const [focus, setFocus] = useState<string | null>(null);
   const alive = useRef(true);
   const offered = useRef(false);
   // The previews' extra reads (D-IDA-NOT-A-REAL-CHAT): Needs you's rows and Social Hub's weeks, by draft id.
@@ -138,6 +189,13 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
   useEffect(() => {
     if (!api.ready) return;
     read().catch((err) => setLoadError(`I couldn't read the plan just now. ${apiErrorMessage(err)}`));
+  }, [api.ready, read]);
+  // Another card in this chat changed a row (an answer saved from the chat one question at a time): read again.
+  useEffect(() => {
+    if (!api.ready) return undefined;
+    const again = () => { void read().catch(() => undefined); };
+    window.addEventListener(CONTENT_CHANGED, again);
+    return () => window.removeEventListener(CONTENT_CHANGED, again);
   }, [api.ready, read]);
   const moving = pollsNow(status, all);
   useEffect(() => {
@@ -212,7 +270,12 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
 
   const answer = async (item: PlanItem, answers: Array<string | null>, notes: string | null) => {
     setBusy(item.item_id); setError(null);
-    try { await api.answer(item.item_id, answers, notes); setNote(`Thanks. ARION is rewriting it with your ${notes ? "notes and answers" : "answers"} now; it shows here when it's done.`); await read(); } catch (err) { setError(apiErrorMessage(err)); } finally { setBusy(null); }
+    try {
+      await api.answer(item.item_id, answers, notes);
+      setNote(`Thanks. ARION is rewriting it with your ${notes ? "notes and answers" : "answers"} now; it shows here when it's done.`);
+      window.dispatchEvent(new CustomEvent(CONTENT_CHANGED, { detail: item.item_id }));
+      await read();
+    } catch (err) { setError(apiErrorMessage(err)); } finally { setBusy(null); }
   };
 
   const approve = async (item: PlanItem) => {
@@ -229,7 +292,9 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
   const toWrite = all.filter((i) => kept[i.item_id] && keptByDefault(all, takesPicked).includes(i.item_id)).map((i) => i.item_id);
   const asking = askingRows(all);
   const pieces = ownerPieces(all, sent);
-  const current = asking.length ? writeOrder(asking.map((i) => i.item_id), all).map((id) => all.find((i) => i.item_id === id)!)[0] : null;
+  const ordered = asking.length ? writeOrder(asking.map((i) => i.item_id), all).map((id) => all.find((i) => i.item_id === id)!) : [];
+  // The owner may read any waiting piece first (Read it now); the writing order is only the default.
+  const current = ordered.find((i) => i.item_id === focus) || ordered[0] || null;
   const drafts = draftedRows(all);
   const pickWords = takePickWords(picks.length);
   const numbered = draftNumbers(drafts);
@@ -367,9 +432,14 @@ export function ContentPlanChatCard({ month, roles }: { month: string; roles: st
       {current && (
         <QuestionsBox key={current.item_id} item={current} step={Math.max(1, pieces.findIndex((p) => p.item_id === current.item_id) + 1)} total={Math.max(pieces.length, asking.length)} tz={tz} busy={busy !== null} onSend={(a, n) => void answer(current, a, n)} />
       )}
+      {current && <OtherPieces items={ordered.filter((i) => i.item_id !== current.item_id)} tz={tz} onRead={setFocus} />}
       {!current && pieces.some((p) => p.status === "approved" || p.status === "drafting") && (
         <p className="flex items-center gap-1.5 text-[12px] text-slate-700" role="status" data-plan-owner-working>
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />ARION is drafting {pieces.find((p) => p.status === "drafting")?.topic || "the next piece"} and writing your questions. They show here in a minute or two.
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{(() => {
+            // A piece whose answers were sent is being REWRITTEN, not asked (ask-ida-pass2-1208 item 4).
+            const p = pieces.find((x) => x.status === "drafting") || pieces.find((x) => x.status === "approved");
+            return p && (p.questions || []).some((q) => q.a) ? `ARION is rewriting ${p.topic} with your notes and answers. It shows here when it's done.` : `ARION is drafting ${p?.topic || "the next piece"} and writing your questions. They show here in a minute or two.`;
+          })()}
         </p>
       )}
       {all.some((i) => i.status === "drafting" && !i.owner_input) && (
