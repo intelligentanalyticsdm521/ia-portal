@@ -48,6 +48,7 @@ import { predict, type NBModel } from "./classifier";
 import { semanticScores, semanticSpace } from "./semantic";
 import { AREAS, PRODUCT_AREA } from "./areas";
 import { PROFIT_DATA_SECTION } from "../profitPlan";
+import { TIME_OFF_BALANCES_SECTION, asksTimeOffBalance } from "../timeOffAnswer";
 import MODEL_JSON from "./intentModel.json";
 
 const MODEL = MODEL_JSON as unknown as NBModel;
@@ -290,6 +291,8 @@ export function intentOf(text: string, turns: readonly Turn[] = [], model: NBMod
   if (INSIGHT.test(t)) return { intent: "insight", p: 1, by: "rule" };
   // Asking how to get more engagement is a how-to, never a problem (N-ASK-IDA-ENGAGEMENT, 19 Nov 2026).
   if (engagementRule && asksEngagement(t)) return { intent: "howto", p: 1, by: "rule" };
+  // How much time off is left is the Balances How To with the numbers in front, never a problem (8 Dec 2026).
+  if (asksTimeOffBalance(t)) return { intent: "howto", p: 1, by: "rule" };
   if (isTrouble(t)) return { intent: "troubleshoot", p: 1, by: "rule" };
   if (TODAY.test(t)) return { intent: "data", p: 1, by: "rule" };
   if (/^\s*(where|which page|which menu)\b|\b(can'?t|can not|cannot|could not|couldn'?t) (find|locate|see where)\b/i.test(t)) return { intent: "whereis", p: 1, by: "rule" };
@@ -699,7 +702,7 @@ const actsMatch = (h: Hit) => h.why.some((w) => w.startsWith("action:") || w.sta
 const objMatch = (h: Hit) => h.why.some((w) => w.startsWith("object:"));
 
 export type BasicResult =
-  | { kind: "answer"; doc: SectionDoc; text: string; meta: BasicMeta; state: "social" | "profit" | "engagement" | null; network: string | null; confidence: number; also?: SectionDoc | null }
+  | { kind: "answer"; doc: SectionDoc; text: string; meta: BasicMeta; state: "social" | "profit" | "engagement" | "timeoff" | null; network: string | null; confidence: number; also?: SectionDoc | null }
   | { kind: "choose"; options: SectionDoc[]; text: string; suggestions: string[]; meta: BasicMeta; confidence: number }
   | { kind: "clarify"; text: string; suggestions: string[]; meta: BasicMeta; confidence: number }
   | { kind: "trouble"; area: string; doc: SectionDoc | null; step: number; of: number; text: string; ticket: boolean; meta: BasicMeta; state: "social" | null; network: string | null; tried: string[] }
@@ -823,6 +826,11 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
   const engagement = corpus.byId.get(ENGAGEMENT_SECTION);
   if (engagement && asksSocialEngagement(t, [...q.objects, ...subjectOf(turns, corpus).objects])) {
     return answerOf(engagement, q, { objects: remember(q, engagement), action: null, section: engagement.id }, 1);
+  }
+  // How much vacation or sick time is left: the Balances How To, with the business's own balances in front (8 Dec 2026).
+  const balances = corpus.byId.get(TIME_OFF_BALANCES_SECTION);
+  if (balances && asksTimeOffBalance(t)) {
+    return answerOf(balances, q, { objects: remember(q, balances), action: null, section: balances.id }, 1);
   }
 
   if (it.intent === "troubleshoot") {
@@ -965,7 +973,7 @@ function answerOf(doc: SectionDoc, q: Resolved, meta: BasicMeta, confidence: num
     // "profit" (17 Nov 2026): the Profit plan's "See what each kind of job really earns" is answered with the business's
     // own numbers in front (live.ts reads GET /profit-plan; lib/profitPlan profitAnswer writes the line).
     // "engagement" (19 Nov 2026): the engagement How To with the business's own last 30 days of social numbers in front.
-    state: doc.id === ENGAGEMENT_SECTION ? "engagement" : network || q.objects.includes("social") ? "social" : doc.id === PROFIT_DATA_SECTION ? "profit" : null, network, confidence, also,
+    state: doc.id === ENGAGEMENT_SECTION ? "engagement" : network || q.objects.includes("social") ? "social" : doc.id === PROFIT_DATA_SECTION ? "profit" : doc.id === TIME_OFF_BALANCES_SECTION ? "timeoff" : null, network, confidence, also,
   };
 }
 

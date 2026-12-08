@@ -26,12 +26,14 @@ import { prepareIndex, toCard, type FeatureAnswerLike, type HelpCard, type HelpI
 import { connectCard, networkCapReached, networkCapWords, stateOf, NETWORK_NAMES, PLAN_PRICING_CARD, type Network, type SocialConnectionLike } from "../socialConnect";
 import type { ChatMessage } from "../askArgus";
 import { profitAnswer, type ProfitPayload } from "../profitPlan";
+import { timeOffAnswer, asksTimeOffBalance } from "../timeOffAnswer";
+import type { TimeOffData } from "../stellaPayrollTimeOff";
 
 /** What IDA Basic keeps on an answer: what it was about, and what the ticket needs. */
 export interface BasicMessageMeta extends BasicMeta {
   /** Live state to read before the answer is shown ("profit": the business's own Profit plan, 17 Nov 2026). */
-  state?: "social" | "profit" | "engagement" | null;
-  /** The question as asked, for a "profit" answer (which kind of job it names). */
+  state?: "social" | "profit" | "engagement" | "timeoff" | null;
+  /** The question as asked, for a "profit" answer (which kind of job it names) or a "timeoff" one (which person it names). */
   asked?: string | null;
   network?: string | null;
   /** The ticket form's prefill (Open a support ticket). */
@@ -162,7 +164,7 @@ export function messageOf(r: BasicResult, question: string, deps: RouteDeps): Me
       const soon = comingSoonLine(r.doc, deps);
       return { text: soon ? `${soon}
 
-${r.text}` : r.text, pages, ...(can ? { cta: { label: can, to: ADVANCED_ROUTE } } : {}), basic: { ...r.meta, state: r.state, network: r.network, ...(r.state === "profit" ? { asked: question } : {}) } } as Message;
+${r.text}` : r.text, pages, ...(can ? { cta: { label: can, to: ADVANCED_ROUTE } } : {}), basic: { ...r.meta, state: r.state, network: r.network, ...(r.state === "profit" || r.state === "timeoff" ? { asked: question } : {}) } } as Message;
     }
     case "choose":
       return { text: r.text, suggestions: r.suggestions, basic: { ...r.meta, offered: r.suggestions } } as Message;
@@ -232,7 +234,8 @@ export function basicRoute(text: string, turns: readonly Turn[], deps: RouteDeps
   const it = intentOf(t, turns);
   // A problem, or how the last step went: IDA Basic's troubleshooting, before anything else
   // (Brandon, 16 Nov 2026: "I'm having problems getting my linked in posts to work" got "LinkedIn is connected").
-  if (it.intent !== "troubleshoot" && it.intent !== "feedback_bad" && it.intent !== "feedback_good") {
+  // "How much vacation is left" is never the plan's limits ("left"): the Balances answer (8 Dec 2026).
+  if (it.intent !== "troubleshoot" && it.intent !== "feedback_bad" && it.intent !== "feedback_good" && !asksTimeOffBalance(t)) {
     if (TODAY.test(t)) return { kind: "data", intent: "today", asked: t };
     const q = resolve(t, turns);
     // A job to do ("cancel my subscription", "reconnect LinkedIn") is the How To's, not a reader's;
@@ -328,6 +331,21 @@ export function withProfitState(m: Message, plan: ProfitPayload | null): Message
   if (!a) return m;
   const pages = a.locked ? [...(m.pages || []), PLAN_PRICING_CARD] : m.pages;
   return { ...m, text: `${a.text}\n\n${m.text}`, pages } as Message;
+}
+
+/**
+ * The Balances How To with the business's own time-off balances in front (8 Dec 2026): "Time off left after the 27 Nov
+ * payroll: Marcus Lee: Vacation 40 hr, Sick time 12 hr; ...", only the people the question names when it names any.
+ * `data` null (could not be read, or no Payroll here): the How To alone. PURE.
+ */
+export function withTimeOffState(m: Message, data: TimeOffData | null): Message {
+  const meta = (m as { basic?: BasicMessageMeta }).basic;
+  if (!meta || meta.state !== "timeoff") return m;
+  const line = timeOffAnswer(data, meta.asked || "");
+  if (!line) return m;
+  return { ...m, text: `${line}
+
+${m.text}` } as Message;
 }
 
 /** The business's social numbers for the last N days (LUMEN GET /my-brand/social/analytics/summary). */

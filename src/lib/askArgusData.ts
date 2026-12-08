@@ -173,6 +173,8 @@ export interface DataSources {
   profitPlan?: (() => Promise<import("./profitPlan").ProfitPayload>) | null;
   /** The last 30 days of social numbers (LUMEN /my-brand/social/analytics/summary), for "how can I increase engagement" (19 Nov 2026). */
   socialSummary?: (() => Promise<import("./idaBasic/route").SocialSummaryLike>) | null;
+  /** Payroll > Time off (8 Dec 2026): the balances for "how much vacation is left". */
+  timeOff?: (() => Promise<import("./stellaPayrollTimeOff").TimeOffData>) | null;
   /** Google Business Profile: connected, and whether an agency connects it for this business (hooks/useGoogleBusinessReader.ts); null when it can't be read here. */
   googleBusiness?: (() => Promise<GoogleBusinessState>) | null;
   /** oliver-api GET /billing/subscriptions rows (monthly or yearly, the renewal date, add-ons); null when unread. */
