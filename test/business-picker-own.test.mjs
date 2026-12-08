@@ -195,7 +195,7 @@ test("a handoff that is not a business id is taken off the address and ignored; 
 test("AppGate honors the pick only for the person's own businesses (unchanged), and signs in once on a handoff", () => {
   const gate = read("src", "app", "AppGate.tsx");
   assert.match(gate, /tenants\.find\(\(t\) => String\(t\.tenantId\)\.toLowerCase\(\) === wanted\)/, "the pick is looked up in tenants[]");
-  assert.match(gate, /tenantToSelect = sessionMatch\?\.tenantId \|\| homeMatch\?\.tenantId \|\| tenants\[0\]\.tenantId;/);
+  assert.match(gate, /tenantToSelect = sessionMatch\?\.tenantId \|\| hostDefaultTenant\(tenants, v\.homeTenantId, window\.location\.hostname\) \|\| homeMatch\?\.tenantId \|\| tenants\[0\]\.tenantId;/);
   assert.match(gate, /if \(isAuthenticated \|\| inProgress !== InteractionStatus\.None\) return;\s*if \(!takeHandoffSignIn\(\)\) return;\s*login\(\);/);
   assert.match(gate, /bootstrapDoneRef\.current = true;\s*finishHandoff\(\);/);
   const main = read("src", "main.tsx");

@@ -15,7 +15,7 @@ import {
   getEmergencyActAsState,
 } from '../lib/emergencyActAs';
 import { getActAsTenantId } from '../lib/actAsSession';
-import { finishHandoff, takeHandoffSignIn } from '../lib/businessAddress';
+import { finishHandoff, hostDefaultTenant, takeHandoffSignIn } from '../lib/businessAddress';
 import { setupReturnFrom, welcomeEmailForOther, accountEmail } from '../arion/build/signInLink';
 import { SIGN_IN } from "../config/brand";
 
@@ -365,15 +365,16 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         } else if (tenants.length === 1) {
           tenantToSelect = tenants[0].tenantId;
         } else if (isSuperUser) {
-          // Super-user: per-tab session swap first, then HOME by default.
-          tenantToSelect = sessionMatch?.tenantId || homeMatch?.tenantId || tenants[0].tenantId;
+          // Super-user: per-tab session swap first, then the business that lives at THIS address (8 Dec 2026), then HOME.
+          tenantToSelect = sessionMatch?.tenantId || hostDefaultTenant(tenants, v.homeTenantId, window.location.hostname) || homeMatch?.tenantId || tenants[0].tenantId;
         } else {
           // Non-super-user: the business this tab was switched to with the business picker
           // (business groups, 11 Nov 2026: components/BusinessPicker.tsx writes the same per-tab
           // key as the founder picker), else home. Only ever one of THEIR OWN memberships:
           // sessionMatch is looked up in `tenants`, which is the person's own list from
-          // session/verify, so a stale or foreign key falls through to home.
-          tenantToSelect = sessionMatch?.tenantId || homeMatch?.tenantId || tenants[0].tenantId;
+          // session/verify, so a stale or foreign key falls through to home. A fresh tab opens the person's business
+          // that lives at THIS address when home lives at the other one (lib/businessAddress hostDefaultTenant).
+          tenantToSelect = sessionMatch?.tenantId || hostDefaultTenant(tenants, v.homeTenantId, window.location.hostname) || homeMatch?.tenantId || tenants[0].tenantId;
         }
 
         if (!tenantToSelect) {

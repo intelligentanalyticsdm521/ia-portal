@@ -181,7 +181,7 @@ test("AppGate's resolution order is the one that was already there", () => {
   assert.match(gate, /const sessionActAs = getActAsTenantId\(\);/, "still the per-tab key, read through the one module");
   assert.match(
     gate,
-    /tenantToSelect = sessionMatch\?\.tenantId \|\| homeMatch\?\.tenantId \|\| tenants\[0\]\.tenantId;/,
+    /tenantToSelect = sessionMatch\?\.tenantId \|\| hostDefaultTenant\(tenants, v\.homeTenantId, window\.location\.hostname\) \|\| homeMatch\?\.tenantId \|\| tenants\[0\]\.tenantId;/,
     "the dev picker adds no branch here — it writes the key AppGate already reads first",
   );
   assert.equal(/DevBusinessPicker|devBusinesses/.test(gate), false, "AppGate does not know the dev picker exists");

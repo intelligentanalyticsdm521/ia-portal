@@ -64,6 +64,24 @@ export function addressForBusiness(signupBrand: unknown, currentHost: unknown): 
   return here === want ? null : BUSINESS_ADDRESS[want];
 }
 
+/**
+ * The business a fresh tab opens on THIS address when the tab has no pick of its own (8 Dec 2026, clicked: a new tab on
+ * portal.intelligentanalyticsdm.com opened IDA, whose address is app.getida.ai, against the approved picker where each
+ * business opens at its own address). Null = keep the home business: not a production address, the home business
+ * already belongs here, or none of the person's businesses does. PURE.
+ */
+export function hostDefaultTenant(
+  tenants: ReadonlyArray<{ tenantId: string; signupBrand?: string | null }>,
+  homeTenantId: string | null | undefined,
+  host: unknown,
+): string | null {
+  if (!isProductionPortalHost(host) || tenants.length < 2) return null;
+  const want = addressBrandKeyForHost(host);
+  const home = tenants.find((t) => String(t.tenantId).toLowerCase() === String(homeTenantId || '').toLowerCase());
+  if (home && businessBrandKey(home.signupBrand) === want) return null;
+  return tenants.find((t) => businessBrandKey(t.signupBrand) === want)?.tenantId ?? null;
+}
+
 /** "app.getida.ai" for the picker's line, or null when the business opens right here. */
 export function addressLabel(origin: string | null): string | null {
   return origin ? normalizeHost(origin) : null;
