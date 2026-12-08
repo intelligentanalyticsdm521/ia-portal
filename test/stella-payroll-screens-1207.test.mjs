@@ -23,7 +23,8 @@ test("decision 3 + D6: Start a payroll run · Run payroll · Payroll runs · Peo
   const order = ['label: "Start a payroll run"', 'label: "Run payroll"', 'label: "Payroll runs"', 'label: "People"', 'label: "Taxes & forms"'].map((x) => sec.indexOf(x));
   assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), `order ${order}`);
   // Paid time off (D13, mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08, D17 decision 1): Time off is the fourth row shown only once added.
-  assert.equal((sec.match(/stellaPayroll: true/g) || []).length, 4);
+  // Payroll setup (Brandon 8 Dec 2026, Q1) is a fifth row, shown only while setup is not finished.
+  assert.equal((sec.match(/stellaPayroll: true/g) || []).length, 5);
   assert.match(nav, /\.filter\(\(it\) => !it\.stellaPayroll \|\| stellaPayrollOn\)/);
   assert.equal(payrollRowsShown(null), false);
   assert.equal(payrollRowsShown({ addon: { status: "setting_up" } }), true);
@@ -33,7 +34,7 @@ test("the three pages are views of Payroll runs (no new catalog page)", () => {
   assert.equal(payrollViewFrom("run"), "run"); assert.equal(payrollViewFrom("taxes"), "taxes"); assert.equal(payrollViewFrom("x"), null);
   assert.equal(PAYROLL_ROUTES.draft("abc"), "/app/services/stella_payroll_runs?view=run&draft=abc");
   const page = read("src/pages/stella/StellaPayrollRunsPage.tsx");
-  assert.match(page, /if \(view === "run"\) return <StellaRunPayrollPage \/>/);
+  assert.match(page, /if \(view === "run" \|\| view === "setup"\) return <StellaRunPayrollPage \/>/);
 });
 
 test("the mockup's words, with IDA AI in place of Check (D7)", () => {

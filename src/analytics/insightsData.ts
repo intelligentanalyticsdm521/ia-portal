@@ -340,6 +340,7 @@ export function argusData(opts: {
     arion: { score: pulse.components.arion, prior: pulse.componentPriors.arion },
     spark: { score: pulse.components.spark, prior: pulse.componentPriors.spark },
     oliver: { score: pulse.components.oliver, prior: pulse.componentPriors.oliver },
+    argus: { score: pulse.argus.score, prior: pulse.argus.prior },
   };
   const hasNumbers = sample || [opts.arionPayload, opts.sparkPayload, opts.oliverPayload].some(hasAnyNumber);
   return { ...data, hasNumbers };

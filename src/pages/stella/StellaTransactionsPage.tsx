@@ -34,7 +34,7 @@ import { StellaTagsTab } from "./TagsTab";
 import { PlanWall } from "../../components/PlanWall";
 import { TimeRangeSelector, type TimeRange } from "../../components/oliver/ui/TimeRangeSelector";
 import { moneyWindow, rangeFooter, rangeFromSearch, rangeParams, rangeSearchParams } from "./stellaRange";
-import { readAllRows, TXN_PAGE } from "./transactionsRows";
+import { readAllRows, shownStatus, TXN_PAGE } from "./transactionsRows";
 // STELLA pack 2, item 5 — several payments, one bank line. The panel shows
 // itself only when there IS money waiting to be banked.
 
@@ -373,7 +373,7 @@ export function StellaTransactionsPage() {
       key: "status",
       header: "Status",
       render: (r) => {
-        const key = r.status || "needs_categorization";
+        const key = shownStatus(r.status, r.coa_account_id, coaNameById.get(r.coa_account_id || ""));
         const p = STATUS_PILL[key] || STATUS_PILL.needs_categorization;
         return (
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>

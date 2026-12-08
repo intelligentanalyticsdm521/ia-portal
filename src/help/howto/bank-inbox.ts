@@ -26,7 +26,7 @@ export const TOPIC: HelpTopic = {
     "my personal card for business",
   ],
   minutes: 6,
-  updated: "2026-11-28",
+  updated: "2026-12-08",
   sections: [
     {
       heading: "What it is",
@@ -336,6 +336,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Ledger & Reporting → Ledger → Inbox. When STELLA is sure, What we think reads Already in your books, with the bill payment or the receipt, and for a receipt the category it is filed under, and the row's button reads Match.",
+        "When STELLA is sure which of your books the line is, press Match on the row: it matches at once, the line leaves the Inbox, and the note at the top has Undo to put it straight back. When STELLA is not sure, Match opens the line's window instead.",
         "Click Match (or click the row). The line's window opens with the box Already in your books? and the best match shown at once, with the reasons: Same amount, Check number matches, Name matches, Same day.",
         "Click Match to the bill payment, or Match to the receipt. The line leaves the Inbox and the cost stays counted once, from the bill or the receipt.",
         "Not the right one? Click See other matches. It lists Paid a bill you recorded?, Pay an open bill with this line?, Is this a receipt you booked? and A reimbursement to you?",

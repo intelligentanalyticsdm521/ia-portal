@@ -5316,16 +5316,16 @@
   {
    "id": "stella_payroll_runs",
    "kind": "page",
-   "name": "Run payroll",
+   "name": "Payroll setup",
    "product": "stella",
    "area": "Ledger & Reporting",
    "section": "Payroll",
    "path": [
     "Ledger & Reporting",
     "Payroll",
-    "Run payroll"
+    "Payroll setup"
    ],
-   "route": "/app/services/stella_payroll_runs?view=run",
+   "route": "/app/services/stella_payroll_runs?view=setup",
    "answer": "Each payroll run from your payroll service (imported report, or Gusto once connected) posted as one entry, with the bank debits matched so wages count once.",
    "asks": [
     "payroll runs",
@@ -5338,7 +5338,7 @@
    "synonyms": [
     "payroll",
     "Payroll runs",
-    "Run payroll: set up, then review and approve"
+    "Payroll runs: each payroll in your books once"
    ],
    "feature": {
     "key": "stella_payroll_runs",
@@ -5351,7 +5351,7 @@
    "related": [
     "stella_pay_estimate"
    ],
-   "tourStep": "stella.stella_run_payroll",
+   "tourStep": "stella.stella_payroll_setup",
    "inMenu": true,
    "parent": null
   },
@@ -11232,7 +11232,7 @@
     "plan": null
    },
    "related": [],
-   "tourStep": "stella.stella_run_payroll",
+   "tourStep": "stella.stella_payroll_setup",
    "inMenu": false,
    "parent": "stella_payroll_runs",
    "topic": "payroll-runs"
@@ -11279,7 +11279,7 @@
     "plan": null
    },
    "related": [],
-   "tourStep": "stella.stella_run_payroll",
+   "tourStep": "stella.stella_payroll_setup",
    "inMenu": false,
    "parent": "stella_payroll_runs",
    "topic": "stella-payroll"
@@ -11323,7 +11323,7 @@
     "plan": null
    },
    "related": [],
-   "tourStep": "stella.stella_run_payroll",
+   "tourStep": "stella.stella_payroll_setup",
    "inMenu": false,
    "parent": "stella_payroll_runs",
    "topic": "payroll-time-off"
@@ -11365,7 +11365,7 @@
     "plan": null
    },
    "related": [],
-   "tourStep": "stella.stella_run_payroll",
+   "tourStep": "stella.stella_payroll_setup",
    "inMenu": false,
    "parent": "stella_payroll_runs",
    "topic": "payroll-review"
@@ -11409,7 +11409,7 @@
     "plan": null
    },
    "related": [],
-   "tourStep": "stella.stella_run_payroll",
+   "tourStep": "stella.stella_payroll_setup",
    "inMenu": false,
    "parent": "stella_payroll_runs",
    "topic": "crew-pay"

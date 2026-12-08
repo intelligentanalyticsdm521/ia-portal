@@ -283,9 +283,10 @@ export interface ProductInsightsModel {
   /**
    * ARGUS: each product's Score (half Trends, half Intelligence) and last month's, read by the same
    * roll-up Home's score cards read (healthSummary.demoBusinessPulse). Score by product draws these
-   * (PBP-26, 29 Nov 2026: it drew the Trends roll-up, SPARK 69 / OLIVER 60 beside Home's 62 / 66).
+   * (PBP-26, 29 Nov 2026: it drew the Trends roll-up, SPARK 69 / OLIVER 60 beside Home's 62 / 66). `argus` is the ARGUS score Home shows
+   * (the pulse's own `argus` figure), so Score by product has an ARGUS row (Brandon 8 Dec 2026).
    */
-  productScores?: Partial<Record<"arion" | "spark" | "oliver", { score: number | null; prior: number | null }>>;
+  productScores?: Partial<Record<"arion" | "spark" | "oliver" | "argus", { score: number | null; prior: number | null }>>;
   /** The month each series point belongs to, when the server read a picked window (STELLA's month picker). */
   monthLabels?: string[];
 }

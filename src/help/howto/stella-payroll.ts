@@ -47,7 +47,7 @@ export const TOPIC: HelpTopic = {
     "final pay",
   ],
   minutes: 12,
-  updated: "2026-12-07",
+  updated: "2026-12-08",
   sections: [
     {
       heading: "What it is, and what it costs",
@@ -89,6 +89,7 @@ export const TOPIC: HelpTopic = {
       asks: ["set up payroll", "payroll setup steps", "pay schedule", "pay earlier this year", "how long does payroll setup take", "when does run payroll open", "payday on a holiday", "pay my employees through ida"],
       steps: [
         "Open Ledger & Reporting → Payroll → Run payroll. Until setup is done it shows Set up payroll: you can leave and come back. Your plan shows beside the title.",
+        "While setup is not finished, Ledger & Reporting → Payroll also has a Payroll setup row that opens the same setup steps. It goes away once every step is done.",
         "1 Your business: your name and EIN from your Business Profile (Change opens it).",
         "2 Bank and payroll taxes: its line counts what is done, waiting and needs you. Start or Continue opens the six items (see Bank and payroll taxes).",
         "3 Pay schedule: how often you pay comes from the pay period settings on Start a payroll run; Confirm sets the payday (the Friday after a period ends, unless you pick another). A payday on a weekend or bank holiday moves to the banking day before.",
@@ -105,7 +106,7 @@ export const TOPIC: HelpTopic = {
         "Open Ledger & Reporting → Payroll → Run payroll and press the button on step 2. Six rows show, each marked Done, Waiting, Needs you or Done by IDA, each with its own button. Back to setup returns to the five steps.",
         "Business bank (Link): pick the account that pays payroll. An account STELLA already syncs is offered first: sign in to your bank once more in the bank sign-in window so IDA can take payroll from it. Another account opens the same window to pick any bank. The window asks for the account and routing numbers, the balance, and payments from this account. Once linked, Change lets you pick again. Each payroll shows on your statement as one amount for pay and taxes.",
         "Sign Form 8655 and the payroll agreement (Sign): the form is filled in for you. Press View the form to read it, read the key terms, and Read the whole agreement for all of it. Check your name and title, tick the box (it says it is your electronic signature and that you can sign for the business), and press Sign. IDA records the date, time and IP address. After signing, the page shows who signed and when, and where the form is with the IRS; it is signed once.",
-        "Iowa withholding (Show me how): numbered steps for Iowa's own site. Press Open GovConnectIowa, open your withholding account, choose I Want To, then Manage Others Access, add IDA's logon (press Copy to copy it) as Administrator, and save. Then press I did it: the row moves to Waiting, and IDA checks each morning and ticks it when the access shows. Can't sign in? The line under the steps has the paper form, with How.",
+        "Iowa withholding (Show me how): numbered steps for Iowa's own site. Press Open GovConnectIowa, open your withholding account, choose I Want To, then Manage Others Access, add IDA's logon (press Copy to copy it) as Administrator, and save. Then press I did it: the row moves to Waiting. IDA checks each morning: when Iowa has issued IDA's logon and the step is yours to do, a line appears on Home under Needs you with Open, and if you pressed I did it and 3 days pass, the line asks you to look. IDA cannot see inside GovConnectIowa yet, so it does not tick the step itself; your I did it stays the way it is marked. Can't sign in? The line under the steps has the paper form, with How.",
         "Iowa unemployment (Show me how): sign in to myIowaUI, choose Assign Agent, enter IDA's Agent ID (Copy), allow wage reports and payments, submit, then press I did it. If IDA's Agent ID is not issued yet the page says so and I did it stays off.",
         "Iowa numbers and rate, on the same screen as Iowa unemployment: your Iowa withholding permit number, your Iowa unemployment account number and your unemployment rate (%) from your latest rate notice, then Save. A saved number shows only its last digits. A blank rate uses Iowa's new-employer rate.",
         "Federal deposits (EFTPS) is Done by IDA: IDA makes every federal deposit. Enroll at EFTPS to view is optional, to see them on the IRS site.",

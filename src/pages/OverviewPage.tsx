@@ -9,6 +9,8 @@ import { useArgusDoApi, useArgusDoEnabled } from "../hooks/useArgusDo";
 import { ArgusDailySummary } from "../components/argus/do/ArgusDailySummary";
 // Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08, D17 decision 2): waiting time off requests under "Needs you".
 import { TimeOffNeedsYou } from "../components/oliver/TimeOffNeedsYou";
+// STELLA Payroll setup: the lines the morning Iowa check left (Brandon 8 Dec 2026).
+import { PayrollNeedsYou } from "../components/stella/PayrollNeedsYou";
 
 type Tab = "dashboard" | "calendar" | "alerts";
 
@@ -38,6 +40,7 @@ export function OverviewPage() {
 
       {argusDoOn && <ArgusDailySummary api={argusDoApi} />}
       <TimeOffNeedsYou />
+      <PayrollNeedsYou />
 
       <nav className="flex border-b border-gray-200">
         {(["dashboard", "calendar", "alerts"] as Tab[]).map(t => (
