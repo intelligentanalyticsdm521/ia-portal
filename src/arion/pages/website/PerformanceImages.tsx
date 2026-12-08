@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { StatCard, Card, HealthRow, Loading, ConsultingUpsell } from '../../components/Ui';
@@ -7,21 +7,64 @@ import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload'
 import { StudioSiteNotice } from '../../components/StudioSiteNotice';
 import { isPluginSite } from '../../arionNavMap';
 import { pluginStatusWords } from '../../pluginStatusWords';
+import { DesignMediaPicker } from '../../../design/ui/DesignMediaPicker';
+import type { DesignMediaApi } from '../../../design/ui/DesignBuilder';
 
 /**
- * Media — LiteSpeed image-optimization status + one-click bulk optimize.
+ * Website > Media.
+ *   WordPress site: LiteSpeed image-optimization status + one-click bulk optimize (PluginMedia, unchanged).
+ *   Website Studio site (8 Dec 2026, Brandon on production: "the media for the website, regardless of being
+ *   created originally in media studio should be loaded to media and then I should be able to upload images to
+ *   the website>media section"): the website's own pictures and Upload, in Website Studio's own picture library
+ *   (DesignMediaPicker, drawn in the page). arion-api answers GET/POST /media for a Website Studio site from the
+ *   pictures the website keeps, its design's pictures copied in (lib/sitePublish/studioMedia.js), so what is
+ *   uploaded here is in the picture chooser on every page, on every plan.
  */
 export function PerformanceImages() {
   const { selectedSite, activeSiteId } = useArionContext();
   // A Website Studio (static) site has no plugin to read picture numbers from: no "Plugin not reachable" on it.
-  if (activeSiteId && selectedSite && !isPluginSite(selectedSite as any)) {
-    return (
-      <StudioSiteNotice title="Media">
-        Your website is built in Website Studio. Its pictures are the ones in your Creative Studio library, and you choose them from the picture chooser while you build a page.
-      </StudioSiteNotice>
-    );
-  }
+  if (activeSiteId && selectedSite && !isPluginSite(selectedSite as any)) return <StudioMedia siteId={activeSiteId} />;
   return <PluginMedia />;
+}
+
+/** Read a file as base64 (without the data: prefix), the body POST /media takes. */
+function fileBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('That file could not be read.'));
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const comma = result.indexOf(',');
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function StudioMedia({ siteId }: { siteId: string }) {
+  const { arionApi } = useArionContext();
+  const site = useMemo<DesignMediaApi>(() => ({
+    list: async (params) => {
+      const res: any = await arionApi.listSiteMedia(siteId, params);
+      return res?.data || { items: [], page: 1, totalPages: 1, total: 0 };
+    },
+    upload: async (file: File) => {
+      const res: any = await arionApi.uploadSiteMedia(siteId, { filename: file.name, contentType: file.type, dataBase64: await fileBase64(file) });
+      return { url: res?.data?.url || '', attachmentId: res?.data?.attachmentId ?? null };
+    },
+    describe: async () => { /* a Website Studio picture's description is set where it is used, in the page */ },
+  }), [arionApi, siteId]);
+  return (
+    <div data-testid="studio-site-media">
+      <StudioSiteNotice title="Media">
+        Every picture your website uses, including the ones made with AI or in Media Studio, and the ones you upload here. Upload a picture and it is ready to choose on any page in Website Studio.
+      </StudioSiteNotice>
+      <div style={{ marginTop: 12 }}>
+        {/* key: a new website opens its own library. */}
+        <DesignMediaPicker key={siteId} inline current={null} logoUrl={null} onDesign={[]} site={site} onPick={() => {}} onClose={() => {}} />
+      </div>
+    </div>
+  );
 }
 
 function PluginMedia() {

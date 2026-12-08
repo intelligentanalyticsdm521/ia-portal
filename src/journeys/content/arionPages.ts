@@ -419,7 +419,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_performance_images: {
     title: "Media: the pictures on your website",
     body:
-      "Images are the usual reason a site is slow: a photo straight off a phone can be twenty times bigger than it needs to be. This page counts your website's pictures (Total images, Optimized, Coverage, Pending), and Run bulk optimization makes the waiting ones lighter without a difference you can see.",
+      "Every picture your website uses. On a Website Studio website you upload your own here (Upload), and each one is ready to choose on any page. On a WordPress website this shows every picture and makes them lighter without a difference you can see: images are the usual reason a site is slow.",
   },
 
   // ── Website Analytics ───────────────────────────────────────────────────

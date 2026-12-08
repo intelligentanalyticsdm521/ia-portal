@@ -89,6 +89,43 @@ export function planRefusalNeeds(r: Pick<PlanRefusal, "needs" | "tierRequired">)
   return "a higher plan";
 }
 
+/**
+ * "Not open yet" (8 Dec 2026, production walk of an ARION Free business): LUMEN refuses the whole of My Brand
+ * with 403 { error: "feature_coming_soon", feature, message } until it is launched for customers, and Media
+ * Studio printed "Something went wrong loading this page. SPARK API 403: {...}" with the JSON. It is not a plan
+ * refusal (there is nothing to buy: "no additional cost when activated"), so it is its own error: an Error whose
+ * message is the API's sentence (any banner that prints error.message prints words), with type "coming_soon" so
+ * a page shell shows the lock card with "Coming soon" in place of the plan (SparkPageShell, ComingSoonLock).
+ */
+export class ComingSoonError extends Error {
+  readonly type = "coming_soon" as const;
+  readonly feature?: string;
+  constructor(message: string, feature?: string) {
+    super(message);
+    this.name = "ComingSoonError";
+    this.feature = feature;
+  }
+}
+
+export const COMING_SOON_SENTENCE = "This is coming soon. We'll let you know the moment it opens.";
+
+/** A 403 "coming soon" body as a ComingSoonError, or null for anything else. */
+export function comingSoonFromBody(body: unknown): ComingSoonError | null {
+  if (errorCodeOf(body) !== "feature_coming_soon") return null;
+  const b = body as Record<string, unknown>;
+  return new ComingSoonError(str(b.message).trim() || COMING_SOON_SENTENCE, str(b.feature) || undefined);
+}
+
+/** Is this the "not open yet" error (any shape that says so)? */
+export function isComingSoonError(e: unknown): e is ComingSoonError {
+  return typeof e === "object" && e !== null && (e as { type?: unknown }).type === "coming_soon";
+}
+
+/** A refusal that only says the plan does not include it, or it is not open yet (nothing broke). */
+export function refusedByPlanOrLaunch(e: unknown): boolean {
+  return isComingSoonError(e) || (typeof e === "object" && e !== null && (e as { type?: unknown }).type === "tier_gate");
+}
+
 const HELD_CODES = new Set(["subscription_undecided", "plan_not_confirmed"]);
 
 /** A send the API held because the plan could not be confirmed (503 subscription_undecided / plan_not_confirmed). */

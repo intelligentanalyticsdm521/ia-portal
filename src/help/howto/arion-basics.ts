@@ -385,6 +385,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      // The heading is the section's address (the IDA Basic question bank names it): kept as it was; the steps cover uploading on a Website Studio site (8 Dec 2026).
       heading: "Steps: make your website's pictures load faster (Website, Media)",
       open: { label: "Open Media", route: "/app/services/arion_website_performance_images" },
       asks: [
@@ -402,14 +403,18 @@ export const TOPIC: HelpTopic = {
         "the media page says plugin not reachable",
         "shrink the pictures on my site",
         "is website media where i upload pictures",
+        "upload a picture to my website",
+        "where are the pictures on my website",
+        "add my own photos to my website",
       ],
       steps: [
-        "Open Digital Presence → Website → Media. This page is about how fast your website's pictures load. It is not where you keep or upload pictures: that is Digital Presence → Creative Studio → Media Studio.",
-        "The four numbers at the top are Total images, Optimized, Coverage (the share that is optimized) and Pending (pictures still waiting).",
+        "Open Digital Presence → Website → Media. On a website built in Website Studio this is your website's own pictures: every picture the website uses (the ones made with AI or in Media Studio too) and the ones you upload here. On a WordPress website it is about how fast your website's pictures load.",
+        "Website Studio website: the list Your website's pictures shows them all. Press Upload, pick a picture from your computer (JPG, PNG, GIF or WebP, up to 10 MB), and it is added to the list. It is ready to choose on any page in Website Studio: open the page from Digital Presence → Website → Pages, press Edit, choose a picture, and it is under Choose existing, marked Website media.",
+        "WordPress website: the four numbers at the top are Total images, Optimized, Coverage (the share that is optimized) and Pending (pictures still waiting).",
         "When pictures are waiting, press Run bulk optimization. It works in the background; refresh the page in a few minutes to see the numbers move. When everything is done it says All images optimized, and new uploads are done for you.",
         "LiteSpeed image optimization shows what is on: Image optimization, WebP replacement, Lazy-load images and Lazy-load iframes. Recommendations under it says what to switch on. If it says Image optimization is not switched on for your website, that is part of what we look after: tell us and we switch it on for you.",
         "If the page says Plugin not reachable, your website is not sending its picture numbers yet. This page is for a WordPress website with the plugin connected: Settings (the gear) → ARION → Plugin Provisioning.",
-        "If your website is built in Website Studio, this page says so instead of showing picture numbers: a Website Studio website has no plugin, and its pictures are in Digital Presence → Creative Studio → Media Studio.",
+        "A website built in Website Studio has no plugin, so this page shows no picture numbers and no Run bulk optimization.",
       ],
     },
     {

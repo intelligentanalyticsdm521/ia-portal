@@ -47,6 +47,11 @@ export interface FeatureLockedProps {
   /** The line under the description, in place of "This isn't included in your current plan. Upgrade to ..."
    *  (HESTIA's friendly line, 19 Nov 2026: "we don't need to put the prices here"). */
   sentence?: ReactNode;
+  /** The words over the name, in place of "Not in your plan" ("Coming soon": a page that is not open yet,
+   *  8 Dec 2026, lib/planRefusal ComingSoonError). */
+  heading?: string;
+  /** No plans button (nothing to buy: a page that is not open yet). */
+  hidePlans?: boolean;
 }
 
 export default function FeatureLocked({
@@ -60,6 +65,8 @@ export default function FeatureLocked({
   plansHref = "/app/settings/plan-pricing",
   plansLabel = "View plans",
   sentence,
+  heading,
+  hidePlans = false,
 }: FeatureLockedProps) {
   return (
     <div className={compact ? "relative min-h-[300px]" : "relative min-h-[60vh]"}>
@@ -103,7 +110,7 @@ export default function FeatureLocked({
                 className="text-[11px] font-bold uppercase tracking-wide text-slate-500"
                 data-feature-locked-heading
               >
-                Not in your plan
+                {heading || "Not in your plan"}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-semibold text-slate-900">{name}</h2>
@@ -130,14 +137,14 @@ export default function FeatureLocked({
                 {/* /app/settings/billing does not exist either — the plans
                     surface is settings/plan-pricing. Both links in this card
                     were dead on the first write; see scripts/lint-dead-links.mjs. */}
-                <a
+                {!hidePlans && <a
                   href={plansHref}
                   className="rounded-lg px-3.5 py-2 text-sm font-semibold text-white"
                   style={{ background: accent }}
                   data-feature-locked-plans
                 >
                   {plansLabel}
-                </a>
+                </a>}
                 {/* 2026-08-29 — clients no longer have ANY legacy consulting
                     surface (ServiceRouter redirects them off it). Point them
                     straight at the client consulting surface. */}

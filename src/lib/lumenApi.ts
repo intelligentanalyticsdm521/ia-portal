@@ -21,7 +21,7 @@ import { authScopes } from "../auth/msalConfig";
 import { acquireApiToken } from "./msalToken";
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import { getCurrentTenantOverride } from "./tenantContext";
-import { planRefusalFromBody } from "./planRefusal";
+import { comingSoonFromBody, planRefusalFromBody } from "./planRefusal";
 import { planLimitFromText, publishLimitNoteFromBody } from "./planLimit";
 import { requireResolvedBusiness } from "./founderTenant";
 
@@ -99,6 +99,9 @@ async function lumenFetch<T>(
         // (lib/planRefusal).
         const refusal = planRefusalFromBody(body);
         if (refusal) throw refusal;
+        // "Not open yet" (feature_coming_soon): its own error, the API's sentence as the message (lib/planRefusal).
+        const soon = comingSoonFromBody(body);
+        if (soon) throw soon;
       } catch (e) {
         if (typeof e === "object" && e !== null && "type" in e) throw e;
       }

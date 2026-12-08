@@ -7,7 +7,7 @@ import { authScopes } from "../auth/msalConfig";
 import { acquireApiToken } from "./msalToken";
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import { getCurrentTenantOverride } from "./tenantContext";
-import { planRefusalFromBody } from "./planRefusal";
+import { comingSoonFromBody, planRefusalFromBody } from "./planRefusal";
 import { planLimitFromText, publishLimitNoteFromBody } from "./planLimit";
 import { requireResolvedBusiness } from "./founderTenant";
 import { sharedGet, type RawResponse } from "./sharedGet";
@@ -115,6 +115,9 @@ export function readSparkResponse<T>(res: RawResponse): T {
         // "feature_not_in_plan" and the older LUMEN shapes.
         const refusal = planRefusalFromBody(body);
         if (refusal) throw refusal;
+        // "Not open yet" (feature_coming_soon): its own error, the API's sentence as the message (lib/planRefusal).
+        const soon = comingSoonFromBody(body);
+        if (soon) throw soon;
       } catch (e) {
         if (typeof e === "object" && e !== null && "type" in e) throw e;
       }

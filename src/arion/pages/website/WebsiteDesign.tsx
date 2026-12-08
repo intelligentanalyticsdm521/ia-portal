@@ -542,8 +542,9 @@ export function WebsiteDesign() {
         </Card>
       )}
 
+      {/* Every website's own picture library goes to Headers & footers (a Website Studio site's since 8 Dec 2026: arion-api studioMedia). */}
       {tab === 'header-footer' && onPlatform && sid && (<>
-        <HeadersFooters siteId={sid} env={siteEnv} media={isPluginSite(selectedSite as any) ? mediaApi : null}
+        <HeadersFooters siteId={sid} env={siteEnv} media={mediaApi}
           booking={options?.booking?.url && options.booking.tierAllows ? { label: options.booking.label || 'Book now', href: options.booking.url } : null} />
         {/* The chat bubble stays a website setting (not a header widget): it shows in the corner of every page. */}
         {options && (

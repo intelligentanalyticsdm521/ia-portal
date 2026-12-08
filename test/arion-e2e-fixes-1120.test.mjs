@@ -86,13 +86,15 @@ test("an opening-hours row fits the Site settings panel: days and Remove, then o
   assert.doesNotMatch(src, /"1fr auto auto auto"/, "the four-across row that overflowed is gone");
 });
 
-test("Website Studio on a site that is not WordPress is not handed the plugin's picture library", () => {
-  // D-STUDIO-MEDIA-WP-ON-STATIC: the chooser said "Website media: We could not reach your website just now."
+// D-STUDIO-MEDIA-WP-ON-STATIC (20 Nov): the chooser said "Website media: We could not reach your website just now."
+// on a static site, because GET /media was the plugin's only. 8 Dec 2026 (ARION Free gating, production): arion-api
+// answers GET/POST /media for a Website Studio site from the pictures the website keeps (lib/sitePublish/studioMedia.js),
+// so every website hands the chooser its own library again (test/free-gating-1208.test.mjs).
+test("Website Studio is handed the website's own picture library on every site (plugin or Website Studio)", () => {
   const pages = read("src/arion/pages/website/WebsitePages.tsx");
-  assert.match(pages, /const studioMedia = isPluginSite\(selectedSite as any\) \? api\?\.field\.media \?\? null : null;/);
+  assert.match(pages, /const studioMedia = api\?\.field\.media \?\? null;/);
   assert.match(pages, /<NewPageFlow [^>]*media=\{studioMedia\}/);
   assert.match(pages, /<DesignBuilderDoor target=\{target\} media=\{studioMedia\}/);
-  assert.doesNotMatch(pages, /media=\{api\?\.field\.media \?\? null\}/, "no Studio door gets the plugin library unconditionally");
   const design = read("src/arion/pages/website/WebsiteDesign.tsx");
-  assert.match(design, /<HeadersFooters siteId=\{sid\} env=\{siteEnv\} media=\{isPluginSite\(selectedSite as any\) \? mediaApi : null\}/);
+  assert.match(design, /<HeadersFooters siteId=\{sid\} env=\{siteEnv\} media=\{mediaApi\}/);
 });

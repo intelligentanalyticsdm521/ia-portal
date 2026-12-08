@@ -19,7 +19,6 @@ import { builderSiteKey, useSiteEnv } from '../../sites/siteEnv';
 import { PlatformPages } from '../../sites/PlatformPages';
 import { SiteMigration } from '../../sites/SiteMigration';
 import { useOnPlatform } from '../../sites/useOnPlatform';
-import { isPluginSite } from '../../arionNavMap';
 import { SITE_PAGE_TEMPLATES, siteLibrary } from '../../../builder/adapters/website/siteTemplates';
 import { TemplateLibrary } from '../../../builder/TemplateLibrary';
 import { brandColor } from "../../../config/brand";
@@ -726,11 +725,13 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
   const [newPage, setNewPage] = useState(false);
   const [listAt, setListAt] = useState(0);
   const booking = api?.bookingHref ? { label: 'Book now', href: api.bookingHref } : null;
-  // The website's own picture library is the IA plugin's (GET /media proxies it). A website without the plugin
-  // has none, so Website Studio's picture chooser is not handed it: it said "Website media: We could not
-  // reach your website just now." on every static site (20 Nov 2026, D-STUDIO-MEDIA-WP-ON-STATIC). Its pictures are
-  // the Creative Studio library, as before.
-  const studioMedia = isPluginSite(selectedSite as any) ? api?.field.media ?? null : null;
+  // The website's own picture library: the IA plugin's on a WordPress site (GET /media proxies it). A Website Studio
+  // site had none, so the chooser was not handed it (20 Nov 2026, D-STUDIO-MEDIA-WP-ON-STATIC: "Website media: We
+  // could not reach your website just now."). Since 8 Dec 2026 arion-api answers the same GET/POST /media for a
+  // Website Studio site from the pictures the website keeps (its design's library pictures copied in, and uploads;
+  // arion-api lib/sitePublish/studioMedia.js), so every website hands the chooser its own library: Website > Media
+  // shows the same pictures, and an upload works on a plan without the Creative Studio library (ARION Free).
+  const studioMedia = api?.field.media ?? null;
 
   const open = (id: number) => {
     const next = new URLSearchParams(params);

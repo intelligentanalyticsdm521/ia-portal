@@ -8,6 +8,7 @@
 // OliverPageWrapper, StellaShell and SparkPageShell all draw these two.
 import { useEffect, useState } from "react";
 import { Button } from "./Button";
+import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 
 /** How long "Loading…" shows before it offers a reload. */
 export const STALL_AFTER_MS = 8000;
@@ -15,7 +16,8 @@ export const STALL_AFTER_MS = 8000;
 /** The words an error box shows for what failed. Pure, so a test can ask it. */
 export function errorDetail(error: unknown): string {
   if (error == null) return "";
-  if (error instanceof Error) return error.message;
+  // The API's sentence, never its JSON (8 Dec 2026: "SPARK API 403: {...}" was shown on Media Studio).
+  if (error instanceof Error) return apiErrorMessage(error);
   if (typeof error === "string") return error;
   const m = (error as { message?: unknown }).message;
   return typeof m === "string" ? m : String(error);

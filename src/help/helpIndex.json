@@ -259,11 +259,13 @@
     "Media"
    ],
    "route": "/app/services/arion_website_performance_images",
-   "answer": "The pictures on your website, and making them lighter.",
+   "answer": "The pictures on your website: upload your own, and make them lighter.",
    "asks": [
     "optimize images",
     "image size",
-    "website pictures"
+    "website pictures",
+    "upload pictures",
+    "upload images"
    ],
    "synonyms": [
     "images",

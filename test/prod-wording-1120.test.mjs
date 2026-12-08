@@ -33,7 +33,9 @@ test("Menus, Media and Domain & DNS do not run WordPress checks on a Studio site
   assert.match(menus, /!isPluginSite\(selectedSite as any\)[\s\S]{0,200}<StudioSiteNotice/);
   assert.match(menus, /return <PluginMenus \/>/);
   const media = read("src/arion/pages/website/PerformanceImages.tsx");
-  assert.match(media, /!isPluginSite\(selectedSite as any\)[\s\S]{0,200}<StudioSiteNotice/);
+  // 8 Dec 2026: a Studio site's Media page is its own picture library (StudioMedia: the notice, then the pictures and Upload).
+  assert.match(media, /!isPluginSite\(selectedSite as any\)\) return <StudioMedia /);
+  assert.match(media, /function StudioMedia[\s\S]{0,1400}<StudioSiteNotice title="Media">/);
   assert.match(media, /return <PluginMedia \/>/);
   const dns = read("src/arion/pages/hosting/DomainHealthPanel.tsx");
   assert.match(dns, /studio=\{studio\}/);

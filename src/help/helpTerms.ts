@@ -244,7 +244,7 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   arion_website_security_overview: T("Your website's security scans and sign-in protection, under Hosting. On a WordPress site, Vulnerabilities and Plugins are tabs here.", ["is my website secure", "security scan", "website security"], { name: "Security" }),
   arion_website_security_vulnerabilities: T("Known weak spots in your website's plugins and theme, and whether they are fixed. A tab on Hosting > Security.", ["website vulnerabilities"], { via: "Vulnerabilities tab" }),
   arion_website_performance_cache: T("How fast your pages load, from Google's speed data, with the cache controls.", ["website speed", "page speed", "core web vitals", "site speed"], { name: "Site speed" }),
-  arion_website_performance_images: T("The pictures on your website, and making them lighter.", ["optimize images", "image size", "website pictures"], { name: "Media", synonyms: ["images", "pictures"] }),
+  arion_website_performance_images: T("The pictures on your website: upload your own, and make them lighter.", ["optimize images", "image size", "website pictures", "upload pictures", "upload images"], { name: "Media", synonyms: ["images", "pictures"] }),
   arion_website_updates: T("Updates waiting for your website's plugins and theme. A tab on Hosting > Security.", ["update plugins", "plugin updates"], { via: "Plugins tab" }),
   arion_analytics_overview: T("Your website visitors: how many, where from, and the top pages.", ["how many people visit my website", "website traffic", "google analytics"], { synonyms: ["analytics", "visitors"] }),
   arion_analytics_traffic: T("Where your visitors come from.", ["traffic sources", "where do my visitors come from"]),
