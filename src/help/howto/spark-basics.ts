@@ -178,11 +178,21 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "What your NPS score means",
+      asks: ["what does the nps score mean", "what is a good nps score", "what are promoters passives and detractors", "how is nps worked out", "is my nps good", "what does a negative nps mean", "nps words"],
+      open: { label: "Open NPS", route: "/app/services/spark_nps" },
+      steps: [
+        "NPS (Net Promoter Score) asks customers one question: how likely are you to recommend us, from 0 to 10. Open CRM & Marketing → Customer Success → NPS to see your score.",
+        "Promoters answered 9 or 10. Passives answered 7 or 8. Detractors answered 0 to 6.",
+        "Your NPS Score is the share of Promoters minus the share of Detractors over the last 90 days, so it runs from -100 to 100. Above 0 is good, above 50 is excellent, and below 0 means more people would warn others off than recommend you.",
+      ],
+    },
+    {
       heading: "Steps: ask customers how you did (NPS surveys)",
       asks: ["how do I ask customers for feedback", "how do I send a satisfaction survey every quarter", "where do I put in a score a customer told me", "send an nps survey", "record nps response button", "net promoter score survey", "new schedule for a survey", "csat 1 to 5 survey", "what do promoter passive and detractor mean", "survey my customers every month", "fire now to send the survey right now", "record an anonymous score", "who should i ask for a review", "send a survey to one list segment or tag", "where are my survey answers", "how likely are you to recommend us survey", "how are my customers rating us", "what is my nps score", "how happy are my customers"],
       open: { label: "Open NPS", route: "/app/services/spark_nps" },
       steps: [
-        "Open CRM & Marketing → Customer Success → NPS. The top shows your NPS Score and how many Promoters, Passives and Detractors you have. The NPS Score is the share of Promoters (answers 9 and 10) minus the share of Detractors (0 to 6) over the last 90 days, so it runs from -100 to 100: above 0 is good, above 50 is excellent, and below 0 means more people would warn others off than recommend you. The pills under it under it (All, Promoters, Passives, Detractors) narrow the list. It lists the answers you have: the score, its category (promoter, passive or detractor), the comment and the date.",
+        "Open CRM & Marketing → Customer Success → NPS. The top shows your NPS Score and how many Promoters, Passives and Detractors you have. The NPS Score is the share of Promoters (answers 9 and 10) minus the share of Detractors (0 to 6) over the last 90 days, so it runs from -100 to 100: above 0 is good, above 50 is excellent, and below 0 means more people would warn others off than recommend you. The pills under it (All, Promoters, Passives, Detractors) narrow the list. It lists the answers you have: the score, its category (promoter, passive or detractor), the comment and the date.",
         "To note an answer you got in person or by phone, click Submit response. In the Record NPS response box, move the Score slider from 0 to 10, add a Comment, and click Submit. Leave the contact blank to record it as anonymous.",
         "To ask on a schedule, open CRM & Marketing → Customer Success → NPS Schedules and click New schedule.",
         "Type a Name (for example Quarterly customer NPS), choose the Survey kind (NPS 0 to 10, or CSAT 1 to 5), the Cadence (One-time, Weekly, Monthly or Quarterly) and who gets it (type the Audience type: all_contacts, list, segment or tag; for a list, segment or tag also type its Audience ID). Set the Next fire time and click Create.",

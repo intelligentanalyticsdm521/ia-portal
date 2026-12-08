@@ -184,6 +184,8 @@ export function OliverContactsPage() {
   const [showCreate, setShowCreate] = useState(false);
   /** The old New customer form, kept for the Gate D side-by-side walk. */
   const [showOldCreate, setShowOldCreate] = useState(false);
+  // After a save the drawer closes; this line on the page still says who was saved (8 Dec 2026).
+  const [addedNotice, setAddedNotice] = useState<string | null>(null);
   // The phone's Quick add → "New customer" (?new=customer).
   useQuickAddParam("customer", () => setShowCreate(true));
   const [exporting, setExporting] = useState(false);
@@ -502,6 +504,11 @@ export function OliverContactsPage() {
           </>
         }
       />
+      {addedNotice && (
+        <div role="status" data-testid="customer-saved-notice" style={{ padding: 12, margin: "8px 0", background: "#F0FDF4", border: "1px solid #BBF7D0", borderRadius: 8, color: "#15803D", fontSize: 13 }}>
+          <strong>{addedNotice}</strong>
+        </div>
+      )}
       {syncError && (
         <div style={{ padding: 12, margin: "8px 0", background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: 8, color: "#991B1B", fontSize: 13 }}>
           Stripe sync failed: {syncError}
@@ -736,12 +743,12 @@ export function OliverContactsPage() {
         door="oliver-customers"
         onClose={() => setShowCreate(false)}
         onOpenOld={() => { setShowCreate(false); setShowOldCreate(true); }}
-        onCreated={() => { void reload({ quiet: true }); }}
+        onCreated={(added) => { setAddedNotice(`Saved ${added.name}.`); void reload({ quiet: true }); }}
       />
       {showOldCreate && (
         <NewContactModal
           onClose={() => setShowOldCreate(false)}
-          onCreated={() => { setShowOldCreate(false); reload(); }}
+          onCreated={(name) => { setShowOldCreate(false); setAddedNotice(`Saved ${name}.`); reload(); }}
           create={(b) => post("/contacts", b)}
         />
       )}
@@ -749,7 +756,7 @@ export function OliverContactsPage() {
   );
 }
 
-function NewContactModal({ onClose, onCreated, create }: { onClose: () => void; onCreated: () => void; create: (body: Record<string, string | undefined>) => Promise<unknown> }) {
+function NewContactModal({ onClose, onCreated, create }: { onClose: () => void; onCreated: (name: string) => void; create: (body: Record<string, string | undefined>) => Promise<unknown> }) {
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
   const [email, setEmail] = useState("");
@@ -770,7 +777,7 @@ function NewContactModal({ onClose, onCreated, create }: { onClose: () => void; 
         phone: phone.trim() || undefined,
         company_name: company.trim() || undefined,
       });
-      onCreated();
+      onCreated(`${first.trim()} ${last.trim()}`);
     } catch (e) {
       const msg = (e as Error).message || "";
       if (msg.includes("409")) setErr("A customer with this email already exists.");

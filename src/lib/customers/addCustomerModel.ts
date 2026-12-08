@@ -13,6 +13,8 @@
 //
 // Pure on purpose: `node --test` drives it (test/add-customer-model.test.mjs).
 
+import { displayPhone } from "../formatPhone";
+
 export type AddProduct = "spark" | "oliver";
 export type CustomerKind = "individual" | "business";
 export type LocationMode = "single" | "multi";
@@ -208,7 +210,8 @@ export function initialAddState(door: AddDoor, seed?: Partial<AddCustomerState>)
 
 // ── small readers ───────────────────────────────────────────────────────────
 const t = (v: string | null | undefined) => String(v ?? "").trim();
-const typedRows = (rows: PointRow[]) => rows.map((r) => ({ label: r.label, value: t(r.value) })).filter((r) => r.value);
+// A phone value never leaves as a wrong cut ("(555) 014-2" for 555-0142): displayPhone keeps a 7-digit number whole.
+const typedRows = (rows: PointRow[]) => rows.map((r) => ({ label: r.label, value: t(r.value).includes("@") ? t(r.value) : displayPhone(t(r.value)) })).filter((r) => r.value);
 const addressTyped = (a: AddressBoxes) => !!(t(a.street) || t(a.city) || t(a.zip));
 const personTyped = (p: PersonBoxes) => !!(t(p.first) || t(p.last) || t(p.title) || typedRows(p.emails).length || typedRows(p.phones).length);
 const locationContactTyped = (c: LocationContactBoxes) => !!(t(c.first) || t(c.last) || t(c.email) || t(c.phone) || t(c.title));
