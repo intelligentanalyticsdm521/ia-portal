@@ -309,7 +309,7 @@ describe("6. the simple menu (12 Nov 2026, approved MOCKUP_IDA_SETTINGS_NAV_SIMP
     // The tour keeps one stop per job, and that stop starts on the Agents page at the job's link.
     const guide = read("src/journeys/pageGuide.ts");
     assert.match(guide, /if \(item\.merged && !item\.openFrom\) continue;/);
-    assert.match(guide, /targetSelector: item\.openFrom \? item\.openFrom\.selector : `a\[href='\$\{item\.route\}'\]`,/);
+    assert.match(guide, /targetSelector: item\.openFrom \? item\.openFrom\.selector : c\.target \|\| `a\[href='\$\{item\.route\}'\]`,/); // 7 Dec 490709c1: a stop's own target first
     assert.match(read("src/journeys/types.ts"), /route: s\.explain\.route \?\? s\.route,/);
   });
   test("no tab strip: the menu row is the page, and the page says its name", () => {

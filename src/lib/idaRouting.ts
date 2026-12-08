@@ -53,6 +53,7 @@ export const TOOL_PRODUCT: Readonly<Record<string, RoutedProduct>> = Object.free
   invoice_totals: "oliver",
   bank_inbox: "stella",
   month_close_readiness: "stella",
+  time_off_balances: "stella",
   website_pages: "arion",
   website_posts: "arion", // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the twin map follows LUMEN tools.js (website_posts, close_month, publish_website_change, change_post_terms were missing)
   close_month: "stella",
