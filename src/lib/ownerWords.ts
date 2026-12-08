@@ -53,7 +53,11 @@ export function ownerSlotCount(md: string | null | undefined): number {
 
 /** A question as shown under its one number: any number or bullet it already starts with is dropped. PURE. */
 export function questionWords(q: string | null | undefined): string {
-  return String(q || "").replace(/^\s*(?:(?:\d+\s*[.)]\s*)+|[-*•]\s+)/, "").trim();
+  const s = String(q || "").replace(/^\s*(?:(?:\d+\s*[.)]\s*)+|[-*•]\s+)/, "").trim();
+  // A question stored without its question mark (IA's Dec 11 piece, 8 Dec 2026: "What's one quiet win ... noticed it")
+  // gets it back; anything already ending in punctuation, or not asked as a question, stays as written.
+  if (!s || /[.?!:)"'”]$/.test(s) || s.split(/\s+/).length < 3) return s;
+  return /^(what|what's|whats|how|why|who|whom|whose|which|when|where|is|are|was|were|do|does|did|can|could|would|should|will|have|has|had|any|anything|tell me|in your)\b/i.test(s) ? `${s}?` : s;
 }
 
 /** The button's count: "0 of 8 answered", "notes and 3 of 8 answered". PURE. */
