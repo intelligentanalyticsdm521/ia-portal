@@ -35,6 +35,7 @@ import { SplitEditor, emptySplit, splitsReady, splitsForApi, type SplitLine } fr
 import { TransactionTags } from "./TagsTab";
 import { canMarkPersonal } from "./inboxBulk";
 import { CoaPicker } from "./CoaPicker";
+import { shownStatus } from "./transactionsRows";
 
 /** Minimal row shape the modal needs — Transactions rows satisfy it directly;
  *  Inbox items are mapped into it by the caller. */
@@ -387,7 +388,9 @@ export function TransactionDetailModal({
     }
   }
 
-  const pill = STATUS_PILL[status] || STATUS_PILL.needs_categorization;
+  // The header never says "categorized" beside no account or a placeholder one (Codex 8 Dec 2026, Shell Oil).
+  const shown = shownStatus(status, coaAccountId, accounts.find((a) => a.coa_account_id === coaAccountId)?.name);
+  const pill = STATUS_PILL[shown] || STATUS_PILL.needs_categorization;
   const optionFor = (a: CoaAccount) => (
     <option key={a.coa_account_id} value={a.coa_account_id}>
       {a.code ? `${a.code}: ${a.name}` : a.name}
@@ -426,7 +429,7 @@ export function TransactionDetailModal({
       // BASE-12: the header's right side is the line's status.
       headerActions={
         <span data-tour="stella-txn-status" style={{ display: "inline-block", padding: "4px 10px", borderRadius: 99, background: pill.bg, color: pill.color, fontSize: 11, fontWeight: 600 }}>
-          {status.replace(/_/g, " ")}
+          {shown.replace(/_/g, " ")}
         </span>
       }
       // BASE-15: changes that are not saved are asked about before the window closes. save() closes the

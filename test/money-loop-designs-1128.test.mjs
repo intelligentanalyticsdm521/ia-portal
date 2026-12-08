@@ -158,7 +158,9 @@ describe("G1: the screens", () => {
     assert.match(s, /r\.match_hint \? \(\s*<span data-tour="stella-inbox-match-hint"/);
     const cell = s.slice(s.indexOf("if (r.match_hint) {"), s.indexOf("const personalOk = canMarkPersonal(r);"));
     assert.match(cell, /data-tour="stella-inbox-match"/);
-    assert.match(cell, /onClick=\{\(\) => setDetail\(r\)\}/, "Match opens the line's window, where the box shows the answer");
+    // 8 Dec 2026 (Brandon, Q3): a sure line matches in one press with Undo; STELLA's own best match is read first and an unsure line still opens the window.
+    assert.match(cell, /void matchOnePress\(r\)/, "Match matches in one press when STELLA is sure");
+    assert.match(s, /if \(!body\) \{ setBusy\(null\); setDetail\(r\); return; \}/, "no single best match: the line's window opens, where the box shows the answer");
     assert.doesNotMatch(cell, /CoaCombobox/, "a line already in the books is never offered a category");
   });
 

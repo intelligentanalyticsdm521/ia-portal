@@ -11,6 +11,8 @@ import { ArgusDailySummary } from "../components/argus/do/ArgusDailySummary";
 import { TimeOffNeedsYou } from "../components/oliver/TimeOffNeedsYou";
 // People waiting on a reply (Conversations and Service Requests together), 8 Dec 2026, Q5.
 import { WaitingOnReplyNeedsYou } from "../components/WaitingOnReply";
+// STELLA Payroll setup: the lines the morning Iowa check left (Brandon 8 Dec 2026).
+import { PayrollNeedsYou } from "../components/stella/PayrollNeedsYou";
 
 type Tab = "dashboard" | "calendar" | "alerts";
 
@@ -41,6 +43,7 @@ export function OverviewPage() {
       {argusDoOn && <ArgusDailySummary api={argusDoApi} />}
       <WaitingOnReplyNeedsYou />
       <TimeOffNeedsYou />
+      <PayrollNeedsYou />
 
       <nav className="flex border-b border-gray-200">
         {(["dashboard", "calendar", "alerts"] as Tab[]).map(t => (

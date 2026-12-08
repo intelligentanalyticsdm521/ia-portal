@@ -74,7 +74,7 @@ export const CONSULTING_REQUESTS: HelpTopic = {
   updated: UPDATED,
   sections: [
     { heading: "What it is", asks: ["what are my requests", "what is a consulting request"], text: [
-      "Each request moves across the board as the work moves: Submitted (we have it), In progress, Your review (your turn), In revision, Approved and Done. Board or List shows the same requests; a phone opens the List.",
+      "Each request moves across the board as the work moves: Submitted (we have it), In progress, Your review (your turn), In revision, Approved and Done. Each request wears a badge: Waiting on you (it is your turn, in Your review) or Waiting on us (we have the next move). A finished or canceled request has no badge. Board or List shows the same requests; a phone opens the List.",
     ] },
     { heading: "Steps: ask for something new", asks: ["how do I ask my agency for something new", "submit a new request to my agency", "start a new consulting request"], steps: [
       "Open Consulting → Requests and press New request.",

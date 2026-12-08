@@ -1345,6 +1345,9 @@ export function productScores(m: ProductInsightsModel, a: BIAddress): ProductSco
     if (ps) out.push({ product: s.key, label: s.label, score: ps.score, prior: ps.prior, movementPct: null, href: href(s.key) });
     else out.push({ product: s.key, label: s.label, score: s.score, movementPct: s.movementPct, href: href(s.key) });
   }
+  // Brandon 8 Dec 2026: an ARGUS row, the ARGUS score Home shows (same number, same source: the Pulse's own ARGUS figure).
+  const ar = m.productScores?.argus;
+  if (ar && !out.some((x) => x.product === "argus")) out.push({ product: "argus", label: "ARGUS", score: ar.score, prior: ar.prior, movementPct: null, href: href("argus") });
   for (const o of m.others || []) {
     if (!isBIProduct(o.product) || out.some((x) => x.product === o.product)) continue;
     out.push({ product: o.product, label: o.name, score: null, movementPct: null, href: href(o.product) });

@@ -25,7 +25,7 @@ import { rowShownForCrewApp } from "../lib/crewAppPick";
 import { useEffectiveTenantId } from "../lib/tenantContext";
 import { useArgusDoEnabled } from "../hooks/useArgusDo";
 import { useConnectAiSwitch } from "../hooks/useConnectYourAi";
-import { useStellaPayroll, payrollRowsShown, payrollReviewRowShown } from "../hooks/useStellaPayroll";
+import { useStellaPayroll, payrollRowsShown, payrollReviewRowShown, payrollSetupRowShown } from "../hooks/useStellaPayroll";
 import { FORGE_SOFTWARE, optInShown, plansNavKey, plansNavRoute, screenRoute, softwareRoot, softwareSections, softwareSlugFromPath } from "../pages/forge/forgeSoftware";
 import { featureOn, useForgeFeatures } from "../pages/forge/forgeFeatures";
 import { useForgeLabels } from "../pages/forge/forgeCustomize";
@@ -78,6 +78,8 @@ export interface SubNavItem extends VisibilityRules {
   stellaPayroll?: true;
   /** Shown only to a business whose STELLA Payroll plan is Authority (Payroll review; plans mockup decision 7, 7 Dec 2026). */
   stellaPayrollReview?: true;
+  /** Shown only while STELLA Payroll setup is not finished; it goes once every step is done (Payroll setup row, Brandon 8 Dec 2026). */
+  stellaPayrollSetup?: true;
   /** The role whose Needs you count shows beside the row (ARGUS → Agents). */
   needRole?: string;
   /** Highlight only on this exact route, not on the pages under it. A
@@ -1039,6 +1041,9 @@ const STELLA_NAV: SubNavConfig = {
         // Decision D6 (7 Dec 2026): the Pay estimate folded into STELLA Payroll as "Start a payroll run" (the hours from
         // jobs, the draft's start); OLIVER > Team > Pay estimate goes here too.
         { key: "stella_pay_estimate", label: "Start a payroll run", route: "/app/services/stella_pay_estimate" },
+        // Payroll setup (Brandon 8 Dec 2026, Ledger & Reporting > Payroll): while setup is not finished, a row that opens the setup that
+        // lives on Run payroll; it disappears once setup is done.
+        { key: "stella_payroll_runs", id: "stella_payroll_setup", label: "Payroll setup", route: "/app/services/stella_payroll_runs?view=setup", stellaPayroll: true, stellaPayrollSetup: true },
         { key: "stella_payroll_runs", id: "stella_run_payroll", label: "Run payroll", route: "/app/services/stella_payroll_runs?view=run", stellaPayroll: true },
         // Payroll runs (ARGUS payroll connections, approved 16 Nov 2026; Brandon's later change: here in
         // STELLA's Payroll section, not Ledger): each run from the payroll service, posted as one entry,
@@ -1695,6 +1700,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
   const stellaPayrollData = useStellaPayroll(businessId, productKey === "stella");
   const stellaPayrollOn = payrollRowsShown(stellaPayrollData);
   const stellaPayrollReviewOn = payrollReviewRowShown(stellaPayrollData);
+  const stellaPayrollSetupOn = payrollSetupRowShown(stellaPayrollData);
   // PBP-3 (28 Nov 2026): Coverage is the Staffing crew app's screen, so its row shows only when Staffing
   // is the picked crew app version (asked once, on the OLIVER menu only; lib/crewAppPick).
   const crewApp = useCrewAppPick(config === OLIVER_NAV ? businessId : null);
@@ -1784,6 +1790,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
         .filter((it) => !it.connectAi || connectAiOn)
         .filter((it) => !it.stellaPayroll || stellaPayrollOn)
         .filter((it) => !it.stellaPayrollReview || stellaPayrollReviewOn)
+        .filter((it) => !it.stellaPayrollSetup || stellaPayrollSetupOn)
         .filter((it) => productKey !== "oliver" || rowShownForCrewApp(it.key, crewApp))
         // An opt-in row (Intake, Board review) the plan does not have is SHOWN, locked: it cannot be switched on.
         .filter((it) => productKey !== "forge" || optInRowShown(it.key, forgePlan, optInShown(it.key, optInOn)))

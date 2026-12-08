@@ -2,7 +2,7 @@
 // names (C2: Submitted, In progress, Your review, In revision, Approved, Done)
 // or as the List (the old list's rows, scope C5). Requests > Board / List and
 // the Project page's Requests tab both use it.
-import { CLIENT_BOARD_COLUMNS, boardColumnOf, isClientTurn, updatedWords } from "../../../lib/consultingClient";
+import { CLIENT_BOARD_COLUMNS, WAITING_BADGE_WORDS, boardColumnOf, isClientTurn, updatedWords, waitingOn } from "../../../lib/consultingClient";
 import { useOliverApi } from "../../../hooks/useOliverApi";
 import { ClientApproval } from "./ClientApproval";
 import { StagePill, STAGE_TINT } from "./ClientBits";
@@ -12,6 +12,17 @@ function datesLine(r: ClientRequest): string {
   const c = r.created_at ? `Created ${updatedWords(r.created_at)}` : "";
   const u = r.updated_at && r.updated_at !== r.created_at ? `Updated ${updatedWords(r.updated_at)}` : "";
   return [c, u].filter(Boolean).join(" · ");
+}
+
+/** "Waiting on you" (amber) or "Waiting on us" (quiet) on every request that is not finished. */
+export function WaitingBadge({ stage }: { stage: string }) {
+  const who = waitingOn(stage);
+  if (!who) return null;
+  return (
+    <span data-waiting-on={who} className={`inline-block rounded-full px-1.5 py-0.5 text-[10px] font-bold ${who === "you" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
+      {WAITING_BADGE_WORDS[who]}
+    </span>
+  );
 }
 
 function whereLine(r: ClientRequest): string {
@@ -38,7 +49,7 @@ export function ClientRequestsBoard({ requests, view, selectedId, onOpen, onChan
             {requests.map((r) => (
               <tr key={r.id} className={`block cursor-pointer hover:bg-slate-50 md:table-row ${selectedId === r.id ? "bg-slate-50" : ""}`} onClick={() => onOpen(r)}>
                 <td className="block px-3 pt-2 md:table-cell md:py-2">
-                  <b className="text-slate-900">{r.title}</b>
+                  <b className="text-slate-900">{r.title}</b> <WaitingBadge stage={r.stage} />
                   {r.description && <div className="line-clamp-2 whitespace-pre-wrap text-xs text-slate-500">{r.description}</div>}
                   {isClientTurn(r.stage) && (
                     <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
@@ -84,7 +95,7 @@ export function ClientRequestsBoard({ requests, view, selectedId, onOpen, onChan
                 return (
                   <div key={r.id} role="button" tabIndex={0} onClick={() => onOpen(r)} onKeyDown={(e) => { if (e.key === "Enter") onOpen(r); }}
                     className={`flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg border bg-white p-2 hover:border-slate-400 ${turn ? "border-amber-400 ring-2 ring-amber-100" : "border-slate-200"} ${selectedId === r.id ? "ring-2 ring-slate-300" : ""}`}>
-                    {turn && <span className="self-end rounded-full bg-amber-100 px-1.5 text-[10px] font-bold text-amber-800">Your turn</span>}
+                    <span className="self-end"><WaitingBadge stage={r.stage} /></span>
                     <div className="text-sm font-semibold leading-snug text-slate-900">{r.title}</div>
                     <div className="truncate text-[11px] text-slate-500">{whereLine(r)}</div>
                     {r.description && <div className="truncate text-[11px] text-slate-500">{r.description}</div>}

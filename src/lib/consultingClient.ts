@@ -117,6 +117,19 @@ export function isClientTurn(stage: string | null | undefined): boolean {
   return CLIENT_TURN_STAGES.has(String(stage || ""));
 }
 
+/**
+ * Who a request is waiting on (Brandon 8 Dec 2026, a badge on each request): "you" when it sits with the client (their review),
+ * "us" while the agency has the next move (submitted, in progress, in revision, approved and starting), null once it is
+ * done or canceled. Read from the request's stage, which moves with whoever acted last. PURE.
+ */
+export type WaitingOn = "you" | "us";
+export function waitingOn(stage: string | null | undefined): WaitingOn | null {
+  const s = String(stage || "");
+  if (s === "completed" || s === "cancelled") return null;
+  return isClientTurn(s) ? "you" : "us";
+}
+export const WAITING_BADGE_WORDS: Readonly<Record<WaitingOn, string>> = Object.freeze({ you: "Waiting on you", us: "Waiting on us" });
+
 /** The Home line under a request we are working on ("Submitted, we'll look at it today"). */
 export function workingLine(stage: string): string {
   switch (stage) {

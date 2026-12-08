@@ -66,7 +66,7 @@ const toneColor = (t: "ok" | "wait" | "faint") => (t === "ok" ? OK : t === "wait
 export function StellaPayrollRunsPage() {
   const [params] = useSearchParams();
   const view = payrollViewFrom(params.get("view"));
-  if (view === "run") return <StellaRunPayrollPage />;
+  if (view === "run" || view === "setup") return <StellaRunPayrollPage />;
   if (view === "people") return <StellaPayrollPeoplePage />;
   if (view === "taxes") return <StellaPayrollTaxesPage />;
   if (view === "review") return <StellaPayrollReviewPage />;

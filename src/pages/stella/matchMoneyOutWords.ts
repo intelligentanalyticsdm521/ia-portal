@@ -196,3 +196,25 @@ export function bankChipWords(bankLine?: { posted_date: string; description?: st
 /** The Inbox row's button when the line carries a match hint (decision 6). */
 export const INBOX_MATCH_BUTTON = "Match";
 export const INBOX_MATCH_TITLE = "Open this line and match it to what is already in your books";
+/** When STELLA is sure (Brandon 8 Dec 2026): Match is one press on the row, with Undo right after; unsure lines open the window. */
+export const INBOX_ONE_CLICK_TITLE = "STELLA is sure which of your books this is. One press matches it; Undo comes right after.";
+export const INBOX_MATCHING = "Matching…";
+export const inboxMatchedWords = (description: string | null | undefined, left: string) => `Matched "${description || "that line"}" to what is already in your books. ${left}`;
+export const INBOX_UNDO_MATCH = "Undo";
+export const INBOX_UNMATCHING = "Putting it back…";
+export const inboxUnmatchedWords = (description: string | null | undefined) => `"${description || "That line"}" is back in your inbox, not matched.`;
+export type OneClickBody =
+  | { bill_payment_ids: string[] }
+  | { receipt_transaction_id: string }
+  | { pay_bill: { bill_id: string } };
+/**
+ * The body of the one-press Match: what STELLA's own best match says (the same body the window's best-match button sends).
+ * null = STELLA has no single best match, so the press opens the window as before. PURE.
+ */
+export function oneClickMatchBody(best: MoneyOutBest | null | undefined): OneClickBody | null {
+  if (!best) return null;
+  if (best.kind === "bill_payment") return best.bill_payment_ids?.length ? { bill_payment_ids: best.bill_payment_ids } : null;
+  if (best.kind === "receipt") return best.receipt_transaction_id ? { receipt_transaction_id: best.receipt_transaction_id } : null;
+  if (best.kind === "pay_bill") return best.bill_id ? { pay_bill: { bill_id: best.bill_id } } : null;
+  return null;
+}

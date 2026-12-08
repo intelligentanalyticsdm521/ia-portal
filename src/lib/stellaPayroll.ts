@@ -31,8 +31,9 @@ export const PAYROLL_ROUTES = {
 
 /** The views of the Payroll runs address (no new catalog page: the rows share stella_payroll_runs' plan answer). */
 // Time off (paid time off, mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 decision 1): Payroll > Time off is a view too.
-export type PayrollView = "run" | "people" | "taxes" | "review" | "time_off";
-export const payrollViewFrom = (v: string | null): PayrollView | null => (v === "run" || v === "people" || v === "taxes" || v === "review" || v === "time_off" ? v : null);
+// "setup" (Payroll setup menu row, Brandon 8 Dec 2026) opens the same screen as Run payroll: the setup steps while setup is not finished.
+export type PayrollView = "run" | "setup" | "people" | "taxes" | "review" | "time_off";
+export const payrollViewFrom = (v: string | null): PayrollView | null => (v === "run" || v === "setup" || v === "people" || v === "taxes" || v === "review" || v === "time_off" ? v : null);
 
 export const PAYROLL_WORDS = {
   footer: "Payroll services provided by IDA AI",

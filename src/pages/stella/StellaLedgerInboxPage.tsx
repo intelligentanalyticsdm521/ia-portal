@@ -44,7 +44,10 @@ import { monthEndRoute } from "./accounting/monthEndWords";
 import { TransactionDetailModal, type DetailTxn } from "./TransactionDetailModal";
 import type { CoaAccount } from "./RecordTransactionModal";
 import { CategoryNote, InboxBulkBar } from "./InboxBulkBar";
-import { INBOX_MATCH_BUTTON, INBOX_MATCH_TITLE } from "./matchMoneyOutWords";
+import {
+  INBOX_MATCH_BUTTON, INBOX_ONE_CLICK_TITLE, INBOX_MATCHING, INBOX_UNDO_MATCH, INBOX_UNMATCHING, inboxMatchedWords, inboxUnmatchedWords, oneClickMatchBody,
+  type MoneyOutData,
+} from "./matchMoneyOutWords";
 import { LearnedRulesWindow } from "./LearnedRulesWindow";
 import { learnedLinkLabel, transferButtonTitle, transferDoneWords, type TransferHint } from "./learnedRulesWords";
 import { STELLA_SETUP_ROUTES } from "./stellaSetupSteps";
@@ -107,6 +110,8 @@ interface Notice {
   text: string;
   /** A line just marked Personal — the notice offers Undo for it. */
   undo?: InboxItem;
+  /** A line just matched in one press: the notice offers Undo (POST unmatch). */
+  unmatch?: InboxItem;
 }
 
 const STATUS_PILL: Record<string, { bg: string; color: string; label: string }> = {
@@ -399,6 +404,38 @@ export function StellaLedgerInboxPage() {
     }
   }
 
+  // Brandon 8 Dec 2026: a line STELLA is sure of (match_hint, from its own ranking) matches in one press, Undo right after.
+  // The press asks for the same best match the window shows and sends the same body its button sends; with no single
+  // best match, or any refusal, the line opens in its window as it always did.
+  async function matchOnePress(r: InboxItem) {
+    setBusy(r.transaction_id);
+    try {
+      const cand = await get<{ can_match?: boolean; money_out?: MoneyOutData | null }>(`/ledger/transactions/${r.transaction_id}/match-candidates`);
+      const body = cand?.money_out?.matched ? null : oneClickMatchBody(cand?.money_out?.best);
+      if (!body) { setBusy(null); setDetail(r); return; }
+      const res = await post<{ message?: string }>(`/ledger/transactions/${r.transaction_id}/match`, body);
+      dropRow(r.transaction_id);
+      setNotice({ tone: "ok", text: `${res?.message || inboxMatchedWords(r.description, "")} ${leftLine(total - 1)}`.replace(/\s+/g, " ").trim(), unmatch: r });
+    } catch {
+      setDetail(r);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function undoMatch(r: InboxItem) {
+    setBusy(r.transaction_id);
+    try {
+      await post(`/ledger/transactions/${r.transaction_id}/unmatch`, {});
+      setNotice({ tone: "ok", text: inboxUnmatchedWords(r.description) });
+      await loadPage(page);
+    } catch (e) {
+      setNotice({ tone: "problem", text: `We couldn't put it back: ${sentenceOf(e, "please try again")}` });
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function runBulk(action: BulkAction) {
     const targets = action === "personal" ? personal.eligible : assign.eligible;
     const skipped = action === "personal" ? personal.skipped : assign.skipped;
@@ -554,10 +591,10 @@ export function StellaLedgerInboxPage() {
         if (r.match_hint) {
           return (
             <div style={{ display: "flex", justifyContent: isPhone ? "stretch" : "flex-end" }} onClick={(e) => e.stopPropagation()}>
-              <Button data-tour="stella-inbox-match" variant="secondary" size="sm" title={INBOX_MATCH_TITLE}
+              <Button data-tour="stella-inbox-match" variant="secondary" size="sm" title={INBOX_ONE_CLICK_TITLE}
                 style={isPhone ? { minHeight: 44, width: "100%", justifyContent: "center", fontSize: 14 } : undefined}
-                onClick={() => setDetail(r)}>
-                {INBOX_MATCH_BUTTON}
+                disabled={busy === r.transaction_id} onClick={() => void matchOnePress(r)}>
+                {busy === r.transaction_id ? INBOX_MATCHING : INBOX_MATCH_BUTTON}
               </Button>
             </div>
           );
@@ -687,6 +724,11 @@ export function StellaLedgerInboxPage() {
           disabled={busy === notice.undo.transaction_id}
         >
           {busy === notice.undo.transaction_id ? "Putting it back…" : "Undo"}
+        </Button>
+      )}
+      {notice.unmatch && (
+        <Button variant="secondary" size="sm" data-tour="stella-inbox-undo-match" onClick={() => notice.unmatch && void undoMatch(notice.unmatch)} disabled={busy === notice.unmatch.transaction_id}>
+          {busy === notice.unmatch.transaction_id ? INBOX_UNMATCHING : INBOX_UNDO_MATCH}
         </Button>
       )}
     </div>

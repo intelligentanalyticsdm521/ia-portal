@@ -946,7 +946,8 @@ describe("14. STELLA and ARGUS on the BI pages (2.8, 2.9)", () => {
     assert.match(html, /Business Pulse/);
     assert.match(html, /data-bi-visual="Score by product"/);
     const ps = productScores(m, a);
-    assert.deepEqual(ps.map((x) => x.product), ["arion", "spark", "oliver", "stella"]);
+    // 8 Dec 2026 (Brandon, Q2): an ARGUS row, the ARGUS score Home shows, sits after the three products.
+    assert.deepEqual(ps.map((x) => x.product), ["arion", "spark", "oliver", "argus", "stella"]);
     for (const x of ps) {
       assert.equal(parseBIHref(x.href).product, x.product);
       assert.match(x.href, new RegExp(`siteId=${SITE}`));
