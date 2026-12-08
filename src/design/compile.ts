@@ -412,7 +412,8 @@ export class PageCompiler {
     let attr = "";
     if (st.sticky) {
       cls.push("ds-stick");
-      css += ".ds-stick{position:sticky;top:0;z-index:40}";
+      // The page's background under a stuck header: without it the page showed through the header (IA Game Lab, 8 Dec 2026).
+      css += ".ds-stick{position:sticky;top:0;z-index:40;background:var(--ds-bg)}";
       const bg = cssColor(st.stuckBackground);
       if (bg) { css += `.ds-stick.ds-stuck{background:${bg};box-shadow:0 2px 10px rgba(0,0,0,.08)}`; attr = " data-ds-stuck"; this.stuckJs = true; }
     }
@@ -437,6 +438,9 @@ export class PageCompiler {
     const ov = s.style?.base?.overlay;
     const ovColor = ov ? cssColor(ov.color) : "";
     if (ov && ovColor) base.push(`${sel} .ds-ov{background:${ovColor};opacity:${Math.max(0, Math.min(1, Number(ov.opacity) || 0))}}`);
+    // A band with its own text colour (white words on a coloured band): its outline and text-only buttons take that
+    // colour, not the brand's (a green outline on a green-to-brown band could not be read: IA Game Lab, 8 Dec 2026).
+    if (cssColor(s.style?.base?.color)) base.push(`${sel} .ds-btn:where(.ds-outline,.ds-ghost){color:inherit;border-color:currentColor}`);
     let flexPhone = "";
     if (s.flex) {
       const row = (s.flex.direction ?? "row") === "row";
@@ -595,7 +599,7 @@ export class PageCompiler {
       // Site settings > Site icon (or the Brand kit icon): none, nothing added.
       iconHead,
       // Only the web fonts this page's Typography chose (parity spec item 11); none chosen, nothing added.
-      webFontLink(webFontsUsed([...familiesOf([...headerSecs, ...this.doc.sections, ...footerSecs]), ...[settingsOf(site)?.typography?.heading, settingsOf(site)?.typography?.body, settingsOf(site)?.brand?.heading, settingsOf(site)?.brand?.body].filter((f): f is string => !!f)])),
+      webFontLink(webFontsUsed([...familiesOf([...headerSecs, ...this.doc.sections, ...footerSecs]), ...[settingsOf(site)?.typography?.heading, settingsOf(site)?.typography?.body, settingsOf(site)?.brand?.heading, settingsOf(site)?.brand?.body, ...(this.o.kit ? [this.kit.fonts?.heading, this.kit.fonts?.body] : [])].filter((f): f is string => !!f)])),
       `<style>${criticalCss}</style>`,
     ].filter(Boolean).join("");
     const tail = (cssFile ? `<link rel="stylesheet" href="${up}${cssFile}">` : "") + (jsFile ? `<script src="${up}${jsFile}" defer></script>` : "");

@@ -34,3 +34,10 @@ test("placeholders are generic, never a made-up business", () => {
 test("a draft saved before the fix (address kind buy) cannot pull a free website off its free address", () => {
   assert.match(wiz, /setAddress\(isFreeTier\(p\.site\.tier\) \? \{ \.\.\.d\.address, kind: 'free', label: p\.address\.label, domain: '' \} : d\.address\)/);
 });
+
+test("the interview's area correction reaches /start (D-FREESITE-INTERVIEW-LOCATION-STUCK)", async () => {
+  const { cleanSummary } = await import("../src/arion/build/buildInterview.ts");
+  assert.equal(cleanSummary({ lines: ["a"], services: [], shop: null, notes: "", area: "anywhere" }).area, "anywhere");
+  assert.equal(cleanSummary({ lines: ["a"], services: [], shop: null, notes: "", area: "mars" }).area, undefined);
+  assert.equal("area" in cleanSummary({ lines: ["a"], services: [], shop: null, notes: "" }), false);
+});

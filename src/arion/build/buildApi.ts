@@ -110,6 +110,8 @@ export interface InterviewSummary {
   services: { name: string; details: string }[];
   shop: { wanted: boolean; allowed: boolean } | null;
   notes: string;
+  /** 'anywhere' when the owner said they serve customers anywhere / online (the server keeps it only then; 8 Dec 2026). */
+  area?: 'anywhere';
 }
 
 export interface InterviewDone {

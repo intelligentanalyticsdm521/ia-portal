@@ -286,7 +286,7 @@ describe("Brand & Layout > Headers & footers", () => {
     const s = updatePart(landingSite(), MAIN_HEADER_ID, { settings: { sticky: true, stuckBackground: "@surface", hideOnPhone: true } }, "t");
     const p = compilePage(s.pages[0], { site: s, pagePath: "/" });
     assert.match(p.html, /<div class="ds-band ds-stick ds-hide-p" data-ds-stuck><header/);
-    assert.match(p.criticalCss, /\.ds-stick\{position:sticky;top:0;z-index:40\}/);
+    assert.match(p.criticalCss, /\.ds-stick\{position:sticky;top:0;z-index:40;background:var\(--ds-bg\)\}/);
     assert.match(p.criticalCss, /\.ds-stick\.ds-stuck\{background:var\(--ds-surface\)/);
     assert.match(p.js, /ds-stuck/);
     const plain = compilePage(landingSite().pages[0], { site: landingSite(), pagePath: "/" });

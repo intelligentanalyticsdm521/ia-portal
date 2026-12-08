@@ -10,6 +10,15 @@ import { useOnPlatform } from '../../sites/useOnPlatform';
 import { useSiteEnv } from '../../sites/siteEnv';
 import { HeadersFooters } from '../../sites/HeadersFooters';
 import { isPluginSite } from '../../arionNavMap';
+import { useBrandKit } from '../../../brand/BrandKitProvider';
+import { useSiteOps } from '../../sites/siteOpsApi';
+import { changeSiteDesign, openSiteDesign, type BrowserStore } from '../../sites/siteDesignStore';
+import { startingSite, useSiteRef } from '../../sites/StudioStarts';
+import { useBusinessTagline } from '../../../lib/businessContact';
+import type { DesignSite } from '../../../design/schema';
+import { applyStudioKit, studioIdentity, studioKitView } from './staticBrand';
+
+const browserStore = (): BrowserStore | null => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
 
 /**
  * ARION → Website → Brand & Layout
@@ -133,6 +142,13 @@ export function WebsiteDesign() {
   const sid = String((selectedSite as any)?.siteId ?? (selectedSite as any)?.id ?? activeSiteId ?? '');
   const onPlatform = useOnPlatform(selectedSite as any, sid);
   const [siteEnv] = useSiteEnv(sid || null);
+  // A Website Studio (static) site has no plugin: its colors and fonts are its own design's Brand kit (staticBrand.ts).
+  const studioSite = !!selectedSite && !isPluginSite(selectedSite as any);
+  const ops = useSiteOps();
+  const { kit: businessKit, loaded: businessKitLoaded } = useBrandKit();
+  const { ref: siteRef, name: businessName } = useSiteRef(sid, siteEnv);
+  const tagline = useBusinessTagline();
+  const [studioDesign, setStudioDesign] = useState<DesignSite | null | undefined>(undefined);
 
   // The same picture library the page editor uses. Choosing only — a logo is
   // never deleted or replaced from this screen.
@@ -181,6 +197,7 @@ export function WebsiteDesign() {
     } catch (e: any) {
       setLoadError(messageFrom(e, 'We could not read your website’s design just now.'));
     }
+    if (studioSite) { setReady(true); return; }
     try {
       // The kit is refused outright on a website with no Elementor, and that
       // refusal is a sentence about THIS card — not a reason to blank the page.
@@ -194,9 +211,30 @@ export function WebsiteDesign() {
     }
     setReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSiteId, arionApi]);
+  }, [activeSiteId, arionApi, studioSite]);
 
   useEffect(() => { void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [activeSiteId]);
+
+  // Studio site: read the design the Studio opens, and show the colors and fonts its pages use.
+  useEffect(() => {
+    if (!studioSite || !sid) return;
+    let live = true;
+    setStudioDesign(undefined);
+    openSiteDesign(ops, browserStore(), siteRef).then((r) => {
+      if (!live) return;
+      if (r.state === 'account' || r.state === 'pending') setStudioDesign(r.site ?? startingSite(businessName));
+      else { setStudioDesign(null); setKitError(r.state === 'offline' ? `Your account did not answer (${r.reason}). Try again in a moment.` : 'This browser has changes to your website that are not on your account yet. Open any page with Edit: Website Studio asks which copy to keep. Then try again.'); }
+    }, (e) => { if (live) { setStudioDesign(null); setKitError(messageFrom(e, 'We could not read your colors and fonts.')); } });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studioSite, sid, ops, siteRef]);
+  useEffect(() => {
+    if (!studioSite || !studioDesign) return;
+    const view = studioKitView(businessKit, studioDesign);
+    setKitError(null); setKit(view);
+    setColours(Object.fromEntries(view.colors.map((c) => [c.id, c.color])));
+    setFonts(Object.fromEntries(view.typography.map((t) => [t.id, t.fontFamily])));
+  }, [studioSite, studioDesign, businessKit, businessKitLoaded]);
 
   const chromeValue = useCallback((key: string) => {
     if (key in chromeDraft) return chromeDraft[key];
@@ -225,6 +263,13 @@ export function WebsiteDesign() {
     if (!activeSiteId) return;
     setBusy('kit'); setError(null); setOk(null);
     try {
+      if (studioSite) {
+        // Same place Website Studio's Site settings > Brand kit saves: a new design version, carried by the next Publish.
+        const r = await changeSiteDesign(ops, browserStore(), siteRef, (cur) => applyStudioKit(businessKit, cur ?? startingSite(businessName), colours, fonts));
+        setStudioDesign(r.site);
+        setOk('Saved. Your colors and fonts show on every page after you press Publish.');
+        return;
+      }
       const res: any = await arionApi.saveSiteKit(activeSiteId, {
         colors: Object.entries(colours).map(([id, color]) => ({ id, color })),
         typography: Object.entries(fonts).map(([id, fontFamily]) => ({ id, fontFamily })),
@@ -368,9 +413,10 @@ export function WebsiteDesign() {
     const v = chrome?.fields.find((f) => f.key === key)?.value;
     return typeof v === 'string' && v.trim() ? v : null;
   };
-  const siteName = health.siteName ?? wordpress.name ?? chromeText('business_name') ?? '--';
-  const siteTagline = health.siteDescription ?? wordpress.description ?? chromeText('tagline') ?? '--';
-  const siteUrl = wordpress.url ?? (domain ? 'https://' + domain : '--');
+  const studioId = studioIdentity({ designName: studioDesign?.name, businessName, tagline, domain: domain || (selectedSite as any)?.freeAddress, freeLabel: (selectedSite as any)?.freeLabel });
+  const siteName = studioSite ? studioId.name : health.siteName ?? wordpress.name ?? chromeText('business_name') ?? '--';
+  const siteTagline = studioSite ? studioId.tagline : health.siteDescription ?? wordpress.description ?? chromeText('tagline') ?? '--';
+  const siteUrl = studioSite ? studioId.address : wordpress.url ?? (domain ? 'https://' + domain : '--');
 
   const DESIGN_TABS: Array<{ id: DesignTab; label: string }> = [
     { id: 'colors', label: 'Colors' },
@@ -420,11 +466,11 @@ export function WebsiteDesign() {
 
       {/* ── Colors ────────────────────────────────────────────────────── */}
       {tab === 'colors' && (
-        <Card title="Your colors" subtitle="Used everywhere on your website at once." action={useMyBrandButton}>
+        <Card title="Your colors" subtitle={studioSite ? "Used everywhere on your website at once. Changes show on your website after you press Publish." : "Used everywhere on your website at once."} action={useMyBrandButton}>
           {kitError ? (
             <ErrorBanner message={kitError} />
           ) : !kit ? (
-            <EmptyPanel message="We could not read your colors and fonts." />
+            studioSite ? <Loading message="Reading your colors and fonts…" /> : <EmptyPanel message="We could not read your colors and fonts." />
           ) : (
             <>
               {kit.suggested && !kit.suggested.hasBrandColour && (
@@ -464,7 +510,7 @@ export function WebsiteDesign() {
 
       {/* ── Text ──────────────────────────────────────────────────────── */}
       {tab === 'text' && (
-        <Card title="Your text styles" subtitle="The fonts every page uses for headings and body text." action={useMyBrandButton}>
+        <Card title="Your text styles" subtitle={studioSite ? "The fonts every page uses for headings and body text. Changes show on your website after you press Publish." : "The fonts every page uses for headings and body text."} action={useMyBrandButton}>
           {kitError ? (
             <ErrorBanner message={kitError} />
           ) : !kit ? (
