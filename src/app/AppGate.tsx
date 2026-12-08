@@ -16,7 +16,10 @@ import {
 } from '../lib/emergencyActAs';
 import { getActAsTenantId } from '../lib/actAsSession';
 import { finishHandoff, takeHandoffSignIn } from '../lib/businessAddress';
-import { setupReturnFrom, welcomeEmailForOther, accountEmail } from '../arion/build/signInLink';
+import { setupReturnFrom, welcomeEmailForOther, accountEmail, linkScreenFor, withoutLinkParams } from '../arion/build/signInLink';
+import { SignInLinkScreen } from './SignInLinkScreen';
+import { switchSignIn } from '../auth/pca';
+import { readUses } from '../auth/signIns';
 import { SIGN_IN } from "../config/brand";
 
 /**
@@ -127,19 +130,39 @@ export function AppGate({ children }: { children: React.ReactNode }) {
   // Guarded by a ref + sessionStorage so a cancelled/returned redirect can't loop.
   // 8 Dec 2026 (Brandon, signing up Life IQ in the browser that was signed in as IA Game Lab): a welcome link for
   // ANOTHER email while someone is signed in went straight into the portal as the signed-in person, and the setup
-  // page waited forever for a sign-in that was never made. A welcome link for a different email now opens the
-  // create-account page for that email (welcomeForOther), and the once-only guard is per email.
+  // page waited forever for a sign-in that was never made. Since the several-sign-ins build (approved mockup
+  // MOCKUP_MULTI_SIGNIN_2026-12-08, decision 4A) a link for another email ASKS first: the link screen below
+  // (SignInLinkScreen) offers Continue as Y / Sign in as Y / Stay as X; nobody is switched or created without a tap.
+  // Only with nobody signed in does a link redirect by itself: welcome=1 to create-account, signin=1 (the setup
+  // page's "Already have one? Sign in instead") to Microsoft's sign-in, each once per email per tab.
   const welcomeRedirectRef = useRef(false);
   const welcomeForOther = welcomeEmailForOther(window.location.search, accountEmail(activeAccount));
+  const [linkTick, setLinkTick] = useState(0);
+  const flag = (key: string) => { try { return sessionStorage.getItem(key) === '1'; } catch { return false; } };
+  const setFlag = (key: string) => { try { sessionStorage.setItem(key, '1'); } catch { /* blocked */ } };
+  const signedInEmail = DEV_AUTH ? '' : accountEmail(activeAccount);
+  const knownEmails = (() => { try { return DEV_AUTH ? [] : msal.getAllAccounts().map(accountEmail); } catch { return []; } })();
+  // The link screen is only for the setup page's signin=1 link; a welcome=1 link keeps the production flow (switch to
+  // its sign-in when known, else the "This link is for Y" choice screen below).
+  const linkSearch = (() => { try { const q = new URLSearchParams(window.location.search); return q.get('signin') === '1' && q.get('welcome') !== '1' ? window.location.search : ''; } catch { return ''; } })();
+  const linkScreen = isAuthenticated
+    ? linkScreenFor({
+        search: linkSearch,
+        signedInEmail,
+        knownEmails,
+        handled: (e) => flag(`welcome_create_redirect:${e}`) || flag(`signin_link_done:${e}`),
+        triedCreate: (e) => flag(`welcome_create_redirect:${e}`),
+      })
+    : null;
+  const linkScreenKey = linkScreen ? `${linkScreen.kind}:${linkScreen.email}:${linkTick}` : null;
   useEffect(() => {
     // Decide only once MSAL has finished starting up and reading its cache: before that nobody looks signed in, and
     // a link for another email jumped straight to create-account even with someone signed in (8 Dec 2026).
     if (inProgress !== InteractionStatus.None) return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get('welcome') !== '1') return;
     const accounts = msal.getAllAccounts();
     const active = signedInAccount(msal, accounts) ?? null;
-    if (active) {
+    if (params.get('welcome') === '1' && active) {
       const other = welcomeEmailForOther(window.location.search, accountEmail(active));
       if (!other) return; // the link's own sign-in: the session check runs as it
       // The link's email already signed in on this browser: make that sign-in the active one and load again.
@@ -153,13 +176,56 @@ export function AppGate({ children }: { children: React.ReactNode }) {
       // Otherwise the choice screen below (Sign in as / Continue as), never an automatic jump to create-account.
       return;
     }
+    // A signin=1 link (the setup page's "Already have one? Sign in instead") with someone signed in asks on the link
+    // screen below; nobody signed in goes straight to Microsoft's sign-in (below).
+    if (active) return;
     const hint = params.get('prefill_email') || undefined;
+    if (params.get('signin') === '1' && hint) {
+      const signInKey = `signin_link_done:${hint.toLowerCase()}`;
+      if (welcomeRedirectRef.current || sessionStorage.getItem(signInKey) === '1') return;
+      welcomeRedirectRef.current = true;
+      sessionStorage.setItem(signInKey, '1');
+      login({ loginHint: hint, prompt: 'login' });
+      return;
+    }
+    if (params.get('welcome') !== '1') return;
     const guardKey = `welcome_create_redirect:${String(hint || '').toLowerCase()}`;
     if (welcomeRedirectRef.current || sessionStorage.getItem(guardKey) === '1') return;
     welcomeRedirectRef.current = true;
     sessionStorage.setItem(guardKey, '1');
     login({ create: true, loginHint: hint });
   }, [inProgress, isAuthenticated, welcomeForOther, login, msal]);
+
+  /** The link screen's main button. */
+  function continueFromLink() {
+    if (!linkScreen) return;
+    const email = linkScreen.email;
+    if (linkScreen.kind === 'same') {
+      setFlag(`signin_link_done:${email}`);
+      setLinkTick((t) => t + 1);
+      return;
+    }
+    if (linkScreen.kind === 'create') {
+      setFlag(`welcome_create_redirect:${email}`);
+      login({ create: true, loginHint: email });
+      return;
+    }
+    // Sign in as Y: already in this browser, so make it the active sign-in and load this address again (the
+    // session check then runs as Y, claims its invitation and goes back to the setup page); else Microsoft's
+    // sign-in with Y filled in.
+    setFlag(`signin_link_done:${email}`);
+    const known = msal.getAllAccounts().find((a) => accountEmail(a) === email);
+    if (known) switchSignIn(msal, known, null);
+    else login({ loginHint: email, prompt: 'login' });
+  }
+
+  /** Stay as X: the link's email is dropped from the address and the Portal opens as X. */
+  function stayFromLink() {
+    try {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${withoutLinkParams(window.location.search)}${window.location.hash}`);
+    } catch { /* same origin: never fails */ }
+    setLinkTick((t) => t + 1);
+  }
 
   // Your businesses (17 Nov 2026): a business picked on the other address arrives here
   // (main.tsx consumeBusinessHandoff). This address has its own sign-in cache, so sign in once,
@@ -177,9 +243,10 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     async function run() {
       if (!isAuthenticated) return;
       if (!activeAccount) return;
-      // A welcome link for another email: the create-account page opens instead (above); never open the portal as
-      // the person who happens to be signed in.
+      // A link for another email (or Welcome back): the link screen asks first (above); never open the portal as
+      // the person who happens to be signed in before they answer.
       if (welcomeEmailForOther(window.location.search, accountEmail(activeAccount))) return;
+      if (linkScreenKey) return;
 
       // Already bootstrapped for this session — don't re-run
       if (bootstrapDoneRef.current) return;
@@ -588,7 +655,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     run();
     // Only re-run when auth identity changes — NOT when appState changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, activeAccount, retryTick]);
+  }, [isAuthenticated, activeAccount, retryTick, linkScreenKey]);
 
   async function handleSelectTenant(tenantId: string) {
     setError(null);
@@ -647,12 +714,29 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           className="iadm-btn-primary w-fit bg-[var(--signin-primary)]"
-          onClick={() => login(isWelcome ? { create: true } : undefined)}
+          onClick={() => {
+            // The setup page's "Already have one? Sign in instead" (signin=1): Microsoft's sign-in with the email filled in.
+            const p = new URLSearchParams(window.location.search);
+            const hint = p.get('signin') === '1' ? p.get('prefill_email') || undefined : undefined;
+            login(isWelcome ? { create: true } : hint ? { loginHint: hint, prompt: 'login' } : undefined);
+          }}
         >
           {isWelcome ? 'Create your account' : 'Sign in'}
         </button>
       </div>
       </div>
+    );
+  }
+
+  if (linkScreen) {
+    return (
+      <SignInLinkScreen
+        screen={linkScreen}
+        signedInEmail={signedInEmail}
+        businessName={activeAccount ? readUses()[activeAccount.homeAccountId]?.business : null}
+        onContinue={continueFromLink}
+        onStay={stayFromLink}
+      />
     );
   }
 

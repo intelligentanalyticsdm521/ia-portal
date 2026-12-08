@@ -24,6 +24,9 @@ import PhoneInput from '../../components/PhoneInput';
 import { WebsiteBuildWizard } from '../../arion/build/WebsiteBuildWizard';
 import { buildApi, sessionTransport, signInMade } from '../../arion/build/buildApi';
 import { SignInFirst } from '../../arion/build/SignInFirst';
+import { accountEmail } from '../../arion/build/signInLink';
+import { useActiveAccount } from '../../auth/useAccessToken';
+import { DEV_AUTH } from '../../lib/devAuth';
 
 // Strip formatting for backend submission. Keeps a leading '+' for E.164,
 // otherwise digits only. /signup/complete writes to a NVarChar(50) column
@@ -70,6 +73,15 @@ const API_BASE = (import.meta.env.VITE_ARION_API_BASE_URL as string)
 // your account then it should wait until the account is verified before
 // proceeding"): SignInFirst shows "First, create your sign-in" and the steps
 // start only once the sign-in is made (src/arion/build/SignInFirst.tsx).
+/**
+ * The email this browser is signed in as, or '' (several sign-ins, approved mockup MOCKUP_MULTI_SIGNIN_2026-12-08,
+ * screen 3: "First, create your sign-in" says another sign-in stays as it is). Never the dev stand-in.
+ */
+function useSignedInAs(): string {
+  const account = useActiveAccount();
+  return DEV_AUTH ? '' : accountEmail(account);
+}
+
 function ArionWebsiteBuildFlow() {
   const sessionId = useMemo(() => new URLSearchParams(window.location.search).get('session_id') || '', []);
   const transport = useMemo(() => sessionTransport(sessionId), [sessionId]);
@@ -80,6 +92,7 @@ function ArionWebsiteBuildFlow() {
     return { email: i.email || '', planName: i.plan?.name || '' };
   }, [sessionId]);
   const [signedUp, setSignedUp] = useState(false);
+  const signedInAs = useSignedInAs();
   if (!sessionId) {
     return <CenteredMessage title="Session not found" body="We couldn't find your signup session. Please start signup again." />;
   }
@@ -93,7 +106,7 @@ function ArionWebsiteBuildFlow() {
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-6 py-8">
-        <SignInFirst sessionId={sessionId} check={check} info={info} onVerified={() => setSignedUp(true)}>
+        <SignInFirst sessionId={sessionId} check={check} info={info} onVerified={() => setSignedUp(true)} signedInAs={signedInAs}>
           <WebsiteBuildWizard api={api} path="self_serve" askLearning seeProHref="/pricing" onOpenPortal={() => { window.location.href = '/app/overview'; }} />
         </SignInFirst>
       </main>
@@ -406,6 +419,7 @@ function ArionCartFlow({ sessionId, products, product, plan, email, companyDone:
     return { email: i.email || email, planName: i.plan?.name || '' };
   }, [sessionId, email]);
   const [signedUp, setSignedUp] = useState(false);
+  const signedInAs = useSignedInAs();
   const [companyDone, setCompanyDone] = useState(doneAlready);
   const on = !signedUp ? 0 : !companyDone ? 1 : 2;
   return (
@@ -425,7 +439,7 @@ function ArionCartFlow({ sessionId, products, product, plan, email, companyDone:
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-6 py-8">
-        <SignInFirst sessionId={sessionId} check={check} info={info} onVerified={() => setSignedUp(true)}>
+        <SignInFirst sessionId={sessionId} check={check} info={info} onVerified={() => setSignedUp(true)} signedInAs={signedInAs}>
           {companyDone
             ? <WebsiteBuildWizard api={api} path="self_serve" seeProHref="/pricing" onOpenPortal={() => { window.location.href = '/app/overview'; }} />
             : <ProductSignupFlow sessionId={sessionId} email={email} product={product} plan={plan} products={products} onFinished={() => setCompanyDone(true)} />}

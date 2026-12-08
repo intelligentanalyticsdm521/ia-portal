@@ -26,9 +26,13 @@ test("the welcome step decides only after MSAL has started, from the cached sign
   assert.match(gate, /const active = signedInAccount\(msal, accounts\) \?\? null;/);
   assert.match(gate, /welcome_create_redirect:\$\{String\(hint \|\| ''\)\.toLowerCase\(\)\}/);
   assert.match(gate, /if \(welcomeEmailForOther\(window\.location\.search, accountEmail\(activeAccount\)\)\) return;/);
+  // Several sign-ins merge (8 Dec 2026): the branch's link screen is only for the setup page's signin=1 link.
+  assert.match(gate, /if \(linkScreenKey\) return;/, "no bootstrap while the link screen is up");
+  assert.match(gate, /if \(linkScreen\) \{\s*return \(\s*<SignInLinkScreen/);
+  assert.match(gate, /q\.get\('signin'\) === '1' && q\.get\('welcome'\) !== '1'/, "a welcome link keeps the production flow");
 });
 
-test("the active sign-in survives a page load; a link's email that already signed in here becomes the active one", () => {
+test("the active sign-in survives a page load; Sign in as Y (already here) makes it the active one", () => {
   const pca = readFileSync(new URL("../src/auth/pca.ts", import.meta.url), "utf8");
   assert.match(pca, /const current = msal\.getActiveAccount\(\);\n  if \(current && existing\.some\(\(a\) => a\.homeAccountId === current\.homeAccountId\)\) return;/);
   const gate = readFileSync(new URL("../src/app/AppGate.tsx", import.meta.url), "utf8");

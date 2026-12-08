@@ -14,7 +14,24 @@ import {
   ChevronRight,
   Palette,
   Sparkles,
-  Mail, Gauge, MonitorSmartphone, DoorClosed, HeartHandshake } from 'lucide-react';
+  Mail, Gauge, MonitorSmartphone, DoorClosed, HeartHandshake, UserPlus, Repeat } from 'lucide-react';
+import type { OtherSignIn } from '../auth/signIns';
+
+/**
+ * Several sign-ins in one browser (approved mockup MOCKUP_MULTI_SIGNIN_2026-12-08, screen 1): who is signed
+ * in, the other sign-ins this browser knows (Switch), Add another sign-in, and Sign out of all. HeaderBar
+ * fills it from useSignIns (auth/useSignIns.ts). Different businesses under ONE sign-in stay in the business
+ * picker; this is only for different emails.
+ */
+export interface AccountMenuSignIns {
+  /** The active sign-in's email. */
+  email: string;
+  /** Every other sign-in in this browser, most recently used first. */
+  others: OtherSignIn[];
+  onSwitch: (id: string) => void;
+  onAdd: () => void;
+  onSignOutAll: () => void;
+}
 
 /** The How To the install entry opens when the browser cannot install with one press. */
 export const INSTALL_HOWTO_ROUTE = '/app/help/install-the-app';
@@ -37,10 +54,13 @@ export function AccountMenu({
   userLabel,
   userEmail,
   onSignOut,
+  signIns,
 }: {
   userLabel: string;
   userEmail?: string;
+  /** Sign out of this sign-in (the active one only; the others in this browser stay). */
   onSignOut: () => void;
+  signIns?: AccountMenuSignIns;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -101,8 +121,59 @@ export function AccountMenu({
           {/* User header */}
           <div className="border-b border-gray-100 px-4 py-3">
             <div className="text-sm font-semibold text-gray-900">{userLabel}</div>
-            {userEmail && <div className="mt-0.5 text-xs text-gray-500">{userEmail}</div>}
+            {(signIns?.email || userEmail) && (
+              <div className="mt-0.5 text-xs text-gray-500" data-testid="signed-in-as">
+                Signed in as
+                <span className="block break-all text-sm font-medium text-gray-900">{signIns?.email || userEmail}</span>
+              </div>
+            )}
           </div>
+
+          {/* Several sign-ins (approved mockup MOCKUP_MULTI_SIGNIN_2026-12-08, screen 1): the other sign-ins in
+              this browser, each with the business it last opened; Switch makes it the active one. */}
+          {signIns && (
+            <div className="border-t border-gray-100 pt-1.5 first:border-t-0 first:pt-0" data-tour="account-signins">
+              <div className="px-3 pb-0.5 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                Switch sign-in
+              </div>
+              <ul className="px-1.5 pb-1.5">
+                {signIns.others.map((o) => (
+                  <li key={o.id}>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-signin-switch={o.email}
+                      className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                      onClick={() => { close(); signIns.onSwitch(o.id); }}
+                    >
+                      <span className="text-gray-400"><Repeat className="h-4 w-4" /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-all">{o.email}</span>
+                        {o.business && <small className="block text-xs text-gray-500">{o.business}</small>}
+                      </span>
+                      <span className="text-xs font-medium text-gray-500">Switch</span>
+                    </button>
+                  </li>
+                ))}
+                <li>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-signin-add="1"
+                    className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                    onClick={() => { close(); signIns.onAdd(); }}
+                  >
+                    <span className="text-gray-400"><UserPlus className="h-4 w-4" /></span>
+                    <span className="min-w-0 flex-1">
+                      Add another sign-in
+                      <small className="block text-xs text-gray-500">Opens Microsoft sign-in, asks which account</small>
+                    </span>
+                    <span className="text-gray-400" aria-hidden="true">+</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          )}
 
           {/* Personal */}
           <MenuSection label="My account">
@@ -169,22 +240,51 @@ export function AccountMenu({
           {/* Divider */}
           <div className="border-t border-gray-100" aria-hidden="true" />
 
-          {/* Sign out */}
-          <ul className="p-1.5">
+          {/* Sign out (several sign-ins, decision 3A): this sign-in only, or every sign-in in this browser. */}
+          <div className="px-3 pb-0.5 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+            Sign out
+          </div>
+          <ul className="p-1.5" data-tour="account-signout">
             <li>
               <button
                 type="button"
                 role="menuitem"
-                className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                data-signout="this"
+                className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
                 onClick={() => {
                   close();
                   onSignOut();
                 }}
               >
                 <LogOut className="h-4 w-4" />
-                Sign out
+                <span className="min-w-0 flex-1">
+                  Sign out of this sign-in
+                  {(signIns?.email || userEmail) && (
+                    <small className="block break-all text-xs text-gray-500">{signIns?.email || userEmail} only. Others stay.</small>
+                  )}
+                </span>
               </button>
             </li>
+            {signIns && (
+              <li>
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-signout="all"
+                  className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                  onClick={() => {
+                    close();
+                    signIns.onSignOutAll();
+                  }}
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span className="min-w-0 flex-1">
+                    Sign out of all
+                    <small className="block text-xs text-gray-500">Removes every sign-in from this browser</small>
+                  </span>
+                </button>
+              </li>
+            )}
           </ul>
         </div>
       ) : null}

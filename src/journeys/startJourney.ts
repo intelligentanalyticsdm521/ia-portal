@@ -65,7 +65,7 @@ const STEPS: JourneyStep[] = [
     keywords: ["account menu", "my account", "business settings"],
     explain: {
       title: "The account menu: your name at the top right",
-      body: "Your name at the top right opens the account menu: Account Settings and Tutorials, then Business settings (Your business, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts, Email Sender Domain), Data & Privacy, and All settings at the bottom.",
+      body: "Your name at the top right opens the account menu: Account Settings and Tutorials, then Business settings (Your business, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts, Email Sender Domain), Data & Privacy and All settings. It starts with Signed in as and Switch sign-in (several sign-ins in one browser), and ends with Sign out of this sign-in and Sign out of all.",
       targetSelector: '[data-tour="account-menu"]',
       placement: "bottom",
     },

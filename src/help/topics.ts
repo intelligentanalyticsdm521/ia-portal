@@ -30,6 +30,7 @@ import { TOPIC as planLimits } from "./howto/plan-limits";
 import { TOPIC as businessGroup } from "./howto/business-group";
 // 17 Nov 2026: Your businesses, each opening at its own address (MOCKUP_FOUNDER_BUSINESS_PICKER_2026-11-17).
 import { TOPIC as switchBusinesses } from "./howto/switch-businesses";
+import { TOPIC as severalSignIns } from "./howto/several-sign-ins";
 import { TOPIC as groupBill } from "./howto/group-bill";
 // 11 Nov 2026: business groups, phase 2 (mockup tab 3): shared customers, lists from the other business, the logged copy.
 import { TOPIC as groupContacts } from "./howto/group-contacts";
@@ -156,7 +157,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
-  findYourWayAround, businessProfileBrandKit, businessHours, teamRolesAgency, agencyPlatform, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, planLimits, buyAddOns, businessGroup, switchBusinesses, groupBill,
+  findYourWayAround, businessProfileBrandKit, businessHours, teamRolesAgency, agencyPlatform, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, planLimits, buyAddOns, businessGroup, switchBusinesses, severalSignIns, groupBill,
   ...(CONSULTING_CLIENT_V2 ? CONSULTING_CLIENT_TOPICS : []),
   askIda, askArgusDoIt, idaWebsiteChanges, strategicBusinessPlan, idaInClientBusiness, approveConsultantWork,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,

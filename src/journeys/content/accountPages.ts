@@ -213,6 +213,29 @@ export const SWITCH_BUSINESSES_STEP: JourneyStep = {
   ],
 };
 
+// Several sign-ins in one browser (approved mockup MOCKUP_MULTI_SIGNIN_2026-12-08, built 8 Dec 2026, Gate B): the
+// Tour and Self Guided of the How To "Use several sign-ins in one browser" (help/howto/several-sign-ins.ts). Words
+// read 8 Dec 2026 from components/AccountMenu.tsx. The practice opens the menu and points: Switch, Add another
+// sign-in and the sign-outs are the person's own choice, so it never presses them.
+export const SEVERAL_SIGNINS_STEP: JourneyStep = {
+  ...step(
+    "settings_several_signins",
+    "Several sign-ins",
+    "/app/overview",
+    "Several sign-ins in one browser",
+    "When you have more than one email, this browser keeps up to five sign-ins. The account menu says which one is in use (Signed in as), lists the others under Switch sign-in with the business each last opened, and has Add another sign-in. Sign out of this sign-in signs out only the one in use; Sign out of all removes every one. Several businesses under one email stay in the business picker.",
+    "Your account",
+    [
+      { targetSelector: '[data-tour="account-menu"]', advance: "click", waitForMs: 6000, title: "Open the account menu", body: "Click your name at the top right.", placement: "bottom" },
+      { targetSelector: '[data-tour="account-signins"]', advance: "next", waitForMs: 4000, title: "Switch sign-in", body: "Signed in as shows the email in use. Each other sign-in in this browser is listed with its business: press one to open the Portal as it. Add another sign-in opens Microsoft's sign-in and asks which account. Press Next.", placement: "left" },
+      { targetSelector: '[data-tour="account-signout"]', advance: "next", waitForMs: 4000, title: "Sign out of one, or all", body: "Sign out of this sign-in signs out only the email in use; the others stay. Sign out of all removes every sign-in from this browser. This practice signs nobody out: press Next, and press Escape to close the menu.", placement: "left" },
+    ],
+  ),
+  onPage: [
+    { title: "Several sign-ins", body: "The account menu (top right) shows Signed in as, Switch sign-in, Add another sign-in, Sign out of this sign-in and Sign out of all.", targetSelector: '[data-tour="account-menu"]', placement: "bottom" },
+  ],
+};
+
 export const ALL_BUSINESSES_STEP: JourneyStep = {
   ...step(
     "settings_all_businesses",
@@ -518,6 +541,7 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   INSTALL_APP_STEP,
   BUSINESS_PICKER_STEP,
   SWITCH_BUSINESSES_STEP,
+  SEVERAL_SIGNINS_STEP,
   ALL_BUSINESSES_STEP,
   ADD_BUSINESS_STEP,
   GROUP_BILL_STEP,
