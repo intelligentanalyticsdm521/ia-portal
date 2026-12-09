@@ -69,7 +69,7 @@ test("Lead Inbox: every row action is still in the row menu and the phone sheet,
 
 test("Lead Inbox: every chip row, every sort, and the bulk bar's buttons are still there, plus Fit", () => {
   assert.match(INBOX, /pills=\{primaryPills\(showIntel, counts, websiteInquiries, \{ count: waitingIds\.length \}\)\}/, "Hot / Warm / Cold (All / Verified / Not verified without scoring)");
-  for (const words of ["Show</span>", "Verified only", "Failed verification", "Source</span>", "All sources", "Lifecycle status</span>", "Any lifecycle status", "Flagged for review"]) {
+  for (const words of ["Show</span>", "Verified only", "Failed verification", "Source</span>", ">All</FilterChip>", "Lifecycle status</span>", "Any lifecycle status", "Flagged for review"]) {
     assert.ok(INBOX.includes(words), `chip: ${words}`);
   }
   for (const mode of ['"score"', '"newest"', '"verification"', '"fit"']) {

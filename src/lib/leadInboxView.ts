@@ -145,7 +145,7 @@ export interface FilterState {
 export function hiddenFilterCount(f: FilterState): number {
   let n = 0;
   if (f.showIntel && f.verified !== "all") n++;
-  if (f.source !== "all") n++;
+  // Source is a visible chip row above the list now (Codex rel-spark r2), so it no longer counts as a hidden filter.
   if (f.stage !== "all") n++;
   if (f.flagged) n++;
   if (f.showIntel && f.fit !== "all") n++;

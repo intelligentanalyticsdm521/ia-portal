@@ -96,7 +96,7 @@ export const SALES_WORDS = Object.freeze({
 });
 
 /** The picker opens on the people added most recently, not the whole list (Codex SPARK r2, 9 Dec 2026). */
-export const RECENT_PEOPLE_COUNT = 8;
+export const RECENT_PEOPLE_COUNT = 5; // Codex rel-spark r2: search first, the 5 most recent customers under it
 
 /** With nothing typed: the newest few (leads and contacts together, newest first). With a search: everyone found. PURE. */
 export function pickerPeople<T extends { at?: string | null }>(people: T[], query: string): { shown: T[]; recent: boolean; more: number } {
@@ -109,7 +109,7 @@ export function pickerPeople<T extends { at?: string | null }>(people: T[], quer
 
 /** The line over the recent list. */
 export function recentPeopleWords(more: number): string {
-  return more > 0 ? `Most recent ${RECENT_PEOPLE_COUNT}. Type a name or email to find any of the other ${more}.` : "Most recent. Type a name or email to search.";
+  return more > 0 ? `Your ${RECENT_PEOPLE_COUNT} most recent customers. Type a name or email to find any of the other ${more}.` : "Your most recent customers. Type a name or email to search.";
 }
 
 /** What shows after a deal is made: where it is, so it is not hunted for on the board. */
@@ -154,6 +154,33 @@ export function dealViewPills(deals: SalesDeal[]): Array<{ key: "all" | "new_lea
     { key: "all", label: "All deals", count: open.length },
     { key: "new_leads", label: "New leads", count: open.filter(isNewLeadDeal).length },
   ];
+}
+
+/**
+ * Codex rel-spark r2 (9 Dec 2026): the Renewals quick filter. Open renewal deals as a compact list, soonest renewal date
+ * first (no date last), with the FULL date, year included. PURE.
+ */
+export function renewalDateWords(date: string | null | undefined): string {
+  if (!date) return "No renewal date";
+  const d = new Date(`${String(date).slice(0, 10)}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return "No renewal date";
+  return d.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+export function renewalRows(deals: Array<SalesDeal & { growth_kind?: string | null }>): Array<{ id: number; title: string; value: number; date: string | null; dateWords: string }> {
+  return deals
+    .filter((d) => d.status === "open" && d.growth_kind === "renewal")
+    .map((d) => ({ id: d.id, title: d.title, value: Number(d.value) || 0, date: d.expected_close_date ? String(d.expected_close_date).slice(0, 10) : null, dateWords: renewalDateWords(d.expected_close_date) }))
+    .sort((a, b) => (a.date === b.date ? a.title.localeCompare(b.title) : !a.date ? 1 : !b.date ? -1 : a.date < b.date ? -1 : 1));
+}
+export function renewalPill(deals: Array<SalesDeal & { growth_kind?: string | null }>): { key: "renewals"; label: string; count: number } {
+  return { key: "renewals", label: "Renewals", count: renewalRows(deals).length };
+}
+
+/** The List view's first line: how many open deals and what they add up to. PURE. */
+export function openTotalLine(deals: SalesDeal[]): string {
+  const open = deals.filter((d) => d.status === "open");
+  const total = open.reduce((n, d) => n + (Number(d.value) || 0), 0);
+  return `${open.length} open ${open.length === 1 ? "deal" : "deals"} · open total ${money(total)}`;
 }
 
 /** A card in two lines: the deal and its amount, then who it is for and when it closes. PURE. */

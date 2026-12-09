@@ -6,6 +6,7 @@
 // Footer: the one rule (RecordWindowFooter, lib/recordWindow.ts): Lost on the left, the next step as the
 // one accent button, Won and Move to beside it, every other action under More. Nothing is removed: the
 // window offers the same twelve actions as the card's ... menu.
+import { useState } from "react";
 import { IadmModal } from "../../IadmModal";
 import { RecordWindowFooter } from "../../RecordWindowFooter";
 import { DealSignalChips } from "./DealSignalChips";
@@ -30,9 +31,13 @@ export interface DealWindowProps {
   onOpenPerson?: () => void;
   onAction: (key: DealActionKey) => void;
   onMove: (stageId: number) => void;
+  /** Codex rel-spark r2: the team to pick from and what to do with the pick; with a deal that has no owner the row offers Assign. */
+  team?: Array<{ value: string; label: string }>;
+  onAssign?: (ownerUserId: string) => void;
 }
 
-export function DealWindow({ deal, stages, stageName, winChance, owner, signal, growth, next, gates, measureWords, onClose, onOpenPerson, onAction, onMove }: DealWindowProps) {
+export function DealWindow({ deal, stages, stageName, winChance, owner, signal, growth, next, gates, measureWords, onClose, onOpenPerson, onAction, onMove, team, onAssign }: DealWindowProps) {
+  const [assigning, setAssigning] = useState(false);
   if (!deal) return null;
   const run = (k: DealActionKey) => () => onAction(k);
   // Every action the card's menu has, in the menu's order; the footer rule places them.
@@ -105,7 +110,22 @@ export function DealWindow({ deal, stages, stageName, winChance, owner, signal, 
           {row(DEAL_WORDS.value, money(deal.value), "value")}
           {row(DEAL_WORDS.closes, closeWords(deal.expected_close_date), "close")}
           {row(DEAL_WORDS.winChance, `${winChance}%`, "win")}
-          {row(DEAL_WORDS.ownerLabel, owner || DEAL_WORDS.ownerNobody, "owner")}
+          {row(DEAL_WORDS.ownerLabel, owner ? owner : (
+            <span className="inline-flex flex-wrap items-center gap-2" data-deal-window-no-owner>
+              <span>{DEAL_WORDS.ownerNobody}</span>
+              {!closed && onAssign && (assigning ? (
+                <select autoFocus aria-label="Assign this deal to" defaultValue="" data-deal-window-assign-select
+                  className="rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs font-normal"
+                  onChange={(e) => { if (e.target.value) { onAssign(e.target.value); setAssigning(false); } }}>
+                  <option value="">Pick someone</option>
+                  {(team || []).map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
+              ) : (
+                <button type="button" onClick={() => setAssigning(true)} data-deal-window-assign
+                  className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-semibold text-slate-800">{DEAL_WORDS.ownerAssign}</button>
+              ))}
+            </span>
+          ), "owner")}
           {row(DEAL_WORDS.stage, stageName, "stage")}
         </dl>
         {growth?.badge && (

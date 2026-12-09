@@ -78,11 +78,11 @@ test("3 the deal picker opens on the eight most recent people, search finds ever
   assert.equal(a.shown.length, RECENT_PEOPLE_COUNT);
   assert.equal(a.shown[0].id, 19, "newest first");
   assert.equal(a.recent, true);
-  assert.equal(a.more, 12);
+  assert.equal(a.more, 15);
   const b = pickerPeople(people, "p1");
   assert.equal(b.shown.length, 20);
   assert.equal(b.recent, false);
-  assert.match(recentPeopleWords(12), /Most recent 8\. Type a name or email to find any of the other 12\./);
+  assert.match(recentPeopleWords(12), /Your 5 most recent customers\. Type a name or email to find any of the other 12\./);
   const page = src("src/pages/spark/SparkDealsPage.tsx");
   assert.match(page, /autoFocus data-tour="deal-person-search"/);
   assert.match(page, /groupByOpenDeal\(pickerList\.shown/);
