@@ -13,7 +13,8 @@
 //   template       "Template and look:" the strip, the default picked, "Theme: your brand kit ..."
 //   words          "your standard text ✓", or Write it with AI / I'll write it, the save tick, Use these words
 //   draft          "Your draft is ready: Proposal ...", the lines, Also add?, Review and send,
-//                  Open in the proposal builder, the usage line
+//                  Open in the proposal builder, the usage line. A customer added with the name only (J3): Customer
+//                  details needed and Finish the customer in place of Review and send.
 //
 // Pressing a button never sends anything itself: it calls onAnswer(cardId,
 // answer, words) (ArgusDoChat hands the shared store's answerCard in). A card
@@ -89,7 +90,7 @@ export function PlaybookCardView({ card, answered = null, busy = false, onAnswer
       case "sizes": {
         const sizes = card.kind === "sizes";
         return (
-          <form className="mt-2" onSubmit={(e) => { e.preventDefault(); sizes ? send({ sizes: values }, card.fields.map((f) => `${f.label}: ${values[f.key] || ""}`).join(", ")) : send({ name: values.name, contact: values.contact, address: values.address }, `${w.add || "Add them"}`); }} data-card-form>
+          <form className="mt-2" onSubmit={(e) => { e.preventDefault(); sizes ? send({ sizes: values }, card.fields.map((f) => `${f.label}: ${values[f.key] || ""}`).join(", ")) : send({ ...values, name: values.name, contact: values.contact, address: values.address }, `${w.add || "Add them"}`); }} data-card-form>
             <div className={sizes ? "grid grid-cols-2 gap-2" : "grid gap-2"}>
               {card.fields.map((f) => (
                 <label key={f.key} className="block text-[11px] font-semibold text-slate-700">
@@ -219,8 +220,15 @@ export function PlaybookCardView({ card, answered = null, busy = false, onAnswer
                 {card.totals.map((t, i) => <tr key={`t${i}`} className="font-bold"><td className="py-1 pr-2">{t.label}</td><td className="py-1 text-right tabular-nums">{t.amount}</td></tr>)}
               </tbody>
             </table>
+            {card.detailsNeeded && (
+              <div className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[12px] text-amber-900" role="status" data-card-details-needed>
+                <b>{card.detailsNeeded}</b>{card.note ? <span className="block">{card.note}</span> : null}
+              </div>
+            )}
             <div className="mt-2 flex flex-wrap gap-1.5">
-              <Dark disabled={off} onClick={() => send({ review: true }, w.review || "Review and send")} data-card-review>{w.review || "Review and send"}</Dark>
+              {card.detailsNeeded
+                ? <Dark disabled={off} onClick={() => send({ finish: true }, w.finish || "Finish the customer")} data-card-finish>{w.finish || "Finish the customer"}</Dark>
+                : <Dark disabled={off} onClick={() => send({ review: true }, w.review || "Review and send")} data-card-review>{w.review || "Review and send"}</Dark>}
               {card.open && (
                 <Link to={card.open.href} onClick={() => onOpen?.(card.open!.href)} className={PLAIN} data-card-open>
                   <ExternalLink className="h-3 w-3" aria-hidden />{card.open.label}

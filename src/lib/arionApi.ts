@@ -4307,9 +4307,9 @@ export function postArionContentPlanWrite(params: ArionCallParams & { itemIds: s
 }
 
 /** ONE blog piece on the owner's topic, written now (ask-ida-owner-words-1208): { item_id, month, started, refused }. */
-export function postArionContentPlanPiece(params: ArionCallParams & { topic: string; ownerInput: boolean; write?: boolean; plannedAt?: string | null }) {
+export function postArionContentPlanPiece(params: ArionCallParams & { topic: string; ownerInput: boolean; write?: boolean; plannedAt?: string | null; place?: boolean }) {
   // plannedAt (ask-ida-pass2-1208): the plan day IDA named in the chat ("I put it on your plan for Tue, Dec 15").
-  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.piece, method: 'POST', body: { topic: params.topic, owner_input: params.ownerInput, ...(params.write === false ? { write: false } : {}), ...(params.plannedAt ? { planned_at: params.plannedAt } : {}) }, timeoutMs: 60_000 });
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.piece, method: 'POST', body: { topic: params.topic, owner_input: params.ownerInput, ...(params.write === false ? { write: false } : {}), ...(params.place === false ? { place: false } : {}), ...(params.plannedAt && params.place !== false ? { planned_at: params.plannedAt } : {}) }, timeoutMs: 60_000 });
 }
 
 /** Social Hub > Plan: this business's post style in words (7 Dec 2026: infographics by default). */
