@@ -162,7 +162,7 @@ export function EarlierPayEditor({ workerId, onSaved, bare }: { workerId: string
       </div>
       {tab === "all" && hasSaved && <div style={{ ...faint, color: P.ink }} data-saved-year-total>Saved year total: {QUARTER_FIELDS.map(([f, t]) => `${t} ${money(Number(opening[f] || 0))}`).join(", ")}. Quarters aren't kept; the year total is what payroll uses.</div>}
       {tab !== "all" && <div style={faint}>Type each quarter and the Year total adds up. Quarters aren't kept; the year total is what payroll uses.</div>}
-      <details data-more-totals>
+      <details data-more-totals open={wide || undefined}>
         <summary style={{ fontSize: 12, color: P.ink, cursor: "pointer" }} data-more-totals-summary><b>More totals (optional)</b><span style={{ display: "block", color: P.muted }} data-also-asks>{ALSO_ASKS}</span><span style={{ display: "block", color: P.muted, fontSize: 11 }} data-also-asks-terms>{ALSO_ASKS_TERMS}</span></summary>
         <div style={{ display: "grid", gridTemplateColumns: `repeat(${wide ? 3 : 2},minmax(0,1fr))`, gap: "2px 16px", marginTop: 6, alignItems: "start" }} data-opening-grid data-opening-two-col>
           {others.map((g) => (

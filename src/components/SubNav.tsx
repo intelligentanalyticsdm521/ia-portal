@@ -26,7 +26,7 @@ import { rowShownForCrewApp } from "../lib/crewAppPick";
 import { useEffectiveTenantId } from "../lib/tenantContext";
 import { useArgusDoEnabled } from "../hooks/useArgusDo";
 import { useConnectAiSwitch } from "../hooks/useConnectYourAi";
-import { useStellaPayroll, payrollRowsShown, payrollReviewRowShown, payrollSetupRowShown } from "../hooks/useStellaPayroll";
+import { useStellaPayroll, payrollRowsShown, payrollReviewRowShown, payrollSetupRowShown, payrollBringInTopShown } from "../hooks/useStellaPayroll";
 import { FORGE_SOFTWARE, optInShown, plansNavKey, plansNavRoute, screenRoute, softwareRoot, softwareSections, softwareSlugFromPath } from "../pages/forge/forgeSoftware";
 import { featureOn, useForgeFeatures } from "../pages/forge/forgeFeatures";
 import { useForgeLabels } from "../pages/forge/forgeCustomize";
@@ -81,6 +81,8 @@ export interface SubNavItem extends VisibilityRules {
   stellaPayrollReview?: true;
   /** Shown only while STELLA Payroll setup is not finished; it goes once every step is done (Payroll setup row, Brandon 8 Dec 2026). */
   stellaPayrollSetup?: true;
+  /** Payroll r17: the top-level Bring in your old payroll row shows while the old payroll is not saved; the Payroll group's own row shows once it is. */
+  bringInTop?: "top" | "group";
   /** The role whose Needs you count shows beside the row (ARGUS → Agents). */
   needRole?: string;
   /** Highlight only on this exact route, not on the pages under it. A
@@ -1024,6 +1026,14 @@ const STELLA_NAV: SubNavConfig = {
       ],
     },
     {
+      // Payroll r17 (Codex r16 effort): while the old payroll is not saved, Bring in your old payroll is a row of its own right under
+      // Dashboard (one click, not a click to open Payroll first). The group has no rows once it is saved, and the Payroll group's row takes over.
+      label: "",
+      items: [
+        { key: "stella_payroll_runs", id: "stella_bring_in_top", label: "Bring in your old payroll", route: "/app/services/stella_payroll_runs?view=run&step=switch", bringInTop: "top" },
+      ],
+    },
+    {
       // 2026-07-30 consolidation — founder capped every sub-nav at 8 items.
       // 18 → 6: Income/Recurring are Transactions tabs, Receipts is a modal
       // hint on Transactions, Mileage + Materials merged (two tabs), the
@@ -1076,7 +1086,7 @@ const STELLA_NAV: SubNavConfig = {
         // tabs Review | Forecasts. Only on the Authority plan; anyone else who opens the address sees "See Authority".
         { key: "stella_payroll_runs", id: "stella_payroll_review", label: "Payroll review", route: "/app/services/stella_payroll_runs?view=review", stellaPayrollReview: true },
         // Codex payroll r6 (9 Dec 2026): Bring in your old payroll straight from the Payroll menu (Authority, the plan that has it), not only through Run payroll.
-        { key: "stella_payroll_runs", id: "stella_payroll_bring_in", label: "Bring in your old payroll", route: "/app/services/stella_payroll_runs?view=run&step=switch", stellaPayrollReview: true },
+        { key: "stella_payroll_runs", id: "stella_payroll_bring_in", label: "Bring in your old payroll", route: "/app/services/stella_payroll_runs?view=run&step=switch", stellaPayrollReview: true, bringInTop: "group" },
       ],
     },
     {
@@ -1722,6 +1732,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
   const stellaPayrollOn = payrollRowsShown(stellaPayrollData);
   const stellaPayrollReviewOn = payrollReviewRowShown(stellaPayrollData);
   const stellaPayrollSetupOn = payrollSetupRowShown(stellaPayrollData);
+  const bringInTopOn = payrollBringInTopShown(stellaPayrollData);
   // PBP-3 (28 Nov 2026): Coverage is the Staffing crew app's screen, so its row shows only when Staffing
   // is the picked crew app version (asked once, on the OLIVER menu only; lib/crewAppPick).
   const crewApp = useCrewAppPick(config === OLIVER_NAV ? businessId : null);
@@ -1812,6 +1823,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
         .filter((it) => !it.stellaPayroll || stellaPayrollOn)
         .filter((it) => !it.stellaPayrollReview || stellaPayrollReviewOn)
         .filter((it) => !it.stellaPayrollSetup || stellaPayrollSetupOn)
+        .filter((it) => !it.bringInTop || (it.bringInTop === "top" ? bringInTopOn : !bringInTopOn))
         .filter((it) => productKey !== "oliver" || rowShownForCrewApp(it.key, crewApp))
         // An opt-in row (Intake, Board review) the plan does not have is SHOWN, locked: it cannot be switched on.
         .filter((it) => productKey !== "forge" || optInRowShown(it.key, forgePlan, optInShown(it.key, optInOn)))

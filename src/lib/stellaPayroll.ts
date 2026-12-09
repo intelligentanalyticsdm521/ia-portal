@@ -182,7 +182,7 @@ export interface SetupStep { key: string; n: number; title: string; done: boolea
 export interface PayrollOverviewData extends OverviewPlanFields {
   on_sale: boolean;
   provider: { name: string; connected: boolean; line: string };
-  addon: null | { status: "setting_up" | "on"; added_at: string; added_by_name: string | null; payday_offset_days: number; earlier_pay: "none" | "yes" | null; pay_schedule_confirmed: boolean; first_payday: string | null; iowa_ui_rate_percent?: number | null; plan?: PlanKey | null };
+  addon: null | { status: "setting_up" | "on"; added_at: string; added_by_name: string | null; payday_offset_days: number; earlier_pay: "none" | "yes" | null; switch_saved?: boolean; pay_schedule_confirmed: boolean; first_payday: string | null; iowa_ui_rate_percent?: number | null; plan?: PlanKey | null };
   today: string;
   setup?: { steps: SetupStep[]; all_done: boolean; done_count: number; foot_words?: string };
   first_payday?: string;
