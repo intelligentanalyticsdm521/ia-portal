@@ -30,7 +30,7 @@ type Api = {
   post: <T>(p: string, b: unknown) => Promise<T>;
 };
 
-export interface OutreachTarget { kind: "deal" | "contact"; id: number; name?: string | null; title?: string | null }
+export interface OutreachTarget { kind: "deal" | "contact" | "lead"; id: number; name?: string | null; title?: string | null }
 
 interface CallRow { id: number; outcome: string; next_step: string | null; notes: string | null; created_at: string; rep: string | null }
 interface CallsAnswer { phone: string | null; tel: string | null; name: string | null; calls: CallRow[] }
@@ -62,7 +62,7 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
   const { get } = api;
   const calls = useSalesFeature(CALLS_KEY);
   const follow = useSalesFeature(FOLLOW_UP_KEY);
-  const base = target.kind === "deal" ? `/api/v1/deals/${target.id}` : `/api/v1/deals/people/${target.id}`;
+  const base = target.kind === "deal" ? `/api/v1/deals/${target.id}` : target.kind === "lead" ? `/api/v1/deals/leads/${target.id}` : `/api/v1/deals/people/${target.id}`;
   const [setup, setSetup] = useState<Setup | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -121,10 +121,10 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
 
   async function startTemplate() {
     const t = templates?.find((x) => x.key === templateKey);
-    if (!t || t.locked) return;
+    if (!t || t.locked || target.kind === "lead") return;
     setSaving(true); setError(null);
     try {
-      const run = await startFollowUp(api.post, target, t.key);
+      const run = await startFollowUp(api.post, { kind: target.kind, id: target.id }, t.key);
       setStarted(followUpRunRoute(run));
       setNotice(W.followUpStarted);
       onChanged?.(W.followUpStarted);
@@ -140,9 +140,9 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
         <button role="tab" aria-selected={tab === "call"} onClick={() => { setTab("call"); setNotice(null); setError(null); }} className={`spark-pill ${tab === "call" ? "spark-pill-active" : ""}`} data-outreach-tab="call">
           <Phone className="mr-1 inline h-3 w-3" />{W.callTab}{calls.locked ? " (Pro)" : ""}
         </button>
-        <button role="tab" aria-selected={tab === "followup"} onClick={() => { setTab("followup"); setNotice(null); setError(null); }} className={`spark-pill ${tab === "followup" ? "spark-pill-active" : ""}`} data-outreach-tab="followup">
+        {target.kind !== "lead" && <button role="tab" aria-selected={tab === "followup"} onClick={() => { setTab("followup"); setNotice(null); setError(null); }} className={`spark-pill ${tab === "followup" ? "spark-pill-active" : ""}`} data-outreach-tab="followup">
           <Mail className="mr-1 inline h-3 w-3" />{W.followUpTab}{follow.locked ? " (Pro)" : ""}
-        </button>
+        </button>}
       </div>
 
       {tab === "call" && (calls.locked ? <Locked needs={calls.needs} /> : (

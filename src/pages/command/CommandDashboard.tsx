@@ -206,7 +206,7 @@ export function CommandDashboard() {
               {hasOliver && <Link to="/app/services/oliver_job_board" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ New job</Link>}
               {hasOliver && <Link to="/app/services/oliver_proposals" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ New proposal</Link>}
               {hasSpark && <Link to="/app/services/spark_campaigns?new=1" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ New campaign</Link>}
-              {hasSpark && <Link to="/app/services/spark_deals" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ New deal</Link>}
+              {hasSpark && <Link to="/app/services/spark_deals?new=1" className="px-3 py-2 border rounded-md hover:bg-gray-50" data-testid="home-new-deal">+ New deal</Link>}
               {hasSpark && <Link to="/app/services/spark_newsletter" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ Newsletter issue</Link>}
             </div>
           </div>

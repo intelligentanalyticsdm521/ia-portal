@@ -77,7 +77,7 @@ import {
 } from "../../lib/salesAuthority";
 import { SIGNAL_WORDS, quoteChip, quietChip, signalIds, wantsSalesSettings, type SignalsAnswer } from "../../lib/salesSignals";
 import {
-  SALES_WORDS, closeWords, dealMadeCard, dealViewPills, dealsIn, isNewLeadDeal, openDealsWords, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
+  SALES_WORDS, closeWords, dealMadeCard, dealViewPills, dealsIn, isNewLeadDeal, openDealsWords, groupByOpenDeal, NO_DEAL_YET, HAS_DEAL_ALREADY, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
   type SalesDeal, type SalesStage,
 } from "../../lib/salesBoard";
 
@@ -123,6 +123,15 @@ export function SparkDealsPage() {
 
   // New deal
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Home's "+ New deal" lands here with ?new=1 and the New deal window opens at once (Codex r6, 9 Dec 2026).
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("new") === "1") {
+      setDrawerOpen(true);
+      url.searchParams.delete("new");
+      window.history.replaceState(null, "", url.pathname + (url.search || "") + url.hash);
+    }
+  }, []);
   const [people, setPeople] = useState<Person[]>([]);
   const [peopleSearch, setPeopleSearch] = useState("");
   // The deal just made: scrolled to and ringed on the board for a few seconds (Codex SPARK r2, 9 Dec 2026).
@@ -762,7 +771,9 @@ export function SparkDealsPage() {
                 ) : pickerList.recent && (
                   <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-600" data-person-recent>{recentPeopleWords(pickerList.more)}</div>
                 )}
-                {pickerList.shown.map((p) => (
+                {(() => {
+                  const groups = groupByOpenDeal(pickerList.shown, deals);
+                  const row = (p: Person) => (
                   <button key={`${p.kind}:${p.id}`} onClick={() => { setPerson(p); setForm((f) => ({ ...f, title: f.title || `Deal for ${p.name}` })); }}
                     className="flex w-full items-start justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-slate-50" data-person-option={`${p.kind}:${p.id}`}>
                     <span className="min-w-0">
@@ -772,7 +783,16 @@ export function SparkDealsPage() {
                     </span>
                     <span className="shrink-0 text-slate-400">{p.kind === "lead" ? "Lead Inbox" : "Contact"}</span>
                   </button>
-                ))}
+                );
+                  return (
+                    <>
+                      {groups.noDeal.length > 0 && <div className="px-3 pt-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500" data-people-group="no-deal">{NO_DEAL_YET}</div>}
+                      {groups.noDeal.map(row)}
+                      {groups.hasDeal.length > 0 && <div className="px-3 pt-1.5 text-[10px] font-bold uppercase tracking-wide text-amber-800" data-people-group="has-deal">{HAS_DEAL_ALREADY}</div>}
+                      {groups.hasDeal.map(row)}
+                    </>
+                  );
+                })()}
               </div>
             </>
           )}

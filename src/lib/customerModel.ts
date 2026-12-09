@@ -371,3 +371,18 @@ export const ROLE_HELP: Record<CustomerRole, string> = {
   working: "Hears about the work across every location.",
   site: "Hears about the work at one location. Never sees the balance.",
 };
+
+/**
+ * Codex r6 (9 Dec 2026): Contacts search puts a row whose OWN name has every typed word (a person called Jordan) above a
+ * business that only matched through its contact, an address or a location. Same order otherwise. PURE, stable.
+ */
+export function rankContactSearch<T extends { name?: string | null; customer_kind?: string }>(rows: T[], search: string): T[] {
+  const words = String(search || "").toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return rows;
+  const rank = (r: T) => {
+    const n = String(r.name || "").toLowerCase();
+    if (!words.every((w) => n.includes(w))) return 2;
+    return r.customer_kind === "person" ? 0 : 1;
+  };
+  return rows.map((r, i) => ({ r, i, k: rank(r) })).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.r);
+}

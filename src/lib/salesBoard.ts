@@ -125,6 +125,15 @@ export function openDealsWords(deals: SalesDeal[], person: { kind: "lead" | "con
   return mine.length === 1 ? `1 open deal: ${one(mine[0])}` : `${mine.length} open deals: ${one(mine[0])} and ${mine.length - 1} more`;
 }
 
+/** The picker's two groups (Codex r6, 9 Dec 2026): people with NO open deal first under "No deal yet", then people who already have one. Order inside a group is kept. PURE. */
+export function groupByOpenDeal<T extends { kind: "lead" | "contact"; id: number }>(people: T[], deals: SalesDeal[]): { noDeal: T[]; hasDeal: T[] } {
+  const noDeal: T[] = []; const hasDeal: T[] = [];
+  for (const p of people) (openDealsWords(deals, p) ? hasDeal : noDeal).push(p);
+  return { noDeal, hasDeal };
+}
+export const NO_DEAL_YET = "No deal yet";
+export const HAS_DEAL_ALREADY = "Already has an open deal";
+
 /** A deal for someone still in the Lead Inbox: the board's "New leads" view (Codex r4, 9 Dec 2026). */
 export const isNewLeadDeal = (d: Pick<SalesDeal, "person_kind">): boolean => d.person_kind === "lead_inbox";
 

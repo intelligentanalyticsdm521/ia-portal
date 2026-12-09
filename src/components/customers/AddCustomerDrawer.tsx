@@ -51,7 +51,7 @@ import { OliverExtras } from "./OliverExtras";
 import {
   ADD_DOORS, BUSINESS_POINT_LABELS, ROLE_OPTIONS, OLD_ADD_FORMS_KEPT,
   initialAddState, saveProblems, toSaveBody, matchKey, worthChecking, recordName,
-  savedLines, savedSentence, typedNote, savedNextSteps, savedOpenLink, apiRefusal, mainContactUnknown,
+  savedLines, savedSentence, typedNote, savedNextSteps, savedOpenLink, usedRecordFor, apiRefusal, mainContactUnknown,
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
@@ -200,7 +200,8 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
       const r = await post<{ data: SavedAnswer; limit_note?: unknown }>("/api/v1/customers", body);
       // Codex r4: a person who is also a contact at a business and was made a homeowner customer too.
       const asHomeowner = found.some((m) => isBusinessContact(m, product) && live[matchId(m)] === "use");
-      const added: AddedCustomer = { ...r.data, name: recordName(s), type: s.type, as_homeowner: asHomeowner };
+      const usedRec = usedRecordFor(r.data, recordName(s), found, live as Record<string, string>, matchId);
+      const added: AddedCustomer = { ...usedRec.answer, name: usedRec.name, type: s.type, as_homeowner: asHomeowner };
       // 8 Dec 2026 (Brandon, Q4): the note typed on New contact is saved with the record, to the same
       // notes the contact's Notes tab reads. A refused note never undoes the save: the owner is told.
       const noteText = !oliver ? typedNote(s) : "";

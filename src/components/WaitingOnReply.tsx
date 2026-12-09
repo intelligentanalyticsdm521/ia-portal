@@ -2,6 +2,7 @@
 // TimeOffNeedsYou, and the combined list it opens (route /app/waiting-on-reply). One line, both sources:
 // Conversations (unread) and Service Requests (not answered yet). Each source is read only when its product is on.
 import { useEffect, useState } from "react";
+import { DealOutreachDrawer } from "./spark/salesGrowth/DealOutreachDrawer";
 import { Link } from "react-router-dom";
 import { useOliverApi } from "../hooks/useOliverApi";
 import { useSparkApi } from "../hooks/useSparkApi";
@@ -52,6 +53,8 @@ export function useWaitingOnReply(): Waiting {
 /** The Needs you line on Home. Shows only while somebody waits. */
 export function WaitingOnReplyNeedsYou() {
   const { rows } = useWaitingOnReply();
+  const spark = useSparkApi();
+  const [callOpen, setCallOpen] = useState(false);
   if (!rows.length) return null;
   const { title, words } = waitingWords(rows);
   const newest = newestWaitingLead(rows);
@@ -67,9 +70,15 @@ export function WaitingOnReplyNeedsYou() {
           {newest && (
             <Link to={newest.to} className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800" title={`Open ${newest.who}, the newest lead waiting for your reply`} data-testid="home-newest-lead-waiting">Newest lead waiting</Link>
           )}
+          {newest && (
+            <button type="button" onClick={() => setCallOpen(true)} className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800" title={`Log a call with ${newest.who}`} data-testid="home-newest-lead-log-call">Log a call</button>
+          )}
           <Link to={WAITING_ROUTE} className="inline-flex items-center rounded-md bg-oliver-teal px-3 py-2 text-xs font-semibold text-white" data-tour="home-needs-you-waiting-reply-open">See who</Link>
         </div>
       </div>
+      {newest && callOpen && (
+        <DealOutreachDrawer api={{ get: spark.get, post: (p, b) => spark.post(p, b) }} target={{ kind: "lead", id: newest.leadId, name: newest.who }} initialTab="call" onClose={() => setCallOpen(false)} />
+      )}
     </section>
   );
 }

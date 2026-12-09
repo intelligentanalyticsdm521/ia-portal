@@ -32,7 +32,7 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { stageLabel } from "../../lib/lifecycleStages";
 import {
   CALL_OUTCOMES, CALL_SORTS, callCountWords, callTodayWords, CALL_TODAY_ORDER_WORDS, NO_FILTERS, activeFilterCount, applyOutcome, bandOfRow, dueWords, facetCounts,
-  calledFollowUpNote, canFollowUp, filterCallTasks, followUpDaysOf, followUpSetWords, normalizeCallTask, outcomeWords, priorityWords, readFilters, sortBy, sortCallTasks, telHref, whyNowWords,
+  callRowsToShow, callSummaryLine, calledFollowUpNote, canFollowUp, filterCallTasks, followUpDaysOf, followUpSetWords, normalizeCallTask, outcomeWords, priorityWords, readFilters, sortBy, sortCallTasks, telHref, whyNowWords,
   writeFilters, type CallFilters, type CallOutcome, type CallSort, type CallTask, type FacetOption,
 } from "../../lib/callList";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
@@ -177,6 +177,8 @@ export function SparkCallListPage() {
   }
 
   const filtersSet = activeFilterCount(filters);
+  const [showAll, setShowAll] = useState(false);
+  const visible = callRowsToShow(shown, showAll);
   const subtitle = `${callTodayWords(rows.map((r) => r.due_at), now)}${filtersSet ? `, ${shown.length} shown` : ""}`;
 
   return (
@@ -252,13 +254,17 @@ export function SparkCallListPage() {
           <button type="button" className="text-sky-700 underline" onClick={() => setFilters({ ...NO_FILTERS })}>Clear filters</button>
         </div>
       ) : (
-        isPhone ? (
+        <>
+        {shown.length > 0 && (
+          <p className="mb-2 text-sm font-medium text-slate-800" data-call-summary>{callSummaryLine(shown, now)}</p>
+        )}
+        {isPhone ? (
           // PHONE (mobile app scope, Phase 2: "the call list, tap to call, log
           // an outcome"). One card per call: who and why now, a big Call
           // button (tel:), and the five outcomes as 44px buttons. Tapping the
           // name opens the person, as a row click does.
           <ul className="space-y-2" data-call-list data-phone-cards>
-            {shown.map((t) => {
+            {visible.rows.map((t) => {
               const heat = bandOfRow(t);
               const tel = telHref(t.phone);
               return (
@@ -318,7 +324,7 @@ export function SparkCallListPage() {
               </tr>
             </thead>
             <tbody>
-              {shown.map((t) => {
+              {visible.rows.map((t) => {
                 const heat = bandOfRow(t);
                 const tel = telHref(t.phone);
                 return (
@@ -395,7 +401,13 @@ export function SparkCallListPage() {
             </tbody>
           </table>
         </div>
-        )
+        )}
+        {visible.hidden > 0 && (
+          <div className="mt-2 text-center">
+            <button type="button" className="spark-btn spark-btn-secondary" onClick={() => setShowAll(true)} data-call-show-more>Show {visible.hidden} more</button>
+          </div>
+        )}
+        </>
       )}
 
       <SparkContactModal
