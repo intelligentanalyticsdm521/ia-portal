@@ -199,6 +199,15 @@ export function navRowActive(route: string, pathname: string, search: string): b
  * open, so only one row of the menu is lit (6 Nov 2026).
  */
 export function plainRowShadowed(route: string, siblings: readonly string[], pathname: string, search: string): boolean {
-  if (route.includes("?")) return false;
-  return siblings.some((o) => o !== route && o.includes("?") && o.split("?")[0] === route && navRowActive(o, pathname, search));
+  const [path, query] = route.split("?");
+  const mine = [...new URLSearchParams(query || "").entries()];
+  // 9 Dec 2026: the same for a row WITH a query that another row's query contains and goes beyond (Run payroll ?view=run,
+  // Bring in your old payroll ?view=run&step=switch): the more specific row wins, so only one row of the menu is lit.
+  return siblings.some((o) => {
+    if (o === route || !o.includes("?") || o.split("?")[0] !== path) return false;
+    const theirs = new URLSearchParams(o.split("?")[1]);
+    if ([...theirs.entries()].length <= mine.length) return false;
+    if (!mine.every(([k, v]) => theirs.get(k) === v)) return false;
+    return navRowActive(o, pathname, search);
+  });
 }

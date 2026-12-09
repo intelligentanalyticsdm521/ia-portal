@@ -29,3 +29,15 @@ test("r7-4. How To names the guided panel and the menu row", () => {
   assert.match(h, /Cancel puts the last day back as it was/);
   assert.match(h, /Ledger & Reporting → Payroll → Bring in your old payroll/);
 });
+test("r7-5. on the old-payroll page only Bring in your old payroll is lit, not Run payroll too", async () => {
+  const { navRowActive, plainRowShadowed } = await import("../src/lib/agentNav.ts");
+  const path = "/app/services/stella_payroll_runs";
+  const run = `${path}?view=run`, bring = `${path}?view=run&step=switch`;
+  const sibs = [`${path}?view=setup`, run, bring, `${path}?view=people`];
+  const lit = (route, search) => navRowActive(route, path, search) && !plainRowShadowed(route, sibs, path, search);
+  assert.equal(lit(bring, "?view=run&step=switch"), true);
+  assert.equal(lit(run, "?view=run&step=switch"), false, "Run payroll steps back");
+  assert.equal(lit(run, "?view=run"), true, "Run payroll is lit on its own page");
+  assert.equal(lit(bring, "?view=run"), false);
+  assert.equal(lit(`${path}?view=people`, "?view=people"), true);
+});
