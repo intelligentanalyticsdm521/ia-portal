@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
     "which product did the work",
   ],
   minutes: 6,
-  updated: "2026-12-08",
+  updated: "2026-12-09",
   sections: [
     {
       heading: "What it is",
@@ -171,6 +171,23 @@ export const TOPIC: HelpTopic = {
         "What jobs do I have next week, and is any day overbooked? IDA lists each day; an overbooked day has its own link, Open Tuesday Dec 15 on the Schedule, which opens Invoicing & Administration → Jobs → Schedule on that month with that day's calendar open, every job of the day in view.",
         "What are my projected sales next quarter? IDA leads with the quarter's projected sales from your deals; Open the Sales forecast for that quarter opens CRM & Marketing → Sales forecast with Dates set to Next quarter, and Open the Sales forecast (all dates) shows every open deal. Cash coming in is said separately.",
         "A first draft waiting for your notes and answers is listed in the Documents pane too, with Preview. Ask to open a preview (Show me a document preview, or open Preview on any piece) and IDA puts this month's written pieces on a card, each with Preview; press it and the piece opens in full in the Documents pane, its title and status at the top. After a rewrite with your notes, the new version says what it used and, when a note asked for something your business details do not allow (an offer that is not in your approved offers), what it left out and why. Your chats list shows the newest 15 (and the one open); Show older chats brings the rest, and Search chats finds any. Write a short Facebook post about our fall aeration special: IDA writes it now and says in one line what it left out (a price, dates or terms it does not have), for you to add. An email the campaign helper held as giving a customer away only for its sign-off (Thanks for being a customer, The Team) is no longer held; one held that way before waits in Needs you for your yes like any other. Clean up my stuff lists your campaigns with a link to the whole Campaigns list, so every one IDA names can be checked there. A card with more than six lines (12 reminders) shows five, then Show all with the count; a reminders card over your Always limit says how many IDA already sent today and where they are listed (Settings (the gear) > IDA > What IDA did).",
+      ],
+    },
+    {
+      // IDA jobs + weather (approved by Brandon 9 Dec 2026: "Build it with the approval card", "Add the free forecast").
+      // Words read from LUMEN services/argus/doer/jobTools.js and fixedAsks.js moveAsk, OLIVER lib/jobMoves.js and
+      // lib/weatherForecast.js, and the Portal's permissionButtons (Move these).
+      heading: "Steps: move jobs to another day, and the weather at a day's jobs",
+      open: { label: "Open the Schedule", route: "/app/services/oliver_schedule" },
+      asks: ["move the hendricks job to friday", "push everything next week back two days", "move all of tomorrow's jobs to thursday", "can ida reschedule my jobs", "can ida move jobs without asking me", "does ida move jobs on its own", "ida move a job", "reschedule a job from the chat", "what does move these do", "who gets told when ida moves a job", "why wasn't a job moved", "a job that can't be moved", "move a job to a day we're closed", "will the rain hit thursday's jobs", "weather for my jobs", "rain forecast at tomorrow's jobs", "is it going to rain on my jobs", "why no forecast for a job"],
+      steps: [
+        "Ask IDA to move jobs in plain words: Move the Hendricks job to Friday, or Push everything next week back two days, or Move everything tomorrow to Thursday.",
+        "IDA reads the Schedule and puts the moves on a card: each job, its old day and its new day, and who is emailed the new time (the customer on the job, or Nobody is emailed when there is no email on file). Nothing moves until you press Move these. There is no Always for moving jobs: every move waits for your press. Change something lets you say a different day; No moves nothing and tells nobody.",
+        "Jobs that can't move are listed apart under the card, with why: finished, already invoiced, cancelled, not scheduled yet, or a day that is already past. A day you are closed (your hours in Settings (the gear) → OLIVER → Business Setup) is listed apart too; say anyway, like Move the Hendricks job to Saturday anyway, to move it there.",
+        "When more than one job matches the name, IDA asks which one, listing each with its day; answer with the customer or the day.",
+        "After Move these, IDA says what moved and how many customers were emailed, with a link, Open Thu Dec 17 on the Schedule, which opens Invoicing & Administration → Jobs → Schedule on that day. Each customer gets the same Your appointment has moved email the Schedule sends when you drag a job.",
+        "Will the rain hit Thursday's jobs? IDA lists that day's jobs with the US National Weather Service forecast (free, from api.weather.gov) at each address: the forecast in words and the chance of rain, and how many look wet. A card that moves jobs says when the new day looks wet at their addresses.",
+        "The forecast needs the address's map point. A job whose address has none says so (measure it in Property Maps to add one); IDA never guesses a place. Outside the US, past about a week ahead, or when the weather service does not answer, IDA says plainly that the forecast isn't available.",
       ],
     },
     {

@@ -180,7 +180,7 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
         }
         const last = [...s.entries].reverse().find((e) => e.from === "argus");
         const next = last && last.from === "argus" ? nextWords(last.parts) : null;
-        return { ok: true, words: [answeredWords(choice, words, request.alwaysLabel), next].filter(Boolean).join(" ") };
+        return { ok: true, words: [answeredWords(choice, words, request.alwaysLabel, false, request.kind), next].filter(Boolean).join(" ") };
       }
       const out = await doApi.answer(request.id, choice, words || undefined, pick);
       // A card a consultant's IDA sent to the owner (or the consultant taking it back): what IDA did is the whole answer
@@ -189,7 +189,7 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
         return { ok: true, words: nextWords(out.turn.parts) || (choice === "no" ? "Declined. Nothing was done." : choice === "take_back" ? "Taken back. Nothing was sent." : "Approved.") };
       }
       // The chat's own conversation reads the answer back from the server when it is opened.
-      return { ok: true, words: [answeredWords(choice, words, request.alwaysLabel), nextWords(out.turn.parts)].filter(Boolean).join(" ") };
+      return { ok: true, words: [answeredWords(choice, words, request.alwaysLabel, false, request.kind), nextWords(out.turn.parts)].filter(Boolean).join(" ") };
     });
   }, [store, readers, businessId, doApi]);
 

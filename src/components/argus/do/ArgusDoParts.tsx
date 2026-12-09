@@ -180,7 +180,7 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
       )}
       {done ? (
         <p className={`mt-2 text-[12px] font-semibold ${answered!.choice === "no" && !answered!.change ? "text-slate-700" : TONE.ok.text}`} role="status" data-do-answered={answered!.expired ? "expired" : answered!.change ? "change" : answered!.choice}>
-          {answeredWords(answered!.choice, answered!.change, request.alwaysLabel, !!answered!.expired)}
+          {answeredWords(answered!.choice, answered!.change, request.alwaysLabel, !!answered!.expired, request.kind)}
         </p>
       ) : (
         <>

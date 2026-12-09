@@ -93,6 +93,10 @@ export const TOOL_PRODUCT: Readonly<Record<string, RoutedProduct>> = Object.free
   call_list: "spark",
   archive_campaigns: "spark",
   post_social_now: "arion",
+  // IDA jobs + weather (9 Dec 2026): the move plan, the Move these card and the forecast at a day's jobs are OLIVER's.
+  plan_job_moves: "oliver",
+  move_jobs: "oliver",
+  jobs_weather: "oliver",
 });
 
 /** A permission kind's product, when the tool is not one the Portal knows yet. */
@@ -109,6 +113,7 @@ export const KIND_PRODUCT: Readonly<Record<string, RoutedProduct>> = Object.free
   "spark.campaign_archive": "spark",
   "social.post_now": "arion",
   "content.plan_month": "arion",
+  "oliver.job_schedule": "oliver",
 });
 
 /** A playbook's job and its product (the proposal job is OLIVER's). */
