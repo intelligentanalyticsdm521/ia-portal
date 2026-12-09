@@ -114,5 +114,5 @@ test("ask-ida-pass2-1208-content 8: a new piece goes on the day IDA named, with 
   assert.match(c, /data-content-plan-day>\s*<span>On your plan for <b>\{formatInZone\(ownItem\.planned_at, tz\)\}<\/b>\.<\/span>/);
   assert.match(c, /Change the date\s*<input type="date"/);
   assert.match(c, /await api\.patchItem\(ownItem\.item_id, \{ planned_at: at \}\);/);
-  assert.match(read("src/lib/arionApi.ts"), /\.\.\.\(params\.plannedAt \? \{ planned_at: params\.plannedAt \} : \{\}\)/);
+  assert.match(read("src/lib/arionApi.ts"), /\.\.\.\(params\.plannedAt && params\.place !== false \? \{ planned_at: params\.plannedAt \} : \{\}\)/);
 });

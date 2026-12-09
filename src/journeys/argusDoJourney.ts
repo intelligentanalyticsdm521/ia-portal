@@ -141,7 +141,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
     onPage: [
       {
         title: "Who it is for",
-        body: "IDA looks for the customer in your customers by name, nickname or company. Pick the right one, or Someone else. When nobody matches, it asks to add them: Name, Phone or email and Service address, then Add.",
+        body: "IDA looks for the customer in your customers by name, nickname or company. Pick the right one, or Someone else. When nobody matches a proposal, it asks to add them: Name, Phone or email and Service address, then Add. When nobody matches a quote, IDA drafts it anyway with the name only: the draft says Customer details needed, Send stays off, and Finish the customer asks for the email, phone and service address.",
         targetSelector: '[data-tour="argus-do-card-customer_pick"], [data-tour="argus-do-card-customer_form"], [data-tour="argus-do-chat"]',
         placement: "left",
         whenMissing: "The pick list shows after you ask for a proposal. Press Next.",
@@ -162,7 +162,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
       },
       {
         title: "Your draft",
-        body: "The draft card shows the proposal number, each line priced from your service list, and Also add? when you usually sell an add-on with it (tick it to add it). Lines charged per visit and one-time lines are never added into one total. Review and send shows the allow card first, like every send. Open in the proposal builder opens it in Quotes & Proposals to change anything by hand.",
+        body: "The draft card shows the proposal number, each line priced from your service list, and Also add? when you usually sell an add-on with it (tick it to add it). Lines charged per visit and one-time lines are never added into one total. Review and send shows the allow card first, like every send (it is off, with Finish the customer in its place, while the customer's details are needed). Open in the proposal builder opens it in Quotes & Proposals to change anything by hand.",
         targetSelector: '[data-tour="argus-do-card-draft"], [data-tour="argus-do-chat"]',
         placement: "left",
         whenMissing: "The draft card shows once the words are chosen. Press Next.",

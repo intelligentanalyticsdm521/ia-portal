@@ -240,6 +240,14 @@ export function plannedAtOf(day: string | null | undefined): string | null {
   return day && /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(`${day}T15:00:00.000Z`)) ? `${day}T15:00:00.000Z` : null;
 }
 
+/** "Put it on Thu Dec 17": the button for a piece asked for in the chat that is not on the plan yet (J4, 9 Dec 2026). PURE. */
+export function putItOnWords(day: string | null | undefined): string {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return "Put it on the plan";
+  const d = new Date(`${day}T15:00:00.000Z`);
+  if (Number.isNaN(d.getTime())) return "Put it on the plan";
+  return `Put it on ${d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).replace(",", "")}`;
+}
+
 /** Asks the owner presses on the card first (test bank B8/B9): approve and take out are never done by words alone. PURE. */
 export function needsPress(action: string): boolean {
   return action === "approve" || action === "remove";
