@@ -27,6 +27,8 @@ export const OWNER_WORDS = Object.freeze({
   hideArticle: "Hide the article",
   // Codex r11 take-drafts-readable: a long article does not sit in the chat column; its start does, with this button.
   readWhole: "Read the whole article",
+  // Codex r12 notes-then-answers: one press from the article to the notes and answers.
+  writeNotes: "Write your notes",
   readWholeWhere: "It opens in the Documents panel on the right, where it reads in full.",
   // Codex r11 notes-then-answers: the notes and the questions are one step.
   wordsHead: "Your notes and answers",

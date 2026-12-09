@@ -181,7 +181,7 @@ test("a permission card with more than six lines shows five, then Show all N; si
   assert.deepEqual(shownBullets(twelve, true), twelve);
   assert.deepEqual(shownBullets(twelve.slice(0, 6), false), twelve.slice(0, 6));
   const parts = readFileSync(new URL("../src/components/argus/do/ArgusDoParts.tsx", import.meta.url), "utf8");
-  assert.match(parts, /shownBullets\(split\.plain, allLines\)/);
+  assert.match(parts, /shownBullets\(split\.plain, allLines \|\| EVERY_LINE\.has\(request\.kind\)\)/);
   assert.match(parts, /`Show all \$\{split\.plain\.length\}`/);
 });
 

@@ -19,7 +19,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, FileText, X } from "lucide-react";
-import { PANE_WORDS, hiddenWords, isDoneDoc, mergeDocs, newerHide, paneState, placeWords, stepDoc, visibleDocs, type ChatDoc, type DocsHide, type PaneTab } from "../../lib/chatDocuments";
+import { PANE_WORDS, hiddenWords, isDoneDoc, mergeDocs, originSummary, newerHide, paneState, placeWords, stepDoc, visibleDocs, type ChatDoc, type DocsHide, type PaneTab } from "../../lib/chatDocuments";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { IDA_ACCENT } from "./IdaParts";
 
@@ -216,6 +216,7 @@ export function DocCard({ doc, lit = false, onPreview, onApprove, busy = false, 
           <b className="block truncate text-[13px] font-semibold text-slate-900" data-doc-title>{doc.title}</b>
           <span className="block truncate text-[12px] text-slate-600">{[doc.type, doc.sub].filter(Boolean).join(" · ")}</span>
           <span className={`block text-[12px] font-medium leading-tight ${TONE_CLASS[doc.tone]}`} data-doc-status>{doc.tone === "ok" && <Check className="mr-0.5 inline h-3 w-3" aria-hidden />}{doc.status}</span>
+          {doc.origin && <span className={`mt-0.5 inline-block rounded-full px-1.5 text-[11px] font-semibold ${doc.origin === "new" ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-700"}`} data-doc-origin={doc.origin}>{doc.origin === "new" ? PANE_WORDS.originNew : PANE_WORDS.originEarlier}</span>}
         </span>
       </button>
       <span className="flex flex-none flex-col gap-1.5 min-[420px]:flex-row">
@@ -345,6 +346,7 @@ export function ChatPaneColumn({ how, empty = PANE_WORDS.empty, happening = null
                 : <button type="button" onClick={() => pane.applyHide(true)} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-900 hover:bg-slate-50" data-pane-hide-done-btn>{PANE_WORDS.hideDone} ({doneCount})</button>}
             </div>
           )}
+          {originSummary(pane.shownDocs) && <p className="text-[12px] text-slate-700" data-pane-origin-summary>{originSummary(pane.shownDocs)}</p>}
           {pane.shownDocs.map((d) => <DocCard key={d.key} doc={d} onPreview={() => pane.open(d.key)} />)}
           {/* What this chat will make next, said plainly (the plan interview: the brief, then the plan). */}
           {pane.toCome.map((line) => <p key={line} className="rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-[12.5px] text-slate-500" data-pane-to-come>{line}</p>)}

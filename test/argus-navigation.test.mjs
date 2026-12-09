@@ -68,6 +68,8 @@ describe("1. the sections", () => {
       "/app/services/argus_chat?view=new", "/app/services/argus_chat?view=chats", "/app/services/argus_chat?view=projects",
       // Ask IDA v2 (16 Nov 2026, question 3): Needs you, everything waiting for your OK.
       "/app/services/argus_chat?view=needs",
+      // Codex r12: Documents, every document across the chats.
+      "/app/services/argus_chat?view=documents",
       // The Strategic Business Plan (approved 17 Nov 2026, question 2 A): Ask IDA > Strategic Business Plan.
       "/app/services/argus_chat?view=plan",
     ]);

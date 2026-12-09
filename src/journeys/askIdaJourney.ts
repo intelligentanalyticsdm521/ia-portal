@@ -43,6 +43,7 @@ const PAGE = "/app/services/argus_chat?view=chats";
 const NEW_CHAT = "/app/services/argus_chat?view=new";
 const PROJECTS = "/app/services/argus_chat?view=projects";
 const NEEDS = "/app/services/argus_chat?view=needs";
+const DOCUMENTS = "/app/services/argus_chat?view=documents";
 const PLAN = "/app/services/argus_chat?view=plan";
 const PLAN_OFF = "The Strategic Business Plan shows here once the IDA managers are switched on for your business and it has IDA Ultra.";
 const FLOW_START = !SBP_TABS ? SBP_PAGE_FLOW_START : "The interview shows here once it is open: on your Strategic Business Plan pick a strategy, open its Strategy tab and press the interview button, or type Let's do my 2027 business plan in the chat. Press Next.";
@@ -276,6 +277,59 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
         waitForMs: 4000,
         title: "Back to the chat",
         body: "Back to the chat at the top goes back to your chat. Press Finish when you're done.",
+        placement: "left",
+      },
+    ],
+  },
+  {
+    id: "askida.documents",
+    label: "Documents",
+    sectionLabel: ASK_IDA_SECTION,
+    route: DOCUMENTS,
+    keywords: ["documents", "find a document", "preview a document", "my posts", "blog posts written", "search documents", "first drafts", "where is my article"],
+    explain: {
+      title: "Documents: every piece IDA and ARION wrote, in one list",
+      body: "Documents, under Needs you in the full chat's left column, lists every blog and social piece written for you, from every chat and your plan, newest first. Search documents finds one by its title, kind or where it stands. Preview opens it in full in the Documents panel on the right. A written piece waiting for your yes has Approve beside Preview; nothing goes out until you press it.",
+      targetSelector: '[data-tour="ida-documents"], [data-tour="rail-ask-ida"]',
+      placement: "right",
+    },
+    onPage: [
+      {
+        title: "Search documents",
+        body: "Type a word from a title or a status (snow, waiting for your yes) and the list narrows.",
+        targetSelector: '[data-ida-documents-search], [data-tour="ida-documents"]',
+        placement: "bottom",
+      },
+      {
+        title: "Preview",
+        body: "Preview opens the piece in the Documents panel on the right, with Back and Next through the list. All documents brings the list back.",
+        targetSelector: '[data-doc-preview], [data-tour="ida-documents"]',
+        placement: "left",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="ida-documents"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Open Documents",
+        body: "Press Documents on the left.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-ida-documents-search], [data-ida-documents]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Find a piece",
+        body: "Type a word from a title in Search documents, then press Preview on one. It opens on the right; nothing is approved by reading it. Press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-ida-documents-back], [data-ida-documents]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Back to the chat",
+        body: "Back to the chat goes back to your chat. Press Finish when you're done.",
         placement: "left",
       },
     ],

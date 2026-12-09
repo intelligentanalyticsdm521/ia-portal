@@ -105,6 +105,8 @@ export function ContentActionCard(p: ContentActionProps) {
   const [marks, setMarks] = useState<Record<string, string>>(() => readMarks(p.id));
   const [focus, setFocus] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
+  // The rows this card sent to ARION to be written: the Documents panel calls those new from this request, the rest were already there.
+  const [startedIds, setStartedIds] = useState<string[]>([]);
   // action draft: the row ARION made for this card's topic (kept so a reload shows the same row).
   const [piece, setPiece] = useState<{ id: string; month: string } | null>(() => {
     const kept = p.action === "draft" || p.action === "add" ? readPiece(p.id) : null;
@@ -190,6 +192,7 @@ export function ContentActionCard(p: ContentActionProps) {
         const split = writeSplit(mine);
         already.ready = split.ready.length; already.moving = split.moving.length;
         if (split.send.length) {
+          setStartedIds(split.send.map((i) => i.item_id));
           // The owner asked in words: a Take row takes its offered topic and is written (never held silently).
           const out = await api.write(writeOrder(split.send.map((i) => i.item_id), all), { asked: true });
           ok = out.started; failed.push(...out.held);
@@ -301,6 +304,11 @@ export function ContentActionCard(p: ContentActionProps) {
   };
 
   const shown = mineRows;
+  const originOf = useCallback((i: PlanItem): "new" | "earlier" | undefined => (
+    act === "draft" ? "new"
+      : act === "show" || act === "questions" ? "earlier"
+        : act === "write" && startedIds.length ? (startedIds.includes(i.item_id) ? "new" : "earlier") : undefined
+  ), [act, startedIds]);
   const waitingIds = shown.filter((i) => i.status === "questions" && (i.questions || []).length > 0).map((i) => i.item_id);
   const orderedIds = askingOrder(act, p.items, waitingIds, writeOrder(waitingIds, shown));
   const asking = (focus && orderedIds.includes(focus) ? [focus, ...orderedIds.filter((id) => id !== focus)] : orderedIds)
@@ -400,7 +408,7 @@ export function ContentActionCard(p: ContentActionProps) {
         drafts={(listOnly ? docRows(shown) : shown.filter((i) => i.status === "drafted")).map((i) => ({ n: numbers.get(i.item_id) || 0, item: i }))}
         paneOnly={listOnly ? [] : docRows(shown).filter((i) => i.status === "questions").map((i) => ({ n: 0, item: i }))}
         tz={tz} waitingOf={sources.waitingOf} weekOf={sources.weekOf} brand={sources.brand} busy={busy}
-        onApprove={(i) => void approve(i)} loadPreview={sources.loadPreview}
+        onApprove={(i) => void approve(i)} loadPreview={sources.loadPreview} originOf={originOf}
       />
       {/* show: each written draft's article in the chat, the first open and the others one tap away (ask-ida-pass3-1208). */}
       {act === "show" && !listOnly && shown.filter((i) => i.status === "drafted").map((i, n) => (

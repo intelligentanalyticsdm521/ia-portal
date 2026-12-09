@@ -69,19 +69,20 @@ export function FoldedArticle({ md, open: startOpen = false }: { md: string | nu
  * where it reads in full (Codex r11 take-drafts-readable: a long article sat inside the chat column). A short article, or
  * a chat with no panel (the bubble), shows as before.
  */
-export function ArticleStart({ item, open }: { item: PlanItem; open: boolean }) {
+export function ArticleStart({ item, open, onNotes }: { item: PlanItem; open: boolean; onNotes?: () => void }) {
   const pane = useChatPane();
   const key = draftDocKey(item);
   const inPane = !!pane && pane.docs.some((d) => d.key === key);
   const start = useMemo(() => articleStart(item.first_draft), [item.first_draft]);
   const html = useMemo(() => ownerDraftHtml(start.md), [start.md]);
-  if (!pane || !inPane || !item.first_draft || !start.cut) return <FoldedArticle md={item.first_draft} open={open} />;
+  if (!pane || !inPane || !item.first_draft || !start.cut) return <><FoldedArticle md={item.first_draft} open={open} />{onNotes && <button type="button" className={`${BTN} mt-1`} onClick={onNotes} data-plan-write-notes>{OWNER_WORDS.writeNotes}</button>}</>;
   return (
     <div data-plan-article-start>
       <div className={`${ARTICLE} max-h-none overflow-y-visible`} data-plan-first-draft-body dangerouslySetInnerHTML={{ __html: html }} />
       <p className="mt-1 text-[11px] text-slate-600">...</p>
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <button type="button" className={BTN} onClick={() => pane.open(key)} data-plan-read-whole>{OWNER_WORDS.readWhole}</button>
+        {onNotes && <button type="button" className={BTN} onClick={onNotes} data-plan-write-notes>{OWNER_WORDS.writeNotes}</button>}
         <span className="text-[11px] text-slate-600">{OWNER_WORDS.readWholeWhere}</span>
       </div>
     </div>
@@ -154,8 +155,8 @@ export function QuestionsBox({ item, step, total, tz, busy, onSend, folded = fal
       </div>
       <section aria-label={OWNER_WORDS.draftHead} hidden={tab !== "draft"} data-plan-first-draft>
         <p className="mb-1 text-[11px] font-semibold text-slate-900">1. {OWNER_WORDS.draftHead}</p>
-        <ArticleStart item={item} open={!folded} />
-        <button type="button" className="mt-1 text-[11px] font-semibold text-slate-900 underline" onClick={() => setTab("words")} data-plan-next="words">Next: {OWNER_WORDS.wordsHead}</button>
+        {/* Write your notes sits under the article's start: one press from the article to the notes and answers (Codex r12). */}
+        <ArticleStart item={item} open={!folded} onNotes={() => setTab("words")} />
       </section>
       <div hidden={tab !== "words"} className="space-y-2" data-plan-words>
       <label className="block" data-plan-notes>

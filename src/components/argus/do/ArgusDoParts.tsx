@@ -106,6 +106,9 @@ function PortalLink({ link, onOpen, className }: { link: DoLink; onOpen?: (href:
   );
 }
 
+// A reminders card shows every selected invoice and the email words up front, never five of twelve (Codex r9 chase-late-invoices).
+const EVERY_LINE: ReadonlySet<string> = new Set(["send.invoice_reminder"]);
+
 export interface PermissionCardProps {
   request: PermissionRequest;
   answered?: Answered | null;
@@ -172,10 +175,10 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
       )}
       {split.plain.length > 0 && (
         <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12px]">
-          {shownBullets(split.plain, allLines).map((b, i) => <li key={i}><DoText text={b} /></li>)}
+          {shownBullets(split.plain, allLines || EVERY_LINE.has(request.kind)).map((b, i) => <li key={i}><DoText text={b} /></li>)}
         </ul>
       )}
-      {split.plain.length > CARD_LINES_SHOWN + 1 && (
+      {split.plain.length > CARD_LINES_SHOWN + 1 && !EVERY_LINE.has(request.kind) && (
         <button type="button" className="mt-0.5 text-[12px] font-semibold text-slate-900 underline" onClick={() => setAllLines((v) => !v)} aria-expanded={allLines} data-do-permission-all>
           {allLines ? "Show fewer" : `Show all ${split.plain.length}`}
         </button>

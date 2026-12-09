@@ -15,7 +15,9 @@ import { DocCard, useChatDocs } from "../../ida/ChatPane";
 import type { MockupBrand } from "../team/DraftPreview";
 import { DraftReader } from "./DraftReader";
 
-export function DraftDocs({ drafts, paneOnly = [], tz, waitingOf, weekOf, brand, busy, onApprove, loadPreview, changeHref }: {
+export function DraftDocs({ drafts, paneOnly = [], tz, waitingOf, weekOf, brand, busy, onApprove, loadPreview, changeHref, originOf }: {
+  /** Which of these this request made, and which were already there (the card and the pane say so). */
+  originOf?: (d: PlanItem) => "new" | "earlier" | undefined;
   /** The written drafts with their numbers (lib/chatPreview.ts draftNumbers: the numbers the owner says). */
   drafts: Array<{ n: number; item: PlanItem }>;
   /**
@@ -33,8 +35,8 @@ export function DraftDocs({ drafts, paneOnly = [], tz, waitingOf, weekOf, brand,
   loadPreview?: (path: string) => Promise<unknown>;
   changeHref?: (d: PlanItem) => string;
 }) {
-  const docs = useMemo(() => drafts.map(({ n, item }) => draftDoc(item, n, tz)), [drafts, tz]);
-  const extraDocs = useMemo(() => paneOnly.map(({ n, item }) => draftDoc(item, n, tz)), [paneOnly, tz]);
+  const docs = useMemo(() => drafts.map(({ n, item }) => draftDoc(item, n, tz, originOf?.(item))), [drafts, tz, originOf]);
+  const extraDocs = useMemo(() => paneOnly.map(({ n, item }) => draftDoc(item, n, tz, originOf?.(item))), [paneOnly, tz, originOf]);
   const paneDocs = useMemo(() => [...docs, ...extraDocs], [docs, extraDocs]);
   const pane = useChatDocs(paneDocs);
   const everyOne = [...drafts, ...paneOnly];

@@ -141,12 +141,14 @@ export function agentPageRedirect(agent: AgentKey, search: string): string | nul
 // needs (Ask IDA v2, MOCKUP_IDA_CHAT_2026-11-16 question 3): everything waiting for your OK, in the middle.
 // plan (the Strategic Business Plan, approved 17 Nov 2026, question 2 A): Ask IDA > Strategic Business Plan, pinned first
 // on the left list; the IDA Business Manager's report with her chat beside it (pages/ida/StrategicBusinessPlanPage).
-export type ChatView = "new" | "chats" | "projects" | "needs" | "plan";
+// documents (Codex r12): every document across the chats, searchable, each with Preview (components/ida/IdaDocuments.tsx).
+export type ChatView = "new" | "chats" | "projects" | "needs" | "documents" | "plan";
 export const CHAT_VIEWS: ReadonlyArray<{ key: ChatView; label: string }> = Object.freeze([
   { key: "new", label: "New chat" },
   { key: "chats", label: "Chats" },
   { key: "projects", label: "Projects" },
   { key: "needs", label: "Needs you" },
+  { key: "documents", label: "Documents" },
   { key: "plan", label: "Strategic Business Plan" },
 ] as Array<{ key: ChatView; label: string }>);
 

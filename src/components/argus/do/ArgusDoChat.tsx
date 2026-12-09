@@ -185,7 +185,17 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   }, []);
 
   useEffect(() => {
-    if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+    const box = scroller.current;
+    if (!box) return;
+    box.scrollTop = box.scrollHeight;
+    // An answer taller than the window opens at its first line, so its words are read before the card under them
+    // (Codex r12 write-this-months-posts: only the card's heading showed; the list above it was out of view).
+    const answers = box.querySelectorAll<HTMLElement>("[data-do-answer]");
+    const mine = answers.length ? answers[answers.length - 1] : null;
+    // A card that waits for a press (Allow, No) keeps the buttons in view: the bottom.
+    if (mine && !mine.querySelector("[data-do-permission]") && mine.offsetHeight > box.clientHeight * 0.85 && state.entries[state.entries.length - 1]?.from === "argus") {
+      box.scrollTop = mine.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 4;
+    }
   }, [state.entries.length, busy, ticketOpen, interview.view, interview.busy, interview.math, interview.stage]);
 
   // The help that fits the question goes with it, so IDA's AI answers a how-to from the real screens (16 Nov 2026).
@@ -348,7 +358,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
               </div>
             )}
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-              {doEmptyStarts(entry?.name || null).map((q) => (
+              {doEmptyStarts(entry?.name || null).filter((q) => !(q.text === DO_PAGE_STARTS[1] && locked?.("arion") === true)).map((q) => (
                 <button key={q.label} type="button" onClick={() => (q.fill ? fillBox(q.fill) : void send(q.text))} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" data-do-start={q.fill ? "fill" : "send"}>{q.label}</button>
               ))}
             </div>
@@ -369,7 +379,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
             const rest = e.id === flowEntryId ? e.parts.filter((x) => x.type !== "strategy_flow") : e.parts;
             if (e.id === flowEntryId && rest.length === 0) return <InterviewHistory key={e.id} />;
             return (
-              <div key={e.id} className="space-y-2.5">
+              <div key={e.id} className="space-y-2.5" data-do-answer>
               <ArgusDoParts
                 parts={rest}
                 answered={state.answered}

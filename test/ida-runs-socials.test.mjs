@@ -378,7 +378,7 @@ describe("G. what the mockup draws that the first run left out", () => {
 
   test("the empty chat: Plan my social media comes before the starts, so I'm stuck stays last", () => {
     const code = read(DOCHAT);
-    assert.ok(code.indexOf("data-do-start-social") < code.indexOf("doEmptyStarts(entry?.name || null).map"));
+    assert.ok(code.indexOf("data-do-start-social") < code.indexOf("doEmptyStarts(entry?.name || null).filter"));
   });
 
   test("the Website Tour stays the last section of Digital Presence; the social plan's steps come before the website build", () => {

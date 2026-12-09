@@ -226,8 +226,8 @@ describe("C. question 4: How IDA did this", () => {
     ]);
   });
   test("the empty chat's starts name the page you are on, then IDA's examples, then I'm stuck", () => {
-    assert.deepEqual(doEmptyStarts("Home").map((s) => s.label), ["How does Home work?", "What are my projected sales next quarter?", "Chase my late invoices", "I'm stuck"]);
-    assert.deepEqual(doEmptyStarts(null).map((s) => s.label), ["What are my projected sales next quarter?", "How can we increase sales?", "Chase my late invoices", "I'm stuck"]);
+    assert.deepEqual(doEmptyStarts("Home").map((s) => s.label), ["How does Home work?", "What are my projected sales next quarter?", "Chase my late invoices", "Write this month's blog posts", "I'm stuck"]);
+    assert.deepEqual(doEmptyStarts(null).map((s) => s.label), ["What are my projected sales next quarter?", "How can we increase sales?", "Chase my late invoices", "Write this month's blog posts", "I'm stuck"]);
   });
   test("an answer given in Needs you shows in its chat when the chat is open on this page (and only then)", () => {
     const s = createDoStore("conv-1");

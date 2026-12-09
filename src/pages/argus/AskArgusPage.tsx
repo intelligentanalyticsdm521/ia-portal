@@ -152,6 +152,8 @@ import { HowIdaColumn } from "../../components/ida/IdaWork";
 import { ChatPaneColumn, ChatPaneProvider, PaneNote, PaneShowButton, usePaneColumns } from "../../components/ida/ChatPane";
 import type { StrategyFlowRef } from "../../lib/strategyFlow";
 import { NeedsBadge, NeedsPageView } from "../../components/ida/IdaNeedsYou";
+import { IdaDocumentsView } from "../../components/ida/IdaDocuments";
+import { DOCS_LABEL } from "../../lib/idaDocuments";
 import { useIdaNeedsYou } from "../../hooks/useIdaNeedsYou";
 import { useIdaWork } from "../../hooks/useIdaWork";
 import { lookedAtOfSources, lookedLine } from "../../lib/idaWork";
@@ -915,7 +917,7 @@ export function AskArgusPage() {
   const [planFill, setPlanFill] = useState<{ n: number; text: string } | null>(null);
   // A link or a saved place that still points at an interview's old chat opens the plan instead.
   useEffect(() => {
-    if (!IDA_MANAGERS_ENABLED || planViewOn || view === "projects" || view === "needs" || !chat) return;
+    if (!IDA_MANAGERS_ENABLED || planViewOn || view === "projects" || view === "needs" || view === "documents" || !chat) return;
     const ref = planChatRef(chat);
     if (!ref) return;
     setActiveId(null);
@@ -925,7 +927,7 @@ export function AskArgusPage() {
   // The same store ArgusDoChat draws (keyed by the chat and its conversation), so the column follows it.
   const { state: doState } = useArgusDoConversation(businessId, activeRef, doApi);
   // How IDA did this (v2 question 4): Where this went, What IDA looked at, What this chat used, Rules IDA followed.
-  const work = useIdaWork({ doChat, doState, kept: chat?.messages || [], api: doApi, show: view !== "projects" && view !== "needs" });
+  const work = useIdaWork({ doChat, doState, kept: chat?.messages || [], api: doApi, show: view !== "projects" && view !== "needs" && view !== "documents" });
   // Needs you (v2 question 3): everything waiting for your OK; the bubble and the panel read the same list.
   const chatsNow = useCallback(() => session.get().state.chats, [session]);
   const needs = useIdaNeedsYou(businessId, chatsNow, loaded);
@@ -1152,7 +1154,7 @@ export function AskArgusPage() {
       )}
 
       {/* The mockup's state C: projects and chats | the conversation | Where this went. Under 1000px wide the three stack. */}
-      <ChatPaneProvider chatKey={workOn ? threadRef.id : planView || view === "projects" || view === "needs" ? null : doChatId}>
+      <ChatPaneProvider chatKey={workOn ? threadRef.id : planView || view === "projects" || view === "needs" || view === "documents" ? null : doChatId}>
       <PaneGrid planView={planView && !workView} widePane={workView} wide={width >= 1000} listOpen={listOpen} onList={() => setListOpen((o) => !o)}>
         <nav className={`${listOpen ? "flex" : "hidden"} min-h-0 min-w-0 flex-col gap-1 overflow-y-auto border-b border-slate-200 bg-white px-3 py-3.5 min-[1000px]:flex min-[1000px]:border-b-0 min-[1000px]:border-r`} aria-label="Your chats" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button, a")) setListOpen(false); }}>
           <button
@@ -1192,6 +1194,17 @@ export function AskArgusPage() {
             data-tour="ida-needs"
           >
             <span>{NEEDS_LABEL}</span><NeedsBadge n={needs.state.counts.all} />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate(chatViewRoute("documents"))}
+            aria-current={view === "documents" ? "page" : undefined}
+            className="flex min-h-[36px] items-center rounded-lg px-2 text-left text-[13px] font-semibold text-slate-900 hover:bg-slate-100"
+            style={view === "documents" ? { background: `${IDA_ACCENT}1A`, boxShadow: `inset 3px 0 0 ${IDA_ACCENT}` } : undefined}
+            data-ida-documents-head
+            data-tour="ida-documents"
+          >
+            {DOCS_LABEL}
           </button>
           {doOn && !locked("arion") && (
             <>
@@ -1233,7 +1246,7 @@ export function AskArgusPage() {
           </div>
         </nav>
 
-        <section className={`${listOpen ? "hidden" : "flex"} min-h-0 min-w-0 flex-col bg-slate-50 min-[1000px]:flex`} aria-label="Chat" {...(doChat && view !== "projects" && view !== "needs" ? { "data-argus-do-page": "" } : {})}>
+        <section className={`${listOpen ? "hidden" : "flex"} min-h-0 min-w-0 flex-col bg-slate-50 min-[1000px]:flex`} aria-label="Chat" {...(doChat && view !== "projects" && view !== "needs" && view !== "documents" ? { "data-argus-do-page": "" } : {})}>
           {workView ? (
             <div className="flex min-h-0 flex-1 flex-col" data-ida-plan-work={workPiece}>
               {home && !home.locked && home.strategies
@@ -1274,6 +1287,8 @@ export function AskArgusPage() {
             </div>
           ) : view === "needs" ? (
             <NeedsPageView needs={needs} onOpenChat={openNeedChat} onBack={() => navigate(chatViewRoute("chats"))} />
+          ) : view === "documents" ? (
+            <IdaDocumentsView onBack={() => navigate(chatViewRoute("chats"))} />
           ) : view === "projects" ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               <ProjectsView
@@ -1389,7 +1404,7 @@ export function AskArgusPage() {
         {(!planView || workView) && (
           <ChatPaneColumn
             happening={workView && home && !home.locked && home.happening ? <PlanHappening happening={home.happening[workPiece] || null} short={home.strategies.find((x) => x.piece === workPiece)?.short || ""} /> : null}
-            how={<HowIdaColumn routing={view === "projects" || view === "needs" ? null : work.routing} looked={view === "projects" || view === "needs" ? [] : work.looked} web={work.web} rules={view === "projects" || view === "needs" ? [] : work.rules} answers={view === "projects" || view === "needs" ? [] : work.answers} screen />}
+            how={<HowIdaColumn routing={view === "projects" || view === "needs" || view === "documents" ? null : work.routing} looked={view === "projects" || view === "needs" || view === "documents" ? [] : work.looked} web={work.web} rules={view === "projects" || view === "needs" || view === "documents" ? [] : work.rules} answers={view === "projects" || view === "needs" || view === "documents" ? [] : work.answers} screen />}
           />
         )}
       </PaneGrid>

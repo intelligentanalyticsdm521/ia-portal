@@ -862,6 +862,8 @@ export function doEmptyStarts(pageName: string | null | undefined): ReadonlyArra
     { label: DO_STARTS[0], text: DO_STARTS[0] },
     ...(pageName ? [] : [{ label: DO_STARTS[1], text: DO_STARTS[1] }]),
     { label: DO_STARTS[2], text: DO_STARTS[2] },
+    // The blog suggestion is on a blank chat too (Codex r12 write-this-months-posts: it showed only after a social starter).
+    { label: "Write this month's blog posts", text: "Write this month's blog posts" },
     // Codex 9 Dec 2026 im-stuck: the press asked a generic question and the problem needed a second message. Now the press puts the
     // start of the sentence in the message box, cursor after it, and the owner finishes it and sends once (nothing is sent by the press).
     { label: "I'm stuck", text: "I'm stuck", fill: STUCK_FILL },

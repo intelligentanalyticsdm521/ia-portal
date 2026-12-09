@@ -148,7 +148,7 @@ describe("2. Lead Gen and Agents live in their walkthroughs", () => {
     // 18 Nov 2026: the Strategic Business Plan (approved 17 Nov 2026), Ask IDA's own stop and How To.
     // 20 Nov 2026: the strategy consultant flow (approved 20 Nov 2026), the interview in the chat: askida.strategy.
     // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the plan walkthrough step is named "Work on your plan with IDA" since the plan page was broken down (243cf3a1); the list and its order are otherwise unchanged.
-    assert.deepEqual(ida.sections[0].pages, ["The Ask IDA bubble", "The bigger panel", "The full chat page", "Needs you", "How IDA did this", "Strategic Business Plan", "Work on your plan with IDA", "Projects"]);
+    assert.deepEqual(ida.sections[0].pages, ["The Ask IDA bubble", "The bigger panel", "The full chat page", "Needs you", "Documents", "How IDA did this", "Strategic Business Plan", "Work on your plan with IDA", "Projects"]);
     assert.deepEqual(ida.sections.flatMap((s) => s.howTos.map((t) => t.id)), ["ask-ida", "strategic-business-plan", "ask-argus-do-it", "ida-website-changes", "ida-in-client-business", "approve-consultant-work"]);
     const argus = TREE.find((g) => g.label === "Automations");
     // 11 Nov 2026: the chat and Ask IDA to do it moved to Ask IDA's group.
