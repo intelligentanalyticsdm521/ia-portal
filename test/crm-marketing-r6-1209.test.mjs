@@ -59,7 +59,7 @@ test("r6 call-list: more than ten rows open as a summary line, ten rows and Show
   assert.equal(c.rows.length, 10); assert.equal(c.hidden, 3);
   assert.equal(callRowsToShow(rows, true).rows.length, 13);
   assert.equal(callRowsToShow(rows.slice(0, 10), false).hidden, 0);
-  assert.match(callSummaryLine(rows), /^13 calls to make\. First: P0/);
+  assert.match(callSummaryLine(rows), /^13 calls\. First: P0/);
   assert.equal(callSummaryLine([]), "");
   const page = src("src/pages/spark/SparkCallListPage.tsx");
   assert.match(page, /data-call-summary/);

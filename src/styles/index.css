@@ -597,6 +597,8 @@ body {
      vanished entirely in a narrow window). Wide windows are unchanged. */
   flex-wrap: wrap;
 }
+/* Codex r8: on a short window (under 700px tall) the header gives the list the room. */
+@media (max-height: 699px) { .spark-page-header { padding: 8px 20px; } }
 .spark-page-header > .min-w-0 {
   flex: 1 1 14rem;
 }

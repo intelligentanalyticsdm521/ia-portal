@@ -55,7 +55,7 @@ import {
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
-  decisionFrom, holdReason, keepAnswers, liveMatches, matchId, savesOnPress, isBusinessContact,
+  decisionFrom, holdReason, keepAnswers, liveMatches, matchId, savesOnPress, isBusinessContact, inlineMatchWords, footerMatches,
   type Answers, type AnswerId, type CustomerMatch,
 } from "../../lib/customers/duplicateModel";
 
@@ -67,6 +67,8 @@ const ACCENT_BG = { spark: "#FDEDE8", oliver: "#E8F3F8" } as const;
 export interface AddedCustomer extends SavedAnswer {
   /** Codex r7: the details shown in the Saved box after a same-email one-press save. */
   used_details?: string[];
+  /** Codex r8: the note typed on New contact, saved on this record, shown in the Saved box. */
+  note_saved?: string;
   /** The name the drawer saved ("Northgate Property Management", "Dana Whitfield"). */
   name: string;
   type: CustomerKind;
@@ -177,6 +179,15 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
     void save(next);
   }
 
+  /** An answer pressed on a match card (foot of the form or inline under the email). */
+  function pressAnswer(key: string, a: AnswerId) {
+    const next = { ...answers, [key]: a };
+    setAnswers(next); setHold(null);
+    // Same email, "add these details": that press IS the save (one save, not press then Save again).
+    const m = shownMatches.find((x) => matchId(x) === key);
+    if (m && savesOnPress(m, a) && !saving && problems.length === 0) void save(next);
+  }
+
   async function save(pressed?: Answers) {
     setError(null); setHold(null); setLimit(null); setNote(null);
     if (problems.length) { setError(problems[0]); return; }
@@ -213,6 +224,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
       if (noteText && noteOwner) {
         try {
           await post(`/api/v1/customers/${added.kind}/${noteOwner}/notes`, { content: noteText });
+          added.note_saved = noteText;
         } catch (e) {
           setNote(`Saved. The note could not be saved (${apiErrorMessage(e)}). Add it from the contact's Notes tab.`);
         }
@@ -310,6 +322,11 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
                 ))}
               </ul>
             </div>
+            {saved.note_saved && (
+              <div className="rounded-[10px] bg-slate-50 p-2.5 text-[13px] text-slate-800" data-testid="add-saved-note">
+                <b>Note saved on {saved.name || "this record"}'s Notes tab:</b> {saved.note_saved}
+              </div>
+            )}
             {note && <div className="text-[12.5px] text-slate-500" role="status">{note}</div>}
             {nextSteps.length > 0 && (
               <div className="flex flex-col gap-2" data-testid="add-next-steps" data-tour="add-next-steps">
@@ -348,6 +365,18 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
               <>
                 <PersonFields testid="add-person" heading="The person" value={s.person} onChange={(person) => patch({ person })}
                   showTitle={false} accent={accent} tour={tour} />
+                {/* Codex r8: the match, here under the email and phone boxes, the moment one is left. */}
+                {!oliver && shownMatches.map((m) => {
+                  const w = inlineMatchWords(m);
+                  if (!w) return null;
+                  return (
+                    <div key={matchId(m)} role="status" data-testid="add-inline-match" className="-mt-1 flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] text-amber-950">
+                      <span className="min-w-0 flex-1 basis-56">{w.text}</span>
+                      <button type="button" className="rounded-md border border-amber-400 bg-white px-3 py-1 text-[12.5px] font-semibold text-slate-900" data-testid="add-inline-match-press"
+                        onClick={() => pressAnswer(matchId(m), "use")}>{w.button}</button>
+                    </div>
+                  );
+                })}
                 <div className="flex flex-col gap-2">
                   <div className={addGroupHeadCls}><span>{oliver ? "Service address" : "Address"}</span></div>
                   <AddressRow testid="add-address" value={s.address} onChange={(address) => patch({ address })} />
@@ -432,14 +461,8 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
               : <SparkExtras state={s} onChange={patch} accent={accent} accentBg={accentBg} />}
 
             <div ref={dupRef}>
-              <DuplicateCheck matches={shownMatches} answers={answers} product={product} typedName={recordName(s)} accent={accent}
-                onAnswer={(key: string, a: AnswerId) => {
-                  const next = { ...answers, [key]: a };
-                  setAnswers(next); setHold(null);
-                  // Same email, "add these details": that press IS the save (one save, not press then Save again).
-                  const m = shownMatches.find((x) => matchId(x) === key);
-                  if (m && savesOnPress(m, a) && !saving && problems.length === 0) void save(next);
-                }}
+              <DuplicateCheck matches={footerMatches(shownMatches, !biz && !oliver)} answers={answers} product={product} typedName={recordName(s)} accent={accent}
+                onAnswer={pressAnswer}
                 onQuoteAsHomeowner={oliver ? quoteAsHomeowner : undefined} />
               {hold && <div role="alert" data-testid="add-dup-hold" className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">{hold}</div>}
             </div>

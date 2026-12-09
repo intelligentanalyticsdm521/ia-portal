@@ -512,7 +512,7 @@ export function callSummaryLine(rows: CallTask[], now: number = Date.now()): str
   const t = rows[0];
   const who = t.name || (t.kind === "lead" ? `Lead ${t.lead_id}` : `Contact ${t.contact_id}`);
   const why = whyNowWords(t.why_now, now);
-  return `${rows.length} ${rows.length === 1 ? "call" : "calls"} to make. First: ${who}${why ? `, ${why}` : ""}.`;
+  return `${rows.length} ${rows.length === 1 ? "call" : "calls"}. First: ${who}${why ? `, ${why}` : ""}.`;
 }
 
 /**
