@@ -50,11 +50,11 @@ test("no screen computes a product score of its own: they all import the one sou
 });
 
 // -- 2. Search shows 8 or fewer whole --------------------------------------------------------------------------
-test("a heading of 8 rows or fewer shows them all; above 8 it shows 5 until Show N more", () => {
-  for (const n of [0, 1, 3, 5, 6, 8]) assert.equal(visibleRows(n, false), n, `${n} rows`);
-  assert.equal(visibleRows(9, false), 5);
-  assert.equal(visibleRows(13, false), 5);
-  assert.equal(visibleRows(13, true), 13);
+test("a heading of 15 rows or fewer shows them all (rows are one line, r8); above 15 it shows 12 until Show N more", () => {
+  for (const n of [0, 1, 3, 5, 8, 12, 15]) assert.equal(visibleRows(n, false), n, `${n} rows`);
+  assert.equal(visibleRows(16, false), 12);
+  assert.equal(visibleRows(30, false), 12);
+  assert.equal(visibleRows(30, true), 30);
 });
 
 // -- 3. the Month picker is in the first row -------------------------------------------------------------------------

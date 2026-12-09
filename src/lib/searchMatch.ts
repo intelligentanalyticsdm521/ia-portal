@@ -24,6 +24,12 @@ export function noMatchAllLine(words: string[], closest: string[]): string | nul
   return `Nothing matches ${ws.length === 2 ? "both" : "all of"} ${quoted(ws)}. Closest matches for ${quoted(closest)}:`;
 }
 
+/** Where a result matched, in a few words for a one-line row: `only "analytics"` for a partial match, else where. */
+export function whyShort(why: { where: string; weak?: boolean; only?: string[] }): string {
+  if (why.weak && why.only?.length) return `only ${why.only.map((w) => `"${w}"`).join(" and ")}`;
+  return why.where.replace(/, only .*$/, "");
+}
+
 /** The typed words found in `text`, in the order typed. */
 export function wordsIn(text: string, words: string[]): string[] {
   const t = text.toLowerCase();
