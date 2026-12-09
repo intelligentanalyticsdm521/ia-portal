@@ -131,7 +131,7 @@ export function QuestionsBox({ item, step, total, tz, busy, onSend, folded = fal
         <FoldedArticle md={item.first_draft} open={!folded} />
         <button type="button" className="mt-1 text-[11px] font-semibold text-slate-900 underline" onClick={() => setTab("notes")} data-plan-next="notes">Next: {OWNER_WORDS.notesHead}</button>
       </section>
-      <label className="block" hidden={tab !== "notes"} data-plan-notes>
+      <label className={tab === "notes" ? "block" : "hidden"} hidden={tab !== "notes"} data-plan-notes>
         <span className="block text-[11px] font-semibold text-slate-900">2. {OWNER_WORDS.notesHead}</span>
         <span className="block text-[11px] text-slate-600">{OWNER_WORDS.notesHint}</span>
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs" data-plan-notes-box />
