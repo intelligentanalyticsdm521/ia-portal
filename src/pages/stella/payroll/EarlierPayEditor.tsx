@@ -57,6 +57,8 @@ const ring = (on: boolean): CSSProperties => (on ? { boxShadow: `0 0 0 2px ${P.s
 
 interface Loaded { person: { first_name: string }; setup: PersonSetup | null }
 
+/** The per-row explanations stay for screen readers and show on hover; the paragraph above the grid explains the terms on screen (r15: one line per box). */
+const SR_ONLY = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" } as const;
 export function EarlierPayEditor({ workerId, onSaved, bare }: { workerId: string; onSaved?: () => void; bare?: boolean }) {
   const { get, put, ready } = useStellaApi();
   const [data, setData] = useState<Loaded | null>(null);
@@ -150,13 +152,13 @@ export function EarlierPayEditor({ workerId, onSaved, bare }: { workerId: string
       {tab !== "all" && <div style={faint}>Type each quarter and the Year total adds up. Quarters aren't kept; the year total is what payroll uses.</div>}
       <details data-more-totals>
         <summary style={{ fontSize: 12, color: P.ink, cursor: "pointer" }} data-more-totals-summary><b>More totals (optional)</b><span style={{ display: "block", color: P.muted }} data-also-asks>{ALSO_ASKS}</span><span style={{ display: "block", color: P.muted, fontSize: 11 }} data-also-asks-terms>{ALSO_ASKS_TERMS}</span></summary>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))", gap: "2px 20px", marginTop: 6 }} data-opening-grid>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: "2px 16px", marginTop: 6, alignItems: "start" }} data-opening-grid data-opening-two-col>
           {others.map((g) => (
             <div key={g.title} style={{ display: "flex", flexDirection: "column", gap: 2 }} data-opening-group={g.title}>
               <div style={{ fontSize: 11, fontWeight: 700, color: P.ink, padding: "4px 0 2px", borderBottom: `1px solid ${P.line}` }}>{g.title} <span style={{ fontWeight: 400, color: P.muted }}>{g.words}</span></div>
               {g.fields.map(([k, t, help]) => (
-                <label key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 112px", alignItems: "center", gap: 8, ...ring(filled(k)) }} data-opening-row={k} data-opening-saved={filled(k) ? "1" : undefined} title={help || undefined}>
-                  <span style={{ fontSize: 11, color: P.muted, fontWeight: 600, lineHeight: 1.2 }}>{t}{OPENING_TERMS[k] && <span style={{ display: "block", fontSize: 10, color: P.muted, fontWeight: 400 }} data-opening-term={k}>{OPENING_TERMS[k]}</span>}{help && <span id={`opening-help-${k}`} style={{ display: "block", fontSize: 10, color: P.muted, fontWeight: 400 }} data-opening-help={k}>{help}</span>}</span>
+                <label key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 92px", alignItems: "center", gap: 6, ...ring(filled(k)) }} data-opening-row={k} data-opening-saved={filled(k) ? "1" : undefined} title={[OPENING_TERMS[k], help].filter(Boolean).join(" ") || undefined}>
+                  <span style={{ fontSize: 11, color: P.muted, fontWeight: 600, lineHeight: 1.2 }}>{t}{OPENING_TERMS[k] && <span style={SR_ONLY} data-opening-term={k}>{OPENING_TERMS[k]}</span>}{help && <span id={`opening-help-${k}`} style={SR_ONLY} data-opening-help={k}>{help}</span>}</span>
                   <input inputMode="decimal" style={input} value={opening[k] || ""} onChange={(e) => setOther(k, e.target.value)} data-opening={k} aria-describedby={help ? `opening-help-${k}` : undefined} />
                 </label>
               ))}

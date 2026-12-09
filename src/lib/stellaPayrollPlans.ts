@@ -213,7 +213,7 @@ export interface SwitchPerson { key: string; name: string; tag: string | null; s
   totals_lines?: Array<{ label: string; value: string }> }
 export interface SwitchQuestion { key: string; n: number; total: number; title: string; saw_words: string; options: Array<{ value: string; title: string; words: string }>; answer: string | null; next_words: string | null }
 export interface SwitchData {
-  locked: boolean; locked_words: string | null; title: string; sub: string; provider: string | null; providers: Array<{ key: string; name: string }>;
+  locked: boolean; locked_words: string | null; title: string; sub: string; provider: string | null; provider_why?: string | null; providers: Array<{ key: string; name: string }>;
   drop: { title: string; words: string; button: string }; needs_title: string; needs: SwitchNeed[];
   other_files: Array<{ file_id: string; name: string; status_words: string }>;
   can_see_found: boolean; found_label: string;

@@ -17,7 +17,7 @@ import { stellaPayrollChanged } from "../../../hooks/useStellaPayroll";
 import { StellaShell } from "../StellaShell";
 import { EarlierPayDrawer } from "./EarlierPayDrawer";
 import { IadmModal } from "../../../components/IadmModal";
-import { PAYROLL_WORDS as W, PAYROLL_ROUTES, NEED_LEGEND, NEED_NEXT, NEED_NEXT_FALLBACK, needStatusWord } from "../../../lib/stellaPayroll";
+import { PAYROLL_WORDS as W, PAYROLL_ROUTES, NEED_LEGEND, NEED_NEXT, NEED_NEXT_FALLBACK, needStatusWord, firstMissingTotals } from "../../../lib/stellaPayroll";
 import { PLAN_WORDS as PW, type SwitchData, type SwitchPerson } from "../../../lib/stellaPayrollPlans";
 import { P, card, h3, faint, btn, pill, Notice, PayrollFooter, GetPayrollHelp, PlanPill } from "./PayrollParts";
 
@@ -70,6 +70,18 @@ export function PayrollSwitchPage() {
   const onDrop = (e: DragEvent) => { e.preventDefault(); setOver(false); addFiles(e.dataTransfer?.files || null); };
   const go = (pane?: "found") => setParams(pane ? { view: "run", step: "switch", pane } : { view: "run", step: "switch" });
 
+  // "Enter last year's totals" on the Payroll card lands here with totals=first: show the results, then open the first person missing totals.
+  const wantTotals = params.get("totals") === "first";
+  useEffect(() => {
+    if (!wantTotals || !data || data.locked) return;
+    if (!found) { if (data.can_see_found) setParams({ view: "run", step: "switch", pane: "found", totals: "first" }); return; }
+    if (!data.found) return;
+    const p = firstMissingTotals(data.found.people);
+    setParams({ view: "run", step: "switch", pane: "found" }, { replace: true });
+    if (p?.worker_id) setTotalsFor({ id: p.worker_id, name: p.name });
+    else setNote({ tone: "ok", text: "Everyone matched to People already has totals. Press Enter totals on a person to change theirs." });
+  }, [wantTotals, data, found]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const questions = data?.questions || [];
   const q = asking != null ? questions[asking] || null : null;
   useEffect(() => { setChoice(q?.answer ?? null); }, [q?.key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -83,7 +95,7 @@ export function PayrollSwitchPage() {
   const header = (
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
       <PlanPill name={data && !data.locked ? "Authority" : null} />
-      <button type="button" style={btn()} onClick={() => (found ? go() : setParams({ view: "run" }))} data-tour="payroll-switch-back">{found ? PW.back : W.backToSetup}</button>
+      <button type="button" style={btn()} onClick={() => { setNote(null); if (found) go(); else setParams({ view: "run" }); }} data-tour="payroll-switch-back">{found ? PW.back : W.backToSetup}</button>
       <button type="button" style={btn()} onClick={() => setHelp(true)} data-tour="payroll-get-help">{W.getHelp}</button>
     </div>
   );
@@ -108,6 +120,7 @@ export function PayrollSwitchPage() {
                   {!data.provider && <option value="">Pick one</option>}
                   {data.providers.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
                 </select>
+                {data.provider && data.provider_why && <span style={{ color: P.muted, fontSize: 12 }} data-switch-provider-why>{data.provider_why}</span>}
               </label>
               <div onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop} data-tour="payroll-switch-drop"
                 style={{ border: `2px dashed ${over ? P.stella : P.petal}`, borderRadius: 10, background: over ? P.tint : "#fff", padding: "22px 14px", textAlign: "center", display: "flex", flexDirection: "column", gap: 6, alignItems: "center" }}>
