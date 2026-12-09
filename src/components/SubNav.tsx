@@ -2134,6 +2134,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
                   // Website — that's where your pages live") before drilling
                   // into an item inside it.
                   data-subnav-header={sid || group.label || undefined}
+                  aria-expanded={isExpanded}
                   onClick={() => {
                     const landingRoute = sectionLandingRoute(group, inMenu);
                     if (sid) toggleSection(sid, landingRoute);
@@ -2155,7 +2156,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
 
               {/* Sub-items — visible when section is expanded */}
               {isExpanded && (
-                <ul className="space-y-0.5">
+                <ul className="space-y-0.5" aria-label={`${group.label || "Pages"} pages`} data-subnav-pages>
                   {group.items.map((item, itemIdx) => (
                     <li key={item.id || item.key}>
                       {item.externalHref ? (
@@ -2172,6 +2173,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
                       <NavLink
                         to={item.route}
                         data-subnav-row={item.id || undefined}
+                        aria-label={item.label}
                         end={item.end}
                         className={({ isActive }) =>
                           `flex items-center gap-2 rounded px-2 py-1.5 text-[13px] transition-colors ${

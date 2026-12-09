@@ -21,7 +21,7 @@ test("the hold alert has Add these details, Keep both and Open, with the pressed
 test("the alert's buttons write through pressAnswer, and the top card shows the pressed state", () => {
   const d = fs.readFileSync(new URL("../src/components/customers/AddCustomerDrawer.tsx", import.meta.url), "utf8");
   assert.match(d, /data-testid="add-dup-hold-choices"/);
-  assert.match(d, /else if \(c\.answer\) pressAnswer\(c\.key, c\.answer\)/);
+  assert.match(d, /else if \(c\.answer\) pressAnswer\(c\.key, c\.answer, true\)/);
   assert.match(d, /aria-pressed=\{answers\[matchId\(m\)\] === "use"\}/);
 });
 

@@ -579,10 +579,26 @@ export function usedHeadline(recordNameUsed: string): string {
  * Codex r12: "Add these details to Drew" saves AND opens Drew's record; the Saved line is shown on that record.
  * "Saved. Added to Drew Zzfive. No new contact was made. Added now: phone 555-0142." PURE.
  */
-export function savedOnRecordLine(name: string, used: string[] | undefined): string {
-  // The headline is r11's (it names the kept record); the detail is the "Added: ..." / "<first> already had these details." line.
-  const detail = (used || []).find((l) => l.startsWith("Added: ") || /already had these details\.$/.test(l));
-  return `${usedHeadline(name)}${detail ? ` ${detail.startsWith("Added: ") ? detail + "." : detail}` : ""}`;
+export function savedOnRecordLine(name: string, used: string[] | undefined, note?: string | null): string {
+  // Codex r13: ONE line that ends the attempt on the existing record: what was added, the note too, and that nothing new was made.
+  const nm = (name || "").trim() || "the record you already had";
+  const addedLine = (used || []).find((l) => l.startsWith("Added: "));
+  const parts = addedLine ? addedLine.slice("Added: ".length).split(" / ") : [];
+  if (note && note.trim()) parts.push(`note '${note.trim()}'`);
+  return parts.length
+    ? `Saved to ${nm}: ${parts.join(", ")}. No new contact was made.`
+    : `Saved to ${nm}: nothing new, they already had these details. No new contact was made.`;
+}
+
+/** Codex r13: "Open Jordan" saves nothing, so the record says so and what was left out. PURE. */
+export function openedOnRecordLine(name: string, used: string[] | undefined, note?: string | null): string {
+  const nm = (name || "").trim() || "this record";
+  const addedLine = (used || []).find((l) => l.startsWith("Added: "));
+  const parts = addedLine ? addedLine.slice("Added: ".length).split(" / ") : [];
+  if (note && note.trim()) parts.push(`note '${note.trim()}'`);
+  return parts.length
+    ? `Opened ${nm}. Nothing was saved from the form: ${parts.join(", ")} not added. Use Add these details on the form to add them.`
+    : `Opened ${nm}. Nothing was saved, and nothing was missing: they already had what you typed.`;
 }
 
 /**

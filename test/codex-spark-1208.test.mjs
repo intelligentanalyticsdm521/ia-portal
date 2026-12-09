@@ -26,7 +26,7 @@ test("same open deal for the same person is spotted", () => {
 test("Deals page: Open filter on the list and the open line", () => {
   const p = src("src/pages/spark/SparkDealsPage.tsx");
   assert.match(p, /label: "Open" \}/);
-  assert.match(p, /listShow === "open" \? deals\.filter/);
+  assert.match(p, /listRowsFor\(deals, listShow/);
   assert.match(p, /data-open-deals-line/);
   assert.match(p, /data-deal-duplicate/);
 });

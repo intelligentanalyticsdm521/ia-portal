@@ -26,6 +26,25 @@ export function openStages(stages: SalesStage[]): SalesStage[] {
 }
 
 /** The open deals in one stage, newest first. */
+/** Codex SPARK r4 (9 Dec 2026): a Board column shows about 6 compact cards, then "Show N more" (OLIVER's Kanban pattern). */
+export const BOARD_COLUMN_CAP = 6;
+export function visibleDeals<T>(cards: T[], expanded: boolean, cap: number = BOARD_COLUMN_CAP): T[] {
+  return expanded ? cards : cards.slice(0, cap);
+}
+export function hiddenDealCount(total: number, expanded: boolean, cap: number = BOARD_COLUMN_CAP): number {
+  return expanded ? 0 : Math.max(0, total - cap);
+}
+
+/** The list's rows: all, open, or Lost deals (optionally just the one deal that was marked lost). PURE. */
+export function listRowsFor<T extends { id: number; status: string }>(deals: T[], show: "all" | "open" | "lost", focusId: number | null = null): T[] {
+  if (show === "open") return deals.filter((d) => d.status === "open");
+  if (show === "lost") return deals.filter((d) => d.status === "lost" && (focusId == null || d.id === focusId));
+  return deals;
+}
+
+/** After Mark lost: the line that links to the Lost deals list. */
+export const LOST_DONE_WORDS = { line: "Lost.", link: "See it in Lost deals ->" } as const;
+
 export function dealsIn(deals: SalesDeal[], stageId: number): SalesDeal[] {
   return (deals || []).filter((d) => d.stage_id === stageId && d.status === "open");
 }

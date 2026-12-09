@@ -120,6 +120,7 @@ export function SparkContactsPage() {
   const location = useLocation();
   /** Codex r12: the Saved line handed over by "Add these details to Drew" (saves and opens the record), shown on the record. */
   const [recordSavedLine, setRecordSavedLine] = useState<string | null>(null);
+  const [recordSavedNote, setRecordSavedNote] = useState(false);
   const viewParam = searchParams.get("view");
   const view: "list" | "kanban" = viewParam === "kanban" ? "kanban" : "list";
   const setView = useCallback((next: "list" | "kanban") => {
@@ -156,6 +157,7 @@ export function SparkContactsPage() {
     setDetailId(wanted); setDrawer("detail");
     const line = (location.state as { savedLine?: string } | null)?.savedLine;
     setRecordSavedLine(line || null);
+    setRecordSavedNote(!!(location.state as { savedNote?: boolean } | null)?.savedNote);
     const next = new URLSearchParams(searchParams); next.delete("contactId");
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams, location.state]);
@@ -1177,6 +1179,7 @@ export function SparkContactsPage() {
         onClose={() => { setDrawer(null); setDetailId(null); setRecordSavedLine(null); reload(); }}
         onChanged={() => { reload(); }}
         savedLine={recordSavedLine}
+        savedNote={recordSavedNote}
       />
 
       {/* #355 — Bulk cascade delete confirm modal. Same UX pattern as the

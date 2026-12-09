@@ -24,7 +24,7 @@ test("Renewals due: a count and each name with its full date, soonest first; non
 test("A card says its next step, when it closes and who owns it, on one line", () => {
   assert.equal(dealNextLine("Make a proposal", "2026-12-10", null), "Next: Make a proposal · Closes Thu Dec 10 · No owner yet");
   assert.equal(dealNextLine("Log a call", null, "Avery Rasmussen"), "Next: Log a call · No close date · Avery Rasmussen");
-  assert.match(read("src/pages/spark/SparkDealsPage.tsx"), /data-deal-next-line=\{d\.id\}>\{dealNextLine\(nextFor\(d\)\.label, d\.expected_close_date, who\)\}/);
+  assert.match(read("src/pages/spark/SparkDealsPage.tsx"), /data-deal-next-line=\{d\.id\} data-deal-compact>\{dealNextLine\(nextFor\(d\)\.label, d\.expected_close_date, who\)\}/);
 });
 
 test("New deal: the name prefilled from the customer is marked suggested and fully selected on focus", () => {
@@ -75,8 +75,8 @@ test("r12: the match card also stands under the field that matched, and one pres
   assert.equal(inlineMatchField({ case: "spark_contact", slot: "person", kind: "person", id: 1, matched_on: "phone" }), "phone");
   assert.equal(inlineMatchField({ case: "spark_contact", slot: "person", kind: "person", id: 1, matched_on: "email" }), "email");
   assert.equal(inlineMatchField({ case: "spark_contact", slot: "person", kind: "person", id: 1 }), "email");
-  assert.equal(savedOnRecordLine("Drew Zzfive", ["Name: Drew Zzfive", "Added: phone 555-0142"]), "Added to Drew Zzfive. No new contact was made. Added: phone 555-0142.");
-  assert.equal(savedOnRecordLine("Drew Zzfive", ["Drew already had these details."]), "Added to Drew Zzfive. No new contact was made. Drew already had these details.");
+  assert.equal(savedOnRecordLine("Drew Zzfive", ["Name: Drew Zzfive", "Added: phone 555-0142"]), "Saved to Drew Zzfive: phone 555-0142. No new contact was made.");
+  assert.equal(savedOnRecordLine("Drew Zzfive", ["Drew already had these details."]), "Saved to Drew Zzfive: nothing new, they already had these details. No new contact was made.");
   const d = read("src/components/customers/AddCustomerDrawer.tsx");
   assert.match(d, /afterEmail=\{[^}]*inlineMatchField\(m\) === "email"/);
   assert.match(d, /afterPhone=\{[^}]*inlineMatchField\(m\) === "phone"/);

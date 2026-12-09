@@ -1383,24 +1383,6 @@ function LeadInboxTab() {
 
   return (
     <div className="space-y-3">
-      {/* Codex rel-spark r2 (9 Dec 2026): Source is a visible chip row at the top of the page, with the filtered total beside it (on a phone it is on the first screen) (All / Website / Referral ... with
-          counts), not inside the folded Filters panel. */}
-      {sourceFacets.length > 0 && (
-        <div className="sticky top-0 z-10 -mx-1 flex items-center gap-2 bg-white/95 px-1 py-1.5 sm:static sm:bg-transparent sm:py-0" data-lead-source-chips data-tour="lead-source-chips">
-          {/* On a phone the chips scroll sideways in one row with the filtered total beside them, pinned to the top of the list. */}
-          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto whitespace-nowrap sm:flex-wrap sm:overflow-visible" data-lead-source-scroll>
-          <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Source</span>
-          <FilterChip active={sourceFilter === "all"} onClick={() => { setSourceFilter("all"); setPage(1); }}>All</FilterChip>
-          {sourceFacets.map((f) => (
-            <FilterChip key={f.key} active={sourceFilter === f.key} onClick={() => { setSourceFilter(f.key); setPage(1); }} title={`Only leads from ${f.label}`}>
-              {f.label} ({f.count})
-            </FilterChip>
-          ))}
-          </div>
-          <span className="shrink-0 text-xs font-semibold text-slate-800" data-lead-filtered-total>{leadsTotalWords(meta?.total ?? leads.length)}</span>
-        </div>
-      )}
-
       {/* RR-k1.4: the three banners (room, re-score, last run) are one line; Details opens all of them. */}
       {(summary.length > 0 || lastRescoredAt || runShown || capacity) && (
         <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-3 py-2 text-sm ring-1 ${TONE_CLASS[tone]}`} data-lead-summary data-tour="lead-summary">
@@ -1453,6 +1435,24 @@ function LeadInboxTab() {
           </>
         }
       />
+
+      {/* Codex rel-spark r2 (9 Dec 2026): Source is a visible chip row right above the list, with the filtered total beside it (on a phone: one sideways line, Codex r4 phone) (All / Website / Referral ... with
+          counts), not inside the folded Filters panel. */}
+      {sourceFacets.length > 0 && (
+        <div className="sticky top-0 z-10 -mx-1 flex items-center gap-2 bg-white/95 px-1 py-1.5 sm:static sm:bg-transparent sm:py-0" data-lead-source-chips data-tour="lead-source-chips">
+          {/* On a phone the chips scroll sideways in one row with the filtered total beside them, pinned to the top of the list. */}
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto whitespace-nowrap sm:flex-wrap sm:overflow-visible" data-lead-source-scroll>
+          <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Source</span>
+          <FilterChip active={sourceFilter === "all"} onClick={() => { setSourceFilter("all"); setPage(1); }}>All</FilterChip>
+          {sourceFacets.map((f) => (
+            <FilterChip key={f.key} active={sourceFilter === f.key} onClick={() => { setSourceFilter(f.key); setPage(1); }} title={`Only leads from ${f.label}`}>
+              {f.label} ({f.count})
+            </FilterChip>
+          ))}
+          </div>
+          <span className="shrink-0 text-xs font-semibold text-slate-800" data-lead-filtered-total>{leadsTotalWords(meta?.total ?? leads.length)}</span>
+        </div>
+      )}
 
       {filtersOpen && (
         // Inside the panel the chips wrap (no sideways strip on a phone: the panel is opened on purpose, so it can take the room).

@@ -56,6 +56,6 @@ test("Deals page: Renewals chip, List opens on Open with the total, columns Deal
   assert.match(d, /renewalPill\(deals\)/);
   assert.match(d, /data-renewals-list/);
   assert.match(d, /data-deals-list-total/);
-  assert.match(d, /useState<"all" \| "open">\("open"\)/);
+  assert.match(d, /useState<"all" \| "open" \| "lost">\("open"\)/);
   assert.ok(d.indexOf('key: "stage", header: "Stage"') < d.indexOf('key: "value", header: "Value"') && d.indexOf('key: "value", header: "Value"') < d.indexOf('key: "person", header: "Person"'));
 });
