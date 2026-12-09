@@ -53,6 +53,8 @@ import { useBlogGuideHost } from "../../arion/sites/blogGuide";
 import { newsletterLandingOf, savedWords } from "../../arion/sites/newsletterPost";
 import { useNewsletterPost } from "../../arion/sites/useNewsletterPost";
 import type { PostsState } from "../../arion/sites/siteOpsApi";
+import { draftPathsOf, draftSavedWords, pageStateAt, partStateOf, stampSavedPages, STATE_WORDS, type LiveDesign } from "../../arion/sites/pagePublish";
+import { readLive, useLivePublisher } from "../../arion/sites/useLivePublisher";
 
 /** The dev publish target (scripts/design/dev-publish.mjs). Dev builds only. */
 const PUBLISH_URL = import.meta.env.DEV ? String(import.meta.env.VITE_DESIGN_PUBLISH_URL || "http://127.0.0.1:5190") : null;
@@ -147,6 +149,17 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
   const realRef = useRef<DesignSite | null>(null);
   // The builder's last work in THIS opening: it reopens on it if it is drawn again (the shop arriving).
   const latest = useRef<DesignSite | null>(null);
+  // What is live (Pages draft + Publish, approved 9 Dec 2026): the Studio's Live / Draft / Unpublished changes and its Publish.
+  // Production only: staging keeps Website > Staging's Publish to staging.
+  const publisher = useLivePublisher();
+  const [live, setLive] = useState<LiveDesign | null>(null);
+  const liveOn = env === "production" && !!siteId && !!target && target.kind !== "post";
+  useEffect(() => {
+    if (!liveOn || !siteId) { setLive(null); return; }
+    let on = true;
+    readLive(ops, siteId).then((l) => { if (on) setLive(l); }, () => { if (on) setLive(null); });
+    return () => { on = false; };
+  }, [liveOn, siteId, ops, tKey]);
 
   useEffect(() => {
     if (!target) { setPhase({ at: "opening" }); return; }
@@ -232,9 +245,11 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
     const whole = target.kind === "page" ? site
       : opened && opened.id === target.id && !workingChanged(opened, site) ? putPartBack(realRef.current ?? site, opened)
         : applyWorking(realRef.current ?? site, target.id, site, new Date().toISOString());
+    // Each page Website Studio changed carries when (the Pages list's "Draft saved today 2:14 PM").
+    const stamped = stampSavedPages(realRef.current, whole, new Date().toISOString());
     try {
-      hash.current = await saveSiteDesign(ops, store(), ref, whole, hash.current, kind);
-      realRef.current = whole;
+      hash.current = await saveSiteDesign(ops, store(), ref, stamped, hash.current, kind);
+      realRef.current = stamped;
       latest.current = site;
       return ref.siteId;
     } catch (e) {
@@ -379,6 +394,35 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
     },
   } : null;
 
+  /* Pages draft + Publish (approved 9 Dec 2026, decision M4): a page's and a header's or footer's bar reads
+     Save draft | Publish. Save draft keeps the work on the account and never touches the live website; Publish
+     sends this page (or every page with this header or footer) and nothing else. */
+  const liveNote = (pid: string | null) => async () => { if (ref) { try { setLive(await readLive(ops, ref.siteId)); } catch { /* the pill stays as it was */ } } return pid; };
+  const partDrafts = part && live && phase.at === "builder" ? draftPathsOf(phase.real, live) : [];
+  const draftPublish = liveOn && ref && target && (target.kind === "page" || part) ? {
+    saveLabel: "Save draft",
+    afterSave: async (s: DesignSite, idx: number) => {
+      if (part) return { text: `Draft saved. Your live ${part.kind} stays exactly as it is until you press Publish.`, tone: "draft" as const };
+      return draftSavedWords(live ? pageStateAt(s, idx, live) : null);
+    },
+    onApply: async (s: DesignSite, idx: number) => {
+      await save(s, null, "save");
+      const note = part
+        ? await publisher.publish(ref.siteId, { kind: "part", partId: part.id }, `Publish ${part.name}`)
+        : await publisher.publish(ref.siteId, { kind: "page", pageId: s.pages[idx]?.id ?? "" }, `Publish ${s.pages[idx]?.title ?? "page"}`);
+      await liveNote(null)();
+      return note;
+    },
+    applyTitle: part ? `Publishes every page with this ${part.kind}` : "Puts this page on your live website (and its link in your menus)",
+    publishStatus: (s: DesignSite, idx: number) => {
+      if (!live) return null;
+      const st = part
+        ? partStateOf(live, { id: part.id, sections: s.pages[0]?.sections ?? [], settings: (s.pages[0]?.ext as { part?: { settings?: unknown } } | undefined)?.part?.settings }, partDrafts)
+        : pageStateAt(s, idx, live);
+      return st ? { label: part && st === "draft" ? "Not on your website yet" : STATE_WORDS[st], tone: st === "live" ? "live" as const : "draft" as const } : null;
+    },
+  } : null;
+
   return (
     <>
       {phase.at === "opening" && overlay("Opening your website", <p style={{ margin: 0, fontSize: 14 }}>Opening your website from your account…</p>)}
@@ -427,12 +471,15 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
           onEditPart={onEditPart}
           part={part ? { kind: part.kind, previews: partPreviews(phase.real, part.kind), start: firstPageOf(phase.real, part) } : null}
           post={post ? { title: post.title } : null}
-          saveLabel={newsletter?.saveLabel}
-          afterSave={newsletter?.afterSave}
-          onApply={newsletter?.onApply}
-          applyLabel={newsletter ? "Publish with the newsletter" : undefined}
+          saveLabel={newsletter?.saveLabel ?? draftPublish?.saveLabel}
+          afterSave={newsletter?.afterSave ?? draftPublish?.afterSave}
+          onApply={newsletter?.onApply ?? draftPublish?.onApply}
+          applyLabel={newsletter ? "Publish with the newsletter" : draftPublish ? "Publish" : undefined}
+          applyTitle={draftPublish?.applyTitle}
+          applyBusy={draftPublish ? "Publishing…" : undefined}
+          publishStatus={draftPublish?.publishStatus}
           onSaveTemplate={saveAsTemplate}
-          account={phase.onAccount && ref ? { id: target.kind === "post" ? target.id : ref.siteId, save, where: target.kind === "post" ? "This post's body is kept on your business's account: it saves there as you work." : env === "staging" ? "Your staging website is kept on your business's account: it saves there as you work." : "Your website is kept on your business's account: it saves there as you work, and Publish sends this copy." } : null}
+          account={phase.onAccount && ref ? { id: target.kind === "post" ? target.id : ref.siteId, save, where: target.kind === "post" ? "This post's body is kept on your business's account: it saves there as you work." : env === "staging" ? "Your staging website is kept on your business's account: it saves there as you work." : "Your website is kept on your business's account: it saves there as you work. Save draft keeps your changes off the live website until you press Publish." } : null}
           versions={phase.onAccount && !declined.current ? versions : null}
           postsGuide={guideHost}
           onClose={leaveStudio}

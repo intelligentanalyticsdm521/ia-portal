@@ -3,7 +3,12 @@
  * (SCOPE_ARION_REDESIGN step 5, piece 2). Compiles the site the Design
  * Builder saved (the same compiler as the builder's preview), sends the files
  * to arion-api, and says what happened in plain words: which version is live,
- * how many files changed, where it is. Used on Website > Pages and Staging.
+ * how many files changed, where it is. Used on Website > Posts and Staging.
+ *
+ * Since Pages draft + Publish (approved 9 Dec 2026, decision M4) it is no longer on Website > Pages (each page
+ * publishes on its own there and in Website Studio). On Website > Posts a live publish sends the posts with the
+ * pages AS THEY ARE LIVE (arion/sites/pagePublish.ts planLiveRepublish): a draft page, or a page's unpublished
+ * changes, never go out with a post.
  */
 import { useEffect, useState } from 'react';
 import { useAppState } from '../../app/AppState';
@@ -14,6 +19,7 @@ import { compileAndPublishChecked, publishWarningLines } from './publishChecked'
 import { accountDesign } from './siteEnv';
 import { useSiteOps, type PublishEnv, type PublishResult } from './siteOpsApi';
 import type { DesignSite } from '../../design/schema';
+import { planFor, readLive } from './useLivePublisher';
 
 export interface SitePublishBarProps {
   siteId: string;
@@ -57,9 +63,18 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
         setError('There is nothing to publish yet. Build your pages in Website Studio first (Website, Pages, Open Website Studio).');
         return;
       }
-      const prep = prepare ? await prepare(site) : { site };
+      // Production: the pages as they are live, never a draft (Pages draft + Publish, 9 Dec 2026).
+      let toSend = site;
+      let published: Record<string, string> | undefined;
+      if (env === 'production' && !loadSite) {
+        const plan = planFor(site, await readLive(ops, siteId), { kind: 'republish' }, new Date().toISOString());
+        if (plan.problem) { setError(plan.problem); return; }
+        toSend = plan.site;
+        published = plan.published;
+      }
+      const prep = prepare ? await prepare(toSend) : { site: toSend };
       // The posts, the public address and the files: one publish (publishChecked.compileAndPublishChecked).
-      const r = await compileAndPublishChecked(ops, { siteId, env, site: prep.site, kit, brandIcon: await loadBrandIcon(lumen.get, kit), origin, formAction: prep.formAction, extraPages: prep.extraPages, label });
+      const r = await compileAndPublishChecked(ops, { siteId, env, site: prep.site, kit, brandIcon: await loadBrandIcon(lumen.get, kit), origin, formAction: prep.formAction, extraPages: prep.extraPages, label, published });
       setResult(r);
       onPublished?.(r);
     } catch (e) {
@@ -78,7 +93,9 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
         <div style={{ fontSize: 13, opacity: 0.8 }}>
           {result
             ? <span data-testid="publish-result">{warningLines.length ? 'Published with a problem. ' : ''}Version {result.version} is live on {where}: {result.uploaded} file{result.uploaded === 1 ? '' : 's'} sent, {result.unchanged} unchanged{result.removed ? `, ${result.removed} removed` : ''}.{result.url ? <> <a href={result.url} target="_blank" rel="noreferrer">Open it</a></> : null}</span>
-            : `Sends your website (the pages built in Website Studio and your posts) to ${where}. Only the files that changed are sent.`}
+            : env === 'staging'
+              ? `Sends your website (the pages built in Website Studio and your posts) to ${where}. Only the files that changed are sent.`
+              : `Sends your posts to ${where}, with your pages as they are live (a draft page stays off). Only the files that changed are sent.`}
         </div>
         {warningLines.map((line) => <div key={line} role="alert" data-testid="publish-warning" style={{ fontSize: 13, color: '#B45309', marginTop: 4 }}>{line}</div>)}
         {result?.cdn?.note && <div role="status" data-testid="publish-cdn-note" style={{ fontSize: 13, color: '#B45309', marginTop: 4 }}>{result.cdn.note}</div>}

@@ -27,9 +27,12 @@ test("D-PBP-S5-PAGES-PHONE: Website > Pages on a phone is the base structure's D
   assert.match(src, /import \{ DataTable, type Column \} from '..\/..\/components\/oliver\/ui\/DataTable'/);
   assert.match(src, /if \(isPhone\) \{/);
   const phone = src.slice(src.indexOf("if (isPhone) {"), src.indexOf("<div className=\"wpp-scroll\">"));
-  assert.match(phone, /phone: 'full', render: \(r\) =>[\s\S]*fixButton\(r\)\}\{editButton\(r\)\}/, "both controls sit in the card's full-width foot");
+  // 9 Dec 2026 (pages draft/publish, M4; Brandon: "It should always just have edit | view/publish"): the card's foot is the
+  // two actions, Edit and View or Publish, side by side; What to fix moved into the SEO line.
+  assert.match(phone, /\{ key: 'actions', header: 'Actions', phone: 'full', render: actions \}/, "both actions sit in the card's full-width foot");
+  assert.match(phone, /<span>\{seoBadge\(r\)\}\{fixButton\(r\)\}<\/span>/, "What to fix is on each card");
   assert.match(phone, /data-tour=\{r\.path === rows\[0\]\.path \? 'pages-first-page'/, "the Tour's first-page mark is on the phone card too");
-  assert.match(src, /data-testid="platform-page-edit" data-tour="pages-row-edit"/);
+  assert.match(src, /data-testid="platform-page-edit" data-tour=\{r\.path === first \? 'pages-row-edit' : undefined\}/);
 });
 
 test("D-PBP-S4-LEADSOURCES-PHONE: the WE HOST THIS pill wraps under a long name instead of being cut off", () => {

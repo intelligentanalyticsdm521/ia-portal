@@ -7,7 +7,7 @@
 //   Self Guided  "Build your header and footer": the mockup's seven steps, each
 //                a real click on the business's own website (+ New header and
 //                a start, logo and menu, a mega menu, the phone view, + New
-//                footer and a start, where it shows, Publish now).
+//                footer and a start, where it shows, Publish headers and footers).
 //
 // Words read from src/arion/sites/HeadersFooters.tsx, src/design/ui/DesignBuilder.tsx,
 // src/builder/TemplateLibrary.tsx, src/arion/sites/SitePublishBar.tsx and the starts in
@@ -59,8 +59,8 @@ export const HEADERS_FOOTERS_STEPS: JourneyStep[] = [
       // 6. Where it shows: Entire site (or chosen pages).
       { targetSelector: '[data-tour="parts-where"]', route: BRAND, advance: "click", waitForMs: 8000, title: "6. Where it shows", body: "Press Where it shows on the header or footer you made.", placement: "left" },
       { targetSelector: '[data-tour="part-rules-save"]', advance: "click", waitForMs: 6000, title: "Entire site, or chosen pages", body: "Show on, Entire site puts it on every page; Chosen pages lets you tick the pages. The line under the rules names the pages it lands on. Press Save.", placement: "top" },
-      // 7. Publish now.
-      { targetSelector: '[data-tour="site-publish-bar"]', route: PAGES, advance: "next", waitForMs: 8000, title: "7. Publish now", body: "Nothing goes to your live website until you publish. Press Publish now when you are ready: every page gets the header and footer that fit it. Then press Next.", placement: "bottom" },
+      // 7. Publish headers and footers (9 Dec 2026: they publish from their own screen; the Pages bar is gone).
+      { targetSelector: '[data-tour="parts-publish"]', route: BRAND, advance: "next", waitForMs: 8000, title: "7. Publish headers and footers", body: "Nothing goes to your live website until you publish. Press Publish headers and footers when you are ready: every live page gets the header and footer that fit it, and your pages stay as they are live. Then press Next.", placement: "bottom", whenMissing: "Publish headers and footers shows here on a live website (not in Staging)." },
     ],
   },
 ];

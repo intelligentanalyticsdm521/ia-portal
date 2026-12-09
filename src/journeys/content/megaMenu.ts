@@ -42,7 +42,7 @@ export const MEGA_MENU_STEPS: JourneyStep[] = [
     doIt: [
       { targetSelector: '[data-tour="ds-menu-opens"]', advance: "next", waitForMs: 12000, title: "Pick what the link opens", body: "Click the Menu on the page, then open a link under Content, Links. Under Opens, pick Mega menu: two panels: Left side: groups shows, with + Add a group. Press Next.", placement: "left" },
       { targetSelector: '[data-tour="ds-undo"]', advance: "click", waitForMs: 6000, title: "Take it back out", body: "Press Undo until the link is back to A list of links. Your header is as it was, and that is saved too.", placement: "bottom" },
-      { targetSelector: '[data-tour="ds-back"]', advance: "click", waitForMs: 6000, title: "Back", body: "Press Back. Nothing went to your website: it only changes when you press Publish now.", placement: "bottom" },
+      { targetSelector: '[data-tour="ds-back"]', advance: "click", waitForMs: 6000, title: "Back", body: "Press Back. Nothing went to your website: it only changes when you press Publish.", placement: "bottom" },
     ],
   },
   {

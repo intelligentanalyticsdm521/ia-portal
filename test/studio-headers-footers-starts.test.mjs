@@ -242,7 +242,7 @@ describe("4. the walkthrough: Tour, Self Guided, How To (Gate B)", () => {
     assert.equal(step.sectionLabel, "Build your header and footer");
     const flow = topicSelfGuided(topic);
     const titles = flow.steps.map((s) => s.title);
-    for (const [n, words] of [["1.", "+ New header"], ["2.", "logo"], ["3.", "mega menu"], ["4.", "Phone view"], ["5.", "+ New footer"], ["6.", "Where it shows"], ["7.", "Publish now"]]) {
+    for (const [n, words] of [["1.", "+ New header"], ["2.", "logo"], ["3.", "mega menu"], ["4.", "Phone view"], ["5.", "+ New footer"], ["6.", "Where it shows"], ["7.", "Publish headers and footers"]]) {
       const i = titles.findIndex((t) => t.startsWith(`${n} `));
       assert.ok(i >= 0 && titles[i].toLowerCase().includes(words.toLowerCase()), `step ${n} ${words}`);
     }
@@ -251,9 +251,11 @@ describe("4. the walkthrough: Tour, Self Guided, How To (Gate B)", () => {
     const mega = flow.steps.find((s) => s.title.startsWith("3. "));
     assert.match(mega.body, /set Opens to a mega menu: two panels/);
     const sel = flow.steps.map((s) => s.targetSelector);
-    for (const hook of ["parts-new", "part-kind-header", "part-kind-footer", "part-name", "part-setup-next", "template-library-load", "ds-settings", "ds-device-phone", "parts-where", "part-rules-save", "site-publish-bar"]) {
+    for (const hook of ["parts-new", "part-kind-header", "part-kind-footer", "part-name", "part-setup-next", "template-library-load", "ds-settings", "ds-device-phone", "parts-where", "part-rules-save", "parts-publish"]) {
       assert.ok(sel.includes(`[data-tour="${hook}"]`), hook);
     }
+    // 9 Dec 2026 (pages draft/publish, M4): headers and footers publish from their own screen; the Pages bar is gone.
+    assert.ok(read("src/arion/sites/HeadersFooters.tsx").includes('testId="parts-publish"'), "Publish headers and footers is on the Headers & footers tab");
   });
 
   test("the screens carry the hooks the Self Guided clicks", () => {

@@ -282,7 +282,7 @@ export const TOPIC: HelpTopic = {
       asks: ["how do I put a contact form on my website", "add a contact form to my website", "embed a form on my site", "put my spark form on another website", "iframe my form", "link to my form from my website", "contact us form on my wordpress site", "where do i get the code for my form"],
       open: { label: "Open Forms", route: "/app/services/spark_forms" },
       steps: [
-        "A website built here: open Digital Presence → Website → Pages, press Edit on the page, and add the Form widget (in Forms on the left). Set its fields, Button words and Thank-you words, then click Publish now. What people send goes to your SPARK contacts.",
+        "A website built here: open Digital Presence → Website → Pages, press Edit on the page, and add the Form widget (in Forms on the left). Set its fields, Button words and Thank-you words, then click Publish. What people send goes to your SPARK contacts.",
         "A website built somewhere else: open CRM & Marketing → Capture → Forms and click New form (or click a form's row). In the Form Builder type a URL slug (optional, for example contact-us), click Save form, then click Copy beside Hosted form URL.",
         "On your website, link to that address (for example a Contact us button), or put it in an iframe: it shows the whole form and a thank-you screen when someone sends it.",
         "A web developer building their own form can send it to the Direct submit URL (Copy beside it); the field names must match the form's.",

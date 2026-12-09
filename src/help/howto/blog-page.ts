@@ -116,7 +116,7 @@ export const TOPIC: HelpTopic = {
         "In Subscribe bar, pick the SPARK list sign-ups go to, or press Make a \"Blog subscribers\" list.",
         "Review: the whole page and a list of what is on and off, each with Change; Back returns to the last feature. Press Create blog page. The page gets its address, joins your menu, and your categories and tags are made.",
         "Press Back to your post (or Back at the top left of Website Studio). + New post opens on your new blog page, and its categories and tags are offered under Category and Tags, one click each. Back before the blog page is made returns you to the Your posts need a blog page box.",
-        "Publish now on Digital Presence → Website → Posts (or Pages) puts the blog page on your live website.",
+        "Publish on the blog page's row (Digital Presence → Website → Pages) puts the blog page on your live website; Publish now on Digital Presence → Website → Posts sends your posts.",
       ],
     },
     {
@@ -279,7 +279,7 @@ export const TOPIC: HelpTopic = {
         "Include: press + Add. In the pop-up, pick Both, Categories or Tags, type to find one, tick as many as you like (Select all shown ticks every one in the list; each shows how many posts it has), then press Add selected. Empty means every post on the landing page.",
         "Leave out: press + Add and tick the categories and tags this page should never show, then Add selected. Press × on a chip to take it off.",
         "A post shows when it has: Any of the included pieces (the usual choice), or All of the included pieces (only posts that have every one).",
-        "Read the line under it: This page will show about so many posts, in their order, so many per page. Press Save, then Publish now.",
+        "Read the line under it: This page will show about so many posts, in their order, so many per page. Press Save draft, then Publish.",
       ],
       text: [
         "A category you make later is not added to any page by itself: a page with an Include shows only what it names, so add the new one here when you want it on the page. A page with Include empty shows every post on its landing page, new categories too.",
@@ -300,7 +300,7 @@ export const TOPIC: HelpTopic = {
         "A post is missing: open the page in Website Studio, click the posts, and in All settings, Query, check Show posts from is the landing page the post is on (or Every landing page), that Include names one of its categories or tags (or is empty), and that Leave out names none of them.",
         "Too few posts: A post shows when it has All of the included pieces shows only posts with every one; set it to Any of the included pieces.",
         "A new category's posts do not show: a page with an Include shows only what it names. Press + Add under Include and tick the new category.",
-        "Posts from another landing page show: set Show posts from to this page's landing page instead of Every landing page, then press Publish now.",
+        "Posts from another landing page show: set Show posts from to this page's landing page instead of Every landing page, then press Publish.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
@@ -359,7 +359,7 @@ export const TOPIC: HelpTopic = {
         "filter bar problems",
       ],
       steps: [
-        "A tab shows only a few posts: the topic pages are made when you publish. Press Publish now (Digital Presence → Website → Pages), then reload the page and click the tab again.",
+        "A tab shows only a few posts: the topic pages are made when you publish. Press Publish now on Digital Presence → Website → Posts, then reload the page and click the tab again.",
         "No filter bar on the page: it shows only when two or more categories have posts. Give your posts their categories (Digital Presence → Website → Posts, open the post, Category), then press Publish now.",
         "A post is missing from its tab: check that the post is published and has that category, and that the Posts block's Query lets it through (Show posts from is the landing page the post is on, or Every landing page; Include names it or is empty; Leave out does not name it).",
         "The filter bar is gone on another page: each Posts block has its own settings. Click the posts on that page in Website Studio, open All settings, turn on Show the filter bar in the Filter bar group, then press Publish now.",

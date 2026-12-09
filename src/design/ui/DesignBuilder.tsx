@@ -140,6 +140,10 @@ export interface HostEdit {
   apply: (site: DesignSite, page: number, selected: string | null) => { site: DesignSite; select?: string | null };
 }
 
+/** A message with a link and a tone (Pages draft + Publish: Draft saved / Published / Published with a problem). */
+export interface BuilderNote { text: string; url?: string | null; urlLabel?: string; tone?: "live" | "draft" | "problem" }
+const isNote = (v: unknown): v is BuilderNote => !!v && typeof v === "object" && typeof (v as BuilderNote).text === "string";
+
 export interface DesignBuilderProps {
   mode?: ModeId;
   kit: BrandKit;
@@ -159,7 +163,7 @@ export interface DesignBuilderProps {
    * proposal"). A promise that answers true says the work is saved (Website
    * Studio on a WordPress page: Publish wrote it to the website).
    */
-  onApply?: (site: DesignSite) => void | Promise<boolean | string | void>;
+  onApply?: (site: DesignSite, page: number) => void | Promise<boolean | string | BuilderNote | void>;
   /** Logo mode: upload the SVG and make it the Brand kit's logo. */
   onSetBusinessLogo?: (svg: string, version: string) => Promise<void>;
   /** Logo/icon mode: keep the icon in the business's library. */
@@ -337,7 +341,16 @@ export interface DesignBuilderProps {
    * After an explicit Save reached the account: what else the save does, and the words to show (a post on
    * the Newsletters page: its newsletter issue made or updated from it, Newsletter from a post, 17 Nov 2026).
    */
-  afterSave?: (site: DesignSite) => Promise<string | null>;
+  afterSave?: (site: DesignSite, page: number) => Promise<string | BuilderNote | null>;
+  /**
+   * Website Studio on a page or a header or footer (Pages draft + Publish, approved 9 Dec 2026): the status
+   * beside the name in the bar (Live, Draft, Unpublished changes), worked out from the site on screen.
+   */
+  publishStatus?: (site: DesignSite, page: number) => { label: string; tone: "live" | "draft" } | null;
+  /** The final action's tooltip ("Publishes every page with this header"). */
+  applyTitle?: string;
+  /** Said, and the final action held, while it runs ("Publishing…"). */
+  applyBusy?: string;
   /** The business's booking page, for the templates' Book now buttons. */
   booking?: { label: string; href: string } | null;
   /**
@@ -551,7 +564,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   // A Drawing selected: Draw on the page (on until switched off), else the pointer moves it (Canvas parity 16 Nov 2026).
   const [drawOn, setDrawOn] = useState(true);
   const [pageGrid, setPageGrid] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessageText] = useState<string | null>(null);
+  // A message's link and tone (BuilderNote); a plain message clears them.
+  const [messageNote, setMessageNote] = useState<BuilderNote | null>(null);
+  const [applying, setApplying] = useState(false);
+  const setMessage = useCallback((m: string | BuilderNote | null) => {
+    if (isNote(m)) { setMessageNote(m); setMessageText(m.text); } else { setMessageNote(null); setMessageText(m); }
+  }, []);
   const [picking, setPicking] = useState<{ current: ImageValue | null; resolve: (v: ImageValue | null) => void } | null>(null);
   // Ask ARGUS (the bar's one door to the AI, D-DESIGN-STUDIO-NO-ARGUS-CREATE): write words, make a picture.
   const [askOpen, setAskOpen] = useState(false);
@@ -1212,10 +1231,17 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     if (!props.onApply) return;
     if (isEmail && stops.length) { setMessage(`Fix this first: ${stops.map((g) => g.title).join("; ")}.`); return; }
     const at = edits;
-    const r = props.onApply(site);
+    if (applying) return;
+    const r = props.onApply(site, page);
+    if (props.applyBusy && r && typeof (r as Promise<unknown>).then === "function") {
+      setApplying(true);
+      setMessage(props.applyBusy);
+      void (r as Promise<unknown>).then(() => setApplying(false), () => setApplying(false));
+    }
     // A final action that answers true has saved the work (a WordPress page published): nothing is left to ask about on Back.
     // Words instead of true: saved, and they are said (a post's Publish with the newsletter, 17 Nov 2026).
-    if (r && typeof (r as Promise<unknown>).then === "function") void (r as Promise<unknown>).then((ok) => { if (ok === true || typeof ok === "string") setSavedEdits(at); if (typeof ok === "string") setMessage(ok); }, (e) => setMessage((e as Error)?.message || "That did not work. Your work is still here."));
+    // A page's Publish answers a note with a link and a tone (Pages draft + Publish, 9 Dec 2026).
+    if (r && typeof (r as Promise<unknown>).then === "function") void (r as Promise<unknown>).then((ok) => { if (ok === true || typeof ok === "string" || isNote(ok)) setSavedEdits(at); if (typeof ok === "string" || isNote(ok)) setMessage(ok); }, (e) => setMessage({ text: (e as Error)?.message || "That did not work. Your work is still here.", tone: "problem" }));
   };
   const sendTest = async () => {
     if (!props.onSendTest) return;
@@ -1326,7 +1352,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
       explicitSave.current = true;
       void saveToAccount().then(async (ok) => {
         if (ok && props.afterSave) {
-          try { setMessage((await props.afterSave(site)) || "Saved to your account."); } catch (e) { setMessage(`Saved to your account. ${(e as Error).message || ""}`.trim()); }
+          try { setMessage((await props.afterSave(site, page)) || "Saved to your account."); } catch (e) { setMessage(`Saved to your account. ${(e as Error).message || ""}`.trim()); }
           return;
         }
         setMessage(ok ? "Saved to your account." : `Saved in this browser only: your account did not answer (${accountReasonRef.current ?? "no reply"}). It goes to your account on the next save that works.`);
@@ -1528,6 +1554,14 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
       {versionsButton}
     </>
   ) : null;
+  // Live / Draft / Unpublished changes (Pages draft + Publish, approved 9 Dec 2026), from the site on screen.
+  const pubState = props.publishStatus ? props.publishStatus(site, page) : null;
+  const publishPill = pubState ? (
+    <span data-testid="ds-publish-state" data-tour="ds-publish-state" data-state={pubState.tone} role="status"
+      style={{ fontSize: 12, fontWeight: 600, padding: "5px 9px", borderRadius: 999, background: pubState.tone === "live" ? "#E5F5EC" : "#FEF3E2", color: pubState.tone === "live" ? "#0E7A4F" : "#B45309" }}>
+      {pubState.label}
+    </span>
+  ) : null;
   const saveTemplateButton = saveTemplateFn ? <button type="button" style={ghost} onClick={() => setNaming(`${(doc?.email?.subject || doc?.title || "Newsletter").trim()} (template)`)} data-testid="ds-save-template">Save as template</button> : null;
   const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
 
@@ -1603,12 +1637,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         <AskIdaButton variant="label" data-testid="ds-ask-argus" data-tour="ds-ask-argus" aria-haspopup="dialog" aria-expanded={askOpen}
           title="Ask IDA: write words or make a picture for this design"
           onClick={() => { setAskOpen(true); setAskError(null); setAskOptions([]); }} />
+        {publishPill}
         {accountChip}
         {saveButton}
         {saveTemplateButton}
         {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
         {sendTestButton}
-        {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply" data-tour="ds-apply">{props.applyLabel ?? "Use these changes"}</button>}
+        {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply" data-tour="ds-apply" title={props.applyTitle} disabled={applying} aria-busy={applying || undefined}>{applying && props.applyBusy ? props.applyBusy : props.applyLabel ?? "Use these changes"}</button>}
         {props.publishUrl && !isPage && !isCanvas && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
         {isCanvas && exportsFor && (
           <>
@@ -2715,8 +2750,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
       )}
       {message && (
         <div role="status" style={{ position: "absolute", bottom: 14, left: "50%", transform: "translateX(-50%)", background: "#0F1F2A", color: "#fff", padding: "10px 16px", borderRadius: 8, fontSize: 13, maxWidth: "80%", display: "flex", gap: 12, alignItems: "center" }}>
-          <span style={{ wordBreak: "break-all" }}>{message.split("|")[0]}</span>
-          {message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: productColor(product), fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
+          {messageNote ? (
+            <span data-testid="ds-note" data-tone={messageNote.tone ?? ""} style={{ whiteSpace: "pre-line", overflowWrap: "anywhere", borderLeft: messageNote.tone ? `4px solid ${messageNote.tone === "live" ? "#5FD09A" : "#F2B15C"}` : undefined, paddingLeft: messageNote.tone ? 10 : 0 }}>{messageNote.text}</span>
+          ) : <span style={{ wordBreak: "break-all" }}>{message.split("|")[0]}</span>}
+          {messageNote?.url ? <a data-testid="ds-note-link" href={messageNote.url} target="_blank" rel="noopener" style={{ color: productColor(product), fontWeight: 700, whiteSpace: "nowrap" }}>{messageNote.urlLabel ?? "Open it"}</a>
+            : !messageNote && message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: productColor(product), fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
         </div>
       )}
       {versionsOpen && props.versions && (

@@ -99,7 +99,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "Where pages are built",
-        body: "+ New page sets up a new page and opens it in Website Studio; Edit on a page opens that page there. Nothing reaches your website until you press Publish now. Help's How To has this section written out step by step (Read it). You can stop here.",
+        body: "+ New page sets up a new page and opens it in Website Studio; Edit on a page opens that page there. Nothing reaches your website until you press Publish, in Website Studio or on the page's row. Help's How To has this section written out step by step (Read it). You can stop here.",
         placement: "bottom",
       },
     ],
@@ -167,7 +167,7 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_website_pages: {
     body:
-      "Every page on your website, and the one place to change what they say. + New page sets up a new page (its name, address, search words, share picture, parent page, and its own header and footer if it should not have the usual ones), then Start your page shows the page templates: pick one or Start from an empty page, and Website Studio opens on it. Each row's Edit opens that page in Website Studio; the Header / footer column says which ones each page gets (they are made in Brand & Layout). Publish now sends your website live; only the files that changed are sent.",
+      "Every page on your website, and the one place to change what they say. + New page sets up a new page (its name, address, search words, share picture, parent page, and its own header and footer if it should not have the usual ones), then Start your page shows the page templates: pick one or Start from an empty page, and Website Studio opens on it. Each row says its status: Live, Draft (not on your website, its menu or its sitemap until it is published) or Live with Unpublished changes, and when it last changed. Each row has two buttons: Edit opens that page in Website Studio, and View opens it on your website, or Publish when it is a draft or has unpublished changes. Publish sends that page only; only the files that changed are sent. Under each page's address it says which header and footer it gets (they are made in Brand & Layout).",
     onPage: [
       {
         title: "+ New page",
@@ -183,14 +183,21 @@ export const ARION_PAGES: PageContentMap = {
         placement: "left",
       },
       {
+        title: "Status",
+        body: "Live: the page is on your website as you see it. Draft: it is not on your website, in its menu or in its sitemap. Unpublished changes: the page is live, and you have saved changes to it that are not live yet. Under it: Published and when, or Draft saved and when.",
+        targetSelector: '[data-testid="page-status"]',
+        placement: "right",
+      },
+      {
         title: "Publish",
-        body: "Sends your website, the pages built in Website Studio and your posts, to your live website, each page with its own header and footer, with its sitemap, robots.txt and llms.txt (a plain summary for AI tools). Nothing goes live until you press Publish now, and it says which version went out. A line under it says whether your sitemap went to Google and Bing and how many changed pages went to IndexNow, or what was not sent and why. If a page holds a widget this version of Website Studio cannot publish, the publish still goes ahead and says Published with a problem, naming the page and the widget, because that spot is empty on your live website.",
-        targetSelector: '[data-tour="site-publish-bar"]',
-        placement: "bottom",
+        body: "Publish on a row sends that page to your live website (a draft joins your menu and sitemap), with its header and footer, its sitemap, robots.txt and llms.txt (a plain summary for AI tools). Your other pages stay as they are live. A note says which version went out, how many files were sent, unchanged and removed, with Open it. A line says whether your sitemap went to Google and Bing and how many changed pages went to IndexNow, or what was not sent and why. If a page holds a widget this version of Website Studio cannot publish, it says Published with a problem, naming the page and the widget. Website Studio's Publish does the same for the page open in it.",
+        targetSelector: '[data-tour="pages-row-publish"]',
+        placement: "left",
+        whenMissing: "Every page is live with no unpublished changes, so each row shows View. Publish shows on a row once it is a draft or has unpublished changes.",
       },
     ],
     // Self Guided for "Build a web page" (Help; updated 6 Nov 2026 for + New page and Edit).
-    // Opens a page, adds a heading and takes it back out; never makes a page and never presses Publish now.
+    // Opens a page, adds a heading and takes it back out; never makes a page and never presses Publish.
     doIt: [
       {
         targetSelector: '[data-tour="pages-new"]',
@@ -293,16 +300,16 @@ export const ARION_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 4000,
         title: "Back to your pages",
-        body: "Press Back. You are back on Pages. Nothing went to your website: your website only changes when you press Publish now.",
+        body: "Press Back. You are back on Pages. Nothing went to your website: your website only changes when you press Publish.",
         placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="site-publish-bar"]',
+        targetSelector: '[data-testid="page-status"]',
         advance: "next",
         waitForMs: 6000,
         title: "Publish is your step",
-        body: "When your pages are ready, Publish now sends them live and tells Google, Bing and IndexNow; the line under it says what was sent. This practice stops here and does not press it.",
-        placement: "bottom",
+        body: "Each page says Live, Draft or Unpublished changes. When a page is ready, Publish on its row (or in Website Studio) sends it live and tells Google, Bing and IndexNow; the note says what was sent. This practice stops here and does not press it.",
+        placement: "right",
       },
     ],
   },

@@ -73,7 +73,7 @@ export function studioWidgetSteps(on: boolean): JourneyStep[] {
         },
         {
           title: "Edit opens it",
-          body: "Edit on a page opens it in Website Studio. Nothing reaches your website until you press Publish now.",
+          body: "Edit on a page opens it in Website Studio. Nothing reaches your website until you press Publish.",
           targetSelector: '[data-tour="pages-row-edit"]', placement: "bottom",
           whenMissing: "Each page's row on Digital Presence, Website, Pages has Edit.",
           howToOnly: true,

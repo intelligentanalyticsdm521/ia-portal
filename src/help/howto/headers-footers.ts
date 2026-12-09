@@ -127,7 +127,7 @@ export const TOPIC: HelpTopic = {
         "Click a start, then press Load and its name at the bottom, or press Start from an empty header (or footer). Website Studio opens on it, with a page under it to preview; Preview under picks another page.",
         "The widgets include Site logo, Menu, Button (your Book now button is one), Phone / hours, Search and Social icons.",
         "Click the logo, the menu or any words and change them on the right. It saves to your account as you work, and every page its rules match shows it.",
-        "Press Back. Publish now, on Digital Presence → Website → Pages, sends it to your live website.",
+        "Press Back. Publish headers and footers, at the top of the Headers & footers tab on Digital Presence → Website → Brand & Layout, sends it to every live page; your pages stay as they are live.",
       ],
     },
     {
@@ -239,7 +239,7 @@ export const TOPIC: HelpTopic = {
         "To change which pages it shows on, press Where it shows on its row, change the rules (Show on or Not on, and a place such as Entire site or Chosen pages) and press Save.",
         "To give one page a different header, either add a Show on rule for Chosen pages to that header, or open the page's own settings (New page, Header and Footer) and pick it there; No header means none.",
         "To delete one, press Delete on its row, then Yes, delete. Pages that had chosen it go back to the rules.",
-        "Publish now, on Digital Presence → Website → Pages, sends the change to your live website.",
+        "Publish headers and footers, at the top of this tab, sends the change to your live website.",
       ],
     },
   ],

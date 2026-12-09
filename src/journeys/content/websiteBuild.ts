@@ -187,12 +187,12 @@ export const WEBSITE_TOUR_STEPS: JourneyStep[] = [
     keywords: ["publish my website", "make my changes live"],
     explain: {
       title: "Step 5 of 5: Publish",
-      body: "Your changes reach your live website when you press Publish now. It says which version is live, with Open it to see it. If a page holds a widget this version of Website Studio cannot publish, the publish still goes ahead and says Published with a problem, naming the page and the widget, because that spot is empty on your live website. That is the whole of it: your pages are back in this list whenever you want to change them.",
-      targetSelector: '[data-tour="site-publish-bar"]', placement: "bottom",
-      whenMissing: "Publish now is at the top of Digital Presence, Website, Pages.",
+      body: "Your changes reach your live website when you press Publish, in Website Studio or on the page's row in this list. Each page says Live, Draft or Unpublished changes. Publish says which version is live, with Open it to see it. If a page holds a widget this version of Website Studio cannot publish, the publish still goes ahead and says Published with a problem, naming the page and the widget, because that spot is empty on your live website. That is the whole of it: your pages are back in this list whenever you want to change them.",
+      targetSelector: '[data-testid="page-status"]', placement: "right",
+      whenMissing: "Each page's status and its Publish are on Digital Presence, Website, Pages.",
     },
     doIt: [
-      { targetSelector: '[data-tour="site-publish-bar"]', route: PAGES, advance: "next", waitForMs: 8000, title: "Publish now", body: "Publish now sends your changes live. Do not press it now unless you have changes ready. After a publish, the line under the bar says which version is live, or Published with a problem and which widget on which page was left out. You can stop here: your pages are listed above.", placement: "bottom" },
+      { targetSelector: '[data-testid="page-status"]', route: PAGES, advance: "next", waitForMs: 8000, title: "Publish", body: "A page that says Draft or Unpublished changes has Publish on its row: it sends that page live. Do not press it now unless the page is ready. After a publish, the note says which version is live, or Published with a problem and which widget on which page was left out. You can stop here: your pages are listed below.", placement: "right" },
     ],
   },
 ];

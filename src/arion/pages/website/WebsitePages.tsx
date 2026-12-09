@@ -14,7 +14,6 @@ import { WebsitePageStudio, type WebsiteBuilderApi } from '../../sites/WebsitePa
 import { DesignBuilderDoor } from '../../../design/ui/DesignBuilderDoor';
 import { closeStudio, openStudio, studioTarget } from '../../sites/studioRoute';
 import { NewPageFlow } from '../../sites/StudioStarts';
-import { SitePublishBar } from '../../sites/SitePublishBar';
 import { builderSiteKey, useSiteEnv } from '../../sites/siteEnv';
 import { PlatformPages } from '../../sites/PlatformPages';
 import { SiteMigration } from '../../sites/SiteMigration';
@@ -767,8 +766,10 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
   return (
     <>
       {saved && <Banner tone="good" onClose={() => setSaved(null)}>{saved}</Banner>}
-      {/* The design is on the account (arion.site_design per website and environment), where Publish reads it (2 Nov 2026). */}
-      {kind === 'page' && selectedSite && <SitePublishBar siteId={String((selectedSite as any).siteId ?? (selectedSite as any).id ?? '')} env={siteEnv} />}
+      {/* PAGES DRAFT + PUBLISH (approved 9 Dec 2026, decision M4): the "Publish now" bar for the whole website is
+          retired from this page. Each page publishes on its own: Publish on its row (PlatformPages) or in Website
+          Studio's bar (Save draft | Publish). Everything the bar said is in the Published message (Gate D:
+          test/pages-draft-publish-parity-1209.test.mjs). Website > Staging keeps Publish to staging. */}
       {moving && sid && <SiteMigration siteId={sid} onBack={() => { setListAt((n) => n + 1); setMoving(false); }} onOpenStudio={(id) => { const next = openStudio(params, { kind: 'page', id }); next.delete('move'); setParams(next, { replace: false }); }} />}
       {!moving && kind === 'page' && onPlatform && (
         <div className="wpp-head" data-testid="pages-head" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '0 0 6px' }}>

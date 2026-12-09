@@ -118,7 +118,7 @@ export const TOPIC: HelpTopic = {
         "Press Bring posts over from WordPress. In Put them on, choose the landing page. Leave WordPress website empty to read your own website's address.",
         "Press Bring them over. Every published post comes over with its title, date, author, summary, categories, tags and pictures (the pictures are copied, so they stay when WordPress goes). Bringing them over twice never makes a post twice.",
         "Each post now lives at its landing page's address, for example /insights/your-post/. Its old WordPress address goes there by itself: the message says how many, and each one is in Digital Presence → SEO → Redirects & 404s. Categories and tags keep their WordPress addresses, an author's page goes to the landing page, and links inside the posts to your other posts or pages already point at their new addresses.",
-        "The posts go on your website the next time you publish: Digital Presence → Website → Pages, Publish now.",
+        "The posts go on your website the next time you publish: Digital Presence → Website → Posts, Publish now.",
       ],
     },
     {

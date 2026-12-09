@@ -21,15 +21,17 @@ import type { HelpTopic } from "./types";
 // 15 Nov 2026: Plan calculator and the Price table's yearly price, words read from src/design/widgets/planCalculator.ts and general.ts.
 // 16 Nov 2026: search engines and AI tools (studio search builds B1 to B6, MOCKUP_IA_SEO_PAGE_2026-11-15): Business
 // details for search and About this business, for AI tools (src/design/ui/SiteSettingsPanel.tsx), Structured data and
-// Show when this page was last updated (src/design/ui/PageSearchFields.tsx), the line under Publish now
-// (src/arion/sites/SitePublishBar.tsx, arion-api lib/sitePublish/searchNotice.js).
+// Show when this page was last updated (src/design/ui/PageSearchFields.tsx), the line under Publish
+// (src/arion/sites/pagePublish.ts publishedWords, arion-api lib/sitePublish/searchNotice.js).
+// 9 Dec 2026 (M4, MOCKUP_PAGE_DRAFT_PUBLISH_2026-12-08): pages have a status (Live, Draft, Unpublished changes);
+// Website Studio reads Save draft | Publish; the Pages list's Publish now bar is gone (src/arion/sites/PlatformPages.tsx).
 export const TOPIC: HelpTopic = {
   id: "design-studio-web-page",
   group: "arion",
   title: "Build a web page in Website Studio",
   short: "Build a web page",
   answer:
-    "Your website's pages are built and changed in Website Studio, opened from {path}. That page lists every page on your website with Edit on each, + New page at the top, and Publish now, which sends your changes live. Headers and footers are made on Digital Presence → Website → Brand & Layout, in its Headers & footers tab. (Canvas Studio and Media Studio, under Creative Studio, are for flyers, social posts and logos.)",
+    "Your website's pages are built and changed in Website Studio, opened from {path}. That page lists every page on your website with its status (Live, Draft or Unpublished changes), Edit, and View or Publish on each, and + New page at the top. Save draft keeps a change off your live website; Publish sends it live. Headers and footers are made on Digital Presence → Website → Brand & Layout, in its Headers & footers tab. (Canvas Studio and Media Studio, under Creative Studio, are for flyers, social posts and logos.)",
   learn: "To learn how to build or change a page:",
   path: ["Digital Presence", "Website", "Pages"],
   open: { label: "Open Pages", route: "/app/services/arion_website_pages" },
@@ -57,7 +59,7 @@ export const TOPIC: HelpTopic = {
     "add a header or a footer",
   ],
   minutes: 8,
-  updated: "2026-11-29",
+  updated: "2026-12-09",
   sections: [
     {
       heading: "What Website Studio is",
@@ -71,8 +73,8 @@ export const TOPIC: HelpTopic = {
       ],
       text: [
         "Website Studio is where your website's pages are built, in your brand colors and fonts. What you see in it is exactly what goes on your website. You open it from Digital Presence → Website → Pages: + New page makes a new page and opens it, and Edit on a page opens that page. It always opens exactly the page you asked for. Inside, the top left reads Website Studio and the name of the page you are on.",
-        "Changing a page never touches your live website by itself. Your website only changes when you press Publish now.",
-        "Your website's design (every page, the theme and the site settings) is kept on your business's account, one copy for each website (and one for its Staging copy). It saves there as you work, so it opens on any computer and for anyone in your business, and Publish now sends exactly that copy.",
+        "Changing a page never touches your live website by itself. Save draft keeps it on your account; your website only changes when you press Publish (in Website Studio, or on the page's row in Pages).",
+        "Your website's design (every page, the theme and the site settings) is kept on your business's account, one copy for each website (and one for its Staging copy). It saves there as you work, so it opens on any computer and for anyone in your business, and Publish sends exactly that copy of the page.",
       ],
     },
     {
@@ -95,11 +97,11 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Digital Presence → Website → Pages.",
         "To change a page, press Edit on its row. Website Studio opens on that page. To make a new page, press + New page (the steps are in New page, below).",
-        "If you built this website in this browser before your account kept it, the builder first asks Move it to your account. Press Move it to your account: it goes onto your account and saves there from then on. Not now keeps it in this browser for this visit only, and Publish now will not send it until it is moved.",
+        "If you built this website in this browser before your account kept it, the builder first asks Move it to your account. Press Move it to your account: it goes onto your account and saves there from then on. Not now keeps it in this browser for this visit only, and Publish will not send it until it is moved.",
         "If this browser has a copy that is different from the one on your account (for example a save that could not reach your account), it asks Which copy of your website do you want? Pick Use the copy on your account or Use this browser's copy. The one you do not pick is kept in Versions, so nothing is lost.",
         "At the top left, the Page box shows the page you are on. Pick another page there, or pick + New page… to open the New page screen (the same screen as + New page on Pages).",
         "The page's header and footer show greyed at the top and bottom, with their names: they are shared by every page that uses them, so they are changed in their own Studio. Press Edit header (or Edit footer) to open it; Back returns to this page.",
-        "Click anything on the page to change it on the right, or double-click words to type straight onto them. Your work saves to your account by itself; press ← Back to close the builder, then Publish now on the Publish card to send it live.",
+        "Click anything on the page to change it on the right, or double-click words to type straight onto them. Your work saves to your account by itself; press Save draft to keep it off your live website, or Publish (next to it) to send the page live.",
       ],
     },
     {
@@ -252,7 +254,7 @@ export const TOPIC: HelpTopic = {
         "On the Style tab, style the Button, the Panel, the Panel name and the Close button each on their own.",
         "On your live page the button opens the panel; the X, the dimmed page, the Esc key or a link inside it closes it. It still opens where scripts are turned off.",
         "The panel belongs to its widget: it cannot be deleted, copied or dragged out by itself. Delete or Duplicate the Off-canvas widget and the panel goes with it.",
-        "Troubleshooting: if the panel is empty on your live page, add widgets to it in Website Studio and press Publish now again. If a visitor cannot see the button, check the widget's Advanced tab: Hide on phone may be on.",
+        "Troubleshooting: if the panel is empty on your live page, add widgets to it in Website Studio and press Publish again. If a visitor cannot see the button, check the widget's Advanced tab: Hide on phone may be on.",
       ],
     },
     {
@@ -275,7 +277,7 @@ export const TOPIC: HelpTopic = {
         "On the Content tab: How many posts (up to 12), Cards in view (one card at a time on a phone), Arrows, Dots, Turn by itself every so many seconds, and under Card: Show the picture, Show the category, Show the summary, Show the date.",
         "On the Style tab, style the Cards, Titles, Summaries, Category chips, Dates, Arrows and Dots.",
         "Visitors swipe or scroll the cards; the arrows and dots work with a mouse or a keyboard. With one card there are no arrows (nothing to turn to), and on a phone the arrows sit in a gutter beside the cards so they never cover the words.",
-        "Troubleshooting: if the carousel is empty on your live website, check Digital Presence → Website → Posts has at least one Published post that matches Fill from, then press Publish now.",
+        "Troubleshooting: if the carousel is empty on your live website, check Digital Presence → Website → Posts has at least one Published post that matches Fill from, then press Publish.",
       ],
     },
     {
@@ -342,7 +344,7 @@ export const TOPIC: HelpTopic = {
         "Words before it (optional) prints in front, for example Call us. Value is what prints: you can type or change it. Fill from my business details reads it again from Account menu (top right) → Business settings → Business Profile.",
         "A phone, an email or a website is a link people can tap; turn that off under Content if you want plain words.",
         "It is styled like text: use the Style tab for its color, size and font.",
-        "A page keeps the value it shows. If your details change, press Fill from my business details and Publish now again.",
+        "A page keeps the value it shows. If your details change, press Fill from my business details and Publish again.",
         "Troubleshooting: a field with no value shows a note in Website Studio (for example Phone: not filled in yet) and nothing on your live page. Type the Value, or add it under Account menu (top right) → Business settings → Business Profile and press Fill from my business details.",
       ],
     },
@@ -519,9 +521,9 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Book now, OLIVER invoice or Pay button is missing on your live page: each needs its address or its product first. Click it in the Studio and press Use my booking page, Use my customer app or Pick from my shop, then publish.",
-        "A widget shows in Website Studio and not on your website: open Digital Presence → Website → Pages and press Publish now. Changes are live only after a publish. A dashed note in the Studio (Not set up yet, not filled in yet, Add your first card) means that widget stays off your live page until you finish it.",
+        "A widget shows in Website Studio and not on your website: open Digital Presence → Website → Pages: the page says Unpublished changes or Draft. Press Publish on its row. Changes are live only after a publish. A dashed note in the Studio (Not set up yet, not filled in yet, Add your first card) means that widget stays off your live page until you finish it.",
         "Off-canvas: the panel is empty or will not open. Open the page in Website Studio, click the Off-canvas widget and drag widgets into its panel, then publish. Check its Advanced tab does not hide it on a phone.",
-        "Posts carousel: it is empty. It needs at least one Published post that matches Fill from (Digital Presence → Website → Posts), then Publish now. On a landing page you add its cards yourself under Cards.",
+        "Posts carousel: it is empty. It needs at least one Published post that matches Fill from (Digital Presence → Website → Posts), then Publish. On a landing page you add its cards yourself under Cards.",
         "Product cards or Product line items: nothing shows, or Add from my shop finds no products. Add a card or a line in the panel on the right, or add products under Digital Presence → Website → Shop and open the page again. A wrong total means a Price each or a Quantity is not a plain number.",
         "Custom field: it shows nothing. Click it, type the Value or press Fill from my business details, then publish. In an email, fill in If a contact has none, say.",
         "Login: it is not on your website. Click it and press Use my customer app (or paste your sign-in page address), then publish.",
@@ -815,7 +817,7 @@ export const TOPIC: HelpTopic = {
         "Saved in this browser only means your account did not answer (or you chose Not now). Your work is kept in this browser and goes to your account on the next save that works.",
         "Your website's design is kept on your business's account, so it opens on any computer and for anyone in your business. Made a mistake, or want an earlier save back? The steps are in Undo a change or go back to an earlier save in Website Studio (Versions).",
         "Press ← Back to close the builder. You are back on the list of pages.",
-        "Saving does not change your live website: when the page is ready, press Publish now on the Publish card.",
+        "Save draft does not change your live website: when the page is ready, press Publish.",
       ],
     },
     {
@@ -891,7 +893,7 @@ export const TOPIC: HelpTopic = {
         "Words draw in: on the heading's Content tab, type the words in Highlight these words, then in the Highlight group tick Words draw in (once, when the page opens).",
         "Ask IDA example: drag Ask IDA example from General onto the page. In its Content tab type the Title, the Level chip, the Sample chip, the Question and the Answer, then + Add a source for each line of Used and + Add a button for each button (the first is the filled one). Play it again after a pause and Pause before it plays again (s) are under it. On the Style tab, each part has its own look: the title line, the chips, the question bubble, the answer, the Used line and the buttons.",
         "Spinning gradient border: select the card (a column or a widget), open the Style tab, switch to Hover, and in Spinning gradient border tick the box. Pick its own color and Color 2 to 4, or leave them empty.",
-        "Press Publish now, then open the page: the effects play there (the builder's preview shows the page still).",
+        "Press Publish, then open the page: the effects play there (the builder's preview shows the page still).",
       ],
     },
     {
@@ -921,7 +923,7 @@ export const TOPIC: HelpTopic = {
         "Press Choose site icon, then pick a picture from your Media Library or upload one. Use a square picture, at least 512 px.",
         "Check how it looks at 16 px and 32 px, on a light and a dark tab, right under the words. A simple mark reads best that small, not your full logo with its words.",
         "Change site icon picks another; Use the Brand kit icon (or Remove site icon) takes yours off.",
-        "Press Publish now. The new icon shows in the browser tab (a browser can keep the old one for a while: reload the page).",
+        "Press Publish colors and fonts on Brand & Layout (or Publish on any page). The new icon shows in the browser tab (a browser can keep the old one for a while: reload the page).",
       ],
     },
     {
@@ -959,7 +961,7 @@ export const TOPIC: HelpTopic = {
         "Start button: its words ({product} and {plan} are filled in) and Button link. In the link, {plan}, {step} and {extra} are the keys picked, and {billing} is monthly or annual; a part left empty is dropped. The Free card has its own words and link.",
         "On the Style tab, each part has its own look: the switch (and the picked side), the cards (and the picked card), plan names, prices, the slider box, the amounts, the ribbon, the add line on an extra (and picked), the total box and the button. In the Content tab's Plan calculator group, Highlight color sets the picked card, the slider and the checks at once.",
         "For a row of Price tables: give each its Price on Yearly, Per, on Yearly and Button link, on Yearly, then add a Plan calculator with Layout set to Switch only where the switch should show.",
-        "Press Publish now. The calculator's sums run in the visitor's browser, from the prices on the page: nothing is asked of any other server.",
+        "Press Publish. The calculator's sums run in the visitor's browser, from the prices on the page: nothing is asked of any other server.",
       ],
     },
     {
@@ -1108,7 +1110,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     // 17 Nov 2026 (the bank written from the screens): the jobs owners ask for by name, each with its own steps.
-    // Words read from src/arion/sites/SitePublishBar.tsx, PlatformPages.tsx and src/arion/pages/website/WebsiteStaging.tsx.
+    // Words read from src/arion/sites/PlatformPages.tsx, pagePublish.ts, DesignBuilder.tsx and src/arion/pages/website/WebsiteStaging.tsx (9 Dec 2026: Save draft | Publish).
     {
       heading: "Steps: publish your website",
       asks: [
@@ -1116,6 +1118,10 @@ export const TOPIC: HelpTopic = {
         "how do I publish my site",
         "where is the publish button",
         "publish now",
+        "save draft",
+        "what does draft mean",
+        "what does unpublished changes mean",
+        "is my new page in the menu",
         "does saving a page put it on my live site",
         "push my changes to the internet",
         "update my live website",
@@ -1128,11 +1134,13 @@ export const TOPIC: HelpTopic = {
         "my changes are not showing on my site",
       ],
       steps: [
-        "Open Digital Presence → Website → Pages. The Publish card is at the top of the page.",
-        "Press Publish now. It sends your website (the pages built in Website Studio and your posts) to your live website. Only the files that changed are sent.",
-        "When it is done it says how many files were sent and how many were unchanged, and which version is live, with Open it to see it.",
-        "If it says There is nothing to publish yet, build a page in Website Studio first: press + New page.",
-        "While you are building in Staging, the same card reads Publish to staging and its Publish now button sends your changes to the staging address only. Push to production, on Digital Presence → Website → Staging, puts them on your live website.",
+        "Open Digital Presence → Website → Pages. Each page says its status: Live, Draft (not on your website, in its menu or in its sitemap) or Unpublished changes (live, with saved changes that are not live yet), and when it last changed.",
+        "In Website Studio, Save draft keeps your changes on your account and off your live website. Publish, next to it, sends the page you are on.",
+        "Or on the Pages list, press Publish on the page's row (a row that is live with no changes shows View instead). Only that page goes out; your other pages stay as they are live, and a draft joins your menu and sitemap. Only the files that changed are sent.",
+        "When it is done it says which version is live and how many files were sent, unchanged and removed, with Open it to see it, and whether your sitemap went to Google and Bing.",
+        "If it says There is nothing to publish yet, build a page in Website Studio first: press + New page. Publish the home page first: another page cannot go live without it.",
+        "Headers and footers publish from the Headers & footers tab on Digital Presence → Website → Brand & Layout (Publish headers and footers), and colors and fonts from that page too (Publish colors and fonts). Digital Presence → Website → Posts keeps its own Publish now for posts.",
+        "While you are building in Staging, Website Studio's Publish sends your changes to the staging address only. Push to production, on Digital Presence → Website → Staging, puts them on your live website.",
         "Nothing you change in Website Studio is on your live website until you publish. To take a publish back, open Digital Presence → Website → Staging and press Restore beside an earlier one under Publish history.",
       ],
     },
@@ -1162,7 +1170,7 @@ export const TOPIC: HelpTopic = {
         "Rename changes the page's name: its address and every menu link and button that pointed to it follow. Duplicate makes a copy. Move up and Move down change the order.",
         "Set as home makes that page the one that opens at your website's address (it opens at /). The first page is always the home page.",
         "Delete removes the page; it asks first, and says how many menu links go with it (for example, Its 2 menu links will be removed too): every link to the page in your menus, headers and footers is taken out, so your website has no dead links. Press Yes, delete it, or Keep it. Deleted the wrong one? Press Versions (next to Save) and Restore the save from before: the links come back with it.",
-        "Press Back, then Publish now on Digital Presence → Website → Pages, to send the change to your live website.",
+        "Press Back. The change reaches your live website when you press Publish on a page's row on Digital Presence → Website → Pages (a deleted page comes off with the next publish).",
         "On a WordPress website not built in Website Studio, the Pages list has Move to Trash under Bulk actions, and a Trash list with Restore.",
       ],
     },
@@ -1188,7 +1196,7 @@ export const TOPIC: HelpTopic = {
         "For the change you just made, press Undo at the top of Website Studio (Redo brings it back), or Ctrl+Z.",
         "For an earlier save, press Versions, next to Save. It lists your last saves, newest first: when, Saved or Autosave, how many pages and who. Every Save is kept, and an autosave every few minutes while you work; the last 30 are kept.",
         "Press Restore on one to put your website's design back to how it was then. Current marks the one you have now, and the one you left stays in the list, so a restore can be undone too.",
-        "Versions is the design you are working on. What is on your live website changes only when you press Publish now; every publish is kept under Publish history on Digital Presence → Website → Staging, with its own Restore.",
+        "Versions is the design you are working on. What is on your live website changes only when you press Publish; every publish is kept under Publish history on Digital Presence → Website → Staging, with its own Restore.",
       ],
     },
     {

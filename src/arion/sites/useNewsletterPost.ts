@@ -21,6 +21,7 @@ import { loadBrandIcon } from '../../design/ui/useBrandIcon';
 import { useSiteOps, type PostLanding, type SitePost, type SiteTerm } from './siteOpsApi';
 import { accountDesign } from './siteEnv';
 import { compileAndPublishChecked } from './publishChecked';
+import { planFor, readLive } from './useLivePublisher';
 import { useBuilderBusinessId } from './SitePublishBar';
 import {
   buildPostEmail, fromPostBody, postAssetIds, postBodyHtml, postHash, postInputOf, postUrl, publishedWords, readFromPost, type ForPost,
@@ -82,11 +83,16 @@ export function useNewsletterPost() {
     return { ...out, box: await box(post).catch(() => before) };
   }, [box, emailOf, spark]);
 
-  /** Put the website live with this post on it (question 3 (b)): the account's design and the posts, as Publish now does. */
+  /**
+   * Put the website live with this post on it (question 3 (b)): the posts, with the pages AS THEY ARE LIVE
+   * (Pages draft + Publish, 9 Dec 2026: a draft page or a page's unpublished changes never go out with a post).
+   */
   const publishWebsite = useCallback(async (siteId: string) => {
     const site = await accountDesign(ops, businessId, siteId, 'production');
-    if (!site || !site.pages?.length) throw new Error('your website has no pages to publish yet (Website, Pages, Open Website Studio)');
-    return compileAndPublishChecked(ops, { siteId, env: 'production', site, kit, brandIcon: await loadBrandIcon(lumen.get, kit), label: 'Publish with the newsletter' });
+    if (!site || !site.pages?.length) throw new Error('your website has no pages to publish yet (Website, Pages, + New page)');
+    const plan = planFor(site, await readLive(ops, siteId), { kind: 'republish' }, new Date().toISOString());
+    if (plan.problem) throw new Error(plan.problem.replace(/\.$/, ''));
+    return compileAndPublishChecked(ops, { siteId, env: 'production', site: plan.site, kit, brandIcon: await loadBrandIcon(lumen.get, kit), label: 'Publish with the newsletter', published: plan.published });
   }, [ops, businessId, kit, lumen]);
 
   /**

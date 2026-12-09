@@ -47,7 +47,9 @@ test('WebsiteDesign: studio sites skip the plugin kit and save through the desig
   assert.match(src, /studioSite = !!selectedSite && !isPluginSite\(selectedSite as any\)/);
   assert.match(src, /if \(studioSite\) \{ setReady\(true\); return; \}\s+try \{\s+\/\/ The kit is refused/);
   assert.match(src, /changeSiteDesign\(ops, browserStore\(\), siteRef/);
-  assert.match(src, /after you press Publish/);
+  // 9 Dec 2026 (pages draft/publish, M4): colors and fonts publish from this screen (Save draft | Publish colors and fonts).
+  assert.match(src, /until you press Publish colors and fonts/);
+  assert.match(src, /label="Publish colors and fonts" testId="look-publish"/);
   assert.match(src, /arionApi\.getSiteKit\(activeSiteId\)/);
   assert.match(src, /arionApi\.saveSiteKit\(activeSiteId/);
 });

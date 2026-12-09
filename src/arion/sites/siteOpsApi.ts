@@ -294,6 +294,8 @@ export function useSiteOps() {
       publish: async (siteId: string, env: PublishEnv, files: Record<string, string | { base64: string }>, note?: string, snapshot?: import('./sitePublish').PublishSnapshot) =>
         (await request<{ data: PublishResult }>(`${site(siteId)}/publish`, { method: 'POST', body: { env, files, note, ...(snapshot ? { snapshot } : {}) }, timeoutMs: 180_000 })).data,
       history: async (siteId: string, env: PublishEnv) => (await request<{ data: ReleaseRow[] }>(`${site(siteId)}/publish/history?env=${env}`)).data,
+      /** What is live: the design the live files were made from and when each page went live (Pages draft + Publish, 9 Dec 2026). */
+      liveDesign: async (siteId: string, env: PublishEnv = 'production') => (await request<{ data: import('./pagePublish').LiveDesign }>(`${site(siteId)}/publish/live-design?env=${env}`)).data,
       getDesign: async (siteId: string, env: PublishEnv) => (await request<{ data: SiteDesignRow | null }>(`${site(siteId)}/design?env=${env}`)).data,
       /** Bring your current site over (12 Nov 2026): the latest import and the site's own address. */
       migration: async (siteId: string) => (await request<{ data: { run: import('./siteMigrationView').MigrationRun | null; address: string | null } }>(`${site(siteId)}/migration`)).data,

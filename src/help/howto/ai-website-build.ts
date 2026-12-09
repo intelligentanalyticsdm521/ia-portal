@@ -297,7 +297,7 @@ export const TOPIC: HelpTopic = {
         "Open Digital Presence → Website → Pages. Every page the AI built is listed, with its search score and speed.",
         "Press Edit on Home. Website Studio opens on it: click any word or picture to change it; it saves to your account as you go. Replace the marked stand-in pictures and sample reviews with your own.",
         "Open Digital Presence → Website → Brand & Layout and press Headers & footers: your Main header and Main footer show on every page; Edit opens one in Website Studio.",
-        "Back on Digital Presence → Website → Pages, press Publish now when your changes are ready. It says which version is live, with Open it to see it.",
+        "Back on Digital Presence → Website → Pages, each page says Live, Draft or Unpublished changes. Press Publish on a page's row when it is ready (the home page first). It says which version is live, with Open it to see it.",
         "The tour starts by itself once. To see it again, open Help, Digital Presence, Your new website.",
       ],
     },

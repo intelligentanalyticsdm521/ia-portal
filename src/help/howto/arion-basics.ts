@@ -185,7 +185,7 @@ export const TOPIC: HelpTopic = {
         "website problem i cant fix",
       ],
       steps: [
-        "A change isn't showing on your website: changes go live only when you press Publish now (Digital Presence → Website → Pages). Then reload your website; your browser may be showing an older copy.",
+        "A change isn't showing on your website: changes go live only when you press Publish, in Website Studio or on the page's row on Digital Presence → Website → Pages. A page that says Unpublished changes or Draft has not gone out. Then reload your website; your browser may be showing an older copy.",
         "Your website is down or your address doesn't open it: open Digital Presence → Hosting → Domain & DNS and check the domain. A domain bought elsewhere must point at your website; the page shows what to set.",
         "Something broke after a change: open Digital Presence → Website → Staging and press Restore beside an earlier publish under Publish history. Digital Presence → Hosting → Backups says how your website is backed up; for a WordPress website's host backup, tell us the day and we put it back.",
         "Google Business Profile and reviews are under Digital Presence → Google Business Profile.",
@@ -758,7 +758,7 @@ export const TOPIC: HelpTopic = {
         "Add a redirect sends an old address on your website to a new one, so links and search results keep working. Type the old address and the new one (like /new-page/ or a full web address), pick Good (moved) for a page that has moved for good or For now for a short while, and press Add redirect.",
         "Pages people could not find lists addresses someone asked for that your website does not have, most asked first, with how many Times and where they Came from. Press Redirect it to send that address to a real page, or Ignore to drop it from the list.",
         "Redirects lists every redirect: Old address, New address, how long it is For and how it was Made (Added by you, Made when an address changed, or From a page people could not find). Press Change to edit one or Delete to remove it.",
-        "A change reaches your website the next time you publish: Digital Presence → Website → Pages, Publish now.",
+        "A change reaches your website the next time you publish: Digital Presence → Website → Pages, Publish on the page's row.",
       ],
     },
     {
