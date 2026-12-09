@@ -31,6 +31,7 @@ import { categoryChips, categoryOf, extraCategoryOf, loadSelectedCategories, pas
 import type { DetailReport } from "../../analytics/detail";
 import type { ValueFormat } from "../../analytics/scoring";
 import { noScoreNeeds } from "../../lib/noScoreWhy";
+import { basisNote, pointVerb } from "../../lib/stellaPeriod";
 import { deriveDeepReport, monthLabels, type DeepReportData } from "../../analytics/deepReport";
 import { deepConfigFor } from "../../analytics/deepConfigs";
 import { reportNotesFor } from "../../analytics/reportNotes";
@@ -416,7 +417,7 @@ function Seg<T extends string | number>({ label, value, options, onPick, tour }:
 
 // ── the KPI band ────────────────────────────────────────────────────────────
 
-interface Tile { k: Kpi | null; hero?: { label: string; score: number | null; prior: number | null; spark: Array<number | null>; none?: string }; to?: string; onClick?: () => void; on?: boolean; dim?: boolean }
+interface Tile { k: Kpi | null; hero?: { label: string; score: number | null; prior: number | null; spark: Array<number | null>; none?: string; basis?: string }; to?: string; onClick?: () => void; on?: boolean; dim?: boolean }
 
 function KpiTile({ t, a, color, mode, tall = false, month = null }: { t: Tile; a: BIAddress; color: string; mode: Mode; tall?: boolean; month?: string | null }) {
   // On a phone a tile's name may take two lines (SPARK builder's phone note, 29 Nov 2026: ARION Trends read
@@ -430,10 +431,10 @@ function KpiTile({ t, a, color, mode, tall = false, month = null }: { t: Tile; a
   if (t.hero) {
     const d = t.hero.score != null && t.hero.prior != null ? t.hero.score - t.hero.prior : null;
     Object.assign(style, { background: CHROME, borderColor: CHROME, color: "#fff" });
-    tip = `${t.hero.label}|${t.hero.score != null ? `${t.hero.score} of 100` : `No score yet: ${t.hero.none || "needs a month of numbers"}`}${d != null ? `|${d >= 0 ? "Up" : "Down"} ${Math.abs(d)} since last month` : ""}`;
+    tip = `${t.hero.label}${t.hero.basis ? `, ${t.hero.basis}` : ""}|${t.hero.score != null ? `${t.hero.score} of 100` : `No score yet: ${t.hero.none || "needs a month of numbers"}`}${d != null ? `|${d >= 0 ? "Up" : "Down"} ${Math.abs(d)} since last month` : ""}`;
     body = (
       <>
-        <span className={`${nameCls} text-[#C5CCE6]`}>{t.hero.label}</span>
+        <span className={`${nameCls} text-[#C5CCE6]`}>{t.hero.label}{t.hero.basis && <span data-bi-hero-basis> · {t.hero.basis}</span>}</span>
         {tall && <span className="col-span-2" aria-hidden />}
         <span className="self-center whitespace-nowrap text-[23px] font-semibold leading-7 tracking-tight">{t.hero.score ?? "n/a"}</span>
         <span className="self-center"><Spark data={t.hero.spark} color="#22C3D6" w={mode === "phone" ? 54 : 70} /></span>
@@ -1055,7 +1056,7 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
     // No crumbs on the Overview (D-PBP-S5-INSIGHTS-NAMES, 29 Nov 2026): "ARION > Insights > Overview" sat under the page's
     // own breadcrumb with the same words and no link. Trends, Intelligence and an area keep theirs (they link back).
     crumbs = [];
-    const hero: Tile[] = scored ? [{ k: null, hero: { label: pulse ? "Business Pulse" : `${m.name} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: (data.history || []).map((h) => h.score), none: noScoreNeeds(m.product) }, to: shared ? undefined : biHref(groupAddress(a, "trends")) }] : [];
+    const hero: Tile[] = scored ? [{ k: null, hero: { label: pulse ? "Business Pulse" : `${m.name} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: (data.history || []).map((h) => h.score), none: noScoreNeeds(m.product), ...(m.product === "stella" ? { basis: basisNote(a.keep?.basis) } : {}) }, to: shared ? undefined : biHref(groupAddress(a, "trends")) }] : [];
     tiles = [...hero, ...overviewKpiKeys(m.product as BIProduct).map(tileFor).filter((x) => x.k)];
     specs = overviewVisuals(m, a);
     ins = panelInsights(m.trends, gi, a.sel);
@@ -1176,7 +1177,7 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
           </span>
         ) : (
           <span className="min-w-0 truncate whitespace-nowrap text-[11.5px] text-slate-500">
-            {!cmpFits ? `Not enough history to compare ${RANGE_LABEL[a.range].toLowerCase()} with ${COMPARE_LABEL[a.compare].toLowerCase()} yet.` : level === 2 && dims.length ? "Click a bar or slice to filter the page" : level === 1 && hasScoreChart ? "Click a bar in Score by area to filter the page" : "Click a number for its trend"}
+            {!cmpFits ? `Not enough history to compare ${RANGE_LABEL[a.range].toLowerCase()} with ${COMPARE_LABEL[a.compare].toLowerCase()} yet.` : level === 2 && dims.length ? `${pointVerb(mode === "phone")} a bar or slice to filter the page` : level === 1 && hasScoreChart ? `${pointVerb(mode === "phone")} a bar in Score by area to filter the page` : `${pointVerb(mode === "phone")} a number for its trend`}
             {latest && <b className="ml-2 font-semibold text-slate-600" data-bi-latest>Latest numbers: {latest}</b>}
           </span>
         )}
