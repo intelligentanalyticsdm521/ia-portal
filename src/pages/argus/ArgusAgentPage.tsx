@@ -688,6 +688,8 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
             onDecide={needs.decide}
             onRetry={() => void needs.reload()}
             holds={myHolds}
+            onlyId={params.get("item")}
+            onShowAll={() => setParams({ role: roleKey }, { replace: true })}
           />
         </>
       )}

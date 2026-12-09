@@ -85,7 +85,10 @@ test("declining asks why, and insists unless the page says the reason is optiona
 test("a held draft cannot be approved as written from the card", () => {
   // AC2, now on the card: Approve without edits is off, and Save & approve is
   // off until a word changed.
-  assert.match(card, /disabled=\{approveBusy \|\| !!requireEditsToApprove\}/);
+  // 9 Dec 2026 (Codex r8): a held draft has no Approve button at all (a disabled one had no way forward); its first button is
+  // Edit the words, and Save & approve stays off until a word changed.
+  assert.match(card, /\{requireEditsToApprove \? \(\s*editable && \(\s*<button\s+onClick=\{openEdit\}[^>]*data-held-edit/);
+  assert.match(card, /\) : \(\s*<button\s+onClick=\{\(\) => onApprove\(row\)\}\s+disabled=\{approveBusy\}/);
   assert.match(card, /disabled=\{approveBusy \|\| \(!!requireEditsToApprove && !changed\)\}/);
 });
 

@@ -33,7 +33,7 @@ import { Link } from "react-router-dom";
 import { Send, Trash2 } from "lucide-react";
 import { AgentApprovalCard } from "../../agents/AgentApprovalCard";
 import {
-  YOUR_BUSINESS_ROUTE, approveAllowed, briefCitedLine, cardKind, cardRow,
+  YOUR_BUSINESS_ROUTE, approveAllowed, briefCitedLine, cardKind, cardRow, heldWordsOf,
   localToIso, skipPrompt, tomorrowAtTen, type NeedsYouRow,
 } from "../../../lib/team";
 import type { DecideInput } from "../../../hooks/useNeedsYou";
@@ -272,9 +272,11 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged }: Props) {
       loadPreview={row.source === "arion" ? (path) => arion.post(path, {}) : undefined}
     />
   );
+  // Why it is held, when it is: the editor says it and points at the words (Codex r8 edit-clears-hold).
+  const heldWords = approve.edits_required ? heldWordsOf(row) : null;
   const onSaved = (s: DraftSaved) => {
     setSaved(s);
-    setSaid({ ok: true, words: s.words });
+    setSaid({ ok: s.ok !== false, words: s.words });
     setBuilding(false);
     setRefreshKey((k) => k + 1);
     if (s.saved) onChanged?.();
@@ -299,7 +301,7 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged }: Props) {
         approveLabel={approve.label}
         busy={busy}
         secondaryLabel="Skip"
-        requireEditsToApprove={!approveAllowed(approve, !!saved)}
+        requireEditsToApprove={!approveAllowed(approve, !!saved && !saved.stillHeld)}
         declineNoteOptional={d.skip?.reason !== "required"}
         declinePrompt={skipPrompt(d.skip?.reason)}
         canEdit={canEdit}
@@ -332,7 +334,7 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged }: Props) {
       {saidLine}
       {building && (
         <DraftEditor kind={draftKind} view={shownView} brand={brand} onClose={() => setBuilding(false)} onSaved={onSaved}
-          row={row} scheduleWhen={when} onScheduleWhen={setWhen} onAsked={() => onChanged?.()} />
+          row={row} scheduleWhen={when} onScheduleWhen={setWhen} onAsked={() => onChanged?.()} held={heldWords} />
       )}
     </div>
   );

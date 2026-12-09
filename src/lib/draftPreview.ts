@@ -487,3 +487,44 @@ export function answerWords(out: unknown, fallback: string): string {
   const o = obj(out);
   return str(obj(o.data).words) || str(o.words) || fallback;
 }
+
+// ── What the check on a saved edit found (9 Dec 2026, Codex r8 edit-clears-hold) ──────────────────────────────
+
+/** What the server's check on the words as saved found: `held` still held, `words` why (the exact words), `cleared` the hold went. */
+export interface Recheck { held: boolean; cleared: boolean; words: string | null }
+
+/**
+ * The re-check an edit's answer carries: LUMEN answers { data: row, recheck } and ARION { data: { ..., recheck } } (or the
+ * envelope already taken off). null when the product said nothing (the draft was not held, or an older server). PURE.
+ */
+export function recheckOf(out: unknown): Recheck | null {
+  const o = obj(out);
+  const r = obj(o.recheck && typeof o.recheck === "object" ? o.recheck : obj(o.data).recheck);
+  if (!Object.keys(r).length || typeof r.held !== "boolean") return null;
+  return { held: r.held, cleared: r.cleared === true || (!r.held && r.cleared !== false), words: str(r.words) || null };
+}
+
+/**
+ * The sentence the editor says after a save of a HELD draft: the hold went, or it is still held and names the words. Null when
+ * the draft was not held. PURE.
+ */
+export function recheckSaid(r: Recheck | null, wasHeld: boolean): { ok: boolean; words: string } | null {
+  if (!wasHeld) return null;
+  if (!r) return { ok: true, words: "Saved. IDA checks the words again when you press Approve." };
+  if (!r.held) return { ok: true, words: "Saved. IDA checked the words again and nothing trips the rules now, so the hold is gone. You can approve it." };
+  return { ok: false, words: `Saved. IDA checked the words again and it is still held. ${r.words || "Something in it still trips one of your rules."}` };
+}
+
+/**
+ * The words a hold names, quoted ("The words: \"...\"" on a campaign, 'In the post, "..."' on a blog or social draft), so the
+ * editor can point at them. PURE.
+ */
+export function heldQuotes(words: string | null | undefined): string[] {
+  const t = str(words) || "";
+  const out: string[] = [];
+  for (const m of t.matchAll(/(?:The words:|In [^"“'‘,]{2,40},)\s*["“'‘](.+?)["”'’](?=[:.\s]|$)/g)) {
+    const q = m[1].trim();
+    if (q && !out.includes(q)) out.push(q);
+  }
+  return out;
+}
