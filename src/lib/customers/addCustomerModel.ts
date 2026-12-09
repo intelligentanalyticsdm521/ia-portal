@@ -555,12 +555,24 @@ export function usedDetailsLines(
   if (typedPhone && !havePhone) added.push(`phone ${displayPhone(typedPhone)}`);
   if (typedEmail && !t(match.email)) added.push(`email ${typedEmail}`);
   const phone = havePhone || typedPhone;
+  const have = t(match.name);
+  const first = have.split(/\s+/)[0] || "They";
+  const typedName = [t(s.person.first), t(s.person.last)].filter(Boolean).join(" ");
+  // Codex r11: say plainly what was added; the typed name is never added to the record the press used.
+  const nameNote = typedName && have && !have.toLowerCase().includes(typedName.toLowerCase())
+    ? [`The name you typed (${typedName}) was not added.`] : [];
   return [
-    `Name: ${t(match.name) || "not given"}`,
+    `Name: ${have || "not given"}`,
     `Email: ${t(match.email) || typedEmail || "not given"}`,
     `Phone: ${phone ? displayPhone(phone) : "not given"}`,
-    added.length ? `Added now: ${added.join(", ")}` : "Added now: nothing new, they already had everything you typed",
+    added.length ? `Added: ${added.join(" / ")}` : `${first} already had these details.`,
+    ...nameNote,
   ];
+}
+
+/** Codex r11: when the press used an existing record the Saved headline names THAT record, never the typed name. PURE. */
+export function usedHeadline(recordNameUsed: string): string {
+  return `Added to ${String(recordNameUsed || "").trim() || "the record you already had"}. No new contact was made.`;
 }
 
 /**

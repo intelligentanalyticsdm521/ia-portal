@@ -19,8 +19,8 @@ test("every match the hold needs is drawn exactly once, and the hold points at t
   // The phone match starts on "Keep both people" (what the foot card shows pressed); the email match needs its own press.
   assert.equal(answerOf(phone, {}), "keep_both");
   const why = holdReason(matches, {}, all, true);
-  assert.match(why, /Drew Zzfive is already in your contacts\. Press "Add these details to Drew" at the top of the form/);
-  assert.ok(!/Choose an answer in the box above/.test(why));
+  assert.match(why, /Drew Zzfive is already in your contacts\. Add these details to Drew, or change the email\./);
+  assert.ok(!/Choose an answer in the box above/.test(why) && !/at the top of the form/.test(why));
   assert.equal(holdIsInline(matches, {}, true), true);
   assert.equal(holdIsInline(matches, {}, false), false);
 });
@@ -31,7 +31,7 @@ test("answered through the card that shows each, nothing holds Save", () => {
   assert.equal(holdIsInline([email, phone], answers, true), false);
 });
 
-test("New contact scrolls to the inline card when that is what holds Save", () => {
+test("New contact scrolls to the hold alert (which carries the buttons) when Save is held", () => {
   const d = fs.readFileSync(new URL("../src/components/customers/AddCustomerDrawer.tsx", import.meta.url), "utf8");
-  assert.match(d, /holdIsInline\(found, live, inlineOn\) \? document\.querySelector\('\[data-testid="add-inline-match"\]'\)/);
+  assert.match(d, /document\.querySelector\('\[data-testid="add-dup-hold"\]'\) \|\| dupRef\.current/);
 });
