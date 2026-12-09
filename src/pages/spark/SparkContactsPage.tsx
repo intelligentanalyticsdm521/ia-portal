@@ -40,6 +40,7 @@ import {
 import { CompanyTypeahead, NO_COMPANY, resolveCompanyChoice, type CompanyChoice } from "../../components/customers/CompanyTypeahead";
 import { CompanyDeleteDialog } from "../../components/customers/CompanyDeleteDialog";
 import { marketingAfterRoleChange } from "../../lib/contactCompany";
+import { rankContactSearch } from "../../lib/customerModel";
 import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
 import { PlanLimitBox } from "../../components/planLimit/PlanLimit";
 import { importAnswer, type ImportAnswer } from "../../lib/contactImportAnswer";
@@ -254,16 +255,19 @@ export function SparkContactsPage() {
     // Companies first, then the labelled group - the order IS the decision, so
     // it is applied after the sort rather than smuggled into the comparator.
     if (peopleOnlyView) return sorted;
+    // Searching (Codex r6): a person whose name matches comes above a business that only matched by its contact; the
+    // companies-first split is for the plain list, not for a search.
+    if (search.trim()) return rankContactSearch(sorted, search);
     const g = groupMixedList(sorted);
     return [...g.companies, ...g.peopleWithoutCompany];
-  }, [rows, filter, peopleOnlyView, sortKey, sortDir]);
+  }, [rows, filter, peopleOnlyView, sortKey, sortDir, search]);
 
   /** The first person row, so the table knows where to draw the divider. */
   const firstPersonKey = useMemo(() => {
-    if (peopleOnlyView) return null;
+    if (peopleOnlyView || search.trim()) return null;
     const first = filtered.find(r => r.customer_kind === "person");
     return first ? customerKey(first) : null;
-  }, [filtered, peopleOnlyView]);
+  }, [filtered, peopleOnlyView, search]);
 
   // ─ Stats ────────────────────────────────────────────────────────────────
   const stats = useMemo(() => {

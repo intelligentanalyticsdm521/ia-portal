@@ -85,7 +85,7 @@ test("3 the deal picker opens on the eight most recent people, search finds ever
   assert.match(recentPeopleWords(12), /Most recent 8\. Type a name or email to find any of the other 12\./);
   const page = src("src/pages/spark/SparkDealsPage.tsx");
   assert.match(page, /autoFocus data-tour="deal-person-search"/);
-  assert.match(page, /pickerList\.shown\.map/);
+  assert.match(page, /groupByOpenDeal\(pickerList\.shown/);
 });
 
 test("3 after Make the deal the board scrolls to the new deal, rings it and says where it is", () => {

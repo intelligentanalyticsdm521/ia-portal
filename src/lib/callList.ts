@@ -495,3 +495,22 @@ export function telHref(phone: string | null | undefined): string | null {
   const digits = raw.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
   return /\d{3,}/.test(digits) ? `tel:${digits}` : null;
 }
+
+/** With this many rows or more the list opens on the first few (Codex r6, 9 Dec 2026). */
+export const CALL_COLLAPSE_AT = 7;
+export const CALL_FIRST_ROWS = 5;
+
+/** The rows to draw: all of them, or the first five behind "Show N more" when there are seven or more. PURE. */
+export function callRowsToShow<T>(rows: T[], showAll: boolean): { rows: T[]; hidden: number } {
+  if (showAll || rows.length < CALL_COLLAPSE_AT) return { rows, hidden: 0 };
+  return { rows: rows.slice(0, CALL_FIRST_ROWS), hidden: rows.length - CALL_FIRST_ROWS };
+}
+
+/** The line over the list: how many, and who is first with the reason. "" when no rows. PURE. */
+export function callSummaryLine(rows: CallTask[], now: number = Date.now()): string {
+  if (!rows.length) return "";
+  const t = rows[0];
+  const who = t.name || (t.kind === "lead" ? `Lead ${t.lead_id}` : `Contact ${t.contact_id}`);
+  const why = whyNowWords(t.why_now, now);
+  return `${rows.length} ${rows.length === 1 ? "call" : "calls"} to make. First: ${who}${why ? `, ${why}` : ""}.`;
+}

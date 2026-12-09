@@ -527,6 +527,25 @@ export function savedOpenLink(door: AddDoor, answer: Pick<SavedAnswer, "kind" | 
   return id > 0 ? { label, to: `/app/services/spark_contacts?contactId=${id}` } : null;
 }
 
+/**
+ * Codex r6 (9 Dec 2026): after "Add these details to Jordan" the Saved box must open JORDAN, the record that was used,
+ * under Jordan's name, even when the answer carries no id. PURE: returns the answer and name to hand to savedOpenLink.
+ */
+export function usedRecordFor(
+  added: Pick<SavedAnswer, "kind" | "account_id" | "contact_id" | "legacy_oliver_uuid" | "promoted">,
+  typedName: string,
+  matches: Array<{ kind: "person" | "company"; id: number; name?: string | null; legacy_oliver_uuid?: string | null }>,
+  answers: Record<string, string>,
+  keyOf: (m: any) => string,
+): { answer: typeof added; name: string } {
+  const used = matches.find((m) => answers[keyOf(m)] === "use");
+  if (!used) return { answer: added, name: typedName };
+  const answer = { ...added };
+  if (used.kind === "company") { answer.kind = "company"; if (!(Number(answer.account_id) > 0)) answer.account_id = used.id; }
+  else { if (!(Number(answer.contact_id) > 0)) answer.contact_id = used.id; if (!answer.legacy_oliver_uuid && used.legacy_oliver_uuid) answer.legacy_oliver_uuid = used.legacy_oliver_uuid; }
+  return { answer, name: String(used.name || "").trim() || typedName };
+}
+
 /** "… is a customer (and a SPARK contact)." / "… is a contact." */
 export function savedSentence(s: AddCustomerState, door: AddDoor, answer: SavedAnswer): string {
   const name = recordName(s) || "This record";
