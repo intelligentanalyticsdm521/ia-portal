@@ -23,7 +23,7 @@ test("r8-3: Pay earlier this year puts the table first, Save always in view, exp
   assert.match(PEOPLE, /order: focus === "earlier" \? -1 : 0/);
   assert.match(ED, /data-earlier-save-bar/);
   assert.ok(ED.includes('position: "sticky", bottom: 0'));
-  const grid = ED.indexOf("data-quarter-table"), save = ED.indexOf("data-earlier-save-bar"), why = ED.indexOf("Only if {data.person.first_name} was paid in");
+  const grid = ED.indexOf("data-quarter-pane"), save = ED.indexOf("data-earlier-save-bar"), why = ED.indexOf("Only if {data.person.first_name} was paid in");
   assert.ok(grid > 0 && grid < save && save < why, "table, then Save, then the explanation");
 });
 

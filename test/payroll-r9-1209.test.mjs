@@ -26,8 +26,8 @@ test("r9-2: Enter totals opens a sheet over the results list, not the person rec
 });
 test("r9-3: the earlier pay boxes are a Q1-Q4 table of four figures, Save in view; a phone gets Q1-Q4 tabs", () => {
   assert.deepEqual(QUARTERS.map((q) => q[0]), ["q1", "q2", "q3", "q4"]);
-  assert.deepEqual(QUARTER_FIELDS.map((f) => f[1]), ["Gross", "Federal", "Social Security", "Medicare"]);
-  assert.match(ED, /data-quarter-table/); assert.match(ED, /data-quarter-tabs/); assert.match(ED, /data-quarter-tab=\{k\}/);
+  assert.deepEqual(QUARTER_FIELDS.map((f) => f[1]), ["Gross pay", "Federal tax withheld", "Social Security", "Medicare"]); // r10 renamed the labels
+  assert.match(ED, /data-quarter-pane/); assert.match(ED, /data-quarter-tabs/); assert.match(ED, /data-quarter-tab=\{k\}/);
   assert.match(ED, /data-more-totals/, "the other nine totals fold away");
   assert.ok(ED.includes('position: "sticky", bottom: 0') && ED.includes("data-earlier-save-bar"));
   assert.ok(PEOPLE.includes("<EarlierPayEditor workerId={workerId}"), "the person window uses the same table");
