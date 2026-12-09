@@ -45,7 +45,7 @@ test("2 phone New post: title, short body, Save draft (no template step), Or ask
   assert.match(s, /if \(phoneBody == null\) \{\s+const base/);
   assert.match(s, /onSaved=\{\(said\) => \{ setSetup\(false\)/);
   assert.match(s, /Or ask IDA to draft it/);
-  assert.match(s, /type a title and a short body, then press Save draft/);
+  assert.match(s, /write the title and text and save a draft/);
 });
 
 test("3 Traffic: Connect Google sits in the status block with what happens next", () => {

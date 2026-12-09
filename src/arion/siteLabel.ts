@@ -122,7 +122,23 @@ export function defaultSite<T extends PrimarySiteLike>(sites: T[], ownWebsite?: 
 /** More sites than this and the picker gets a search box (Codex phone r5, 9 Dec 2026: twelve options in one list). */
 export const SITE_SEARCH_FROM = 6;
 
-export interface PickerOption { siteId: string; label: string; isNew: boolean; isMain: boolean }
+export interface PickerOption { siteId: string; label: string; isNew: boolean; isMain: boolean; added: string; domain: string }
+
+/** "Added Dec 8" (the year too when it is not this one), or "" when the site has no date. PURE. */
+export function addedWords(iso: string | null | undefined, now: number = Date.now()): string {
+  const d = iso ? new Date(iso) : null;
+  if (!d || isNaN(d.getTime())) return "";
+  const sameYear = d.getUTCFullYear() === new Date(now).getUTCFullYear();
+  return `Added ${d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" })}`;
+}
+
+/** What an option reads: the name, then when it was added and its domain when that is not already the name. PURE. */
+export function optionText(o: PickerOption): string {
+  const parts = [`${o.isNew ? "New: " : ""}${o.label}${o.isMain ? " (main website)" : ""}`];
+  if (o.added && !/created /i.test(o.label)) parts.push(o.added);
+  if (o.domain && !o.label.toLowerCase().includes(o.domain.toLowerCase())) parts.push(o.domain);
+  return parts.join(" · ");
+}
 
 /**
  * The picker's options: the newest site first and marked New, the rest in the list's order; a typed search narrows
@@ -133,7 +149,7 @@ export function pickerOptions(sites: SiteLike[], mainSiteId: string | null | und
   const stamp = (s: SiteLike) => { const t = s.createdAt ? new Date(s.createdAt).getTime() : NaN; return isNaN(t) ? -Infinity : t; };
   let newest = -1;
   sites.forEach((s, i) => { if (stamp(s) > (newest < 0 ? -Infinity : stamp(sites[newest]))) newest = i; });
-  const all: PickerOption[] = sites.map((s, i) => ({ siteId: s.siteId, label: labels[i], isNew: i === newest, isMain: s.siteId === mainSiteId }));
+  const all: PickerOption[] = sites.map((s, i) => ({ siteId: s.siteId, label: labels[i], isNew: i === newest, isMain: s.siteId === mainSiteId, added: addedWords(s.createdAt), domain: String(s.primaryDomain || hostOf(s.wpUrl) || "") }));
   const ordered = newest > 0 ? [all[newest], ...all.filter((_, i) => i !== newest)] : all;
   const q = query.trim().toLowerCase();
   return q ? ordered.filter((o) => o.label.toLowerCase().includes(q) || o.siteId === activeSiteId) : ordered;

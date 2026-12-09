@@ -81,5 +81,5 @@ test("6 new post on a phone: only the draft-setup fields, with the note kept and
   assert.match(s, /data-testid="post-setup-ask-ida"/);
   assert.match(s, /Or ask IDA to draft it/);
   assert.match(s, /data-testid="post-phone-note"/);
-  assert.match(s, /export const PHONE_POST_WORDS = "Heads up: writing a post by hand needs a tablet or computer/);
+  assert.match(s, /export const PHONE_POST_WORDS = "On a phone: write the title and text and save a draft\. Finish the layout on a tablet or computer, or ask IDA\."/);
 });

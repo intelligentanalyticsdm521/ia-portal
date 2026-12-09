@@ -354,7 +354,7 @@ export const TOPIC: HelpTopic = {
         "search shows a walkthrough i do not have",
       ],
       steps: [
-        "Press Search in the header at the top of any page, or press Ctrl and K together (Command and K on a Mac). On a narrow screen it is the magnifying glass.",
+        "Press Search in the header at the top of any page, or press Ctrl and K together (Command and K on a Mac). On a narrow screen it is the magnifying glass, and Search opens as a sheet over the top of the screen: tap the dimmed page below it, press the X or press Escape to close it.",
         "The box asks Where do you want to go? Under each result a line says where the words matched, with them highlighted; the best match is on top, highlighted; results are listed under Matches all your words (five at a time: press Show more for the rest), then Partial matches (only the words they hold), then Only mentioned in a How To. Type a page or a walkthrough, for example Contacts, cold email or agents.",
         "Under each page's name a gray line says where it is in the menu, for example Digital Presence > Creative Studio > Social Hub. A page with no menu row of its own shows the menu group it belongs to. Use the up and down arrows and press Enter to open the page.",
         "Under Walkthroughs each result has Tour, Self Guided and Read it. It lists only the walkthroughs of what your own menu has: a custom software your business does not have is not listed.",

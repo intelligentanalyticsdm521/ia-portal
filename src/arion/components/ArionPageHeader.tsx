@@ -1,6 +1,6 @@
 import { useArionContext } from '../useArionContext';
 import { useState } from 'react';
-import { pickerOptions, SITE_SEARCH_FROM } from '../siteLabel';
+import { optionText, pickerOptions, SITE_SEARCH_FROM } from '../siteLabel';
 import { useArionData } from '../useArionData';
 import { AddWebsiteLink } from './AddWebsiteLink';
 
@@ -89,7 +89,7 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
                 }}
               >
                 {pickerOptions(sites, mainSiteId, activeSiteId, siteQuery).map((o) => (
-                  <option key={o.siteId} value={o.siteId}>{o.isNew ? 'New: ' : ''}{o.label}{o.isMain ? ' (main website)' : ''}</option>
+                  <option key={o.siteId} value={o.siteId}>{optionText(o)}</option>
                 ))}
               </select>
               </>

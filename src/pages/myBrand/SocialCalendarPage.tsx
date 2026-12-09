@@ -671,30 +671,30 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
 
   const onPostsTabs = hubTab === "calendar" || hubTab === "posts";
   const monthCounts = monthStatusCounts(posts);
+  // One line (Codex phone r6, 9 Dec 2026): the month total and the three chips in a row; the list starts right under it.
   const monthStrip = isPhone && onPostsTabs && (
-    <div className="mb-3 rounded-lg border border-slate-200 bg-white px-3 py-2" data-social-month-strip>
-      <div className="text-sm font-semibold text-slate-900" data-social-month-total>This month: {monthCounts.total} post{monthCounts.total === 1 ? "" : "s"}</div>
-      <div className="mt-1.5 flex flex-wrap gap-2">
-        {([
-          ["scheduled", "Scheduled", monthCounts.scheduled],
-          ["published", "Posted", monthCounts.posted],
-          ["failed", "Failed", monthCounts.failed],
-        ] as const).map(([key, label, n]) => (
-          <button
-            key={key}
-            type="button"
-            data-social-month-chip={key}
-            aria-pressed={monthChip === key}
-            onClick={() => { setMonthChip((c) => (c === key ? null : key)); setPage(1); }}
-            className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold ${monthChip === key ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700"}`}
-          >
-            {label} {n}
-          </button>
-        ))}
-        {monthChip && <span data-social-month-showing className="basis-full text-xs text-slate-600">Showing {listed.length} {monthChip === "published" ? "posted" : monthChip} post{listed.length === 1 ? "" : "s"}{listed.length === 0 ? "; none yet" : ""}.</span>}
-        {monthChip && <button type="button" data-social-month-clear onClick={() => { setMonthChip(null); setPage(1); }} className="min-h-[36px] px-2 text-xs font-semibold text-sky-700">Show all</button>}
-      </div>
+    <div className="mb-2 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap" data-social-month-strip>
+      <span className="flex-shrink-0 text-xs font-semibold text-slate-900" data-social-month-total>This month: {monthCounts.total}</span>
+      {([
+        ["scheduled", "Scheduled", monthCounts.scheduled],
+        ["published", "Posted", monthCounts.posted],
+        ["failed", "Failed", monthCounts.failed],
+      ] as const).map(([key, label, n]) => (
+        <button
+          key={key}
+          type="button"
+          data-social-month-chip={key}
+          aria-pressed={monthChip === key}
+          onClick={() => { setMonthChip((c) => (c === key ? null : key)); setPage(1); }}
+          className={`min-h-[32px] flex-shrink-0 rounded-full border px-2.5 text-xs font-semibold ${monthChip === key ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700"}`}
+        >
+          {label} {n}{monthChip === key ? " ✕" : ""}
+        </button>
+      ))}
     </div>
+  );
+  const monthEmpty = isPhone && onPostsTabs && monthChip && listed.length === 0 && (
+    <p className="mb-2 text-xs text-slate-600" data-social-month-showing>No {monthChip === "published" ? "posted" : monthChip} posts to show. Tap the chip again to see all.</p>
   );
   return (
     <SparkPageShell
@@ -706,8 +706,9 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
       loading={onPostsTabs ? loading : false}
       error={onPostsTabs ? error : null}
     >
-      {monthStrip}
       {hubTabs}
+      {monthStrip}
+      {monthEmpty}
       {hubTab === "plan" ? <SocialPlanTab businessName={businessName} onOpenDrafts={() => goTab("drafts")} />
         : hubTab === "drafts" ? <SocialDraftsTab onCount={setDraftCount} />
           : hubTab === "posts" ? postsPane

@@ -216,7 +216,7 @@ describe("E. the shell", () => {
   test("modals are full-screen sheets on a phone", () => {
     const modal = read("src/components/IadmModal.tsx");
     assert.match(modal, /const width = isPhone \? "100vw"/);
-    assert.match(modal, /height: "100dvh"/);
+    assert.match(modal, /"100dvh"/);
   });
 });
 

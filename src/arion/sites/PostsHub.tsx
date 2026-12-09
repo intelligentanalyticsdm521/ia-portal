@@ -875,7 +875,7 @@ function Offered({ kind, names, onAdd }: { kind: 'category' | 'tag'; names: stri
 }
 
 /** On a phone, said before a draft is made: writing the post by hand needs a bigger screen (Codex, 8 Dec 2026). */
-export const PHONE_POST_WORDS = "Heads up: writing a post by hand needs a tablet or computer. On this phone, type a title and a short body, then press Save draft (or ask IDA to draft it for you); finish the layout on a bigger screen.";
+export const PHONE_POST_WORDS = "On a phone: write the title and text and save a draft. Finish the layout on a tablet or computer, or ask IDA.";
 
 /**
  * + New post, step 1: set up the post (approved mockup, 6 Nov 2026: "Website >
@@ -974,7 +974,7 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
           )}
           {phone && <div data-testid="post-setup-site" style={{ fontSize: 13, color: '#475569' }}>Website: <strong>{domain || 'this website'}</strong>. Change it with the website picker at the top of the page.</div>}
           <label style={label}>Title<input autoFocus data-testid="post-setup-title" style={field} value={f.title} placeholder="5 signs your lawn needs aerating" onChange={(e) => set('title', e.target.value)} /></label>
-          {phone && <label style={label}>Short body <span style={hint}>A few lines are enough; the layout is finished on a bigger screen.</span>
+          {phone && <label style={label}>Text <span style={hint}>A few lines are enough.</span>
             <textarea data-testid="post-setup-body" style={{ ...field, minHeight: 96 }} value={f.body} onChange={(e) => set('body', e.target.value)} />
           </label>}
           {/* On a phone only the draft-setup fields show (title, website, Ask IDA to draft): the rest is for a tablet or computer (Codex phone regrade, 9 Dec 2026). */}
