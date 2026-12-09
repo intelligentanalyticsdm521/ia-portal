@@ -8,11 +8,20 @@
 //   right       Quick fixes (IDA Basic · instant · each has Undo): each with its before / after and Fix or Undo; the ones not
 //               needed here say so. Rewrite on brand (IDA Advanced): opens Ask IDA with this draft; the new words go back
 //               on this same draft and the original stays in its history; the usage note. Only when pressed.
+//   Edit        (Ask IDA pass 5, 8 Dec 2026; Codex goal "edit-clears-hold" and Brandon: "I tried to fix it myself and
+//               re-word it and it wouldn't take the fix"): a waiting social draft opens in the same composer Needs you
+//               opens an agent's social draft in (SocialComposerModal, draft mode: each network's words, the previews).
+//               Save the draft puts the owner's words on this same draft (LUMEN POST /drafts/items/:id/version, by
+//               person); IDA's brand check runs again on the saved words, and the draft says what is still flagged or
+//               that nothing is left. Approve stays here. The section 4 mockup opens the draft "(Edit in composer)".
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { openAskArgus } from "../../lib/askArgusOpen";
-import { NETWORK_NAMES, bandWords, firstLine, rewriteAsk, rewriteUsageWords, type DraftDetail, type Fix, type Mark } from "../../lib/handoffBatches";
+import { NETWORK_NAMES, bandWords, composerDraftOf, editSavedWords, editedTexts, firstLine, historyWords, rewriteAsk, rewriteUsageWords, type DraftDetail, type Fix, type Mark } from "../../lib/handoffBatches";
+import { SocialComposerModal } from "./SocialComposerModal";
+import { useMockupBrand } from "../../hooks/useMockupBrand";
+import type { DraftView } from "../../lib/draftPreview";
 import { useHandoffDrafts } from "../../hooks/useHandoffDrafts";
 import { useCredits } from "../../hooks/useCredits";
 import { IDA_ACCENT } from "../ida/IdaParts";
@@ -37,6 +46,8 @@ export function HandoffDraftPanel({ itemId, onClose, onChanged }: { itemId: stri
   const [said, setSaid] = useState<string | null>(null);
   const [when, setWhen] = useState("");
   const [pct, setPct] = useState<number | null>(null);
+  const [editing, setEditing] = useState(false);
+  const brand = useMockupBrand();
 
   const load = useCallback(async () => {
     if (!api.ready) return;
@@ -62,6 +73,16 @@ export function HandoffDraftPanel({ itemId, onClose, onChanged }: { itemId: stri
     finally { setBusy(false); }
   };
   const fix = (f: Fix, undo: boolean) => run(() => api.fix(itemId, f.key, undo), (out) => { const x = out as DraftDetail | null; if (x) setD((prev) => (prev ? { ...prev, ...x, batchId: prev.batchId, batchTitle: prev.batchTitle, chip: prev.chip, versions: prev.versions, mark: prev.mark } : x)); });
+  // Save the draft in the composer: the owner's words on this draft, checked again; a refusal stays in the composer.
+  const saveEdit = async (out: { body: string; perPlatform: Partial<Record<string, string>> }) => {
+    if (!d) return;
+    let saved: Awaited<ReturnType<typeof api.edit>>;
+    try { saved = await api.edit(itemId, editedTexts(d.texts, out)); }
+    catch (err) { throw new Error(apiErrorMessage(err) || "The draft wasn't saved. Nothing was changed."); }
+    setSaid(saved.item ? editSavedWords(saved.item) : saved.words || "Saved your words.");
+    onChanged?.();
+    await load();
+  };
   const mark = (m: Mark) => run(() => api.mark(itemId, m), (out) => { const o = out as { words: string }; setSaid(o.words); setD((prev) => (prev ? { ...prev, mark: m } : prev)); });
 
   if (error) return <Shell onClose={onClose}><p className="text-sm text-red-700" role="alert">{error}</p></Shell>;
@@ -84,6 +105,7 @@ export function HandoffDraftPanel({ itemId, onClose, onChanged }: { itemId: stri
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" className={BTN} onClick={onClose} data-panel-close>Close</button>
+          {waiting && d.home === "social_post" && <button type="button" className={BTN} disabled={busy} onClick={() => { setSaid(null); setEditing(true); }} title="Change the words yourself. IDA checks them again when you save." data-panel-edit data-tour="handoff-edit">Edit</button>}
           {waiting && <button type="button" className={BTN} disabled={busy} onClick={() => void run(() => api.skip([itemId]), (w) => { setSaid(String(w)); void load(); })} data-panel-skip>Skip</button>}
           {waiting && <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} aria-label="When it goes out" className="rounded border border-slate-300 px-1 py-0.5 text-[11px]" data-panel-when />}
           {waiting && <button type="button" disabled={busy} onClick={() => void run(() => api.approve([itemId], when ? new Date(when).toISOString() : null), (w) => { setSaid(String(w)); void load(); })} className="rounded-md px-2.5 py-1 text-xs font-semibold disabled:opacity-50" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }} data-panel-approve>Approve</button>}
@@ -146,10 +168,31 @@ export function HandoffDraftPanel({ itemId, onClose, onChanged }: { itemId: stri
               <div><button type="button" disabled={!waiting} onClick={() => openAskArgus({ newChat: true, message: rewriteAsk({ itemId, preview: text }) })} className="rounded-md px-2.5 py-1 text-xs font-semibold disabled:opacity-50" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }} data-panel-rewrite-go data-tour="handoff-rewrite">Rewrite on brand</button></div>
             </div>
           )}
-          {d.versions.length > 1 && <p className="text-[11px] text-slate-500" data-panel-history>History: {d.versions.map((v) => (v.by === "original" ? "the original" : v.by === "app_replace" ? "saved again by the app" : v.by === "ida_rewrite" ? "IDA's rewrite" : "before a rewrite")).join(", ")}.</p>}
+          {d.versions.length > 1 && <p className="text-[11px] text-slate-500" data-panel-history>History: {historyWords(d.versions)}.</p>}
         </div>
       </div>
       {said && <p className="mt-2 text-xs text-slate-800" role="status" data-panel-said>{said}</p>}
+      {editing && (() => {
+        const open = composerDraftOf(d);
+        const view: DraftView = {
+          id: itemId, title: null, body: open.body, bodyHtml: null, metaDescription: null, captions: open.captions, channels: open.channels,
+          imageUrl: null, imageWidth: null, imageHeight: null, businessName: null, logoUrl: null, previewPath: null, subject: null, preheader: null,
+          fromName: null, documentJson: null, editPath: null,
+        };
+        return (
+          <SocialComposerModal
+            open
+            onClose={() => setEditing(false)}
+            draft={{
+              body: open.body, captions: open.captions, channels: open.channels, imageUrl: null, view, brand,
+              subtitle: "Saves your words on this draft. IDA checks them again; approve it here when it's ready.",
+              pictureWords: "The draft's picture stays as it is. Only the words change here.",
+              extra: <p className="text-xs text-slate-500">When it goes out is picked beside Approve, on the draft.</p>,
+              onSave: (o) => saveEdit({ body: o.body, perPlatform: o.perPlatform }),
+            }}
+          />
+        );
+      })()}
     </Shell>
   );
 }

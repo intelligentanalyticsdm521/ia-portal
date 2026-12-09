@@ -39,6 +39,11 @@ export function useHandoffDrafts() {
       const out = await spark.post<Env<{ item?: unknown }>>(`/api/v1/drafts/items/${encodeURIComponent(itemId)}/fix`, { key, undo });
       return readDetail(out?.data?.item ? { ...(out.data.item as object), itemId } : null);
     },
+    /** Edit on a draft (8 Dec 2026): the owner's words on the same draft; LUMEN checks them again and says what is still flagged. */
+    async edit(itemId: string, texts: Record<string, string>): Promise<{ item: DraftDetail | null; words: string }> {
+      const out = await spark.post<Env<{ item?: unknown; words?: string }>>(`/api/v1/drafts/items/${encodeURIComponent(itemId)}/version`, { texts, by: "person" });
+      return { item: readDetail(out?.data?.item ? { ...(out.data.item as object), itemId } : null), words: out?.data?.words || "" };
+    },
     async approve(itemIds: string[], when: string | null): Promise<string> {
       const out = await spark.post<Env<{ words?: string }>>("/api/v1/drafts/approve", { itemIds, when });
       return out?.data?.words || "Done.";
