@@ -102,7 +102,7 @@ export const TOPIC: HelpTopic = {
         "A transfer that paid you back for business costs on your personal card: open it, under A reimbursement to you? click Find the lines, tick them and click Match. Undo match puts it back.",
         "A payroll service's debit (its net pay or taxes): open it; when it reads This looks like your payroll paid (a date), click Match to payroll so it clears Payroll Liabilities and the wages count once (Not this hides it).",
         "The Inbox shows 100 lines a page. Previous and Next at the foot of the list turn the pages (it reads like 1-100 of 305); the count above the list is the whole Inbox. The search box and the pills look at the page you are on.",
-        "Keep going until the Inbox says Inbox zero. When nothing is left, the page says Nothing to review and offers See all bank lines (every line, with its category) and Connect a bank (to bring in more).",
+        "Keep going until the Inbox says Inbox zero. When nothing is left, the page says Nothing new here and offers See all bank lines (every line, with its category) and Connect a bank (to bring in more).",
       ],
     },
     {
@@ -387,7 +387,7 @@ export const TOPIC: HelpTopic = {
         "Open Ledger & Reporting → Ledger → Inbox.",
         "Type in Search by counterparty or description to find a line by who it was or what the bank called it.",
         "The tabs above the list are All, Uncategorized and Flagged. Click one to see only those lines; All shows everything again.",
-        "No inbox rows match your search means nothing fits what you typed: clear the search box. Inbox zero means there is nothing left to review. If lines are already in your books without a real category, the Inbox says how many and links to them on Transactions, under the Needs a category button.",
+        "No inbox rows match your search means nothing fits what you typed: clear the search box. Inbox zero means there is nothing left to review. If lines are already in your books without a real category, the Inbox says Nothing new here and how many lines still need a category, with the button Open lines that need a category (Transactions, Needs a category). If none do, it says so.",
       ],
     },
     {

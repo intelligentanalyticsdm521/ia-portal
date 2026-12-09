@@ -14,6 +14,7 @@ import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
 import { PRODUCT_COLORS } from "../../config/productTheme";
 // 27 Oct 2026: system sends never list; a journey's campaign shows its real sends.
+import { searchesAllStatuses } from "../../lib/campaignListView";
 import { isSystemCampaign, rowNumbers, openedWords, clickedWords, appOriginOf, statusBadgeOf, loadAllCampaigns, type CampaignListRowData } from "../../lib/campaignListRow";
 // Draft / Ready / Archived, Used by, and the campaign window (27 Oct 2026, D-CAMPAIGN-SENDS-DESIGN).
 import { lifecycleOf, lifecycleBadgeClass, LIFECYCLE_WORDS, sendStateNote, usedByText } from "../../lib/campaignWindow";
@@ -206,7 +207,10 @@ export function SparkCampaignsPage() {
   });
   // The pill counts follow the search box, as Invoices' do.
   const counts = campaignStatusCounts(filterCampaigns(channelRows, "all", search));
-  const shownRows = filterCampaigns(channelRows, status, search);
+  // Typing in the search looks in EVERY status (Codex base-structure r2: a search under Sent missed the drafts); the pill the
+  // owner picked stays, and "Searching all statuses" says so. Each row already shows its status.
+  const searchingAll = searchesAllStatuses(search);
+  const shownRows = filterCampaigns(channelRows, searchingAll ? "all" : status, search);
   // Opens on Sent when anything has been sent, so the newest sent campaign is the first row with no filter click
   // (Codex r3, 9 Dec 2026). Once, after the first read: a pill the owner picks afterwards stays.
   const openedOn = useRef(false);
@@ -417,7 +421,8 @@ export function SparkCampaignsPage() {
         />
       ) : (
         <>
-          {status === "sent" && (() => {
+          {searchingAll && <div className="mb-2 text-xs font-medium text-slate-600" data-campaign-search-all role="status">Searching all statuses</div>}
+          {status === "sent" && !searchingAll && (() => {
             const latest = latestSendSummary(channelRows);
             const target = latest?.id != null ? channelRows.find((c) => c.id === latest.id) : null;
             return latest ? (
