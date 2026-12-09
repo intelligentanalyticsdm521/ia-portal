@@ -16,7 +16,7 @@ import type { DoState } from "../lib/argusDoStore";
 import type { ChatMessage } from "../lib/askArgus";
 import { chatRouting, keptChatRouting, type ChatRouting, type RoutedEntry } from "../lib/idaRouting";
 import {
-  answersHow, chatLookedAt, chatUsage, keptChatUsage, kindsOfTurns, lookedAtOfSources, rulesFollowed,
+  answersHow, chatLookedAt, chatUsage, keptChatUsage, kindsOfTurns, lookedAtOfSources, overOfTurns, rulesFollowed,
   type AnswerHow, type ChatUsage, type LookedItem, type RuleLine,
 } from "../lib/idaWork";
 import { usedPercent, type CreditBalance, type UsagePlanAnswer } from "../lib/usagePlan";
@@ -82,7 +82,7 @@ export function useIdaWork({ doChat, doState, kept, api, show }: {
       looked: looked.filter((l) => !l.web),
       web: keptSources.filter((s) => s.kind === "web").length,
       usage,
-      rules: rulesFollowed(kinds, rules),
+      rules: rulesFollowed(kinds, rules, doChat ? overOfTurns(doState.entries) : {}),
       month: pct === null ? null : `${pct}%`,
       answers: doChat ? answersHow(doState.entries) : [],
     };

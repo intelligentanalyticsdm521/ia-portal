@@ -148,15 +148,17 @@ export function productOfJob(job: string | null | undefined): RoutedProduct | nu
 /**
  * A route's status:
  *   waiting   a card is waiting for the owner's OK
+ *   asking    IDA needs an answer before it can save anything (which customer, how big): nothing is saved yet
  *   allowed   the owner allowed it; the work is on its way
  *   done      done (or, for a look-up, read: nothing was changed)
  *   failed    it could not be done
  *   declined  the owner said no
  */
-export type RouteStatus = "waiting" | "allowed" | "done" | "failed" | "declined";
+export type RouteStatus = "waiting" | "asking" | "allowed" | "done" | "failed" | "declined";
 
 export const STATUS_WORDS: Readonly<Record<RouteStatus, string>> = Object.freeze({
   waiting: "Waiting for your OK",
+  asking: "Waiting for your answer, nothing saved yet",
   allowed: "Allowed",
   done: "Done",
   failed: "Not done",
@@ -166,6 +168,7 @@ export const STATUS_WORDS: Readonly<Record<RouteStatus, string>> = Object.freeze
 /** The column's shorter words ("Email draft · needs your OK"). */
 export const STATUS_SHORT: Readonly<Record<RouteStatus, string>> = Object.freeze({
   waiting: "needs your OK",
+  asking: "needs your answer, nothing saved yet",
   allowed: "allowed",
   done: "done",
   failed: "not done",
@@ -230,7 +233,7 @@ export function routesOfTurn(parts: readonly Part[], answered: Readonly<Record<s
       const what = p.card.job || "Proposal";
       const prior = out.findIndex((x) => x.product === product && x.what === what);
       if (prior >= 0) out.splice(prior, 1);
-      put({ product, what, status: cards[p.card.id.toLowerCase()] ? "allowed" : "waiting", href: p.card.open?.href || null, lookup: false });
+      put({ product, what, status: cards[p.card.id.toLowerCase()] ? "allowed" : p.card.kind === "draft" ? "waiting" : "asking", href: p.card.open?.href || null, lookup: false });
     } else if (p.type === "link") {
       const product = productOfHref(p.href);
       if (product && !out.some((x) => x.product === product && !x.lookup)) put({ product, what: p.label, status: "done", href: p.href, lookup: true });

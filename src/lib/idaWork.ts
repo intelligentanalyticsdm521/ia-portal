@@ -164,8 +164,18 @@ export function kindsOfTurns(turns: ReadonlyArray<{ from: string; parts?: readon
   return out;
 }
 
+/** The kinds whose card asked because the request was over the Always rule's per-day limit, with the numbers (Ask IDA pass 6). PURE. */
+export function overOfTurns(turns: ReadonlyArray<{ from: string; parts?: readonly Part[] }>): Record<string, { limit: number; size: number; onCard: number; before: number }> {
+  const out: Record<string, { limit: number; size: number; onCard: number; before: number }> = {};
+  for (const t of turns) {
+    if (t.from !== "argus" || !t.parts) continue;
+    for (const p of t.parts) if (p.type === "permission" && p.request.over) out[p.request.kind] = p.request.over;
+  }
+  return out;
+}
+
 /** Each kind with its rule as the business has it (GET /argus/do/permissions), else the default. PURE. */
-export function rulesFollowed(kinds: readonly string[], rules: readonly PermissionRule[] | null): RuleLine[] {
+export function rulesFollowed(kinds: readonly string[], rules: readonly PermissionRule[] | null, over: Readonly<Record<string, { limit: number; size: number; onCard: number; before: number }>> = {}): RuleLine[] {
   return kinds.map((kind) => {
     const r = (rules || []).find((x) => x.kind === kind) || null;
     const mode: PermissionMode = r?.mode || DEFAULT_MODES[kind] || "ask";
@@ -175,7 +185,11 @@ export function rulesFollowed(kinds: readonly string[], rules: readonly Permissi
     // An Always with a limit says it (Codex 8 Dec 2026 chase-late-invoices: the card said "more than the Always limit of
     // up to 10 a day" while this column said only "Always").
     const limit = mode === "always" && KIND_LIMITS[kind] ? `, ${limitWords({ kind, limit: r?.limit ?? null }).toLowerCase()}` : "";
-    return { kind, label: short, mode, words: `${short}: ${RULE_MODE_WORDS[mode]}${limit}` };
+    // The card asked because this request was over that limit: said here too, with the same numbers, so the two agree
+    // (Codex r7 chase-late-invoices: the card said 14 against 10 a day, this said it followed "Always, up to 10 a day").
+    const o = mode === "always" ? over[kind] : undefined;
+    const why = o ? `. This request came to ${o.size} today${o.before > 0 ? ` (${o.onCard} on the card + ${o.before} already sent today)` : ""}, over that limit of ${o.limit}, so IDA asked you first instead of following it` : "";
+    return { kind, label: short, mode, words: `${short}: ${RULE_MODE_WORDS[mode]}${limit}${why}` };
   });
 }
 

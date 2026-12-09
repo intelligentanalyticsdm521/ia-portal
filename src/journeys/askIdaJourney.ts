@@ -179,7 +179,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
       },
       {
         title: "How IDA did this",
-        body: "Where this went: each product IDA sent work to, like SPARK for an email or ARION for a post, with Waiting for your OK, Done or Not done; each line opens that item in its own product. Under it, what IDA looked at, what this chat used and the rules IDA followed. If a request needs a product your business doesn't have, IDA says so plainly and links to that product's plans; nothing is bought in the chat.",
+        body: "Where this went: each product IDA sent work to, like SPARK for an email or ARION for a post, with Waiting for your OK, Waiting for your answer, Started, Done or Not done; each line opens that item in its own product. Under it, what IDA looked at, what this chat used and the rules IDA followed. If a request needs a product your business doesn't have, IDA says so plainly and links to that product's plans; nothing is bought in the chat.",
         targetSelector: '[data-tour="ida-routing"]',
         placement: "left",
       },
