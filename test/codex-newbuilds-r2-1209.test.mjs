@@ -83,5 +83,5 @@ test("6. a held post's row has Edit the words that opens the draft with its edit
   assert.match(read("components", "ida", "IdaNeedsYou.tsx"), /data-ida-needs-edit>Edit the words<\/Link>/);
   assert.match(read("pages", "argus", "ArgusAgentPage.tsx"), /openEditor=\{params\.get\("edit"\) === "1"\}/);
   assert.match(read("components", "argus", "team", "NeedsYouList.tsx"), /openEditor=\{!!openEditor && !!onlyId && !!one\}/);
-  assert.match(read("components", "argus", "team", "NeedsYouCard.tsx"), /useState\(\(\) => openEditor && !!d\.approve\?\.edits_required/);
+  assert.match(read("components", "argus", "team", "NeedsYouCard.tsx"), /useState\(\(\) => openEditor && isHeldRow\(row\)/);
 });

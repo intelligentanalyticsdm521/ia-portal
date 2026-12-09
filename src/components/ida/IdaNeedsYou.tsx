@@ -17,6 +17,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { productColor, TONE, textOnColor } from "../../config/productTheme";
 import { BACK_TO_CHAT, NEEDS_EMPTY, NEEDS_FULL_LIST, NEEDS_HEAD, NEEDS_INTRO, NEEDS_LABEL } from "../../lib/askIda";
 import { PRODUCT_NAMES } from "../../lib/idaRouting";
+import { HELD_EDIT_WORDS } from "../../lib/team";
+import { oneLineOf } from "../argus/team/NeedsYouList";
 import { NEEDS_YOU_ROUTE } from "../../lib/chatWorkflows";
 import { NEEDS_FILTERS, answeredGone, type NeedsFrom, facetsOf, filterItems, selFromParams, selToParams, type NeedsItem, type NeedsSel } from "../../lib/idaNeedsYou";
 import type { IdaNeeds } from "../../hooks/useIdaNeedsYou";
@@ -174,6 +176,7 @@ export function NeedsPanelList({ needs, currentChatId, onFullList, onReview }: {
             <span className="pt-1.5"><Dot item={it} /></span>
             <span className="min-w-0 flex-1">
               <span className="block">{it.title}</span>
+              {it.held && <small className="block text-[11px] font-semibold text-amber-900" data-ida-needs-row-held>Held: {it.heldWords ? oneLineOf(it.heldWords) : "waiting for you to change the words"}</small>}
               <small className="block text-[11px] text-slate-500">
                 {mine ? (it.action.kind === "permission" && it.action.waitingOn ? `${it.source} · from this chat` : "From this chat") : it.source}
                 <QuickActions item={it} needs={needs} busy={state.busy === it.key} onReview={onReview} />
@@ -210,6 +213,9 @@ function NeedsCard({ item, needs, onOpenChat }: { item: NeedsItem; needs: IdaNee
       </div>
       {!(a.kind === "permission" && a.owner && a.request.owner) && <b className="text-slate-900">{item.title}</b>}
       {item.sub && a.kind !== "permission" && <span className="text-[12px] text-slate-600">{item.sub}</span>}
+      {item.held && item.heldWords && (
+        <span className="rounded bg-amber-50 px-2 py-1 text-[12px] text-amber-950 ring-1 ring-amber-200" data-ida-needs-held-words><b>Held:</b> {item.heldWords}</span>
+      )}
       {a.kind === "permission" && a.owner && a.request.owner && (
         <OwnerApprovalCard
           title={a.request.title} card={a.request.owner} createdAt={item.at} busy={busy}
@@ -260,6 +266,7 @@ function NeedsCard({ item, needs, onOpenChat }: { item: NeedsItem; needs: IdaNee
       {(a.kind === "review" || a.kind === "open") && (
         <div className="flex flex-wrap gap-1.5">
           {a.kind === "review" && a.editHref && <Link to={a.editHref} className={BTN} style={GO} data-ida-needs-edit>Edit the words</Link>}
+          {a.kind === "review" && a.editHref && <span className="self-center text-[11px] text-amber-900" data-ida-needs-edit-note>{HELD_EDIT_WORDS}</span>}
           <Link to={a.href} className={a.kind === "review" && a.editHref ? PLAIN : BTN} style={a.kind === "review" && a.editHref ? undefined : GO} data-ida-needs-review>{a.kind === "review" ? (a.editHref ? "Review" : "Review and approve") : "Review"}</Link>
           {a.kind === "review" && a.openHref && <Link to={a.openHref} className={PLAIN}>{a.openLabel || "Open it"}</Link>}
         </div>

@@ -18,7 +18,7 @@
 // A field the server does not send yet is simply not drawn (lib/draftPreview.ts
 // draftView), so an older row still shows.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ExternalLink, Globe2, Heart, MessageCircle, Moon, Repeat2, Send, Share2, Sun, ThumbsUp, Bookmark } from "lucide-react";
+import { BookOpen, ExternalLink, Globe2, Heart, MessageCircle, Moon, Repeat2, Send, Share2, Sun, ThumbsUp, Bookmark } from "lucide-react";
 import {
   CHANNEL_NAME, PREVIEW_DEVICES, articleDocument, blogBodyHtml, captionFor, cutCaption, deviceScale, emailDocument,
   hashtagCount, mockupChannels, pictureRatio, plainCaption, previewAnswer, type CarouselSlide, type DraftKind, type DraftView, type PreviewAnswer, type PreviewDevice,
@@ -27,6 +27,7 @@ import { inboxPreview } from "../../../design/email/inboxPreview";
 import type { MergeSample } from "../../../design/email/mergeTags";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { CarouselStrip, ReelPlayer } from "../../social/SocialMedia";
+import { IadmModal } from "../../IadmModal";
 
 export const CLOSE_PREVIEW_WORDS = "A close preview; each network's app draws it slightly differently.";
 
@@ -80,6 +81,8 @@ function BlogPreview({ view, loadPreview, refreshKey }: { view: DraftView; loadP
   const [answer, setAnswer] = useState<PreviewAnswer | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  // The whole article in its own window: the card's frame is a window onto a long page (agent output r4, 9 Dec 2026).
+  const [reading, setReading] = useState(false);
   const asked = useRef(false);
   const width = PREVIEW_DEVICES.find((d) => d.key === device)!.width;
   const local = useMemo(() => articleDocument({ title: view.title, html: blogBodyHtml(view), imageUrl: view.imageUrl }), [view]);
@@ -113,6 +116,7 @@ function BlogPreview({ view, loadPreview, refreshKey }: { view: DraftView; loadP
             {busy ? "Making the preview…" : answer ? "Try the preview again" : "Show the preview"}
           </button>
         )}
+        <button type="button" onClick={() => setReading(true)} className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:bg-slate-50" data-read-whole-article><BookOpen className="h-3 w-3" />Read the whole article</button>
         {real && (
           <a href={real} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-700 underline">
             <ExternalLink className="h-3 w-3" />Open it in a new tab
@@ -129,6 +133,14 @@ function BlogPreview({ view, loadPreview, refreshKey }: { view: DraftView; loadP
                 : "Drawn here in a plain style."}
       </p>
       {failed && <p className="text-[11px] text-rose-700" role="alert">{failed}</p>}
+      {reading && (
+        <IadmModal open onClose={() => setReading(false)} product="arion" eyebrow="ARION" size="lg" title={view.title || "The article"} subtitle="The whole article, as your website will show it.">
+          <div data-whole-article>
+            {real ? <ScaledFrame key="whole-real" width={width} height={Math.round(Math.max(420, (typeof window === "undefined" ? 800 : window.innerHeight) * 0.68))} src={real} title="Your website's preview of this post, in full" />
+              : <ScaledFrame key="whole-drawn" width={width} height={Math.round(Math.max(420, (typeof window === "undefined" ? 800 : window.innerHeight) * 0.68))} srcDoc={drawn} title="This post, in full" />}
+          </div>
+        </IadmModal>
+      )}
     </div>
   );
 }

@@ -217,9 +217,43 @@ export function articleDocument(o: { title?: string | null; html: string; imageU
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${ARTICLE_CSS}</style></head><body><article>${hero}${title}${html}</article></body></html>`;
 }
 
-/** The blog post's body as HTML: its HTML when the row has it, else its markdown made HTML. */
+const EMPTY_BITS = "(?:\\s|&nbsp;|<br\\s*/?>)*";
+
+/**
+ * An article's HTML without the blocks that show nothing: an empty list item, a list with no items, an empty paragraph, and a
+ * heading with nothing under it (the next heading is at its level or higher, or the article ends). Repeated until nothing more
+ * goes, because taking an empty list out can leave its heading bare (agent output r4, 9 Dec 2026, Codex r10: a heading, then an
+ * empty list). The same rule ARION applies when a draft is saved (arion-api lib/contentAgent/ownerNotes.js). PURE.
+ */
+export function dropEmptyBlocks(html: string | null | undefined): string {
+  let out = String(html ?? "");
+  if (!out) return out;
+  for (let pass = 0; pass < 6; pass++) {
+    const before = out;
+    out = out
+      .replace(new RegExp(`<li\\b[^>]*>${EMPTY_BITS}</li>`, "gi"), "")
+      .replace(new RegExp(`<(ul|ol)\\b[^>]*>${EMPTY_BITS}</\\1>`, "gi"), "")
+      .replace(new RegExp(`<(p|blockquote)\\b[^>]*>${EMPTY_BITS}</\\1>`, "gi"), "");
+    const parts = out.split(/(<h([1-6])\b[^>]*>[\s\S]*?<\/h\2>)/i);
+    const keep: string[] = [];
+    for (let i = 0; i < parts.length; i += 3) {
+      keep.push(parts[i] ?? "");
+      const whole = parts[i + 1];
+      if (!whole) continue;
+      const level = Number(parts[i + 2]);
+      const under = String(parts[i + 3] ?? "").replace(/<!--[\s\S]*?-->/g, "").trim();
+      const next = parts[i + 5] ? Number(parts[i + 5]) : null;
+      if (!(!under && (next == null || next <= level))) keep.push(whole);
+    }
+    out = keep.join("").replace(/\n{3,}/g, "\n\n");
+    if (out === before) break;
+  }
+  return out.trim();
+}
+
+/** The blog post's body as HTML: its HTML when the row has it, else its markdown made HTML; never an empty block. */
 export function blogBodyHtml(view: Pick<DraftView, "bodyHtml" | "body">): string {
-  return view.bodyHtml || markdownToHtml(view.body);
+  return dropEmptyBlocks(view.bodyHtml || markdownToHtml(view.body));
 }
 
 // ── Email ───────────────────────────────────────────────────────────────────

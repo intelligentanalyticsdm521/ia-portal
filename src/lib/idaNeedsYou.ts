@@ -19,7 +19,7 @@
 //
 // PURE but for the store's promises (no React, no DOM): hooks/useIdaNeedsYou.ts gives it the API clients.
 import type { NeedsYouRow, AgentKey } from "./team";
-import { agentOfRow, agentRoute } from "./team";
+import { agentOfRow, agentRoute, heldWordsOf, isHeldRow } from "./team";
 import { draftKindOf } from "./draftPreview";
 import type { FlowNeedsYouItem } from "./flowDefinition";
 import type { NeedsYouItem as ChatWorkflowItem } from "./chatWorkflows";
@@ -81,8 +81,10 @@ export interface NeedsItem {
   action: NeedsAction;
   /** What kind of thing it is (the Type filter). Read from the action when absent. */
   type?: NeedsType;
-  /** Held by the writing checks: the owner changes the words first (the Held filter). */
+  /** Held by a check it failed: the owner reads what was found and changes the words (the Held filter counts exactly these). */
   held?: boolean;
+  /** Why it is held, in the product's words (shown on the item wherever it says Held). */
+  heldWords?: string | null;
 }
 
 export const NEEDS_FILTERS: ReadonlyArray<{ key: "all" | NeedsFrom; label: string }> = Object.freeze([
@@ -155,10 +157,12 @@ export function agentItems(rows: readonly NeedsYouRow[], now: Date = new Date())
       source: withWhen(r.agent_label || (agent ? `${agent.toUpperCase()} agent` : "An agent"), agoWords(r.proposed_at, now)),
       at: r.proposed_at,
       type: draftKindOf(r),
-      held: !!r.decide?.approve?.edits_required,
+      // One answer for the chip, its count and the card (agent output r4, 9 Dec 2026): a rule's escalation AND a draft that failed its own quality check.
+      held: isHeldRow(r),
+      heldWords: isHeldRow(r) ? heldWordsOf(r) : null,
       // Review and approve opens THIS draft on its role's page, not the whole queue (Codex r8: it opened 13 items).
       // A held post also carries Edit the words: the same page with the editor already open (Codex 9 Dec 2026 r2: two presses to reach it).
-      action: { kind: "review" as const, href: agent ? agentRoute(agent, "needs-you", r.job_key || null, String(r.id)) : NEEDS_YOU_ROUTE, openHref: first?.href || null, openLabel: first?.label || null, ...(agent && r.decide?.approve?.edits_required && ["blog", "social"].includes(draftKindOf(r)) ? { editHref: `${agentRoute(agent, "needs-you", r.job_key || null, String(r.id))}&edit=1` } : {}) },
+      action: { kind: "review" as const, href: agent ? agentRoute(agent, "needs-you", r.job_key || null, String(r.id)) : NEEDS_YOU_ROUTE, openHref: first?.href || null, openLabel: first?.label || null, ...(agent && isHeldRow(r) && ["blog", "social"].includes(draftKindOf(r)) ? { editHref: `${agentRoute(agent, "needs-you", r.job_key || null, String(r.id))}&edit=1` } : {}) },
     };
   });
 }
