@@ -122,8 +122,8 @@ export function tickedKinds(fileNames: string[]): Set<string> {
   return out;
 }
 
-/** The line above the Connect and Upload tiles when Connect QuickBooks is not turned on for this business: both ways stay visible. */
-export const QBO_CONNECT_OFF = "Not turned on for your business yet. Upload the files below instead.";
+/** Where Connect QuickBooks is not available (his 18 Nov rule: no Connect card): one plain line that files are the way in today. */
+export const QBO_FILES_ONLY_LINE = "Upload your QuickBooks files below. A direct QuickBooks connection isn't available yet.";
 
 /** "Copy steps": the list as plain text for the clipboard. */
 export function copyStepsText(start: string, scope: MoveScope): string {

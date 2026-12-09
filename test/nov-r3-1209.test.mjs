@@ -6,7 +6,7 @@ import { templateHistoryLine } from "../src/lib/templateVersions.ts";
 import { savedTemplateEntries } from "../src/builder/templates.ts";
 import { startPanelWords, studioEntries } from "../src/design/studioTemplates.ts";
 import { totalsTiles, zeroCaption, OPENS_NOT_TRACKED_NOTE } from "../src/lib/campaignWindow.ts";
-import { tickedKinds, QBO_CONNECT_OFF } from "../src/pages/stella/accounting/moveQboWords.ts";
+import { tickedKinds, QBO_FILES_ONLY_LINE } from "../src/pages/stella/accounting/moveQboWords.ts";
 import { fitLeadType } from "../src/lib/leadFit.ts";
 
 const rd = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -44,15 +44,13 @@ test("n3-2. a zero Opened or Clicked with no delivery report says why", () => {
   assert.match(s, /\{OPENS_NOT_TRACKED_NOTE\}/);
 });
 
-test("n3-3. Move from QuickBooks shows both ways up top and a two-column checklist with ticks", () => {
+test("n3-3. Move from QuickBooks: a two-column checklist with ticks, and one line that files are the way in today", () => {
   const s = rd("src/pages/stella/accounting/MoveFromQuickBooks.tsx");
-  const top = s.indexOf("{ways ? <WaysCard");
-  assert.ok(top > 0 && top < s.indexOf('title="When do your books start in IDA?"'), "the two ways come before the start date");
-  assert.match(s, /<WaysOff scope=\{scope\} \/>/);
-  assert.match(s, /data-way="connect" aria-disabled="true"/);
+  assert.doesNotMatch(s, /WaysOff/, "the 18 Nov rule stands: no shown-but-off Connect tile");
+  assert.match(s, /\{!ways && <div data-files-only-line[^>]*>\{QBO_FILES_ONLY_LINE\}<\/div>\}/);
   assert.match(s, /data-checklist-grid style=\{\{[^}]*gridTemplateColumns: "repeat\(auto-fit, minmax\(min\(100%, 340px\), 1fr\)\)"/);
   assert.match(s, /data-ticked=\{got \? "yes" : "no"\}/);
-  assert.match(QBO_CONNECT_OFF, /Upload the files below/);
+  assert.equal(QBO_FILES_ONLY_LINE, "Upload your QuickBooks files below. A direct QuickBooks connection isn't available yet.");
   const t = tickedKinds(["Account_List.xlsx", "Trial Balance 2026.csv", "Open Invoices.xlsx"]);
   assert.deepEqual([...t].sort(), ["accounts", "open_invoices", "trial_balance"]);
   assert.equal(tickedKinds(["Invoice List.xlsx"]).has("open_invoices"), false);

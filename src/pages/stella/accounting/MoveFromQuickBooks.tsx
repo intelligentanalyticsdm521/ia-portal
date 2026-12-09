@@ -41,7 +41,7 @@ import {
   errorSentence, newMoveId, UNCONFIRMED_WARNING, REPLACES_WARNING, type MoveScope, type UnclearedLine, type CameOver,
   dayBefore, qboWays, qboConsent, qboReadLines, qboReadLineLabel, qboReadLineCount, readAtTime, QBO_READING, whatWeReadRows,
   QBO_WHAT_WE_READ, qboReadAs, qboRowReadAt, qboTaxIdNote, QBO_TAX_ID_DROP, QBO_TEN99_NOTE, QBO_BANK_STILL_TYPED,
-  qboBringInSentence, qboConnectedLine, qboProblem, tickedKinds, QBO_CONNECT_OFF, type QboStatus,
+  qboBringInSentence, qboConnectedLine, qboProblem, tickedKinds, QBO_FILES_ONLY_LINE, type QboStatus,
 } from "./moveQboWords";
 
 // ── what the server answers ──────────────────────────────────────────────────
@@ -467,8 +467,6 @@ export function MoveStartView({ scope, start, onStart, fileNames, onFiles, onRem
   }
   return (
     <>
-      {ways ? <WaysCard scope={scope} ways={ways} /> : <WaysOff scope={scope} />}
-
       <DbCard title="When do your books start in IDA?">
         <div data-tour="move-qbo-start" style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end" }}>
           <div style={{ width: 180 }}>
@@ -480,10 +478,13 @@ export function MoveStartView({ scope, start, onStart, fileNames, onFiles, onRem
         </div>
       </DbCard>
 
+      {ways && <WaysCard scope={scope} ways={ways} />}
+
       {(!ways || ways.way === "files") && <DbCard
         title="Get these files from QuickBooks Online"
         actions={<button type="button" style={linkBtn} onClick={copy} data-tour="move-qbo-copy"><Copy size={12} style={{ verticalAlign: -2, marginRight: 4 }} />{copied ? "Copied" : "Copy steps"}</button>}
       >
+        {!ways && <div data-files-only-line style={{ ...sub, marginBottom: 8 }}>{QBO_FILES_ONLY_LINE}</div>}
         <ol data-tour="move-qbo-files" data-checklist-grid style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 6 }}>
           {steps.map((f, i) => {
             const got = ticked.has(f.kind);
@@ -519,26 +520,6 @@ export function MoveStartView({ scope, start, onStart, fileNames, onFiles, onRem
 // ── the automatic way: screens 1 to 4 of MOCKUP_QBO_AUTO_MOVE_2026-11-19 ─────
 
 const qbBadge: React.CSSProperties = { display: "inline-grid", placeItems: "center", width: 30, height: 30, borderRadius: 8, background: "#E2E8F0", color: "#334155", fontWeight: 800, fontSize: 11, flex: "none" };
-
-/** Connect QuickBooks is not on for this business: both ways still show up top, the first one plainly off. */
-export function WaysOff({ scope }: { scope: MoveScope }) {
-  const w = qboWays(scope);
-  const tile: React.CSSProperties = { border: "1px solid #E2E8F0", borderRadius: 10, padding: "9px 12px", display: "flex", gap: 10, alignItems: "center", background: "#fff", minWidth: 0 };
-  return (
-    <DbCard title={w.title}>
-      <div data-tour="move-qbo-ways" data-ways-off style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 8 }}>
-        <div data-way="connect" aria-disabled="true" style={{ ...tile, opacity: 0.75 }}>
-          <span style={qbBadge}>QB</span>
-          <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, fontSize: 13 }}>{w.connect.title}</div><div style={faint}>{QBO_CONNECT_OFF}</div></div>
-        </div>
-        <div data-way="files" style={{ ...tile, border: `1.5px solid ${STELLA_RASPBERRY}` }}>
-          <span style={{ ...qbBadge, background: "#F1F5F9" }}><Upload size={13} /></span>
-          <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, fontSize: 13 }}>{w.files.title}</div><div style={faint}>{w.files.sub}</div></div>
-        </div>
-      </div>
-    </DbCard>
-  );
-}
 
 /** Screen 1: "How do you want to bring it over?" Connect QuickBooks (recommended) or Upload files. */
 export function WaysCard({ scope, ways }: { scope: MoveScope; ways: MoveWays }) {

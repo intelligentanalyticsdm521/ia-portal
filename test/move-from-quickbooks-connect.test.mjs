@@ -55,7 +55,7 @@ const DONE = {
 
 test("screen 1: two ways in after the start date; with no Intuit app the page is today's files-only page", () => {
   const withWays = text(render(h(MoveStartView, { scope: "full", start: START, onStart: noop, fileNames: [], onFiles: noop, onRemove: noop, ways: WAYS })));
-  assert.ok(withWays.indexOf("How do you want to bring it over?") < withWays.indexOf("When do your books start in IDA?"), "the two ways come first (Codex nov r3)");
+  assert.ok(withWays.indexOf("When do your books start in IDA?") < withWays.indexOf("How do you want to bring it over?"), "the start date stays first");
   assert.match(withWays, /Connect QuickBooks Recommended IDA reads your QuickBooks Online company for you: no exports\. About 5 minutes\./);
   assert.match(withWays, /Sign in to QuickBooks and pick your company IDA reads your accounts, customers, vendors, products, invoices, bills and balances Nothing comes over until you press Bring it all in/);
   assert.match(withWays, /QuickBooks Online only\. Using QuickBooks Desktop\? Upload files\./);
@@ -65,8 +65,7 @@ test("screen 1: two ways in after the start date; with no Intuit app the page is
   const filesChosen = text(render(h(MoveStartView, { scope: "full", start: START, onStart: noop, fileNames: [], onFiles: noop, onRemove: noop, ways: { ...WAYS, way: "files" } })));
   assert.match(filesChosen, /Get these files from QuickBooks Online.*Drop all your files here/, "Upload files opens today's list, unchanged");
   const today = text(render(h(MoveStartView, { scope: "full", start: START, onStart: noop, fileNames: [], onFiles: noop, onRemove: noop })));
-  assert.match(today, /How do you want to bring it over\? QB Connect QuickBooks Not turned on for your business yet\. Upload the files below instead\. Upload files/, "no Intuit app: both ways still show, Connect plainly off (Codex nov r3, over his 18 Nov no-card rule)");
-  assert.doesNotMatch(today, /Recommended|Sign in to QuickBooks and pick your company/, "no Connect card body");
+  assert.doesNotMatch(today, /How do you want to bring it over\?|Connect QuickBooks/, "no Intuit app: no Connect card (his 18 Nov rule)");
   assert.match(today, /Get these files from QuickBooks Online/);
   const connected = text(render(h(WaysCard, { scope: "full", ways: { ...WAYS, connected: true, company: "Summit Lawn & Landscape LLC" } })));
   assert.match(connected, /Connected to Summit Lawn & Landscape LLC Read again/);
