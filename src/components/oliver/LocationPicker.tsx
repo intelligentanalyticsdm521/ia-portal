@@ -31,7 +31,7 @@ export function LocationPicker() {
         aria-label="Location"
         value={loc.selectedLocationId}
         onChange={(e) => loc.setSelected(e.target.value || ALL_LOCATIONS)}
-        className="bg-transparent text-xs text-white outline-none cursor-pointer max-w-[180px]"
+        className="bg-transparent text-xs text-white outline-none cursor-pointer max-w-[180px] max-desk:max-w-[110px]"
         style={{ colorScheme: "dark" }}
       >
         <option value={ALL_LOCATIONS} style={{ color: "#0B1C24" }}>All locations</option>

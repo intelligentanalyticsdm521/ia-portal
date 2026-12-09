@@ -117,16 +117,16 @@ export function BusinessPicker({ fallback = null }: { fallback?: ReactNode }) {
   }
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="relative min-w-0 max-w-full">
       <button
         type="button"
         data-tour="business-picker"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="inline-flex max-w-[22rem] items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-sm font-semibold text-white/90 transition-colors hover:bg-white/20"
+        className="inline-flex min-w-0 max-w-[min(22rem,100%)] items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-sm font-semibold text-white/90 transition-colors hover:bg-white/20"
       >
-        <span className="hidden opacity-80 lg:inline">Business:</span>
+        <span className="hidden opacity-80 desk:inline">Business:</span>
         <b className="truncate">{label}</b>
         <ChevronDown className="h-4 w-4 shrink-0 opacity-80" aria-hidden="true" />
       </button>
