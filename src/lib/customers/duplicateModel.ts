@@ -188,6 +188,11 @@ export function inlineMatchWords(m: CustomerMatch): { text: string; button: stri
   return { text: `${name} already has ${what}. Add these details to ${first} instead?`, button: `Add these details to ${name}`, first };
 }
 
+/** The matches the foot card still shows: those the inline card under the email/phone does not already cover (a match shows once). */
+export function footerMatches(matches: CustomerMatch[], inlineShowing: boolean): CustomerMatch[] {
+  return inlineShowing ? matches.filter((m) => inlineMatchWords(m) === null) : matches;
+}
+
 export function savesOnPress(m: CustomerMatch, answer: AnswerId): boolean {
   return answer === "use" && (m.case === "already_customer" || m.case === "spark_contact");
 }

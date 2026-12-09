@@ -55,7 +55,7 @@ import {
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
-  decisionFrom, holdReason, keepAnswers, liveMatches, matchId, savesOnPress, isBusinessContact, inlineMatchWords,
+  decisionFrom, holdReason, keepAnswers, liveMatches, matchId, savesOnPress, isBusinessContact, inlineMatchWords, footerMatches,
   type Answers, type AnswerId, type CustomerMatch,
 } from "../../lib/customers/duplicateModel";
 
@@ -461,7 +461,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
               : <SparkExtras state={s} onChange={patch} accent={accent} accentBg={accentBg} />}
 
             <div ref={dupRef}>
-              <DuplicateCheck matches={shownMatches} answers={answers} product={product} typedName={recordName(s)} accent={accent}
+              <DuplicateCheck matches={footerMatches(shownMatches, !biz && !oliver)} answers={answers} product={product} typedName={recordName(s)} accent={accent}
                 onAnswer={pressAnswer}
                 onQuoteAsHomeowner={oliver ? quoteAsHomeowner : undefined} />
               {hold && <div role="alert" data-testid="add-dup-hold" className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">{hold}</div>}

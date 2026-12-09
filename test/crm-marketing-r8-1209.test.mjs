@@ -36,3 +36,12 @@ test("Call list: summary in the header, Filter row folded, plan usage behind a b
   assert.match(read("src/styles/index.css"), /max-height: 699px\) \{ \.spark-page-header \{ padding: 8px 20px/);
   assert.match(callSummaryLine([{ task_id: 1, name: "P0", due_at: null }]), /^1 call\. First: P0/);
 });
+
+test("a match shows once: the foot card skips what the inline card under email or phone covers", async () => {
+  const { footerMatches } = await import("../src/lib/customers/duplicateModel.ts");
+  const same = { kind: "person", case: "already_customer", name: "Drew Zzfive", matched_on: "email", id: 1 };
+  const other = { kind: "person", case: "same_phone", name: "Pat Lee", id: 2 };
+  assert.deepEqual(footerMatches([same, other], true), [other]);
+  assert.deepEqual(footerMatches([same, other], false), [same, other]);
+  assert.match(read("src/components/customers/AddCustomerDrawer.tsx"), /<DuplicateCheck matches=\{footerMatches\(shownMatches, !biz && !oliver\)\}/);
+});
