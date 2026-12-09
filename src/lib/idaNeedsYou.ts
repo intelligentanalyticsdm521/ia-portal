@@ -110,6 +110,31 @@ export function agoWords(iso: string | null | undefined, now: Date = new Date())
 const withWhen = (words: string, when: string) => (when ? `${words} · ${when}` : words);
 const isProduct = (v: unknown): v is RoutedProduct => typeof v === "string" && (ROUTED_PRODUCTS as readonly string[]).includes(v);
 
+/**
+ * Twins leave the list (owner defect 9 Dec 2026: "Plan January 2027 ...?" x8, "Post this on Facebook now?" x8). Two chat cards that are
+ * the same ask (same action, same words, same lines) are one: the newest stays, the older is gone. Two agent rows about the same draft
+ * (the same link to open it) are one too. LUMEN supersedes twins as they are asked; this keeps the list true for any that were already
+ * waiting, so the Needs you count (counts.all) is the length of the list the owner sees. Order is kept. PURE.
+ */
+export function collapseTwins(items: readonly NeedsItem[]): NeedsItem[] {
+  const idOf = (i: NeedsItem): string | null => {
+    if (i.action.kind === "permission") {
+      const r = i.action.request;
+      return `chat|${i.action.owner ? "owner" : "own"}|${r.tool}|${r.title}|${(r.bullets || []).join("|")}`;
+    }
+    if (i.from === "agent" && i.action.kind === "review" && i.action.openHref) return `draft|${i.action.openHref}`;
+    return null;
+  };
+  const newest = new Map<string, NeedsItem>();
+  for (const i of items) {
+    const id = idOf(i);
+    if (id === null) continue;
+    const seen = newest.get(id);
+    if (!seen || (Date.parse(i.at || "") || 0) > (Date.parse(seen.at || "") || 0)) newest.set(id, i);
+  }
+  return items.filter((i) => { const id = idOf(i); return id === null || newest.get(id) === i; });
+}
+
 /** The chats document's chats, as the list reads them (lib/askArgus.ts Chat). */
 export interface ChatLike { id: string; title: string; do_conversation_id?: string | null }
 
@@ -436,13 +461,13 @@ export function createNeedsStore(): NeedsStore {
         else if (f.value.failed > 0) failures.push(`${f.value.failed} ${f.value.failed === 1 ? "workflow" : "workflows"} could not be read, so ${f.value.failed === 1 ? "it is" : "they are"} not in this list.`);
         if (c.status === "rejected") failures.push(NEEDS_FAILED.chatWorkflows);
         if (hb.status === "rejected") failures.push(NEEDS_FAILED.handoff);
-        const items = [
+        const items = collapseTwins([
           ...chatItems(w.status === "fulfilled" ? w.value : [], r.chats(), now),
           ...batchItems(hb.status === "fulfilled" ? hb.value : []),
           ...(wItem ? [wItem] : []),
           ...agentItems(a.status === "fulfilled" ? withoutWeek(a.value.rows, week) : [], now),
           ...workflowItems(f.status === "fulfilled" ? f.value.items : [], c.status === "fulfilled" ? c.value : [], now),
-        ];
+        ]);
         set({ items, counts: countsOf(items), failures, loading: false, loaded: true, readAt: Date.now() });
       })().finally(() => { reading = null; });
       return reading;
