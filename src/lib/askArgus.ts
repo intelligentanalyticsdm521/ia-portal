@@ -619,6 +619,32 @@ export const SHARED_HISTORY_TITLE = "Ask IDA history";
 export const LEGACY_SHARED_HISTORY_TITLE = "Ask ARGUS history";
 
 /**
+ * Since 9 Nov 2026 every chat has its own conversation, so only a conversation that STARTED before then is the old
+ * shared one (Ask IDA pass 5, Codex 8 Dec 2026: the chat list held 40 "Ask IDA history" chats, one per fresh browser:
+ * the import took the person's LATEST conversation, a newer one with no chat of its own, such as a conversation
+ * started outside the chat list, and listed it under that name).
+ */
+export const OWN_CONVERSATION_SINCE = "2026-11-09T00:00:00.000Z";
+
+/** Did this conversation start before every chat had its own (so it is the old shared one)? PURE. */
+export function isSharedEra(firstAt: string | null | undefined): boolean {
+  const t = firstAt ? Date.parse(firstAt) : NaN;
+  return Number.isFinite(t) && t < Date.parse(OWN_CONVERSATION_SINCE);
+}
+
+/**
+ * The "Ask IDA history" chats that were filed by mistake (a conversation that started on or after 9 Nov 2026) come
+ * out of the list, remembered as deleted so another browser's copy never brings them back. The same state when there
+ * are none. PURE.
+ */
+export function withoutMisfiledHistory(state: AskArgusState): AskArgusState {
+  const wrong = state.chats.filter((c) => c.id.startsWith("chat_do_")
+    && (c.title === SHARED_HISTORY_TITLE || c.title === LEGACY_SHARED_HISTORY_TITLE)
+    && !!c.created_at && !isSharedEra(c.created_at));
+  return wrong.reduce((s, c) => deleteChat(s, c.id), state);
+}
+
+/**
  * A chat's title on screen. The old shared conversation's chat (id chat_do_<id>,
  * lib/argusDoChats.ts) saved before the rename still holds "Ask ARGUS history";
  * it reads "Ask IDA history". Only that exact stored title on that chat is

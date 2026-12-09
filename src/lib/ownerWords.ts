@@ -31,6 +31,17 @@ export const OWNER_WORDS = Object.freeze({
   newVersion: "The new version",
 });
 
+/**
+ * The line after "Still writing (N s)..." (Ask IDA pass 5, Codex 8 Dec 2026 notes-then-answers: at 39 s the card still
+ * said only "It shows here when it's done", with no word of how long or what to do). A rewrite takes about a minute;
+ * past 90 seconds the card says it is taking longer and that the owner can leave. PURE.
+ */
+export function rewriteWaitWords(seconds: number): string {
+  return seconds > 90
+    ? "It's taking longer than usual. You can leave this chat: the new version shows here, and in Needs you, when it's done."
+    : "A rewrite takes about a minute. It shows here when it's done.";
+}
+
 /** The prompt line ARION leaves where the owner's part goes ("[Brandon: your personal hook goes here ...]"). */
 const SLOT = /\[([^\]\n]{6,600})\]/g;
 

@@ -13,7 +13,7 @@
 // the same chat, and a chat deleted from the list is never brought back.
 //
 // PURE: no React; the api, the session and the storage are handed in.
-import { SHARED_HISTORY_TITLE, newChat, type AskArgusState, type StorageLike } from "./askArgus";
+import { SHARED_HISTORY_TITLE, isSharedEra, newChat, type AskArgusState, type StorageLike } from "./askArgus";
 import { takeLegacyConversationId, type ArgusDoApi, type DoStorage } from "./argusDo";
 import type { ChatSession } from "./askArgusSession";
 
@@ -78,6 +78,9 @@ export async function importSharedConversation(opts: {
     try { storage?.setItem(importedKey(businessId), "1"); } catch { /* fine */ }
     if (!conv.conversationId || conv.turns.length === 0) return false;
     const at = conv.turns.map((t) => (t as { at?: string | null }).at || null).filter((x): x is string => !!x);
+    // Only the old shared conversation (started before 9 Nov 2026) is "Ask IDA history"; a newer one is never filed
+    // under that name (Ask IDA pass 5).
+    if (!isSharedEra(at[0] || null)) return false;
     const nowIso = (opts.now || (() => new Date().toISOString()))();
     const before = session.get().state;
     session.update((s) => withSharedHistory(s, { conversationId: conv.conversationId as string, firstAt: at[0] || null, lastAt: at[at.length - 1] || null }, nowIso));

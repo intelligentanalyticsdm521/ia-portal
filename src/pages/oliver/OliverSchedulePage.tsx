@@ -10,7 +10,8 @@
 // numbers match what's on the grid.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { dayFromSearch } from "../../lib/scheduleDayLink";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useOliverLocations } from "../../hooks/useOliverLocations";
 import { withLocation } from "../../lib/oliverLocations";
@@ -63,6 +64,8 @@ export function OliverSchedulePage() {
   const insightsPayload = useProductInsightsPayload('oliver').payload;
   const { get, post, patch, del, ready } = useOliverApi();
   const navigate = useNavigate();
+  // ?day=YYYY-MM-DD (IDA links an overbooked day): that day's calendar opens on the grid.
+  const askedDay = dayFromSearch(useLocation().search);
   const loc = useOliverLocations();
   // The job opened from the calendar — the same job panel the Job Board's
   // List rows open (Brandon W-OB-05: "in the full calendar I can't click the
@@ -248,6 +251,7 @@ export function OliverSchedulePage() {
           <div className="iadm-card-body">
             <UnifiedCalendarGrid
               kinds="job,booking"
+              initialDay={askedDay}
               locationId={loc.selectedLocationId}
               onDropJob={scheduleJobOnDay}
               reloadKey={reloadKey}

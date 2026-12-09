@@ -104,10 +104,18 @@ export const DATE_RANGES: ReadonlyArray<{ key: string; label: string }> = Object
   { key: "next30", label: "Next 30 days" },
   { key: "month", label: "This month" },
   { key: "quarter", label: "This quarter" },
+  // Ask IDA's "projected sales next quarter" opens the report here (?dates=nextquarter, Ask IDA pass 5).
+  { key: "nextquarter", label: "Next quarter" },
   { key: "year", label: "This year" },
   { key: "last90", label: "Last 90 days" },
   { key: "all", label: "All dates" },
 ]);
+
+/** The Dates choice an address asks for (?dates=nextquarter, ?dates=all), else Next 90 days. PURE. */
+export function datesFromSearch(search: string): string {
+  const v = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("dates") || "";
+  return DATE_RANGES.some((d) => d.key === v) ? v : "next90";
+}
 
 export function dateRange(key: string, now: Date = new Date()): { from: string | null; to: string | null } {
   const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
@@ -117,6 +125,7 @@ export function dateRange(key: string, now: Date = new Date()): { from: string |
     case "next90": return { from: day(y, m, d), to: day(y, m, d + 90) };
     case "month": return { from: day(y, m, 1), to: day(y, m + 1, 0) };
     case "quarter": { const q = Math.floor(m / 3) * 3; return { from: day(y, q, 1), to: day(y, q + 3, 0) }; }
+    case "nextquarter": { const q = Math.floor(m / 3) * 3 + 3; return { from: day(y, q, 1), to: day(y, q + 3, 0) }; }
     case "year": return { from: day(y, 0, 1), to: day(y, 11, 31) };
     case "last90": return { from: day(y, m, d - 90), to: day(y, m, d) };
     default: return { from: null, to: null };

@@ -22,7 +22,7 @@
 // Ask IDA (approved mockup walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html, 11 Nov 2026): the same
 // conversation in three sizes. variant small = the bubble's small chat (state A), panel = the
 // docked side panel (state B, "Reply to IDA"), page = the full chat page (state C: the quick
-// asks above the box and "IDA asks before it sends, posts or charges anything." under it).
+// asks above the box and "IDA asks before it sends, posts or changes anything." under it).
 // Your words sit on the right in the action color; IDA's answers beside its orb.
 // Ask IDA v2 (MOCKUP_IDA_CHAT_2026-11-16, 16 Nov 2026): the empty chat shows the HD IDA AI logo and its
 // starts name the page you are on (lib/argusDo.ts doEmptyStarts); each answer that read something carries
