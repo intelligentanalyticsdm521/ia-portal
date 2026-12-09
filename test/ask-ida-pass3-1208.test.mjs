@@ -25,7 +25,8 @@ const deps = (turns = []) => ({ matchIntent, searchSteps: searchJourneySteps, he
 
 test("ask-ida-pass3-1208 show: a show card draws each written draft's article in the chat, the first open", () => {
   const card = read("src/components/argus/knowledge/ContentActionCard.tsx");
-  assert.match(card, /\{act === "show" && shown\.filter\(\(i\) => i\.status === "drafted"\)\.map\(\(i, n\) => \(/);
+  // Ask IDA pass 5: a list card (p.list) draws document cards only; every other show card draws the articles.
+  assert.match(card, /\{act === "show" && !listOnly && shown\.filter\(\(i\) => i\.status === "drafted"\)\.map\(\(i, n\) => \(/);
   assert.match(card, /<FoldedArticle md=\{i\.draft_body\} open=\{n === 0\} \/>/);
   assert.match(card, /data-content-read=\{i\.item_id\}/);
   // The same reader as the owner-words card: Read the article / Hide the article.

@@ -45,6 +45,7 @@ import { writeOrder } from "../../../lib/contentPlanChat";
 import { formatInZone, type PlanItem } from "../../../lib/agentKnowledge";
 import type { ContentActionKind } from "../../../lib/argusDo";
 import { DraftDocs } from "./DraftDocs";
+import { docRows } from "../../../lib/chatDocuments";
 import { ArticleBody, FoldedArticle, OtherPieces, QuestionsBox } from "./ContentPlanChatCard";
 
 const DONE_KEY = (id: string) => `ida.contentAction.${id}`;
@@ -79,6 +80,8 @@ export interface ContentActionProps {
   keep?: boolean;
   /** action answer: the owner's notes, saved into the piece's notes box with keep, never sent (ask-ida-pass4-1208). */
   notes?: string | null;
+  /** action show: the pieces as small document cards only (Ask IDA pass 5: the waiting list, this month's posts). */
+  list?: boolean;
 }
 
 const PIECE_KEY = (id: string) => `ida.contentPiece.${id}`;
@@ -340,6 +343,9 @@ export function ContentActionCard(p: ContentActionProps) {
   const answerItem = act === "answer" ? shown.find((i) => i.item_id === p.items[0] && i.status === "questions") || null : null;
   const allAnswered = !!answerItem && (answerItem.questions || []).every((q) => q.a && q.a.trim());
   const rewritten = shown.filter((i) => sent.includes(i.item_id) && i.status === "drafted");
+  // A list card (the waiting list, this month's posts; Ask IDA pass 5): one small document card per piece, Preview opens it in
+  // the right pane; no article or questions drawn in the chat (Brandon 20 Nov 2026: one small card per draft).
+  const listOnly = p.list === true;
 
   return (
     <div className="space-y-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-[13px] text-slate-800" data-do-part="content_action" data-content-action={p.action}>
@@ -386,12 +392,12 @@ export function ContentActionCard(p: ContentActionProps) {
       ))}
       {/* Each written draft named: a document card, opening in the right pane. */}
       <DraftDocs
-        drafts={shown.filter((i) => i.status === "drafted").map((i) => ({ n: numbers.get(i.item_id) || 0, item: i }))}
+        drafts={(listOnly ? docRows(shown) : shown.filter((i) => i.status === "drafted")).map((i) => ({ n: numbers.get(i.item_id) || 0, item: i }))}
         tz={tz} waitingOf={sources.waitingOf} weekOf={sources.weekOf} brand={sources.brand} busy={busy}
         onApprove={(i) => void approve(i)} loadPreview={sources.loadPreview}
       />
       {/* show: each written draft's article in the chat, the first open and the others one tap away (ask-ida-pass3-1208). */}
-      {act === "show" && shown.filter((i) => i.status === "drafted").map((i, n) => (
+      {act === "show" && !listOnly && shown.filter((i) => i.status === "drafted").map((i, n) => (
         <section key={`read-${i.item_id}`} className="space-y-1" aria-label={i.draft_title || i.topic} data-content-read={i.item_id}>
           <p className="text-[11px] font-semibold text-slate-900">{i.draft_title || i.topic}</p>
           <FoldedArticle md={i.draft_body} open={n === 0} />
@@ -424,10 +430,10 @@ export function ContentActionCard(p: ContentActionProps) {
         </p>
       ))}
       {/* A piece that needs the owner's words: its first draft and questions, answered here; any other one tap away. */}
-      {!asks && act !== "answer" && asking[0] && (
+      {!asks && act !== "answer" && !listOnly && asking[0] && (
         <QuestionsBox key={asking[0].item_id} item={asking[0]} {...ownerPieceStep(mineRows, asking[0].item_id)} tz={tz} busy={answering} onSend={(a, n) => void sendAnswers(asking[0], a, n)} />
       )}
-      {!asks && act !== "answer" && asking[0] && <OtherPieces items={asking.slice(1)} tz={tz} onRead={setFocus} />}
+      {!asks && act !== "answer" && !listOnly && asking[0] && <OtherPieces items={asking.slice(1)} tz={tz} onRead={setFocus} />}
       {rows !== null && p.action === "remove" && p.items.filter((id) => !shown.some((i) => i.item_id === id)).length > 0 && (
         <p className="text-[11px] text-slate-600">{p.items.filter((id) => !shown.some((i) => i.item_id === id)).length === 1 ? "It is" : "They are"} no longer in the plan.</p>
       )}

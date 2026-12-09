@@ -158,6 +158,8 @@ export type Part =
   | { type: "content_action"; id: string; month: string; roles: string[]; action: ContentActionKind; items: string[]; refs: string[]; change: string | null; date: string | null; answers: string[] | null; words: string; at?: string | null;
       /** action draft: ONE new blog piece on the owner's topic (ask-ida-owner-words-1208), with or without their questions. */
       topic?: string | null; ownerInput?: boolean; question?: number | null; keep?: boolean;
+      /** action show: the pieces as document cards only, no article or questions drawn (Ask IDA pass 5: the waiting list and this month's posts). */
+      list?: boolean;
       /** action answer: the owner's notes on the piece, saved into its notes box, never sent (ask-ida-pass4-1208, bank c05#2). */
       notes?: string | null }
   /**
@@ -415,6 +417,7 @@ export function readPart(v: unknown): Part | null {
         at: !Number.isNaN(Date.parse(str(v.at))) && str(v.at) ? str(v.at) : null,
         ...(ownRow ? { topic, ownerInput: v.ownerInput !== false } : {}),
         ...(Number.isInteger(v.question) && (v.question as number) >= 1 && (v.question as number) <= 10 ? { question: v.question as number } : {}), ...(v.keep === true ? { keep: true } : {}),
+        ...(action === "show" && v.list === true ? { list: true } : {}),
         ...(action === "answer" && typeof v.notes === "string" && v.notes.trim() ? { notes: v.notes.trim().slice(0, 2000) } : {}),
       };
     }
