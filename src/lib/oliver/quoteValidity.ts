@@ -44,6 +44,19 @@ export function isSentUnanswered(status: string, validUntil: string | null | und
   return g === "waiting" || g === "expired";
 }
 
+/** Inside Sent, the two kinds are told apart (Codex phone r9, trust 2: Expired rows had no explanation). */
+export const SENT_GROUPS: Array<{ key: "waiting" | "expired"; label: string }> = [
+  { key: "waiting", label: "Waiting for an answer" },
+  { key: "expired", label: "Expired, never answered" },
+];
+
+export function splitSent<T extends { status: string; validUntil?: string | null }>(rows: T[], now: number = Date.now()): Array<{ key: "waiting" | "expired"; header: string; rows: T[] }> {
+  return SENT_GROUPS.map((g) => {
+    const mine = rows.filter((r) => statusGroupOf(r.status, r.validUntil ?? null, now) === g.key);
+    return { key: g.key, header: `${g.label} (${mine.length})`, rows: mine };
+  }).filter((g) => g.rows.length > 0);
+}
+
 /** The line under an empty "Waiting for answer" filter (Codex money-loop r4, quote-to-job). */
 export function noneWaitingLine(expired: number): string {
   return expired > 0 ? `None waiting. ${expired} expired. Extend one to send it again.` : "None waiting.";

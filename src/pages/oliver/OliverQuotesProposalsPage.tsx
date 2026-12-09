@@ -15,7 +15,7 @@ import { CreateProposalDrawer, ProposalDetailDrawer, type Proposal } from "./Oli
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { quoteNumberOf, loadAllQuotes } from "../../lib/quoteNumber";
 import { amountWords } from "../../lib/proposalFlow/amountWords";
-import { shownStatus, statusGroupOf, isSentUnanswered, QUOTE_STATUS_PILLS, noneWaitingLine } from "../../lib/oliver/quoteValidity";
+import { shownStatus, statusGroupOf, isSentUnanswered, splitSent, QUOTE_STATUS_PILLS, noneWaitingLine } from "../../lib/oliver/quoteValidity";
 import { ProposalFlow } from "../../components/proposalFlow/ProposalFlow";
 // D-04 / D-14 row buttons and the confirm, shared with the OLIVER customer
 // window's Proposals tab (D-CUSTOMER-WINDOW-ROWS-DONT-OPEN, 18 Nov 2026).
@@ -537,6 +537,12 @@ export function OliverQuotesProposalsPage() {
         onSearchChange={setSearch}
         searchPlaceholder="Search documents…"
         focusSearchSignal={focusSearch}
+        phoneChips={
+          <button type="button" data-quotes-sent-chip aria-pressed={statusFilter === "sent"} style={filterPill(statusFilter === "sent")}
+            onClick={() => setStatusFilter(statusFilter === "sent" ? "" : "sent")}>
+            Sent <span style={{ opacity: 0.7 }}>{statusPills.find((p) => p.key === "sent")?.count ?? 0}</span>
+          </button>
+        }
         rightSlot={
           <div data-quotes-awaiting-wrap style={{ display: "flex", gap: 8, alignItems: "center" }}>
             {/* Codex desktop r2 (9 Dec 2026, quote-customer-details): "had to use both Sent and Quotes". One press, first in the row, named for what it shows. */}
@@ -561,12 +567,27 @@ export function OliverQuotesProposalsPage() {
         />
       ) : (
         <>
+        {statusFilter === "sent" ? (
+          // Codex phone r9: Sent holds two different things; each gets a header line that says which.
+          splitSent(rows).map((g) => (
+            <div key={g.key} data-quotes-sent-group={g.key} style={{ marginBottom: 12 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "#334155", margin: "8px 2px" }}>{g.header}</div>
+              <DataTable<Row>
+                rows={g.rows.slice(0, shown)}
+                rowKey={(r) => `${r.kind}:${r.id}`}
+                columns={columns}
+                onRowClick={(r) => setDetail({ kind: r.kind, id: r.id })}
+              />
+            </div>
+          ))
+        ) : (
         <DataTable<Row>
           rows={rows.slice(0, shown)}
           rowKey={(r) => `${r.kind}:${r.id}`}
           columns={columns}
           onRowClick={(r) => setDetail({ kind: r.kind, id: r.id })}
         />
+        )}
         {rows.length > shown && (
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10, fontSize: 13 }} data-quotes-show-more>
             <span style={{ color: "#64748B" }}>Showing the newest {shown} of {rows.length}.</span>

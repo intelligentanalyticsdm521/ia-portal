@@ -487,7 +487,7 @@ export const TOPIC: HelpTopic = {
         "Open Invoicing & Administration → Billing → Quotes & Proposals and click the quote.",
         "Under Line items, click Edit. Change a Description, Qty or unit price, click + Line to add one, or the X on a row to remove it. Change Valid until and the Notes there too. Click Save changes.",
         "If it was already sent, send it again so the customer has the new price: Duplicate makes a fresh draft you can send with Send to customer.",
-        "The pill on each row shows where it stands: Draft, Sent, Viewed, Accepted, Declined, Expired or Invoiced.",
+        "The pill on each row shows where it stands: Draft, Sent, Viewed, Accepted, Declined, Expired or Invoiced. The Sent filter lists the ones the customer has not answered in two groups, Waiting for an answer and Expired, never answered, each with its count; on a phone Sent is a button beside Filters.",
       ],
     },
     {

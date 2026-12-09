@@ -24,6 +24,7 @@ import { InvoiceCreateForm } from "./InvoiceCreateForm";
 import { ReadyToInvoicePanel } from "./ReadyToInvoicePanel";
 import { WhoToChasePanel } from "./WhoToChasePanel";
 import { CustomerModal } from "../../components/oliver/customer/CustomerModal";
+import { invoiceStateLine } from "../../lib/oliver/phoneRows";
 import { chaseRowTarget } from "../../lib/oliver/whoToChase";
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
@@ -696,6 +697,15 @@ export function OliverInvoicesPage() {
             rows={filtered}
             columns={columns}
             rowKey={(r) => r.id}
+            phoneLine={(r) => (
+              <span data-invoice-line className="block min-w-0">
+                <span className="flex items-baseline justify-between gap-2 text-sm">
+                  <span className="min-w-0 truncate font-semibold text-slate-900">{r.customerName || r.invoiceNumber}</span>
+                  <span className="shrink-0 font-semibold tabular-nums">{fmtMoney(r.amount)}</span>
+                </span>
+                <span className="block truncate text-[11px] text-slate-600" data-invoice-state>{r.invoiceNumber} · {invoiceStateLine(r.status, isLateRow(r))} · due {fmtDay(r.dueDate)}</span>
+              </span>
+            )}
             onRowClick={(r) => setDetailId(r.id)}
             sort={sort}
             onSortChange={setSort}

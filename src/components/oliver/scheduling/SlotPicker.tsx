@@ -496,6 +496,12 @@ export function SlotPicker({
               </div>
             );
           })()}
+          {strip && dayResp && dayResp !== "error" && (
+            // Codex phone r9 (clarity 3): "13 open" did not match the booked 10:00 slots. The number counts open START times, the same ones as the chips.
+            <div className="text-[11px] text-slate-600" data-slot-picker-count-line>
+              {openCountOfDay(dayResp)} open start {openCountOfDay(dayResp) === 1 ? "time" : "times"} on {longDay(day)}, every {dayResp.increment_minutes || 30} minutes; booked ones are struck through.
+            </div>
+          )}
           {strip ? (typedCoversFull && typedCheck?.problems.length ? null :
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1" data-slot-picker-times-row aria-label={`Open times, ${longDay(day)}`}>
               {dayLoading ? <span className="text-xs text-slate-500">Loading times…</span>

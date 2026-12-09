@@ -109,13 +109,15 @@ interface Props<T> {
    *  arrows and leaves the rows in the order it was given. */
   sort?: SortState;
   onSortChange?: (sort: SortState) => void;
+  /** Phone only: one compact line per row instead of a card (Codex phone r9: long lists were too tall). */
+  phoneLine?: (row: T) => ReactNode;
 }
 
 export function DataTable<T>({
   rows, columns, rowKey, onRowClick, rowClassName,
   emptyMessage = "No records found.", emptyAction, initialSort,
   selectedIds, onSelectionChange, isRowSelectable, onRowCheckboxClick, rowAttrs,
-  sort: heldSort, onSortChange,
+  sort: heldSort, onSortChange, phoneLine,
 }: Props<T>) {
   const selectable = !!(selectedIds && onSelectionChange);
   const [ownSort, setSort] = useState<SortState>(initialSort ?? null);
@@ -168,6 +170,39 @@ export function DataTable<T>({
   const cell = (c: Column<T>, row: T): ReactNode =>
     c.render ? c.render(row) : ((row as never)[c.key as never] as ReactNode);
 
+  if (isPhone && phoneLine) {
+    return (
+      <div data-phone-lines className="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white">
+        {selectable && (
+          <label className="flex min-h-[40px] items-center gap-3 px-3 text-sm font-medium text-slate-700">
+            <input type="checkbox" className="h-5 w-5" checked={allSelected}
+              ref={(el) => { if (el) el.indeterminate = someSelected; }} onChange={toggleAll} disabled={!eligibleRows.length} />
+            Select all
+          </label>
+        )}
+        {sortedRows.map((row) => {
+          const id = rowKey(row);
+          const eligible = !isRowSelectable || isRowSelectable(row);
+          const isSelected = selectable && selectedIds!.has(id);
+          return (
+            <div key={id} {...rowAttrs?.(row)} data-phone-line-row={id}
+              className={`flex min-h-[44px] items-center gap-2 px-3 ${isSelected ? "bg-sky-50" : ""} ${rowClassName?.(row) ?? ""}`}>
+              {selectable && eligible && (
+                <input type="checkbox" className="h-5 w-5 shrink-0" checked={!!isSelected}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={() => { const next = new Set(selectedIds); if (next.has(id)) next.delete(id); else next.add(id); onSelectionChange!(next); }} />
+              )}
+              <div role={onRowClick ? "button" : undefined} tabIndex={onRowClick ? 0 : undefined}
+                onClick={(e) => onRowClick?.(row, e as unknown as MouseEvent<HTMLTableRowElement>)}
+                className="min-w-0 flex-1 cursor-pointer py-1.5">
+                {phoneLine(row)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
   if (isPhone) {
     const slots = phoneCardSlots(columns);
     return (
