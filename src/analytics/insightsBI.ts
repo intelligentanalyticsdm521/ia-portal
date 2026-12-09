@@ -604,7 +604,7 @@ export function kpiAverageNote(k: Pick<Kpi, "key" | "format" | "area" | "unmeasu
   // One month picked (Date range 1 mo): the card is that month's own figure, and says which month (Codex rest r3).
   if (a.range === 1) return month && !k.unmeasured && k.area?.group !== "intelligence" ? month : null;
   if (k.area?.group === "intelligence" || k.unmeasured || !isMonthlyFlow(k.key, k.format)) return null;
-  return `Average, last ${a.range} months`;
+  return "Average per month";
 }
 
 /** The line beside the cards: what an averaged card is, and where one month's own numbers are. */
@@ -967,9 +967,9 @@ export function groupKpis(areas: AreaModel[], a: BIAddress, n = 5): Kpi[] {
     }
     if (out.length >= n) break;
   }
-  // One month picked (Codex rest r3, november-profit-two-ways): the page shows that month's own figures, so the
-  // areas' next numbers (Net profit after Income) fill the band too, without opening a report.
-  if (a.range === 1 && out.length < n) {
+  // The areas' next numbers (Net profit after Income, Expenses) fill the band too, one month or a range (Codex rest r3 and r4,
+  // november-profit-two-ways: Trends' top cards hold Expenses and Net profit), without opening a report.
+  if (out.length < n) {
     for (const x of areas) for (const dp of areaDataPoints(x)) {
       if (out.length >= n) break;
       const k = kpiOf(x, x.sections.find((s) => s.section?.dataPoints.some((d) => d.key === dp.key)) || null, dp, a);

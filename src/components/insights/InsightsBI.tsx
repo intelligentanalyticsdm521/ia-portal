@@ -30,6 +30,7 @@ import { reportEntries } from "../../analytics/insightsNav";
 import { categoryChips, categoryOf, extraCategoryOf, loadSelectedCategories, passesCategories, saveSelectedCategories, toggleCategory } from "../../analytics/reportCategories";
 import type { DetailReport } from "../../analytics/detail";
 import type { ValueFormat } from "../../analytics/scoring";
+import { noScoreNeeds } from "../../lib/noScoreWhy";
 import { deriveDeepReport, monthLabels, type DeepReportData } from "../../analytics/deepReport";
 import { deepConfigFor } from "../../analytics/deepConfigs";
 import { reportNotesFor } from "../../analytics/reportNotes";
@@ -415,7 +416,7 @@ function Seg<T extends string | number>({ label, value, options, onPick, tour }:
 
 // ── the KPI band ────────────────────────────────────────────────────────────
 
-interface Tile { k: Kpi | null; hero?: { label: string; score: number | null; prior: number | null; spark: Array<number | null> }; to?: string; onClick?: () => void; on?: boolean; dim?: boolean }
+interface Tile { k: Kpi | null; hero?: { label: string; score: number | null; prior: number | null; spark: Array<number | null>; none?: string }; to?: string; onClick?: () => void; on?: boolean; dim?: boolean }
 
 function KpiTile({ t, a, color, mode, tall = false, month = null }: { t: Tile; a: BIAddress; color: string; mode: Mode; tall?: boolean; month?: string | null }) {
   // On a phone a tile's name may take two lines (SPARK builder's phone note, 29 Nov 2026: ARION Trends read
@@ -429,7 +430,7 @@ function KpiTile({ t, a, color, mode, tall = false, month = null }: { t: Tile; a
   if (t.hero) {
     const d = t.hero.score != null && t.hero.prior != null ? t.hero.score - t.hero.prior : null;
     Object.assign(style, { background: CHROME, borderColor: CHROME, color: "#fff" });
-    tip = `${t.hero.label}|${t.hero.score ?? "No score yet"} of 100${d != null ? `|${d >= 0 ? "Up" : "Down"} ${Math.abs(d)} since last month` : ""}`;
+    tip = `${t.hero.label}|${t.hero.score != null ? `${t.hero.score} of 100` : `No score yet: ${t.hero.none || "needs a month of numbers"}`}${d != null ? `|${d >= 0 ? "Up" : "Down"} ${Math.abs(d)} since last month` : ""}`;
     body = (
       <>
         <span className={`${nameCls} text-[#C5CCE6]`}>{t.hero.label}</span>
@@ -437,7 +438,7 @@ function KpiTile({ t, a, color, mode, tall = false, month = null }: { t: Tile; a
         <span className="self-center whitespace-nowrap text-[23px] font-semibold leading-7 tracking-tight">{t.hero.score ?? "n/a"}</span>
         <span className="self-center"><Spark data={t.hero.spark} color="#22C3D6" w={mode === "phone" ? 54 : 70} /></span>
         <span className="col-span-2 truncate text-[11.5px] text-[#C5CCE6]">
-          {d == null ? "First month: nothing to compare" : d === 0 ? "No change since last month" : <><b style={{ color: d > 0 ? "#5FE0B4" : "#FF9C7A" }}>{d > 0 ? "▲" : "▼"} {Math.abs(d)}</b> since last month</>}
+          {t.hero.score == null ? `No score yet. ${t.hero.none || "Needs a month of numbers"}` : d == null ? "First month: nothing to compare" : d === 0 ? "No change since last month" : <><b style={{ color: d > 0 ? "#5FE0B4" : "#FF9C7A" }}>{d > 0 ? "▲" : "▼"} {Math.abs(d)}</b> since last month</>}
         </span>
       </>
     );
@@ -1054,7 +1055,7 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
     // No crumbs on the Overview (D-PBP-S5-INSIGHTS-NAMES, 29 Nov 2026): "ARION > Insights > Overview" sat under the page's
     // own breadcrumb with the same words and no link. Trends, Intelligence and an area keep theirs (they link back).
     crumbs = [];
-    const hero: Tile[] = scored ? [{ k: null, hero: { label: pulse ? "Business Pulse" : `${m.name} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: (data.history || []).map((h) => h.score) }, to: shared ? undefined : biHref(groupAddress(a, "trends")) }] : [];
+    const hero: Tile[] = scored ? [{ k: null, hero: { label: pulse ? "Business Pulse" : `${m.name} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: (data.history || []).map((h) => h.score), none: noScoreNeeds(m.product) }, to: shared ? undefined : biHref(groupAddress(a, "trends")) }] : [];
     tiles = [...hero, ...overviewKpiKeys(m.product as BIProduct).map(tileFor).filter((x) => x.k)];
     specs = overviewVisuals(m, a);
     ins = panelInsights(m.trends, gi, a.sel);
@@ -1063,7 +1064,7 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
     title = groupName(g!);
     question = g === "intelligence" ? "Where things are heading, by area" : "How each area is moving, by area";
     crumbs = [{ label: `${m.name} Insights`, href: biHref(overviewAddress(a)) }, { label: groupName(g!) }];
-    tiles = [...(scored ? [{ k: null, hero: { label: `${groupName(g!)} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: [] } } as Tile] : []),
+    tiles = [...(scored ? [{ k: null, hero: { label: `${groupName(g!)} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: [], none: noScoreNeeds(m.product) } } as Tile] : []),
       ...groupKpis(groupAreasList, a, 5).map(tileOf)];
     specs = groupVisuals(groupAreasList, a, g!);
     ins = panelInsights(groupAreasList, gi, a.sel);
@@ -1074,7 +1075,7 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
     title = ar.label;
     question = plainWords(ar.question);
     crumbs = [{ label: `${m.name} Insights`, href: biHref(overviewAddress(a)) }, ...(shared ? [] : [{ label: groupName(ar.group), href: biHref(groupAddress(a, ar.group)) }]), { label: ar.label }];
-    tiles = [...(ar.score != null || scored ? [{ k: null, hero: { label: `${ar.label} score`, score: ar.score, prior: ar.prior, spark: [] } } as Tile] : []),
+    tiles = [...(ar.score != null || scored ? [{ k: null, hero: { label: `${ar.label} score`, score: ar.score, prior: ar.prior, spark: [], none: noScoreNeeds(m.product) } } as Tile] : []),
       ...areaKpis(ar, a, 5).map((k) => ({ ...tileOf(k), on: k.key === metric }))];
     specs = v.visuals;
     ins = panelInsights([ar], gi);

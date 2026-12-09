@@ -58,7 +58,7 @@ test("SubNav draws a single-page group as a link for the desktop and phone menu"
 test("with one month picked a flow card is labelled with the month; an average only for a range", () => {
   const flow = { key: "income", format: "currency", area: { group: "trends" }, unmeasured: false };
   assert.equal(kpiAverageNote(flow, { range: 1 }, "Nov '26"), "Nov '26");
-  assert.equal(kpiAverageNote(flow, { range: 3 }, null), "Average, last 3 months");
+  assert.equal(kpiAverageNote(flow, { range: 3 }, null), "Average per month");
   assert.match(kpiPeriodNote({ range: 1 }, "Nov '26"), /Nov '26/);
 });
 
@@ -80,7 +80,7 @@ test("a page matched on one word of two is weak and says where; a whole match is
   assert.equal(pageMatch(row, "zebra"), null);
 });
 
-test("Search for 'grants': every walkthrough result says where it matched; mentions only in How To text are Other matches", () => {
+test("Search for 'grants': every walkthrough result says where it matched; mentions only in How To text are listed apart", () => {
   const tree = buildHelpTree();
   const r = searchHelpTree("grants", tree);
   assert.deepEqual(r.words, ["grants"]);
@@ -94,9 +94,9 @@ test("Search for 'grants': every walkthrough result says where it matched; menti
   if (weakFirst >= 0) assert.ok(r.sections.slice(0, weakFirst).every((x) => !x.why.weak), "real matches rank above weak ones");
 });
 
-test("GlobalSearch groups weak matches under Other matches and marks the words", () => {
+test("GlobalSearch groups weak matches apart and marks the words", () => {
   const s = read("src/components/GlobalSearch.tsx");
-  assert.match(s, /Other matches/);
+  assert.match(s, /Partial matches/);
   assert.match(s, /data-search-why/);
   assert.match(s, /<mark /);
 });

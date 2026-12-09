@@ -38,6 +38,7 @@ import { monthLabels } from "./deepReport";
 import { businessPulse } from "./scoring";
 import { rankMovers } from "./insightGen";
 import { productWhy, pulseWhy } from "./whySentence";
+import { noScoreWhy } from "../lib/noScoreWhy";
 import { buildAreas, unscoredDashboards, INSIGHTS_KEYS, type InsightsProduct, type ProductInsightsModel } from "./insightsNav";
 
 export interface ScoreTile {
@@ -141,7 +142,7 @@ export function productData(
     {
       key: "platform", label: `${name} Score`, score: h.platformScore, prior: h.platformPrior,
       sentence: productWhy(diff(h.platformScore, h.platformPrior), rankMovers(trendDs))?.text ?? null,
-      none: "No score yet: it needs a month of data to compare.",
+      none: noScoreWhy(product),
     },
     { key: "trend", label: "Trend Score", score: h.trendScore, prior: h.trendPrior, sentence: "Where you are and which way you are moving, across the Trends areas below." },
     // The mirror carries no prior of its own; last month's is the mirror re-run

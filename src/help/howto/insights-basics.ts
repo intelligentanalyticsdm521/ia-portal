@@ -101,7 +101,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Digital Presence → Insights → Overview (or the same page in another product's menu) and read the words where the number should be.",
         "Not connected yet: the number needs an account that is not connected, such as Google Analytics or Search Console for your website. Connect it and the number fills in.",
-        "No score yet, or First month: nothing to compare: a score compares this month with the last one, so a new business has nothing to compare until a second month of numbers is in.",
+        "No score yet, or First month: nothing to compare: a score compares this month with the last one, so a new business has nothing to compare until a second month of numbers is in. The card says what it needs: for STELLA, a month of bank lines (connect your bank or import a statement); for OLIVER, a month of jobs and invoices. On Home, Product scores ↓ at the top right jumps to the score cards.",
         "Not enough data yet: nothing counts that number month by month yet. Keep working in the product (send invoices, add contacts, publish pages) and it fills in.",
         "Sample data, not your numbers: you are looking at made-up numbers on a test site, shown only for the layout.",
         "A message saying this is a problem on our side, not with your account: press Try again. If it stays, open Ask IDA and send a support ticket.",
