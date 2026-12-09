@@ -545,6 +545,10 @@ body {
   .arion-page .stat-row { display: flex; overflow-x: auto; gap: 8px; margin-bottom: 8px; }
   .arion-page .stat-row > .stat-card { flex: 0 0 150px; padding: 8px 10px; }
   .phone-hide { display: none !important; }
+  .phone-one-row { flex-wrap: nowrap !important; overflow-x: auto; }
+  .phone-one-row > * { flex-shrink: 0; }
+  .oliver-bucket-grid { display: flex !important; overflow-x: auto; }
+  .oliver-bucket-grid > * { flex: 0 0 112px; }
   .phone-create-card { width: auto !important; flex: 1 1 140px; min-height: 0 !important; padding: 10px 12px !important; flex-direction: row !important; align-items: center !important; gap: 8px !important; }
 }
 

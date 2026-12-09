@@ -478,7 +478,7 @@ export function OliverJobBoardPage() {
           win over any media query. */}
       <div
         data-tour="oliver-job-buckets"
-        className="mb-3 oliver-bucket-grid"
+        className="mb-3 oliver-bucket-grid phone-one-row"
         style={{ display: "grid", gap: 8 }}
       >
         {TILES.map((b) => {
@@ -676,7 +676,7 @@ function WeekBar({
       <button type="button" className={navBtn} disabled={allDates} onClick={() => onWeek(addDays(weekStart, -7))}>
         ‹ Previous week
       </button>
-      <span className="min-w-[230px] text-center text-sm font-bold text-slate-900" aria-live="polite">
+      <span className="min-w-[230px] text-center text-sm font-bold text-slate-900 max-sm:order-first max-sm:basis-full max-sm:min-w-0" aria-live="polite">
         {allDates ? "All dates" : name ? `${name} (${range})` : range}
       </span>
       <button type="button" className={navBtn} disabled={allDates} onClick={() => onWeek(addDays(weekStart, 7))}>
@@ -687,7 +687,7 @@ function WeekBar({
           Back to this week
         </button>
       )}
-      <span className="text-[11px] text-slate-500">
+      <span className="phone-hide text-[11px] text-slate-500">
         {allDates
           ? `${shown} job${shown === 1 ? "" : "s"}, every date`
           : `${shown - undated} with a date in the week · ${undated} with no date, shown every week`}

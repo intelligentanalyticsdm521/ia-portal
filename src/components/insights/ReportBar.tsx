@@ -37,8 +37,8 @@ export function ReportBar({
   if (!live.length && !lead) return null;
 
   return (
-    <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2.5">
-      <div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+    <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 sm:mb-4 sm:py-2.5">
+      <div className="mb-2 hidden text-[10px] font-semibold uppercase tracking-wide text-slate-500 sm:block">
         {heading}
       </div>
       <div className="flex flex-nowrap gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible [&>*]:shrink-0" data-report-bar-row>

@@ -101,7 +101,7 @@ export function PageHeader({ title, subtitle, actions, product = "oliver", eyebr
           {eyebrow?.label ?? look.eyebrow}
         </div>
         <div style={{ fontSize: 18, fontWeight: 700, color: "#0B1C24", marginTop: 2 }}>{title}</div>
-        {(subtitle || help) && (
+        {(subtitle || help) && !isPhone && (
           <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2, display: help ? "flex" : undefined, alignItems: "center", gap: 6 }}>
             {subtitle}
             {help && <SparkTooltip content={help} maxWidth={320} side="bottom" />}
@@ -114,7 +114,9 @@ export function PageHeader({ title, subtitle, actions, product = "oliver", eyebr
           className={actionsClassName}
           data-page-actions
           style={{
-            display: "flex", gap: 8, flexWrap: "wrap",
+            display: "flex", gap: 8, flexWrap: isPhone ? "nowrap" : "wrap",
+            // Codex phone r8: on a phone the buttons are one sideways row, so the list is not pushed below the first screen.
+            ...(isPhone ? { overflowX: "auto", maxWidth: "100%", whiteSpace: "nowrap" } : null),
             ...(look.actionsAlign ? { alignItems: look.actionsAlign } : null),
           }}
         >

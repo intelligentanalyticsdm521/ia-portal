@@ -601,7 +601,7 @@ export function OliverContactsPage() {
           />
 
           {tags.length > 0 && (
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12, alignItems: "center" }}>
+            <div className="phone-one-row" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12, alignItems: "center" }}>
               <span style={{ fontSize: 12, color: "#64748B" }}>Tags:</span>
               {tags.map((t) => (
                 <TagChip
