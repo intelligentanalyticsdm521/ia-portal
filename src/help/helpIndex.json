@@ -122,6 +122,40 @@
    "parent": null
   },
   {
+   "id": "arion_hosting_overview",
+   "kind": "page",
+   "name": "Hosting overview",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": null,
+   "path": [
+    "Digital Presence",
+    "Hosting overview"
+   ],
+   "route": "/app/services/arion_hosting_overview",
+   "answer": "Your hosting: whether the site is up and how hard the server is working.",
+   "asks": [
+    "is my site down",
+    "hosting",
+    "where is hosting overview",
+    "how do I use hosting overview",
+    "open hosting overview"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_hosting_overview",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "arion.arion_hosting_overview",
+   "inMenu": true,
+   "parent": null
+  },
+  {
    "id": "arion_website_overview",
    "kind": "page",
    "name": "Overview",
@@ -464,48 +498,6 @@
    "parent": null
   },
   {
-   "id": "arion_hosting_overview",
-   "kind": "page",
-   "name": "Overview",
-   "product": "arion",
-   "area": "Digital Presence",
-   "section": "Hosting",
-   "path": [
-    "Digital Presence",
-    "Hosting",
-    "Overview"
-   ],
-   "route": "/app/services/arion_hosting_overview",
-   "answer": "Your hosting: whether the site is up and how hard the server is working.",
-   "asks": [
-    "is my site down",
-    "hosting",
-    "where is overview",
-    "how do I use overview",
-    "open overview"
-   ],
-   "synonyms": [
-    "Hosting Overview"
-   ],
-   "feature": {
-    "key": "arion_hosting_overview",
-    "product": "arion",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [
-    "arion_hosting_domain_dns",
-    "arion_website_security_overview",
-    "arion_hosting_backups",
-    "arion_mailboxes"
-   ],
-   "tourStep": "arion.arion_hosting_overview",
-   "inMenu": true,
-   "parent": null
-  },
-  {
    "id": "arion_hosting_domain_dns",
    "kind": "page",
    "name": "Domain & DNS",
@@ -534,7 +526,6 @@
     "plan": null
    },
    "related": [
-    "arion_hosting_overview",
     "arion_website_security_overview",
     "arion_hosting_backups",
     "arion_mailboxes"
@@ -574,7 +565,6 @@
     "plan": null
    },
    "related": [
-    "arion_hosting_overview",
     "arion_hosting_domain_dns",
     "arion_hosting_backups",
     "arion_mailboxes"
@@ -616,7 +606,6 @@
     "plan": null
    },
    "related": [
-    "arion_hosting_overview",
     "arion_hosting_domain_dns",
     "arion_website_security_overview",
     "arion_mailboxes"
@@ -669,7 +658,6 @@
     "plan": null
    },
    "related": [
-    "arion_hosting_overview",
     "arion_hosting_domain_dns",
     "arion_website_security_overview",
     "arion_hosting_backups"
@@ -13213,10 +13201,10 @@
     "plan": "ARION Standard"
    },
    "related": [
-    "arion_hosting_overview",
     "arion_hosting_domain_dns",
     "arion_website_security_overview",
-    "arion_hosting_backups"
+    "arion_hosting_backups",
+    "arion_mailboxes"
    ],
    "tourStep": "arion.arion_website_security_overview",
    "inMenu": false,
@@ -13283,10 +13271,10 @@
     "plan": null
    },
    "related": [
-    "arion_hosting_overview",
     "arion_hosting_domain_dns",
     "arion_website_security_overview",
-    "arion_hosting_backups"
+    "arion_hosting_backups",
+    "arion_mailboxes"
    ],
    "tourStep": "arion.arion_website_security_overview",
    "inMenu": false,

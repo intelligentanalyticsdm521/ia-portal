@@ -60,6 +60,7 @@ import { SocialPlanTab } from "../../components/myBrand/SocialPlanTab";
 import { SocialDraftsTab } from "../../components/myBrand/SocialDraftsTab";
 import { openAskArgus } from "../../lib/askArgusOpen";
 import { PLAN_SOCIAL_START } from "../../lib/argusDo";
+import { isThisMonthOrLater, monthRangeLong } from "../../lib/socialLimits";
 import { APPROVALS_ROUTE, PLAN_WITH_IDA, SOCIAL_HUB_TABS, approvable, approvalsLabel, tabFrom } from "../../lib/socialHub";
 import { SocialLimitsChip } from "../../components/myBrand/SocialLimitsChip";
 import { useProductAccess } from "../../hooks/useProductAccess";
@@ -261,6 +262,8 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
       : null,
   );
   const [page, setPage] = useState(1);
+  // Posts and results opens on this month and later; earlier posts sit behind "Show earlier" (Codex phone regrade, 9 Dec 2026).
+  const [showEarlier, setShowEarlier] = useState(false);
   const pageSize = 25;
   // Drag state — { postId, originalDate }. Stores nothing if no drag in progress.
   const [drag, setDrag] = useState<{ id: string; from: string } | null>(null);
@@ -354,7 +357,9 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
 
   // List-view pagination (client-side until volume warrants server-side): the Posts and results tab lists
   // the filtered posts, the Calendar tab's List view every post.
-  const listed = hubTab === "posts" ? filtered : posts;
+  const postDate = (p: SocialPost) => p.scheduled_for || p.published_at || p.created_at;
+  const earlierCount = hubTab === "posts" ? filtered.filter((p) => !isThisMonthOrLater(postDate(p))).length : 0;
+  const listed = hubTab === "posts" ? (showEarlier ? filtered : filtered.filter((p) => isThisMonthOrLater(postDate(p)))) : posts;
   const totalPages = Math.max(1, Math.ceil(listed.length / pageSize));
   const pagedPosts = useMemo(() => {
     const sorted = [...listed].sort((a, b) => {
@@ -638,7 +643,26 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
         <div className="py-10 text-center text-sm text-slate-500">
           No posts match the current filters.
         </div>
-      ) : listView}
+      ) : (
+        <>
+          <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600" data-social-posts-range>
+            <span>
+              {showEarlier ? "All posts, earlier months included" : `${monthRangeLong()} and upcoming: ${listed.length} post${listed.length === 1 ? "" : "s"}`}
+            </span>
+            {(earlierCount > 0 || showEarlier) && (
+              <button
+                type="button"
+                data-testid="show-earlier-posts"
+                onClick={() => { setShowEarlier((v) => !v); setPage(1); }}
+                className="min-h-[32px] font-semibold text-[#EF6C33] hover:underline"
+              >
+                {showEarlier ? "Hide earlier" : `Show earlier (${earlierCount})`}
+              </button>
+            )}
+          </div>
+          {listView}
+        </>
+      )}
       <SocialHubPosts />
     </div>
   );

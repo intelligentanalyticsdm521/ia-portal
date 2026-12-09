@@ -33,6 +33,9 @@ export const ANALYTICS_CONNECT_HREF = '/app/settings/integrations';
 /** Which connection supplies which figure, said on every Website Analytics page that is not connected (Codex, 8 Dec 2026). */
 export const ANALYTICS_FIGURES_WORDS = 'Visits and users come from Google Analytics. Search clicks and your average position in Google come from Search Console. Both are connected with Connect Google, and each page then shows a reporting period you can change. Until then the figures show a dash.';
 
+/** The status line every Website Analytics page shows when Google is not connected: the connection and the period it will cover (Codex phone regrade, 9 Dec 2026). */
+export const ANALYTICS_STATUS_WORDS = 'Google Analytics: not connected. Reporting period: the last 30 days once connected, and you can change it.';
+
 export function AnalyticsNotConnected({
   page = 'crossPlatform',
   title = 'Connect Google Analytics',
@@ -42,6 +45,7 @@ export function AnalyticsNotConnected({
   return (
     <div style={{ padding: '48px 16px', textAlign: 'center' }}>
       <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: '#0B1C24' }}>{title}</div>
+      <p data-testid="analytics-status" style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24', maxWidth: 420, margin: '0 auto 8px' }}>{ANALYTICS_STATUS_WORDS}</p>
       <p data-testid="analytics-connect-words" style={{ fontSize: 13, color: '#5A7A8A', maxWidth: 420, margin: '0 auto 20px' }}>{words}</p>
       <a
         href={ANALYTICS_CONNECT_HREF}

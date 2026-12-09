@@ -927,7 +927,7 @@ export const ARION_PAGES: PageContentMap = {
       {
         // RR-a5.1 / PBP-54 (28 Nov 2026): the page's own limits, not SPARK's.
         title: "Your networks and posts",
-        body: "Networks is how many social networks you have connected; Posts this month counts the posts made since the 1st. Each shows your plan's number beside it when it has one. View plan opens Plan & Pricing at ARION.",
+        body: "Networks is how many social networks you have connected; Posts this month counts the posts made since the 1st and names the days it covers (for example Dec 1-9). Each shows your plan's number beside it when it has one. View plan opens Plan & Pricing at ARION.",
         targetSelector: '[data-usage-strip="social"]',
         placement: "bottom",
         whenMissing: "Your networks and posts show at the top once they can be read.",

@@ -43,7 +43,7 @@ export function SocialLimitsChip() {
   return (
     <Link to={SOCIAL_LIMITS_HREF} title="View your plan" className="spark-usage-strip hover:opacity-90 transition" data-usage-strip="social">
       {meters.map((m) => (
-        <MetricPill key={m.key} label={m.label} used={m.used} limit={m.limit} icon={m.key === "networks" ? Share2 : ImageIcon} hover={m.hover} meter={m.key} />
+        <MetricPill key={m.key} label={m.range ? `${m.label} (${m.range})` : m.label} used={m.used} limit={m.limit} icon={m.key === "networks" ? Share2 : ImageIcon} hover={m.hover} meter={m.key} />
       ))}
       <span className="spark-usage-strip__plan text-[10px] font-semibold hover:underline" style={{ color: PRODUCT_COLORS.arion }}>View plan →</span>
     </Link>

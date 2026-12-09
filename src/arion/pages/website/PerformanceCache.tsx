@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { HomePageSize } from './HomePageSize';
+import { cwvCounts } from './cwvSummary';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import {
@@ -45,6 +46,12 @@ export function PerformanceCache() {
 
   const { data: pagespeed, loading: psLoading, refetch: refetchPagespeed } = useArionData(
     () => activeSiteId ? arionApi.getPagespeedHistory(activeSiteId) : Promise.resolve(null),
+    [activeSiteId]
+  );
+
+  // The same real-visitor answer the panel below shows: the summary must count what that source measured.
+  const { data: cwvData } = useArionData(
+    () => activeSiteId ? arionApi.getCoreWebVitals(activeSiteId).catch(() => null) : Promise.resolve(null),
     [activeSiteId]
   );
 
@@ -145,8 +152,7 @@ export function PerformanceCache() {
     { key: 'inp', label: 'INP', full: 'Interaction to Next Paint', value: inp },
     { key: 'cls', label: 'CLS', full: 'Cumulative Layout Shift', value: cls },
   ];
-  const goodCount = metricsSummary.filter((m) => m.value != null && cwvBand(m.key, m.value) === 'Good').length;
-  const measuredCount = metricsSummary.filter((m) => m.value != null).length;
+  const { goodCount, measuredCount, totalCount, missingNote, skipInp } = cwvCounts(metricsSummary, cwvBand, cwvData);
 
   // ── State machine for storytelling band ─────────────────────────────
   // Three distinct states:
@@ -175,14 +181,18 @@ export function PerformanceCache() {
     if (pageState === 'passing') {
       return {
         tone: 'ok' as const,
-        headline: `All ${measuredCount} Core Web Vitals are passing.`,
-        body: `Your site meets Google's ranking thresholds for loading speed, responsiveness, and visual stability. Keep LiteSpeed Cache configured as-is and monitor this page after each scheduled run.`,
+        headline: missingNote
+          ? `${goodCount} of ${totalCount} Core Web Vitals measured, and ${goodCount === 1 ? 'it passes' : goodCount === 2 ? 'both pass' : 'all pass'}. ${missingNote}.`
+          : `All ${measuredCount} Core Web Vitals are passing.`,
+        body: missingNote
+          ? `The ones measured meet Google's ranking thresholds. Responsiveness (INP) cannot be measured by a lab test: it shows once Google has enough real Chrome visitors. Keep LiteSpeed Cache configured as-is and monitor this page after each scheduled run.`
+          : `Your site meets Google's ranking thresholds for loading speed, responsiveness, and visual stability. Keep LiteSpeed Cache configured as-is and monitor this page after each scheduled run.`,
       };
     }
     if (pageState === 'mixed') {
       return {
         tone: 'warn' as const,
-        headline: `${goodCount} of ${measuredCount} Core Web Vitals are passing.`,
+        headline: `${goodCount} of ${measuredCount} measured Core Web Vitals are passing${missingNote ? `; ${missingNote}` : ''}.`,
         body: `One or more metrics need work. Google uses Core Web Vitals as a direct ranking signal: the weakest metric drags rankings even if the others are strong. See Full Details for Lighthouse's top optimization opportunities.`,
       };
     }
@@ -297,6 +307,7 @@ export function PerformanceCache() {
         <StatCard
           label="CWV passing"
           value={measuredCount > 0 ? `${goodCount} / ${measuredCount}` : '—'}
+          delta={missingNote || undefined}
           deltaType={measuredCount === 0 ? 'neutral' : goodCount === measuredCount ? 'positive' : goodCount >= 1 ? 'neutral' : 'negative'}
         />
         <StatCard
@@ -349,21 +360,24 @@ export function PerformanceCache() {
               {metricsSummary.map((m) => (
                 <div key={m.key} style={{
                   background: '#F8FAFC', borderRadius: 8, padding: 16,
-                  borderTop: `3px solid ${cwvColor(m.key, m.value)}`,
+                  borderTop: `3px solid ${cwvColor(m.key, m.key === 'inp' && skipInp ? null : m.value)}`,
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: '#0B1C24' }}>{m.label}</div>
                     <div style={{
                       fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 99,
-                      background: `${cwvColor(m.key, m.value)}20`, color: cwvColor(m.key, m.value),
+                      background: `${cwvColor(m.key, m.key === 'inp' && skipInp ? null : m.value)}20`, color: cwvColor(m.key, m.key === 'inp' && skipInp ? null : m.value),
                     }}>
-                      {cwvBand(m.key, m.value)}
+                      {m.key === 'inp' && skipInp ? 'Not measured' : cwvBand(m.key, m.value)}
                     </div>
                   </div>
                   <div style={{ fontSize: 11, color: '#5A7A8A', marginBottom: 10 }}>{m.full}</div>
-                  <div style={{ fontSize: 28, fontWeight: 700, color: cwvColor(m.key, m.value), lineHeight: 1 }}>
-                    {formatMetric(m.key, m.value)}
+                  <div style={{ fontSize: 28, fontWeight: 700, color: cwvColor(m.key, m.key === 'inp' && skipInp ? null : m.value), lineHeight: 1 }}>
+                    {m.key === 'inp' && skipInp ? 'n/a' : formatMetric(m.key, m.value)}
                   </div>
+                  {m.key === 'inp' && skipInp && (
+                    <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 4 }}>Needs real visitors: a lab test cannot measure it</div>
+                  )}
                   <div style={{ fontSize: 10, color: '#94A3B8', marginTop: 8 }}>
                     {m.key === 'lcp' && 'Good ≤ 2.5s · Poor > 4s'}
                     {m.key === 'inp' && 'Good ≤ 200ms · Poor > 500ms'}

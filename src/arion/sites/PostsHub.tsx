@@ -17,6 +17,7 @@
  */
 import { postCounts, isScheduledPost } from './postCounts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { openAskArgus } from '../../lib/askArgusOpen';
 import { ChevronLeft } from 'lucide-react';
 import { IadmModal } from '../../components/IadmModal';
 import { Card, Loading, ErrorBanner } from '../components/Ui';
@@ -926,7 +927,7 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
   return (
     <div data-testid="post-setup">
       <button type="button" onClick={onCancel} style={{ ...small, display: 'inline-flex', alignItems: 'center', gap: 4, marginBottom: 12 }}><ChevronLeft size={14} /> All posts</button>
-      <Card title="New post" subtitle="The housekeeping first. Typing the title fills the address; change anything.">
+      <Card title="New post" subtitle={phone ? 'Start with the title; the address fills from it.' : 'The housekeeping first. Typing the title fills the address; change anything.'}>
         {error && <Note tone="bad" onClose={() => setError(null)}>{error}</Note>}
         {phone && <div role="note" data-testid="post-phone-note" style={{ background: '#FEF3C7', color: '#92400E', border: '1px solid #FCD34D', borderRadius: 8, padding: '10px 12px', margin: '0 0 12px', fontSize: 13 }}>{PHONE_POST_WORDS}</div>}
         <div style={{ display: 'grid', gap: 12, maxWidth: 640 }}>
@@ -937,43 +938,50 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
               </select>
             </label>
           )}
+          {phone && <div data-testid="post-setup-site" style={{ fontSize: 13, color: '#475569' }}>Website: <strong>{domain || 'this website'}</strong>. Change it with the website picker at the top of the page.</div>}
           <label style={label}>Title<input autoFocus data-testid="post-setup-title" style={field} value={f.title} placeholder="5 signs your lawn needs aerating" onChange={(e) => set('title', e.target.value)} /></label>
-          <label style={label}>Address <span style={hint}>{domain || ''}/{landing?.slug ?? '…'}/{address || '…'}/ Filled from the title.</span>
-            <input data-testid="post-setup-address" style={field} value={address} onChange={(e) => setF((x) => ({ ...x, slug: e.target.value, slugTouched: true }))} />
-          </label>
-          <label style={label}><span>Category{nl && box && <span style={hint}> Filled from Newsletter settings</span>}</span><NamesInput id="post-setup-categories" names={f.categories} setNames={(n) => set('categories', n)} known={known('category')} placeholder="Add a category, then Enter" /></label>
-          <Offered kind="category" names={known('category').filter((n) => !f.categories.includes(n))} onAdd={(n) => set('categories', [...f.categories, n])} />
-          <label style={label}><span>Tags{nl && box && <span style={hint}> Filled from Newsletter settings</span>}</span><NamesInput id="post-setup-tags" names={f.tags} setNames={(n) => set('tags', n)} known={known('tag')} placeholder="Add a tag, then Enter" /></label>
-          <Offered kind="tag" names={known('tag').filter((n) => !f.tags.includes(n))} onAdd={(n) => set('tags', [...f.tags, n])} />
-          <label style={label}>Summary (excerpt) <span style={hint}>Shows on the post's card in your lists. Empty: the first words of the post.</span>
-            <textarea data-testid="post-setup-excerpt" style={{ ...field, minHeight: 64 }} value={f.excerpt} onChange={(e) => set('excerpt', e.target.value)} />
-          </label>
-          <div style={label}>Share picture
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              {f.image?.src && <img src={f.image.src} alt="" style={{ width: 72, height: 40, objectFit: 'cover', borderRadius: 4 }} />}
-              <button type="button" style={small} data-testid="post-setup-image" onClick={() => setPicking(true)}>{f.image?.src ? 'Change picture' : 'Pick from Media Library'}</button>
-              {f.image?.src && <button type="button" style={small} onClick={() => set('image', null)}>Remove</button>}
-            </div>
-            <span style={hint}>The post's picture, and what shows when it is shared on Facebook or in a text.</span>
-          </div>
-          <label style={label}><span>Search title <span data-testid="post-setup-title-count" style={{ ...hint, color: t.over ? '#B26A00' : undefined }}>{t.text}</span></span>
-            <input data-testid="post-setup-seo-title" style={field} value={f.seoTitle} placeholder={f.title || 'Empty: the title'} onChange={(e) => set('seoTitle', e.target.value)} />
-          </label>
-          <label style={label}><span>Search description <span data-testid="post-setup-description-count" style={{ ...hint, color: d.over ? '#B26A00' : undefined }}>{d.text}</span></span>
-            <textarea data-testid="post-setup-seo-description" style={{ ...field, minHeight: 60 }} value={f.seoDescription} onChange={(e) => set('seoDescription', e.target.value)} />
-          </label>
-          {(['header', 'footer'] as PartKind[]).map((kind) => (
-            <label key={kind} style={label}>{kind === 'header' ? 'Header' : 'Footer'}
-              <select data-testid={`post-setup-${kind}`} style={field} value={f.parts[kind] ?? ''} onChange={(e) => { const v = e.target.value; setF((x) => { const pc = { ...x.parts }; if (v) pc[kind] = v; else delete pc[kind]; return { ...x, parts: pc }; }); }}>
-                <option value="">Whatever fits this post (the rules in Brand &amp; Layout)</option>
-                {parts.filter((x) => x.kind === kind).map((x) => <option key={x.id} value={x.id}>{x.name} (this post only)</option>)}
-                <option value="none">No {kind}</option>
-              </select>
-            </label>
-          ))}
+          {/* On a phone only the draft-setup fields show (title, website, Ask IDA to draft): the rest is for a tablet or computer (Codex phone regrade, 9 Dec 2026). */}
+          {!phone && (
+            <>
+              <label style={label}>Address <span style={hint}>{domain || ''}/{landing?.slug ?? '…'}/{address || '…'}/ Filled from the title.</span>
+                <input data-testid="post-setup-address" style={field} value={address} onChange={(e) => setF((x) => ({ ...x, slug: e.target.value, slugTouched: true }))} />
+              </label>
+              <label style={label}><span>Category{nl && box && <span style={hint}> Filled from Newsletter settings</span>}</span><NamesInput id="post-setup-categories" names={f.categories} setNames={(n) => set('categories', n)} known={known('category')} placeholder="Add a category, then Enter" /></label>
+              <Offered kind="category" names={known('category').filter((n) => !f.categories.includes(n))} onAdd={(n) => set('categories', [...f.categories, n])} />
+              <label style={label}><span>Tags{nl && box && <span style={hint}> Filled from Newsletter settings</span>}</span><NamesInput id="post-setup-tags" names={f.tags} setNames={(n) => set('tags', n)} known={known('tag')} placeholder="Add a tag, then Enter" /></label>
+              <Offered kind="tag" names={known('tag').filter((n) => !f.tags.includes(n))} onAdd={(n) => set('tags', [...f.tags, n])} />
+              <label style={label}>Summary (excerpt) <span style={hint}>Shows on the post's card in your lists. Empty: the first words of the post.</span>
+                <textarea data-testid="post-setup-excerpt" style={{ ...field, minHeight: 64 }} value={f.excerpt} onChange={(e) => set('excerpt', e.target.value)} />
+              </label>
+              <div style={label}>Share picture
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  {f.image?.src && <img src={f.image.src} alt="" style={{ width: 72, height: 40, objectFit: 'cover', borderRadius: 4 }} />}
+                  <button type="button" style={small} data-testid="post-setup-image" onClick={() => setPicking(true)}>{f.image?.src ? 'Change picture' : 'Pick from Media Library'}</button>
+                  {f.image?.src && <button type="button" style={small} onClick={() => set('image', null)}>Remove</button>}
+                </div>
+                <span style={hint}>The post's picture, and what shows when it is shared on Facebook or in a text.</span>
+              </div>
+              <label style={label}><span>Search title <span data-testid="post-setup-title-count" style={{ ...hint, color: t.over ? '#B26A00' : undefined }}>{t.text}</span></span>
+                <input data-testid="post-setup-seo-title" style={field} value={f.seoTitle} placeholder={f.title || 'Empty: the title'} onChange={(e) => set('seoTitle', e.target.value)} />
+              </label>
+              <label style={label}><span>Search description <span data-testid="post-setup-description-count" style={{ ...hint, color: d.over ? '#B26A00' : undefined }}>{d.text}</span></span>
+                <textarea data-testid="post-setup-seo-description" style={{ ...field, minHeight: 60 }} value={f.seoDescription} onChange={(e) => set('seoDescription', e.target.value)} />
+              </label>
+              {(['header', 'footer'] as PartKind[]).map((kind) => (
+                <label key={kind} style={label}>{kind === 'header' ? 'Header' : 'Footer'}
+                  <select data-testid={`post-setup-${kind}`} style={field} value={f.parts[kind] ?? ''} onChange={(e) => { const v = e.target.value; setF((x) => { const pc = { ...x.parts }; if (v) pc[kind] = v; else delete pc[kind]; return { ...x, parts: pc }; }); }}>
+                    <option value="">Whatever fits this post (the rules in Brand &amp; Layout)</option>
+                    {parts.filter((x) => x.kind === kind).map((x) => <option key={x.id} value={x.id}>{x.name} (this post only)</option>)}
+                    <option value="none">No {kind}</option>
+                  </select>
+                </label>
+              ))}
+            </>
+          )}
           {nl && <NewsletterPostBox box={box} error={boxError} onSendTest={null} />}
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between', flexWrap: 'wrap' }}>
             <button type="button" style={small} onClick={onCancel}>Cancel</button>
+            {phone && <button type="button" style={small} data-testid="post-setup-ask-ida" onClick={() => openAskArgus({ newChat: true, ...(f.title.trim() ? { message: `Write a blog post called "${f.title.trim()}"` } : {}) })}>Or ask IDA to draft it</button>}
             <button type="button" className="abtn abtn-sky" data-testid="post-setup-next" disabled={!f.title.trim() || !f.landingId} onClick={() => setStep('template')}>Next: choose a template</button>
           </div>
         </div>

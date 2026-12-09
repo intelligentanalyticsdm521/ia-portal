@@ -5,9 +5,10 @@
 // when the tenant is in good shape — zero footprint is the success state.
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { launchJourneyStep } from "../walkthroughs/walkthroughLaunchBus";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 
 interface EngagementAlert {
   id: number;
@@ -28,6 +29,9 @@ const STYLE: Record<EngagementAlert["severity"], { box: string; chip: string; la
 
 export function EngagementAlertCallout({ platform }: { platform: "spark" | "oliver" | "arion" }) {
   const spark = useSparkApi();
+  // A phone shows the set-up items as a compact checklist (one row each, Not done and an arrow): six cards were a long
+  // scroll (Codex phone regrade, 9 Dec 2026). Wider screens keep the cards.
+  const { isPhone } = useBreakpoint();
   const [alerts, setAlerts] = useState<EngagementAlert[]>([]);
   const [setupCount, setSetupCount] = useState(0);
 
@@ -62,7 +66,28 @@ export function EngagementAlertCallout({ platform }: { platform: "spark" | "oliv
           {platform === "arion" ? <span className="font-normal text-slate-500">. These are about your first website (each one names it), not the website picked at the top.</span> : null}
         </div>
       )}
-      {alerts.map((a) => {
+      {isPhone && alerts.some((a) => a.severity === "setup") && (
+        <ul className="divide-y divide-slate-200 rounded-lg border border-sky-300 bg-sky-50" data-setup-checklist>
+          {alerts.filter((a) => a.severity === "setup").map((a) => {
+            const row = (
+              <>
+                <span className="flex-shrink-0 rounded bg-sky-600 px-1.5 py-0.5 text-[9px] font-bold text-white">NOT DONE</span>
+                <span className="min-w-0 flex-1 text-sm font-semibold text-slate-900">{a.title}</span>
+                <ChevronRight className="h-4 w-4 flex-shrink-0 text-slate-500" aria-hidden />
+              </>
+            );
+            const cls = "flex min-h-[44px] w-full items-center gap-2 px-3 py-2 text-left";
+            return (
+              <li key={a.id}>
+                {a.href ? <Link to={a.href} className={cls}>{row}</Link>
+                  : a.walkthroughId ? <button type="button" onClick={() => launchJourneyStep(a.walkthroughId!, "explain")} className={cls}>{row}</button>
+                    : <div className={cls}>{row}</div>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {alerts.filter((a) => !(isPhone && a.severity === "setup")).map((a) => {
         const s = STYLE[a.severity] || STYLE.stale;
         return (
           <div key={a.id} className={`rounded-lg border-2 px-4 py-3 ${s.box}`}>
