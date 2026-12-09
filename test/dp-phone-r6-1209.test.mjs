@@ -67,10 +67,10 @@ test("3 Social Hub: this month's posts by status, counted in the month of their 
 test("3 Social Hub on a phone: the strip's chips narrow the list in place", () => {
   const s = src("src/pages/myBrand/SocialCalendarPage.tsx");
   assert.match(s, /data-social-month-strip/);
-  assert.match(s, /This month: \{monthCounts\.total\} post/);
+  assert.match(s, /This month: \{monthCounts\.total\}</);
   for (const k of ["scheduled", "published", "failed"]) assert.ok(s.includes(`["${k}", "`));
   assert.match(s, /chipOnly\(posts\)/);
-  assert.ok(s.indexOf("{monthStrip}") < s.indexOf("{hubTabs}", s.indexOf("{monthStrip}") - 40));
+  assert.ok(s.includes("{hubTabs}" + String.fromCharCode(10) + "      {monthStrip}"), "r7: the strip sits right under the tabs");
 });
 
 test("4 phone Menu: Keywords & Rankings is a direct row beside Dashboard, only in the menu", () => {

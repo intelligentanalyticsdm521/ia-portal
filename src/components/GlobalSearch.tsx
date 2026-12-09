@@ -345,6 +345,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
       title="Where do you want to go?"
       subtitle="Search any page or walkthrough"
       size="nav"
+      phoneSheetHeight="70dvh"
     >
       <div className="p-3">
         <div className="relative">

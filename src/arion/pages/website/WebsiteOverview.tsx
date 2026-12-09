@@ -1,3 +1,4 @@
+import { pluginFallbackWords } from './pluginFallbackWords';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
@@ -229,7 +230,7 @@ function WordPressSiteOverview() {
         <div style={{ background: '#FEF3C7', borderLeft: '4px solid #D97706', padding: '10px 14px', marginBottom: 14, borderRadius: 4, fontSize: 13 }}>
           <strong style={{ color: '#78350F' }}>⚠ IA Plugin not reachable</strong>
           <span style={{ marginLeft: 10, color: '#0B1C24', fontSize: 12 }}>
-            Some live data will fall back to the most recent snapshot.
+            {pluginFallbackWords(latestPsi?.timestamp)}
           </span>
         </div>
       )}

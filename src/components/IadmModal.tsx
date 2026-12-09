@@ -131,6 +131,12 @@ interface Props {
   onSaveBeforeClose?: () => boolean | void | Promise<boolean | void>;
   /** A click on the backdrop outside the window, with where it landed, just before the window closes (the calendar's day dialog opens the day under it). */
   onOutsideClick?: (x: number, y: number) => void;
+  /**
+   * Phone only: a sheet that is this tall (e.g. "70dvh") and sits at the top, so the dimmed page under it can be tapped to close
+   * the window. Every other window stays the full-screen sheet. (Codex phone r6, 9 Dec 2026: Search was a full-screen white sheet
+   * with nothing to tap outside it.)
+   */
+  phoneSheetHeight?: string;
   children: ReactNode;
 }
 
@@ -197,7 +203,7 @@ export function modalZ(z: number | undefined, fullBleed: boolean | undefined): n
 
 export function IadmModal({
   open, onClose, product, eyebrow, title, subtitle,
-  headerActions, chrome, footer, size = "lg", z, wrapHeader = false, brand, dirty, onSaveBeforeClose, onOutsideClick, children,
+  headerActions, chrome, footer, size = "lg", z, wrapHeader = false, brand, dirty, onSaveBeforeClose, onOutsideClick, phoneSheetHeight, children,
 }: Props) {
   const windowId = useRef(Symbol("iadm-window"));
   const [askLeave, setAskLeave] = useState(false);
@@ -261,7 +267,7 @@ export function IadmModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center"
+      className={`fixed inset-0 z-50 flex justify-center ${sheet && phoneSheetHeight ? "items-start" : "items-center"}`}
       /* A FULL-BLEED SURFACE HAS NO BACKDROP (D-172, round 2) — there is
          nothing behind it to dim, and a scrim over a window-filling editor is
          a grey wash over the author's own colours.
@@ -287,8 +293,8 @@ export function IadmModal({
         className={`flex flex-col overflow-hidden bg-white${dims.fullBleed || sheet ? "" : " rounded-xl shadow-2xl"}`}
         style={sheet ? {
           width,
-          height: "100dvh",
-          maxHeight: "100dvh",
+          height: phoneSheetHeight ?? "100dvh",
+          maxHeight: phoneSheetHeight ?? "100dvh",
           paddingLeft: "env(safe-area-inset-left)",
           paddingRight: "env(safe-area-inset-right)",
         } : {

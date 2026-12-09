@@ -39,7 +39,7 @@ test("Site speed and Posts open on the business's primary website, marked in the
   assert.match(ctx, /const fallbackId = defaultSite\(nextSites, ownWebsiteRef\.current\)\?\.siteId;/);
   assert.doesNotMatch(ctx, /nextSites\[0\]\?\.siteId/, "no read of the first site as the fallback");
   const head = read("src/arion/components/ArionPageHeader.tsx");
-  assert.match(head, /' \(main website\)'/, "the picker marks the main website");
+  assert.match(head + read("src/arion/siteLabel.ts"), /" \(main website\)"/, "the picker marks the main website");
 });
 
 test("the home page size shows beside the speed results, the number the Pages list shows (D-CODEX-SPEED-HOME-SIZE)", async () => {
