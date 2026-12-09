@@ -1226,13 +1226,16 @@ export function shownBullets(bullets: ReadonlyArray<string>, all: boolean): stri
  */
 export function collapseRepeatedShows<E extends { from: string; parts?: readonly Part[] }>(entries: readonly E[]): E[] {
   type Show = Extract<Part, { type: "content_action" }>;
+  // A "questions" card for a whole piece (no single question number) draws the same first draft, notes box and questions as a
+  // full show card does (clicked on pass 6: the show card, then "Show me the draft with its questions", the same piece twice).
   const at: Array<{ e: number; p: number; part: Show }> = [];
   entries.forEach((e, ei) => {
     if (e.from !== "argus" || !e.parts) return;
-    e.parts.forEach((p, pi) => { if (p.type === "content_action" && p.action === "show" && p.items.length) at.push({ e: ei, p: pi, part: p }); });
+    e.parts.forEach((p, pi) => { if (p.type === "content_action" && p.items.length && (p.action === "show" || (p.action === "questions" && !p.question))) at.push({ e: ei, p: pi, part: p }); });
   });
   const gone = new Set<string>();
   at.forEach((a, i) => {
+    if (a.part.action !== "show") return;
     const later = at.slice(i + 1).filter((b) => !!b.part.list === !!a.part.list);
     const later_items = new Set(later.flatMap((b) => b.part.items));
     if (a.part.items.every((id) => later_items.has(id))) gone.add(`${a.e}:${a.p}`);

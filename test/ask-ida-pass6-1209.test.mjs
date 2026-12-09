@@ -58,4 +58,10 @@ test("ask-ida-pass6-1209 once: an earlier show card for a piece a later one show
   assert.equal(out[2].parts[0].type, "content_action", "a list card is a different drawing: kept");
   assert.equal(out[4].parts[0].type, "content_action", "the latest is drawn");
   assert.equal(collapseRepeatedShows([entries[1]])[0].parts[0].type, "content_action", "a single card is never collapsed");
+  const asked = { ...show("q1", [ID]), action: "questions" };
+  const out2 = collapseRepeatedShows([{ from: "argus", parts: [show("s4", [ID])] }, { from: "argus", parts: [asked] }]);
+  assert.equal(out2[0].parts[0].type, "text", "a whole-piece questions card draws the same piece: the earlier show card is one line");
+  assert.equal(out2[1].parts[0].type, "content_action");
+  const one = { ...asked, question: 2 };
+  assert.equal(collapseRepeatedShows([{ from: "argus", parts: [show("s5", [ID])] }, { from: "argus", parts: [one] }])[0].parts[0].type, "content_action", "one question at a time is a different card");
 });
