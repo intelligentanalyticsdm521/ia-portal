@@ -55,7 +55,7 @@ import {
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
-  decisionFrom, holdReason, keepAnswers, liveMatches, matchId, savesOnPress, isBusinessContact, inlineMatchWords, footerMatches,
+  decisionFrom, holdReason, keepAnswers, liveMatches, matchId, savesOnPress, isBusinessContact, inlineMatchWords, footerMatches, holdIsInline,
   type Answers, type AnswerId, type CustomerMatch,
 } from "../../lib/customers/duplicateModel";
 
@@ -205,10 +205,11 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
       if (matchKey(s) !== checkedKey.current) found = await runCheck(s);
       found = liveMatches(found, linkedAccountId);
       const live = keepAnswers(found, pressed ?? answers);
-      const why = holdReason(found, live, shown.current);
+      const inlineOn = !biz && !oliver;
+      const why = holdReason(found, live, shown.current, inlineOn);
       if (why) {
         setHold(why);
-        window.setTimeout(() => dupRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+        window.setTimeout(() => (holdIsInline(found, live, inlineOn) ? document.querySelector('[data-testid="add-inline-match"]') : dupRef.current)?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
         return;
       }
       // Q8 (8 Dec 2026): a business typed on the Individual form is made here, then this person is linked to it.
@@ -262,8 +263,10 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
         checkedKey.current = matchKey(s);
         setMatches(found);
         setAnswers((a) => keepAnswers(found, a));
-        setHold("This might already be in your records. Choose an answer in the box above, then save.");
-        window.setTimeout(() => dupRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+        const inlineOn = !biz && !oliver;
+        const kept = keepAnswers(found, answers);
+        setHold(holdReason(found, kept, new Set(found.map(matchId)), inlineOn) || "This might already be in your records. Choose an answer in the box above, then save.");
+        window.setTimeout(() => (holdIsInline(found, kept, inlineOn) ? document.querySelector('[data-testid="add-inline-match"]') : dupRef.current)?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
         return;
       }
       setError(apiErrorMessage(err));

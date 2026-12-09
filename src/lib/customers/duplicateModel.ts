@@ -167,11 +167,21 @@ export function answerOf(m: CustomerMatch, answers: Answers): AnswerId | null {
  * starting answer is never applied unseen), and every match without a starting
  * answer needs a press.
  */
-export function holdReason(matches: CustomerMatch[], answers: Answers, shown: ReadonlySet<string>): string | null {
+export function holdReason(matches: CustomerMatch[], answers: Answers, shown: ReadonlySet<string>, inlineShowing = false): string | null {
   if (!matches.length) return null;
   if (matches.some((m) => !shown.has(matchId(m)))) return "This might already be in your records. Check the box above, then save.";
-  if (matches.some((m) => answerOf(m, answers) == null)) return "Choose an answer in the box above, then save.";
-  return null;
+  const open = matches.filter((m) => answerOf(m, answers) == null);
+  if (!open.length) return null;
+  // Codex r10: a match the inline card under the name covers is answered THERE (the foot card no longer draws it), so the
+  // hold names that card and its button instead of pointing at a foot box that has nothing to press for it.
+  const inline = inlineShowing ? open.map((m) => ({ m, w: inlineMatchWords(m) })).find((x) => x.w) : undefined;
+  if (inline?.w) return `${String(inline.m.name || "This person")} is already in your contacts. Press "${inline.w.button}" at the top of the form, or change the ${inline.m.matched_on === "phone" ? "phone number" : "email"}.`;
+  return "Choose an answer in the box above, then save.";
+}
+
+/** True when the hold is about a match the inline card (top of the form) answers: the drawer scrolls THERE, not to the foot. */
+export function holdIsInline(matches: CustomerMatch[], answers: Answers, inlineShowing: boolean): boolean {
+  return inlineShowing && matches.some((m) => answerOf(m, answers) == null && inlineMatchWords(m) !== null);
 }
 
 /** A press that answers a same-email match with "use it" saves at once: one save, not press then Save again (Codex r4). */
