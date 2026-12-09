@@ -59,7 +59,7 @@ import { SocialPlanTab } from "../../components/myBrand/SocialPlanTab";
 import { SocialDraftsTab } from "../../components/myBrand/SocialDraftsTab";
 import { openAskArgus } from "../../lib/askArgusOpen";
 import { PLAN_SOCIAL_START } from "../../lib/argusDo";
-import { isThisMonthOrLater, monthRangeLong } from "../../lib/socialLimits";
+import { isThisMonthOrLater, monthRangeLong, monthStatusCounts, type MonthChip } from "../../lib/socialLimits";
 import { APPROVALS_ROUTE, PLAN_WITH_IDA, SOCIAL_HUB_TABS, approvable, approvalsLabel, tabFrom } from "../../lib/socialHub";
 import { SocialLimitsChip } from "../../components/myBrand/SocialLimitsChip";
 import { useProductAccess } from "../../hooks/useProductAccess";
@@ -249,6 +249,8 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
   const [scope, setScope] = useState<GridScope>("month");
   const [cursor, setCursor] = useState<Date>(() => startOfMonth(new Date()));
   const [statusFilter, setStatusFilter] = useState<PostStatus | "all">("all");
+  // The phone strip's chip (Scheduled / Posted / Failed) narrows the list in place (Codex phone r5, 9 Dec 2026).
+  const [monthChip, setMonthChip] = useState<MonthChip | null>(null);
   const [platformFilter, setPlatformFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [posts, setPosts] = useState<SocialPost[]>([]);
@@ -357,8 +359,9 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
   // List-view pagination (client-side until volume warrants server-side): the Posts and results tab lists
   // the filtered posts, the Calendar tab's List view every post.
   const postDate = (p: SocialPost) => p.scheduled_for || p.published_at || p.created_at;
-  const earlierCount = hubTab === "posts" ? filtered.filter((p) => !isThisMonthOrLater(postDate(p))).length : 0;
-  const listed = hubTab === "posts" ? (showEarlier ? filtered : filtered.filter((p) => isThisMonthOrLater(postDate(p)))) : posts;
+  const chipOnly = (list: SocialPost[]) => (monthChip ? list.filter((p) => p.status === monthChip) : list);
+  const earlierCount = hubTab === "posts" ? chipOnly(filtered).filter((p) => !isThisMonthOrLater(postDate(p))).length : 0;
+  const listed = hubTab === "posts" ? (showEarlier ? chipOnly(filtered) : chipOnly(filtered).filter((p) => isThisMonthOrLater(postDate(p)))) : chipOnly(posts);
   const totalPages = Math.max(1, Math.ceil(listed.length / pageSize));
   const pagedPosts = useMemo(() => {
     const sorted = [...listed].sort((a, b) => {
@@ -667,6 +670,32 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
   );
 
   const onPostsTabs = hubTab === "calendar" || hubTab === "posts";
+  const monthCounts = monthStatusCounts(posts);
+  const monthStrip = isPhone && onPostsTabs && (
+    <div className="mb-3 rounded-lg border border-slate-200 bg-white px-3 py-2" data-social-month-strip>
+      <div className="text-sm font-semibold text-slate-900" data-social-month-total>This month: {monthCounts.total} post{monthCounts.total === 1 ? "" : "s"}</div>
+      <div className="mt-1.5 flex flex-wrap gap-2">
+        {([
+          ["scheduled", "Scheduled", monthCounts.scheduled],
+          ["published", "Posted", monthCounts.posted],
+          ["failed", "Failed", monthCounts.failed],
+        ] as const).map(([key, label, n]) => (
+          <button
+            key={key}
+            type="button"
+            data-social-month-chip={key}
+            aria-pressed={monthChip === key}
+            onClick={() => { setMonthChip((c) => (c === key ? null : key)); setPage(1); }}
+            className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold ${monthChip === key ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700"}`}
+          >
+            {label} {n}
+          </button>
+        ))}
+        {monthChip && <span data-social-month-showing className="basis-full text-xs text-slate-600">Showing {listed.length} {monthChip === "published" ? "posted" : monthChip} post{listed.length === 1 ? "" : "s"}{listed.length === 0 ? "; none yet" : ""}.</span>}
+        {monthChip && <button type="button" data-social-month-clear onClick={() => { setMonthChip(null); setPage(1); }} className="min-h-[36px] px-2 text-xs font-semibold text-sky-700">Show all</button>}
+      </div>
+    </div>
+  );
   return (
     <SparkPageShell
       title={pageTitle}
@@ -677,6 +706,7 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
       loading={onPostsTabs ? loading : false}
       error={onPostsTabs ? error : null}
     >
+      {monthStrip}
       {hubTabs}
       {hubTab === "plan" ? <SocialPlanTab businessName={businessName} onOpenDrafts={() => goTab("drafts")} />
         : hubTab === "drafts" ? <SocialDraftsTab onCount={setDraftCount} />

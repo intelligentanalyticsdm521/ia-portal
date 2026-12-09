@@ -182,7 +182,6 @@ export function ArionOverviewPage({ service, status }: Props) {
   const tab: ArionDashTab = pickArionDashTab(params.get('tab'));
   const tabs = arionDashTabs(toDo);
   const { isPhone } = useBreakpoint();
-  const [setupCount, setSetupCount] = useState(0);
   const openTab = (next: ArionDashTab) => {
     const p = new URLSearchParams(params);
     if (next === 'overview') p.delete('tab'); else p.set('tab', next);
@@ -213,17 +212,6 @@ export function ArionOverviewPage({ service, status }: Props) {
       status={status}
       sites={sites}
       subtitle={ARION_DASH_SUBTITLE}
-      actions={isPhone && setupCount > 0 ? (
-        <button
-          type="button"
-          data-setup-jump
-          onClick={() => document.getElementById('setup-checklist')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-left text-sm font-semibold text-slate-900"
-        >
-          <span>Set-up items ({setupCount})</span>
-          <span className="text-xs font-normal text-slate-600">Jump to the list</span>
-        </button>
-      ) : undefined}
       // A tab press changes the address, and the site list reads again on every address change
       // (useArionContext): only the first read blanks the page, so a tab never flashes Loading or jumps
       // to the top (clicked 29 Nov). And it blanks once, not Loading -> tabs -> Loading -> tabs
@@ -237,7 +225,7 @@ export function ArionOverviewPage({ service, status }: Props) {
           renders above the site conditional. Self-hiding when empty. */}
       {/* Engagement alerts call-out (2026-07-26) — the platform's open
           alerts lead the dashboard, not just the home Alerts tab. */}
-      <EngagementAlertCallout platform="arion" onSetupCount={setSetupCount} />
+      <EngagementAlertCallout platform="arion" hideSetupOnPhone />
       <BrandActivityCallout variant="week" className="mb-4" />
       {!selectedSite ? (
         <EmptyPanel title="No ARION sites found" body="Create your first ARION website to begin tracking analytics, console, hosting, maps, and SEO data." />

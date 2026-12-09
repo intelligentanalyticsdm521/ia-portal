@@ -1017,7 +1017,8 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
           )}
           {nl && state.landings.some((l) => l.kind === 'blog') && <div data-testid="post-setup-blog-hint" style={{ fontSize: 13, color: '#475569' }}>This post is on your Newsletters page. To make it a blog post instead, pick your Blog page under Landing page above.</div>}
           {nl && <NewsletterPostBox box={box} error={boxError} onSendTest={null} landing={nl} />}
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          {/* Phone (Codex phone r5, 9 Dec 2026): Cancel, Ask IDA and Save draft stay in view at the bottom while the form scrolls. */}
+          <div data-post-setup-footer={phone ? 'sticky' : undefined} style={{ display: 'flex', gap: 8, justifyContent: 'space-between', flexWrap: 'wrap', ...(phone ? { position: 'sticky', bottom: 0, zIndex: 5, background: '#fff', borderTop: '1px solid #E2E8F0', padding: '10px 0', margin: '0 -4px' } : {}) }}>
             <button type="button" style={small} onClick={onCancel}>Cancel</button>
             {phone && <button type="button" style={small} data-testid="post-setup-ask-ida" onClick={() => openAskArgus({ newChat: true, ...(f.title.trim() ? { message: `Write a blog post called "${f.title.trim()}"` } : {}) })}>Or ask IDA to draft it</button>}
             {phone

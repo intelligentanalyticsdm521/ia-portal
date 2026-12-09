@@ -20,11 +20,8 @@ test("1 phone Menu: the Menu button uses it before opening the sheet", () => {
   assert.match(s, /menuOpensOn<ProductKey>\(cur, lastProduct, \(k\) => !!SUB_NAV_CONFIGS\[k\]\)/);
 });
 
-test("2 Dashboard on a phone: a Set-up items (N) jump goes to the checklist", () => {
-  const o = src("src/pages/arion/ArionOverviewPage.tsx");
-  assert.match(o, /data-setup-jump/);
-  assert.match(o, /Set-up items \(\{setupCount\}\)/);
-  assert.match(o, /onSetupCount=\{setSetupCount\}/);
+test("2 Dashboard on a phone: the set-up list leads (the r5 jump button was replaced by the top card in r6)", () => {
+  assert.match(src("src/arion/ArionPageWrapper.tsx"), /variant="top"/);
   assert.match(src("src/components/insights/EngagementAlertCallout.tsx"), /id="setup-checklist"/);
 });
 

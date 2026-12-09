@@ -13,6 +13,7 @@ import { TimeOffNeedsYou } from "../components/oliver/TimeOffNeedsYou";
 import { WaitingOnReplyNeedsYou } from "../components/WaitingOnReply";
 // STELLA Payroll setup: the lines the morning Iowa check left (Brandon 8 Dec 2026).
 import { PayrollNeedsYou } from "../components/stella/PayrollNeedsYou";
+import { EngagementAlertCallout } from "../components/insights/EngagementAlertCallout";
 
 type Tab = "dashboard" | "calendar" | "alerts";
 
@@ -43,6 +44,8 @@ export function OverviewPage() {
       </section>
 
       <HomeAtAGlance />
+      {/* Phone Home (Codex phone r5, 9 Dec 2026): Digital Presence set-up items, one tap to the Dashboard list. */}
+      <div className="order-[-1] md:order-none"><EngagementAlertCallout platform="arion" variant="homeLink" /></div>
       {argusDoOn && <ArgusDailySummary api={argusDoApi} />}
       <WaitingOnReplyNeedsYou />
       <TimeOffNeedsYou />
