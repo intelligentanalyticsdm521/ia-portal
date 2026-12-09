@@ -23,6 +23,7 @@ import { useNavigate } from "react-router-dom";
 import { useOliverApi } from "../../../hooks/useOliverApi";
 import { DetailDrawer, Button } from "../ui";
 import { CustomerModal } from "./CustomerModal";
+import { JobModal } from "./JobModal";
 import { NewEntityLauncher } from "./NewEntityLauncher";
 import { JobColorGuide } from "../JobColors";
 import { jobColor, factsFromScheduleEvent } from "../../../oliver/jobStatusColors";
@@ -362,8 +363,8 @@ export function CalendarModal({
       </DetailDrawer>
 
       {focusJobId && (
-        <CustomerModal
-          focusJobId={focusJobId}
+        <JobModal
+          jobId={focusJobId}
           onClose={() => setFocusJobId(null)}
           api={{ get, post, patch, del }}
         />

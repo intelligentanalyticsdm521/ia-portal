@@ -7,6 +7,7 @@ import {
   StatusBadge, type Column, Pager, usePhonePaging,
 } from "../../components/oliver/ui";
 import { CustomerModal } from "../../components/oliver/customer/CustomerModal";
+import { JobModal } from "../../components/oliver/customer/JobModal";
 import { NewEntityLauncher } from "../../components/oliver/customer/NewEntityLauncher";
 import { JobStatusPill } from "../../components/oliver/JobColors";
 import { jobColor, factsFromJobRow, JOB_COLORS } from "../../oliver/jobStatusColors";
@@ -601,8 +602,8 @@ export function OliverJobBoardPage() {
       )}
 
       {detailId && (
-        <CustomerModal
-          focusJobId={detailId}
+        <JobModal
+          jobId={detailId}
           onClose={() => setDetailId(null)}
           onChanged={reload}
           api={{ get, post, patch, del }}
