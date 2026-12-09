@@ -1707,6 +1707,16 @@ function ArgusNeedCounts({ onCounts, pathname }: { onCounts: (c: Record<string, 
   return null;
 }
 
+/** STELLA's Payroll group starts open for a business that runs payroll; folding it is remembered (payroll r18). */
+export const STELLA_PAYROLL_SECTION = "stella_payroll";
+const PAYROLL_GROUP_KEY = "iadm.nav.stellaPayrollGroup";
+export function readPayrollGroupChoice(): "open" | "closed" | null {
+  try { const v = window.localStorage.getItem(PAYROLL_GROUP_KEY); return v === "closed" || v === "open" ? v : null; } catch { return null; }
+}
+export function savePayrollGroupChoice(v: "open" | "closed"): void {
+  try { window.localStorage.setItem(PAYROLL_GROUP_KEY, v); } catch { /* private mode: the choice just is not remembered */ }
+}
+
 export function SubNav({ config, inMenu = false }: SubNavProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -1939,6 +1949,16 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
     if (target) setActiveSection((prev) => (prev === target ? prev : target));
   }, [location.pathname, location.search, hasSectionIds]);
 
+  // Payroll r18 (Codex r17 effort): a business that runs payroll sees STELLA's Payroll group OPEN, not folded behind a click.
+  // The owner can still fold it; that choice is remembered (per browser) and wins from then on.
+  const payrollSeeded = useRef(false);
+  useEffect(() => {
+    if (productKey !== "stella" || payrollSeeded.current || !stellaPayrollOn) return;
+    payrollSeeded.current = true;
+    if (readPayrollGroupChoice() === "closed") return;
+    setActiveSection((prev) => prev ?? STELLA_PAYROLL_SECTION);
+  }, [productKey, stellaPayrollOn]);
+
   // Legacy expanded set for non-ARION products
   const [expanded, setExpanded] = useState<Set<number>>(() => {
     const initial = new Set<number>();
@@ -1994,6 +2014,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
       navigate(landingRoute);
       return;
     }
+    if (sectionId === STELLA_PAYROLL_SECTION) savePayrollGroupChoice(activeSection === sectionId ? "closed" : "open");
     setActiveSection(prev => prev === sectionId ? null : sectionId);
   };
 
