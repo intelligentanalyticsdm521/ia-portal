@@ -68,6 +68,40 @@ export function invoiceFilterSummary(rows: CustomerInvoiceRow[]) {
   return { counts, owed: Math.round(owed * 100) / 100, late: Math.round(late * 100) / 100 };
 }
 
+/* Codex phone round 2 (9 Dec 2026, chase-in-one-place): "paid and unpaid history together: one list with status, not
+   a filter switch". The window now opens on All invoices (the filters stay), and the list reads owed first (late
+   first, the longest late at the top), then drafts, then paid and the rest, newest first. */
+export function orderOwedFirst<T extends CustomerInvoiceRow>(rows: T[]): T[] {
+  const rank = (i: CustomerInvoiceRow) => (isLateRow(i) ? 0 : isOwedRow(i) ? 1 : i.status === "draft" ? 2 : 3);
+  return rows
+    .map((r, idx) => ({ r, idx }))
+    .sort((a, b) => {
+      const d = rank(a.r) - rank(b.r);
+      if (d) return d;
+      if (rank(a.r) === 0) return Number(b.r.days_late || 0) - Number(a.r.days_late || 0) || a.idx - b.idx;
+      return String(b.r.created_at || "").localeCompare(String(a.r.created_at || "")) || a.idx - b.idx;
+    })
+    .map((x) => x.r);
+}
+
+/** Owed invoices with no due date: they count as owed, and cannot be late. */
+export function owedWithoutDueDate(rows: CustomerInvoiceRow[]): number {
+  return rows.filter((i) => isOwedRow(i) && !i.due_date).length;
+}
+
+/** The line above the list: what is owed and why, the paid count beside it, and the no-due-date explanation. */
+export function customerOwedLine(rows: CustomerInvoiceRow[], shown: number, filter: InvoiceFilter, money: (n: number) => string): string {
+  const s = invoiceFilterSummary(rows);
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  let line = `Owes ${money(s.owed)} on ${plural(s.counts.outstanding, "unpaid invoice")}`;
+  if (s.late > 0) line += `; ${money(s.late)} of it late (${s.counts.late})`;
+  line += `. ${plural(s.counts.paid, "invoice")} paid.`;
+  const noDue = owedWithoutDueDate(rows);
+  if (noDue > 0) line += ` ${plural(noDue, "unpaid invoice")} ${noDue === 1 ? "has" : "have"} no due date set, so ${noDue === 1 ? "it counts" : "they count"} as owed but never as late.`;
+  if (filter !== "all") line += ` Showing ${shown} of ${rows.length}.`;
+  return line;
+}
+
 /** The window's title: "Company (Person)" for a person at a company, as every money screen says it. */
 export function customerWindowTitle(name: string, company?: string | null): string {
   const n = String(name || "").trim();

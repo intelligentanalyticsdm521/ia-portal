@@ -185,6 +185,16 @@ const HEADER_FG_RESET = {
    stays at 70 on purpose: the Ask bubble floats over it.) */
 export const MODAL_OVER_ASK_IDA_Z = 9100;
 
+/* Codex phone round 2 (9 Dec 2026, Void): a window opened from inside another window (the invoice window's
+   Void / Mark uncollectible / Refund questions and its Record payment form pass z 60) drew UNDER its parent,
+   which has sat at 9100 since the Ask IDA fix, so the question was hidden and its Not now / Close never got a
+   tap. One home: an ordinary (not full-bleed) window is never lower than 9100, whatever z it asks for, and a
+   tie goes to the one opened later (it is added to the page after its parent). A full-bleed builder keeps its z. */
+export function modalZ(z: number | undefined, fullBleed: boolean | undefined): number {
+  if (fullBleed) return z ?? 70;
+  return Math.max(z ?? 0, MODAL_OVER_ASK_IDA_Z);
+}
+
 export function IadmModal({
   open, onClose, product, eyebrow, title, subtitle,
   headerActions, chrome, footer, size = "lg", z, wrapHeader = false, brand, dirty, onSaveBeforeClose, onOutsideClick, children,
@@ -265,7 +275,7 @@ export function IadmModal({
            (ConsultantModeBanner, sticky at z 60); at z-50 the strip covered
            the editor's top bar (Menu, Send, Measure the property) in a client
            workspace (D-BUILDER-UNDER-WORKSPACE-BANNER, 2 Nov 2026). */
-        ...(z === undefined ? (dims.fullBleed ? { zIndex: 70 } : { zIndex: MODAL_OVER_ASK_IDA_Z }) : { zIndex: z }),
+        ...({ zIndex: modalZ(z, dims.fullBleed) }),
       }}
       onMouseDown={onBackdropDown}
       onMouseUp={onBackdropUp}

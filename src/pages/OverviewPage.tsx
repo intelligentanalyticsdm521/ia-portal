@@ -26,8 +26,10 @@ export function OverviewPage() {
   return (
     // insights-shell (2026-07-26): home matches the insights surfaces —
     // 80% of the content area, max 1600px, centered.
-    <div className="insights-shell space-y-4 px-2 lg:px-0">
-      <section className="iadm-card">
+    // Codex phone round 2 (9 Dec 2026): on a phone this is a column so the four OLIVER measures (inside the Dashboard
+    // tab) can sit right under the greeting (order); from md up it is the block it was, nothing moves.
+    <div className="insights-shell flex flex-col gap-4 px-2 md:block md:space-y-4 lg:px-0">
+      <section className="iadm-card order-[-2] md:order-none">
         <div className="iadm-card-body flex items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-semibold">Home</h1>
@@ -56,7 +58,7 @@ export function OverviewPage() {
         ))}
       </nav>
 
-      <div>
+      <div className="contents md:block">
         {tab === "dashboard" && <CommandDashboard />}
         {tab === "calendar" && <CommandCalendar />}
         {tab === "alerts" && <CommandAlerts />}

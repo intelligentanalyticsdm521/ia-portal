@@ -567,7 +567,14 @@ export function JobCreatePanel({
         </div>
       )}
 
-      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", paddingTop: 8, borderTop: "1px solid #F1F5F9" }}>
+      {/* Codex money loop r2 (9 Dec 2026, schedule-a-job): the buttons stay in view at the bottom of the window
+          (sticky) instead of waiting at the end of the scroll, and a job made with no time says so. */}
+      {!recurring && !picked && (
+        <div data-new-job-unscheduled-note style={{ fontSize: 12, color: "#5A7A8A" }}>
+          No time picked above, so this makes the job without a day. You can schedule it next, from the job.
+        </div>
+      )}
+      <div data-new-job-footer style={{ position: "sticky", bottom: 0, zIndex: 5, background: "#fff", display: "flex", gap: 8, justifyContent: "flex-end", padding: "8px 0", borderTop: "1px solid #F1F5F9" }}>
         <Button variant="ghost" onClick={onCancel}>Cancel</Button>
         {/* Bug #34 — "Save as draft" only shows in one-time mode. Recurring
             needs a price + start date to mean anything, so saving a half-

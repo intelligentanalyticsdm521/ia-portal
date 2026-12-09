@@ -209,7 +209,7 @@ export function OliverBillingOverviewPage() {
         </div>
         <div className="stat-card">
           <div className="stat-lbl">Outstanding</div>
-          <div className="stat-val">{fmtMoney(billing?.outstanding)}</div>
+          <div className="stat-val">{fmtMoney(billing?.outstanding, 2)}</div>
           <div className="stat-delta neu">{billing?.open_count ?? 0} open invoices</div>
         </div>
         <div className="stat-card">
@@ -368,7 +368,7 @@ export function OliverBillingOverviewPage() {
           <div className="card-hdr">
             <div>
               <div className="card-ttl">Receivables aging</div>
-              <div className="card-sub">{fmtMoney(billing?.outstanding)} outstanding</div>
+              <div className="card-sub">{fmtMoney(billing?.outstanding, 2)} outstanding</div>
             </div>
             <Link to="/app/services/oliver_invoices" style={{ fontSize: 11, color: "#1A7DB5", textDecoration: "none" }}>Manage →</Link>
           </div>
@@ -400,7 +400,7 @@ export function OliverBillingOverviewPage() {
                   <div key={b.label} style={{ display: "flex", alignItems: "center", gap: 6 }}>
                     <span style={{ width: 10, height: 10, borderRadius: 2, background: b.color }} />
                     <span style={{ color: "#0B1C24", fontWeight: 500 }}>{b.label}</span>
-                    <span style={{ color: "#5A7A8A", fontFamily: "monospace" }}>{fmtMoney(b.amount)}</span>
+                    <span style={{ color: "#5A7A8A", fontFamily: "monospace" }}>{fmtMoney(b.amount, 2)}</span>
                   </div>
                 ))}
               </div>

@@ -74,7 +74,12 @@ export function quoteServiceAddresses(q: Pick<QuoteDetail, "locations" | "custom
   const line = (l: NonNullable<QuoteDetail["locations"]>[number]) => {
     const city = [l.city, [l.state, l.postal_code].filter(Boolean).join(" ")].filter(Boolean).join(", ");
     const addr = [l.address_line_1, l.address_line_2, city].filter((x) => x && String(x).trim()).join(", ");
-    return [l.name, addr].filter((x) => x && String(x).trim()).join(": ");
+    // Codex phone round 2 (9 Dec 2026, quote-customer-details): "Service: Des Moines, IA 50310" read as a street
+    // address that was missing. The default site name "Service" is not a name, so it is not printed, and a site saved
+    // without a street says so instead of looking complete.
+    const named = l.name && String(l.name).trim() && !/^service$/i.test(String(l.name).trim()) ? String(l.name).trim() : "";
+    const body = addr && !(l.address_line_1 && String(l.address_line_1).trim()) ? `${addr} (no street address saved)` : addr;
+    return [named, body].filter(Boolean).join(": ");
   };
   const sites = (q.locations || []).map(line).filter(Boolean);
   if (sites.length) return sites;

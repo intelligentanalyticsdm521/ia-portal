@@ -64,7 +64,7 @@ import type { Proposal } from "../../../pages/oliver/OliverProposalsPage";
 // and its footer offers Send a reminder (asked first) like every record window.
 import {
   INVOICE_FILTERS, passesInvoiceFilter, matchesInvoiceSearch, invoiceFilterSummary, customerWindowTitle,
-  isLateRow, type InvoiceFilter,
+  isLateRow, orderOwedFirst, customerOwedLine, type InvoiceFilter,
 } from "../../../lib/oliver/customerInvoiceFilter";
 import { invoiceStatusWord } from "../../../lib/invoiceList";
 import { RecordWindowFooter } from "../../RecordWindowFooter";
@@ -527,7 +527,7 @@ export function CustomerModal({
   const invoiceRows = activity?.invoices || [];
   const invSummary = invoiceFilterSummary(invoiceRows);
   const lateRows = invoiceRows.filter(isLateRow);
-  const shownInvoices = invoiceRows.filter((i) => passesInvoiceFilter(i, invoiceFilter) && matchesInvoiceSearch(i, invoiceSearch));
+  const shownInvoices = orderOwedFirst(invoiceRows.filter((i) => passesInvoiceFilter(i, invoiceFilter) && matchesInvoiceSearch(i, invoiceSearch)));
   const showOwed = () => { setTab("invoices"); setCreating(null); setInvoiceFilter("outstanding"); };
   /** One reminder per late invoice, through the Reminders page's own send (POST /reminders/send/:id). */
   const sendReminders = async () => {
@@ -1038,9 +1038,7 @@ export function CustomerModal({
                   </div>
                 </div>
                 <div data-customer-owed-line style={{ fontSize: 12, color: "#5A7A8A", marginBottom: 8 }}>
-                  Owes {fmtMoney(invSummary.owed)} on {invSummary.counts.outstanding} invoice{invSummary.counts.outstanding === 1 ? "" : "s"}
-                  {invSummary.late > 0 ? `; ${fmtMoney(invSummary.late)} of it late (${invSummary.counts.late})` : ""}.
-                  {invoiceFilter !== "all" && ` Showing ${shownInvoices.length} of ${invoiceRows.length}.`}
+                  {customerOwedLine(invoiceRows, shownInvoices.length, invoiceFilter, fmtMoney)}
                 </div>
                 {/* The base list structure (DataTable): a table on desktop, one card per invoice on a phone
                     (D-CODEX-CUSTOMER-WINDOW-INVOICES-PHONE, 7 Dec 2026). */}
@@ -1063,7 +1061,7 @@ export function CustomerModal({
                     // how late it is beside it, and the issued date has its own name.
                     { key: "due_date", header: "Due date", render: (i) => (
                       <span data-customer-invoice-due>
-                        {i.due_date ? fmtDate(i.due_date) : "No due date"}
+                        {i.due_date ? fmtDate(i.due_date) : "No due date set"}
                         {isLateRow(i) && <span style={{ fontSize: 10, color: "#B91C1C", marginLeft: 6 }}>{i.days_late} day{Number(i.days_late) === 1 ? "" : "s"} late</span>}
                       </span>
                     ) },

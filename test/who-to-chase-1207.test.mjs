@@ -64,11 +64,11 @@ test("a row opens the customer window; nobody on file opens the invoice", async 
   assert.deepEqual(chaseRowTarget(nobody), { invoiceId: "z1" });
 });
 
-test("Who to chase opens the customer window on Invoices, filtered to Outstanding", () => {
+test("Who to chase opens the customer window on Invoices, one list of every invoice with its status (Codex 9 Dec: not a filter switch)", () => {
   const page = read("src/pages/oliver/OliverInvoicesPage.tsx");
   assert.match(page, /const showChase = view === "chase";/);
   assert.match(page, /<WhoToChasePanel/);
-  assert.match(page, /initialSection="invoices"\s+initialInvoiceFilter="outstanding"/);
+  assert.match(page, /initialSection="invoices"\s+initialInvoiceFilter="all"/);
   assert.match(page, /lead=\{\s*<button type="button" data-tour="oliver-who-to-chase" onClick=\{openChase\}/);
   const panel = read("src/pages/oliver/WhoToChasePanel.tsx");
   assert.match(panel, /initialSort=\{\{ key: "owed", direction: "desc" \}\}/);

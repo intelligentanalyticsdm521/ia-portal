@@ -160,7 +160,9 @@ export function WhoToChasePanel({ api, onBack, onOpenRow, detail }: Props) {
       />
 
       {!loading && (
-        <div style={{ fontSize: 12, color: "#5A7A8A", marginBottom: 8 }} data-chase-shown>
+        /* Codex phone round 2 (9 Dec 2026, who-to-chase layout): the owed total stays pinned at the top of the page
+           while the list scrolls (sticky inside the page's own scroller). */
+        <div className="sticky top-0 z-10 -mx-1 mb-2 border-b border-slate-200 bg-[#F2F6F9] px-1 py-1.5 text-xs font-semibold text-[#334155]" data-chase-shown>
           {rows.length} customer{rows.length === 1 ? "" : "s"} · {fmtMoney(shownOwed)} owed · {fmtMoney(shownLate)} late
         </div>
       )}

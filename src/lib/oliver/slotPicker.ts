@@ -28,6 +28,19 @@ export function openTimes(slots: PickerSlot[] | null | undefined): PickerSlot[] 
   return (slots || []).filter((s) => s.available).sort((a, b) => a.startUtc.localeCompare(b.startUtc));
 }
 
+/** Codex phone round 2 (9 Dec 2026, Schedule and Reschedule): a day's open times in labelled groups, so they can be
+ *  compared at a glance on a phone. Morning is before noon, Afternoon before 5 pm, Evening after. An empty group is
+ *  left out. The groups are TimesGrid's own `groups` prop (the booking page's Morning / Afternoon grouping). */
+export function groupTimesByPartOfDay<T extends { startUtc: string }>(times: T[]): Array<{ key: "morning" | "afternoon" | "evening"; label: string; times: T[] }> {
+  const part = (s: string) => { const h = new Date(s).getHours(); return h < 12 ? "morning" : h < 17 ? "afternoon" : "evening"; };
+  const defs = [
+    { key: "morning" as const, label: "Morning" },
+    { key: "afternoon" as const, label: "Afternoon" },
+    { key: "evening" as const, label: "Evening" },
+  ];
+  return defs.map((d) => ({ ...d, times: times.filter((t) => part(t.startUtc) === d.key) })).filter((g) => g.times.length > 0);
+}
+
 /** 30 minutes to 8 hours in half-hour steps (Brandon: "increments of 30 minutes"). */
 export const PICKER_DURATIONS = Array.from({ length: 16 }, (_, i) => (i + 1) * 30);
 

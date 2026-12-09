@@ -647,7 +647,7 @@ export const OLIVER_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 2000,
         title: "What they owe",
-        body: "Their window opens on Outstanding: every invoice they still owe, with the total and the late part. Late, All invoices, Paid and Drafts switch the list. Click Next.",
+        body: "Their window opens on All invoices: what they still owe first, then drafts and paid ones, each with its status, and a line above saying what they owe and how much is late. Outstanding, Late, Paid and Drafts narrow the list. Click Next.",
         placement: "bottom",
       },
       {

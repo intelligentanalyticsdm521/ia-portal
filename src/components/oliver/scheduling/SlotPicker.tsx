@@ -25,7 +25,7 @@ import { useOliverApi } from "../../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import {
   type PickerSlot, PICKER_DURATIONS, durationLabel, ymd, sameDay, stripTime,
-  openTimes, pickedLabel, localInput,
+  openTimes, pickedLabel, localInput, groupTimesByPartOfDay,
 } from "../../../lib/oliver/slotPicker";
 import { SchedulingCalendar, TimesGrid, useSchedulingCalendar } from "./SchedulingCalendar";
 import { longDay } from "./calendarLib";
@@ -108,6 +108,10 @@ export function SlotPicker({
   const times = dayResp && dayResp !== "error" ? openTimes(dayResp.slots) : [];
   const dayLoading = loadingDays.has(key(day)) || dayResp === undefined;
   const usingDefaults = Object.values(cache).some((r) => r !== "error" && r.using_default_hours);
+  // Codex money loop r2 (9 Dec 2026): a full day offers the next days with open times (this week's, already read).
+  const nextOpenDays = view === "week" && !dayLoading && times.length === 0
+    ? cal.visible.filter((d) => ymd(d) > ymd(day) && d >= today).filter((d) => { const r = cache[key(d)]; return r && r !== "error" && openTimes(r.slots).length > 0; }).slice(0, 3)
+    : [];
   const weekFailed = view === "week" && cal.visible.every((d) => cache[key(d)] === "error");
 
   function applyTyped(s: string, e: string) {
@@ -168,12 +172,32 @@ export function SlotPicker({
           )}
 
           {/* Available times: the booking page's grid of buttons. */}
+          {!dayLoading && dayResp !== "error" && times.length === 0 && view === "week" && (
+            <div className="flex flex-wrap items-center gap-2 text-xs" data-slot-picker-next-open>
+              {nextOpenDays.length > 0 ? (
+                <>
+                  <span className="text-slate-600">Next open days:</span>
+                  {nextOpenDays.map((d) => (
+                    <button key={ymd(d)} type="button" disabled={disabled} onClick={() => cal.setDay(d)}
+                      className="min-h-[36px] rounded-md border border-slate-300 bg-white px-2.5 font-medium text-slate-800 hover:bg-slate-50">
+                      {d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <span className="text-slate-600">No open day left this week. Use the next-week arrow.</span>
+              )}
+            </div>
+          )}
           <TimesGrid
             heading={<>Available times, {longDay(day)}{sameDay(day, today) && <span className="ml-1.5 text-[11px] font-normal text-[#1A7DB5]">today</span>}</>}
             state={dayLoading ? "loading" : dayResp === "error" ? "error" : "ready"}
             errorText="Couldn't load this day."
             emptyText="Fully booked or outside your hours. Pick another day."
-            times={times.map((s) => ({ key: s.startUtc, label: new Date(s.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }), on: value?.startUtc === s.startUtc }))}
+            groups={groupTimesByPartOfDay(times).map((g) => ({
+              key: g.key, label: g.label,
+              times: g.times.map((s) => ({ key: s.startUtc, label: new Date(s.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }), on: value?.startUtc === s.startUtc })),
+            }))}
             onPick={(k) => {
               const s = times.find((t) => t.startUtc === k);
               if (!s) return;
@@ -223,6 +247,9 @@ export function SlotPicker({
             disabled={disabled}>
             {typed ? "Pick from open times" : "Type a time instead"}
           </button>
+        )}
+        {allowTypedTime && typed && (
+          <span className="basis-full text-[11px] text-slate-500" data-slot-picker-typed-note>A typed time is not checked against your open times.</span>
         )}
       </div>
     </div>

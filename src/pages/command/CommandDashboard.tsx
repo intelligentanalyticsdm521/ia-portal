@@ -152,7 +152,7 @@ export function CommandDashboard() {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <div className="space-y-4">
+    <div className="contents md:flex md:flex-col md:gap-4">
       {/* Onboarding — ONE unified card opens the unified ClientTenantModal.
           Replaces the three legacy per-product setup cards. */}
       <UnifiedSetupCard />
@@ -166,15 +166,19 @@ export function CommandDashboard() {
       {/* v6.10 — IA Insights cross-product strip */}
       <IAInsightsStrip pulse={pulse} banners={[]} arionHist={[]} sparkHist={[]} oliverHist={[]} />
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+      {/* Codex phone round 2 (9 Dec 2026): the four OLIVER measures (late invoices, new requests, drafts, what
+          customers owe) sat under the setup cards, the Walkthrough panel and the Insights strip. On a phone only,
+          the card grid comes right under the greeting (order -1; the page is a column on a phone and its
+          root lets these children join it); from md up it stays where it was (md:order-none). */}
+      <div data-home-oliver-cards className="order-[-1] grid grid-cols-2 gap-3 md:order-none md:grid-cols-3 lg:grid-cols-4">
         {/* OLIVER cards */}
         {hasOliver && (
           <>
             <Card label="Jobs today" value={oliverToday?.jobs_today ?? "—"} accent="blue" href="/app/services/oliver_job_board" />
-            <Card label="Overdue invoices" value={oliverToday?.overdue_invoices ?? "—"} accent={oliverToday?.overdue_invoices ? "rose" : "gray"} href="/app/services/oliver_invoices" />
-            <Card label="Open service requests" value={oliverToday?.open_requests ?? "—"} accent="amber" href="/app/services/oliver_service_requests" />
-            <Card label="Draft invoices" value={oliverBilling?.draft_count ?? "-"} accent={oliverBilling?.draft_count ? "amber" : "gray"} href="/app/services/oliver_invoices" />
-            <Card label="Customers owe you" value={oliverBilling ? money2(oliverBilling.outstanding) : "-"} accent={oliverBilling?.outstanding ? "rose" : "gray"} href="/app/services/oliver_billing_overview" />
+            <Card phoneFirst label="Overdue invoices" hint={oliverToday?.overdue_invoices ? `${money2(oliverToday.overdue_amount)} past due` : undefined} value={oliverToday?.overdue_invoices ?? "—"} accent={oliverToday?.overdue_invoices ? "rose" : "gray"} href="/app/services/oliver_invoices" />
+            <Card phoneFirst label="Open service requests" value={oliverToday?.open_requests ?? "—"} accent="amber" href="/app/services/oliver_service_requests" />
+            <Card phoneFirst label="Draft invoices" value={oliverBilling?.draft_count ?? "-"} accent={oliverBilling?.draft_count ? "amber" : "gray"} href="/app/services/oliver_invoices" />
+            <Card phoneFirst label="Customers owe you" hint={oliverBilling?.outstanding ? "all unpaid, late or not" : undefined} value={oliverBilling ? money2(oliverBilling.outstanding) : "-"} accent={oliverBilling?.outstanding ? "rose" : "gray"} href="/app/services/oliver_billing_overview" />
             <Card label="Disputes open" value={oliverToday?.disputes_open ?? "—"} accent={oliverToday?.disputes_open ? "rose" : "gray"} href="/app/services/oliver_disputes" />
             <Card label="Active jobs" value={oliverStats?.activeJobs ?? "—"} href="/app/services/oliver_job_board" />
             <Card label="Revenue today" value={oliverToday ? `$${Number(oliverToday.revenue_today).toLocaleString()}` : "—"} accent="emerald" href="/app/services/oliver_billing_overview" />
@@ -211,7 +215,8 @@ export function CommandDashboard() {
           <div className="iadm-card-body">
             <h3 className="text-base font-semibold">Today's focus</h3>
             <ul className="mt-3 space-y-2 text-sm text-gray-700">
-              {oliverToday?.overdue_invoices ? <li>💰 {oliverToday.overdue_invoices} overdue invoices (${Number(oliverToday.overdue_amount).toLocaleString()}): send reminders.</li> : null}
+              {oliverToday?.overdue_invoices ? <li>💰 {oliverToday.overdue_invoices} overdue invoices ({money2(oliverToday.overdue_amount)}): send reminders.</li> : null}
+              {oliverToday?.overdue_invoices && oliverBilling ? <li data-owed-vs-late className="text-gray-600">{owedVsLateLine(oliverBilling.outstanding, oliverToday.overdue_amount)}</li> : null}
               {oliverToday?.open_requests ? <li>📋 {oliverToday.open_requests} new service requests waiting: respond before they go cold.</li> : null}
               {oliverBilling?.draft_count ? <li>📝 {oliverBilling.draft_count} draft invoice{oliverBilling.draft_count === 1 ? "" : "s"} not sent yet: review and send.</li> : null}
               {oliverToday?.disputes_open ? <li>⚠ {oliverToday.disputes_open} Stripe disputes need response.</li> : null}
@@ -232,7 +237,13 @@ export function CommandDashboard() {
   );
 }
 
-function Card({ label, value, accent = "gray", href }: { label: string; value: string | number; accent?: "gray" | "emerald" | "amber" | "rose" | "blue"; href: string }) {
+/** Codex phone round 2 (9 Dec 2026, trust 2): Home said 15 overdue invoices ($8,750.28) next to Customers owe you
+ *  $13,151.19 and never said why they differ. One plain line: the card's own words, both totals to the cent. */
+export function owedVsLateLine(owed: number | null | undefined, late: number | null | undefined): string {
+  return `${money2(owed)} owed in all; ${money2(late)} of it is past due.`;
+}
+
+function Card({ label, value, accent = "gray", href, hint, phoneFirst }: { label: string; value: string | number; accent?: "gray" | "emerald" | "amber" | "rose" | "blue"; href: string; hint?: string; phoneFirst?: boolean }) {
   const colors: Record<string, string> = {
     emerald: "text-emerald-600",
     amber: "text-amber-600",
@@ -241,10 +252,11 @@ function Card({ label, value, accent = "gray", href }: { label: string; value: s
     gray: "text-gray-900",
   };
   return (
-    <Link to={href} className="iadm-card hover:bg-gray-50 transition-colors">
+    <Link to={href} className={`iadm-card hover:bg-gray-50 transition-colors${phoneFirst ? " order-[-1] md:order-none" : ""}`}>
       <div className="iadm-card-body p-3">
         <div className="text-xs uppercase text-gray-500">{label}</div>
         <div className={`text-2xl font-semibold mt-1 ${colors[accent]}`}>{value}</div>
+        {hint ? <div className="mt-0.5 text-[11px] text-gray-500">{hint}</div> : null}
       </div>
     </Link>
   );

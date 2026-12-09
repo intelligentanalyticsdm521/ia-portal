@@ -527,7 +527,7 @@ export function OliverInvoicesPage() {
           <CustomerModal
             {...chaseOpen}
             initialSection="invoices"
-            initialInvoiceFilter="outstanding"
+            initialInvoiceFilter="all"
             onClose={() => setChaseOpen(null)}
             onChanged={() => { void reload(); }}
             api={{ get, post, patch, del }}

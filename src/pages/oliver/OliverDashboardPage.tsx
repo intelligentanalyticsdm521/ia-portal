@@ -704,13 +704,13 @@ export function OliverDashboardPage() {
             </div>
             <div className="stat-card">
               <div className="stat-lbl">Outstanding</div>
-              <div className="stat-val">{fmtMoney(billing?.outstanding)}</div>
+              <div className="stat-val">{money2(billing?.outstanding)}</div>
               <div className="stat-delta neu">{billing?.open_count ?? 0} open</div>
             </div>
             <div className="stat-card">
               <div className="stat-lbl">Overdue</div>
               <div className="stat-val" style={{ color: (billing?.overdue ?? 0) > 0 ? "#D97706" : undefined }}>
-                {fmtMoney(billing?.overdue)}
+                {money2(billing?.overdue)}
               </div>
               <div className="stat-delta neu">{billing?.overdue_count ?? 0} past due</div>
             </div>

@@ -563,12 +563,12 @@ export function OliverContactsPage() {
             </div>
             <div className="stat-card">
               <div className="stat-lbl">Outstanding</div>
-              <div className="stat-val" data-owed-from={owed.from}>{fmtMoneyShort(totalOutstanding)}</div>
+              <div className="stat-val" data-owed-from={owed.from}>{fmtMoney(totalOutstanding)}</div>
               <div className="stat-delta neu">{owed.outstanding.note}</div>
             </div>
             <div className="stat-card">
               <div className="stat-lbl">Overdue</div>
-              <div className="stat-val" style={{ color: totalOverdue > 0 ? "#DC2626" : undefined }}>{fmtMoneyShort(totalOverdue)}</div>
+              <div className="stat-val" style={{ color: totalOverdue > 0 ? "#DC2626" : undefined }}>{fmtMoney(totalOverdue)}</div>
               <div className="stat-delta neu">{owed.overdue.note}</div>
             </div>
           </div>
