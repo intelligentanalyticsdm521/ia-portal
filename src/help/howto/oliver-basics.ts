@@ -780,6 +780,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Invoicing & Administration → Dashboard.",
+        "On Home, the four OLIVER cards (Overdue invoices, Open service requests, Draft invoices and Customers owe you) come first, right under the greeting on a phone. Customers owe you is every unpaid invoice, late or not; Overdue invoices shows the part past due, and Today's focus says it in one line: $X owed in all; $Y of it is past due.",
         "The three numbers at the top: Customers owe you (every invoice sent and not paid yet, the same total as Invoicing & Administration → Billing → Invoices), Late (the part past its due date) and Today (the jobs on today's schedule and when the first one starts).",
         "Do today lists what needs you: late invoices to remind customers about (Send reminders opens Reminders), new service requests (Review opens Service Requests) and invoices still a draft (Send invoice opens Invoices). Nothing is sent from the Dashboard itself.",
         "The tabs under them switch what shows. Today opens first: the day's headline, Today's schedule and New service requests (View all opens Service Requests).",
@@ -915,7 +916,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Invoicing & Administration → Billing → Invoices and click Who to chase (in the Full reports row under the title).",
-        "Each row is one customer, named Company (Person) when they work for a company: Total owed, Overdue (the part past its due date), Oldest late (how late their oldest late invoice is) and Invoices (the invoice number when there is one, or 5 invoices when there are several). The most owed is first; click a column heading to sort by it.",
+        "Each row is one customer, named Company (Person) when they work for a company: Total owed, Overdue (the part past its due date), Oldest late (how late their oldest late invoice is) and Invoices (the invoice number when there is one, or 5 invoices when there are several). The most owed is first; click a column heading to sort by it. The line with the customer count and the total owed and late stays pinned at the top while the list scrolls.",
         "The line under the title says what all your customers owe and how much of it is late; it is the same number as Outstanding on the Invoices page.",
         "Narrow the list with Everyone who owes, Late, Over 30 days late (chase these today), Over 60 days late or Over 90 days late, or type a customer, company or invoice number in the search box. A ⚠ marks a customer whose oldest late invoice is more than 60 days late.",
         "Click a customer. Their window opens on Invoices, showing All invoices in one list: what they still owe first (the longest late at the top), then drafts, then paid ones, each with its status, and a line above it saying what they owe, how much is late and how many invoices are paid. An unpaid invoice with no due date shows No due date set; it counts as owed but is never late, and the line says how many are like that. Switch to Outstanding, Late, Paid or Drafts, or search an invoice number. Click an invoice to open it. On a phone each invoice is a card: the number, status and what is left on it, with its payment buttons at the bottom. A status of Overdue means owed and past its due date, the same rule as the Overdue card and this list.",

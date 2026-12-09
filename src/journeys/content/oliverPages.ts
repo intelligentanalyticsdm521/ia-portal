@@ -35,7 +35,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "The three numbers",
         body:
-          "Customers owe you is every invoice sent and not paid yet, the same total as Billing, Invoices. Late is the part past its due date, the first thing to chase. Today is the jobs on today's schedule and when the first one starts.",
+          "Customers owe you is every invoice sent and not paid yet, the same total as Billing, Invoices; on Home its four cards come first on a phone, and Today's focus says how much of it is past due. Late is the part past its due date, the first thing to chase. Today is the jobs on today's schedule and when the first one starts.",
         targetSelector: '[data-tour="oliver-dashboard-numbers"]',
         placement: "bottom",
       },
@@ -632,7 +632,7 @@ export const OLIVER_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 1500,
         title: "One row per customer",
-        body: "Most owed first. Narrow it to Late, or Over 30 days late (chase these today), or search a customer or invoice number. Click Next.",
+        body: "Most owed first. The total stays pinned at the top as you scroll. Narrow it to Late, or Over 30 days late (chase these today), or search a customer or invoice number. Click Next.",
         placement: "bottom",
       },
       {

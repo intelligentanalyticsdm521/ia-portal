@@ -61,9 +61,9 @@ export const TOPIC: HelpTopic = {
         "Click Next: what and when.",
         "Keep New job picked (pick New quote instead if the customer needs a price first) and click Continue: open new job form.",
         "Keep One-time (or pick Recurring for repeat work), type a Job title and pick the Location.",
-        "Under When, pick a day on the calendar (Week, or Month for further out), then a time under Available times. Type a time instead takes any start and end; No time yet leaves it for later.",
+        "Under When, pick a day on the calendar (Week, or Month for further out), then a time under Available times. Type a time instead takes any start and end (it is not checked against your open times); No time yet leaves it for later. If the day is full, Next open days shows buttons for the next days with room. Open times come in Morning, Afternoon and Evening groups.",
         "Add Customer notes (visible in portal), Internal team notes and any line items.",
-        "Click Create job. Save as draft keeps it unfinished.",
+        "Click Create job; the buttons stay at the bottom of the window, so you do not scroll to find them. With no time picked it says No time picked above, so this makes the job without a day: you schedule it next, from the job. Save as draft keeps it unfinished.",
       ],
     },
     {
@@ -88,7 +88,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Click the job on the Job Board to open it.",
-        "Under Quick actions, click Schedule job (Reschedule once it has a date). Pick How long will it take?, then a day on the calendar: it opens on this week and each day says how many times are open; Month shows the whole month, like your booking page. The open times for that day show under Available times; click one.",
+        "Under Quick actions, click Schedule job (Reschedule once it has a date). Pick How long will it take?, then a day on the calendar: it opens on this week and each day says how many times are open; Month shows the whole month, like your booking page. The open times for that day show under Available times in Morning, Afternoon and Evening groups; click one. On a full day, Next open days offers the days that have room.",
         "Email the customer the time is ticked: untick it to book without emailing them.",
         "Click Confirm this time. The customer is emailed (unless you unticked it), a job that was an Inquiry or Quoted moves to Scheduled on the Job Board, and the customer moves to the lifecycle status you chose under Settings (the gear) → SPARK → Customer lifecycle (the row 4. When a job is scheduled, Customer unless you changed it). The green line says what moved.",
         "Or open Invoicing & Administration → Jobs → Schedule and drag the job from Needs scheduling onto a day. On a phone, click Schedule on the job under Needs scheduling: the same calendar and Available times open. Schedule it books the day and time only; right after it, the Assign someone box opens above the calendar, and anyone who is off that day shows an Off badge on their name (you are still asked Book anyway? before booking them).",
@@ -231,7 +231,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Jobs → Reschedule Queue. When a customer asks to move a scheduled job from their customer portal, the request lands here for you. Workers do not ask here: a worker who cannot make a job tells you, and you move it yourself (the last step).",
         "Approve it to move the job, or click Decline. Declining asks Decline and keep the original time? and you click Yes, decline (or Keep to go back).",
-        "To move a job yourself, open the job, click Reschedule, pick a day on the calendar and a time under Available times, and click Confirm the new time.",
+        "To move a job yourself, open the job, click Reschedule, pick a day on the calendar and a time under Available times (grouped Morning, Afternoon and Evening), and click Confirm the new time.",
         "For a service request, open it on Invoicing & Administration → Customers → Service Requests, click Reschedule, pick a day and a time under Available times (Type a time instead takes any time) and click Send new time. The customer gets the new time.",
       ],
     },
