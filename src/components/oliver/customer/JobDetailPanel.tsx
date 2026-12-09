@@ -121,6 +121,8 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot, onOpenCustomer 
   const [err, setErr] = useState<string | null>(null);
   const [askFirstWindow, askFirst] = useAskFirst();
   const [toast, setToast] = useState<string | null>(null);
+  /** "Avery Rasmussen added to this job · Undo": kept here, not in the picker, because the panel reloads (and the picker unmounts) after a save. */
+  const [added, setAdded] = useState<{ workerId: string; name: string } | null>(null);
 
   const [editingDetails, setEditingDetails] = useState(false);
   const [eTitle, setETitle] = useState("");
@@ -314,6 +316,17 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot, onOpenCustomer 
         await reload();
         onChanged?.();
       }}
+      added={added}
+      onUndoAdded={async () => {
+        if (!added) return;
+        const a = added; setAdded(null);
+        try {
+          await api.post(`/dispatch/unassign`, { job_id: jobId, worker_id: a.workerId });
+          setToast(`Undone. ${a.name} is off this job again.`);
+          await reload();
+          onChanged?.();
+        } catch (e) { setErr((e as Error).message); }
+      }}
       onAssignWorker={async (workerId, hooks) => {
         // Ask before writing (PTO r4): the server answers 409 worker_off BEFORE it saves anything, so the question comes
         // first, with no "Assigning..." and no save; only a Book anyway saves (and only then does the button say Assigning...).
@@ -326,6 +339,7 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot, onOpenCustomer 
           hooks?.saving();
           await api.post(`/dispatch/assign`, { job_id: jobId, worker_id: workerId, confirm_off: true });
         }
+        setAdded({ workerId, name: hooks?.name || "They" });
         await reload();
         onChanged?.();
         return "booked" as const;
@@ -380,7 +394,9 @@ type JobLayoutProps = {
   isTerminal: boolean;
   changeStatus: (s: string) => Promise<void>;
   onAssignmentHours: (assignmentId: string, hours: number | null) => Promise<void>;
-  onAssignWorker: (workerId: string, hooks?: { saving: () => void }) => Promise<"booked" | "not_booked">;
+  onAssignWorker: (workerId: string, hooks?: { saving: () => void; name?: string }) => Promise<"booked" | "not_booked">;
+  added: { workerId: string; name: string } | null;
+  onUndoAdded: () => Promise<void>;
 };
 
 type JobTab = "details" | "lines" | "workers" | "activity" | "proof";
@@ -436,6 +452,11 @@ function JobLayout(p: JobLayoutProps) {
 
       {p.err && (
         <div style={{ marginBottom: 12, background: "#FEE2E2", border: "1px solid #FECACA", color: "#991B1B", borderRadius: 6, padding: "8px 12px", fontSize: 12 }}>{p.err}</div>
+      )}
+      {p.added && (
+        <div role="status" style={{ marginBottom: 12, background: "#DCFCE7", border: "1px solid #BBF7D0", color: "#166534", borderRadius: 6, padding: "8px 12px", fontSize: 12 }} data-assign-added>
+          {p.added.name} added to this job · <button type="button" onClick={() => void p.onUndoAdded()} style={{ background: "none", border: "none", padding: 0, color: "#166534", textDecoration: "underline", cursor: "pointer", fontSize: 12, fontWeight: 700 }} data-assign-undo>Undo</button>
+        </div>
       )}
       {p.toast && (
         <div style={{ marginBottom: 12, background: "#DCFCE7", border: "1px solid #BBF7D0", color: "#166534", borderRadius: 6, padding: "8px 12px", fontSize: 12 }}>{p.toast}</div>
@@ -954,7 +975,7 @@ function AddWorkerControl({
   api, onAssign, alreadyAssigned,
 }: {
   api: { get: <T>(p: string) => Promise<T> };
-  onAssign: (workerId: string, hooks?: { saving: () => void }) => Promise<"booked" | "not_booked">;
+  onAssign: (workerId: string, hooks?: { saving: () => void; name?: string }) => Promise<"booked" | "not_booked">;
   alreadyAssigned: string[];
 }) {
   const [open, setOpen] = useState(false);
@@ -978,12 +999,13 @@ function AddWorkerControl({
   }
 
   async function assign(workerId: string) {
-    const first = (workers.find((w) => w.id === workerId)?.name || "They").split(" ")[0];
+    const full = workers.find((w) => w.id === workerId)?.name || "They";
+    const first = full.split(" ")[0];
     setChecking(workerId); setErr(null); setOutcome(null);
     try {
-      const r = await onAssign(workerId, { saving: () => setBusy(workerId) });
+      const r = await onAssign(workerId, { saving: () => setBusy(workerId), name: full });
       if (r === "not_booked") setOutcome(`Not booked. ${first} stays off this job.`);
-      else { setOutcome(`${first} is booked on this job.`); setOpen(false); }
+      else setOpen(false);
     } catch (e) { setErr((e as Error).message); }
     finally { setBusy(null); setChecking(null); }
   }
@@ -1032,10 +1054,14 @@ function AddWorkerControl({
           {workers.map((w) => {
             const isAssigned = assignedSet.has(w.id);
             return (
-              <div key={w.id} style={{
-                display: "flex", justifyContent: "space-between", alignItems: "center",
-                padding: "6px 4px", borderBottom: "1px solid #F1F5F9",
-              }}>
+              <div key={w.id} data-assign-row={w.id}
+                onClick={() => { if (!isAssigned && busy !== w.id && checking !== w.id) void assign(w.id); }}
+                onMouseEnter={(e) => { if (!isAssigned) e.currentTarget.style.background = "#F0F9FF"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = ""; }}
+                style={{
+                  display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8,
+                  padding: "10px 8px", borderBottom: "1px solid #CBD5E1", cursor: isAssigned ? "default" : "pointer",
+                }}>
                 <div>
                   <div style={{ fontSize: 12, color: "#0B1C24", fontWeight: 500 }}>{w.name}</div>
                   <div style={{ fontSize: 10, color: "#5A7A8A" }}>
@@ -1046,7 +1072,8 @@ function AddWorkerControl({
                   <span style={{ fontSize: 10, color: "#94A3B8", fontStyle: "italic" }}>already assigned</span>
                 ) : (
                   <button
-                    type="button" onClick={() => assign(w.id)} disabled={busy === w.id || checking === w.id}
+                    type="button" onClick={(e) => { e.stopPropagation(); void assign(w.id); }} disabled={busy === w.id || checking === w.id}
+                    aria-label={`Assign ${w.name}`}
                     style={{
                       fontSize: 11, padding: "4px 10px",
                       background: "#fff", color: brandColor("#0C4A60"),
@@ -1054,7 +1081,7 @@ function AddWorkerControl({
                       borderRadius: 4, cursor: busy ? "wait" : "pointer",
                     }}
                   >
-                    {busy === w.id ? "Assigning…" : "Assign"}
+                    {busy === w.id ? "Assigning…" : `Assign ${w.name.split(" ")[0]}`}
                   </button>
                 )}
               </div>

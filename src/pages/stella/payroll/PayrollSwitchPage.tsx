@@ -159,7 +159,9 @@ export function PayrollSwitchPage() {
                   <thead><tr><th style={th}>Person</th><th style={{ ...th, textAlign: "right" }}>Gross · federal tax</th></tr></thead>
                   <tbody>
                     {data.found.people.map((p) => (
-                      <tr key={p.key} data-switch-person={p.key} data-status={p.status}>
+                      <tr key={p.key} data-switch-person={p.key} data-status={p.status}
+                        style={p.worker_id ? { cursor: "pointer" } : undefined}
+                        onClick={(e) => { if (p.worker_id && !(e.target as HTMLElement).closest("button,a,input,select,textarea")) setTotalsFor({ id: p.worker_id, name: p.name }); }}>
                         <td style={{ padding: "8px", borderBottom: `1px solid ${P.line}`, color: P.ink }}>
                           <b>{p.name}</b>{p.tag && <span style={{ ...pill("plain"), marginLeft: 6 }}>{p.tag}</span>}
                           <span style={{ ...pill(personTone(p.status)), marginLeft: 6 }}>{p.status_words}</span>
@@ -173,6 +175,7 @@ export function PayrollSwitchPage() {
                           )}
                           {/* Codex payroll r6 (9 Dec 2026): every row has Enter totals straight away, with no selecting first. */}
                           {!p.worker_id && p.status !== "not_in_old" && <div style={{ marginTop: 4, ...faint }} data-switch-enter-totals-wait>Answer "Who is this?" to enter this person's totals.</div>}
+                          {!p.worker_id && p.status === "not_in_old" && <div style={{ marginTop: 4 }}><button type="button" style={btn("plain", true)} disabled data-switch-enter-totals-disabled>Enter totals</button> <span style={faint} data-switch-enter-totals-why>Not in your old payroll and not matched to People yet.</span></div>}
                           {p.worker_id && (
                             <div style={{ marginTop: 4 }}>
                               <button type="button" style={btn()} onClick={() => setTotalsFor({ id: p.worker_id!, name: p.name })} data-switch-person-link={p.key} data-switch-enter-totals>Enter totals</button>

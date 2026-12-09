@@ -109,7 +109,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "In the open job, click the Workers & Time tab.",
-        "Click + Add worker and pick the person under Assign a worker.",
+        "Click + Add worker and pick the person under Assign a worker: each row is one band, and its button says whose it is (Assign plus their first name); a line at the top then says who was added, with Undo to take them off again.",
         "Or offer it: open Invoicing & Administration → Jobs → Dispatch, pick a name under Select worker on the job's row and click Offer. The worker accepts or declines on their device.",
       ],
     },

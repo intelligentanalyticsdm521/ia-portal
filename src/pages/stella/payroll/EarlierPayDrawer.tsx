@@ -1,10 +1,21 @@
 // EarlierPayDrawer - "Enter totals" on the import results opens THIS over the list (payroll r9, Codex r8 bring-in effort 3):
 // a sheet from the right (the whole screen on a phone) with the quarters table and Save, so nobody leaves the results.
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { EarlierPayEditor } from "./EarlierPayEditor";
 import { P, btn } from "./PayrollParts";
 
 export function EarlierPayDrawer({ workerId, name, onClose, onSaved }: { workerId: string; name?: string; onClose: () => void; onSaved?: () => void }) {
+  const body = useRef<HTMLDivElement>(null);
+  /** Enter totals always lands in the first box: the totals load a moment after the sheet opens, so wait for the first field (up to 3 s). */
+  useEffect(() => {
+    let n = 0;
+    const t = window.setInterval(() => {
+      const f = body.current?.querySelector<HTMLInputElement>("input");
+      if (f) { f.scrollIntoView({ block: "center" }); f.focus(); window.clearInterval(t); }
+      else if (++n > 30) window.clearInterval(t);
+    }, 100);
+    return () => window.clearInterval(t);
+  }, []);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", k);
@@ -20,7 +31,7 @@ export function EarlierPayDrawer({ workerId, name, onClose, onSaved }: { workerI
           </div>
           <button type="button" style={btn()} onClick={onClose} data-earlier-drawer-close>Close</button>
         </div>
-        <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "12px 16px" }}>
+        <div ref={body} style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "12px 16px" }}>
           <EarlierPayEditor workerId={workerId} bare onSaved={onSaved} />
         </div>
       </aside>
