@@ -51,7 +51,7 @@ import { OliverExtras } from "./OliverExtras";
 import {
   ADD_DOORS, BUSINESS_POINT_LABELS, ROLE_OPTIONS, OLD_ADD_FORMS_KEPT,
   initialAddState, saveProblems, toSaveBody, matchKey, worthChecking, readyToCheck, CHECK_DEBOUNCE_MS, recordName,
-  savedLines, savedSentence, typedNote, savedNextSteps, savedOpenLink, usedRecordFor, usedDetailsLines, usedHeadline, savedOnRecordLine, apiRefusal, mainContactUnknown,
+  savedLines, savedSentence, typedNote, savedNextSteps, savedOpenLink, usedRecordFor, usedDetailsLines, usedHeadline, savedOnRecordLine, openedOnRecordLine, apiRefusal, mainContactUnknown,
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
@@ -251,7 +251,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
       if (openAfter && usedMatch && usedMatch.kind === "person" && !oliver && !continues) {
         quoteAfter.current = false;
         onClose();
-        navigate(`/app/services/spark_contacts?contactId=${usedMatch.id}`, { state: { savedLine: savedOnRecordLine(usedRec.name, usedDetails) } });
+        navigate(`/app/services/spark_contacts?contactId=${usedMatch.id}`, { state: { savedLine: savedOnRecordLine(usedRec.name, usedDetails, added.note_saved), savedNote: !!added.note_saved } });
         return;
       }
       if (quoteAfter.current && !continues) {
@@ -286,6 +286,13 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
     ? { first: "customer-first-name", last: "customer-last-name", email: "customer-email", save: "save-customer" }
     : { first: "contact-first-name", last: "contact-last-name", email: "contact-email", save: "save-contact" };
 
+  /** "Open Jordan" from the form saves nothing: the record opens with one line saying so and what was left out (Codex r13). */
+  function openMatch(m: CustomerMatch, to: string) {
+    const used = usedDetailsLines(m, s);
+    onClose();
+    navigate(to, { state: { savedLine: openedOnRecordLine(String(m.name || ""), used, typedNote(s)), savedNote: false } });
+  }
+
   /** The "already in your contacts" card: at the top under the name, and again right under the field that matched (Codex r12). */
   function inlineCard(m: CustomerMatch, where: "top" | "email" | "phone") {
     const w = inlineMatchWords(m);
@@ -297,7 +304,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
         <button type="button" className="rounded-md border border-amber-400 bg-white px-3 py-1 text-[12.5px] font-semibold text-slate-900" data-testid="add-inline-match-press"
           aria-pressed={answers[matchId(m)] === "use"} onClick={() => pressAnswer(matchId(m), "use", true)}>{answers[matchId(m)] === "use" ? "✓ " : ""}{w.button}</button>
         <button type="button" className="rounded-md border border-slate-300 bg-white px-3 py-1 text-[12.5px] font-semibold text-slate-800" data-testid="add-inline-match-open"
-          onClick={() => { onClose(); navigate(w.to); }}>{w.open}</button>
+          onClick={() => openMatch(m, w.to)}>{w.open}</button>
       </div>
     );
   }
@@ -488,7 +495,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
 
             <div ref={dupRef}>
               <DuplicateCheck matches={footerMatches(shownMatches, !biz && !oliver)} answers={answers} product={product} typedName={recordName(s)} accent={accent}
-                onAnswer={pressAnswer}
+                onAnswer={(k, a) => pressAnswer(k, a, true)}
                 onQuoteAsHomeowner={oliver ? quoteAsHomeowner : undefined} />
               {hold && (
                 <div role="alert" data-testid="add-dup-hold" className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
@@ -497,7 +504,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
                     {holdChoices(footerAndInline, answers).map((c, i) => (
                       <button key={`${c.key}:${c.answer}:${i}`} type="button" aria-pressed={c.pressed}
                         className="rounded-md border border-amber-400 bg-white px-3 py-1 text-[12.5px] font-semibold text-slate-900"
-                        onClick={() => { if (c.to) { onClose(); navigate(c.to); } else if (c.answer) pressAnswer(c.key, c.answer); }}>{c.pressed ? "✓ " : ""}{c.label}</button>
+                        onClick={() => { const mm = shownMatches.find((x) => matchId(x) === c.key); if (c.to && mm) openMatch(mm, c.to); else if (c.to) { onClose(); navigate(c.to); } else if (c.answer) pressAnswer(c.key, c.answer, true); }}>{c.pressed ? "✓ " : ""}{c.label}</button>
                     ))}
                   </div>
                 </div>

@@ -153,6 +153,8 @@ interface Props {
   onChanged?: () => void;
   /** Codex r12: "Saved. Added to Drew. No new contact was made." shown at the top of the record after the one-press add. */
   savedLine?: string | null;
+  /** The Saved line mentions a note: the line carries a "See it in Notes" link to that tab. */
+  savedNote?: boolean;
 }
 
 const TIER_COLORS: Record<string, string> = {
@@ -161,7 +163,7 @@ const TIER_COLORS: Record<string, string> = {
   Z: "bg-slate-100 text-slate-600 ring-slate-300",
 };
 
-export function SparkContactModal({ contactId, open, onClose, onChanged, savedLine }: Props) {
+export function SparkContactModal({ contactId, open, onClose, onChanged, savedLine, savedNote }: Props) {
   const { get, post, put, del, ready } = useSparkApi() as {
     get: <T>(p: string) => Promise<T>;
     post: <T>(p: string, body?: unknown) => Promise<T>;
@@ -623,7 +625,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged, savedLi
       size="info"
     >
       <div className="flex h-full flex-col">
-        {savedLine && <div className="flex-shrink-0 border-b border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] font-semibold text-emerald-800" role="status" data-contact-saved-line>{savedLine}</div>}
+        {savedLine && <div className="flex-shrink-0 border-b border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] font-semibold text-emerald-800" role="status" data-contact-saved-line>{savedLine}{savedNote && <button type="button" className="ml-2 underline" data-contact-saved-note-link onClick={() => setTab("notes")}>See it in Notes</button>}</div>}
         {/* Tabs */}
         {/* PHONE PASS 2026-09-06: `overflow-x-auto`. At 375px this strip is 501px
             of tabs in a 353px modal with `overflow: visible`, so the last two —

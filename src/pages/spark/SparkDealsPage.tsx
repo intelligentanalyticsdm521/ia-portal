@@ -77,7 +77,7 @@ import {
 } from "../../lib/salesAuthority";
 import { SIGNAL_WORDS, quoteChip, quietChip, signalIds, wantsSalesSettings, type SignalsAnswer } from "../../lib/salesSignals";
 import {
-  SALES_WORDS, closeWords, dealMadeCard, dealViewPills, renewalPill, renewalRows, renewalWhen, renewalsDue, dealNextLine, openTotalLine, dealsIn, isNewLeadDeal, openDealsWords, lastCallInline, groupByOpenDeal, NO_DEAL_YET, HAS_DEAL_ALREADY, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
+  SALES_WORDS, closeWords, dealMadeCard, dealViewPills, renewalPill, renewalRows, renewalWhen, renewalsDue, BOARD_COLUMN_CAP, visibleDeals, hiddenDealCount, listRowsFor, LOST_DONE_WORDS, dealNextLine, openTotalLine, dealsIn, isNewLeadDeal, openDealsWords, lastCallInline, groupByOpenDeal, NO_DEAL_YET, HAS_DEAL_ALREADY, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
   type SalesDeal, type SalesStage,
 } from "../../lib/salesBoard";
 
@@ -196,7 +196,12 @@ export function SparkDealsPage() {
   const [view, setView] = useState<"board" | "list">("board");
   // The list shows every deal, won and lost mixed in; "Open" keeps the ones still being worked (Codex 7 Dec).
   // Open first (Codex rel-spark r2): the List is the open deals; All deals is one press away.
-  const [listShow, setListShow] = useState<"all" | "open">("open");
+  const [listShow, setListShow] = useState<"all" | "open" | "lost">("open");
+  /** After Mark lost: the deal the Lost deals list is narrowed to, and the "Lost. See it in Lost deals" line. */
+  const [lostFocusId, setLostFocusId] = useState<number | null>(null);
+  const [lostMade, setLostMade] = useState<{ id: number; title: string } | null>(null);
+  /** Board columns opened past the cap with "Show N more". */
+  const [expandedStages, setExpandedStages] = useState<Set<number>>(() => new Set());
   // RR-k2.1: which panel the line of three buttons has open (one at a time; none to start).
   const [panel, setPanel] = useState<DealsPanel | null>(null);
   const [forecastLine, setForecastLine] = useState<{ open: string; month: string; winRate: string } | null>(null);
@@ -364,6 +369,7 @@ export function SparkDealsPage() {
     try {
       await put(`/api/v1/deals/${d.id}`, { status, stage_id: target?.id || d.stage_id, ...(reasons || {}) });
       setCloseFor(null);
+      if (status === "lost") setLostMade({ id: d.id, title: d.title });
       setBoardTick((n) => n + 1);
       await loadBoard();
     } catch (err) {
@@ -504,7 +510,7 @@ export function SparkDealsPage() {
           </span>
           {view === "list" && (
             <span data-list-show>
-              <FilterPills pills={[{ key: "all", label: "All deals" }, { key: "open", label: "Open" }]} active={listShow} onChange={(k) => setListShow(k as "all" | "open")} />
+              <FilterPills pills={[{ key: "all", label: "All deals" }, { key: "open", label: "Open" }, { key: "lost", label: "Lost deals" }]} active={listShow} onChange={(k) => { setLostFocusId(null); setListShow(k as "all" | "open" | "lost"); }} />
             </span>
           )}
           <span data-deals-show>
@@ -558,6 +564,13 @@ export function SparkDealsPage() {
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200" role="status" data-proposal-moved={movedFor.dealId}>
           <span>{movedFor.name} was moved from your Lead Inbox to your contacts so the proposal can go to them.</span>
           <button type="button" className="spark-btn spark-btn-sm spark-btn-secondary" data-proposal-undo onClick={() => void undoMove(movedFor.dealId)}>Undo</button>
+        </div>
+      )}
+      {lostMade && (
+        <div className="mb-3 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-800 ring-1 ring-slate-200" role="status" data-deal-lost-line>
+          <b>{LOST_DONE_WORDS.line}</b>{" "}
+          <button type="button" className="font-semibold underline" data-deal-lost-link
+            onClick={() => { setView("list"); setListShow("lost"); setLostFocusId(lostMade.id); setLostMade(null); }}>{LOST_DONE_WORDS.link}</button>
         </div>
       )}
       {notice && <div className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200" role="status" data-sales-notice>{notice}</div>}
@@ -643,8 +656,11 @@ export function SparkDealsPage() {
       ) : view === "list" ? (
         <div data-deals-list>
           <p className="mb-2 text-sm font-semibold text-slate-900" data-deals-list-total>{openTotalLine(deals)}</p>
+          {listShow === "lost" && lostFocusId != null && (
+            <p className="mb-2 text-xs text-slate-700" data-lost-focus>Showing only the deal you just marked lost. <button type="button" className="underline" data-lost-focus-clear onClick={() => setLostFocusId(null)}>Show all lost deals</button></p>
+          )}
           <DataTable
-            rows={(listShow === "open" ? deals.filter((d) => d.status === "open") : deals).filter((d) => dealsShow === "all" || isNewLeadDeal(d))}
+            rows={listRowsFor(deals, listShow, lostFocusId).filter((d) => dealsShow === "all" || isNewLeadDeal(d))}
             columns={listColumns}
             rowKey={(d) => String(d.id)}
             onRowClick={(d) => setOpenDealId(d.id)}
@@ -675,9 +691,9 @@ export function SparkDealsPage() {
                     <span className="text-xs uppercase font-semibold text-slate-700 tracking-wide">{stage.name}</span>
                     <span className="text-[11px] text-slate-600 font-mono" data-stage-count>{open.length} · {money(totalVal)}</span>
                   </div>
-                  <div className="flex-1 p-2 space-y-2 overflow-y-auto">
+                  <div className="flex-1 p-2 space-y-1.5 overflow-y-auto">
                     {open.length === 0 && <div className="text-center text-xs text-slate-400 py-6">No deals</div>}
-                    {open.map((d) => {
+                    {visibleDeals(open, expandedStages.has(stage.id)).map((d) => {
                       const g = d as GrowthDeal;
                       const who = ownerOf(d);
                       return (
@@ -688,23 +704,25 @@ export function SparkDealsPage() {
                           onClick={() => setOpenDealId(d.id)}
                           onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) setOpenDealId(d.id); }}
                           title="Open this deal"
-                          className={`cursor-pointer bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 hover:shadow-sm hover:border-slate-300 transition ${askedDeal === d.id || freshDealId === d.id ? "ring-2 ring-amber-300" : ""}`}
+                          className={`group cursor-pointer bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 hover:shadow-sm hover:border-slate-300 transition ${askedDeal === d.id || freshDealId === d.id ? "ring-2 ring-amber-300" : ""}`}
                           data-deal-fresh={freshDealId === d.id ? "1" : undefined}
                           data-deal-card={d.id}
                         >
                           {/* Two lines (Codex r4, 9 Dec 2026): the deal and its amount, then who it is for and when it closes.
                               Win chance, owner and the growth reason are in the deal's window; the growth badge stays. */}
                           <div className="flex items-baseline justify-between gap-2">
-                            <span className="truncate text-sm font-medium text-slate-900">{d.title}</span>
+                            <span className="truncate text-sm font-medium text-slate-900" title={`${personWords(d)} · ${closeWords(d.expected_close_date)} · ${winChanceOf(d, stages)}% win chance`}>{d.title}</span>
                             <span className="shrink-0 text-sm font-semibold text-emerald-700">{money(d.value)}</span>
                           </div>
+                          <div className="truncate text-xs text-slate-700" data-deal-next-line={d.id} data-deal-compact>{dealNextLine(nextFor(d).label, d.expected_close_date, who)}</div>
+                          {/* Compact (Codex r4): the card is two short lines; the rest opens on hover or keyboard focus, and always on a phone. */}
+                          <div className={isPhone ? "mt-1 space-y-1" : "mt-1 hidden space-y-1 group-hover:block group-focus-within:block"} data-deal-extras={d.id}>
                           <div className="flex items-center gap-1.5 text-xs text-slate-600" title={`${personWords(d)} · ${closeWords(d.expected_close_date)} · ${winChanceOf(d, stages)}% win chance${who ? ` · ${who}` : ""}`}>
                             <span className="truncate"><span data-deal-person>{personWords(d)}</span> · <span data-deal-close>{closeWords(d.expected_close_date)}</span> · <span data-deal-win>{winChanceOf(d, stages)}% win chance</span>{who && <> · <span data-deal-owner>{who}</span></>}</span>
                             {growthBadge(g.growth_kind) && (
                               <span className="shrink-0 rounded bg-emerald-100 px-1 text-[11px] font-semibold text-emerald-800" data-deal-growth={g.growth_kind || ""} title={g.growth_reason || ""}>{growthBadge(g.growth_kind)}</span>
                             )}
                           </div>
-                          <div className="text-xs text-slate-700" data-deal-next-line={d.id}>{dealNextLine(nextFor(d).label, d.expected_close_date, who)}</div>
                           {lastCallInline(d) && <div className="text-xs font-medium text-emerald-800" data-deal-last-call={d.id}>{lastCallInline(d)}</div>}
                           <DealSignalChips signal={signals?.data?.[String(d.id)]} dealId={d.id} />
                           <DealCardActions
@@ -719,9 +737,17 @@ export function SparkDealsPage() {
                             onMove={(to) => void moveDeal(d.id, to)}
                             onOpen={() => setOpenDealId(d.id)}
                           />
+                          </div>
                         </div>
                       );
                     })}
+                    {open.length > BOARD_COLUMN_CAP && (
+                      <button type="button" data-board-show-more={stage.id}
+                        onClick={() => setExpandedStages((prev) => { const n = new Set(prev); if (n.has(stage.id)) n.delete(stage.id); else n.add(stage.id); return n; })}
+                        className="w-full rounded-md border border-slate-200 bg-white py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                        {expandedStages.has(stage.id) ? "Show fewer" : `Show ${hiddenDealCount(open.length, false)} more`}
+                      </button>
+                    )}
                   </div>
                 </div>
               );
