@@ -38,9 +38,9 @@ import { launchJourneyStep, type RunScope } from "./walkthroughs/walkthroughLaun
 import { IA_CORE_BLUE, PLATFORM_BLUE, PLATFORM_BLUE_MID, PRODUCT_COLORS } from "../config/productTheme";
 
 /** The most rows one heading shows before "Show N more". */
-export const SEARCH_GROUP_CAP = 5;
+export const SEARCH_GROUP_CAP = 12;
 /** A heading with this many rows or fewer shows them all: "Show 3 more" for three hidden rows is friction (Codex rest r6). */
-export const SEARCH_GROUP_ALL_UNTIL = 8;
+export const SEARCH_GROUP_ALL_UNTIL = 15;
 
 /** How many rows a heading of `total` shows: all of them up to 8, else 5 until "Show N more" is pressed. PURE. */
 export function visibleRows(total: number, expanded: boolean): number {

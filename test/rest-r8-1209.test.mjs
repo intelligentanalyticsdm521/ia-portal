@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { whyShort } from "../src/lib/searchMatch.ts";
+import { visibleRows } from "../src/components/GlobalSearch.tsx";
 
 const src = readFileSync(new URL("../src/components/GlobalSearch.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
@@ -33,5 +34,7 @@ test("How To mentions sit under one collapsible 'Mentioned in N How To guides' r
 
 test("the results list is tall enough for the first screen, and the cap rule is unchanged (no new cap)", () => {
   assert.match(src, /max-h-\[44vh\] overflow-y-auto/);
-  assert.match(src, /SEARCH_GROUP_ALL_UNTIL = 8/);
+  assert.match(src, /SEARCH_GROUP_ALL_UNTIL = 15/);
+  assert.match(src, /SEARCH_GROUP_CAP = 12;/);
+  assert.equal(visibleRows(12, false), 12, "website analytics: 12 partial rows, no Show more");
 });
