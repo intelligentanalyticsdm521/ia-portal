@@ -7,6 +7,7 @@ import type { HelpTopic } from "./types";
 // src/lib/handoffBatches.ts (IDA Basic's answers) and LUMEN services/drafts/handoff.js + batches.js, lib/brandCheck
 // (the door, the batch, the check, the marks, the quick fixes) and services/argus/doer/draftTools.js (Rewrite on brand).
 // No AI app is named here (scripts/help-safety.mjs): the screens name the person's own app on its chip.
+// 8 Dec 2026 (Ask IDA pass 5): Edit on a draft (HandoffDraftPanel opens SocialComposerModal in draft mode; LUMEN putVersion by person).
 // Its Tour and Self Guided are journeys/content/handoffBatches.ts; the Self Guided approves, skips, marks and rewrites nothing.
 export const TOPIC: HelpTopic = {
   id: "drafts-from-your-ai-apps",
@@ -33,7 +34,7 @@ export const TOPIC: HelpTopic = {
     "hashtags per post",
   ],
   minutes: 6,
-  updated: "2026-11-19",
+  updated: "2026-12-08",
   sections: [
     {
       heading: "What it is",
@@ -102,6 +103,24 @@ export const TOPIC: HelpTopic = {
         "The draft shows its words per network, the network's limit, IDA's brand check with Why? and your marks.",
         "Under Quick fixes (IDA Basic, instant), press Fix on the ones offered: Shorten for a network, Take out Avoid List words, Keep your number of hashtags, Add your link, Emoji, Dashes to commas. Each shows before and after.",
         "Undo takes a fix back. A fix is offered only when the draft needs it and your Brand kit has the rule.",
+      ],
+    },
+    {
+      heading: "Steps: edit a held draft's words yourself",
+      asks: [
+        "edit a held draft",
+        "change the words of an off brand draft",
+        "fix the draft myself",
+        "reword a post from my ai app",
+        "remove the word the brand check flagged",
+        "edit a draft my ai app wrote",
+      ],
+      steps: [
+        "On a batch's list press Open on a social draft. Why? names what the brand check flagged, such as a word on your Avoid List, too many hashtags or exclamation marks.",
+        "Press Edit, beside Skip and Approve. The post builder opens with the draft's words, one tab for each network under Customize per platform, and a preview for each network.",
+        "Change the words: take out what Why? named. Pictures and networks stay as they are; only the words change here.",
+        "Press Save the draft. Your words go on the same draft and the words before them stay in its history. Nothing is posted.",
+        "IDA's brand check runs again on your words. The draft says the new score and either what is still flagged, so you can press Edit again, or Nothing left to fix. Approve stays on the draft, beside Edit, for when it's ready.",
       ],
     },
     {

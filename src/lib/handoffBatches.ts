@@ -11,6 +11,7 @@
 //   GET  /api/v1/drafts/items?batch=<id>       the drafts list
 //   GET  /api/v1/drafts/items/:itemId          a draft (Why?, fixes, history)
 //   POST /api/v1/drafts/items/:itemId/mark|fix, /api/v1/drafts/approve|skip, /api/v1/drafts/batches/:id/not-now
+//   POST /api/v1/drafts/items/:itemId/version { texts, by: "person" }   Edit on a draft: the owner's words, checked again
 //   GET  /api/v1/drafts/answers?ask=...        IDA Basic's answers from the records
 // PURE: no React, no fetch (components/myBrand/HandoffDraftsList.tsx and HandoffDraftPanel.tsx draw it).
 
@@ -53,7 +54,8 @@ export interface Batch {
   href: string;
 }
 
-export interface Reason { key: string; words: string; network?: string | null }
+/** down: the reason pulled the score down (LUMEN brandCheck/reasons.js); an On brand draft's reasons also say what it does right. */
+export interface Reason { key: string; words: string; network?: string | null; down?: boolean }
 export interface Fix { key: string; heading: string; before: string; after: string; why: string }
 
 export interface DraftRow {
@@ -167,7 +169,7 @@ export function readDetail(v: unknown): DraftDetail | null {
   return {
     itemId: String(v.itemId), batchId: str(v.batchId) || "", batchTitle: str(v.batchTitle) || "", home: (v.home as Home) || "social_post",
     chip: str(v.chip) || "Imported", referenceOnly: v.referenceOnly === true, texts, score, band: band(v.band, score), words: str(v.words) || bandWords(bandOf(score)),
-    reasons: (Array.isArray(v.reasons) ? v.reasons : []).filter(isObj).map((r) => ({ key: str(r.key) || "", words: str(r.words) || "", network: str(r.network) })),
+    reasons: (Array.isArray(v.reasons) ? v.reasons : []).filter(isObj).map((r) => ({ key: str(r.key) || "", words: str(r.words) || "", network: str(r.network), ...(typeof r.down === "boolean" ? { down: r.down } : {}) })),
     fixes, fixesDone: (Array.isArray(v.fixesDone) ? v.fixesDone : []).filter((x): x is string => typeof x === "string"),
     state: str(v.state) || "waiting", mark: v.mark === "on" || v.mark === "off" ? v.mark : null,
     versions: (Array.isArray(v.versions) ? v.versions : []).filter(isObj).map((x) => ({ by: str(x.by) || "", note: str(x.note), at: str(x.at) })),
@@ -275,6 +277,60 @@ export function learnedLine(nMarks: number, referenceOnly: boolean): string {
 export function rewriteAsk(d: { itemId: string; preview?: string | null; chip?: string | null }): string {
   const what = d.preview ? `"${firstLine(d.preview, 60)}"` : "this draft";
   return `Rewrite on brand: ${what} (draft ${d.itemId})`.slice(0, 200);
+}
+
+// -- Edit on a draft (Ask IDA pass 5, 8 Dec 2026, Codex goal "edit-clears-hold") ----------------------------
+// The draft's Edit opens the same composer Needs you opens an agent's social draft in (SocialComposerModal, draft
+// mode). Save the draft sends the owner's words to LUMEN POST /api/v1/drafts/items/:itemId/version { texts,
+// by: "person" }: the words go on the same draft, the words before stay in its history ("before your edit"), and
+// IDA's brand check runs again on the saved words. Approve stays on the draft.
+
+/** The networks the composer has a tab for; the draft's other networks (TikTok, Threads) keep their words. */
+const COMPOSER_NETWORKS = Object.freeze(["facebook", "instagram", "x", "linkedin"]);
+
+/** Edit's opening words in the composer: the one body, each network's own words, the networks. PURE. */
+export function composerDraftOf(d: Pick<DraftDetail, "texts">): { body: string; captions: Record<string, string> | null; channels: string[] } {
+  const nets = Object.keys(d.texts).filter((n) => n !== "any");
+  const body = d.texts.any ?? (nets.length ? d.texts[nets[0]] : "") ?? "";
+  const captions = nets.length ? Object.fromEntries(nets.map((n) => [n, d.texts[n]])) : null;
+  return { body, captions, channels: nets };
+}
+
+/**
+ * The words Save the draft sends: each network the draft has gets its words from the composer (its own tab when
+ * "Customize per platform" is on, else the one body); a network the composer has no tab for keeps its words.
+ * A draft with one set of words for every network gets the body. PURE.
+ */
+export function editedTexts(before: Record<string, string>, out: { body: string; perPlatform: Partial<Record<string, string>> }): Record<string, string> {
+  const body = out.body.trim();
+  const nets = Object.keys(before).filter((n) => n !== "any");
+  if (!nets.length) return { any: body };
+  const next: Record<string, string> = {};
+  for (const n of nets) {
+    const own = out.perPlatform[n];
+    next[n] = typeof own === "string" && own.trim() ? own.trim() : COMPOSER_NETWORKS.includes(n) ? body : before[n];
+  }
+  if (before.any != null) next.any = body;
+  return next;
+}
+
+/** The draft's history in words ("the original, before your edit"). PURE. */
+export function historyWords(versions: ReadonlyArray<{ by: string; note: string | null }>): string {
+  return versions.map((v) => (v.by === "original" ? "the original" : v.by === "app_replace" ? "saved again by the app" : v.by === "ida_rewrite" ? "IDA's rewrite" : v.note === "Before your edit" ? "before your edit" : "before a rewrite")).join(", ");
+}
+
+/**
+ * What the draft says after Save the draft: the check on the saved words, and what is still flagged (only the
+ * reasons that pulled the score down, never "Sounds like your approved posts"), each with its network. A check
+ * that does not mark its reasons counts them all as flags below On brand and none at On brand. PURE.
+ */
+export function editSavedWords(item: { band: Band; score: number | null; reasons: ReadonlyArray<Pick<Reason, "words" | "network" | "down">> }): string {
+  const check = `IDA's brand check: ${bandWords(item.band)}${item.score != null ? ` (${item.score.toFixed(2)})` : ""}.`;
+  const marked = item.reasons.some((r) => typeof r.down === "boolean");
+  const flagged = marked ? item.reasons.filter((r) => r.down) : item.band === "on" ? [] : item.reasons;
+  return flagged.length
+    ? `Saved your words. ${check} Still flagged: ${flagged.map((r) => `${r.network ? `${NETWORK_NAMES[r.network] || r.network}: ` : ""}${r.words}`).join(" · ")}. Edit again, or approve it as it is.`
+    : `Saved your words. ${check} Nothing left to fix. Approve it when it's ready.`;
 }
 
 /** The rewrite's usage note (mockup: "Uses IDA Advanced. This month: 41% used."). PURE. */

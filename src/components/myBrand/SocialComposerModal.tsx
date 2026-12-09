@@ -227,6 +227,10 @@ export interface ComposerDraft {
   extra?: ReactNode;
   /** Save is off: ARION has the note and this draft is being written again. */
   locked?: boolean;
+  /** The window's line under its title, and the picture's line when it has none, where the draft is not in Needs you
+   *  (Social Hub > Drafts, a hand-off batch's draft: Edit, 8 Dec 2026). */
+  subtitle?: string;
+  pictureWords?: string;
 }
 
 interface SocialComposerModalProps {
@@ -880,7 +884,7 @@ export function SocialComposerModal({
       eyebrow={draft ? "SOCIAL MEDIA · DRAFT" : "SOCIAL HUB · POST"}
       title={draft ? "Edit the draft" : initialPost ? "Edit post" : "New post"}
       subtitle={draft
-        ? "Saves the draft in Needs you. Approve it there when it's ready."
+        ? draft.subtitle || "Saves the draft in Needs you. Approve it there when it's ready."
         : initialPost
           ? "Saves as a new post: the original stays on the calendar until you cancel it."
           : "Compose once and publish to every connected channel."}
@@ -1132,7 +1136,7 @@ export function SocialComposerModal({
                 <div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Picture</div>
                 {draft.imageUrl
                   ? <img src={draft.imageUrl} alt="" className="max-h-48 rounded-md border border-slate-200" />
-                  : <p className="text-xs text-slate-500">No picture yet. Make one from the card in Needs you.</p>}
+                  : <p className="text-xs text-slate-500">{draft.pictureWords || "No picture yet. Make one from the card in Needs you."}</p>}
               </section>
             )}
 
