@@ -22,6 +22,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Clock, Info } from "lucide-react";
 import { useOliverApi } from "../../../hooks/useOliverApi";
+import { useIsPhone } from "../../../hooks/useBreakpoint";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import {
   type PickerSlot, PICKER_DURATIONS, durationLabel, ymd, sameDay, stripTime,
@@ -73,6 +74,9 @@ export function SlotPicker({
   disabled, showDuration = true, compact = false,
 }: SlotPickerProps) {
   const { get } = useOliverApi();
+  // Codex phone r8 (9 Dec 2026): at 390 the Schedule dialog shows the same one-row week strip and one sideways row of times as New job.
+  const phone = useIsPhone();
+  const strip = compact || phone;
   const today = useMemo(() => stripTime(new Date()), []);
   // The calendar opens on the picked time's day, else the day handed in, else today.
   const cal = useSchedulingCalendar({ initialDay: initialDay || (value ? new Date(value.startUtc) : new Date()) });
@@ -84,6 +88,8 @@ export function SlotPicker({
   const [showWeek, setShowWeek] = useState(false);
   // Codex r9: a tap on a Full day asks ONE inline question on that strip day ("Book anyway on a full day?" Yes).
   const [confirmFull, setConfirmFull] = useState<string | null>(null);
+  // D-OLIVER-NEWJOB-SCHEDULE-DROPPED (9 Dec 2026): once the owner has touched the When box, an empty or partial Start says "Not scheduled" and why.
+  const [touchedWhen, setTouchedWhen] = useState(false);
   // Codex r9: the strip opens on the first week with an open day when the preferred day is full (once, until the owner acts).
   const autoWeek = useRef({ done: false, steps: 0 });
   // A booked time the owner pressed (Codex r3: the 10:00 AM slot was taken): the nearest open times are offered in one click.
@@ -247,10 +253,12 @@ export function SlotPicker({
   }, [value?.startUtc, value?.endUtc]);
   const typedFullJobs = typedDay && typedDay !== "error" && typedDay.slots.length > 0 && openTimes(typedDay.slots).length === 0
     ? (typedDay.bookings?.length ?? 0) : null;
-  const status = typedStatus({
-    typedStart, typedEnd, range: typedRange, checking: typedChecking,
-    problems: typedCheck?.problems ?? [], anyway, fullJobs: typedFullJobs,
-  });
+  const status = compact && touchedWhen && !typedStart
+    ? { tone: "hold" as const, text: "Not scheduled: no date and time yet. Tap a day and a time, or type the date and time in Start." }
+    : typedStatus({
+      typedStart, typedEnd, range: typedRange, checking: typedChecking,
+      problems: typedCheck?.problems ?? [], anyway, fullJobs: typedFullJobs,
+    });
 
   // Codex r8: changing the date is ONE tap on the week strip. The typed time moves to that day (same clock time and length);
   // with nothing typed yet the day's open times open.
@@ -270,6 +278,7 @@ export function SlotPicker({
   }
   function pickStripDay(d: Date) {
     autoWeek.current.done = true;
+    if (!compact) { cal.setDay(d); if (!typed && value && !sameDay(d, new Date(value.startUtc))) onChange(null); return; }
     const r0 = cache[key(d)];
     if (r0 && r0 !== "error" && openCountOfDay(r0) === 0) { cal.setDay(d); setConfirmFull(ymd(d)); return; }
     setConfirmFull(null);
@@ -284,6 +293,15 @@ export function SlotPicker({
         return;
       }
     }
+    // D-OLIVER-NEWJOB-SCHEDULE-DROPPED: a day tapped with nothing typed FILLS Start and End (the day's first open time, else 9:00 AM),
+    // so typing a time next edits a complete date and time. Before, only the day highlighted, a bare "09:00" typed into the empty
+    // Start was not a date, and Create job saved the job with no schedule and no warning (Codex money-loop r11).
+    const r1 = cache[key(d)];
+    const first = r1 && r1 !== "error" ? openTimes(r1.slots)[0] : undefined;
+    const ns = first ? new Date(first.startUtc) : new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 0);
+    const ne = first ? new Date(first.endUtc) : new Date(+ns + duration * 60000);
+    setTouchedWhen(true);
+    applyTyped(localInput(ns.toISOString()), localInput(ne.toISOString()));
     setShowWeek(true);
   }
   // The strip follows a day typed into Start.
@@ -325,10 +343,10 @@ export function SlotPicker({
       )}
 
       {(!typed || (compact && showWeek)) && (
-        <div className="grid gap-3" style={compact ? { order: 4 } : undefined}>
+        <div className="grid gap-3" style={compact ? { order: 4 } : phone ? { order: 2 } : undefined}>
           {/* The calendar card: the booking page's, opening on the week (shared
               with book.getida.ai and the customer app). */}
-          {!compact && <SchedulingCalendar
+          {!strip && <SchedulingCalendar
             cal={cal}
             // Codex desktop r2 (9 Dec 2026): a time picked on another day does not stay in "Picked:" when the day
             // changes (it said Thu 7:30 AM with Friday selected). A typed time is the owner's own and stays.
@@ -341,14 +359,14 @@ export function SlotPicker({
             disabled={disabled}
           />}
 
-          {!compact && view === "week" && cal.visible.some((d) => overlapDayLine(d)) && (
+          {!strip && view === "week" && cal.visible.some((d) => overlapDayLine(d)) && (
             <div className="grid gap-0.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" data-slot-picker-overlaps>
               {cal.visible.map((d) => { const line = overlapDayLine(d); return line ? (
                 <div key={ymd(d)}><b>{shortDay(d)}, {d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}:</b> {line}</div>
               ) : null; })}
             </div>
           )}
-          {best && !compact && (
+          {best && !strip && (
             <div className="grid gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800" data-slot-picker-best>
               <div className="flex flex-wrap items-center gap-2">
                 <b data-slot-picker-best-line>{mostOpenLine(best.best.map((x) => x.day), best.count)}</b>
@@ -405,7 +423,7 @@ export function SlotPicker({
           )}
 
           {/* Available times: the booking page's grid of buttons. */}
-          {!compact && !dayLoading && dayResp !== "error" && times.length === 0 && view === "week" && (
+          {!strip && !dayLoading && dayResp !== "error" && times.length === 0 && view === "week" && (
             <div className="flex flex-wrap items-center gap-2 text-xs" data-slot-picker-next-open>
               {nextOpenDays.length > 0 ? (
                 <>
@@ -464,19 +482,36 @@ export function SlotPicker({
                   <button key={s.startUtc} type="button" disabled={disabled} onClick={() => { onChange({ startUtc: s.startUtc, endUtc: s.endUtc }); setAskedTaken(null); }}
                     className="min-h-[36px] rounded-md border border-amber-300 bg-white px-2.5 font-semibold text-slate-900 hover:bg-amber-100">{label(s.startUtc)}</button>
                 ))}
+                {/* Codex phone r8: the booked time itself, one tap, in the same row (held back as "Book it anyway", stored on the job). */}
+                {allowTypedTime && (
+                  <button type="button" disabled={disabled} data-slot-picker-book-anyway-at
+                    onClick={() => {
+                      pendingAnyway.current = true;
+                      setTyped(true);
+                      applyTyped(localInput(askedTaken), localInput(new Date(Date.parse(askedTaken) + duration * 60000).toISOString()));
+                      setAskedTaken(null);
+                    }}
+                    className="min-h-[36px] rounded-md border border-slate-400 bg-white px-2.5 font-semibold text-slate-900 hover:bg-slate-100">Book anyway at {label(askedTaken)}</button>
+                )}
               </div>
             );
           })()}
-          {compact ? (typedCoversFull && typedCheck?.problems.length ? null :
+          {strip ? (typedCoversFull && typedCheck?.problems.length ? null :
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1" data-slot-picker-times-row aria-label={`Open times, ${longDay(day)}`}>
               {dayLoading ? <span className="text-xs text-slate-500">Loading times…</span>
                 : dayResp === "error" ? <span className="text-xs text-red-700">Couldn't load this day.</span>
-                : times.length === 0 ? <span className="text-xs text-slate-500">No open time {longDay(day)}.</span>
-                : times.map((t) => (
+                : (compact ? times.length === 0 : allDaySlots.length === 0) ? <span className="text-xs text-slate-500">No open time {longDay(day)}.</span>
+                : (compact ? times : allDaySlots).map((t) => t.available ? (
                   <button key={t.startUtc} type="button" disabled={disabled} data-slot-picker-time-chip aria-pressed={value?.startUtc === t.startUtc}
                     onClick={() => { const on = value?.startUtc === t.startUtc; onChange(on ? null : { startUtc: t.startUtc, endUtc: t.endUtc }); }}
                     className={`min-h-[36px] shrink-0 rounded-md border px-2.5 text-xs font-semibold ${value?.startUtc === t.startUtc ? "border-[#1A7DB5] bg-[#1A7DB5] text-white" : "border-slate-300 bg-white text-slate-900 hover:bg-slate-50"}`}>
                     {new Date(t.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+                  </button>
+                ) : (
+                  // A booked time stays pressable on the phone: it offers the nearest open times and "Book anyway at ...".
+                  <button key={t.startUtc} type="button" disabled={disabled || dayFull} data-slot-picker-time-chip-booked onClick={() => setAskedTaken(t.startUtc)}
+                    className="min-h-[36px] shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-400">
+                    <span className="line-through">{new Date(t.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span> <span className="text-[10px] font-semibold uppercase">Booked</span>
                   </button>
                 ))}
             </div>
@@ -508,8 +543,8 @@ export function SlotPicker({
         </div>
       )}
 
-      {compact && (
-        <div className="grid gap-1" style={{ order: 2 }} data-slot-picker-week-strip>
+      {strip && (
+        <div className="grid gap-1" style={{ order: compact ? 2 : 1 }} data-slot-picker-week-strip>
           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-700">
             <button type="button" disabled={disabled} data-slot-picker-prev-week onClick={() => { autoWeek.current.done = true; cal.step(-1); }}
               aria-label={`Previous week, ${weekRangeLabelFrom(cal.visible[0], -1)}`}
@@ -585,17 +620,17 @@ export function SlotPicker({
           <label className={`text-[11px] font-semibold uppercase tracking-wide text-slate-500${compact ? " min-w-[170px] flex-1" : ""}`}>
             Start
             <input type="datetime-local" value={typedStart} disabled={disabled}
-              onChange={(e) => applyTyped(e.target.value, typedEnd)}
+              onChange={(e) => { setTouchedWhen(true); applyTyped(e.target.value, typedEnd); }}
               className="mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs font-normal normal-case text-slate-900" />
           </label>
           <label className={`text-[11px] font-semibold uppercase tracking-wide text-slate-500${compact ? " min-w-[170px] flex-1" : ""}`}>
             End
             <input type="datetime-local" value={typedEnd} disabled={disabled}
-              onChange={(e) => applyTyped(typedStart, e.target.value)}
+              onChange={(e) => { setTouchedWhen(true); applyTyped(typedStart, e.target.value); }}
               className="mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs font-normal normal-case text-slate-900" />
           </label>
           {compact && (
-            <button type="button" data-slot-picker-see-week disabled={disabled} onClick={() => setShowWeek((v) => !v)}
+            <button type="button" data-slot-picker-see-week disabled={disabled} onClick={() => { setTouchedWhen(true); setShowWeek((v) => !v); }}
               className="min-h-[34px] rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-[#1A7DB5] hover:bg-slate-50">
               {showWeek ? "Hide times" : "See open times"}
             </button>
@@ -603,7 +638,7 @@ export function SlotPicker({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={compact ? { order: 3 } : undefined} data-slot-picker-picked>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={compact ? { order: 3 } : phone ? { order: 3 } : undefined} data-slot-picker-picked>
         {typed && allowTypedTime ? (
           <span className={`font-semibold ${status.tone === "error" ? "text-red-700" : status.tone === "hold" ? "text-amber-800" : status.tone === "ok" ? "text-slate-900" : "text-slate-500"}`}
             data-slot-picker-typed-status data-typed-tone={status.tone}>

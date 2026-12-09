@@ -37,10 +37,10 @@ test("3. See open times is ONE sideways row of time buttons in New job, not a ta
   assert.match(p, /overflow-x-auto/);
   assert.match(p, /data-slot-picker-time-chip/);
   assert.match(p, /\) : <TimesGrid/);
-  assert.match(p, /\{best && !compact && \(/);
+  assert.match(p, /\{best && !strip && \(/);
   assert.match(p, /const typedCoversFull = compact && dayFull;/);
   assert.match(p, /dayFull && !\(typedCoversFull && typedCheck\?\.problems\.length\)/);
-  assert.match(p, /\{!compact && !dayLoading && dayResp !== "error" && times\.length === 0/);
+  assert.match(p, /\{!strip && !dayLoading && dayResp !== "error" && times\.length === 0/);
 });
 
 test("4. a full preferred day opens the strip on the first week with an open day", () => {

@@ -4,7 +4,8 @@
 // pills with counts on the left, one search box on the right, anything more
 // behind a "Filters" button. `leading` is a first pill group before the status
 // pills (SPARK Campaigns' Email / SMS); `FilterPills` is one group on its own.
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useIsPhone } from "../../../hooks/useBreakpoint";
 
 export interface FilterPill {
   key: string;
@@ -63,15 +64,45 @@ interface Props {
   searchDataTour?: string;
   /** Bump this number to put the cursor in the search box (Codex r3: Sent quotes opens with search ready). */
   focusSearchSignal?: number;
+  /** Phone: how many filters are on, for "Filters (N)". Default: 1 when a status pill other than the first is picked. */
+  activeFilterCount?: number;
 }
 
 export function FilterBar({
   pills, activePill, onPillChange,
   search, onSearchChange, searchPlaceholder = "Search…",
-  rightSlot, leading, pillsDataTour, searchDataTour, focusSearchSignal,
+  rightSlot, leading, pillsDataTour, searchDataTour, focusSearchSignal, activeFilterCount,
 }: Props) {
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => { if (focusSearchSignal) searchRef.current?.focus(); }, [focusSearchSignal]);
+  // Codex phone r8 (9 Dec 2026): at 390 a list opens with its search box and the first rows; the pills, selects and anything else
+  // sit behind ONE "Filters (N)" button instead of three rows of buttons above the list.
+  const phone = useIsPhone();
+  const [open, setOpen] = useState(false);
+  const hasFilters = !!(leading || (pills && pills.length > 0) || rightSlot);
+  const n = activeFilterCount ?? (activePill ? 1 : 0);
+  if (phone && hasFilters) {
+    return (
+      <div style={{ display: "grid", gap: 8, marginBottom: 12 }} data-filter-bar-phone>
+        {onSearchChange && (
+          <input type="search" ref={searchRef} value={search ?? ""} onChange={(e) => onSearchChange(e.target.value)}
+            placeholder={searchPlaceholder} aria-label={searchPlaceholder} data-tour={searchDataTour} className="filter-bar-search"
+            style={{ width: "100%", padding: "8px 10px", border: "1px solid rgba(45,156,219,0.22)", borderRadius: 6, fontSize: 14, outline: "none" }} />
+        )}
+        <button type="button" data-filter-bar-toggle aria-expanded={open} onClick={() => setOpen((v) => !v)}
+          style={{ justifySelf: "start", minHeight: 36, padding: "0 12px", border: "1px solid rgba(45,156,219,0.35)", borderRadius: 6, background: "#fff", fontSize: 13, fontWeight: 600, color: "#1A7DB5" }}>
+          Filters ({n})
+        </button>
+        {open && (
+          <div style={{ display: "grid", gap: 8 }} data-filter-bar-panel>
+            {leading}
+            {pills && pills.length > 0 && <FilterPills pills={pills} active={activePill} onChange={onPillChange} dataTour={pillsDataTour} />}
+            {rightSlot && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", maxWidth: "100%" }}>{rightSlot}</div>}
+          </div>
+        )}
+      </div>
+    );
+  }
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14, flexWrap: "wrap" }}>
       {leading}

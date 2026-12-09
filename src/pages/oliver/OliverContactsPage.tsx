@@ -163,6 +163,8 @@ export function OliverContactsPage() {
   const [linkParams, setLinkParams] = useSearchParams();
   const [focusLocationId, setFocusLocationId] = useState<string | null>(null);
   const [openOnQuote, setOpenOnQuote] = useState(false);
+  // Codex phone r8 (9 Dec 2026): "Open Casey" after "make Casey a homeowner customer too" opens the person as a Homeowner (works at Example), not the business.
+  const [pickedViewAs, setPickedViewAs] = useState<"homeowner" | null>(null);
   useEffect(() => {
     const raw = linkParams.get("customer");
     // ?focus=<OLIVER contact id>: the New customer drawer's "Open it" on an "Already a customer" match opens
@@ -171,14 +173,14 @@ export function OliverContactsPage() {
     const focus = linkParams.get("focus");
     if (!raw && !focus) return;
     // &quote=1 (the match notice's Start a quote): the record opens on its New quote form.
-    if (focus) { setPickedId(focus); setOpenOnQuote(linkParams.get("quote") === "1"); }
+    if (focus) { setPickedId(focus); setOpenOnQuote(linkParams.get("quote") === "1"); setPickedViewAs(linkParams.get("as") === "homeowner" ? "homeowner" : null); }
     const [kind, id] = (raw || "").split(":");
     if (kind === "company" && id) {
       setPickedCompany({ kind: "company", id });
       setFocusLocationId(linkParams.get("location"));
     }
     const next = new URLSearchParams(linkParams);
-    next.delete("customer"); next.delete("location"); next.delete("focus"); next.delete("quote");
+    next.delete("customer"); next.delete("location"); next.delete("focus"); next.delete("quote"); next.delete("as");
     setLinkParams(next, { replace: true });
   }, [linkParams, setLinkParams]);
   const [showCreate, setShowCreate] = useState(false);
@@ -725,7 +727,7 @@ export function OliverContactsPage() {
           onMerged={() => { void reload(); setSelected(new Set()); }}
         />
       )}
-      {pickedId && <CustomerModal customerId={pickedId} initialCreating={openOnQuote ? "quote" : undefined} onClose={() => { setPickedId(null); setOpenOnQuote(false); }} api={{ get, post, patch, del }} onChanged={() => { void reload({ quiet: true }); }} />}
+      {pickedId && <CustomerModal customerId={pickedId} viewAs={pickedViewAs} initialCreating={openOnQuote ? "quote" : undefined} onClose={() => { setPickedId(null); setOpenOnQuote(false); setPickedViewAs(null); }} api={{ get, post, patch, del }} onChanged={() => { void reload({ quiet: true }); }} />}
       {pickedCompany && (
         <CustomerModal
           customerKind={pickedCompany.kind}

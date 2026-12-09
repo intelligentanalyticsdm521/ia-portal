@@ -41,7 +41,7 @@ export function ReportBar({
       <div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
         {heading}
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-nowrap gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible [&>*]:shrink-0" data-report-bar-row>
         {lead}
         {live.map((r) => (
           <ReportButton key={r.id} detail={detail} reportId={r.id} label={r.label} product={product} />

@@ -16,9 +16,12 @@ export function shownStatus(status: string, validUntil: string | null | undefine
 // Codex r4 (9 Dec 2026, quote-customer-details): the status filters are named for what the owner is asking:
 // Waiting for answer (sent or viewed, still inside its date) / Expired (stored Expired, or Sent past its date) /
 // Accepted / Declined. "Sent" mixed the expired ones in with the ones still waiting.
-export type QuoteStatusGroup = "draft" | "waiting" | "expired" | "accepted" | "declined" | "other";
+export type QuoteStatusGroup = "draft" | "sent" | "waiting" | "expired" | "accepted" | "declined" | "other";
 export const QUOTE_STATUS_PILLS: Array<{ key: Exclude<QuoteStatusGroup, "other">; label: string }> = [
   { key: "draft", label: "Drafts" },
+  // Codex phone r8 (9 Dec 2026, quote-customer-details): "Sent" = every quote that went out and has no answer yet, expired ones included,
+  // so the filter is never empty while sent quotes exist.
+  { key: "sent", label: "Sent" },
   { key: "waiting", label: "Waiting for answer" },
   { key: "expired", label: "Expired" },
   { key: "accepted", label: "Accepted" },
@@ -33,6 +36,12 @@ export function statusGroupOf(status: string, validUntil: string | null | undefi
   if (s === "accepted" || s === "invoiced") return "accepted";
   if (s === "declined" || s === "rejected") return "declined";
   return "other";
+}
+
+/** The Sent filter: sent or viewed with no answer, still in date or expired. */
+export function isSentUnanswered(status: string, validUntil: string | null | undefined, now: number = Date.now()): boolean {
+  const g = statusGroupOf(status, validUntil, now);
+  return g === "waiting" || g === "expired";
 }
 
 /** The line under an empty "Waiting for answer" filter (Codex money-loop r4, quote-to-job). */
