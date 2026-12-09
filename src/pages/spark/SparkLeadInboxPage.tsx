@@ -1436,6 +1436,20 @@ function LeadInboxTab() {
         }
       />
 
+      {/* Codex rel-spark r2 (9 Dec 2026): Source is a visible chip row above the list (All / Website / Referral ... with
+          counts), not inside the folded Filters panel. */}
+      {sourceFacets.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2" data-lead-source-chips data-tour="lead-source-chips">
+          <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Source</span>
+          <FilterChip active={sourceFilter === "all"} onClick={() => { setSourceFilter("all"); setPage(1); }}>All</FilterChip>
+          {sourceFacets.map((f) => (
+            <FilterChip key={f.key} active={sourceFilter === f.key} onClick={() => { setSourceFilter(f.key); setPage(1); }} title={`Only leads from ${f.label}`}>
+              {f.label} ({f.count})
+            </FilterChip>
+          ))}
+        </div>
+      )}
+
       {filtersOpen && (
         // Inside the panel the chips wrap (no sideways strip on a phone: the panel is opened on purpose, so it can take the room).
         <div className="card space-y-3 p-3" data-lead-filters-panel data-tour="lead-filters-panel">
@@ -1453,19 +1467,6 @@ function LeadInboxTab() {
                     {v.value === "true" && <ShieldCheck className="h-3 w-3" />}
                     {v.value === "false" && <ShieldX className="h-3 w-3" />}
                     {v.label}
-                  </FilterChip>
-                ))}
-              </div>
-            </div>
-          )}
-          {sourceFacets.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="w-full shrink-0 sm:w-28 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Source</span>
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                <FilterChip active={sourceFilter === "all"} onClick={() => { setSourceFilter("all"); setPage(1); }}>All sources</FilterChip>
-                {sourceFacets.map((f) => (
-                  <FilterChip key={f.key} active={sourceFilter === f.key} onClick={() => { setSourceFilter(f.key); setPage(1); }} title={`Only leads from ${f.label}`}>
-                    {f.label} ({f.count})
                   </FilterChip>
                 ))}
               </div>

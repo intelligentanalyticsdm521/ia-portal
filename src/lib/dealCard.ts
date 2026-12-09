@@ -191,7 +191,8 @@ export const DEAL_WORDS = Object.freeze({
   /** RR-k4.3 */
   dealHint: "What are you selling them?",
   ownerLabel: "Owner",
-  ownerNobody: "Nobody yet",
+  ownerNobody: "No owner yet",
+  ownerAssign: "Assign",
   moveTo: "Move to",
   more: "More things you can do with this deal",
   windowEyebrow: "SPARK · DEAL",

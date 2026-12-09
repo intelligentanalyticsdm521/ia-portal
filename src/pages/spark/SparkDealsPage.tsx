@@ -77,7 +77,7 @@ import {
 } from "../../lib/salesAuthority";
 import { SIGNAL_WORDS, quoteChip, quietChip, signalIds, wantsSalesSettings, type SignalsAnswer } from "../../lib/salesSignals";
 import {
-  SALES_WORDS, closeWords, dealMadeCard, dealViewPills, dealsIn, isNewLeadDeal, openDealsWords, lastCallInline, groupByOpenDeal, NO_DEAL_YET, HAS_DEAL_ALREADY, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
+  SALES_WORDS, closeWords, dealMadeCard, dealViewPills, renewalPill, renewalRows, openTotalLine, dealsIn, isNewLeadDeal, openDealsWords, lastCallInline, groupByOpenDeal, NO_DEAL_YET, HAS_DEAL_ALREADY, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
   type SalesDeal, type SalesStage,
 } from "../../lib/salesBoard";
 
@@ -137,7 +137,7 @@ export function SparkDealsPage() {
   // The deal just made: scrolled to and ringed on the board for a few seconds (Codex SPARK r2, 9 Dec 2026).
   const [freshDealId, setFreshDealId] = useState<number | null>(null);
   // "New leads": only the deals for people still in the Lead Inbox (Codex r4, 9 Dec 2026). The made-deal confirmation card.
-  const [dealsShow, setDealsShow] = useState<"all" | "new_leads">("all");
+  const [dealsShow, setDealsShow] = useState<"all" | "new_leads" | "renewals">("all");
   const [madeDeal, setMadeDeal] = useState<{ id: number; title: string; person: string; amount: number; stage: string } | null>(null);
   const [person, setPerson] = useState<Person | null>(null);
   const [form, setForm] = useState({ title: "", value: 0, stage_id: 0, expected_close_date: "", win_chance: "", owner_user_id: "" });
@@ -195,7 +195,8 @@ export function SparkDealsPage() {
   const askedProposal = useMemo(() => new URLSearchParams(search).get("proposal") || null, [search]);
   const [view, setView] = useState<"board" | "list">("board");
   // The list shows every deal, won and lost mixed in; "Open" keeps the ones still being worked (Codex 7 Dec).
-  const [listShow, setListShow] = useState<"all" | "open">("all");
+  // Open first (Codex rel-spark r2): the List is the open deals; All deals is one press away.
+  const [listShow, setListShow] = useState<"all" | "open">("open");
   // RR-k2.1: which panel the line of three buttons has open (one at a time; none to start).
   const [panel, setPanel] = useState<DealsPanel | null>(null);
   const [forecastLine, setForecastLine] = useState<{ open: string; month: string; winRate: string } | null>(null);
@@ -471,9 +472,9 @@ export function SparkDealsPage() {
 
   const listColumns: Column<SalesDeal>[] = [
     { key: "title", header: "Deal", phone: "title", sortable: true, sortAccessor: (d) => d.title.toLowerCase(), render: (d) => <span className="font-medium text-slate-900">{d.title}</span> },
+    { key: "stage", header: "Stage", phone: "status", sortable: true, sortAccessor: (d) => stageNameOf(d), render: (d) => stageNameOf(d) },
     { key: "value", header: "Value", align: "right", sortable: true, sortAccessor: (d) => Number(d.value) || 0, render: (d) => <span className="text-emerald-700">{money(d.value)}</span> },
     { key: "person", header: "Person", render: (d) => personWords(d) },
-    { key: "stage", header: "Stage", phone: "status", sortable: true, sortAccessor: (d) => stageNameOf(d), render: (d) => stageNameOf(d) },
     { key: "owner", header: "Owner", render: (d) => ownerOf(d) || "" },
     { key: "proposal", header: "Proposal", render: (d) => { const q = quoteChip(signals?.data?.[String(d.id)]?.quote); return <span data-list-quote={d.id}>{q ? `${q.label}: ${q.detail}` : d.proposal_id ? "" : "No proposal"}</span>; } },
     { key: "activity", header: "Activity", render: (d) => <span className="text-amber-800" data-list-quiet={d.id}>{quietChip(signals?.data?.[String(d.id)]?.quiet) || ""}</span> },
@@ -507,7 +508,7 @@ export function SparkDealsPage() {
             </span>
           )}
           <span data-deals-show>
-            <FilterPills pills={dealViewPills(deals)} active={dealsShow} onChange={(k) => setDealsShow(k as "all" | "new_leads")} dataTour="deals-new-leads" />
+            <FilterPills pills={[...dealViewPills(deals), renewalPill(deals)]} active={dealsShow} onChange={(k) => setDealsShow(k as "all" | "new_leads" | "renewals")} dataTour="deals-new-leads" />
           </span>
           {deals.length > 0 && <span className="text-xs text-slate-600" data-open-deals-line>{openDealsLine(deals)}</span>}
         </div>
@@ -610,8 +611,26 @@ export function SparkDealsPage() {
           description="Add the steps a deal moves through; each one is a column on the board."
           action={<a href="/app/services/spark_pipelines" className="text-sm font-semibold text-emerald-700 hover:underline">Add its stages →</a>}
         />
+      ) : dealsShow === "renewals" ? (
+        <div data-renewals-list className="card overflow-x-auto p-0">
+          {(() => {
+            const rows = renewalRows(deals as GrowthDeal[]);
+            return rows.length === 0 ? <p className="p-4 text-sm text-slate-600">No renewals due.</p> : (
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs uppercase tracking-wider text-slate-500"><tr><th className="px-3 py-1.5">Renewal</th><th className="px-3 py-1.5 text-right">Value</th><th className="px-3 py-1.5">Renewal date</th></tr></thead>
+                <tbody>{rows.map((r) => (
+                  <tr key={r.id} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50" data-renewal-row={r.id} onClick={() => setOpenDealId(r.id)} title="Open this deal">
+                    <td className="px-3 py-1.5 font-medium text-slate-900">{r.title}</td>
+                    <td className="px-3 py-1.5 text-right text-emerald-700">{money(r.value)}</td>
+                    <td className="whitespace-nowrap px-3 py-1.5">{r.dateWords}</td>
+                  </tr>))}</tbody>
+              </table>
+            );
+          })()}
+        </div>
       ) : view === "list" ? (
         <div data-deals-list>
+          <p className="mb-2 text-sm font-semibold text-slate-900" data-deals-list-total>{openTotalLine(deals)}</p>
           <DataTable
             rows={(listShow === "open" ? deals.filter((d) => d.status === "open") : deals).filter((d) => dealsShow === "all" || isNewLeadDeal(d))}
             columns={listColumns}
@@ -704,6 +723,8 @@ export function SparkDealsPage() {
         stageName={openDeal ? stageNameOf(openDeal) : ""}
         winChance={openDeal ? winChanceOf(openDeal, stages) : 0}
         owner={openDeal ? ownerOf(openDeal) : null}
+        team={ownerChoices(team, you, null)}
+        onAssign={(who) => { if (!openDeal) return; void put(`/api/v1/deals/${openDeal.id}`, { owner_user_id: who }).then(() => loadBoard()).catch(() => undefined); }}
         signal={openDeal ? signals?.data?.[String(openDeal.id)] : null}
         growth={openDeal ? { badge: growthBadge((openDeal as GrowthDeal).growth_kind), reason: (openDeal as GrowthDeal).growth_reason } : undefined}
         next={openDeal ? nextFor(openDeal) : dealNextStep({})}
@@ -765,7 +786,7 @@ export function SparkDealsPage() {
             </div>
           ) : (
             <>
-              <input className="spark-field-input" value={peopleSearch} onChange={(e) => setPeopleSearch(e.target.value)} placeholder="Search by name or email" autoFocus data-tour="deal-person-search" />
+              <input className="spark-field-input" value={peopleSearch} onChange={(e) => setPeopleSearch(e.target.value)} placeholder="Search customers by name or email" autoFocus data-tour="deal-person-search" />
               <div className="mt-1 max-h-56 overflow-y-auto rounded-md border border-slate-100" data-person-results>
                 {people.length === 0 ? (
                   <div className="px-3 py-2 text-xs text-slate-500">{SALES_WORDS.noPeople}</div>

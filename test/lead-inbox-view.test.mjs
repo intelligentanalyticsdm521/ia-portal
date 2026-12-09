@@ -35,8 +35,8 @@ test("RR-k1.1: Filters counts what is set behind it", () => {
   const base = { showIntel: true, verified: "all", source: "all", stage: "all", flagged: false, fit: "all" };
   assert.equal(hiddenFilterCount(base), 0);
   assert.equal(filtersButtonWords(0), "Filters");
-  assert.equal(hiddenFilterCount({ ...base, source: "Website form", flagged: true, fit: "strong" }), 3);
-  assert.equal(filtersButtonWords(3), "Filters (3)");
+  assert.equal(hiddenFilterCount({ ...base, source: "Website form", flagged: true, fit: "strong" }), 2, "Source is a visible chip row above the list now, so it is not counted behind Filters");
+  assert.equal(filtersButtonWords(2), "Filters (2)");
   assert.equal(hiddenFilterCount({ ...base, showIntel: false, verified: "true", fit: "strong" }), 0, "without scoring Verified is on the page and Fit is not offered");
 });
 
