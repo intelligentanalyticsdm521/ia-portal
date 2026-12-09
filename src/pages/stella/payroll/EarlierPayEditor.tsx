@@ -16,13 +16,16 @@ import { P, faint, btn, h3 } from "./PayrollParts";
 
 /** The four figures a payroll report gives for each quarter. */
 export const QUARTER_FIELDS: ReadonlyArray<readonly [string, string]> = [
-  ["gross_wages", "Gross"], ["federal_income_tax", "Federal"], ["social_security_tax", "Social Security"], ["medicare_tax", "Medicare"],
+  ["gross_wages", "Gross pay"], ["federal_income_tax", "Federal tax withheld"], ["social_security_tax", "Social Security"], ["medicare_tax", "Medicare"],
 ];
 export const QUARTERS: ReadonlyArray<readonly [string, string]> = [["q1", "Q1 Jan to Mar"], ["q2", "Q2 Apr to Jun"], ["q3", "Q3 Jul to Sep"], ["q4", "Q4 Oct to Dec"]];
 const QUARTER_KEYS = new Set(QUARTER_FIELDS.map(([k]) => k));
 const OPENING_FIELDS: ReadonlyArray<string> = OPENING_GROUPS.flatMap((g) => g.fields.map(([k]) => k));
 /** Blank means "IDA works it out" (box 1 = gross less 401(k); box 16 = box 1), never $0. */
 const DERIVED_WHEN_BLANK = new Set(["federal_income_wages", "iowa_income_wages"]);
+
+/** What the folded "More totals" holds, named on the fold so nobody has to open it to know which boxes exist. */
+export const ALSO_ASKS = "Also asks for: Iowa tax withheld, the Social Security, Medicare, FUTA and Iowa unemployment wage bases, W-2 box 1 and box 16 wages, 401(k) taken from pay, FUTA-exempt wages";
 
 type Quarters = Record<string, Record<string, string>>;
 
@@ -38,27 +41,14 @@ const input: CSSProperties = { border: "1px solid #CBD5E1", borderRadius: 6, pad
 const th: CSSProperties = { fontSize: 11, fontWeight: 700, color: P.ink, padding: "2px 4px", textAlign: "right" };
 const ring = (on: boolean): CSSProperties => (on ? { boxShadow: `0 0 0 2px ${P.stella}`, background: "#fdf2f8", borderRadius: 6 } : {});
 
-function useNarrow(): boolean {
-  const [n, setN] = useState(() => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 520px)").matches);
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const m = window.matchMedia("(max-width: 520px)");
-    const f = () => setN(m.matches);
-    m.addEventListener("change", f);
-    return () => m.removeEventListener("change", f);
-  }, []);
-  return n;
-}
-
 interface Loaded { person: { first_name: string }; setup: PersonSetup | null }
 
 export function EarlierPayEditor({ workerId, onSaved, bare }: { workerId: string; onSaved?: () => void; bare?: boolean }) {
   const { get, put, ready } = useStellaApi();
-  const narrow = useNarrow();
   const [data, setData] = useState<Loaded | null>(null);
   const [opening, setOpening] = useState<Record<string, string>>({});
   const [q, setQ] = useState<Quarters>({});
-  const [qtab, setQtab] = useState<string>("q1");
+  const [qtab, setQtab] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -109,6 +99,9 @@ export function EarlierPayEditor({ workerId, onSaved, bare }: { workerId: string
 
   if (!data?.setup) return <div style={faint}>{err || "Loading…"}</div>;
   const year = data.setup.year;
+  // Reopened with a saved year total and no quarters typed: land on All year, which says what is saved.
+  const hasSaved = QUARTER_FIELDS.some(([f]) => Number(data.setup?.opening?.[f] || 0) !== 0);
+  const tab = qtab ?? (hasSaved ? "all" : "q1");
   const filled = (k: string) => !!saved && (opening[k] ?? "") !== "";
   const others = OPENING_GROUPS.map((g) => ({ ...g, fields: g.fields.filter(([k]) => !QUARTER_KEYS.has(k)) })).filter((g) => g.fields.length);
   const cell = (qk: string, f: string) => (
@@ -123,36 +116,26 @@ export function EarlierPayEditor({ workerId, onSaved, bare }: { workerId: string
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, minHeight: 0 }} data-earlier-editor data-earlier-first="1">
       {!bare && <div style={{ ...h3, margin: 0 }}>{W.earlierPay} ({year})</div>}
-      {narrow ? (
-        <div data-quarter-tabs-wrap>
-          <div role="tablist" style={{ display: "flex", gap: 4, marginBottom: 6 }} data-quarter-tabs>
-            {[...QUARTERS.map(([k, t]) => [k, t.slice(0, 2)] as const), ["all", "All year"] as const].map(([k, t]) => (
-              <button key={k} type="button" role="tab" aria-selected={qtab === k} onClick={() => setQtab(k)} style={{ ...btn(qtab === k ? "primary" : "plain"), flex: 1, padding: "6px 4px" }} data-quarter-tab={k}>{t}</button>
-            ))}
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 120px", gap: "4px 8px", alignItems: "center" }} data-quarter-pane={qtab}>
-            {QUARTER_FIELDS.map(([f, t]) => (
-              <label key={f} style={{ display: "contents" }}>
-                <span style={{ fontSize: 12, color: P.ink, fontWeight: 600 }}>{t}{qtab === "all" ? " (year total)" : ""}</span>
-                {qtab === "all" ? total(f) : cell(qtab, f)}
-              </label>
-            ))}
-          </div>
-          {qtab !== "all" && <div style={{ ...faint, marginTop: 4 }} data-quarter-sum>Year so far: {QUARTER_FIELDS.map(([f, t]) => `${t} ${money(Number(opening[f] || 0))}`).join(", ")}.</div>}
-        </div>
-      ) : (
-        <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: "4px 3px", tableLayout: "fixed" }} data-quarter-table>
-          <thead><tr><th style={{ ...th, textAlign: "left", width: "26%" }}> </th>{QUARTER_FIELDS.map(([f, t]) => <th key={f} style={th}>{t}</th>)}</tr></thead>
-          <tbody>
-            {QUARTERS.map(([qk, t]) => (
-              <tr key={qk} data-quarter-row={qk}><td style={{ fontSize: 12, color: P.ink, fontWeight: 600 }}>{t}</td>{QUARTER_FIELDS.map(([f]) => <td key={f}>{cell(qk, f)}</td>)}</tr>
-            ))}
-            <tr data-quarter-row="total"><td style={{ fontSize: 12, color: P.ink, fontWeight: 700 }}>Year total</td>{QUARTER_FIELDS.map(([f]) => <td key={f}>{total(f)}</td>)}</tr>
-          </tbody>
-        </table>
-      )}
+      {/* One layout everywhere (payroll r10, Codex r9 layout 3): Q1-Q4 and All year tabs, four labelled boxes in one column, the running Year total beside them. */}
+      <div role="tablist" style={{ display: "flex", gap: 4 }} data-quarter-tabs>
+        {[...QUARTERS.map(([k, t]) => [k, t.slice(0, 2)] as const), ["all", "All year"] as const].map(([k, t]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setQtab(k)} style={{ ...btn(tab === k ? "primary" : "plain"), flex: 1, padding: "6px 4px" }} data-quarter-tab={k}>{t}</button>
+        ))}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 120px minmax(0,0.9fr)", gap: "4px 10px", alignItems: "center" }} data-quarter-pane={tab}>
+        <span style={{ ...th, textAlign: "left" }}>{tab === "all" ? "Year total" : QUARTERS.find((x) => x[0] === tab)?.[1]}</span><span /><span style={th}>Year total so far</span>
+        {QUARTER_FIELDS.map(([f, t]) => (
+          <label key={f} style={{ display: "contents" }}>
+            <span style={{ fontSize: 12, color: P.ink, fontWeight: 600 }}>{t}</span>
+            {tab === "all" ? total(f) : cell(tab, f)}
+            <span style={{ fontSize: 12, color: P.ink, textAlign: "right", fontVariantNumeric: "tabular-nums" }} data-year-total={f}>{money(Number(opening[f] || 0))}</span>
+          </label>
+        ))}
+      </div>
+      {tab === "all" && hasSaved && <div style={{ ...faint, color: P.ink }} data-saved-year-total>Saved year total: {QUARTER_FIELDS.map(([f, t]) => `${t} ${money(Number(opening[f] || 0))}`).join(", ")}. Quarters aren't kept; the year total is what payroll uses.</div>}
+      {tab !== "all" && <div style={faint}>Type each quarter and the Year total adds up. Quarters aren't kept; the year total is what payroll uses.</div>}
       <details data-more-totals>
-        <summary style={{ fontSize: 12, fontWeight: 600, color: P.ink, cursor: "pointer" }}>More totals (optional): Iowa tax, wage bases, W-2 boxes</summary>
+        <summary style={{ fontSize: 12, color: P.ink, cursor: "pointer" }} data-more-totals-summary><b>More totals (optional)</b><span style={{ display: "block", color: P.muted }} data-also-asks>{ALSO_ASKS}</span></summary>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))", gap: "2px 20px", marginTop: 6 }} data-opening-grid>
           {others.map((g) => (
             <div key={g.title} style={{ display: "flex", flexDirection: "column", gap: 2 }} data-opening-group={g.title}>
