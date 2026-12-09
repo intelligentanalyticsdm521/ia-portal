@@ -12,13 +12,13 @@
 //           the drafts and Not now (no approve-all)
 // Nothing here sends anything itself: each button calls the hook's answer, which goes through the route
 // the item's own page uses.
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { productColor, TONE, textOnColor } from "../../config/productTheme";
 import { BACK_TO_CHAT, NEEDS_EMPTY, NEEDS_FULL_LIST, NEEDS_HEAD, NEEDS_INTRO, NEEDS_LABEL } from "../../lib/askIda";
 import { PRODUCT_NAMES } from "../../lib/idaRouting";
 import { NEEDS_YOU_ROUTE } from "../../lib/chatWorkflows";
-import { NEEDS_FILTERS, answeredGone, filterLabel, type NeedsFrom, type NeedsItem } from "../../lib/idaNeedsYou";
+import { NEEDS_FILTERS, answeredGone, facetsOf, filterItems, selFromParams, selToParams, type NeedsItem, type NeedsSel } from "../../lib/idaNeedsYou";
 import type { IdaNeeds } from "../../hooks/useIdaNeedsYou";
 import { PermissionCard } from "../argus/do/ArgusDoParts";
 import { IDA_ACCENT, IDA_DARK } from "./IdaParts";
@@ -263,11 +263,49 @@ function NeedsCard({ item, needs, onOpenChat }: { item: NeedsItem; needs: IdaNee
   );
 }
 
-/** The full chat's approvals view (?view=needs): the words, the filters and a card per item. */
+/** One chip (the pattern the full list has always used): pressed = filled. */
+function Chip({ label, pressed, onClick, attr, value, title }: { label: string; pressed: boolean; onClick: () => void; attr: string; value: string; title?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={pressed}
+      title={title}
+      className={`rounded-full border px-3 py-1 text-xs font-semibold ${pressed ? "text-white" : "border-slate-300 bg-white text-slate-900 hover:bg-slate-50"}`}
+      style={pressed ? { background: IDA_DARK, borderColor: IDA_DARK } : undefined}
+      {...{ [attr]: value }}
+    >
+      {label}
+    </button>
+  );
+}
+
+/** A labelled row of chips; the label says what the row narrows by. */
+function ChipRow({ label, children, group }: { label: string; children: React.ReactNode; group: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label} data-ida-needs-filters={group}>
+      <span className="w-20 flex-none text-[11px] font-semibold uppercase tracking-wider text-slate-500">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The full chat's approvals view (?view=needs): the words, the filters and a card per item. The filters (Where from, Held,
+ * Product, Type) combine and are kept in the address (?from=agent&held=1&product=arion&type=blog), so a link can open a
+ * filtered list (9 Dec 2026, Codex r8: one mixed list of 92 items).
+ */
 export function NeedsPageView({ needs, onOpenChat, onBack }: { needs: IdaNeeds; onOpenChat: (item: NeedsItem) => void; onBack: () => void }) {
   const { state } = needs;
-  const [filter, setFilter] = useState<"all" | NeedsFrom>("all");
-  const shown = filter === "all" ? state.items : state.items.filter((i) => i.from === filter);
+  const [params, setParams] = useSearchParams();
+  const sel = useMemo(() => selFromParams(params), [params]);
+  const pick = (patch: Partial<NeedsSel>) => {
+    const next = { ...sel, ...patch };
+    setParams({ view: "needs", ...selToParams(next) }, { replace: true });
+  };
+  const shown = useMemo(() => filterItems(state.items, sel), [state.items, sel]);
+  const facets = useMemo(() => facetsOf(state.items, sel), [state.items, sel]);
+  const narrowed = sel.from !== "all" || sel.held || sel.product !== "all" || sel.type !== "all";
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-ida-needs="page">
       <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-200 bg-white px-4 py-3" data-chat-head>
@@ -278,25 +316,41 @@ export function NeedsPageView({ needs, onOpenChat, onBack }: { needs: IdaNeeds; 
       </div>
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
         <p className="text-xs text-slate-600">{NEEDS_INTRO}</p>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Where it came from" data-ida-needs-filters>
-          {NEEDS_FILTERS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => setFilter(f.key)}
-              aria-pressed={filter === f.key}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${filter === f.key ? "text-white" : "border-slate-300 bg-white text-slate-900 hover:bg-slate-50"}`}
-              style={filter === f.key ? { background: IDA_DARK, borderColor: IDA_DARK } : undefined}
-              data-ida-needs-filter={f.key}
-            >
-              {filterLabel(f.key, state.counts)}
-            </button>
-          ))}
+        <div className="space-y-1.5">
+          <ChipRow label="From" group="from">
+            {NEEDS_FILTERS.map((f) => (
+              <Chip key={f.key} attr="data-ida-needs-filter" value={f.key} label={`${f.label} ${facets.from[f.key]}`} pressed={sel.from === f.key} onClick={() => pick({ from: f.key })} />
+            ))}
+          </ChipRow>
+          <ChipRow label="Show" group="held">
+            <Chip attr="data-ida-needs-held" value="all" label="Everything" pressed={!sel.held} onClick={() => pick({ held: false })} />
+            <Chip attr="data-ida-needs-held" value="held" label={`Held ${facets.held}`} pressed={sel.held} onClick={() => pick({ held: true })} title="Drafts the checks held: change the words, then approve" />
+          </ChipRow>
+          {facets.product.length > 1 && (
+            <ChipRow label="Product" group="product">
+              <Chip attr="data-ida-needs-product" value="all" label="All products" pressed={sel.product === "all"} onClick={() => pick({ product: "all" })} />
+              {facets.product.map((p) => (
+                <Chip key={p.key} attr="data-ida-needs-product" value={p.key} label={`${PRODUCT_NAMES[p.key]} ${p.count}`} pressed={sel.product === p.key} onClick={() => pick({ product: p.key })} />
+              ))}
+            </ChipRow>
+          )}
+          <ChipRow label="Type" group="type">
+            <Chip attr="data-ida-needs-type" value="all" label="All types" pressed={sel.type === "all"} onClick={() => pick({ type: "all" })} />
+            {facets.type.filter((t) => t.count > 0 || sel.type === t.key).map((t) => (
+              <Chip key={t.key} attr="data-ida-needs-type" value={t.key} label={`${t.label} ${t.count}`} pressed={sel.type === t.key} onClick={() => pick({ type: t.key })} />
+            ))}
+          </ChipRow>
         </div>
+        {narrowed && (
+          <p className="text-xs text-slate-600" data-ida-needs-showing>
+            Showing {shown.length} of {state.items.length}.{" "}
+            <button type="button" onClick={() => setParams({ view: "needs" }, { replace: true })} className="font-semibold underline" data-ida-needs-clear>Show everything</button>
+          </p>
+        )}
         {answeredGone(state).map((a) => <Said key={a.key} words={a} />)}
         {state.loading && !state.loaded && <p className="text-xs text-slate-500" role="status">Loading...</p>}
         {state.failures.map((f) => <p key={f} className={`rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
-        {state.loaded && shown.length === 0 && <p className="text-xs text-slate-500" data-ida-needs-empty>{NEEDS_EMPTY}</p>}
+        {state.loaded && shown.length === 0 && <p className="text-xs text-slate-500" data-ida-needs-empty>{narrowed ? "Nothing waiting matches these filters." : NEEDS_EMPTY}</p>}
         {shown.map((it) => <NeedsCard key={it.key} item={it} needs={needs} onOpenChat={onOpenChat} />)}
       </div>
     </div>

@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
     "which product did the work",
   ],
   minutes: 6,
-  updated: "2026-12-08",
+  updated: "2026-12-09",
   sections: [
     {
       heading: "What it is",
@@ -176,12 +176,12 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: Needs you",
       open: { label: "Open Needs you", route: "/app/services/argus_chat?view=needs" },
-      asks: ["where do i approve what ida wants to do", "see everything waiting for my ok", "things waiting for my approval from ida", "needs you list in ask ida", "filter needs you to just my agents", "all from your chats from your agents from workflows", "review and approve an agent draft", "send them or dont send on a workflow hold", "workflow emails held for me", "open the chat button in needs you", "back to the chat from needs you", "open needs you from home", "open the workflow from needs you", "pending requests from ida"],
+      asks: ["where do i approve what ida wants to do", "see everything waiting for my ok", "things waiting for my approval from ida", "needs you list in ask ida", "filter needs you to just my agents", "show only held drafts in needs you", "filter needs you by product or type", "only blog posts in needs you", "needs you has too many items", "all from your chats from your agents from workflows", "review and approve an agent draft", "send them or dont send on a workflow hold", "workflow emails held for me", "open the chat button in needs you", "back to the chat from needs you", "open needs you from home", "open the workflow from needs you", "pending requests from ida"],
       steps: [
         "Needs you lists everything waiting for your OK: what IDA asked in your chats, your agents' drafts, and workflow sends held for you. It is in the panel, on the full chat's left, and on your phone.",
-        "On the full chat, All, From your chats, From your agents and From workflows narrow the list.",
+        "On the full chat, four rows of buttons narrow the list, and they work together: From (All, From your chats, From your agents, From workflows), Show (Everything or Held), Product (ARION, SPARK and the rest that have something waiting) and Type (Blog posts, Social posts, Emails, Replies, Asks from chats, Workflow steps, Drafts from AI apps). Each button says how many it would show. Showing 3 of 92 says what is hidden; Show everything clears them. Held is the drafts IDA's checks held for their words.",
         "A chat's request has Allow once, Always allow (when it can), Change something and No, and Open the chat. The chat it came from shows your answer too.",
-        "An agent's draft has Review and approve, which opens it where you approve or change it. A workflow's held emails have Send them and Don't send, and Open the workflow.",
+        "An agent's draft has Review and approve, which opens that one draft on its job's page (Show everything waiting brings back the rest of that job's list). A held draft there has Edit the words instead of Approve: press it, change the words it names, and Save. IDA checks them again and tells you whether the hold is gone or which words still trip it; Approve comes back when nothing trips. A workflow's held emails have Send them and Don't send, and Open the workflow.",
         "Back to the chat goes back to your chat. The same items are on Home (IDA, this morning, with Open Needs you) and in Automations > Workflows > Needs you.",
       ],
     },

@@ -94,10 +94,12 @@ export function agentFromServiceKey(serviceKey: string | null | undefined): Agen
  * agent's first role (lib/agentNav.ts agentPageRedirect). The old tab names
  * map onto the role page's tabs (Today -> Needs you, What I know -> Settings).
  */
-export function agentRoute(key: AgentKey, tab?: AgentTab | null, roleKey?: string | null): string {
+export function agentRoute(key: AgentKey, tab?: AgentTab | null, roleKey?: string | null, itemId?: string | null): string {
   const base = `/app/services/${AGENT_SERVICE_KEY[key]}`;
   const q = new URLSearchParams();
   if (roleKey) q.set("role", roleKeyOf(roleKey));
+  // One item: the role's Needs you opens on that draft alone (ArgusAgentPage ?item=), with Show everything waiting.
+  if (itemId && (!tab || tab === "needs-you")) q.set("item", itemId);
   const roleTab = tab === "know" ? "settings" : tab === "today" ? null : tab;
   if (roleTab && roleTab !== "needs-you") q.set("tab", roleTab);
   else if (roleTab === "needs-you" && !roleKey) q.set("tab", roleTab);

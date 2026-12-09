@@ -403,7 +403,7 @@ test("the card answers four things before any button, and says which Brief it wa
   assert.match(cardSrc, /declinePrompt=\{skipPrompt\(d\.skip\?\.reason\)\}/);
   assert.match(cardSrc, /declineNoteOptional=\{d\.skip\?\.reason !== "required"\}/);
   // A held draft's Approve opens once a builder saved a change (scope SCOPE_DRAFT_PREVIEW_AND_BUILDER_EDIT, 27 Oct 2026).
-  assert.match(cardSrc, /requireEditsToApprove=\{!approveAllowed\(approve, !!saved\)\}/);
+  assert.match(cardSrc, /requireEditsToApprove=\{!approveAllowed\(approve, !!saved && !saved\.stillHeld\)\}/);
   // A draft from the month plan goes out at its planned time (scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING 3.3); any other, tomorrow at ten.
   assert.match(cardSrc, /const \[when, setWhen\] = useState\(\(\) => \(plan\?\.plannedAt \? isoToZoneInput\(plan\.plannedAt, null\) : ""\) \|\| tomorrowAtTen\(\)\);/);
   assert.match(cardSrc, /type="datetime-local"/);

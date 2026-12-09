@@ -33,7 +33,7 @@ import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { statusOfError, type DecideEdits } from "../../../lib/team";
 import {
   arionEditPath, arionKeepPath, arionPlanItemPath, arionRewritePath, answerWords, blogBodyHtml, blogPatchBody,
-  canTellArion, emailPatchBody, plainCaption, samePickerTime, socialPatchBody, tellBody, whenBoxOf, TELL_WORDS,
+  canTellArion, emailPatchBody, heldQuotes, plainCaption, recheckOf, recheckSaid, samePickerTime, socialPatchBody, tellBody, whenBoxOf, TELL_WORDS,
   type DraftKind, type DraftView,
 } from "../../../lib/draftPreview";
 import { formatInZone, isoToZoneInput, zoneInputToIso } from "../../../lib/agentKnowledge";
@@ -48,6 +48,10 @@ export interface DraftSaved {
   words: string;
   /** False when the product had no edit route: the changes wait on the card for Approve. */
   saved: boolean;
+  /** The draft was held and the product's check on the saved words says it still is (Approve stays off, the words are named). */
+  stillHeld?: boolean;
+  /** False when `words` is a refusal-shaped line (still held): drawn in rose, not green. */
+  ok?: boolean;
 }
 
 export const SAVED_WORDS = "Saved. The preview shows your changes; approve it when it's ready.";
@@ -59,7 +63,26 @@ function noRoute(err: unknown): boolean {
   return s === 404 || s === 405;
 }
 
-export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, scheduleWhen = "", onScheduleWhen, onAsked }: {
+/**
+ * The hold, said inside the editor (9 Dec 2026, Codex r8 edit-clears-hold: the editor never said why the draft was held):
+ * the reason, and the exact words to take out or reword. Saving checks them again and says what it found.
+ */
+export function HeldNote({ words }: { words: string }) {
+  const quotes = heldQuotes(words);
+  return (
+    <div className="rounded border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-950" role="note" data-held-note>
+      <p className="font-semibold">This draft is held. Change the words below, then save: IDA checks them again and the hold clears when nothing trips.</p>
+      <p className="mt-1">{words}</p>
+      {quotes.length > 0 && (
+        <ul className="mt-1.5 list-disc space-y-0.5 pl-5" data-held-words>
+          {quotes.map((q) => <li key={q}>Find and change: <mark className="rounded bg-amber-200 px-1">{q}</mark></li>)}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, scheduleWhen = "", onScheduleWhen, onAsked, held = null }: {
   kind: DraftKind;
   view: DraftView;
   brand: MockupBrand;
@@ -72,6 +95,8 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
   onScheduleWhen?: (v: string) => void;
   /** ARION took the note: Needs you is read again when this window closes. */
   onAsked?: () => void;
+  /** Why the draft is held (the server's words), or null when it is not held. */
+  held?: string | null;
 }) {
   const arion = useArionTeam();
   const spark = useSparkApi();
@@ -104,7 +129,8 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
     setDone(words);
     return words;
   };
-  const extra: ReactNode = tell ? (
+  const heldNote = held ? <HeldNote words={held} /> : null;
+  const tellBox: ReactNode = tell ? (
     <TellArion
       box={box}
       when={when}
@@ -119,6 +145,7 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
       }}
     />
   ) : null;
+  const extra: ReactNode = heldNote || tellBox ? <>{heldNote}{tellBox}</> : null;
 
   /** One save: the product's PATCH, or, with no route, the changes kept for Approve. */
   const save = async (run: (() => Promise<unknown>) | null, edits: DecideEdits) => {
@@ -129,8 +156,11 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
       throw new Error(`The date wasn't moved, so nothing was saved. ${apiErrorMessage(err)}`);
     }
     try {
-      await run();
-      onSaved({ edits, words: SAVED_WORDS, saved: true });
+      const out = await run();
+      // A held draft is checked again on the saved words: say what that found (Codex r8 edit-clears-hold).
+      const r = recheckOf(out);
+      const said = recheckSaid(r, !!held);
+      onSaved({ edits, words: said ? said.words : SAVED_WORDS, saved: true, ok: said ? said.ok : true, stillHeld: !!held && !!r && r.held });
     } catch (err) {
       if (noRoute(err)) { onSaved({ edits, words: KEPT_FOR_APPROVE_WORDS, saved: false }); return; }
       throw new Error(`It wasn't saved. ${apiErrorMessage(err)}`);
@@ -143,7 +173,7 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
         open
         onClose={close}
         draft={{
-          extra,
+          extra: heldNote ? <>{heldNote}{tell ? tellBox : <p className="text-xs text-slate-500">When it goes out is set on the card in Needs you, when you approve it.</p>}</> : extra,
           locked: !!done,
           body: plainCaption(view.body),
           captions: view.captions ? Object.fromEntries(Object.entries(view.captions).map(([k, v]) => [k, plainCaption(v)])) : null,
@@ -164,7 +194,7 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
       />
     );
   }
-  if (kind === "blog") return <BlogDraftEditor view={view} onClose={close} extra={extra} locked={!!done} onSave={(b) => save(() => arion.patch(arionEditPath(view.id), b), { title: b.title, body_html: b.body_html })} />;
+  if (kind === "blog") return <BlogDraftEditor view={view} onClose={close} top={heldNote} extra={tellBox} locked={!!done} onSave={(b) => save(() => arion.patch(arionEditPath(view.id), b), { title: b.title, body_html: b.body_html })} />;
   if (kind === "email") {
     return (
       <div className="contents" {...emailEntry.capture}>
@@ -174,6 +204,7 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
         subject={view.subject || ""}
         draftKey={`agent-draft-${view.id}`}
         applyLabel="Save the draft"
+        notice={held ? `This draft is held. ${held} Change those words, then save: IDA checks them again.` : null}
         onClose={onClose}
         onUse={async (f) => {
           const typedOrPasted = emailEntry.read();
@@ -190,12 +221,14 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
 }
 
 /** The post editor (the same TipTap editor as Website > Posts) in a modal, with the title and the search description. */
-function BlogDraftEditor({ view, onClose, onSave, extra = null, locked = false }: {
+function BlogDraftEditor({ view, onClose, onSave, extra = null, top = null, locked = false }: {
   view: DraftView;
   onClose: () => void;
   onSave: (b: { title: string; body_html: string; meta_description: string; text_entry?: import("../../../lib/textEntry").TextEntry }) => Promise<void>;
   /** "When it goes out" and "Tell ARION what to change", under the post. */
   extra?: ReactNode;
+  /** The hold, said above the title when the draft is held. */
+  top?: ReactNode;
   /** Save is off: ARION has the note and this draft is being written again. */
   locked?: boolean;
 }) {
@@ -240,6 +273,7 @@ function BlogDraftEditor({ view, onClose, onSave, extra = null, locked = false }
       }
     >
       <div className="space-y-4 p-5" data-blog-draft-editor {...textEntry.capture}>
+        {top}
         {error && <p className="rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700" role="alert">{error}</p>}
         <label className="block text-xs font-semibold text-slate-700">Title
           <input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm font-normal" />

@@ -87,6 +87,10 @@ export function AgentApprovalCard({
   const declineBusy = busy === `decline-${row.agent}-${row.id}`;
   const second = secondaryLabel || "Decline";
   const changed = subject !== (row.detail?.subject || "") || body !== (row.detail?.body || "");
+  const openEdit = () => {
+    if (onEditInBuilder) { onEditInBuilder(); return; }
+    setEditing(true); setSubject(row.detail?.subject || ""); setBody(row.detail?.body || "");
+  };
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white">
@@ -217,19 +221,30 @@ export function AgentApprovalCard({
           !editing && (
             <div className="flex flex-wrap gap-2 pt-1">
               {extra}
-              <button
-                onClick={() => onApprove(row)}
-                disabled={approveBusy || !!requireEditsToApprove}
-                className="flex items-center gap-1 rounded bg-violet-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-violet-700 disabled:opacity-40"
-              >
-                <Send className="h-3 w-3" />{primary}
-              </button>
-              {editable && (
+              {/* A held draft has no Approve until its words change (9 Dec 2026, Codex r8: a disabled "Change the words, then
+                  approve" with no way forward). Its first button is the way forward: Edit the words. */}
+              {requireEditsToApprove ? (
+                editable && (
+                  <button
+                    onClick={openEdit}
+                    className="flex items-center gap-1 rounded bg-violet-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-violet-700"
+                    data-held-edit
+                  >
+                    <Pencil className="h-3 w-3" />Edit the words
+                  </button>
+                )
+              ) : (
                 <button
-                  onClick={() => {
-                    if (onEditInBuilder) { onEditInBuilder(); return; }
-                    setEditing(true); setSubject(row.detail?.subject || ""); setBody(row.detail?.body || "");
-                  }}
+                  onClick={() => onApprove(row)}
+                  disabled={approveBusy}
+                  className="flex items-center gap-1 rounded bg-violet-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-violet-700 disabled:opacity-40"
+                >
+                  <Send className="h-3 w-3" />{primary}
+                </button>
+              )}
+              {editable && !requireEditsToApprove && (
+                <button
+                  onClick={openEdit}
                   className="flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-50"
                 >
                   <Pencil className="h-3 w-3" />Edit
@@ -246,6 +261,14 @@ export function AgentApprovalCard({
               )}
             </div>
           )
+        )}
+
+        {requireEditsToApprove && !editing && !declining && (
+          <p className="text-[11px] text-amber-900" data-held-how>
+            {editable
+              ? "To clear the hold: press Edit the words, change what is named above, and save. IDA checks it again, and Approve comes back when nothing trips."
+              : "This one can't be changed here. Skip it, or open it where it was made."}
+          </p>
         )}
 
         <p className="text-[11px] text-slate-400">{row.cost_note}</p>

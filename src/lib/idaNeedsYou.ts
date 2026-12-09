@@ -20,6 +20,7 @@
 // PURE but for the store's promises (no React, no DOM): hooks/useIdaNeedsYou.ts gives it the API clients.
 import type { NeedsYouRow, AgentKey } from "./team";
 import { agentOfRow, agentRoute } from "./team";
+import { draftKindOf } from "./draftPreview";
 import type { FlowNeedsYouItem } from "./flowDefinition";
 import type { NeedsYouItem as ChatWorkflowItem } from "./chatWorkflows";
 import { NEEDS_YOU_ROUTE, heldSentence } from "./chatWorkflows";
@@ -28,6 +29,21 @@ import { ROUTED_PRODUCTS, productOfTool, type RoutedProduct } from "./idaRouting
 import { brandCounts, cardWhen, type Band, type Batch } from "./handoffBatches";
 
 export type NeedsFrom = "chat" | "agent" | "workflow";
+
+/**
+ * What kind of thing waits (the Type filter, 9 Dec 2026: Needs you was one mixed list of 92 items, Codex r8).
+ * An agent's draft is a blog post, a social post, an email or a reply; the rest are asks from chats, workflow steps and drafts from AI apps.
+ */
+export type NeedsType = "blog" | "social" | "email" | "reply" | "ask" | "workflow" | "handoff";
+export const NEEDS_TYPES: ReadonlyArray<{ key: NeedsType; label: string }> = Object.freeze([
+  { key: "blog", label: "Blog posts" },
+  { key: "social", label: "Social posts" },
+  { key: "email", label: "Emails" },
+  { key: "reply", label: "Replies" },
+  { key: "ask", label: "Asks from chats" },
+  { key: "workflow", label: "Workflow steps" },
+  { key: "handoff", label: "Drafts from AI apps" },
+] as Array<{ key: NeedsType; label: string }>);
 
 export type NeedsAction =
   /**
@@ -63,6 +79,10 @@ export interface NeedsItem {
   source: string;
   at: string | null;
   action: NeedsAction;
+  /** What kind of thing it is (the Type filter). Read from the action when absent. */
+  type?: NeedsType;
+  /** Held by the writing checks: the owner changes the words first (the Held filter). */
+  held?: boolean;
 }
 
 export const NEEDS_FILTERS: ReadonlyArray<{ key: "all" | NeedsFrom; label: string }> = Object.freeze([
@@ -134,7 +154,10 @@ export function agentItems(rows: readonly NeedsYouRow[], now: Date = new Date())
       sub: subject ? `"${subject}"` : null,
       source: withWhen(r.agent_label || (agent ? `${agent.toUpperCase()} agent` : "An agent"), agoWords(r.proposed_at, now)),
       at: r.proposed_at,
-      action: { kind: "review" as const, href: agent ? agentRoute(agent, "needs-you", r.job_key || null) : NEEDS_YOU_ROUTE, openHref: first?.href || null, openLabel: first?.label || null },
+      type: draftKindOf(r),
+      held: !!r.decide?.approve?.edits_required,
+      // Review and approve opens THIS draft on its role's page, not the whole queue (Codex r8: it opened 13 items).
+      action: { kind: "review" as const, href: agent ? agentRoute(agent, "needs-you", r.job_key || null, String(r.id)) : NEEDS_YOU_ROUTE, openHref: first?.href || null, openLabel: first?.label || null },
     };
   });
 }
@@ -242,6 +265,70 @@ export function withoutWeek(rows: readonly NeedsYouRow[], w: WeekNeeds | null): 
   if (!w || !w.ids.length) return [...rows];
   const ids = new Set(w.ids.map((x) => x.toLowerCase()));
   return rows.filter((r) => !(agentOfRow(r) === "arion" && ids.has(String(r.id || "").toLowerCase())));
+}
+
+/** The kind of an item: its own `type`, else read from where it came from. PURE. */
+export function typeOfItem(i: NeedsItem): NeedsType {
+  if (i.type) return i.type;
+  if (i.action.kind === "batch") return "handoff";
+  if (i.action.kind === "week") return "social";
+  if (i.from === "chat") return "ask";
+  if (i.from === "workflow") return "workflow";
+  return "reply";
+}
+
+/** The filters on the full list: where it came from, held or not, the product, the kind (all four combine). */
+export interface NeedsSel { from: "all" | NeedsFrom; held: boolean; product: "all" | RoutedProduct; type: "all" | NeedsType }
+export const NO_SEL: NeedsSel = Object.freeze({ from: "all", held: false, product: "all", type: "all" }) as NeedsSel;
+
+/** Does the item pass every filter except `skip` (so a group's chips count what picking each would show)? PURE. */
+export function passes(i: NeedsItem, sel: NeedsSel, skip: keyof NeedsSel | null = null): boolean {
+  if (skip !== "from" && sel.from !== "all" && i.from !== sel.from) return false;
+  if (skip !== "held" && sel.held && !i.held) return false;
+  if (skip !== "product" && sel.product !== "all" && i.product !== sel.product) return false;
+  if (skip !== "type" && sel.type !== "all" && typeOfItem(i) !== sel.type) return false;
+  return true;
+}
+export const filterItems = (items: readonly NeedsItem[], sel: NeedsSel): NeedsItem[] => items.filter((i) => passes(i, sel));
+
+export interface NeedsFacets {
+  from: Record<"all" | NeedsFrom, number>;
+  held: number;
+  product: Array<{ key: RoutedProduct; count: number }>;
+  type: Array<{ key: NeedsType; label: string; count: number }>;
+}
+
+/** The chips' counts: each group counts the items that pass the OTHER groups. PURE. */
+export function facetsOf(items: readonly NeedsItem[], sel: NeedsSel): NeedsFacets {
+  const n = (skip: keyof NeedsSel, extra: (i: NeedsItem) => boolean = () => true) => items.filter((i) => passes(i, sel, skip) && extra(i)).length;
+  const products = [...new Set(items.map((i) => i.product).filter((p): p is RoutedProduct => !!p))];
+  return {
+    from: { all: n("from"), chat: n("from", (i) => i.from === "chat"), agent: n("from", (i) => i.from === "agent"), workflow: n("from", (i) => i.from === "workflow") },
+    held: n("held", (i) => !!i.held),
+    product: products.map((key) => ({ key, count: n("product", (i) => i.product === key) })),
+    type: NEEDS_TYPES.map((t) => ({ ...t, count: n("type", (i) => typeOfItem(i) === t.key) })),
+  };
+}
+
+/** The filters in the address (?from=agent&held=1&product=arion&type=blog), so a link can open a filtered list. PURE. */
+export function selFromParams(p: URLSearchParams): NeedsSel {
+  const from = p.get("from");
+  const product = p.get("product");
+  const type = p.get("type");
+  return {
+    from: from === "chat" || from === "agent" || from === "workflow" ? from : "all",
+    held: p.get("held") === "1",
+    product: isProduct(product) ? product : "all",
+    type: NEEDS_TYPES.some((t) => t.key === type) ? (type as NeedsType) : "all",
+  };
+}
+export function selToParams(sel: NeedsSel): Record<string, string> {
+  return {
+    ...(sel.from !== "all" ? { from: sel.from } : {}),
+    ...(sel.held ? { held: "1" } : {}),
+    ...(sel.product !== "all" ? { product: sel.product } : {}),
+    ...(sel.type !== "all" ? { type: sel.type } : {}),
+  };
 }
 
 export interface NeedsCounts { all: number; chat: number; agent: number; workflow: number }
