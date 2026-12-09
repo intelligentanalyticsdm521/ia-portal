@@ -24,6 +24,16 @@ export function saveStellaPeriod(storage: Writer | null | undefined, tenantId: s
   try { if (MONTH_RE.test(p.month)) storage?.setItem(keyOf(tenantId), JSON.stringify({ month: p.month, basis: p.basis })); } catch { /* storage full or blocked: the pick just is not kept */ }
 }
 
+/** "cash basis" / "accrual basis": the basis a STELLA score is on (Codex rest r7: 71 on cash is 64 on accrual, so the score names it). */
+export function basisNote(basis: string | null | undefined): string {
+  return basis === "accrual" ? "accrual basis" : "cash basis";
+}
+
+/** The word a pointer action starts with: "Tap" on touch widths, "Click" on desktop (Codex rest r7). */
+export function pointVerb(phone: boolean): "Tap" | "Click" {
+  return phone ? "Tap" : "Click";
+}
+
 /** The query string with the kept month and basis put in when the address has no month; null when nothing needs to change. */
 export function searchWithPeriod(search: string, kept: StellaPeriod | null): string | null {
   if (!kept) return null;
