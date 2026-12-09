@@ -17,6 +17,7 @@
 // Slots come from GET /schedule/slots, the same availability engine as the
 // public booking page. Rendered through the shared calendar's day-body render
 // prop, so the Command Center's day view is untouched.
+import { overlapsByJob, overlapNote } from "../../lib/oliver/jobOverlaps";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Clock } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -83,6 +84,7 @@ const ROW_H = 26;
 const SLOT_MIN = 30;
 
 export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props) {
+  const dayOverlaps = useMemo(() => overlapsByJob(events), [events]);
   const { get, post, patch, del } = useOliverApi();
   const api = useMemo(() => ({ get, post }), [get, post]);
 
@@ -274,7 +276,9 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
               const c = jobColor(factsFromUnifiedEvent(e));
               const name = e.kind === "job" ? (e.job_title || e.title) : "Booking request";
               const who = e.customer_name ? ` · ${e.customer_name}` : "";
-              const text = `${hhmm(new Date(e.start))} ${name}${who}`;
+              // Codex money-loop r6: a job the owner chose to book over another says so on its block.
+              const clash = overlapNote(dayOverlaps.get(e.id));
+              const text = `${hhmm(new Date(e.start))} ${name}${who}${clash ? `. ${clash}` : ""}`;
               const tip = `${text}\n${c.label}: ${c.meaning}`;
               const place = {
                 top: top + 1, height, background: c.solid, color: c.onSolid,

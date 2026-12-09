@@ -17,6 +17,7 @@ import { useOliverApi } from "../hooks/useOliverApi";
 import { IadmModal } from "./IadmModal";
 import { dayAtPoint } from "../lib/calendarDay";
 import { countWord, type DayCount } from "./oliver/scheduling/calendarLib";
+import { overlapsByJob, overlapNote, overlapCountOfDay, dayCountText } from "../lib/oliver/jobOverlaps";
 
 export interface UnifiedEvent {
   id: string;
@@ -202,6 +203,8 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
     }
     return m;
   }, [events]);
+  // Codex money-loop r6 (9 Dec 2026): jobs the owner chose to book on top of each other say so, on the chip, in the day's count and in the day's list.
+  const overlaps = useMemo(() => overlapsByJob(events), [events]);
 
   const monthLabel = cursor.toLocaleString(undefined, { month: "long", year: "numeric" });
   const today = ymd(new Date());
@@ -323,7 +326,7 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
               {openCountOf && inCurrentMonth && dayKey >= today && openCountOf(dayKey) !== null && (
                 <div className="text-[10px] text-slate-500" data-day-open-count={dayKey}
                   title="One-hour times still open on this day: the same count Schedule job shows. Click the day to see them.">
-                  {countWord(openCountOf(dayKey))}
+                  {dayCountText(openCountOf(dayKey), overlapCountOfDay(eventsByDay[dayKey] || []), countWord(openCountOf(dayKey)))}
                 </div>
               )}
               <div className="flex-1 flex flex-col gap-0.5 overflow-hidden">
@@ -337,8 +340,9 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
                     : null;
                   const canDrag = !!onDropJob && !!jobId;
                   const look = present?.(e);
-                  const label = look?.label ?? e.title;
-                  const tip = look?.tip ?? e.title;
+                  const note = overlapNote(overlaps.get(e.id));
+                  const label = `${look?.label ?? e.title}${note ? " (overlap)" : ""}`;
+                  const tip = `${look?.tip ?? e.title}${note ? `. ${note}` : ""}`;
                   const Chip = onEventClick ? "button" : "div";
                   return (
                     <Chip
@@ -363,7 +367,8 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
                       className={`block w-full text-left text-[9px] truncate rounded px-1 py-px font-medium ${
                         canDrag ? "cursor-grab active:cursor-grabbing" : onEventClick ? "cursor-pointer" : ""
                       } ${onEventClick ? "hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-[#1A7DB5]" : ""}`}
-                      style={{ background: look?.background ?? e.color, color: look?.color ?? "#fff" }}
+                      style={{ background: look?.background ?? e.color, color: look?.color ?? "#fff", ...(note ? { outline: "2px solid #92400E", outlineOffset: -1 } : null) }}
+                      data-job-overlap-chip={note ? "true" : undefined}
                     >
                       {label}
                     </Chip>
@@ -389,6 +394,7 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
         <DayDetailModal
           dayKey={openDay}
           events={eventsByDay[openDay] || []}
+          overlaps={overlaps}
           onClose={() => { setOpenDay(nextDay.current); nextDay.current = null; }}
           // A click outside the dialog closes it and opens the day that click landed on (Codex r13: the open day blocked the
           // next one, so another day could not be opened without closing first).
@@ -400,8 +406,8 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
   );
 }
 
-function DayDetailModal({ dayKey, events, onClose, onOutsideClick, body }: {
-  dayKey: string; events: UnifiedEvent[]; onClose: () => void; onOutsideClick: (x: number, y: number) => void; body?: React.ReactNode;
+function DayDetailModal({ dayKey, events, overlaps, onClose, onOutsideClick, body }: {
+  dayKey: string; events: UnifiedEvent[]; overlaps: ReturnType<typeof overlapsByJob>; onClose: () => void; onOutsideClick: (x: number, y: number) => void; body?: React.ReactNode;
 }) {
   const d = new Date(`${dayKey}T12:00:00`);
   const heading = d.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
@@ -445,6 +451,9 @@ function DayDetailModal({ dayKey, events, onClose, onOutsideClick, body }: {
                   <div className="text-[11px] text-slate-500 mt-0.5">
                     {time}{endTime ? ` – ${endTime}` : ""}
                   </div>
+                  {overlapNote(overlaps.get(e.id)) && (
+                    <div className="mt-0.5 text-[11px] font-semibold text-amber-800" data-job-overlap>{overlapNote(overlaps.get(e.id))}</div>
+                  )}
                 </div>
                 {refUrl && (
                   <Link

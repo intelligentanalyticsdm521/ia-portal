@@ -9,6 +9,8 @@ export interface DayAvailability {
   date?: string;
   duration_minutes?: number;
   using_default_hours?: boolean;
+  /** The grid's step in minutes (30 unless the business chose another). */
+  increment_minutes?: number;
   /** The day's jobs by name (a typed time is checked against these). */
   bookings?: Array<{ startUtc: string; endUtc: string; label: string }>;
   slots: PickerSlot[];
