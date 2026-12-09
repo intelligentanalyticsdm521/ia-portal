@@ -41,7 +41,7 @@ import {
   fmtValue, groupAddress, groupInsights, groupVisuals, insightHeadline, insightKpi, insightMeaning, insightReport, insightTarget,
   kpiAgainst, kpiChange, kpiOf, levelOf, modelDeltaShort, NEAR_ZERO_PCT, modelSeriesLength, overviewAddress, overviewKpiKeys, overviewVisuals, panelInsights, projectionOf,
   areaBlankLabel, recordsPage, reportAddress, reportHeadline, reportName, reportRows, reportTotal, sectionOfReport, sectionReport, sharesHomeKey, tabLinks, trailingGap, unusualMonths,
-  kpiValueWords, windowSentence, PRODUCT_SCORE_HELP, kpiTileName, kpiAverageNote, kpiPeriodNote, kpiBaseLabel, kpiWindowLabel, groupKpis, modelKindOf,
+  kpiValueWords, windowSentence, PRODUCT_SCORE_HELP, kpiTileName, kpiAverageNote, kpiPeriodNote, kpiShownValue, kpiBaseLabel, kpiWindowLabel, groupKpis, modelKindOf,
   type ActiveFilter, type AreaInsights, type BIAddress, type BIInsight, type BIProduct, type Dimension, type Kpi,
   type ReportRow, type VisualSpec,
 } from "../../analytics/insightsBI";
@@ -417,7 +417,7 @@ function Seg<T extends string | number>({ label, value, options, onPick, tour }:
 
 interface Tile { k: Kpi | null; hero?: { label: string; score: number | null; prior: number | null; spark: Array<number | null> }; to?: string; onClick?: () => void; on?: boolean; dim?: boolean }
 
-function KpiTile({ t, a, color, mode, tall = false }: { t: Tile; a: BIAddress; color: string; mode: Mode; tall?: boolean }) {
+function KpiTile({ t, a, color, mode, tall = false, month = null }: { t: Tile; a: BIAddress; color: string; mode: Mode; tall?: boolean; month?: string | null }) {
   // On a phone a tile's name may take two lines (SPARK builder's phone note, 29 Nov 2026: ARION Trends read
   // "Visits (people who stayed ..." at 390); the tile grows to fit it. Wider screens keep one line.
   const phone = mode === "phone";
@@ -447,13 +447,13 @@ function KpiTile({ t, a, color, mode, tall = false }: { t: Tile; a: BIAddress; c
     style.background = "#fff";
     // PBP-26: the tile's name says what its number is ("Income a month" over a window; "in 3 months" for a forecast).
     const name = kpiTileName(k, a);
-    const avgNote = kpiAverageNote(k, a);
+    const avgNote = kpiAverageNote(k, a, month);
     tip = `${name}|${kpiValueWords(k, a, k.area?.group === "intelligence")}${k.prior != null ? `|${fmtValue(k.prior, k.format)} ${COMPARE_LABEL[a.compare].toLowerCase()}` : ""}${k.unmeasured ? `|${plainWords(k.unmeasured)}` : ""}`;
     body = (
       <>
         <span className={nameCls} style={{ color: SLATE }}>{name}</span>
         {tall && <span className="col-span-2 truncate text-[10.5px] leading-[14px] text-slate-400" data-bi-kpi-note data-bi-kpi-average={avgNote ? "" : undefined}>{avgNote || ""}</span>}
-        <span className={`self-center whitespace-nowrap font-semibold leading-7 tracking-tight text-slate-900 ${fmtValue(k.value, k.format).length > 7 ? "text-[18px]" : "text-[23px]"}`}>{k.unmeasured ? "n/a" : fmtValue(k.value, k.format)}</span>
+        <span className={`self-center whitespace-nowrap font-semibold leading-7 tracking-tight text-slate-900 ${kpiShownValue(k, a).length > 7 ? "text-[18px]" : "text-[23px]"}`}>{k.unmeasured ? "n/a" : kpiShownValue(k, a)}</span>
         <span className="self-center"><Spark data={k.spark} color={color} w={mode === "phone" ? 54 : 70} /></span>
         <span className="col-span-2 truncate text-[11.5px] text-slate-500">
           {k.unmeasured ? (k.unmeasuredLabel || "Not connected yet") : k.changePct == null ? "No change to compare" : Math.abs(k.changePct) < 0.05 ? "No change" : <><b style={{ color: good }}>{(k.points ?? k.changePct) >= 0 ? "▲" : "▼"} {deltaText(k)}</b> {kpiAgainst(k, a)}</>}
@@ -467,18 +467,18 @@ function KpiTile({ t, a, color, mode, tall = false }: { t: Tile; a: BIAddress; c
   return <button type="button" onClick={t.onClick} className={cls} style={style} data-tip={tip} data-bi-kpi={t.hero ? "score" : t.k?.key} aria-pressed={t.on} aria-haspopup="dialog">{inner}</button>;
 }
 
-function KpiBand({ tiles, a, color, mode }: { tiles: Tile[]; a: BIAddress; color: string; mode: Mode }) {
+function KpiBand({ tiles, a, color, mode, month = null }: { tiles: Tile[]; a: BIAddress; color: string; mode: Mode; month?: string | null }) {
   // The line beside the cards says what an averaged card is (Codex rest r2, 9 Dec 2026).
-  const averaged = tiles.some((t) => t.k && kpiAverageNote(t.k, a));
+  const averaged = tiles.some((t) => t.k && kpiAverageNote(t.k, a, month));
   return (
     <div className="flex flex-shrink-0 flex-col gap-1">
       <div data-tour="insights-kpis" data-bi-kpis
         // PBP-44 (28 Nov 2026): on a phone the tiles are two to a row, all on screen; the sideways strip
         // cut the third tile at the edge until it was scrolled.
         className={mode === "phone" ? "grid grid-cols-2 gap-2" : "grid flex-shrink-0 auto-cols-[minmax(0,1fr)] grid-flow-col gap-2.5"}>
-        {tiles.map((t, i) => <KpiTile key={i} t={t} a={a} color={color} mode={mode} tall={averaged} />)}
+        {tiles.map((t, i) => <KpiTile key={i} t={t} a={a} color={color} mode={mode} tall={averaged} month={month} />)}
       </div>
-      {averaged && <p className="text-[11.5px] text-slate-500" data-bi-period-note>{kpiPeriodNote(a)}</p>}
+      {averaged && <p className="text-[11.5px] text-slate-500" data-bi-period-note>{kpiPeriodNote(a, month)}</p>}
     </div>
   );
 }
@@ -1185,7 +1185,7 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
       {controls && <div className="flex-shrink-0" data-bi-controls>{controls}</div>}
 
       {/* KPI band */}
-      <KpiBand tiles={tiles} a={a} color={P.line} mode={mode} />
+      <KpiBand tiles={tiles} a={a} color={P.line} mode={mode} month={a.range === 1 && shownDps[0] ? monthsBack(shownDps[0].series.length, m.monthLabels).long[shownDps[0].series.length - 1 - lag] || null : null} />
 
       {/* After the score band, on the Overview only: SPARK's Growth scorecard (16 Nov 2026, MOCKUP_GROWTH_SCORECARD_2026-11-10). Compact on a desk so the page still fits the window. */}
       {level === 1 && a.view === "overview" && overviewExtra ? overviewExtra(desk) : null}

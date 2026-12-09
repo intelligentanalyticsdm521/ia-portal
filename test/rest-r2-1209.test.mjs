@@ -109,5 +109,5 @@ test("the line beside the cards says what an averaged card is and where one mont
   assert.match(words, /not one month's total/);
   assert.match(words, /Latest month/);
   const src = read("src/components/insights/InsightsBI.tsx");
-  for (const k of ["data-bi-period-note", "kpiPeriodNote(a)", "data-bi-kpi-note", "data-bi-kpi-average", "kpiAverageNote(k, a)"]) assert.ok(src.includes(k), k);
+  for (const k of ["data-bi-period-note", "kpiPeriodNote(a, ", "data-bi-kpi-note", "data-bi-kpi-average", "kpiAverageNote(k, a, "]) assert.ok(src.includes(k), k);
 });

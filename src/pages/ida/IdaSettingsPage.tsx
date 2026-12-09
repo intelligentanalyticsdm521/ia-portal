@@ -41,6 +41,7 @@ import { useProductAccess } from "../../hooks/useProductAccess";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { DO_OFF_WORDS, doFailure, type ArgusDoApi } from "../../lib/argusDo";
 import { IdaPermissionsView } from "./IdaPermissionsView";
+import { IadmModal } from "../../components/IadmModal";
 import { DataTable, type Column } from "../../components/oliver/ui/DataTable";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { ConnectYourAiView } from "./ConnectYourAiView";
@@ -339,6 +340,8 @@ function IdaHistoryPage({ api, enabled, offWords = null }: { api: Pick<ArgusDoAp
   const [rows, setRows] = useState<IdaHistoryRow[] | null>(null);
   const [more, setMore] = useState<{ has: boolean; next: string | null }>({ has: false, next: null });
   const [moreBusy, setMoreBusy] = useState(false);
+  const [failedCount, setFailedCount] = useState<number | null>(null);
+  const [open, setOpen] = useState<IdaHistoryRow | null>(null);
   const { isPhone } = useBreakpoint();
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<IdaHistoryFilter>(NO_IDA_HISTORY_FILTER);
@@ -355,6 +358,7 @@ function IdaHistoryPage({ api, enabled, offWords = null }: { api: Pick<ArgusDoAp
       if (gone) return;
       const p = readHistoryPage(b);
       setRows(p.rows); setMore({ has: p.hasMore, next: p.next }); setError(null);
+      if (p.failed !== null) setFailedCount(p.failed);
     }, (err) => { if (!gone) setError(doFailure(err).words); });
     return () => { gone = true; };
   }, [api, enabled, asked]);
@@ -377,7 +381,7 @@ function IdaHistoryPage({ api, enabled, offWords = null }: { api: Pick<ArgusDoAp
     <div className="flex flex-col gap-3" data-ida-history-page>
       <div className="flex flex-wrap items-end gap-2 text-xs" data-ida-history-filter>
         <label className="flex min-w-[10rem] flex-1 flex-col gap-0.5 text-slate-600">Search
-          <input type="search" value={filter.text} onChange={(e) => setFilter((f) => ({ ...f, text: e.target.value }))} placeholder="What IDA did" className={field} data-ida-history-search />
+          <input type="search" value={filter.text} onChange={(e) => setFilter((f) => ({ ...f, text: e.target.value }))} placeholder="Words or a date, like Nov 6" className={field} data-ida-history-search />
         </label>
         <label className="flex flex-col gap-0.5 text-slate-600">What happened
           <select value={filter.failedOnly ? "failed" : ""} onChange={(e) => setFilter((f) => ({ ...f, failedOnly: e.target.value === "failed" }))} className={field} data-ida-history-status>
@@ -391,10 +395,16 @@ function IdaHistoryPage({ api, enabled, offWords = null }: { api: Pick<ArgusDoAp
         <label className="flex flex-col gap-0.5 text-slate-600">To day
           <input type="date" value={filter.to} onChange={(e) => setFilter((f) => ({ ...f, to: e.target.value }))} className={field} data-ida-history-to />
         </label>
+        {(failedCount || filter.failedOnly) ? (
+          <button type="button" aria-pressed={filter.failedOnly} onClick={() => setFilter((f) => ({ ...f, failedOnly: !f.failedOnly }))} data-ida-history-failed-chip
+            className={`rounded-full border px-3 py-1 text-xs font-semibold ${filter.failedOnly ? "border-rose-700 bg-rose-700 text-white" : "border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100"}`}>
+            Failed{failedCount !== null ? ` (${failedCount})` : ""}
+          </button>
+        ) : null}
         {filtering && <button type="button" onClick={() => setFilter(NO_IDA_HISTORY_FILTER)} className="rounded border border-slate-300 px-2 py-1 font-semibold text-slate-700" data-ida-history-clear>Clear</button>}
       </div>
       {rows.length === 0 && <p className="text-sm text-slate-600" data-ida-history-none>{HISTORY_NONE_WORDS}</p>}
-      {rows.length > 0 && isPhone && <div data-ida-history data-ida-history-cards><DataTable columns={HISTORY_COLUMNS} rows={rows} rowKey={(r) => r.id} /></div>}
+      {rows.length > 0 && isPhone && <div data-ida-history data-ida-history-cards><DataTable columns={HISTORY_COLUMNS} rows={rows} rowKey={(r) => r.id} onRowClick={(r) => setOpen(r)} /></div>}
       {rows.length > 0 && !isPhone && (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white" data-ida-history>
           <table className="w-full min-w-[520px] border-collapse text-sm">
@@ -407,7 +417,8 @@ function IdaHistoryPage({ api, enabled, offWords = null }: { api: Pick<ArgusDoAp
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} className="border-t border-slate-100" data-ida-history-row>
+                <tr key={r.id} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50" data-ida-history-row role="button" tabIndex={0} aria-label={`Details: ${historyWhat(r)}`}
+                  onClick={() => setOpen(r)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(r); } }}>
                   <td className="py-2 pl-3.5 pr-3 whitespace-nowrap text-slate-700">{whenWords(r.at)}</td>
                   <td className="py-2 pr-3 text-slate-900">{historyWhat(r)}</td>
                   <td className="py-2 pr-3 text-[13px] text-slate-600">{r.allowedBy}</td>
@@ -426,7 +437,41 @@ function IdaHistoryPage({ api, enabled, offWords = null }: { api: Pick<ArgusDoAp
           )}
         </div>
       )}
+      {open && <HistoryDetail row={open} onClose={() => setOpen(null)} />}
     </div>
+  );
+}
+
+const STATUS_WORDS: Record<IdaHistoryRow["status"], string> = { done: "Done", undone: "Done, then undone", failed: "Did not work, so nothing was done", not_done: "Not done" };
+
+/** One row's detail pane: what IDA tried, when, the result in plain words, who allowed it, and what to do next on a failure (Codex rest r3). */
+function HistoryDetail({ row, onClose }: { row: IdaHistoryRow; onClose: () => void }) {
+  const d = row.detail;
+  const when = row.at && !Number.isNaN(new Date(row.at).getTime()) ? new Date(row.at).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  const product = row.product && row.product !== "ida" ? IDA_PRODUCT_NAME[row.product] : "";
+  const lines: Array<[string, string]> = [
+    ["What IDA tried", d ? `${d.action}: ${d.target}` : row.what],
+    ["When", when],
+    ...(product ? [["Product", product] as [string, string]] : []),
+    ["What happened", STATUS_WORDS[row.status]],
+    ["In plain words", d?.result || historyWords(row)],
+    ["Allowed by", row.allowedBy],
+  ];
+  return (
+    <IadmModal open product="argus" size="nav" title="What IDA did" subtitle={when} onClose={onClose}>
+      <div className="flex flex-col gap-3 p-1" data-ida-history-detail data-ida-history-detail-status={row.status}>
+        <dl className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+          {lines.filter(([, v]) => v).map(([k, v]) => (<div key={k} className="contents"><dt className="text-xs font-semibold text-slate-500">{k}</dt><dd className="text-slate-900" data-ida-detail-line={k}>{v}</dd></div>))}
+        </dl>
+        {row.status === "failed" && d?.next && (
+          <div className={`rounded px-3 py-2 text-sm ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} data-ida-detail-next>
+            <b className="block text-xs">What to do next</b>
+            {d.next}
+            <Link to="/app/services/argus_settings?view=ida&tab=do" className="mt-1 block text-xs font-semibold underline" data-ida-detail-setting>Open What IDA may do</Link>
+          </div>
+        )}
+      </div>
+    </IadmModal>
   );
 }
 

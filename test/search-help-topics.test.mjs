@@ -30,7 +30,7 @@ test("words people ask with (the old topics' asks) still find their section", ()
 });
 
 test("nothing typed, nothing listed; at most three walkthroughs and six sections", () => {
-  assert.deepEqual(searchHelpTree("", TREE), { groups: [], sections: [] });
+  assert.deepEqual(searchHelpTree("", TREE), { groups: [], sections: [], words: [] });
   const r = searchHelpTree("a", TREE);
   assert.ok(r.groups.length <= 3 && r.sections.length <= 6);
 });

@@ -12741,7 +12741,7 @@
     "Agents"
    ],
    "route": "/app/services/argus_settings?view=ida&tab=agents",
-   "answer": "IDA is the AI you talk to, and each product is an agent she calls. ARGUS is Automations in the left rail: the Workflows that run on their own, your automations, the connections to your outside apps, and Insights across all your products. The agents and their jobs are in Settings (the gear) → IDA → Agents.",
+   "answer": "IDA is the AI you talk to, and each product is an agent she calls. ARGUS is Automations in the left rail (a group with one page, like Insights, is a direct link, one click): the Workflows that run on their own, your automations, the connections to your outside apps, and Insights across all your products. The agents and their jobs are in Settings (the gear) → IDA → Agents.",
    "asks": [
     "what do agents do",
     "what is argus",

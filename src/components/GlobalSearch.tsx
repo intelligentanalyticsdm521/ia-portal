@@ -29,7 +29,8 @@ import { useAgencyWorkspace } from "../hooks/useAgencyWorkspace";
 // able to search and find the god damn walkthrough as well"): under the pages, the same tree
 // Help lists (help/helpTree.ts): the walkthroughs and their sections, each with Tour,
 // Self Guided and Read it (its How To page).
-import { searchHelpTree } from "../help/helpTree";
+import { searchHelpTree, type HelpMatchWhy, type HelpTreeGroup, type HelpTreeSection } from "../help/helpTree";
+import { highlightParts, pageMatch, queryWords, type MatchWhy } from "../lib/searchMatch";
 import { wantHelpBusiness } from "../help/useHelpBusiness";
 import { useHelpTree } from "../help/useHelpTree";
 import { docRoute } from "../help/helpDocs";
@@ -175,7 +176,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
     [activeServices, leadgen.allowed, features, isFounder, agencyWorkspace, clientMenu],
   );
 
-  const results = useMemo(() => {
+  const results = useMemo((): Array<SearchableRoute & { why?: MatchWhy | null }> => {
     if (!query.trim()) {
       // No query: show ~12 most-common entry points (Overview, Plan & Pricing,
       // each product's main board). Fixed sort for predictability.
@@ -188,13 +189,19 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
       const set = new Set(featured);
       return routes.filter((r) => set.has(r.key)).slice(0, 12);
     }
-    return routes
-      .map((r) => ({ r, s: score(r, query) }))
+    const found = routes
+      .map((r) => ({ r, s: score(r, query), why: pageMatch(r, query) }))
       .filter((x) => x.s > 0)
-      .sort((a, b) => b.s - a.s)
+      .sort((a, b) => (Number(!!a.why?.weak) - Number(!!b.why?.weak)) || b.s - a.s)
       .slice(0, 12)
-      .map((x) => x.r);
+      .map((x) => ({ ...x.r, why: x.why }));
+    return found;
   }, [query, routes]);
+  // Only part of what was typed (one word of two in a name): listed apart, after the real matches.
+  const strongResults = results.filter((r) => !r.why?.weak);
+  const weakResults = results.filter((r) => r.why?.weak);
+  const ordered = [...strongResults, ...weakResults];
+  const words = useMemo(() => queryWords(query), [query]);
 
   useEffect(() => { setSelectedIdx(0); }, [query]);
   // Search opens empty: the last search is not left in the box (7 Dec 2026, found clicking: "requests" then "consulting" read "requestsconsulting").
@@ -207,6 +214,8 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   const helpTree = useHelpTree();
   const help = useMemo(() => searchHelpTree(query, helpTree), [query, helpTree]);
   const helpCount = help.groups.length + help.sections.length;
+  const helpStrong = help.sections.filter((x) => !x.why.weak);
+  const helpWeak = help.sections.filter((x) => x.why.weak);
   // Listing walkthroughs is using Help: ask what is still unknown about the business (help/useHelpBusiness.ts).
   useEffect(() => { if (helpCount > 0) wantHelpBusiness(); }, [helpCount]);
   const run = (stepId: string | null, mode: "explain" | "doIt", scope?: RunScope) => {
@@ -221,19 +230,19 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
     function onKey(e: KeyboardEvent) {
       if (e.key === "ArrowDown") {
         e.preventDefault();
-        setSelectedIdx((i) => Math.min(i + 1, results.length - 1));
+        setSelectedIdx((i) => Math.min(i + 1, ordered.length - 1));
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         setSelectedIdx((i) => Math.max(i - 1, 0));
-      } else if (e.key === "Enter" && results[selectedIdx]) {
+      } else if (e.key === "Enter" && ordered[selectedIdx]) {
         e.preventDefault();
-        navigate(results[selectedIdx].route);
+        navigate(ordered[selectedIdx].route);
         onClose();
       }
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, results, selectedIdx, navigate, onClose]);
+  }, [open, ordered, selectedIdx, navigate, onClose]);
 
   // Brand colors only (IA Brand Standards v2.1, config/productTheme.ts): each product's
   // own; LUMEN is SPARK's engine; shared pages and Consulting are IA Core Blue.
@@ -242,6 +251,42 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
     LUMEN: PRODUCT_COLORS.spark, STELLA: PRODUCT_COLORS.stella, FORGE: PRODUCT_COLORS.forge,
     ARGUS: PRODUCT_COLORS.argus, Shared: PLATFORM_BLUE, CONSULTING: IA_CORE_BLUE,
   };
+
+  const Hl = ({ text }: { text: string }) => (<>{highlightParts(text, words).map((p, k) => p.hit ? <mark key={k} className="rounded bg-amber-200 px-0.5 text-slate-900">{p.text}</mark> : <span key={k}>{p.text}</span>)}</>);
+  const pageRow = (r: SearchableRoute & { why?: MatchWhy | null }, i: number) => (
+    <button
+      key={r.key}
+      type="button"
+      onClick={() => { navigate(r.route); onClose(); }}
+      onMouseEnter={() => setSelectedIdx(i)}
+      className={`w-full text-left px-3 py-2 rounded-md flex items-center gap-3 ${i === selectedIdx ? "bg-slate-100" : "hover:bg-slate-50"}`}
+      data-search-page={r.key}
+    >
+      <span className="inline-block h-2 w-2 rounded-full flex-shrink-0" style={{ background: productAccent[r.product] || PLATFORM_BLUE_MID }} />
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-medium text-slate-900 truncate"><Hl text={r.label} /></div>
+        <div className="text-[11px] text-slate-500 truncate">{searchRowWhere(r.key, r.product, paths)}</div>
+        {r.why && <div className="text-[11px] text-slate-500 truncate" data-search-why>Matched in {r.why.where}{r.why.where === "name" ? "" : ": "}{r.why.where === "name" ? null : <Hl text={r.why.text} />}</div>}
+      </div>
+      <kbd className="text-[10px] text-slate-400 font-mono">↵</kbd>
+    </button>
+  );
+
+  const sectionRow = (g: HelpTreeGroup, s: HelpTreeSection, why: HelpMatchWhy) => (
+              
+      <div key={`s:${g.key}:${s.label}`} className="px-3 py-2 rounded-md flex items-center gap-3 hover:bg-slate-50" data-search-section={`${g.key}:${s.label}`}>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-medium text-slate-900 truncate"><Hl text={s.label} /></div>
+          <div className="text-[11px] text-slate-500 truncate">{g.label}</div>
+          <div className="text-[11px] text-slate-500 truncate" data-search-why>Matched in {why.where}{why.where === "name" ? "" : ": "}{why.where === "name" ? null : <Hl text={why.text} />}</div>
+        </div>
+        <div className="flex items-center gap-1 flex-shrink-0">
+          <button type="button" className={walkBtn} onClick={() => run(s.tourStepId, "explain", "section")}>Tour</button>
+          <button type="button" className={walkBtn} disabled={!s.selfStepId} onClick={() => run(s.selfStepId, "doIt", "section")}>Self Guided</button>
+          <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key, s.label)); }}>Read it</button>
+        </div>
+      </div>
+  );
 
   return (
     <IadmModal
@@ -271,35 +316,21 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
               No matching routes. Try Ask IDA for help finding what you need.
             </div>
           )}
-          {results.map((r, i) => (
-            <button
-              key={r.key}
-              type="button"
-              onClick={() => { navigate(r.route); onClose(); }}
-              onMouseEnter={() => setSelectedIdx(i)}
-              className={`w-full text-left px-3 py-2 rounded-md flex items-center gap-3 ${
-                i === selectedIdx ? "bg-slate-100" : "hover:bg-slate-50"
-              }`}
-            >
-              <span
-                className="inline-block h-2 w-2 rounded-full flex-shrink-0"
-                style={{ background: productAccent[r.product] || PLATFORM_BLUE_MID }}
-              />
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium text-slate-900 truncate">{r.label}</div>
-                <div className="text-[11px] text-slate-500 truncate">{searchRowWhere(r.key, r.product, paths)}</div>
-              </div>
-              <kbd className="text-[10px] text-slate-400 font-mono">↵</kbd>
-            </button>
-          ))}
-          {helpCount > 0 && (
+          {strongResults.map((r, i) => pageRow(r, i))}
+          {weakResults.length > 0 && (
+            <div className="mt-2 border-t border-slate-100 pt-2" data-search-other>
+              <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Other matches</div>
+              {weakResults.map((r, i) => pageRow(r, strongResults.length + i))}
+            </div>
+          )}
+          {(help.groups.length + helpStrong.length) > 0 && (
             <div className="mt-2 border-t border-slate-100 pt-2" data-search-help>
               <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Walkthroughs</div>
               {help.groups.map((g) => (
                 <div key={`g:${g.key}`} className="px-3 py-2 rounded-md flex items-center gap-3 hover:bg-slate-50" data-search-walk={g.key}>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-slate-900 truncate">{g.label}</div>
-                    <div className="text-[11px] text-slate-500 truncate">Full walkthrough</div>
+                    <div className="text-sm font-medium text-slate-900 truncate"><Hl text={g.label} /></div>
+                    <div className="text-[11px] text-slate-500 truncate">Full walkthrough. Matched in its name: <Hl text={`${g.label} ${g.tagline}`.trim()} /></div>
                   </div>
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <button type="button" className={walkBtn} onClick={() => run(g.tourStepId, "explain")}>Tour</button>
@@ -308,19 +339,13 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                   </div>
                 </div>
               ))}
-              {help.sections.map(({ group: g, section: s }) => (
-                <div key={`s:${g.key}:${s.label}`} className="px-3 py-2 rounded-md flex items-center gap-3 hover:bg-slate-50" data-search-section={`${g.key}:${s.label}`}>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-slate-900 truncate">{s.label}</div>
-                    <div className="text-[11px] text-slate-500 truncate">{g.label}</div>
-                  </div>
-                  <div className="flex items-center gap-1 flex-shrink-0">
-                    <button type="button" className={walkBtn} onClick={() => run(s.tourStepId, "explain", "section")}>Tour</button>
-                    <button type="button" className={walkBtn} disabled={!s.selfStepId} onClick={() => run(s.selfStepId, "doIt", "section")}>Self Guided</button>
-                    <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key, s.label)); }}>Read it</button>
-                  </div>
-                </div>
-              ))}
+              {helpStrong.map(({ group: g, section: s, why }) => sectionRow(g, s, why))}
+            </div>
+          )}
+          {helpWeak.length > 0 && (
+            <div className="mt-2 border-t border-slate-100 pt-2" data-search-help-other>
+              <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Other matches</div>
+              {helpWeak.map(({ group: g, section: s, why }) => sectionRow(g, s, why))}
             </div>
           )}
         </div>

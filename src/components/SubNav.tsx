@@ -11,6 +11,7 @@ import type { ProductKey } from "./IconRail";
 import {
   featureContext,
   groupIsExpanded,
+  isSingleRowGroup,
   groupIndexForTourTarget,
   isHiddenFeature,
   myBrandLockedOnRail,
@@ -2082,7 +2083,8 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
         {config.groups.map((group, gi) => {
           if (group.menuOnly && !inMenu) return null;
           const sid = group.sectionId;
-          const isExpanded = groupIsExpanded(group, { hasSectionIds, activeSection, expanded, index: gi });
+          const single = isSingleRowGroup(group);
+          const isExpanded = !single && groupIsExpanded(group, { hasSectionIds, activeSection, expanded, index: gi });
           const hasActiveItem = group.items.some(item => location.pathname.startsWith(item.route.split("?")[0]));
           const Icon = group.icon;
 
@@ -2100,7 +2102,27 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
                   for one line ("Journeys & Automations") wrapped onto two centered lines
                   while every other header read left-aligned (Brandon, walk 12 Nov 2026).
                   The label sits in its own span so it wraps beside the icon, left. */}
-              {group.label && group.collapsible ? (
+              {group.label && group.collapsible && single ? (
+                /* One page in the group: the header IS the page's link (Codex rest r3), no folder to open first. */
+                <NavLink
+                  to={group.items[0].route}
+                  end={group.items[0].end}
+                  data-subnav-header={sid || group.label || undefined}
+                  data-subnav-row={group.items[0].id || undefined}
+                  data-subnav-direct
+                  title={group.items[0].label}
+                  className={({ isActive }) => `mb-0.5 flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-[13px] font-semibold transition-colors ${
+                    (((group.items[0].route.includes("?") ? navRowActive(group.items[0].route, location.pathname, location.search) : isActive) && !plainRowShadowed(group.items[0].route, config.groups.flatMap((g) => g.items.map((o) => o.route)), location.pathname, location.search)) || (group.items[0].activeRoutes || []).some((r) => location.pathname.startsWith(r)))
+                      ? "bg-white/10 text-white" : "text-[#A8CDD8]/70 hover:text-[#A8CDD8]"}`}
+                >
+                  <span className="flex min-w-0 items-center gap-1.5 text-left">
+                    {Icon && <Icon className="h-3.5 w-3.5 flex-shrink-0" />}
+                    <span className="min-w-0 text-left leading-tight">{group.label}</span>
+                  </span>
+                  {group.items[0].locked && <Lock size={11} style={{ color: productColor(productKey), opacity: 0.75 }} aria-label={`Locked: requires ${group.items[0].lockedNeeds ?? requirementLabel(group.items[0].key, visCtx)}`} />}
+                  {(group.items[0].count || 0) > 0 && !group.items[0].locked && <span data-row-count={group.items[0].key} className="flex-shrink-0 text-[11px] font-semibold opacity-70">{group.items[0].count}</span>}
+                </NavLink>
+              ) : group.label && group.collapsible ? (
                 <button
                   type="button"
                   // Tours spotlight this to teach the nav itself ("click

@@ -600,14 +600,22 @@ export function kpiTileName(k: Pick<Kpi, "key" | "label" | "format" | "area" | "
  * What a monthly card's number is over a window, said on the card itself (Codex rest r2, 9 Dec 2026: "had to infer that
  * the card's monthly value was an average"). Null when the card is a single month, a size, a forecast or not measured.
  */
-export function kpiAverageNote(k: Pick<Kpi, "key" | "format" | "area" | "unmeasured">, a: Pick<BIAddress, "range">): string | null {
-  if (k.area?.group === "intelligence" || k.unmeasured || a.range === 1 || !isMonthlyFlow(k.key, k.format)) return null;
+export function kpiAverageNote(k: Pick<Kpi, "key" | "format" | "area" | "unmeasured">, a: Pick<BIAddress, "range">, month: string | null = null): string | null {
+  // One month picked (Date range 1 mo): the card is that month's own figure, and says which month (Codex rest r3).
+  if (a.range === 1) return month && !k.unmeasured && k.area?.group !== "intelligence" ? month : null;
+  if (k.area?.group === "intelligence" || k.unmeasured || !isMonthlyFlow(k.key, k.format)) return null;
   return `Average, last ${a.range} months`;
 }
 
 /** The line beside the cards: what an averaged card is, and where one month's own numbers are. */
-export function kpiPeriodNote(a: Pick<BIAddress, "range">): string {
+export function kpiPeriodNote(a: Pick<BIAddress, "range">, month: string | null = null): string {
+  if (a.range === 1 && month) return `These cards are ${month}'s own figures, not an average. Pick 3 mo or more in Date range for the average month.`;
   return `A card with "a month" is the average month over the ${RANGE_LABEL[a.range as RangeMonths].toLowerCase()}, not one month's total. For one month's own numbers, pick Latest month in Date range.`;
+}
+
+/** The number a card shows: one month picked gives dollars to the cent (Nov: $5,344.91, not $5.3k); a window keeps the short form. */
+export function kpiShownValue(k: Pick<Kpi, "value" | "format">, a: Pick<BIAddress, "range">): string {
+  return a.range === 1 && k.format === "currency" ? fmtValue(k.value, "money") : fmtValue(k.value, k.format);
 }
 
 /** The trend popup's name for the tile's number over the window (PBP-26: a size is the latest month's, not "a month"). */
@@ -958,6 +966,16 @@ export function groupKpis(areas: AreaModel[], a: BIAddress, n = 5): Kpi[] {
       break;
     }
     if (out.length >= n) break;
+  }
+  // One month picked (Codex rest r3, november-profit-two-ways): the page shows that month's own figures, so the
+  // areas' next numbers (Net profit after Income) fill the band too, without opening a report.
+  if (a.range === 1 && out.length < n) {
+    for (const x of areas) for (const dp of areaDataPoints(x)) {
+      if (out.length >= n) break;
+      const k = kpiOf(x, x.sections.find((s) => s.section?.dataPoints.some((d) => d.key === dp.key)) || null, dp, a);
+      if (out.some((o) => o.label === k.label || o.key === k.key)) continue;
+      out.push(k);
+    }
   }
   return out;
 }
