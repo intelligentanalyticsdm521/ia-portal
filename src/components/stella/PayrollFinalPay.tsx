@@ -253,11 +253,12 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
             {p.crew_words && <p className="text-xs text-gray-500">{p.crew_words}</p>}
             {note && !note.ok && <p className="text-xs text-red-700" role="alert">{note.text}</p>}
           </div>
+          <div className="text-xs text-slate-700" data-final-pay-stage>Nothing is paid yet. You'll review the check before it's sent.</div>
           <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-3" data-final-pay-actions>
                 <button type="button" className={outline} disabled={busy} onClick={() => void cancel()} data-tour="worker-final-pay-later" data-final-pay-cancel>{p.later_label || "Cancel"}</button>
-                <button type="button" className={filled} style={fill} disabled={busy || !choice} onClick={() => choice && put(choice)} data-tour="worker-final-pay-set">{p.set_label || "Set final pay"}</button>
+                <button type="button" className={filled} style={fill} disabled={busy || !choice} onClick={() => choice && put(choice)} data-tour="worker-final-pay-set">{p.set_label || "Prepare final pay for review"}</button>
                 {/* Codex final-pay (8 Dec 2026): Set final pay was grey with no reason. */}
-                {!choice && <span className="self-center text-xs text-slate-500" data-final-pay-left>Pick how to pay it, then Set final pay. Cancel puts the last day back as it was.</span>}
+                {!choice && <span className="self-center text-xs text-slate-500" data-final-pay-left>Pick how to pay it, then Prepare final pay for review. Cancel puts the last day back as it was.</span>}
               </div>
         </div>
       )}

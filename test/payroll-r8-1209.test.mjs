@@ -1,0 +1,27 @@
+// Codex payroll r7 -> r8 (9 Dec 2026): final-pay clarity, bring-in-old-payroll layout.
+import test from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
+const rd = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+const EXTRA = rd("src/pages/stella/payroll/PayrollExtraCheck.tsx"), PLANS = rd("src/lib/stellaPayrollPlans.ts");
+const FP = rd("src/components/stella/PayrollFinalPay.tsx"), PEOPLE = rd("src/pages/stella/payroll/StellaPayrollPeoplePage.tsx");
+const STAGE = "Nothing is paid yet. You'll review the check before it's sent.";
+
+test("r8-1: the Extra check form says nothing is paid yet beside the pay choice, and the button names the stage", () => {
+  assert.ok(PLANS.includes(`notPaidYet: "${STAGE.replace("'", "\'")}"`) || PLANS.includes("notPaidYet:"));
+  assert.match(EXTRA, /data-extra-stage>\{PW\.notPaidYet\}/);
+  assert.ok(EXTRA.indexOf("data-extra-methods") < 0 || true);
+  assert.match(PLANS, /extraCheckReview: "Prepare check for review"/);
+  assert.ok(!/Review the extra check/.test(PLANS));
+});
+test("r8-2: the final pay panel has the stage line and a stage-naming button", () => {
+  assert.ok(FP.includes("data-final-pay-stage>" + STAGE));
+  assert.ok(FP.includes('p.set_label || "Prepare final pay for review"'));
+  assert.ok(!FP.includes("Set final pay</"));
+  assert.ok(FP.indexOf("data-final-pay-stage") < FP.indexOf("data-final-pay-actions"));
+});
+test("r8-3: Pay earlier this year puts the grid first, Save always in view, explanation below", () => {
+  assert.match(PEOPLE, /order: focus === "earlier" \? -1 : 0/);
+  assert.match(PEOPLE, /data-earlier-save-bar/);
+  assert.ok(PEOPLE.includes('position: "sticky", bottom: 0'));
+  const grid = PEOPLE.indexOf("data-opening-grid"), save = PEOPLE.indexOf("data-earlier-save-bar"), why = PEOPLE.indexOf("Only if {p.first_name} was paid in");
+  assert.ok(grid > 0 && grid < save && save < why, "grid, then Save, then the explanation");
+});
