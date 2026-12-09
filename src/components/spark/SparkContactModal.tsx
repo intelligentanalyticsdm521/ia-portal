@@ -151,6 +151,8 @@ interface Props {
   onClose: () => void;
   /** Called after a successful save/delete so the parent list can refresh. */
   onChanged?: () => void;
+  /** Codex r12: "Saved. Added to Drew. No new contact was made." shown at the top of the record after the one-press add. */
+  savedLine?: string | null;
 }
 
 const TIER_COLORS: Record<string, string> = {
@@ -159,7 +161,7 @@ const TIER_COLORS: Record<string, string> = {
   Z: "bg-slate-100 text-slate-600 ring-slate-300",
 };
 
-export function SparkContactModal({ contactId, open, onClose, onChanged }: Props) {
+export function SparkContactModal({ contactId, open, onClose, onChanged, savedLine }: Props) {
   const { get, post, put, del, ready } = useSparkApi() as {
     get: <T>(p: string) => Promise<T>;
     post: <T>(p: string, body?: unknown) => Promise<T>;
@@ -621,6 +623,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
       size="info"
     >
       <div className="flex h-full flex-col">
+        {savedLine && <div className="flex-shrink-0 border-b border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] font-semibold text-emerald-800" role="status" data-contact-saved-line>{savedLine}</div>}
         {/* Tabs */}
         {/* PHONE PASS 2026-09-06: `overflow-x-auto`. At 375px this strip is 501px
             of tabs in a 353px modal with `overflow: visible`, so the last two —

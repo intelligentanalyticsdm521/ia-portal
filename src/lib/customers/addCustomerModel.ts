@@ -564,6 +564,17 @@ export function usedDetailsLines(
 }
 
 /**
+ * Codex r12: "Add these details to Drew" saves AND opens Drew's record; the Saved line is shown on that record.
+ * "Saved. Added to Drew Zzfive. No new contact was made. Added now: phone 555-0142." PURE.
+ */
+export function savedOnRecordLine(name: string, used: string[] | undefined): string {
+  const nm = (name || "").trim() || "this contact";
+  const addedNow = (used || []).find((l) => l.startsWith("Added now: "));
+  const tail = !addedNow ? "" : addedNow.includes("nothing new") ? " Drew already had these details.".replace("Drew", nm.split(/\s+/)[0]) : ` Added: ${addedNow.slice("Added now: ".length)}.`;
+  return `Saved. Added to ${nm}. No new contact was made.${tail}`;
+}
+
+/**
  * Codex r6 (9 Dec 2026): after "Add these details to Jordan" the Saved box must open JORDAN, the record that was used,
  * under Jordan's name, even when the answer carries no id. PURE: returns the answer and name to hand to savedOpenLink.
  */

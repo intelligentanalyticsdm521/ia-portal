@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AddWebsiteFollowupCard } from "../../components/spark/AddWebsiteFollowupCard";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
@@ -117,6 +117,9 @@ export function SparkContactsPage() {
   // and the back button that only existed to climb out of the nested surface
   // went with it, because the page it climbed out of now has its own.
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  /** Codex r12: the Saved line handed over by "Add these details to Drew" (saves and opens the record), shown on the record. */
+  const [recordSavedLine, setRecordSavedLine] = useState<string | null>(null);
   const viewParam = searchParams.get("view");
   const view: "list" | "kanban" = viewParam === "kanban" ? "kanban" : "list";
   const setView = useCallback((next: "list" | "kanban") => {
@@ -151,9 +154,11 @@ export function SparkContactsPage() {
     const wanted = Number(searchParams.get("contactId"));
     if (!wanted) return;
     setDetailId(wanted); setDrawer("detail");
+    const line = (location.state as { savedLine?: string } | null)?.savedLine;
+    setRecordSavedLine(line || null);
     const next = new URLSearchParams(searchParams); next.delete("contactId");
     setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams]);
+  }, [searchParams, setSearchParams, location.state]);
   // Which row's "..." menu is open (customerKey), if any.
   const [menuKey, setMenuKey] = useState<string | null>(null);
   // The company whose delete dialog is open (Delete company and its people).
@@ -1169,8 +1174,9 @@ export function SparkContactsPage() {
       <SparkContactModal
         contactId={drawer === "detail" ? detailId : null}
         open={drawer === "detail" && detailId !== null}
-        onClose={() => { setDrawer(null); setDetailId(null); reload(); }}
+        onClose={() => { setDrawer(null); setDetailId(null); setRecordSavedLine(null); reload(); }}
         onChanged={() => { reload(); }}
+        savedLine={recordSavedLine}
       />
 
       {/* #355 — Bulk cascade delete confirm modal. Same UX pattern as the

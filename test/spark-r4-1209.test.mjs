@@ -67,3 +67,23 @@ test("r4 phone: the lead row menu (the dots) has Block this domain, on a compute
   assert.match(p, /key: "suppress", label: "Block this domain"/);
   assert.match(p, /<RowActions title=\{leadTitle\(l\)\} actions=\{rowMenu\(l\)/);
 });
+
+import { inlineMatchField } from "../src/lib/customers/duplicateModel.ts";
+import { savedOnRecordLine } from "../src/lib/customers/addCustomerModel.ts";
+
+test("r12: the match card also stands under the field that matched, and one press saves AND opens the record with the Saved line", () => {
+  assert.equal(inlineMatchField({ case: "spark_contact", slot: "person", kind: "person", id: 1, matched_on: "phone" }), "phone");
+  assert.equal(inlineMatchField({ case: "spark_contact", slot: "person", kind: "person", id: 1, matched_on: "email" }), "email");
+  assert.equal(inlineMatchField({ case: "spark_contact", slot: "person", kind: "person", id: 1 }), "email");
+  assert.equal(savedOnRecordLine("Drew Zzfive", ["Added now: phone 555-0142"]), "Saved. Added to Drew Zzfive. No new contact was made. Added: phone 555-0142.");
+  assert.equal(savedOnRecordLine("Drew Zzfive", ["Added now: nothing new, they already had everything you typed"]), "Saved. Added to Drew Zzfive. No new contact was made. Drew already had these details.");
+  const d = read("src/components/customers/AddCustomerDrawer.tsx");
+  assert.match(d, /afterEmail=\{[^}]*inlineMatchField\(m\) === "email"/);
+  assert.match(d, /afterPhone=\{[^}]*inlineMatchField\(m\) === "phone"/);
+  assert.match(d, /onClick=\{\(\) => pressAnswer\(matchId\(m\), "use", true\)\}/);
+  assert.match(d, /navigate\(`\/app\/services\/spark_contacts\?contactId=\$\{usedMatch\.id\}`, \{ state: \{ savedLine: savedOnRecordLine/);
+  const pf = read("src/components/customers/PersonFields.tsx");
+  assert.match(pf, /\{afterEmail\}/); assert.match(pf, /\{afterPhone\}/);
+  assert.match(read("src/components/spark/SparkContactModal.tsx"), /data-contact-saved-line/);
+  assert.match(read("src/pages/spark/SparkContactsPage.tsx"), /savedLine=\{recordSavedLine\}/);
+});
