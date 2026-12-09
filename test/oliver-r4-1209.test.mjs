@@ -82,6 +82,6 @@ test("4. Home: the invoicing numbers are one compact strip at the top, each link
   const c = src("src/pages/command/CommandDashboard.tsx");
   assert.match(c, /data-home-invoicing-strip/);
   const o = src("src/pages/OverviewPage.tsx");
-  assert.ok(o.indexOf("<HomeInvoicingStrip />") > 0 && o.indexOf("<HomeInvoicingStrip />") < o.indexOf("<ArgusDailySummary"), "right under the greeting, before the daily summary and the tabs");
-  assert.ok(o.indexOf("<HomeInvoicingStrip />") < o.indexOf("<nav"));
+  assert.ok(o.indexOf("<HomeAtAGlance />") > 0 && o.indexOf("<HomeAtAGlance />") < o.indexOf("<ArgusDailySummary"), "right under the greeting, before the daily summary and the tabs (the invoicing strip is inside the At a glance row, r5)");
+  assert.ok(o.indexOf("<HomeAtAGlance />") < o.indexOf("<nav"));
 });
