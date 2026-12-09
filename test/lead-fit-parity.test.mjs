@@ -58,7 +58,7 @@ test("Lead Inbox: every row action is still in the row menu and the phone sheet,
   const labels = [...menu.matchAll(/\{ key: "(\w+)", label: ([^,]+?), /g)].map((m) => m[1]);
   // Order: Move to contacts, Make a deal, Add to call list, Check fit, Modify lifecycle, Block email domain, Dismiss.
   assert.deepEqual(labels, ["move", "deal", "call", "fit", "stage", "suppress", "dismiss"]);
-  for (const words of ["Make a deal", "Add to call list", "Modify lifecycle", "Block email domain", "Dismiss", "Check fit", "Move to contacts", "In your contacts"]) {
+  for (const words of ["Make a deal", "Add to call list", "Modify lifecycle", "Block this domain", "Dismiss", "Check fit", "Move to contacts", "In your contacts"]) {
     assert.ok(menu.includes(`"${words}"`), `row menu: ${words}`);
   }
   assert.match(menu, /\.\.\.\(showIntel \? \[\{ key: "fit"/, "Check fit is Pro and up");

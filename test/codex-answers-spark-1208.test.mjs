@@ -123,7 +123,7 @@ test("Codex: Deals renewals say overdue; the New deal button says why it is grey
 
 test("Codex: Senders header names both kinds of sending; Lead Inbox words are distinct", () => {
   const cold = { domain: { domain: "x.example", status: "active" }, mailboxes: [{}, {}] };
-  assert.equal(senderHeaderLine([], cold), "Everyday sending: 0 addresses. Cold email: 2 mailboxes, ready");
+  assert.equal(senderHeaderLine([], cold), "Everyday sending: 0 addresses. Cold email: 2 of 2 mailboxes can send now");
   assert.match(coldLeadsLine(5), /untouched for 90 days/);
   const page = src("src/pages/spark/SparkLeadInboxPage.tsx");
   assert.match(page, /Move untouched leads/);
