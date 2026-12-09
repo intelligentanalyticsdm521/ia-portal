@@ -29,7 +29,7 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowRight, Check, ExternalLink, Loader2, Undo2, X } from "lucide-react";
 import { TONE, textOnColor } from "../../../config/productTheme";
 import {
-  answeredWords, permissionButtons, showMeFirstAsk, undoLabel, PICK_DAYS, PICK_TIMES,
+  answeredWords, permissionButtons, showMeFirstAsk, shownBullets, undoLabel, CARD_LINES_SHOWN, PICK_DAYS, PICK_TIMES,
   type CardAnswer, type DoLink, type Part, type PermissionChoice, type PermissionRequest, type SchedulePicked,
 } from "../../../lib/argusDo";
 import type { Answered, DoState } from "../../../lib/argusDoStore";
@@ -109,6 +109,7 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
   const boxId = useId();
   const [changing, setChanging] = useState(false);
   const [change, setChange] = useState("");
+  const [allLines, setAllLines] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   // Social Media's switch-on card: the day and the time start EMPTY; Turn it on waits for both (scope 4.1).
   const [day, setDay] = useState("");
@@ -135,8 +136,13 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
       <h4 id={titleId} className={titled ? "text-[13px] font-bold text-slate-900" : "sr-only"}>{request.title}</h4>
       {request.bullets.length > 0 && (
         <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12px]">
-          {request.bullets.map((b, i) => <li key={i}><DoText text={b} /></li>)}
+          {shownBullets(request.bullets, allLines).map((b, i) => <li key={i}><DoText text={b} /></li>)}
         </ul>
+      )}
+      {request.bullets.length > CARD_LINES_SHOWN + 1 && (
+        <button type="button" className="mt-0.5 text-[12px] font-semibold text-slate-900 underline" onClick={() => setAllLines((v) => !v)} aria-expanded={allLines} data-do-permission-all>
+          {allLines ? "Show fewer" : `Show all ${request.bullets.length}`}
+        </button>
       )}
       {request.previews.length > 0 && (
         <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[12px]" data-do-previews>

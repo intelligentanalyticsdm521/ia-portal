@@ -14,7 +14,7 @@ import { createChatSession } from "../src/lib/askArgusSession.ts";
 import { dayFromSearch } from "../src/lib/scheduleDayLink.ts";
 import { DATE_RANGES, dateRange, datesFromSearch } from "../src/lib/salesForecast.ts";
 import { rewriteWaitWords } from "../src/lib/ownerWords.ts";
-import { DO_INTRO, businessWhereAsk, readPart } from "../src/lib/argusDo.ts";
+import { DO_INTRO, businessWhereAsk, readPart, shownBullets } from "../src/lib/argusDo.ts";
 import { docRows, draftDocStatus } from "../src/lib/chatDocuments.ts";
 import { ABOUT_WORDS } from "../src/lib/askArgusBubble.ts";
 
@@ -124,6 +124,18 @@ test("a show card marked list keeps the mark (show only); its pieces are documen
   assert.match(card, /drafts=\{\(listOnly \? docRows\(shown\)/, "a list card's document cards include first drafts");
   assert.match(card, /act === "show" && !listOnly && shown\.filter/, "a list card draws no article");
   assert.match(card, /!asks && act !== "answer" && !listOnly && asking\[0\] && \(/, "a list card draws no questions form");
+});
+
+/* ── a long permission card ─────────────────────────────────────────────── */
+
+test("a permission card with more than six lines shows five, then Show all N; six or fewer all show", () => {
+  const twelve = Array.from({ length: 12 }, (_, i) => `#INV-${i + 1}`);
+  assert.deepEqual(shownBullets(twelve, false), twelve.slice(0, 5));
+  assert.deepEqual(shownBullets(twelve, true), twelve);
+  assert.deepEqual(shownBullets(twelve.slice(0, 6), false), twelve.slice(0, 6));
+  const parts = readFileSync(new URL("../src/components/argus/do/ArgusDoParts.tsx", import.meta.url), "utf8");
+  assert.match(parts, /shownBullets\(request\.bullets, allLines\)/);
+  assert.match(parts, /`Show all \$\{request\.bullets\.length\}`/);
 });
 
 /* ── a where-question about a place stays IDA Basic's ───────────────────── */

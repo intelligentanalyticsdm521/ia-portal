@@ -1202,3 +1202,12 @@ export function takeLegacyConversationId(storage: DoStorage | null, businessId: 
 
 /** A chat whose conversation the server will not open here (another person's, or gone). */
 export const DO_GONE_WORDS = "This chat's conversation with IDA can't be opened here. Press + New chat to start another.";
+
+/**
+ * The lines a permission card shows before "Show all N" (Ask IDA pass 5, Codex r4 chase-late-invoices: 12 reminders in
+ * one long list). Every line is one tap away; six or fewer all show. PURE.
+ */
+export const CARD_LINES_SHOWN = 5;
+export function shownBullets(bullets: ReadonlyArray<string>, all: boolean): string[] {
+  return all || bullets.length <= CARD_LINES_SHOWN + 1 ? [...bullets] : bullets.slice(0, CARD_LINES_SHOWN);
+}
