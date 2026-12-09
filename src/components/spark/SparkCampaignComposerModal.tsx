@@ -9,7 +9,7 @@
 // POST /api/v1/campaigns so the user can refine + send later from the
 // campaigns list. Matches the modal-driven creation pattern: one entry
 // point, no navigation between pages to start a new campaign.
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Mail, MessageSquare, ArrowRight, ArrowLeft, Sparkles, Trash2, Palette, Lock } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
@@ -59,7 +59,7 @@ import { PlanLimitBox } from "../planLimit/PlanLimit";
 import { useTextEntry } from "../../lib/textEntry";
 import {
   ALL_CUSTOMERS_FILTERS, ALL_CUSTOMERS_NAME, ALL_CUSTOMERS_VALUE, allCustomersOptionLabel, allCustomersSendQuestion,
-  allCustomersWords, isAllCustomersSegment,
+  allCustomersWords, groupRecipientLists, isAllCustomersSegment,
 } from "../../lib/campaignAudience";
 
 const SPARK_COLOR = PRODUCT_COLORS.spark;
@@ -158,7 +158,7 @@ type Step = "channel" | "compose";
 // "suggestions" is the F-CS.2 IL panel.
 type ComposeTab = "compose" | "suggestions";
 
-interface List { id: number; name: string; contact_count?: number }
+interface List { id: number; name: string; contact_count?: number; created_at?: string | null }
 
 interface Props {
   open: boolean;
@@ -256,6 +256,8 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, onDeleted
 
   // Lookups
   const [lists, setLists] = useState<List[]>([]);
+  // Smart audience first, your own lists, then ARGUS's dated lists (the newest of each name; Codex SPARK r2, 9 Dec 2026).
+  const recipientGroups = useMemo(() => groupRecipientLists(lists, listId), [lists, listId]);
   const [senders, setSenders] = useState<Sender[]>([]);
   const [signatures, setSignatures] = useState<Signature[]>([]);
 
@@ -1261,10 +1263,25 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, onDeleted
                   className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm bg-white focus:border-[#EF6C33] focus:outline-none focus:ring-1 focus:ring-[#EF6C33]"
                 >
                   <option value="">Pick a list (or leave blank for now)</option>
-                  {channel === "email" && <option value={ALL_CUSTOMERS_VALUE} data-all-customers>{allCustomersOptionLabel(allCustomers ? allCount : null)}</option>}
-                  {lists.map((l) => (
-                    <option key={l.id} value={l.id}>{l.name}{l.contact_count != null ? ` (${l.contact_count})` : ""}</option>
-                  ))}
+                  {channel === "email" && (
+                    <optgroup label="Smart audiences">
+                      <option value={ALL_CUSTOMERS_VALUE} data-all-customers>{allCustomersOptionLabel(allCustomers ? allCount : null)}</option>
+                    </optgroup>
+                  )}
+                  {recipientGroups.own.length > 0 && (
+                    <optgroup label="Your lists">
+                      {recipientGroups.own.map((l) => (
+                        <option key={l.id} value={l.id}>{l.name}{l.contact_count != null ? ` (${l.contact_count})` : ""}</option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {recipientGroups.argus.length > 0 && (
+                    <optgroup label={recipientGroups.hidden > 0 ? `Made by ARGUS (newest of each, ${recipientGroups.hidden} older not shown)` : "Made by ARGUS"}>
+                      {recipientGroups.argus.map((l) => (
+                        <option key={l.id} value={l.id}>{l.name}{l.contact_count != null ? ` (${l.contact_count})` : ""}</option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
                 {allCustomers && (
                   <p className="text-[11px] text-slate-700 mt-0.5" data-all-customers-count role="status">{allCustomersWords(allCount)}</p>

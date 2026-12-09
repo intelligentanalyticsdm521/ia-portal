@@ -135,7 +135,7 @@ test("Codex: Senders header names both kinds of sending; Lead Inbox words are di
 test("Gate B: the How Tos name the new words", () => {
   assert.match(src("src/help/howto/contacts-companies.ts"), /Notes \(anything worth remembering/);
   assert.match(src("src/help/howto/pipeline-deals.ts"), /Pick a customer first/);
-  assert.match(src("src/help/howto/email-campaign.ts"), /All customers is the first choice/);
+  assert.match(src("src/help/howto/email-campaign.ts"), /All customers is at the top, under Smart audiences/);
   assert.match(src("src/help/howto/first-lead-run.ts"), /Website inquiries pill/);
   assert.match(src("src/help/howto/first-lead-run.ts"), /103 left this month/);
 });

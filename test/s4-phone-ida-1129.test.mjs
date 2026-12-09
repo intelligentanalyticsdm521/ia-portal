@@ -110,7 +110,7 @@ test("8. Outreach > Conversations: the kind chips wrap on a phone and are unchan
   const src = read(`${SP}/SparkConversationsPage.tsx`);
   assert.ok(src.includes('className="contents max-md:flex max-md:w-full max-md:flex-wrap max-md:items-center max-md:gap-2" data-conversation-tabs'));
   assert.doesNotMatch(src, /FilterChipRow/, "the sideways-scrolling row is gone from this page");
-  for (const w of ["Texts", "Website chats", "Calls & voicemails", "Unread only", "Taken by someone"]) assert.ok(src.includes(w), w);
+  for (const w of ["Texts", "Website chats", "Calls & voicemails", "Waiting on your reply", "Taken by someone"]) assert.ok(src.includes(w), w);
   const chip = read("src/components/spark/FilterChip.tsx");
   assert.ok(!/max-md:flex-wrap\b/.test(between(chip, "export const CHIP_ROW", ";\n")), "the shared row is untouched (its own test wants it nowrap)");
 });

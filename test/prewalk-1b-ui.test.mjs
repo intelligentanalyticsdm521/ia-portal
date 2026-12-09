@@ -55,7 +55,7 @@ test("a chip whose number the server could not read carries no number at all", (
   // null is the absence of a claim; 0 is a claim, and the wrong one.
   // Wave 5 (28 Nov 2026): the pills are lib/leadInboxView.ts primaryPills: no counts, no count field.
   assert.match(read("lib/leadInboxView.ts"), /\.\.\.\(counts \? \{ count: counts\[k\] \} : \{\}\)/);
-  assert.match(inboxCopy, /pills=\{primaryPills\(showIntel, counts, websiteInquiries\)\}/);
+  assert.match(inboxCopy, /pills=\{primaryPills\(showIntel, counts, websiteInquiries, \{ count: waitingIds\.length \}\)\}/);
 });
 
 test("the Source chip filters the inbox, on the server", () => {

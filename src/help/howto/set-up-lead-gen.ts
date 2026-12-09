@@ -224,7 +224,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open step 3, Your Call list, and press Open your Call list (or Got it). It is CRM & Marketing → Outreach → Call list.",
-        "Read Why now and the latest note, then click the phone number to call. Click the row to open the person and add a note while you talk.",
+        "The heading under Call list counts by due status, for example 7 calls overdue, none due today, so it always agrees with the Due filter. Every call is one short row, so a handful fit on one screen. Read Why now and the latest note, then click the phone number to call. Click the row to open the person and add a note while you talk.",
         "After the call, press how it went: Called (the call is done), Left a message (it stays on your list), Call later (try again in two days), Not interested (the call is done) or Booked (their lifecycle status moves forward and the call is done). Booked and Not interested also take them out of the journey.",
         "To narrow the list, pick a Workflow, Source or saved search, Score, Lifecycle status, Due, Priority or Tag; Sort by changes the order.",
         "On SPARK Pro, a lead checked for fit shows Strong fit, Maybe, Not a fit or Not checked beside its score, and Open the call with under the phone number gives you a line to start the call. The Fit filter shows only the leads with that fit. The score already counts the fit, so a Strong fit is never cold and a Not a fit is never hot.",

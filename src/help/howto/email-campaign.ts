@@ -86,7 +86,7 @@ export const TOPIC: HelpTopic = {
         "Open CRM & Marketing → Outreach → Campaigns, then click + New campaign.",
         "Pick Email Basic or Email Studio. (You can't switch between email and text later.)",
         "Type the Campaign name. Only you see it.",
-        "Under Recipients (list), pick who gets it. All customers is the first choice: it sends to everyone marked Customer, Re-engaged customer or Past customer who has an email address, and the box under it shows how many people will get it before you send. You can leave it blank for now and pick before sending.",
+        "Under Recipients (list), pick who gets it. All customers is at the top, under Smart audiences, and your own lists come next; the lists ARGUS made (dated ones, only the newest of each name) are at the bottom. All customers sends to everyone marked Customer, Re-engaged customer or Past customer who has an email address, and the box under it shows how many people will get it before you send. You can leave it blank for now and pick before sending.",
         "Type the Subject. Write with AI can suggest one; type {{ to add a merge word like their first name.",
         "Pick the From sender. No sender yet? Set one up under Settings (the gear) → SPARK → Senders.",
         "Write the message under Body. For Email Studio, click Open Email Studio: it opens on the start screen every studio has (pick a ready-made email or one of your templates, or start blank). Design it in the Design Studio: Send me a test mails it to you exactly as a real send would, Save draft keeps it in the campaign, and Use this email brings it back to the campaign.",
@@ -145,7 +145,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open CRM & Marketing → Outreach → Campaigns.",
         "Click Email or SMS to pick the channel.",
-        "Click All, Draft, Ready, Sent or Archived to see only those; each shows how many it has. Sent lists every campaign that has gone out, the newest first (a sent campaign's status reads Sent, with its date under it): open one to see who opened and clicked.",
+        "Click All, Draft, Ready, Sent or Archived to see only those; each shows how many it has. Sent lists every campaign that has gone out, the newest first (the Last sent heading carries a down arrow to show it) (a sent campaign's status reads Sent, with its date under it): open one to see who opened and clicked.",
         "Type part of a name or subject in the search box on the right.",
         "Click Name, Status or Last sent at the top of the list to sort by it; click again to turn the order round, a third time to go back.",
         "Past 25 campaigns the list goes onto pages: use Previous and Next under it.",

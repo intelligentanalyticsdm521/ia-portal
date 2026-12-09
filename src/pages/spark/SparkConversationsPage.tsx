@@ -218,7 +218,7 @@ export function SparkConversationsPage() {
   return (
     <SparkPageShell
       title="Conversations"
-      subtitle={counts ? `${counts.total} unread` : undefined}
+      subtitle={counts ? `${counts.total} waiting on your reply` : undefined}
       help="Every text, call, voicemail and website chat this business has had, including the ones that have not become a lead yet. Open one to read it and reply."
       loading={loading}
       error={error}
@@ -235,7 +235,7 @@ export function SparkConversationsPage() {
               </FilterChip>
             ))}
             <FilterChip active={unreadOnly} onClick={() => setUnreadOnly((v) => !v)}>
-              Unread only
+              Waiting on your reply
             </FilterChip>
             <FilterChip active={mineOnly} onClick={() => setMineOnly((v) => !v)}>
               Taken by someone

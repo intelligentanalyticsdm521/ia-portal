@@ -756,7 +756,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Hot, Warm, Cold, and Filters",
         body:
-          "The pills show the hot, warm or cold leads, with how many of each (without scoring: Verified and Not verified). Search finds a business, domain or email. Filters opens the rest: verified, source, lifecycle status, fit and flagged for review; it says how many are set. Export downloads the leads you see as a spreadsheet.",
+          "The first pill, Waiting on your reply, shows who wrote to you and has not had an answer, with how many. The others show hot, warm, cold and Website inquiries. Search finds a business, domain or email. Filters opens the rest and says how many are set. Export downloads the leads you see as a spreadsheet.",
         targetSelector: "[data-tour='lead-band-pills'], [data-tour='lead-filters'], [data-tour='lead-tab-inbox']",
         placement: "bottom",
       },
@@ -923,7 +923,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Click a person to open their window",
         body:
-          "A row opens the person's own window, a contact's or a lead's, so you can add a note or a tag while you are on the phone.",
+          "A row opens the person's own window, a contact's or a lead's, so you can add a note or a tag while you are on the phone. The line under the page title counts the calls by due status, for example 7 calls overdue, none due today.",
         // D-TOUR768-CRM-STOP37 (29 Nov 2026): lights a call's row.
         targetSelector: '[data-call-task], [data-tour="call-list-empty"]',
         placement: "bottom",
@@ -1240,7 +1240,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 2000,
         title: "Who is this deal for?",
-        body: "Type a name or email to find someone from your Lead Inbox or your contacts. The line under each name (email or phone, town, the day added) tells two people with one name apart. Click one, then press Next.",
+        body: "The box is ready to type in, and the list starts with the eight people added most recently. Type a name or email to find anyone from your Lead Inbox or your contacts. The line under each name (email or phone, town, the day added) tells two people with one name apart. Click one, then press Next.",
         placement: "right",
         // D-DEALS-SG-NAMES-COVERED (29 Nov 2026): the card sat on the list of people it asks you to click.
         keepClear: "[data-person-results]",

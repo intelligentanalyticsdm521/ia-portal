@@ -41,7 +41,7 @@ import { TOUR_TARGET_EVENT, currentTourTarget, type TourTargetDetail } from "../
 import {
   LEAD_INBOX_WORDS, LEAD_SETTINGS_TABS, PAGE_TABS, filtersButtonWords, headerFromLeadSort, hiddenFilterCount,
   coldLeadsLine, isSettingsTab, leadSortFromHeader, primaryPills, settingsTabForSelector, summaryParts, summaryTone, wantsFiltersPanel,
-  WEBSITE_INQUIRY_PILL, websiteInquiryCounts,
+  WEBSITE_INQUIRY_PILL, websiteInquiryCounts, WAITING_PILL, WAITING_NONE_WORDS, waitingLeadIds,
 } from "../../lib/leadInboxView";
 import {
   Sparkles, MoreVertical, Search, X, CheckCircle2, Bell, ShieldCheck, ShieldX,
@@ -718,6 +718,10 @@ function LeadInboxTab() {
   // 8 Dec 2026 (Brandon, Q10): the "Website inquiries" pill shows the people who came through the owner's own
   // website, apart from the B2B prospects a lead run found.
   const [websiteOnly, setWebsiteOnly] = useState(false);
+  // 9 Dec 2026 (Codex SPARK r2, Q5): "Waiting on your reply", the first pill: the leads with an unread conversation
+  // (text, website chat, voicemail), read from the Conversations inbox and asked of the list with ?ids=.
+  const [waitingOnly, setWaitingOnly] = useState(false);
+  const [waitingIds, setWaitingIds] = useState<number[]>([]);
   // 8 Dec 2026 (Brandon, Q12): new leads the plan still allows this month, from the real allowance (GET /usage lead_gen).
   const [leftThisMonth, setLeftThisMonth] = useState<number | null>(null);
   // 20 Oct 2026: the customer-lifecycle stage (Lead, Prospect ...), and the
@@ -798,7 +802,9 @@ function LeadInboxTab() {
     const qs = new URLSearchParams();
     if (tierFilter !== "all") qs.set("temperature", tierFilter);
     if (verifiedFilter !== "all") qs.set("verified", verifiedFilter);
-    if (websiteOnly && websiteInquiries.keys.length) {
+    if (waitingOnly) {
+      qs.set("ids", waitingIds.length ? waitingIds.join(",") : "0");
+    } else if (websiteOnly && websiteInquiries.keys.length) {
       qs.set("source", websiteInquiries.keys.join(","));
     } else if (sourceFilter !== "all" && sourceKeysByLabel[sourceFilter]?.length) {
       qs.set("source", sourceKeysByLabel[sourceFilter].join(","));
@@ -808,7 +814,17 @@ function LeadInboxTab() {
     const fit = fitQueryValue(fitFilter);
     if (fit) qs.set("fit", fit);
     return qs;
-  }, [tierFilter, verifiedFilter, sourceFilter, sourceKeysByLabel, stageFilter, flaggedOnly, fitFilter, websiteOnly, websiteInquiries]);
+  }, [tierFilter, verifiedFilter, sourceFilter, sourceKeysByLabel, stageFilter, flaggedOnly, fitFilter, websiteOnly, websiteInquiries, waitingOnly, waitingIds]);
+
+  // Who is waiting (a source that fails leaves the pill at 0 and never breaks the list).
+  const loadWaiting = useCallback(async () => {
+    if (!ready) return;
+    try {
+      const r = await get<{ data?: Array<{ unread?: boolean; lead_id?: number | null }> }>("/api/v1/conversations/inbox?unread=1&limit=100");
+      setWaitingIds(waitingLeadIds(r?.data));
+    } catch { setWaitingIds([]); }
+  }, [get, ready]);
+  useEffect(() => { void loadWaiting(); }, [loadWaiting]);
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -1196,7 +1212,7 @@ function LeadInboxTab() {
     ? { page: searchPhonePage, total: filteredLeads.length, perPage: PHONE_PAGE_SIZE, onPage: setSearchPhonePage }
     : { page: (page - 1) * (50 / PHONE_PAGE_SIZE) + phoneSub, total: meta?.total ?? leads.length, perPage: PHONE_PAGE_SIZE,
         onPage: (g: number) => { const per = 50 / PHONE_PAGE_SIZE; setPage(Math.ceil(g / per)); setPhoneSub(((g - 1) % per) + 1); } };
-  const anyFilter = tierFilter !== "all" || verifiedFilter !== "all" || sourceFilter !== "all" || stageFilter !== "all" || fitFilter !== "all" || flaggedOnly || websiteOnly;
+  const anyFilter = tierFilter !== "all" || verifiedFilter !== "all" || sourceFilter !== "all" || stageFilter !== "all" || fitFilter !== "all" || flaggedOnly || websiteOnly || waitingOnly;
 
   if (loading && leads.length === 0) {
     return <PageLoading />;
@@ -1378,9 +1394,11 @@ function LeadInboxTab() {
           page; Filters opens every other chip, in the page flow; Export sits with them (it exports what
           the filters say). */}
       <FilterBar
-        pills={primaryPills(showIntel, counts, websiteInquiries)}
-        activePill={websiteOnly ? WEBSITE_INQUIRY_PILL : showIntel ? tierFilter : verifiedFilter}
+        pills={primaryPills(showIntel, counts, websiteInquiries, { count: waitingIds.length })}
+        activePill={waitingOnly ? WAITING_PILL : websiteOnly ? WEBSITE_INQUIRY_PILL : showIntel ? tierFilter : verifiedFilter}
         onPillChange={(k) => {
+          if (k === WAITING_PILL) { setWaitingOnly(true); setWebsiteOnly(false); setTierFilter("all"); setVerifiedFilter("all"); setPage(1); void loadWaiting(); return; }
+          setWaitingOnly(false);
           if (k === WEBSITE_INQUIRY_PILL) { setWebsiteOnly(true); setTierFilter("all"); setVerifiedFilter("all"); setPage(1); return; }
           setWebsiteOnly(false);
           if (showIntel) setTierFilter(k as "all" | Tier); else setVerifiedFilter(k as "all" | "true" | "false");
@@ -1522,7 +1540,7 @@ function LeadInboxTab() {
           onSelectionChange={(ids) => setPicked(new Set([...ids].map(Number)))}
           sort={headerFromLeadSort(sortMode)}
           onSortChange={(st) => { setSortMode(leadSortFromHeader(st)); setPage(1); }}
-          emptyMessage={leads.length === 0 ? LEAD_INBOX_WORDS.noMatch : `No leads match "${search}".`}
+          emptyMessage={leads.length === 0 ? (waitingOnly ? WAITING_NONE_WORDS : LEAD_INBOX_WORDS.noMatch) : `No leads match "${search}".`}
           rowAttrs={(l) => ({ title: "Open this lead", "data-lead-row": String(l.id) })}
         />
       )}

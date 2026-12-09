@@ -20,7 +20,7 @@ import { Phone, Mail, Lock } from "lucide-react";
 import { SparkDrawer } from "../SparkDrawer";
 import { useSalesFeature } from "../../propertyMeasure/useSalesFeature";
 import {
-  CALL_OUTCOMES, CALLS_KEY, FOLLOW_UP_KEY, GROWTH_WORDS as W, callLine, prettyPhone,
+  CALL_OUTCOMES, CALLS_KEY, FOLLOW_UP_KEY, GROWTH_WORDS as W, callLine, lastCallWords, prettyPhone,
   type CallOutcome,
 } from "../../../lib/salesGrowth";
 import { followUpRunRoute, getFollowUpTemplates, startFollowUp, type FollowUpTemplate } from "../../../lib/salesApi";
@@ -144,6 +144,9 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
 
       {tab === "call" && (calls.locked ? <Locked needs={calls.needs} /> : (
         <div className="space-y-3" data-call-tab>
+          {lastCallWords(callInfo?.calls) && (
+            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 ring-1 ring-amber-200" data-call-last>{lastCallWords(callInfo?.calls)}</p>
+          )}
           <div className="rounded-md border border-slate-200 p-3">
             {callInfo?.tel ? (
               <a href={callInfo.tel} className="spark-btn spark-btn-accent inline-flex" data-call-dial>

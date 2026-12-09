@@ -31,7 +31,7 @@ import { SparkLeadModal } from "../../components/spark/SparkLeadModal";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { stageLabel } from "../../lib/lifecycleStages";
 import {
-  CALL_OUTCOMES, CALL_SORTS, NO_FILTERS, activeFilterCount, applyOutcome, bandOfRow, dueWords, facetCounts,
+  CALL_OUTCOMES, CALL_SORTS, callCountWords, NO_FILTERS, activeFilterCount, applyOutcome, bandOfRow, dueWords, facetCounts,
   calledFollowUpNote, canFollowUp, filterCallTasks, followUpDaysOf, followUpSetWords, normalizeCallTask, outcomeWords, priorityWords, readFilters, sortBy, sortCallTasks, telHref, whyNowWords,
   writeFilters, type CallFilters, type CallOutcome, type CallSort, type CallTask, type FacetOption,
 } from "../../lib/callList";
@@ -133,12 +133,12 @@ export function SparkCallListPage() {
   // Q11: "follow up in N days" typed beside a row's buttons; Called turns it into the lead's follow-up.
   const [followDays, setFollowDays] = useState<Record<number, string>>({});
   const followUpBox = (t: CallTask) => canFollowUp(t) ? (
-    <label key="follow-up" className="mb-1 flex items-center gap-1.5 text-[11px] text-slate-600" data-call-follow-up>
+    <label key="follow-up" className="mb-0.5 flex flex-nowrap items-center gap-x-1.5 whitespace-nowrap text-[11px] text-slate-600" data-call-follow-up>
       Follow up in
       <input type="number" min={1} max={365} inputMode="numeric" value={followDays[t.task_id] ?? ""} placeholder="days"
         onChange={(e) => setFollowDays((m) => ({ ...m, [t.task_id]: e.target.value }))}
         className="w-16 rounded border border-slate-300 px-1.5 py-1 text-xs" data-call-follow-up-days aria-label="Follow up in how many days" />
-      days <span className="text-slate-400">(set when you click Called)</span>
+      days <span className="whitespace-nowrap text-slate-400">(set when you click Called)</span>
     </label>
   ) : null;
 
@@ -177,7 +177,7 @@ export function SparkCallListPage() {
   }
 
   const filtersSet = activeFilterCount(filters);
-  const subtitle = `${rows.length} call${rows.length === 1 ? "" : "s"} to make${filtersSet ? `, ${shown.length} shown` : ""}`;
+  const subtitle = `${callCountWords(rows.map((r) => r.due_at), now)}${filtersSet ? `, ${shown.length} shown` : ""}`;
 
   return (
     <SparkPageShell
@@ -300,7 +300,7 @@ export function SparkCallListPage() {
           </ul>
         ) : (
         <div className="overflow-x-auto rounded border border-slate-200 bg-white">
-          <table className="w-full text-left text-sm" data-call-list>
+          <table className="w-full text-left text-sm" data-call-list data-call-compact>
             <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-3 py-2">Who</th>
@@ -325,48 +325,55 @@ export function SparkCallListPage() {
                     onClick={() => openRow(t)}
                     onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); openRow(t); } }}
                   >
-                    <td className="px-3 py-2">
-                      <div className="font-semibold text-slate-900">{t.name || (t.kind === "lead" ? `Lead ${t.lead_id}` : `Contact ${t.contact_id}`)}</div>
-                      {t.business && <div className="text-xs text-slate-500">{t.business}</div>}
-                      {t.kind === "lead" && <div className="mt-0.5 inline-block rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800">In your Lead Inbox</div>}
-                      {t.last_note && (
-                        <div className="mt-1 max-w-[16rem] text-[11px] italic text-slate-600" title={t.last_note.text} data-call-note>
-                          Note: {t.last_note.text.length > 90 ? `${t.last_note.text.slice(0, 90)}...` : t.last_note.text}
+                    <td className="px-3 py-1.5">
+                      <div className="flex flex-nowrap items-center gap-1.5">
+                        <span className="font-semibold text-slate-900">{t.name || (t.kind === "lead" ? `Lead ${t.lead_id}` : `Contact ${t.contact_id}`)}</span>
+                        {t.kind === "lead" && <span className="whitespace-nowrap rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800">In your Lead Inbox</span>}
+                      </div>
+                      {(t.business || (t.tags || []).length > 0) && (
+                        <div className="flex flex-nowrap items-center gap-1.5 text-xs text-slate-500">
+                          {t.business && <span className="max-w-[11rem] truncate" title={t.business}>{t.business}</span>}
+                          {(t.tags || []).length > 0 && (
+                            <span className="flex max-w-[8rem] flex-nowrap gap-1 overflow-hidden" data-call-tags>
+                              {(t.tags || []).map((g) => <span key={g} className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-700">{g}</span>)}
+                            </span>
+                          )}
                         </div>
                       )}
-                      {(t.tags || []).length > 0 && (
-                        <div className="mt-1 flex flex-wrap gap-1" data-call-tags>
-                          {(t.tags || []).map((g) => <span key={g} className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-700">{g}</span>)}
+                      {t.last_note && (
+                        <div className="max-w-[16rem] truncate text-[11px] italic text-slate-600" title={t.last_note.text} data-call-note>
+                          Note: {t.last_note.text}
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-xs">
+                    <td className="px-3 py-1.5 text-xs">
                       {tel ? (
                         <a href={tel} onClick={(e) => e.stopPropagation()} className="whitespace-nowrap font-medium text-sky-700 hover:underline" data-call-phone>{t.phone}</a>
                       ) : <span className="text-slate-400">{t.locked ? "Hidden until the run is paid" : "No phone"}</span>}
-                      {t.email && <div className="mt-0.5 break-all text-slate-600">{t.email}</div>}
+                      {t.email && <div className="max-w-[12rem] truncate text-slate-600" title={t.email}>{t.email}</div>}
                       <Opener fit={t.fit} />
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2">
+                    <td className="whitespace-nowrap px-3 py-1.5">
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${HEAT_CLASS[heat.key]}`}>{heat.label}</span>
                       {t.score != null && <span className="ml-1 text-xs text-slate-600">{t.score}</span>}
                       {t.fit && <span className="ml-1"><FitPill fit={t.fit} /></span>}
                     </td>
-                    <td className="px-3 py-2 text-xs text-slate-700">{t.lifecycle_stage ? stageLabel(t.lifecycle_stage) : ""}</td>
-                    <td className="px-3 py-2 text-xs text-slate-600" data-call-why>{whyNowWords(t.why_now, now)}</td>
-                    <td className="px-3 py-2 text-xs text-slate-600">
-                      {t.title && <div className="font-medium text-slate-800">{t.title}</div>}
+                    <td className="px-3 py-1.5 text-xs text-slate-700">{t.lifecycle_stage ? stageLabel(t.lifecycle_stage) : ""}</td>
+                    <td className="min-w-[9rem] max-w-[14rem] px-3 py-1.5 text-xs text-slate-600" data-call-why title={whyNowWords(t.why_now, now)}><span className="line-clamp-2">{whyNowWords(t.why_now, now)}</span></td>
+                    <td className="whitespace-nowrap px-3 py-1.5 text-xs text-slate-600">
+                      {t.title && <div className="max-w-[12rem] truncate font-medium text-slate-800" title={t.title}>{t.title}</div>}
                       <div>{dueWords(t.due_at, now)}</div>
-                      {t.priority && <div className="text-[11px] text-slate-500">{priorityWords(t.priority)}</div>}
-                      {t.status === "in_progress" && <div className="text-[11px] text-slate-500">Message left</div>}
+                      {(t.priority || t.status === "in_progress") && (
+                        <div className="text-[11px] text-slate-500">{[t.priority ? priorityWords(t.priority) : "", t.status === "in_progress" ? "Message left" : ""].filter(Boolean).join(" · ")}</div>
+                      )}
                     </td>
-                    <td className="px-3 py-2 text-xs text-slate-600">
-                      <div>{t.workflow?.label || t.flow_name || ""}</div>
-                      {t.source && <div className="text-[11px] text-slate-500">{t.source.label}</div>}
+                    <td className="px-3 py-1.5 text-xs text-slate-600">
+                      <div className="max-w-[10rem] truncate" title={t.workflow?.label || t.flow_name || ""}>{t.workflow?.label || t.flow_name || ""}</div>
+                      {t.source && <div className="max-w-[10rem] truncate text-[11px] text-slate-500" title={t.source.label}>{t.source.label}</div>}
                     </td>
-                    <td className="px-3 py-2" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                    <td className="px-3 py-1.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                       {followUpBox(t)}
-                      <div className="flex flex-wrap gap-1" data-call-outcomes>
+                      <div className="flex flex-nowrap gap-1 whitespace-nowrap" data-call-outcomes>
                         {CALL_OUTCOMES.map((o) => (
                           <button key={o.key} type="button" title={o.title} disabled={busy === t.task_id} onClick={() => void record(t, o.key)}
                             data-call-outcome={o.key}

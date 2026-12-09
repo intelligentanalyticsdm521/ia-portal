@@ -228,7 +228,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 2000,
         title: "Who is this deal for?",
-        body: "Type the name or email of one of your contacts, then click them in the list. Press Next once their name shows.",
+        body: "The list starts with the eight people added most recently. Click one, or type the name or email of one of your contacts to find them, then press Next once their name shows.",
         placement: "right",
         whenMissing: "Someone is already picked (Change picks someone else). If the New deal box is not open, click New deal first.",
       },

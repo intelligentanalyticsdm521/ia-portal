@@ -239,7 +239,7 @@ test("each match draws the mockup's box: who, the sentence, the buttons", () => 
   assert.match(d.sentence, /Shared office lines are normal/);
   assert.equal(d.who, "Priya Shah · (515) 555-0100");
   const e = cardFor(M.cust, { product: "oliver" });
-  assert.deepEqual(e.buttons.map((x) => x.label), ["Use this record", "Open it"]);
+  assert.deepEqual(e.buttons.map((x) => x.label), ["Use Lee Park (existing)", "Open it"]);
   assert.equal(cardFor(M.dom, { product: "spark" }).sentence, "File under Northgate (same email domain)?");
 });
 

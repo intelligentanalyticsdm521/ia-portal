@@ -77,13 +77,13 @@ import {
 } from "../../lib/salesAuthority";
 import { SIGNAL_WORDS, quoteChip, quietChip, signalIds, wantsSalesSettings, type SignalsAnswer } from "../../lib/salesSignals";
 import {
-  SALES_WORDS, closeWords, dealsIn, money, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
+  SALES_WORDS, closeWords, dealMadeWords, dealsIn, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
   type SalesDeal, type SalesStage,
 } from "../../lib/salesBoard";
 
 interface Pipeline { id: number; name: string; is_default: boolean }
 // The second line under each name (RR-k4.1): email or phone, town, the day added.
-interface Person { kind: "lead" | "contact"; id: number; name: string; email?: string | null; line?: string }
+interface Person { kind: "lead" | "contact"; id: number; name: string; email?: string | null; line?: string; at?: string | null }
 interface LeadRow { id: number; first_name?: string | null; last_name?: string | null; business_name?: string | null; email?: string | null; phone?: string | null; contact_id?: number | null; relevance_json?: string | null; created_at?: string | null }
 interface ContactRow { id: number; first_name?: string | null; last_name?: string | null; company?: string | null; email?: string | null; phone?: string | null; address_city?: string | null; created_at?: string | null }
 interface ProposalPerson { deal_id: number; oliver_contact_id: string | null; name: string; email: string | null; moved_to_contacts: boolean; title: string; proposal_id?: string | null }
@@ -125,6 +125,8 @@ export function SparkDealsPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [people, setPeople] = useState<Person[]>([]);
   const [peopleSearch, setPeopleSearch] = useState("");
+  // The deal just made: scrolled to and ringed on the board for a few seconds (Codex SPARK r2, 9 Dec 2026).
+  const [freshDealId, setFreshDealId] = useState<number | null>(null);
   const [person, setPerson] = useState<Person | null>(null);
   const [form, setForm] = useState({ title: "", value: 0, stage_id: 0, expected_close_date: "", win_chance: "", owner_user_id: "" });
   const [formError, setFormError] = useState<string | null>(null);
@@ -301,14 +303,14 @@ export function SparkDealsPage() {
         for (const l of leads.data || []) {
           if (l.contact_id) continue;
           const name = nameOf(l);
-          if (!q || name.toLowerCase().includes(q.toLowerCase()) || String(l.email || "").toLowerCase().includes(q.toLowerCase())) found.push({ kind: "lead", id: l.id, name, email: l.email, line: personSecondLine({ email: l.email, phone: l.phone, town: cityLine(parsePlace(l.relevance_json || null)), created_at: l.created_at }) });
+          if (!q || name.toLowerCase().includes(q.toLowerCase()) || String(l.email || "").toLowerCase().includes(q.toLowerCase())) found.push({ kind: "lead", id: l.id, name, email: l.email, at: l.created_at, line: personSecondLine({ email: l.email, phone: l.phone, town: cityLine(parsePlace(l.relevance_json || null)), created_at: l.created_at }) });
         }
         if (page >= Number(leads.meta?.total_pages || 1)) break;
       }
     } catch { /* the Lead Inbox is not on this plan: contacts only */ }
     try {
       const c = await get<{ data: ContactRow[] }>(`/api/v1/contacts?limit=25${q ? `&search=${encodeURIComponent(q)}` : ""}`);
-      for (const x of c.data || []) found.push({ kind: "contact", id: x.id, name: nameOf(x), email: x.email, line: personSecondLine({ email: x.email, phone: x.phone, town: x.address_city, company: x.company, created_at: x.created_at }) });
+      for (const x of c.data || []) found.push({ kind: "contact", id: x.id, name: nameOf(x), email: x.email, at: x.created_at, line: personSecondLine({ email: x.email, phone: x.phone, town: x.address_city, company: x.company, created_at: x.created_at }) });
     } catch { /* none */ }
     setPeople(found);
     return found;
@@ -362,7 +364,7 @@ export function SparkDealsPage() {
     if (!person) { setFormError(SALES_WORDS.pickPerson); return; }
     if (!pipelineId || !form.stage_id) return;
     try {
-      await post("/api/v1/deals", {
+      const made = await post<{ data?: { id?: number } }>("/api/v1/deals", {
         pipeline_id: pipelineId, stage_id: form.stage_id,
         ...(person.kind === "lead" ? { lead_id: person.id } : { contact_id: person.id }),
         title: form.title.trim() || undefined, value: form.value || 0,
@@ -374,8 +376,22 @@ export function SparkDealsPage() {
       setPerson(null);
       setForm({ title: "", value: 0, stage_id: openStages(stages)[0]?.id || 0, expected_close_date: "", win_chance: "", owner_user_id: "" });
       await loadBoard();
+      const madeId = Number(made?.data?.id) || null;
+      if (madeId) {
+        setFreshDealId(madeId);
+        setNotice(dealMadeWords(form.title.trim() || `Deal for ${person.name}`, stages.find((s) => s.id === form.stage_id)?.name || ""));
+      }
     } catch (err) { setFormError(errorWords(err)); }
   }
+
+  // Scroll to the new deal's card once the board has drawn it, ring it, and let the ring go after a few seconds.
+  useEffect(() => {
+    if (!freshDealId) return;
+    const el = document.querySelector(`[data-deal-card="${freshDealId}"]`);
+    if (el && typeof (el as HTMLElement).scrollIntoView === "function") (el as HTMLElement).scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+    const t = setTimeout(() => setFreshDealId(null), 8000);
+    return () => clearTimeout(t);
+  }, [freshDealId, deals]);
 
   async function makeProposal(d: SalesDeal) {
     setNotice(null);
@@ -387,6 +403,7 @@ export function SparkDealsPage() {
     } catch (err) { setNotice(errorWords(err)); }
   }
 
+  const pickerList = pickerPeople(people, peopleSearch);
   const columns = openStages(stages);
   const ownerOf = (d: SalesDeal) => ownerName(d.owner_user_id, team);
   const gates = { ai: isOn(authority, AUTHORITY_KEYS.ai), booking: !!signals?.features?.booking_links?.allowed };
@@ -575,7 +592,8 @@ export function SparkDealsPage() {
                           onClick={() => setOpenDealId(d.id)}
                           onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) setOpenDealId(d.id); }}
                           title="Open this deal"
-                          className={`cursor-pointer bg-slate-50 border border-slate-200 rounded-md p-2.5 hover:shadow-sm hover:border-slate-300 transition ${askedDeal === d.id ? "ring-2 ring-amber-300" : ""}`}
+                          className={`cursor-pointer bg-slate-50 border border-slate-200 rounded-md p-2.5 hover:shadow-sm hover:border-slate-300 transition ${askedDeal === d.id || freshDealId === d.id ? "ring-2 ring-amber-300" : ""}`}
+                          data-deal-fresh={freshDealId === d.id ? "1" : undefined}
                           data-deal-card={d.id}
                         >
                           <div className="text-sm font-medium text-slate-900 truncate">{d.title}</div>
@@ -685,7 +703,10 @@ export function SparkDealsPage() {
               <div className="mt-1 max-h-56 overflow-y-auto rounded-md border border-slate-100" data-person-results>
                 {people.length === 0 ? (
                   <div className="px-3 py-2 text-xs text-slate-500">{SALES_WORDS.noPeople}</div>
-                ) : people.map((p) => (
+                ) : pickerList.recent && (
+                  <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-600" data-person-recent>{recentPeopleWords(pickerList.more)}</div>
+                )}
+                {pickerList.shown.map((p) => (
                   <button key={`${p.kind}:${p.id}`} onClick={() => { setPerson(p); setForm((f) => ({ ...f, title: f.title || `Deal for ${p.name}` })); }}
                     className="flex w-full items-start justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-slate-50" data-person-option={`${p.kind}:${p.id}`}>
                     <span className="min-w-0">
