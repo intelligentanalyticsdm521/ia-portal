@@ -27,7 +27,7 @@ const STYLE: Record<EngagementAlert["severity"], { box: string; chip: string; la
   stale: { box: "border-amber-300 bg-amber-50", chip: "bg-amber-600", label: "GONE QUIET" },
 };
 
-export function EngagementAlertCallout({ platform }: { platform: "spark" | "oliver" | "arion" }) {
+export function EngagementAlertCallout({ platform, onSetupCount }: { platform: "spark" | "oliver" | "arion"; onSetupCount?: (n: number) => void }) {
   const spark = useSparkApi();
   // A phone shows the set-up items as a compact checklist (one row each, Not done and an arrow): six cards were a long
   // scroll (Codex phone regrade, 9 Dec 2026). Wider screens keep the cards.
@@ -41,12 +41,14 @@ export function EngagementAlertCallout({ platform }: { platform: "spark" | "oliv
       await spark.post("/api/v1/engagement-alerts/run", {}).catch(() => {});
       const r = await spark.get<{ data: { alerts: EngagementAlert[] } }>("/api/v1/engagement-alerts");
       const mine = (r.data?.alerts || []).filter((a) => a.platform === platform);
-      setSetupCount(mine.filter((a) => a.severity === "setup").length);
+      const nSetup = mine.filter((a) => a.severity === "setup").length;
+      setSetupCount(nSetup);
+      onSetupCount?.(nSetup);
       // every set-up item shows (the count above says how many), then other alerts up to two in all
       const setup = mine.filter((x) => x.severity === "setup");
       setAlerts([...setup, ...mine.filter((x) => x.severity !== "setup")].slice(0, Math.max(2, setup.length)));
     } catch { /* callout is additive — the dashboard renders regardless */ }
-  }, [spark, platform]);
+  }, [spark, platform, onSetupCount]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -59,7 +61,7 @@ export function EngagementAlertCallout({ platform }: { platform: "spark" | "oliv
 
   if (!alerts.length) return null;
   return (
-    <div className="space-y-2 mb-4">
+    <div className="space-y-2 mb-4" id="setup-checklist" data-setup-callout>
       {setupCount > 0 && (
         <div className="text-xs font-semibold text-slate-700" data-setup-count>
           {setupCount} {setupCount === 1 ? "thing" : "things"} to set up

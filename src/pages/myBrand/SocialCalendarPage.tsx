@@ -47,7 +47,6 @@ import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { PlanLimitNotes } from "../../components/planLimit/PlanLimit";
 import { IadmModal } from "../../components/IadmModal";
 import { RecordWindowFooter } from "../../components/RecordWindowFooter";
-import { DataTable, type Column } from "../../components/oliver/ui/DataTable";
 import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
 import { AskArgusButton } from "../../components/argus/AskArgusButton";
 import {
@@ -840,7 +839,7 @@ function ListView({
   onPageChange: (p: number) => void;
   onRowClick: (p: SocialPost) => void;
 }) {
-  // PBP-27 (28 Nov 2026): on a phone the list is DataTable's cards (the post's words as the title, its
+  // PBP-27 (28 Nov 2026): on a phone the list is compact rows (the post words, its
   // status under it, When and Platforms as lines); a tap opens the post's window, as a row click does.
   const { isPhone } = useBreakpoint();
   const pager = totalPages > 1 && (
@@ -865,7 +864,22 @@ function ListView({
   if (isPhone) {
     return (
       <div data-social-list-cards>
-        <DataTable columns={POST_PHONE_COLUMNS} rows={posts} rowKey={(p) => p.id} onRowClick={(p) => onRowClick(p)} />
+        {/* Codex r4 (9 Dec 2026): one compact row per post (words, status, when); a tap opens the full post window. */}
+        <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white" data-social-list-rows>
+          {posts.map((p) => (
+            <li key={p.id}>
+              <button type="button" onClick={() => onRowClick(p)} data-social-list-row className="flex min-h-[48px] w-full items-center gap-2 px-3 py-1.5 text-left">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-slate-900">{p.body || "(no body)"}</span>
+                  <span className="block truncate text-[11px] text-slate-500">{formatWhen(p)}{p.status === "failed" && p.error_reason ? ` · ${p.error_reason}` : ""}</span>
+                </span>
+                <span className={`flex-shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_META[p.status]?.className || "bg-slate-100 text-slate-600"}`}>
+                  {STATUS_META[p.status]?.label || p.status}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
         {pager}
       </div>
     );
@@ -927,20 +941,6 @@ function ListView({
     </div>
   );
 }
-
-/** The list's phone card (PBP-27): every column the table has. */
-const POST_PHONE_COLUMNS: Column<SocialPost>[] = [
-  { key: "body", header: "Body", phone: "title", render: (p) => <span className="line-clamp-3">{p.body || "(no body)"}</span> },
-  { key: "status", header: "Status", phone: "status", render: (p) => (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_META[p.status]?.className || "bg-slate-100 text-slate-600"}`}>
-      {STATUS_META[p.status]?.label || p.status}
-    </span>
-  ) },
-  // A failed post says why under its status, as the table's Status cell does.
-  { key: "failed", header: "Why it failed", phone: "status", render: (p) => (p.status === "failed" && p.error_reason ? <span className="text-[11px] text-rose-700">{p.error_reason}</span> : null) },
-  { key: "when", header: "When", phone: "line", render: (p) => formatWhen(p) },
-  { key: "platforms", header: "Platforms", phone: "line", render: (p) => (p.platforms || []).map((x) => platformMeta(x).label).join(", ") || "None picked" },
-];
 
 function formatWhen(p: SocialPost): string {
   const dt = p.scheduled_for || p.published_at || p.created_at;

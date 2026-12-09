@@ -39,6 +39,13 @@ export const ANALYTICS_STATUS_WORDS = 'Google Analytics: not connected. Reportin
 /** What happens after Connect Google (Codex phone r3, 9 Dec 2026). */
 export const ANALYTICS_AFTER_WORDS = 'Connect Google opens Connected Accounts. Press Connect on the Google Analytics card and sign in to Google; this page then fills in with the last 30 days.';
 
+/** What the owner can open now, without Google (Codex phone r4, 9 Dec 2026): each row is a page that has its own figures. */
+export const ANALYTICS_WITHOUT_GOOGLE = Object.freeze([
+  { key: 'speed', label: 'Site speed', hint: 'How fast your home page loads and how big it is. Needs no Google account.', href: '/app/services/arion_website_performance_cache' },
+  { key: 'hosting', label: 'Hosting', hint: 'Your websites, their plan and their status.', href: '/app/services/arion_dashboard?tab=hosting' },
+  { key: 'search', label: 'Search Console', hint: 'Not connected yet: the same Connect Google button connects it, and search clicks and position then appear on the Dashboard.', href: ANALYTICS_CONNECT_HREF },
+] as const);
+
 export function AnalyticsNotConnected({
   page = 'crossPlatform',
   title = 'Connect Google Analytics',
@@ -69,6 +76,19 @@ export function AnalyticsNotConnected({
         <p data-testid="analytics-after-connect" style={{ fontSize: 12, color: '#5A7A8A', margin: '8px 0 0' }}>{ANALYTICS_AFTER_WORDS}</p>
       </div>
       <p data-testid="analytics-connect-words" style={{ fontSize: 13, color: '#5A7A8A', maxWidth: 420, margin: '0 auto 8px' }}>{words}</p>
+      <div data-testid="analytics-without-google" style={{ maxWidth: 420, margin: '16px auto 0', textAlign: 'left' }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: '#0B1C24', marginBottom: 6 }}>You can still look at</div>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, border: '1px solid #E2E8F0', borderRadius: 8, background: '#fff' }}>
+          {ANALYTICS_WITHOUT_GOOGLE.map((r, i) => (
+            <li key={r.key} style={{ borderTop: i ? '1px solid #E2E8F0' : 'none' }}>
+              <a href={r.href} data-testid={`analytics-alt-${r.key}`} style={{ display: 'block', minHeight: 44, padding: '8px 12px', textDecoration: 'none', color: '#0B1C24' }}>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>{r.label} &rarr;</span>
+                <span style={{ display: 'block', fontSize: 12, color: '#5A7A8A' }}>{r.hint}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
       <p data-testid="analytics-figures-words" style={{ fontSize: 12, color: '#5A7A8A', maxWidth: 460, margin: '8px auto 0' }}>{ANALYTICS_FIGURES_WORDS}</p>
     </div>
   );

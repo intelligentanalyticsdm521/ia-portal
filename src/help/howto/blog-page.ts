@@ -414,7 +414,7 @@ export const TOPIC: HelpTopic = {
         "Open Digital Presence → Website → Posts. It opens on your main website.",
         "To remove a post, press Trash on its row. It says the post is in the trash: it comes off your website the next time you publish (the Publish bar at the top of Posts).",
         "To bring it back, press the Trash filter above the list (beside Published and Drafts), then Restore on the post.",
-        "Every row has a Status (Published, Scheduled or Draft), and the links above the list (All, Published, Scheduled, Drafts, Trash) show how many are in each. Drafts shows the posts that are not published yet. To take a published post off your website without deleting it, click its title, press Save draft in the Publish box, and publish your website again.",
+        "On a phone each post is a compact card with its title, Status and date, and Edit, Details, View and Trash under it. Every row has a Status (Published, Scheduled or Draft), and the links above the list (All, Published, Scheduled, Drafts, Trash) show how many are in each. Drafts shows the posts that are not published yet. To take a published post off your website without deleting it, click its title, press Save draft in the Publish box, and publish your website again.",
         "Landing page (Every landing page, or one of them) and Search posts, above the list, narrow it down.",
       ],
     },
