@@ -6,8 +6,10 @@ import { ContactPointRows, addInputCls, addLabelCls, addGroupHeadCls } from "./C
 import { EMAIL_LABELS, PHONE_LABELS, type PersonBoxes } from "../../lib/customers/addCustomerModel";
 
 export function PersonFields({
-  heading, pill, value, onChange, showTitle, accent, tour, unknownNote, testid,
+  heading, pill, value, onChange, showTitle, accent, tour, unknownNote, testid, afterName,
 }: {
+  /** Drawn right under the name boxes (the New contact window puts the "already in your contacts" card here). */
+  afterName?: React.ReactNode;
   heading: string;
   /** "Primary" beside Main contact. */
   pill?: string;
@@ -40,6 +42,7 @@ export function PersonFields({
                 onChange={(e) => onChange({ ...value, last: e.target.value })} />
             </label>
           </div>
+          {afterName}
           {showTitle && (
             <label className={addLabelCls}>Title
               <input className={addInputCls} value={value.title} placeholder="Property manager"

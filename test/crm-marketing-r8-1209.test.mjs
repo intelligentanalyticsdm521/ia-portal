@@ -8,11 +8,12 @@ import { callSummaryLine } from "../src/lib/callList.ts";
 
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("inline match words: same email names the person and offers the one-press add; other cases stay at the foot", () => {
-  const w = inlineMatchWords({ kind: "person", case: "already_customer", name: "Drew Zzfive", matched_on: "email" });
-  assert.equal(w.text, "Drew Zzfive already has this email. Add these details to Drew instead?");
-  assert.equal(w.button, "Add these details to Drew Zzfive");
-  assert.match(inlineMatchWords({ kind: "person", case: "spark_contact", name: "Jo Park", matched_on: "phone" }).text, /already has this phone number/);
+test("inline match words: names the person already in the contacts and offers add and open", () => {
+  const w = inlineMatchWords({ kind: "person", case: "already_customer", name: "Drew Zzfive", matched_on: "email", id: 7 });
+  assert.equal(w.text, "Drew Zzfive is already in your contacts");
+  assert.equal(w.button, "Add these details to Drew");
+  assert.equal(w.open, "Open Drew");
+  assert.equal(w.to, "/app/services/spark_contacts?contactId=7");
   assert.equal(inlineMatchWords({ kind: "person", case: "same_phone", name: "X Y" }), null);
   assert.ok(!/Create new anyway/i.test(w.text + w.button));
 });
