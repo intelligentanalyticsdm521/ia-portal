@@ -66,6 +66,7 @@ export const PLAN_WORDS = {
   nextQuestion: "Next question",
   lastDay: "Last day worked",
   finalPay: "Final pay",
+  finalPayStarts: "Saving this starts their final pay: IDA works out what is owed through the last day, and you pick how it is paid, on the next payroll or now as an extra check. Nothing is paid until you approve it.",
   printStub: "Print the stub",
   saveBackToReview: "Save and back to review",
   turnBackOn: "Turn back on",
@@ -330,6 +331,19 @@ export function extraCheckLeft(f: ExtraCheckForm): string[] {
   if (!f.method) out.push("how it is paid");
   else if (f.method === "paper_check" && !f.check_number.trim()) out.push("the check number");
   return out;
+}
+
+/** The live checklist under the extra check form: every requirement, done or not (extraCheckLeft is the same rule, only the missing ones). PURE. */
+export function extraCheckChecklist(f: ExtraCheckForm): Array<{ key: string; label: string; done: boolean }> {
+  const left = new Set(extraCheckLeft(f));
+  const rows = [
+    { key: "who", label: "Who it is for", miss: "who it is for" },
+    { key: "why", label: "Why", miss: "why" },
+    { key: "amount", label: "The hours and rate, or an amount above $0.00", miss: "the hours and rate, or an amount above $0.00" },
+    { key: "method", label: "How it is paid", miss: "how it is paid" },
+  ].map((r) => ({ key: r.key, label: r.label, done: !left.has(r.miss) }));
+  if (f.method === "paper_check") rows.push({ key: "check_number", label: "The check number", done: !left.has("the check number") });
+  return rows;
 }
 
 /** What POST extra-checks takes: numbers as numbers, the check number only for a paper check. */

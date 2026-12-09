@@ -14,7 +14,7 @@ import { usePayrollApi } from "../../../hooks/usePayrollApi";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { IadmModal } from "../../../components/IadmModal";
 import { PAYROLL_WORDS as W, money, dayNoYear } from "../../../lib/stellaPayroll";
-import { PLAN_WORDS as PW, extraCheckQuery, extraCheckBody, extraCheckLeft, type ExtraCheck, type ExtraCheckForm, type ExtraCheckNew } from "../../../lib/stellaPayrollPlans";
+import { PLAN_WORDS as PW, extraCheckQuery, extraCheckBody, extraCheckLeft, extraCheckChecklist, type ExtraCheck, type ExtraCheckForm, type ExtraCheckNew } from "../../../lib/stellaPayrollPlans";
 import { P, card, h3, faint, btn, pill, Notice, Row } from "./PayrollParts";
 
 const input: CSSProperties = { border: "1px solid #CBD5E1", borderRadius: 6, padding: "7px 9px", background: "#fff", fontSize: 13, minHeight: 32, width: "100%", boxSizing: "border-box" };
@@ -104,7 +104,13 @@ export function ExtraCheckWindow({ open, onClose, prefill, onRecorded }: {
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
       <button type="button" style={btn()} onClick={onClose} data-tour="payroll-extra-cancel">{W.cancel}</button>
       <button type="button" style={btn("primary", !ready2)} disabled={!ready2} onClick={() => { setNote(null); setPane("review"); }} data-tour="payroll-extra-review">{PW.extraCheckReview}</button>
-      {!ready2 && left.length > 0 && <span style={{ ...faint, alignSelf: "center" }} data-extra-left>To review, add {left.join(", ")}.</span>}
+      {!ready2 && (
+        <ul style={{ ...faint, listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: "2px 12px", alignSelf: "center", width: "100%" }} data-extra-checklist>
+          {extraCheckChecklist(form).map((c) => (
+            <li key={c.key} data-extra-need={c.key} data-done={c.done ? "1" : "0"} style={{ color: c.done ? "#047857" : undefined }}><span aria-hidden="true">{c.done ? "✓" : "○"}</span> {c.label}</li>
+          ))}
+        </ul>
+      )}
     </div>
   ) : pane === "review" ? (
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

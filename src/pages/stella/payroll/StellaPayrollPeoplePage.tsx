@@ -119,7 +119,6 @@ function PersonWindow({ workerId, onClose, onSaved, startOnDetails, focus, revie
   const [data, setData] = useState<PersonData | null>(null);
   const [payOnly, setPayOnly] = useState(false);
   const [opening, setOpening] = useState<Record<string, string>>({});
-  const [openingTab, setOpeningTab] = useState(0);
   const [tab, setTab] = useState<(typeof W.personTabs)[number]>(startOnDetails ? "Payroll details" : "Pay stubs");
   const [form, setForm] = useState<Partial<PersonDetails>>({});
   const [busy, setBusy] = useState(false);
@@ -332,26 +331,22 @@ function PersonWindow({ workerId, onClose, onSaved, startOnDetails, focus, revie
                 </span>
               </div>
               {su && employee && (
-                <div style={{ ...card, display: "flex", flexDirection: "column", gap: 6 }} data-tour="payroll-person-earlier-pay">
+                <div ref={focus === "earlier" ? focusRef : undefined} style={{ ...card, display: "flex", flexDirection: "column", gap: 6, borderColor: focus === "earlier" ? P.stella : P.petal }} data-tour="payroll-person-earlier-pay">
                   <div style={{ ...h3, margin: 0 }}>{W.earlierPay} ({su.year})</div>
-                  <div style={faint}>Only if {p.first_name} was paid in {su.year} before STELLA Payroll (another payroll or by hand): the totals from that payroll's report. The boxes are in three tabs; each says what a blank one means.</div>
-                  <div role="tablist" style={{ display: "flex", flexWrap: "wrap", gap: 6 }} data-opening-tabs>
-                    {OPENING_GROUPS.map((g, i) => (
-                      <button key={g.title} type="button" role="tab" aria-selected={openingTab === i} style={btn(openingTab === i ? "primary" : "plain")} onClick={() => setOpeningTab(i)} data-opening-tab={i}>{g.title}</button>
-                    ))}
-                  </div>
-                  {OPENING_GROUPS.map((g, i) => i === openingTab && (
-                    <div key={g.title} style={{ display: "flex", flexDirection: "column", gap: 4 }} data-opening-group={g.title}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: P.ink }}>{g.title} <span style={{ fontWeight: 400, color: P.muted }}>{g.words}</span></div>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,150px),1fr))", gap: 6 }}>
+                  <div style={faint}>Only if {p.first_name} was paid in {su.year} before STELLA Payroll (another payroll or by hand): the totals from that payroll's report. The boxes sit in one grid: the name of each on the left, the amount beside it; each says what a blank one means.</div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,330px),1fr))", gap: "2px 20px" }} data-opening-grid>
+                    {OPENING_GROUPS.map((g) => (
+                      <div key={g.title} style={{ display: "flex", flexDirection: "column", gap: 2 }} data-opening-group={g.title}>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: P.ink, padding: "4px 0 2px", borderBottom: `1px solid ${P.line}` }}>{g.title} <span style={{ fontWeight: 400, color: P.muted }}>{g.words}</span></div>
                         {g.fields.map(([k, t, help]) => (
-                          <label key={k} style={{ display: "flex", flexDirection: "column", gap: 2 }}><span style={label}>{t}</span>
-                            <input inputMode="decimal" style={input} value={opening[k] || ""} onChange={(e) => setOpening((o) => ({ ...o, [k]: e.target.value }))} data-opening={k} aria-describedby={help ? `opening-help-${k}` : undefined} />
-                            {help && <span id={`opening-help-${k}`} style={{ fontSize: 10.5, color: P.muted }} data-opening-help={k}>{help}</span>}</label>
+                          <label key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 112px", alignItems: "center", gap: 8 }} data-opening-row={k} title={help || undefined}>
+                            <span style={{ ...label, lineHeight: 1.2 }}>{t}{help && <span id={`opening-help-${k}`} style={{ display: "block", fontSize: 10, color: P.muted, fontWeight: 400 }} data-opening-help={k}>{help}</span>}</span>
+                            <input inputMode="decimal" style={{ ...input, padding: "3px 6px", textAlign: "right" }} value={opening[k] || ""} onChange={(e) => setOpening((o) => ({ ...o, [k]: e.target.value }))} data-opening={k} aria-describedby={help ? `opening-help-${k}` : undefined} />
+                          </label>
                         ))}
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                   <div><button type="button" style={btn("plain", busy)} disabled={busy} onClick={saveOpening} data-tour="payroll-person-earlier-save">Save earlier pay</button></div>
                   {su.ytd && <div style={faint}>Year to date before the next payday: social security wages {money(su.ytd.social_security_wages)}, Medicare wages {money(su.ytd.medicare_wages)}, FUTA wages {money(su.ytd.futa_wages)}, Iowa unemployment wages {money(su.ytd.iowa_unemployment_wages)}.</div>}
                 </div>

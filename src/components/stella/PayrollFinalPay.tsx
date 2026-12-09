@@ -14,7 +14,6 @@ import { usePayrollApi } from "../../hooks/usePayrollApi";
 import { useStellaPayroll } from "../../hooks/useStellaPayroll";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { PRODUCT_COLORS } from "../../config/productTheme";
-import { IadmModal } from "../IadmModal";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { PLAN_WORDS as PW, safeAppRoute, type FinalPayData } from "../../lib/stellaPayrollPlans";
 
@@ -144,16 +143,14 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
       {info?.saved?.choice_words && <p className="text-xs text-slate-700" data-final-pay-saved>{info.saved.choice_words}</p>}
       {note && <p className={`text-xs ${note.ok ? "text-emerald-700" : "text-red-700"}`} role="status">{note.text}</p>}
       {p && (
-        <IadmModal open onClose={() => setPrompt(null)} product="stella" size="md" eyebrow="STELLA PAYROLL" title={p.title || PW.finalPay} subtitle={p.sub}
-          footer={(
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={outline} disabled={busy} onClick={() => put("later")} data-tour="worker-final-pay-later">{p.later_label || "Later"}</button>
-              <button type="button" className={filled} style={fill} disabled={busy || !choice} onClick={() => choice && put(choice)} data-tour="worker-final-pay-set">{p.set_label || "Set final pay"}</button>
-              {/* Codex final-pay (8 Dec 2026): Set final pay was grey with no reason. */}
-              {!choice && <span className="self-center text-xs text-slate-500" data-final-pay-left>Pick how to pay it, then Set final pay. Later keeps the last day and decides nothing yet.</span>}
-            </div>
-          )}>
-          <div className="space-y-3 px-5 py-4" data-tour="worker-final-pay-window">
+        <div className="space-y-3 rounded-lg border-2 p-4" style={{ borderColor: ACCENT }} data-final-pay-inline>
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: ACCENT }}>STELLA PAYROLL</div>
+            <div className="text-sm font-semibold text-gray-900">{p.title || PW.finalPay}</div>
+            {p.sub && <div className="text-xs text-gray-600">{p.sub}</div>}
+          </div>
+          <p className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-800" data-final-pay-starts>{PW.finalPayStarts}</p>
+          <div className="space-y-3" data-tour="worker-final-pay-window">
             {p.deadline_words && <p className="rounded-md bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800" data-final-pay-deadline>{p.deadline_words}</p>}
             <dl className="divide-y divide-gray-100 rounded-md border border-gray-200">
               {(p.rows || []).map((x) => <div key={x.k} className="flex flex-wrap justify-between gap-3 px-3 py-2 text-sm"><dt className="text-gray-600">{x.k}</dt><dd className="tabular-nums text-gray-900">{x.v}</dd></div>)}
@@ -206,7 +203,13 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
             {p.crew_words && <p className="text-xs text-gray-500">{p.crew_words}</p>}
             {note && !note.ok && <p className="text-xs text-red-700" role="alert">{note.text}</p>}
           </div>
-        </IadmModal>
+          <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-3" data-final-pay-actions>
+                <button type="button" className={outline} disabled={busy} onClick={() => put("later")} data-tour="worker-final-pay-later">{p.later_label || "Later"}</button>
+                <button type="button" className={filled} style={fill} disabled={busy || !choice} onClick={() => choice && put(choice)} data-tour="worker-final-pay-set">{p.set_label || "Set final pay"}</button>
+                {/* Codex final-pay (8 Dec 2026): Set final pay was grey with no reason. */}
+                {!choice && <span className="self-center text-xs text-slate-500" data-final-pay-left>Pick how to pay it, then Set final pay. Later keeps the last day and decides nothing yet.</span>}
+              </div>
+        </div>
       )}
     </section>
   );
