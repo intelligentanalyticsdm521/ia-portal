@@ -1,4 +1,5 @@
 import { emergencyActAsHeaders } from './emergencyActAs';
+import { shareInFlight } from './newestRead';
 import { getCurrentTenantOverride } from './tenantContext';
 import { decidePathOk } from './team';
 import { ARION_PLAN_PATHS, ARION_SCOPE_PREFIX, SLOW_MODEL_MS } from './agentKnowledge';
@@ -271,7 +272,14 @@ function fetchWithTimeout(url: string, options: RequestInit, timeoutMs = 20000):
     .finally(() => clearTimeout(id));
 }
 
-async function requestJson<T>(params: {
+/** The same read asked twice at once is one request (Codex phone r8, 9 Dec 2026: one site switch read forms and spam-summary 3 times each). */
+const getsInFlight = new Map<string, Promise<unknown>>();
+function requestJson<T>(params: Parameters<typeof requestJsonOnce>[0]): Promise<T> {
+  if ((params.method && params.method !== 'GET') || params.body !== undefined) return requestJsonOnce<T>(params);
+  return shareInFlight(getsInFlight, `${params.tenantId}|${params.baseUrl}${params.path}`, () => requestJsonOnce<T>(params)) as Promise<T>;
+}
+
+async function requestJsonOnce<T>(params: {
   baseUrl: string;
   path: string;
   bearerToken: string;

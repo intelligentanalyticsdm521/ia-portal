@@ -25,15 +25,15 @@ test("1 Home on a phone: a Digital Presence row links straight to the Dashboard 
 
 const mk = (n) => Array.from({ length: n }, (_, i) => ({ siteId: `S${i}`, primaryDomain: `site${i}.example.com`, wpUrl: null, createdAt: `2026-0${(i % 9) + 1}-01T00:00:00Z` }));
 
-test("2 Site picker: the newest site is first and marked New; the rest keep their order", () => {
+test("2 Site picker: the newest site is first and marked New; the rest follow newest to oldest", () => {
   const sites = mk(12);
   const o = pickerOptions(sites, "S3", "S3", "");
   assert.equal(o.length, 12);
   assert.equal(o[0].isNew, true);
   assert.equal(o.filter((x) => x.isNew).length, 1);
   assert.equal(o.find((x) => x.siteId === "S3").isMain, true);
-  const rest = o.slice(1).map((x) => x.siteId);
-  assert.deepEqual(rest, sites.map((s) => s.siteId).filter((id) => id !== o[0].siteId));
+  const at = (id) => Date.parse(sites.find((s) => s.siteId === id).createdAt || "") || -Infinity;
+  for (let i = 1; i < o.length; i++) assert.ok(at(o[i - 1].siteId) >= at(o[i].siteId));
 });
 
 test("2 Site picker: a search narrows by name and keeps the picked site", () => {

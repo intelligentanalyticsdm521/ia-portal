@@ -16,7 +16,7 @@
  * published (the Publish bar here, or Website > Pages).
  */
 import { postCounts, isScheduledPost } from './postCounts';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { openAskArgus } from '../../lib/askArgusOpen';
 import { ChevronLeft } from 'lucide-react';
 import { IadmModal } from '../../components/IadmModal';
@@ -165,8 +165,11 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
   const [importOpen, setImportOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
+  // Only the newest read counts: a slow answer for the site you left must not replace (or blank) the site you are on.
+  const readNo = useRef(0);
   const load = useCallback(async (keep: LandingChange | null = null) => {
-    try { setData(reconcileReload(await ops.postsState(siteId), keep)); setError(null); } catch (e) { setError((e as Error).message); }
+    const mine = ++readNo.current;
+    try { const s = await ops.postsState(siteId); if (mine === readNo.current) { setData(reconcileReload(s, keep)); setError(null); } } catch (e) { if (mine === readNo.current) setError((e as Error).message); }
   }, [ops, siteId]);
   /* A landing page saved or deleted: the card (N of M used, Bring posts over) follows the save's own answer
      at once; the reload after it only confirms (16 Nov 2026: the card kept "0 of 5 used" until a reload). */
@@ -304,7 +307,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       />
     );
   }
-  if (!data && !error) return <Loading message="Reading your posts…" />;
+  if (!data && !error) return <Loading message="Reading your posts…" onRetry={() => { void load(); }} />;
   if (reading && data) {
     return (
       <PostReader post={reading} landing={data.landings.find((l) => String(l.landingId).toLowerCase() === String(reading.landingId).toLowerCase()) ?? null} domain={domain}

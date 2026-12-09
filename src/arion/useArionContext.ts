@@ -4,6 +4,7 @@ import { useAppState } from '../app/AppState';
 import { useAccessToken } from '../auth/useAccessToken';
 import { getViewAsTenantId } from '../lib/viewAsTenant';
 import { defaultSite, primarySiteId } from './siteLabel';
+import { shareInFlight } from '../lib/newestRead';
 import { useBusinessWebsite } from '../lib/businessContact';
 import {
   ArionApiError,
@@ -167,6 +168,15 @@ import {
  * plus an `arionApi` object matching the standalone `createArionApi` shape so that
  * ARION pages can work unchanged inside the Portal.
  */
+/**
+ * One site-list read at a time per business (Codex phone r8, 9 Dec 2026: one site switch fired GET /arion/sites 10 times, one per
+ * page piece that calls this hook). Callers that ask while a read is in flight share its answer.
+ */
+const sitesInFlight = new Map<string, Promise<Awaited<ReturnType<typeof listArionSites>>>>();
+export function sharedListArionSites(p: Parameters<typeof listArionSites>[0]) {
+  return shareInFlight(sitesInFlight, `${p.baseUrl}|${p.tenantId}`, () => listArionSites(p));
+}
+
 export function useArionContext() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { activeTenantId } = useAppState();
@@ -209,6 +219,10 @@ export function useArionContext() {
   // client gets its own slot.
   const effectiveTenantId = (getViewAsTenantId() || activeTenantId || '').toLowerCase();
   const storageKey = effectiveTenantId ? `arion.activeSiteId.${effectiveTenantId}` : null;
+  // The latest address, read by the site-list read below without making it start again on every site switch.
+  const searchParamsRef = useRef(searchParams);
+  searchParamsRef.current = searchParams;
+  const readNo = useRef(0);
   const urlSiteId = searchParams.get('siteId');
   const storedSiteId = storageKey ? (typeof window !== 'undefined' ? localStorage.getItem(storageKey) : null) : null;
   const selectedSiteId = urlSiteId || storedSiteId;
@@ -242,15 +256,19 @@ export function useArionContext() {
       return;
     }
 
+    const mine = ++readNo.current;
     setLoading(true);
     setError(null);
     try {
       const token = await getToken();
-      const response = await listArionSites({
+      const response = await sharedListArionSites({
         baseUrl: apiBaseUrl,
         bearerToken: token.accessToken,
         tenantId: activeTenantId,
       });
+      // A later read (or a later site pick) has taken over: this answer is stale and changes nothing.
+      if (mine !== readNo.current) return;
+      const searchParams = searchParamsRef.current;
       const nextSites = response.sites || [];
       setSites(nextSites);
 
@@ -276,6 +294,7 @@ export function useArionContext() {
         setSearchParams(next, { replace: true });
       }
     } catch (err) {
+      if (mine !== readNo.current) return;
       if (err instanceof ArionApiError) {
         setError(err.status === 403 ? "ARION isn't part of this business's plan." : `ARION could not be reached (error ${err.status}). Reload the page to try again.`);
       } else {
@@ -283,10 +302,9 @@ export function useArionContext() {
       }
       console.error(err);
     } finally {
-      setLoading(false);
-      setSitesAnswered(true);
+      if (mine === readNo.current) { setLoading(false); setSitesAnswered(true); }
     }
-  }, [activeTenantId, apiBaseUrl, getToken, searchParams, setSearchParams]);
+  }, [activeTenantId, apiBaseUrl, getToken, setSearchParams, storageKey]);
 
   useEffect(() => {
     refresh();
@@ -326,7 +344,7 @@ export function useArionContext() {
     return {
       async listSites() {
         const b = await base();
-        return listArionSites(b);
+        return sharedListArionSites(b);
       },
 
       async getOverview(siteId?: string) {

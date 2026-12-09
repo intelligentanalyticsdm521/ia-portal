@@ -8,6 +8,7 @@
  * header), so this work never edits the shared client while other work is in it.
  */
 import { useCallback, useMemo } from 'react';
+import { shareInFlight } from '../../lib/newestRead';
 import { useAppState } from '../../app/AppState';
 import { useAccessToken } from '../../auth/useAccessToken';
 import { emergencyActAsHeaders } from '../../lib/emergencyActAs';
@@ -207,12 +208,13 @@ export interface PostsForPublish { landings: PostLanding[]; posts: PublishedPost
 /** redirects: old WordPress addresses that now go to the posts (SEO > Redirects); filesLeft: links in the posts to files still on WordPress. Absent from an older arion-api. */
 export interface ImportResult { found: number; imported: number; skipped: number; renamed: number; pictures: number; picturesMissed: number; redirects?: number; filesLeft?: number; from: string }
 
+const siteGetsInFlight = new Map<string, Promise<unknown>>();
 export function useSiteOps() {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
   const baseUrl = String(import.meta.env.VITE_ARION_API_BASE_URL || '').replace(/\/$/, '');
 
-  const request = useCallback(async <T,>(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<T> => {
+  const requestOnce = useCallback(async <T,>(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<T> => {
     const token = await getToken();
     const viewAs = getCurrentTenantOverride();
     const tenant = viewAs && viewAs.trim() ? viewAs.trim() : (activeTenantId || '');
@@ -248,6 +250,11 @@ export function useSiteOps() {
     }
     return body as T;
   }, [activeTenantId, baseUrl, getToken]);
+  /* The same read asked twice at once is one request (Codex phone r8, 9 Dec 2026). */
+  const request = useCallback(<T,>(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<T> => {
+    if ((init.method && init.method !== 'GET') || init.body !== undefined) return requestOnce<T>(path, init);
+    return shareInFlight(siteGetsInFlight, `${activeTenantId || ''}|${baseUrl}${path}`, () => requestOnce<T>(path, init)) as Promise<T>;
+  }, [requestOnce, activeTenantId, baseUrl]);
 
   /** A file from arion-api (piece 7: Download your site, Export to WordPress), saved under the name it gives. */
   const download = useCallback(async (path: string): Promise<string> => {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useArionContext } from '../useArionContext';
@@ -214,7 +214,21 @@ export function MiniBarChart({ values, height }: { values: number[]; height?: nu
 }
 
 /* ── Loading / Error / Empty ── */
-export function Loading({ message }: { message?: string }) {
+/** How long a Loading line waits before it offers Try again (Codex phone r8, 9 Dec 2026: a switched site sat on Loading forever). */
+export const LOADING_GIVE_UP_MS = 10000;
+
+export function Loading({ message, onRetry }: { message?: string; onRetry?: () => void }) {
+  const [late, setLate] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLate(true), LOADING_GIVE_UP_MS); return () => clearTimeout(t); }, []);
+  if (late) {
+    return (
+      <div style={{ padding: 24, color: 'var(--text-muted)' }} data-loading-gave-up>
+        <div>Couldn't load this.</div>
+        <button type="button" onClick={() => { setLate(false); if (onRetry) onRetry(); else window.location.reload(); }}
+          style={{ marginTop: 8, minHeight: 44, padding: '0 16px', borderRadius: 8, border: '1px solid #D1D5DB', background: '#fff', fontWeight: 600, cursor: 'pointer' }}>Try again</button>
+      </div>
+    );
+  }
   return <div style={{ padding: 24, color: 'var(--text-muted)' }}>{message || 'Loading...'}</div>;
 }
 

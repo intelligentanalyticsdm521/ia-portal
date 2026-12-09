@@ -71,7 +71,7 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
               <>
               {sites.length > SITE_SEARCH_FROM && (
                 <input
-                  type="search" data-site-search aria-label="Search your websites" placeholder="Search websites"
+                  type="search" data-site-search aria-label="Search your websites" placeholder={`Search ${sites.length} websites`}
                   value={siteQuery} onChange={(e) => setSiteQuery(e.target.value)}
                   style={{ fontSize: 14, border: '1px solid #D1D5DB', borderRadius: 6, padding: '4px 8px', width: '100%', minHeight: 36 }}
                 />
