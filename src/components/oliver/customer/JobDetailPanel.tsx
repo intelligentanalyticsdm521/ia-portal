@@ -314,17 +314,21 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot, onOpenCustomer 
         await reload();
         onChanged?.();
       }}
-      onAssignWorker={async (workerId) => {
+      onAssignWorker={async (workerId, hooks) => {
+        // Ask before writing (PTO r4): the server answers 409 worker_off BEFORE it saves anything, so the question comes
+        // first, with no "Assigning..." and no save; only a Book anyway saves (and only then does the button say Assigning...).
         try {
           await api.post(`/dispatch/assign`, { job_id: jobId, worker_id: workerId });
         } catch (e) {
           const off = offWordsFromError(e);
           if (!off) throw e;
-          if (!(await askFirst(off))) return;
+          if (!(await askFirst(off))) return "not_booked" as const;
+          hooks?.saving();
           await api.post(`/dispatch/assign`, { job_id: jobId, worker_id: workerId, confirm_off: true });
         }
         await reload();
         onChanged?.();
+        return "booked" as const;
       }}
     />
     {askFirstWindow}
@@ -376,7 +380,7 @@ type JobLayoutProps = {
   isTerminal: boolean;
   changeStatus: (s: string) => Promise<void>;
   onAssignmentHours: (assignmentId: string, hours: number | null) => Promise<void>;
-  onAssignWorker: (workerId: string) => Promise<void>;
+  onAssignWorker: (workerId: string, hooks?: { saving: () => void }) => Promise<"booked" | "not_booked">;
 };
 
 type JobTab = "details" | "lines" | "workers" | "activity" | "proof";
@@ -950,7 +954,7 @@ function AddWorkerControl({
   api, onAssign, alreadyAssigned,
 }: {
   api: { get: <T>(p: string) => Promise<T> };
-  onAssign: (workerId: string) => Promise<void>;
+  onAssign: (workerId: string, hooks?: { saving: () => void }) => Promise<"booked" | "not_booked">;
   alreadyAssigned: string[];
 }) {
   const [open, setOpen] = useState(false);
@@ -958,6 +962,9 @@ function AddWorkerControl({
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  /** Pressed Assign, waiting to hear whether the person is off: the button says nothing about saving yet. */
+  const [checking, setChecking] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<string | null>(null);
   const assignedSet = new Set(alreadyAssigned);
 
   async function openPicker() {
@@ -971,17 +978,20 @@ function AddWorkerControl({
   }
 
   async function assign(workerId: string) {
-    setBusy(workerId); setErr(null);
+    const first = (workers.find((w) => w.id === workerId)?.name || "They").split(" ")[0];
+    setChecking(workerId); setErr(null); setOutcome(null);
     try {
-      await onAssign(workerId);
-      setOpen(false);
+      const r = await onAssign(workerId, { saving: () => setBusy(workerId) });
+      if (r === "not_booked") setOutcome(`Not booked. ${first} stays off this job.`);
+      else { setOutcome(`${first} is booked on this job.`); setOpen(false); }
     } catch (e) { setErr((e as Error).message); }
-    finally { setBusy(null); }
+    finally { setBusy(null); setChecking(null); }
   }
 
   if (!open) {
     return (
       <div style={{ marginTop: 10 }}>
+        {outcome && <div role="status" style={{ fontSize: 12, fontWeight: 600, color: outcome.startsWith("Not booked") ? "#B45309" : "#047857", marginBottom: 6 }} data-assign-outcome>{outcome}</div>}
         <button
           type="button" onClick={openPicker}
           style={{
@@ -1005,6 +1015,7 @@ function AddWorkerControl({
           Cancel
         </button>
       </div>
+      {outcome && <div role="status" style={{ fontSize: 12, fontWeight: 600, color: outcome.startsWith("Not booked") ? "#B45309" : "#047857", marginBottom: 6 }} data-assign-outcome>{outcome}</div>}
       {err && (
         <div style={{ background: "#FEE2E2", border: "1px solid #FECACA", color: "#991B1B", borderRadius: 6, padding: "6px 10px", fontSize: 11, marginBottom: 8 }}>
           {err}
@@ -1035,7 +1046,7 @@ function AddWorkerControl({
                   <span style={{ fontSize: 10, color: "#94A3B8", fontStyle: "italic" }}>already assigned</span>
                 ) : (
                   <button
-                    type="button" onClick={() => assign(w.id)} disabled={busy === w.id}
+                    type="button" onClick={() => assign(w.id)} disabled={busy === w.id || checking === w.id}
                     style={{
                       fontSize: 11, padding: "4px 10px",
                       background: "#fff", color: brandColor("#0C4A60"),
