@@ -32,7 +32,8 @@ test("scheduler: SlotPicker uses them, clears the summary on a day change and sh
   assert.match(s, /daysToAsk\(/); assert.match(s, /mergeDayAnswers\(/);
   assert.match(s, /void loadDays\(\[day\], true\)/);
   assert.match(s, /onPickDay=\{\(d\) => \{ if \(!typed && value && !sameDay\(d, new Date\(value\.startUtc\)\)\) onChange\(null\)/);
-  assert.match(s, /taken: !s\.available/);
+  // OLIVER r3 (9 Dec): booked times stay pressable, struck through, and offer the nearest open times (was taken: !s.available).
+  assert.match(s, /data-time-taken="true"/);
   assert.match(s, /outside your working hours/);
 });
 
