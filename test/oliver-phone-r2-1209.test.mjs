@@ -145,7 +145,7 @@ test("New job: Create job stays in view, says what an unscheduled job is, and a 
   const cp = read("src/components/oliver/customer/CreatePanels.tsx");
   assert.match(cp, /data-new-job-footer style=\{\{ position: "sticky", bottom: 0/);
   assert.match(cp, /data-new-job-unscheduled-note/);
-  assert.match(cp, /so this makes the job without a day\. You can schedule it next, from the job\./);
+  assert.match(cp, /so Create job saves it without a day\. You can schedule it next, from the job\./);
   const sp = read("src/components/oliver/scheduling/SlotPicker.tsx");
   assert.match(sp, /data-slot-picker-next-open/);
   assert.match(sp, /Next open days:/);
