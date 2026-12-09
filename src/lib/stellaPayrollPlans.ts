@@ -240,7 +240,7 @@ export interface ExtraCheck {
 }
 export interface ExtraCheckForm { worker_id: string; reason: string; for_pay_date: string; hours: string; rate: string; amount: string; method: string; check_number: string }
 export interface FinalPayData {
-  on: boolean; title?: string; sub?: string; deadline_words?: string; rows?: Array<{ k: string; v: string }>; total?: { k: string; v: string };
+  on: boolean; title?: string; sub?: string; deadline_words?: string; pay_date?: string; pay_date_words?: string; default_choice?: "next_payroll" | "extra_check"; rows?: Array<{ k: string; v: string }>; total?: { k: string; v: string };
   /** Said when the final pay works out to $0.00: what to pick next. */
   zero_words?: string | null;
   pto?: { policy_pays: boolean | null; ask_policy_words?: string; hours: number | null; hours_label: string; hint: string;

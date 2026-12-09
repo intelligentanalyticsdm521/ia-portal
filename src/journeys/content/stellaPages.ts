@@ -885,7 +885,7 @@ export const STELLA_PAGES: PageContentMap = {
       },
       {
         title: "Bring in your old payroll",
-        body: "On Authority, the header's Bring in your old payroll opens at once, with no payroll run started: drop your old payroll's reports and IDA fills in your year so far. The checklist says which reports are Needed before you can save and which only Help us check (optional). A scanned PDF IDA cannot read shows Replace with a CSV, with an Upload CSV button on its row and a line saying whether saving is blocked. On the results, Enter totals opens a person's totals right there.",
+        body: "On Authority, the header's Bring in your old payroll opens at once, with no payroll run started: drop your old payroll's reports and IDA fills in your year so far. The checklist says which reports are Needed before you can save and which only Help us check (optional). A scanned PDF IDA cannot read shows Replace with a CSV, with an Upload CSV button on its row and a line saying whether saving is blocked. On the results, every person's row has Enter totals, which opens their totals right there. The same page is in the Payroll menu as Bring in your old payroll.",
         targetSelector: '[data-tour="payroll-bring-in-old"]',
         placement: "left",
         whenMissing: "Bring in your old payroll shows in the header on Authority. Press Next.",

@@ -60,6 +60,8 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
   const overview = useStellaPayroll(useEffectiveTenantId());
   const path = `/ledger/payroll/stella/people/${encodeURIComponent(workerId)}/final-pay`;
   const [info, setInfo] = useState<FinalPayData | null>(null);
+  /** The last day as the window opened: Cancel puts it back in one press. */
+  const [originalDay, setOriginalDay] = useState<string | null>(null);
   const [day, setDay] = useState("");
   const [prompt, setPrompt] = useState<FinalPayData | null>(null);
   const [choice, setChoice] = useState<"next_payroll" | "extra_check" | "">("");
@@ -74,7 +76,9 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
     try {
       const d = await get<FinalPayData>(path);
       setInfo(d);
-      setDay(d?.saved?.last_day_worked ? String(d.saved.last_day_worked).slice(0, 10) : "");
+      const was = d?.saved?.last_day_worked ? String(d.saved.last_day_worked).slice(0, 10) : "";
+      setDay(was);
+      setOriginalDay((o) => (o === null ? was : o));
     } catch { setInfo(null); }
   }, [get, path]);
   useEffect(() => { if (ready) void load(); }, [ready, load]);
@@ -122,7 +126,7 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
       const d = await get<FinalPayData>(`${path}?last_day=${encodeURIComponent(lastDay)}`);
       if (!d?.on) return;
       setPrompt(d);
-      setChoice((d.saved?.choice === "next_payroll" || d.saved?.choice === "extra_check") ? d.saved.choice : "");
+      setChoice((d.saved?.choice === "next_payroll" || d.saved?.choice === "extra_check") ? d.saved.choice : (d.default_choice || ""));
       setPolicy(d.pto?.policy_pays ?? null);
       // Tracked: the box holds only a typed override (empty = IDA's number from the balance).
       setHours(d.pto?.tracked ? (d.pto.overridden ? String(d.pto.hours ?? "") : "") : d.pto?.hours == null ? "" : String(d.pto.hours));
@@ -148,6 +152,22 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
       if (to) navigate(to);
     } catch (e) { setNote({ ok: false, text: apiErrorMessage(e) }); }
     finally { setBusy(false); }
+  };
+  /** Cancel: the last day goes back to what it was when the window opened (one press, no Clear + Save), and the panel closes. */
+  const cancel = async () => {
+    const was = originalDay || "";
+    const nowSaved = info?.saved?.last_day_worked ? String(info.saved.last_day_worked).slice(0, 10) : "";
+    setNote(null);
+    if (nowSaved !== was) {
+      setBusy(true);
+      try {
+        const r = await send<FinalPayData>("PUT", path, { last_day_worked: was || null });
+        setInfo((i) => ({ ...(i || { on: true }), ...(was ? (r.data || {}) : { saved: null }), on: true }));
+        setNote({ ok: true, text: was ? "Back to the last day it was." : "Last day removed: it is back to how it was." });
+      } catch (e) { setNote({ ok: false, text: apiErrorMessage(e) }); setBusy(false); return; }
+      setBusy(false);
+    }
+    setDay(was); setPrompt(null);
   };
   const clear = async () => {
     setBusy(true); setNote(null);
@@ -180,6 +200,7 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
           </div>
           <p className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-800" data-final-pay-starts>{PW.finalPayStarts}</p>
           <div className="space-y-3" data-tour="worker-final-pay-window">
+            {p.pay_date_words && <p className="rounded-md bg-gray-50 px-3 py-2 text-xs font-semibold text-gray-900" data-final-pay-date>{p.pay_date_words}</p>}
             {p.deadline_words && <p className="rounded-md bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800" data-final-pay-deadline>{p.deadline_words}</p>}
             <dl className="divide-y divide-gray-100 rounded-md border border-gray-200">
               {(p.rows || []).map((x) => <div key={x.k} className="flex flex-wrap justify-between gap-3 px-3 py-2 text-sm"><dt className="text-gray-600">{x.k}</dt><dd className="tabular-nums text-gray-900">{x.v}</dd></div>)}
@@ -233,10 +254,10 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
             {note && !note.ok && <p className="text-xs text-red-700" role="alert">{note.text}</p>}
           </div>
           <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-3" data-final-pay-actions>
-                <button type="button" className={outline} disabled={busy} onClick={() => put("later")} data-tour="worker-final-pay-later">{p.later_label || "Later"}</button>
+                <button type="button" className={outline} disabled={busy} onClick={() => void cancel()} data-tour="worker-final-pay-later" data-final-pay-cancel>{p.later_label || "Cancel"}</button>
                 <button type="button" className={filled} style={fill} disabled={busy || !choice} onClick={() => choice && put(choice)} data-tour="worker-final-pay-set">{p.set_label || "Set final pay"}</button>
                 {/* Codex final-pay (8 Dec 2026): Set final pay was grey with no reason. */}
-                {!choice && <span className="self-center text-xs text-slate-500" data-final-pay-left>Pick how to pay it, then Set final pay. Later keeps the last day and decides nothing yet.</span>}
+                {!choice && <span className="self-center text-xs text-slate-500" data-final-pay-left>Pick how to pay it, then Set final pay. Cancel puts the last day back as it was.</span>}
               </div>
         </div>
       )}

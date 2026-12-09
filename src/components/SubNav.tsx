@@ -1075,6 +1075,8 @@ const STELLA_NAV: SubNavConfig = {
         // Payroll review (STELLA Payroll plans, approved 7 Dec 2026, decision 7): the quarterly review and forecasts,
         // tabs Review | Forecasts. Only on the Authority plan; anyone else who opens the address sees "See Authority".
         { key: "stella_payroll_runs", id: "stella_payroll_review", label: "Payroll review", route: "/app/services/stella_payroll_runs?view=review", stellaPayrollReview: true },
+        // Codex payroll r6 (9 Dec 2026): Bring in your old payroll straight from the Payroll menu (Authority, the plan that has it), not only through Run payroll.
+        { key: "stella_payroll_runs", id: "stella_payroll_bring_in", label: "Bring in your old payroll", route: "/app/services/stella_payroll_runs?view=run&step=switch", stellaPayrollReview: true },
       ],
     },
     {

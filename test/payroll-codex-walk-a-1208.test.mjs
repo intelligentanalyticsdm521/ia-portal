@@ -35,5 +35,5 @@ test("Payroll runs links to Run payroll for IDA payroll setup", () => {
 });
 test("final pay says what Set final pay waits on", () => {
   const src = fs.readFileSync(new URL("../src/components/stella/PayrollFinalPay.tsx", import.meta.url), "utf8");
-  assert.match(src, /\{!choice && <span [^>]*data-final-pay-left>Pick how to pay it, then Set final pay\. Later keeps the last day and decides nothing yet\.<\/span>\}/);
+  assert.match(src, /\{!choice && <span [^>]*data-final-pay-left>Pick how to pay it, then Set final pay\. Cancel puts the last day back as it was\.<\/span>\}/);
 });

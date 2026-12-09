@@ -169,7 +169,9 @@ export function PayrollSwitchPage() {
                               ))}
                             </dl>
                           )}
-                          {p.worker_id && p.status !== "not_in_old" && (
+                          {/* Codex payroll r6 (9 Dec 2026): every row has Enter totals straight away, with no selecting first. */}
+                          {!p.worker_id && p.status !== "not_in_old" && <div style={{ marginTop: 4, ...faint }} data-switch-enter-totals-wait>Answer "Who is this?" to enter this person's totals.</div>}
+                          {p.worker_id && (
                             <div style={{ marginTop: 4 }}>
                               <button type="button" style={btn()} onClick={() => setTotalsFor(p.worker_id!)} data-switch-person-link={p.key} data-switch-enter-totals>Enter totals</button>
                             </div>

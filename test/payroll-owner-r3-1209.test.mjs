@@ -18,5 +18,5 @@ test("r3-4. the Tour and How To name the summary's deposits and promise and the 
   const h = rd("src/help/howto/stella-payroll.ts");
   assert.match(h, /deposits and the promise are on the summary itself/);
   assert.match(h, /one compact grid/);
-  assert.match(h, /Enter totals, on each person/);
+  assert.match(h, /Enter totals, on every person/);
 });
