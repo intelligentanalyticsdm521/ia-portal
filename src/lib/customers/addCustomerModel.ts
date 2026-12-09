@@ -437,6 +437,18 @@ export function matchKey(s: AddCustomerState): string {
     sentLocations(s).map((l) => [t(l.street).toLowerCase(), t(l.zip), l.own ? t(l.contact.email).toLowerCase() : "", l.own ? t(l.contact.phone) : ""])]);
 }
 
+/**
+ * Codex r9: ask the look-up while the owner is still typing, not when they leave a box: once a FULL email (or a full
+ * phone number) is in, on a person. The caller waits ~400 ms after the last keystroke. PURE.
+ */
+export const CHECK_DEBOUNCE_MS = 400;
+export function readyToCheck(s: AddCustomerState): boolean {
+  if (s.type !== "individual") return false;
+  const email = typedRows(s.person.emails).some((r) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(r.value.trim()));
+  const phone = typedRows(s.person.phones).some((r) => r.value.replace(/\D/g, "").length >= 10);
+  return email || phone;
+}
+
 /** Is there anything typed worth asking the look-up about? */
 export function worthChecking(s: AddCustomerState): boolean {
   if (s.type === "individual") return typedRows(s.person.emails).length > 0 || typedRows(s.person.phones).length > 0;

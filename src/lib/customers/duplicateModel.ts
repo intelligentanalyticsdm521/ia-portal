@@ -180,12 +180,13 @@ export function holdReason(matches: CustomerMatch[], answers: Answers, shown: Re
  * surprises: "Drew Zzfive already has this email. Add these details to Drew instead?" and the one-press button. null for a
  * match that is not a person already in the records (those keep the card at the foot of the form). PURE.
  */
-export function inlineMatchWords(m: CustomerMatch): { text: string; button: string; first: string } | null {
+export function inlineMatchWords(m: CustomerMatch): { text: string; button: string; first: string; open: string; to: string } | null {
   if (m.kind !== "person" || !(m.case === "already_customer" || m.case === "spark_contact")) return null;
   const name = String(m.name || "").trim() || "This person";
   const first = name.split(/\s+/)[0];
-  const what = m.matched_on === "phone" ? "this phone number" : "this email";
-  return { text: `${name} already has ${what}. Add these details to ${first} instead?`, button: `Add these details to ${name}`, first };
+  // Codex r9: at the top of the form, under the name: "<name> is already in your contacts", then the two buttons.
+  return { text: `${name} is already in your contacts`, button: `Add these details to ${first}`, first, open: `Open ${first}`,
+    to: `/app/services/spark_contacts?contactId=${m.id}` };
 }
 
 /** The matches the foot card still shows: those the inline card under the email/phone does not already cover (a match shows once). */

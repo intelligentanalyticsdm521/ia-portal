@@ -50,7 +50,7 @@ import { SparkExtras } from "./SparkExtras";
 import { OliverExtras } from "./OliverExtras";
 import {
   ADD_DOORS, BUSINESS_POINT_LABELS, ROLE_OPTIONS, OLD_ADD_FORMS_KEPT,
-  initialAddState, saveProblems, toSaveBody, matchKey, worthChecking, recordName,
+  initialAddState, saveProblems, toSaveBody, matchKey, worthChecking, readyToCheck, CHECK_DEBOUNCE_MS, recordName,
   savedLines, savedSentence, typedNote, savedNextSteps, savedOpenLink, usedRecordFor, usedDetailsLines, apiRefusal, mainContactUnknown,
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
@@ -159,6 +159,14 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
     if (!ready || saved) return;
     if (matchKey(s) !== checkedKey.current) void runCheck(s);
   }, [ready, saved, s, runCheck]);
+
+  // Codex r9: the look-up runs while typing (a full email or phone, after a short pause), not only when a box is left.
+  useEffect(() => {
+    if (!open || !ready || saved || !readyToCheck(s) || matchKey(s) === checkedKey.current) return;
+    const id = window.setTimeout(() => void runCheck(s), CHECK_DEBOUNCE_MS);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, ready, saved, matchKey(s), s.person.first, s.person.last]);
 
   // Linking (or unlinking) the business is picked from a list, not typed, so no box is left
   // with the new answer in it: ask again when the link changes after a look-up has run.
@@ -364,19 +372,20 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
             {!biz ? (
               <>
                 <PersonFields testid="add-person" heading="The person" value={s.person} onChange={(person) => patch({ person })}
-                  showTitle={false} accent={accent} tour={tour} />
-                {/* Codex r8: the match, here under the email and phone boxes, the moment one is left. */}
-                {!oliver && shownMatches.map((m) => {
-                  const w = inlineMatchWords(m);
-                  if (!w) return null;
-                  return (
-                    <div key={matchId(m)} role="status" data-testid="add-inline-match" className="-mt-1 flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] text-amber-950">
-                      <span className="min-w-0 flex-1 basis-56">{w.text}</span>
-                      <button type="button" className="rounded-md border border-amber-400 bg-white px-3 py-1 text-[12.5px] font-semibold text-slate-900" data-testid="add-inline-match-press"
-                        onClick={() => pressAnswer(matchId(m), "use")}>{w.button}</button>
-                    </div>
-                  );
-                })}
+                  showTitle={false} accent={accent} tour={tour}
+                  afterName={!oliver ? shownMatches.map((m) => {
+                    const w = inlineMatchWords(m);
+                    if (!w) return null;
+                    return (
+                      <div key={matchId(m)} role="status" data-testid="add-inline-match" className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] text-amber-950">
+                        <span className="min-w-0 flex-1 basis-48 font-semibold">{w.text}</span>
+                        <button type="button" className="rounded-md border border-amber-400 bg-white px-3 py-1 text-[12.5px] font-semibold text-slate-900" data-testid="add-inline-match-press"
+                          onClick={() => pressAnswer(matchId(m), "use")}>{w.button}</button>
+                        <button type="button" className="rounded-md border border-slate-300 bg-white px-3 py-1 text-[12.5px] font-semibold text-slate-800" data-testid="add-inline-match-open"
+                          onClick={() => { onClose(); navigate(w.to); }}>{w.open}</button>
+                      </div>
+                    );
+                  }) : null} />
                 <div className="flex flex-col gap-2">
                   <div className={addGroupHeadCls}><span>{oliver ? "Service address" : "Address"}</span></div>
                   <AddressRow testid="add-address" value={s.address} onChange={(address) => patch({ address })} />
