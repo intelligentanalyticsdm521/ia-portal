@@ -234,6 +234,21 @@ export function defaultLocationId(locations: readonly CustomerLocation[]): strin
   return flagged ? flagged.location_id : null;
 }
 
+/**
+ * The customer's MAIN location for a new job (Codex money-loop r8, 9 Dec 2026: "had to assess/select a location in an extra pane").
+ * One location: it. Several: the one flagged default, else the first by sort order (the main/billing address). Never null when
+ * there is any active location; the others stay one tap away as chips. `defaultLocationId` (never guess) still rules the forms
+ * where a wrong site is costly to undo.
+ */
+export function mainLocationId(locations: readonly CustomerLocation[]): string | null {
+  const live = locations.filter((l) => !l.is_archived);
+  if (!live.length) return null;
+  if (live.length === 1) return live[0].location_id;
+  const flagged = live.find((l) => l.is_default);
+  if (flagged) return flagged.location_id;
+  return [...live].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0].location_id;
+}
+
 /** One line of address, the way every card and option prints it. */
 export function formatLocationAddress(l: Pick<CustomerLocation, "address_line1" | "address_line2" | "city" | "state" | "postal_code"> | null | undefined): string {
   if (!l) return "";

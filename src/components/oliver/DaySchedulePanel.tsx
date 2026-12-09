@@ -69,7 +69,7 @@ interface PendingCreate {
   customerId: string;
   kind: "job" | "quote";
   subject: { kind: "company" | "person"; id: string; viewAs?: "homeowner" | "business" | null } | null;
-  prefill?: { scheduled_start: string; scheduled_end: string };
+  prefill?: { scheduled_start?: string; scheduled_end?: string; service_address_id?: string | null };
 }
 
 /** An instant as the `YYYY-MM-DDTHH:MM` local value New job's time boxes read. PURE. */
@@ -173,14 +173,14 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
   // pressed, and a New quote pick still made a job. Continue now only opens
   // the customer window at the panel that was picked; the time rides along
   // into New job's start and end, and the job exists only after Create job.
-  function openCreate(slot: Slot, r: { customerId: string; kind: "job" | "quote"; subject?: { kind: "company" | "person"; id: string; viewAs?: "homeowner" | "business" | null } | null }) {
+  function openCreate(slot: Slot, r: { customerId: string; kind: "job" | "quote"; locationId?: string | null; subject?: { kind: "company" | "person"; id: string; viewAs?: "homeowner" | "business" | null } | null }) {
     setBooking(null);
     setPending({
       customerId: r.customerId,
       kind: r.kind,
       subject: r.subject ?? null,
       prefill: r.kind === "job"
-        ? { scheduled_start: localInputValue(slot.startUtc), scheduled_end: localInputValue(slot.endUtc) }
+        ? { scheduled_start: localInputValue(slot.startUtc), scheduled_end: localInputValue(slot.endUtc), service_address_id: r.locationId ?? null }
         : undefined,
     });
   }

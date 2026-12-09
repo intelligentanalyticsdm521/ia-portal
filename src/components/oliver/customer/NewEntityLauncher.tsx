@@ -138,6 +138,7 @@ export function NewEntityLauncher({ defaultKind = "job", api, onCancel, onResolv
             value={picked}
             onChange={setPicked}
             scope="oliver"
+            preselectMain
             onCreateCustomer={(typed) => { setTypedName(typed); setCreatingCustomer(true); }}
           />
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 16, paddingTop: 12, borderTop: "1px solid #F1F5F9" }}>

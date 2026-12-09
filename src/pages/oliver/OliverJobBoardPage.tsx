@@ -211,7 +211,7 @@ export function OliverJobBoardPage() {
   // The launcher now answers with the SITE too, so the create panel below
   // opens with the location already chosen rather than asking a second time.
   const [pendingNew, setPendingNew] = useState<{
-    customerId: string; kind: "job" | "quote";
+    customerId: string; kind: "job" | "quote"; locationId?: string | null;
     subject?: { kind: "company" | "person"; id: string; viewAs?: "homeowner" | "business" | null } | null;
     viewAs?: "homeowner" | "business" | null;
   } | null>(null);
@@ -617,9 +617,9 @@ export function OliverJobBoardPage() {
           defaultKind="job"
           api={{ get, post }}
           onCancel={() => setLauncherOpen(false)}
-          onResolved={({ customerId, kind, subject }) => {
+          onResolved={({ customerId, kind, subject, locationId }) => {
             setLauncherOpen(false);
-            setPendingNew({ customerId, kind, subject });
+            setPendingNew({ customerId, kind, subject, locationId });
           }}
         />
       )}
@@ -631,6 +631,7 @@ export function OliverJobBoardPage() {
           customerLumenId={pendingNew.subject?.id}
           initialCreating={pendingNew.kind}
           viewAs={pendingNew.viewAs ?? pendingNew.subject?.viewAs}
+          prefillJob={pendingNew.kind === "job" && pendingNew.locationId ? { service_address_id: pendingNew.locationId } : undefined}
           onClose={() => setPendingNew(null)}
           onChanged={reload}
           api={{ get, post, patch, del }}

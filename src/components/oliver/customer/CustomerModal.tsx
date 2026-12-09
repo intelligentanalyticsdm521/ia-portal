@@ -232,7 +232,7 @@ export interface CustomerModalProps {
   /** Optional — when opening straight into the job create panel from the
    *  Calendar Day View, prefill scheduled_start / scheduled_end with the
    *  clicked timeslot. Format: local `YYYY-MM-DDTHH:MM` (no tz). */
-  prefillJob?: { scheduled_start?: string; scheduled_end?: string };
+  prefillJob?: { scheduled_start?: string; scheduled_end?: string; service_address_id?: string | null };
 
   onClose: () => void;
   onChanged?: () => void;

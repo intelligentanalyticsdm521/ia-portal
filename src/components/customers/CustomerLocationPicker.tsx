@@ -38,7 +38,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import {
   type MixedCustomerRow, type CustomerLocation, type PersonRole, type BillingProfile,
   mustPickLocation, defaultLocationId, formatLocationAddress, jobSummary,
-  siteContactFor, personName, resolveBillTo, pickerRowTypeLabel, orderPickerRows,
+  siteContactFor, personName, resolveBillTo, pickerRowTypeLabel, orderPickerRows, mainLocationId,
 } from "../../lib/customerModel";
 import { brandColor } from "../../config/brand";
 import { AddCustomerDrawer } from "./AddCustomerDrawer";
@@ -90,6 +90,8 @@ export interface CustomerLocationPickerProps {
    * a question whose answer goes nowhere.
    */
   customerOnly?: boolean;
+  /** New job (Codex r8): with several locations and none flagged default, the main one is preselected (never an empty pane). */
+  preselectMain?: boolean;
 }
 
 const inputS: React.CSSProperties = {
@@ -120,7 +122,7 @@ const inlineInputS: React.CSSProperties = { padding: "6px 8px", fontSize: 12, bo
 
 export function CustomerLocationPicker({
   value, onChange, multi = false, lockedCustomer = null,
-  scope = "all", showSummary = true, onCreateCustomer, createDoor, onLocationsLoaded, customerOnly = false,
+  scope = "all", showSummary = true, onCreateCustomer, createDoor, onLocationsLoaded, customerOnly = false, preselectMain = false,
 }: CustomerLocationPickerProps) {
   const [adding, setAdding] = useState(false);
   const { get, post, ready } = useSparkApi();
@@ -246,7 +248,7 @@ export function CustomerLocationPicker({
   const selectedIds = value.locationIds;
   useEffect(() => {
     if (!locations.length || selectedIds.length) return;
-    const pre = defaultLocationId(locations);
+    const pre = preselectMain ? mainLocationId(locations) : defaultLocationId(locations);
     if (pre) onChange({ customer: value.customer, locationIds: [pre] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locations]);

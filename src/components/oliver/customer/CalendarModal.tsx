@@ -146,6 +146,7 @@ export function CalendarModal({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [prefillStart, setPrefillStart] = useState<string | null>(null);
   const [prefillCustomerId, setPrefillCustomerId] = useState<string | null>(null);
+  const [prefillLocationId, setPrefillLocationId] = useState<string | null>(null);
   /** The same customer as LUMEN addresses them — the only way to open a COMPANY. */
   const [prefillSubject, setPrefillSubject] = useState<{ kind: "company" | "person"; id: string; viewAs?: "homeowner" | "business" | null } | null>(null);
   const [createMode, setCreateMode] = useState<"job" | "quote" | null>(null);
@@ -375,8 +376,9 @@ export function CalendarModal({
           defaultKind="job"
           api={{ get, post }}
           onCancel={() => { setPickerOpen(false); setPrefillStart(null); }}
-          onResolved={({ customerId, kind, subject }) => {
+          onResolved={({ customerId, kind, subject, locationId }) => {
             setPrefillCustomerId(customerId);
+            setPrefillLocationId(locationId ?? null);
             setPrefillSubject(subject ?? null);
             setCreateMode(kind);
             setPickerOpen(false);
@@ -392,7 +394,7 @@ export function CalendarModal({
           viewAs={prefillSubject?.viewAs}
           initialSection={createMode === "quote" ? "quotes" : "jobs"}
           initialCreating={createMode}
-          prefillJob={createMode === "job" && prefillStart ? { scheduled_start: prefillStart } : undefined}
+          prefillJob={createMode === "job" ? (prefillStart || prefillLocationId ? { ...(prefillStart ? { scheduled_start: prefillStart } : {}), service_address_id: prefillLocationId } : undefined) : undefined}
           onClose={() => {
             setCreateMode(null);
             setPrefillCustomerId(null);
