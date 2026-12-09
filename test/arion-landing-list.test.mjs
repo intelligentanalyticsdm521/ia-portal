@@ -45,7 +45,7 @@ test("no change, or no state yet, is left alone", () => {
 test("the hub applies the save's answer before it reloads, and the reload reconciles", () => {
   const hub = fs.readFileSync(new URL("../src/arion/sites/PostsHub.tsx", import.meta.url), "utf8");
   assert.match(hub, /setData\(\(d\) => applyLandingChange\(d, change\)\)/);
-  assert.match(hub, /setData\(reconcileReload\(await ops\.postsState\(siteId\), keep\)\)/);
+  assert.match(hub, /setData\(reconcileReload\(s, keep\)\)/);
   assert.match(hub, /onClose=\{\(msg, change\) => \{ setLandingModal\(null\); if \(msg\) setNote\(msg\); landingChanged\(change \?\? null\); \}\}/);
   assert.match(hub, /\{ deleted: landing\.landingId \}/);
 });

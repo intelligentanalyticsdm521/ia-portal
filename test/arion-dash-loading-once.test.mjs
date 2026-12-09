@@ -47,7 +47,7 @@ test("3. the Dashboard uses the rule, and the read answers on success, failure a
   assert.match(page, /setData\(null\);\s*setAnsweredFor\(selectedSiteId\);\s*return;/, "nothing to read still answers");
   assert.match(page, /\} finally \{\s*setAnsweredFor\(selectedSiteId\);\s*\}/, "success and failure both answer");
   const ctx = read("src/arion/useArionContext.ts");
-  assert.match(ctx, /\} finally \{\s*setLoading\(false\);\s*setSitesAnswered\(true\);/);
+  assert.match(ctx, /\} finally \{\s*if \(mine === readNo\.current\) \{ setLoading\(false\); setSitesAnswered\(true\); \}/);
   assert.match(ctx, /setSites\(\[\]\);\s*setSitesAnswered\(true\);/, "no business: answered");
   assert.match(ctx, /not configured\.'\);\s*setSitesAnswered\(true\);/, "no ARION address: answered (the error shows)");
   assert.match(read("src/pages/arion/useArionSites.ts"), /sitesAnswered, error, refresh \};/);

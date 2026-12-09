@@ -37,6 +37,12 @@ export function postsOnChannel(posts: ChannelPost[], platform: string, now: numb
   return posts.filter((p) => inThisMonth(p.when, now) && p.platforms.map((x) => x.toLowerCase()).includes(platform.toLowerCase()));
 }
 
+/** The channel's newest posts of any month (newest first), for a channel with none this month. */
+export function latestOnChannel(posts: ChannelPost[], platform: string, n = 3): ChannelPost[] {
+  const t = (p: ChannelPost) => { const v = Date.parse(String(p.when || "")); return Number.isFinite(v) ? v : 0; };
+  return posts.filter((p) => p.platforms.map((x) => x.toLowerCase()).includes(platform.toLowerCase())).sort((a, b) => t(b) - t(a)).slice(0, n);
+}
+
 export function postsWithNoNetwork(posts: ChannelPost[], now: number = Date.now()): ChannelPost[] {
   return posts.filter((p) => inThisMonth(p.when, now) && p.platforms.length === 0);
 }

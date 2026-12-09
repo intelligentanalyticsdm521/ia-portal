@@ -150,7 +150,9 @@ export function pickerOptions(sites: SiteLike[], mainSiteId: string | null | und
   let newest = -1;
   sites.forEach((s, i) => { if (stamp(s) > (newest < 0 ? -Infinity : stamp(sites[newest]))) newest = i; });
   const all: PickerOption[] = sites.map((s, i) => ({ siteId: s.siteId, label: labels[i], isNew: i === newest, isMain: s.siteId === mainSiteId, added: addedWords(s.createdAt), domain: String(s.primaryDomain || hostOf(s.wpUrl) || "") }));
-  const ordered = newest > 0 ? [all[newest], ...all.filter((_, i) => i !== newest)] : all;
+  // Recently added first (Codex phone r8, 9 Dec 2026: the second test website was hard to find among 12): newest to oldest,
+  // sites with no date keep their list order at the end.
+  const ordered = all.map((o, i) => ({ o, i, t: stamp(sites[i]) })).sort((a, b) => (b.t === a.t ? a.i - b.i : b.t - a.t)).map((x) => x.o);
   const q = query.trim().toLowerCase();
   return q ? ordered.filter((o) => o.label.toLowerCase().includes(q) || o.siteId === activeSiteId) : ordered;
 }

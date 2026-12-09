@@ -5,6 +5,7 @@
  * server's plain words (BuildApiError).
  */
 import { send } from '../build/buildApi';
+import { forgetSitesCache, writesSiteList } from '../sitesCache';
 import type { DomainRow } from '../build/buildApi';
 
 export interface Offer {
@@ -88,7 +89,10 @@ const ARION_BASE = () => String(import.meta.env?.VITE_ARION_API_BASE_URL || '').
 export function addWebsiteTransport(o: { getToken: () => Promise<string>; tenantId: string; extraHeaders?: () => Record<string, string> }, fetchImpl: typeof fetch = (...a) => fetch(...a), base = ARION_BASE()): AddTransport {
   return async <T,>(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}) => {
     const token = await o.getToken();
-    return send<T>(`${base}/arion/sites/add-website${path}`, init, { Authorization: `Bearer ${token}`, 'x-tenant-key': o.tenantId, ...(o.extraHeaders ? o.extraHeaders() : {}) }, fetchImpl);
+    const done = send<T>(`${base}/arion/sites/add-website${path}`, init, { Authorization: `Bearer ${token}`, 'x-tenant-key': o.tenantId, ...(o.extraHeaders ? o.extraHeaders() : {}) }, fetchImpl);
+    // Adding a website (and its domain check) changes the site list: the next ARION page asks again.
+    if (writesSiteList(init.method, '/arion/sites/add-website')) void done.then(forgetSitesCache, forgetSitesCache);
+    return done;
   };
 }
 

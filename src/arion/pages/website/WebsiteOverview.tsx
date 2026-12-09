@@ -50,7 +50,31 @@ export function WebsiteOverview() {
       </div>
     );
   }
-  return <>{aiCard}<WordPressSiteOverview /></>;
+  /* The inquiries sit HERE, beside the overview and not inside it (Codex phone r8, 9 Dec 2026): the overview swaps itself for
+     Loading while it reads, and anything inside it was unmounted and read again afterwards (one site switch read forms and
+     spam-summary twice). Here they stay mounted and keep their own loading line, so one switch is one read of each. */
+  return (
+    <>
+      {aiCard}
+      <WordPressSiteOverview />
+      {activeSiteId && (
+        <div style={{ marginTop: 14, marginBottom: 14 }} data-website-inquiries>
+          {/* Is the robot check enough? This month's received / stopped / got through (22 Oct 2026). */}
+          <SpamStoppedLine siteId={activeSiteId} />
+          <WebsiteInquiries siteId={activeSiteId} arionApi={arionApi} />
+        </div>
+      )}
+      {/* Below the inquiries, as it always was; it lives here too so nothing swaps it out. */}
+      {activeSiteId && (
+        <ConsultingUpsell
+          headline="Your website is the foundation: let {agency} handle hosting, security, and uptime"
+          subtext="Full-service managed WordPress with {agency}'s proactive monitoring. Zero downtime, automatic updates, quarterly optimization reviews."
+          serviceType="IT & Hosting Management"
+          triggerPage="website-overview"
+        />
+      )}
+    </>
+  );
 }
 
 function WordPressSiteOverview() {
@@ -522,21 +546,6 @@ function WordPressSiteOverview() {
       {/* Website inquiries + the per-form "Send this form to my SPARK inbox"
           switch (features audit row 41, 2026-10-11). The only screen that
           shows an ARION-only business what its website took. */}
-      {siteId && (
-        <div style={{ marginTop: 14, marginBottom: 14 }}>
-          {/* Is the robot check enough? This month's received / stopped / got through (22 Oct 2026). */}
-          <SpamStoppedLine siteId={siteId} />
-          <WebsiteInquiries siteId={siteId} arionApi={arionApi} />
-        </div>
-      )}
-
-      <ConsultingUpsell
-        headline="Your website is the foundation: let {agency} handle hosting, security, and uptime"
-        subtext="Full-service managed WordPress with {agency}'s proactive monitoring. Zero downtime, automatic updates, quarterly optimization reviews."
-        serviceType="IT & Hosting Management"
-        triggerPage="website-overview"
-      />
-
       {psL && <div style={{ padding: 6, fontSize: 11, color: '#94A3B8' }}>Checking plugin status…</div>}
 
       {/* Apply / Restore IA Defaults modal */}

@@ -39,8 +39,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
-import { monthStartYmd } from "../../lib/socialLimits";
-import { channelPostsFrom, postHref, postsOnChannel, postsWithNoNetwork, type ChannelPost } from "../../lib/socialChannelPosts";
+import { channelPostsFrom, latestOnChannel, postHref, postsOnChannel, postsWithNoNetwork, type ChannelPost } from "../../lib/socialChannelPosts";
 import { Plug, Unplug, AlertTriangle, RefreshCcw, Lock, ShieldCheck, Loader2 } from "lucide-react";
 import { useAccessToken } from "../../auth/useAccessToken";
 import { BRAND } from "../../config/brand";
@@ -188,9 +187,12 @@ export function SocialChannelsPage() {
   useEffect(() => {
     if (!sparkApi.ready) return;
     let live = true;
+    // The last 120 days to the end of next month: this month's rows, and the latest posts when a channel has none this month.
     const d = new Date();
-    const end = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
-    sparkApi.get<unknown>(`/api/v1/my-brand/social/posts?${new URLSearchParams({ from: monthStartYmd(), to: end })}`)
+    const ymd = (t: number) => new Date(t).toISOString().slice(0, 10);
+    const from = ymd(d.getTime() - 120 * 86400000);
+    const end = ymd(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 2, 0));
+    sparkApi.get<unknown>(`/api/v1/my-brand/social/posts?${new URLSearchParams({ from, to: end })}`)
       .then((r) => { if (live) setMonthPosts(channelPostsFrom(r)); }, () => { /* the rows are additive */ });
     return () => { live = false; };
   }, [sparkApi.ready]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -518,6 +520,7 @@ export function SocialChannelsPage() {
                 onChangePages={canChoose ? () => changePages(def.key) : undefined}
                 changeBusy={changeBusy === def.key}
                 posts={postsOnChannel(monthPosts, def.key)}
+                latest={latestOnChannel(monthPosts, def.key)}
               />
             );
           })}
@@ -678,12 +681,15 @@ function ApprovalWorkflowToggle() {
 }
 
 /** This month's posts on a channel as rows that open the post (the Hub opens it from ?post=). */
-export function ChannelPostRows({ posts, bare = false }: { posts: ChannelPost[]; bare?: boolean }) {
-  const shown = posts.slice(0, 5);
+export function ChannelPostRows({ posts, latest = [], bare = false }: { posts: ChannelPost[]; latest?: ChannelPost[]; bare?: boolean }) {
+  // None this month: the label stays honest and the channel's latest posts are one tap away (Codex phone r8, 9 Dec 2026).
+  const fallback = posts.length === 0 && latest.length > 0;
+  const list = fallback ? latest : posts;
+  const shown = list.slice(0, 5);
   return (
     <div className={bare ? "mt-2" : "mb-4"} data-channel-posts>
-      {!bare && <div className="mb-1 text-xs font-semibold text-slate-700">Posts this month ({posts.length})</div>}
-      {posts.length === 0 ? (
+      {!bare && <div className="mb-1 text-xs font-semibold text-slate-700" data-channel-posts-label>{fallback ? "Latest posts (none this month yet)" : `Posts this month (${posts.length})`}</div>}
+      {list.length === 0 ? (
         <div className="text-[11px] text-slate-500" data-channel-posts-empty>No posts this month.</div>
       ) : (
         <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
@@ -697,7 +703,7 @@ export function ChannelPostRows({ posts, bare = false }: { posts: ChannelPost[];
           ))}
         </ul>
       )}
-      {posts.length > shown.length && <div className="mt-1 text-[11px] text-slate-500">{posts.length - shown.length} more in Social Hub.</div>}
+      {list.length > shown.length && <div className="mt-1 text-[11px] text-slate-500">{list.length - shown.length} more in Social Hub.</div>}
     </div>
   );
 }
@@ -724,9 +730,11 @@ interface ChannelCardProps {
   onSwitchAccount?: () => void;
   /** This month's posts on this channel: rows that open the post. */
   posts?: ChannelPost[];
+  /** Its newest posts of any month, shown when there are none this month. */
+  latest?: ChannelPost[];
 }
 
-export function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisconnect, locked = false, comingSoon, needs = "a higher plan", pageNames, onChangePages, changeBusy = false, switchLabel, onSwitchAccount, posts }: ChannelCardProps) {
+export function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisconnect, locked = false, comingSoon, needs = "a higher plan", pageNames, onChangePages, changeBusy = false, switchLabel, onSwitchAccount, posts, latest }: ChannelCardProps) {
   const state: "none" | "active" | "expired" =
     !connection ? "none" :
     connection.status === "active" ? "active" :
@@ -778,7 +786,7 @@ export function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, 
         </dl>
       )}
 
-      {posts && <ChannelPostRows posts={posts} />}
+      {posts && <ChannelPostRows posts={posts} latest={latest} />}
 
       <div className="mt-auto flex items-center gap-2">
         {comingSoon && state === "none" && (
