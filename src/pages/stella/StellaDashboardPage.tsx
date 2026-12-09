@@ -38,6 +38,7 @@ import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { StellaDashboardView } from "./StellaDashboardView";
 import { StellaPayrollDashboardCard } from "../../components/stella/StellaPayrollDashboardCard";
+import { StellaDashboardQuickLinks } from "../../components/stella/StellaDashboardQuickLinks";
 import { StellaGlanceCards, type GlanceOverview } from "./StellaGlanceCards";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import type { StellaSetupStep } from "./stellaSetupSteps";
@@ -166,6 +167,7 @@ export function StellaDashboardPage() {
         </div>
       ) : needs ? (
         <>
+        {!roleInfo.allowedServiceKeys && <StellaDashboardQuickLinks />}
         <StellaGlanceCards overview={glance} bankSyncLocked={bankSyncLocked} customersOwe={roleInfo.allowedServiceKeys ? null : customersOwe} />
         {!roleInfo.allowedServiceKeys && <StellaPayrollDashboardCard />}
         <StellaDashboardView setupSteps={setupSteps} needs={needs} allowedServiceKeys={roleInfo.allowedServiceKeys} features={featureGate.features} showMoveLine={moveDone === false} />

@@ -5,7 +5,7 @@ import { HELD_INVITE_OFF, HELD_NO_INVITE, heldPill, isHeld, isInactive, onTheCre
 import { WorkerRecordSummary } from "../../components/oliver/WorkerRecordSummary";
 // STELLA Payroll (plans mockup part 7, approved 7 Dec 2026): Last day worked, and the final pay prompt. Shows only
 // for a business that added STELLA Payroll.
-import { WorkerLastDay, WorkerFinalPayJump } from "../../components/stella/PayrollFinalPay";
+import { WorkerLastDay, WorkerFinalPayJump, commitPendingLastDay } from "../../components/stella/PayrollFinalPay";
 import { OliverTimeOffRequestsPage } from "./OliverTimeOffRequestsPage";
 import { PAY_TYPE_OPTIONS, payTypesFor, workerPayWords, type PayType } from "../../lib/payEstimate";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -548,6 +548,8 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
       }
       // F-74 — replace category assignments (idempotent PUT)
       await api.put(`/service-categories/by-worker/${workerIdForSync}`, { category_ids: selectedCategoryIds }).catch(() => null);
+      // A new last day with its final-pay step open: save it and stay, so the step is what the owner sees next.
+      if (!isNew && await commitPendingLastDay(workerIdForSync)) return;
       onSaved(homeNote, `${worker!.first_name || ""} ${worker!.last_name || ""}`.trim() || "the worker");
     } catch (e) {
       // A user past the plan's number (3.9): the sentence and the way up; the drawer and what was typed stay.

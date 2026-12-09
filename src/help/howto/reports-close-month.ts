@@ -55,6 +55,7 @@ export const TOPIC: HelpTopic = {
         "earnings report",
       ],
       steps: [
+        "The quickest way: open Ledger & Reporting → Dashboard and press Profit & Loss at the top. It opens your Net profit report for the month, with Month and Cash or Accrual basis right above it. On a narrow screen the list of other reports folds under Change report, so the Net profit table is the first thing you see.",
         "Open Ledger & Reporting → Insights → Overview (Insights is the last group of the menu).",
         "In Open an area at the top, pick Profitability.",
         "Under Reports in this area, click Profit & Loss. The report opens as a full table, with every report of the area on the left; click the one you want.",
@@ -81,7 +82,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Close the month", route: "/app/services/stella_ledger_accounting?view=month_end&step=close" },
       steps: [
         "First clear the month's lines on Ledger & Reporting → Ledger → Inbox, and check the reports above.",
-        "Open Ledger & Reporting → Month end → Close the month. Month end is three steps in order: 1 Review, 2 Reconcile, 3 Close.",
+        "Open Ledger & Reporting → Month end → Close the month. Month end is three steps in order: 1 Review, 2 Reconcile, 3 Close. When no bank line needs a category and every account is matched to its statement, it opens straight on 3 Close.",
         "Read the top card: it says what closing is for and, if anything is left (bank lines with no category, accounts not yet matched to their statement), lists each with a button. It says Safe to close only when nothing is left. If your ledger is out, STELLA refuses to close; check the trial balance first.",
         "Click Close a period. The box lists anything still left for the month and says what closing anyway does (those lines are locked as they are; the button then reads Close anyway, and IDA asks once more before it closes: Yes, close it or Not yet).",
         "Set From and To to the first and last day of the month, and add Notes on what you reviewed.",

@@ -90,7 +90,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "On STELLA Free, Finish setting up on the Dashboard starts with Import a statement: download a statement from your bank and use + Record > Import a statement. The other steps are the ones below, without Mark your personal card.",
-        "Open Ledger & Reporting → Dashboard. Finish setting up lists six steps: Connect your bank and card, Mark your personal card, Confirm your chart of accounts, Set your sales-tax rate, Review your first statement and Give your accountant access. Each row opens the page where it's done.",
+        "Open Ledger & Reporting → Dashboard. At the top, Profit & Loss opens your Net profit report and Bills opens your bills. Finish setting up lists six steps: Connect your bank and card, Mark your personal card, Confirm your chart of accounts, Set your sales-tax rate, Review your first statement and Give your accountant access. Each row opens the page where it's done.",
         "The tabs are Needs you, Set up and Go to. Needs you shows the Ledger inbox, Bills, You paid out of pocket and Month-end close. Click a tile to open the page that sorts it out. Beside Profit & Loss and Cash in the bank, Customers owe you shows the same total as Invoicing & Administration → Billing → Invoices.",
         "Connect your bank: open Settings (the gear) → STELLA → Bank and card accounts and click Connect a bank or card. Your bank's own sign-in opens; your sign-in details go to your bank, never to STELLA.",
         "No connection, or on STELLA Free? Open Ledger & Reporting → Ledger → Inbox, click + Record and pick Import a statement to bring in the PDF statement or a CSV file.",
@@ -131,9 +131,9 @@ export const TOPIC: HelpTopic = {
       ],
       open: { label: "Open Bills", route: "/app/services/stella_bills" },
       steps: [
-        "Open Ledger & Reporting → Bills, Assets & Budgets → Bills and click Record a bill.",
+        "Open Ledger & Reporting → Bills, Assets & Budgets → Bills (or press Bills at the top of the Ledger & Reporting Dashboard) and click Record a bill. In the What it is for box, type a few letters (veh, fuel, rent): the list narrows as you type.",
         "Type in the Supplier box to find them: your suppliers are listed first, names that only came from your bank feed second under Seen on your bank feed. Not there? Click + New supplier, fill in the Add vendor or customer window and it comes back picked. Then type Their bill number if it has one, the Bill date and the Due date. Add each line with What it is for (a Category: type to search, so typing fuel finds Vehicle & Fuel, no scrolling), a Description and the amount, with the tax included.",
-        "Add a Note if you want to remember anything, then save. The bill goes straight into your books as money you owe, and shows under Owed right now (and Overdue when it is past its due date).",
+        "Add a Note if you want to remember anything, then save. The bill goes straight into your books as money you owe, and shows under Owed right now (and Overdue when it is past its due date). The new bill's row is marked Just added and tinted, and every bill shows when it was added, so two look-alike bills from the same supplier can be told apart.",
         "When you pay it, open the bill. Under Pay this bill, enter the Amount, the date under Paid on, the account under From, and a Check / reference, then click the Pay button, which shows the amount. The bill shows This bill is settled once it is paid in full.",
         "A bill entered by mistake can be removed with Void this bill, which shows only on a bill with no payment on it.",
         "No bank connected yet? The Dashboard's glance cards have a Connect a bank account link that opens Settings (the gear) → STELLA → Bank and card accounts.",

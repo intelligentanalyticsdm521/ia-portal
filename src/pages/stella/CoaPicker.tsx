@@ -92,6 +92,10 @@ export function CoaPicker({
           maxHeight: isPhone ? 300 : 260, overflowY: "auto", background: "#fff",
           border: `1px solid ${STELLA_PETAL}`, borderRadius: 8, boxShadow: "0 8px 24px rgba(11,28,36,0.14)",
         }}>
+          {/* Codex money-loop r3 (9 Dec 2026): the list opened full and was scanned; it narrows as you type, and says so. */}
+          <div data-coa-hint style={{ position: "sticky", top: 0, background: "#F8FAFC", padding: "5px 10px", fontSize: 11, color: "#475569", borderBottom: `1px solid ${STELLA_PETAL}` }}>
+            {query.trim() ? `${matches.length} match${matches.length === 1 ? "" : "es"} for "${query.trim()}"` : "Type to narrow the list (try veh, fuel, rent)."}
+          </div>
           {hasEmpty && (
             <button type="button" tabIndex={-1} role="option" aria-selected={!value}
               onMouseDown={(e) => { e.preventDefault(); pick(null); }} onMouseEnter={() => setHi(0)}

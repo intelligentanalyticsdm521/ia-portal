@@ -335,7 +335,7 @@ export const TOPIC: HelpTopic = {
         "A bank line for a bill you already paid in STELLA, or for a receipt you already booked, is the bank's copy of money that is in your books. Give it a category and the cost is counted twice. Match it, and it is counted once.",
       ],
       steps: [
-        "Open Ledger & Reporting → Ledger → Inbox. When STELLA is sure, What we think reads Already in your books, with the bill payment or the receipt, and for a receipt the category it is filed under, and the row's button reads Match.",
+        "Open Ledger & Reporting → Ledger → Inbox. When a receipt or a bill looks like the line, What we think says so (Already in your books when STELLA is sure; Matches the supplier bill, with its number and category, when it only looks like it) and it wins over any learned guess such as Personal. When STELLA is sure, What we think reads Already in your books, with the bill payment or the receipt, and for a receipt the category it is filed under, and the row's button reads Match.",
         "When STELLA is sure which of your books the line is, press Match on the row: it matches at once, the line leaves the Inbox, and the note at the top has Undo to put it straight back. When STELLA is not sure, Match opens the line's window instead.",
         "Click Match (or click the row). The line's window opens with the box Already in your books? and the best match shown at once, with the reasons: Same amount, Check number matches, Name matches, Same day.",
         "Click Match to the bill payment, or Match to the receipt. The line leaves the Inbox and the cost stays counted once, from the bill or the receipt.",

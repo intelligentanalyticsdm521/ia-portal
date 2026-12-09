@@ -23,6 +23,13 @@ export const STELLA_PAGES: PageContentMap = {
       "Start here. The Dashboard pulls together what cuts across all of STELLA: what's left to set up, what's waiting on you, and a way into every part. Each feature still has its own page: this is the one that tells you which to open first.",
     onPage: [
       {
+        title: "Profit & Loss and Bills, first",
+        body:
+          "Two links sit at the very top: Profit & Loss opens your Net profit report for the month, and Bills opens what you owe your suppliers.",
+        targetSelector: '[data-tour="stella-dashboard-quick-links"]',
+        placement: "bottom",
+      },
+      {
         title: "Three numbers on top",
         body:
           "Profit & Loss for the month, Cash in the bank, and Customers owe you: the same total Billing > Invoices shows, with what is late. The third card shows once you have sent an invoice.",
