@@ -162,6 +162,19 @@ export function PayrollSwitchPage() {
                   </div>
                 ))}
               </div>
+              {!!data.year_so_far?.people.length && (
+                <div style={card} data-switch-year-so-far>
+                  <div style={h3}>{data.year_so_far.title}</div>
+                  <div style={{ ...faint, marginBottom: 6 }}>{data.year_so_far.words}</div>
+                  {data.year_so_far.people.map((p) => (
+                    <div key={p.worker_id} onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) setTotalsFor({ id: p.worker_id, name: p.name }); }}
+                      style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, borderTop: `1px solid ${P.line}`, padding: "6px 0", fontSize: 13, color: P.ink, cursor: "pointer" }} data-year-so-far-row={p.worker_id}>
+                      <b>{p.name}</b>
+                      <button type="button" style={btn()} onClick={() => setTotalsFor({ id: p.worker_id, name: p.name })} data-switch-enter-totals data-year-so-far-enter>Enter totals</button>
+                    </div>
+                  ))}
+                </div>
+              )}
               <div><button type="button" style={btn("primary", !data.can_see_found)} disabled={!data.can_see_found} onClick={() => go("found")} data-tour="payroll-switch-see-found">{data.found_label}</button></div>
             </>
           ) : data.found ? (
