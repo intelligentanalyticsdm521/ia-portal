@@ -152,8 +152,12 @@ export function NewPageDialog(p: NewPageDialogProps) {
             <label style={{ ...label, display: "flex", gap: 8, alignItems: "center", fontWeight: 400 }}>
               <input type="checkbox" data-testid="ds-new-page-search" checked={f.showInSearch} onChange={(e) => { const v = e.target.checked; setF((x) => ({ ...x, showInSearch: v })); }} /> Show this page in search engines
             </label>
-            <label style={{ ...label, display: "flex", gap: 8, alignItems: "center", fontWeight: 400 }}>
-              <input type="checkbox" data-testid="ds-new-page-menu" checked={f.addToMenu} onChange={(e) => { const v = e.target.checked; setF((x) => ({ ...x, addToMenu: v })); }} /> Add it to the menu
+            <label style={{ ...label, display: "flex", gap: 8, alignItems: "flex-start", fontWeight: 400 }}>
+              <input type="checkbox" data-testid="ds-new-page-menu" checked={f.addToMenu} onChange={(e) => { const v = e.target.checked; setF((x) => ({ ...x, addToMenu: v })); }} />
+              <span>
+                <span>Add it to the menu</span>
+                <span data-testid="ds-new-page-menu-note" style={{ display: "block", fontSize: 11, color: "#64748B" }}>The page joins your website's menu when you publish it. A draft is not in the live menu.</span>
+              </span>
             </label>
           </div>
           <div style={{ display: "grid", gap: 12, alignContent: "start" }}>

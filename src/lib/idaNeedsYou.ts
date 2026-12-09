@@ -51,7 +51,7 @@ export type NeedsAction =
    * the second yes, Decline). waitingOn: the consultant's own view of it ("Waiting on Nathan"; Take it back).
    */
   | { kind: "permission"; request: PermissionRequest; conversationId: string | null; chatId: string | null; owner?: boolean; waitingOn?: string | null }
-  | { kind: "review"; href: string; openHref: string | null; openLabel: string | null }
+  | { kind: "review"; href: string; openHref: string | null; openLabel: string | null; editHref?: string | null }
   | { kind: "approval"; flowId: string; approvalId: string }
   | { kind: "decision"; flowId: string; runId: string }
   | { kind: "held"; runId: string }
@@ -157,7 +157,8 @@ export function agentItems(rows: readonly NeedsYouRow[], now: Date = new Date())
       type: draftKindOf(r),
       held: !!r.decide?.approve?.edits_required,
       // Review and approve opens THIS draft on its role's page, not the whole queue (Codex r8: it opened 13 items).
-      action: { kind: "review" as const, href: agent ? agentRoute(agent, "needs-you", r.job_key || null, String(r.id)) : NEEDS_YOU_ROUTE, openHref: first?.href || null, openLabel: first?.label || null },
+      // A held post also carries Edit the words: the same page with the editor already open (Codex 9 Dec 2026 r2: two presses to reach it).
+      action: { kind: "review" as const, href: agent ? agentRoute(agent, "needs-you", r.job_key || null, String(r.id)) : NEEDS_YOU_ROUTE, openHref: first?.href || null, openLabel: first?.label || null, ...(agent && r.decide?.approve?.edits_required && ["blog", "social"].includes(draftKindOf(r)) ? { editHref: `${agentRoute(agent, "needs-you", r.job_key || null, String(r.id))}&edit=1` } : {}) },
     };
   });
 }

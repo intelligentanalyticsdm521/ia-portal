@@ -375,6 +375,15 @@ export function pageStateAt(site: DesignSite, index: number, live: LiveDesign): 
   return pageKey(liveSite.pages[j], j) === pageKey(doc, index) ? 'live' : 'changes';
 }
 
+/** The pill's words for a page: a draft whose link is already in the menu on screen says the menu shows it once it is published (Codex 9 Dec 2026 r2: the preview menu listed a draft the Pages list said was out of the menu). */
+export function stateWordsFor(site: DesignSite, index: number, state: PageState): string {
+  if (state !== 'draft') return STATE_WORDS[state];
+  const doc = site.pages[index];
+  if (!doc) return STATE_WORDS.draft;
+  const path = pagePathOf(doc, index);
+  return menuItems(site).some((i) => hrefOf(i) === path) ? `${STATE_WORDS.draft}: shows in the menu once published` : STATE_WORDS.draft;
+}
+
 /** A header's or footer's status: live as it is, changed since, or not on the website yet. */
 export function partStateOf(live: LiveDesign, part: { id: string; sections: Section[]; settings?: unknown }, draftPaths: string[] = []): PageState {
   if (!live.live) return 'draft';

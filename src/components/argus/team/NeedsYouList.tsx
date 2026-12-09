@@ -36,6 +36,8 @@ interface Props {
   /** Open on this one item only ("Review and approve" from Ask IDA's Needs you), with Show everything waiting. */
   onlyId?: string | null;
   onShowAll?: () => void;
+  /** With onlyId: that draft opens in its editor at once (Edit the words on Ask IDA's Needs you row). */
+  openEditor?: boolean;
 }
 
 /** Held for its words, ready to approve, or approved and waiting to go out: the list's status chips. PURE. */
@@ -81,7 +83,7 @@ function NeedsYouRowLine({ row, jobName, onOpen }: { row: NeedsYouRow; jobName: 
   );
 }
 
-export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRetry, chips, emptyWords, holds, onlyId, onShowAll }: Props) {
+export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRetry, chips, emptyWords, holds, onlyId, onShowAll, openEditor }: Props) {
   const [status, setStatus] = useState<"all" | "held" | "ready" | "publish">("all");
   const [openKey, setOpenKey] = useState<string | null>(null);
   const byAgent = chips?.picked ? rows.filter((r) => agentOfRow(r) === chips.picked) : rows;
@@ -174,7 +176,7 @@ export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRe
         return (
           <div key={key}>
             {rows && <button type="button" onClick={() => setOpenKey(null)} className="mb-1 text-[11px] font-semibold text-slate-600 underline" data-needs-row-close>Back to the list</button>}
-            <NeedsYouCard row={r} jobName={jobName} onDecide={onDecide} onChanged={onRetry} />
+            <NeedsYouCard row={r} jobName={jobName} onDecide={onDecide} onChanged={onRetry} openEditor={!!openEditor && !!onlyId && !!one} />
           </div>
         );
       })}

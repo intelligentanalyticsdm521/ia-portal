@@ -530,7 +530,7 @@ export function recheckSaid(r: Recheck | null, wasHeld: boolean): { ok: boolean;
 export function clearsWords(words: string | null | undefined): string | null {
   const t = str(words) || "";
   if (!/cannot back|no source given/i.test(t)) return null;
-  return "To clear each one: take the claim out, or say it as plain advice that names no university or agency, or name its source by adding it under Proof you allow in Your business. Then save: IDA checks them again.";
+  return "To clear each one: remove the claim, or name your source by adding it under Proof you allow in Your business. Then save: IDA checks them again.";
 }
 
 /**

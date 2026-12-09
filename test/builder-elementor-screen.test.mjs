@@ -477,7 +477,7 @@ describe("SCREEN LAW 18c — the verb button's tooltip is one word (round 3)", (
     assert.match(bar, /applyLabel=\{sendLabel\}/);
     assert.match(code(readSrc("design/ui/DesignBuilder.tsx")),
       // 9 Dec 2026 (pages draft/publish): the title is a page's or header's own (applyTitle, unset for a proposal) and it says Publishing… while it runs.
-      /<button type="button" style=\{gold\} onClick=\{apply\} data-testid="ds-apply" data-tour="ds-apply" title=\{props\.applyTitle\} disabled=\{applying\} aria-busy=\{applying \|\| undefined\}>\{applying && props\.applyBusy \? props\.applyBusy : props\.applyLabel \?\? "Use these changes"\}<\/button>/);
+      /<button type="button" style=\{gold\} onClick=\{apply\} data-testid="ds-apply" data-tour="ds-apply" title=\{props\.applyTitle\} disabled=\{applying \|\| !!applyReason\?\.blocks\} aria-busy=\{applying \|\| undefined\}>\{applying && props\.applyBusy \? props\.applyBusy : props\.applyLabel \?\? "Use these changes"\}<\/button>/);
   });
 });
 

@@ -1043,9 +1043,18 @@ export function fromJobLine(row: Pick<AgentActivityRow, "employee_key" | "job_ke
   return what ? `from ${who} · ${what}` : `from ${who}`;
 }
 
+/**
+ * ONE instruction per flag (Codex 9 Dec 2026 r2: a hold said "remove the named institution" and "add proof" together).
+ * A hold stored before the change still ends with the old advice (general advice that names no institution): it is said
+ * as the one line every claim without a source gets now. PURE.
+ */
+export function oneInstruction(words: string): string {
+  return words.replace(/\s*Write it as general advice that names no institution and makes no claim about what the business did\.?/g, " Remove the claim, or name your source.");
+}
+
 /** Why it waited: the server's sentence, else the older hold note, else the plain default. */
 export function heldWordsOf(row: Pick<AgentActivityRow, "held_words" | "hold_note">): string {
-  return (row.held_words || "").trim() || (row.hold_note || "").trim() || "It's waiting for you to look.";
+  return oneInstruction((row.held_words || "").trim() || (row.hold_note || "").trim() || "It's waiting for you to look.");
 }
 
 export function skipPrompt(reason: "optional" | "required" | undefined): string {

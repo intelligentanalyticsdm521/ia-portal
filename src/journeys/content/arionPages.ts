@@ -172,7 +172,7 @@ export const ARION_PAGES: PageContentMap = {
       {
         title: "+ New page",
         body: "Sets up a new page first: its name, address, search words, share picture, parent page, header and footer. Next: choose a template, or Start from an empty page. Website Studio then opens on the new page.",
-        more: "The fields: Page name (the Address, Search title and Search description fill in from it; the counters go to 60 and 160), Share picture, Parent page, Header and Footer (Whatever fits this page, or one for this page only), Show this page in search engines and Add it to the menu, with how it can look on Google. Next: choose a template shows only page templates (Home, About, Services, Contact, Landing / offer, Gallery, Blog list and Your templates).",
+        more: "The fields: Page name (the Address, Search title and Search description fill in from it; the counters go to 60 and 160), Share picture, Parent page, Header and Footer (Whatever fits this page, or one for this page only), Show this page in search engines and Add it to the menu (the page joins the menu when you publish it), with how it can look on Google. Next: choose a template shows only page templates (Home, About, Services, Contact, Landing / offer, Gallery, Blog list and Your templates).",
         targetSelector: '[data-tour="pages-new"]',
         placement: "bottom",
       },
@@ -193,7 +193,7 @@ export const ARION_PAGES: PageContentMap = {
         body: "Publish on a row sends that page to your live website (a draft joins your menu and sitemap), with its header and footer, its sitemap, robots.txt and llms.txt (a plain summary for AI tools). Your other pages stay as they are live. A note says which version went out, how many files were sent, unchanged and removed, with Open it. A line says whether your sitemap went to Google and Bing and how many changed pages went to IndexNow, or what was not sent and why. If a page holds a widget this version of Website Studio cannot publish, it says Published with a problem, naming the page and the widget. Website Studio's Publish does the same for the page open in it. With no host yet, a note above the list says so and Publish is held: press Talk to your service provider there to ask them to set one up.",
         targetSelector: '[data-tour="pages-row-publish"]',
         placement: "left",
-        whenMissing: "Every page is live with no unpublished changes, so each row shows View. Publish shows on a row once it is a draft or has unpublished changes. If your website has no host yet, Publish is held until your service provider sets one up (the note above the list).",
+        whenMissing: "Every page is live with no unpublished changes, so each row shows View. Publish shows on a row once it is a draft or has unpublished changes. If your website has no host yet, Publish is held and the words No host yet stand beside it, until your service provider sets one up (the note above the list).",
       },
     ],
     // Self Guided for "Build a web page" (Help; updated 6 Nov 2026 for + New page and Edit).

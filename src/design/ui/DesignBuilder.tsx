@@ -349,6 +349,11 @@ export interface DesignBuilderProps {
   publishStatus?: (site: DesignSite, page: number) => { label: string; tone: "live" | "draft" } | null;
   /** The final action's tooltip ("Publishes every page with this header"). */
   applyTitle?: string;
+  /**
+   * Why the final action will not work, said in words beside it BEFORE the press (Codex 9 Dec 2026 r2: "No host yet"
+   * only after Publish). blocks: the button is held too. null: nothing in the way.
+   */
+  applyReason?: (site: DesignSite, page: number) => { words: string; blocks: boolean } | null;
   /** Said, and the final action held, while it runs ("Publishing…"). */
   applyBusy?: string;
   /** The business's booking page, for the templates' Book now buttons. */
@@ -1556,6 +1561,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   ) : null;
   // Live / Draft / Unpublished changes (Pages draft + Publish, approved 9 Dec 2026), from the site on screen.
   const pubState = props.publishStatus ? props.publishStatus(site, page) : null;
+  const applyReason = props.applyReason ? props.applyReason(site, page) : null;
   const publishPill = pubState ? (
     <span data-testid="ds-publish-state" data-tour="ds-publish-state" data-state={pubState.tone} role="status"
       style={{ fontSize: 12, fontWeight: 600, padding: "5px 9px", borderRadius: 999, background: pubState.tone === "live" ? "#E5F5EC" : "#FEF3E2", color: pubState.tone === "live" ? "#0E7A4F" : "#B45309" }}>
@@ -1643,7 +1649,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         {saveTemplateButton}
         {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
         {sendTestButton}
-        {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply" data-tour="ds-apply" title={props.applyTitle} disabled={applying} aria-busy={applying || undefined}>{applying && props.applyBusy ? props.applyBusy : props.applyLabel ?? "Use these changes"}</button>}
+        {props.onApply && applyReason && <span data-testid="ds-apply-reason" role="status" style={{ fontSize: 12, fontWeight: 600, color: "#FCD34D" }}>{applyReason.words}</span>}
+        {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply" data-tour="ds-apply" title={props.applyTitle} disabled={applying || !!applyReason?.blocks} aria-busy={applying || undefined}>{applying && props.applyBusy ? props.applyBusy : props.applyLabel ?? "Use these changes"}</button>}
         {props.publishUrl && !isPage && !isCanvas && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
         {isCanvas && exportsFor && (
           <>
@@ -1985,6 +1992,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                   <>
                     <label style={label}>{isPage ? "Title" : "Page name"}
                       <input style={field} value={doc.title} onChange={(e) => setDoc({ title: e.target.value })} />
+                      {!isPage && <span data-testid="ds-page-name-hint" style={{ fontSize: 11, color: "#64748B", fontWeight: 400 }}>This is the page's title: it shows in Pages and the menu. The search title below is what Google shows.</span>}
                     </label>
                     {!isPage && (
                       <>

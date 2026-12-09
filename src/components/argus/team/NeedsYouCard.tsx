@@ -114,9 +114,11 @@ interface Props {
   onDecide: (row: NeedsYouRow, which: "approve" | "skip" | "publish", input?: DecideInput) => Promise<{ ok: boolean; words: string }>;
   /** Read the list again (after a builder saved the draft). */
   onChanged?: () => void;
+  /** Open the editor at once on a held post (Ask IDA's Needs you > Edit the words: one press, not two; Codex 9 Dec 2026 r2). */
+  openEditor?: boolean;
 }
 
-export function NeedsYouCard({ row, jobName, onDecide, onChanged }: Props) {
+export function NeedsYouCard({ row, jobName, onDecide, onChanged, openEditor = false }: Props) {
   const d = row.decide || {};
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; words: string } | null>(null);
@@ -131,7 +133,7 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged }: Props) {
   const brand = useMockupBrand();
   const draftKind = draftKindOf(row);
   const view = useMemo(() => draftView(row), [row]);
-  const [building, setBuilding] = useState(false);
+  const [building, setBuilding] = useState(() => openEditor && !!d.approve?.edits_required && (draftKind === "blog" || draftKind === "social"));
   // What a builder saved: sent with Approve too, and it lifts a held draft's "change a word first".
   const [saved, setSaved] = useState<DraftSaved | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);

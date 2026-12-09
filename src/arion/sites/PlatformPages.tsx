@@ -169,6 +169,8 @@ export function PlatformPages({ siteId, env, domain, onEdit, reload = 0 }: { sit
           : href && st?.state !== 'draft'
             ? <a data-testid="platform-page-view" data-tour={r.path === first ? 'pages-row-view' : undefined} href={href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} style={actionStyle(false)}>View</a>
             : <button type="button" data-testid="platform-page-view" disabled title="This website has no address yet" style={{ ...actionStyle(false), cursor: 'not-allowed', opacity: 0.55 }}>View</button>}
+        {/* The reason beside the held button, in words (Codex 9 Dec 2026 r2: only a tooltip and a note elsewhere said why). */}
+        {second === 'publish' && noHost && <span data-testid="platform-page-publish-reason" style={{ gridColumn: '1 / -1', fontSize: 12, fontWeight: 600, color: '#92400E', textAlign: isPhone ? 'left' : 'right' }}>No host yet</span>}
       </div>
     );
   };

@@ -53,7 +53,7 @@ import { useBlogGuideHost } from "../../arion/sites/blogGuide";
 import { newsletterLandingOf, savedWords } from "../../arion/sites/newsletterPost";
 import { useNewsletterPost } from "../../arion/sites/useNewsletterPost";
 import type { PostsState } from "../../arion/sites/siteOpsApi";
-import { draftPathsOf, draftSavedWords, pageStateAt, partStateOf, stampSavedPages, STATE_WORDS, type LiveDesign } from "../../arion/sites/pagePublish";
+import { draftPathsOf, draftSavedWords, noHostYet, pageStateAt, partStateOf, planPagePublish, stampSavedPages, STATE_WORDS, stateWordsFor, type LiveDesign } from "../../arion/sites/pagePublish";
 import { readLive, useLivePublisher } from "../../arion/sites/useLivePublisher";
 
 /** The dev publish target (scripts/design/dev-publish.mjs). Dev builds only. */
@@ -154,6 +154,14 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
   const publisher = useLivePublisher();
   const [live, setLive] = useState<LiveDesign | null>(null);
   const liveOn = env === "production" && !!siteId && !!target && target.kind !== "post";
+  // No host yet (Codex 9 Dec 2026 r2): Publish says so beside the button, before the press.
+  const [noHost, setNoHost] = useState(false);
+  useEffect(() => {
+    if (!liveOn || !siteId) { setNoHost(false); return; }
+    let on = true;
+    ops.publishing(siteId).then((st) => { if (on) setNoHost(noHostYet(st, env)); }, () => { if (on) setNoHost(false); });
+    return () => { on = false; };
+  }, [liveOn, siteId, ops, env, tKey]);
   useEffect(() => {
     if (!liveOn || !siteId) { setLive(null); return; }
     let on = true;
@@ -414,12 +422,19 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
       return note;
     },
     applyTitle: part ? `Publishes every page with this ${part.kind}` : "Puts this page on your live website (and its link in your menus)",
+    applyReason: (s: DesignSite, idx: number) => {
+      if (noHost) return { words: "No host yet", blocks: true };
+      if (part || !live || phase.at !== "builder") return null;
+      const id = s.pages[idx]?.id;
+      const problem = id ? planPagePublish(phase.real, live, id, new Date().toISOString()).problem : null;
+      return problem && /^Publish your home page/.test(problem) ? { words: "Publish the home page first", blocks: false } : null;
+    },
     publishStatus: (s: DesignSite, idx: number) => {
       if (!live) return null;
       const st = part
         ? partStateOf(live, { id: part.id, sections: s.pages[0]?.sections ?? [], settings: (s.pages[0]?.ext as { part?: { settings?: unknown } } | undefined)?.part?.settings }, partDrafts)
         : pageStateAt(s, idx, live);
-      return st ? { label: part && st === "draft" ? "Not on your website yet" : STATE_WORDS[st], tone: st === "live" ? "live" as const : "draft" as const } : null;
+      return st ? { label: part ? (st === "draft" ? "Not on your website yet" : STATE_WORDS[st]) : stateWordsFor(s, idx, st), tone: st === "live" ? "live" as const : "draft" as const } : null;
     },
   } : null;
 
@@ -478,6 +493,7 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
           applyTitle={draftPublish?.applyTitle}
           applyBusy={draftPublish ? "Publishing…" : undefined}
           publishStatus={draftPublish?.publishStatus}
+          applyReason={draftPublish?.applyReason}
           onSaveTemplate={saveAsTemplate}
           account={phase.onAccount && ref ? { id: target.kind === "post" ? target.id : ref.siteId, save, where: target.kind === "post" ? "This post's body is kept on your business's account: it saves there as you work." : env === "staging" ? "Your staging website is kept on your business's account: it saves there as you work." : "Your website is kept on your business's account: it saves there as you work. Save draft keeps your changes off the live website until you press Publish." } : null}
           versions={phase.onAccount && !declined.current ? versions : null}

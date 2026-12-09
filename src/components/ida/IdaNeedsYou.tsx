@@ -259,7 +259,8 @@ function NeedsCard({ item, needs, onOpenChat }: { item: NeedsItem; needs: IdaNee
       )}
       {(a.kind === "review" || a.kind === "open") && (
         <div className="flex flex-wrap gap-1.5">
-          <Link to={a.href} className={BTN} style={GO} data-ida-needs-review>{a.kind === "review" ? "Review and approve" : "Review"}</Link>
+          {a.kind === "review" && a.editHref && <Link to={a.editHref} className={BTN} style={GO} data-ida-needs-edit>Edit the words</Link>}
+          <Link to={a.href} className={a.kind === "review" && a.editHref ? PLAIN : BTN} style={a.kind === "review" && a.editHref ? undefined : GO} data-ida-needs-review>{a.kind === "review" ? (a.editHref ? "Review" : "Review and approve") : "Review"}</Link>
           {a.kind === "review" && a.openHref && <Link to={a.openHref} className={PLAIN}>{a.openLabel || "Open it"}</Link>}
         </div>
       )}
