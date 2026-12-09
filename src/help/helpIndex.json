@@ -6754,11 +6754,14 @@
     "Business Setup"
    ],
    "route": "/app/services/oliver_settings",
-   "answer": "Your office setup: business details, payment connection and the defaults for jobs and invoices.",
+   "answer": "Your office setup: business details (your logo, under Business profile), payment connection and the defaults for jobs and invoices.",
    "asks": [
     "business setup",
     "connect stripe",
-    "get paid online"
+    "get paid online",
+    "add my logo to invoices",
+    "change my invoice logo",
+    "where to change my invoice logo"
    ],
    "synonyms": [
     "Business Setup: payments and the details every document inherits"
@@ -6794,11 +6797,13 @@
     "Document Design"
    ],
    "route": "/app/services/oliver_templates",
-   "answer": "How your invoices, quotes and proposals look.",
+   "answer": "How your invoices, quotes and proposals look: colors and wording. The logo is set in Business Setup.",
    "asks": [
     "change invoice design",
     "invoice template",
-    "add my logo to invoices"
+    "where is document design",
+    "how do I use document design",
+    "open document design"
    ],
    "synonyms": [
     "invoice look"

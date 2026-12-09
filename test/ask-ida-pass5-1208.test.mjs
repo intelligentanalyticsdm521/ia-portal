@@ -212,3 +212,19 @@ test("IDA waits for your OK before it sends, posts or changes anything; it never
     assert.doesNotMatch(src, /sends, posts,? (or )?charges|post or charge|posts, charges/, f);
   }
 });
+
+/* ── the invoice logo is in Business Setup ─────────────────────────────── */
+
+test("'I can't find where to change my invoice logo' opens Business Setup first (the logo is there), never only Document Design", async () => {
+  const { matchIntent } = await import("../src/components/argus/argusIntents.ts");
+  const { searchJourneySteps } = await import("../src/journeys/index.ts");
+  const { brandHelpWords } = await import("../src/help/brandHelpWords.ts");
+  const { BRAND } = await import("../src/config/brand.ts");
+  const AA = await import("../src/lib/askArgus.ts");
+  const idx = brandHelpWords(JSON.parse(readFileSync(new URL("../src/help/helpIndex.json", import.meta.url), "utf8")), BRAND.platformShortName);
+  const deps = { matchIntent, searchSteps: searchJourneySteps, help: { index: idx, features: null, flowNames: [], owns: undefined }, turns: [] };
+  for (const m of ["I can't find where to change my invoice logo.", "how do I change my invoice logo"]) {
+    const l = AA.routeLocally(m, false, deps);
+    assert.equal((l.message?.pages || [])[0]?.route, "/app/services/oliver_settings", m);
+  }
+});
