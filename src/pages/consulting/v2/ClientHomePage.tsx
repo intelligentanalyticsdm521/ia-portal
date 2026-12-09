@@ -22,6 +22,12 @@ export interface ClientConsultingOutlet { bookUrl?: string | null; refreshCounts
 
 const PILL: Record<string, string> = { Review: "bg-violet-100 text-violet-800", Form: "bg-sky-100 text-sky-800", File: "bg-violet-100 text-violet-800" };
 
+/** The two counts at the top scroll to their lists below. */
+function jumpTo(e: { preventDefault: () => void }, id: string) {
+  e.preventDefault();
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 export function ClientHomePage() {
   const agencyName = useAgencyName();
   const outlet = useOutletContext<ClientConsultingOutlet | undefined>();
@@ -53,7 +59,19 @@ export function ClientHomePage() {
         </button>
       </PageHeading>
 
-      <section className="rounded-xl border border-slate-200 border-l-4 border-l-amber-500 bg-white p-3" data-tour="consulting-home-needs-you" data-parity="C9.25">
+      {/* Codex rest r5 (consulting-needs-me): Needs you and Coming up as two counts with links, above the long lists. */}
+      <div className="flex flex-wrap gap-2" data-consulting-home-counts>
+        <a href="#consulting-needs-you" data-consulting-count="needs" onClick={(e) => jumpTo(e, "consulting-needs-you")}
+          className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100">
+          Needs you <span className="rounded-full bg-white px-2 py-0.5 text-[11px]">{home.needs_you.length}</span> <span aria-hidden>›</span>
+        </a>
+        <a href="#consulting-coming-up" data-consulting-count="coming" onClick={(e) => jumpTo(e, "consulting-coming-up")}
+          className="inline-flex items-center gap-2 rounded-lg border border-cyan-300 bg-cyan-50 px-3 py-1.5 text-xs font-semibold text-cyan-900 hover:bg-cyan-100">
+          Coming up <span className="rounded-full bg-white px-2 py-0.5 text-[11px]">{home.coming_up.length}</span> <span className="font-normal text-cyan-800">next 12 weeks</span> <span aria-hidden>›</span>
+        </a>
+      </div>
+
+      <section id="consulting-needs-you" className="rounded-xl border border-slate-200 border-l-4 border-l-amber-500 bg-white p-3" data-tour="consulting-home-needs-you" data-parity="C9.25">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
           <h3 className="text-sm font-bold text-slate-900">Needs you <span className="ml-1 rounded-full bg-amber-100 px-2 text-[11px] text-amber-800">{home.needs_you.length}</span></h3>
           <span className="text-[11px] text-slate-500">Answer here, or open it for the details</span>
@@ -102,7 +120,7 @@ export function ClientHomePage() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-200 border-l-4 border-l-cyan-500 bg-white p-3" data-tour="consulting-home-coming-up" data-parity="C11.7">
+        <section id="consulting-coming-up" className="rounded-xl border border-slate-200 border-l-4 border-l-cyan-500 bg-white p-3" data-tour="consulting-home-coming-up" data-parity="C11.7">
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="text-sm font-bold text-slate-900">Coming up</h3>
             <span className="text-[11px] text-slate-500">Next 12 weeks</span>
