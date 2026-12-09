@@ -1163,7 +1163,9 @@ const BUSINESS_SUBJECT = /\b(my|our)\s+(leads?|money|cash|customers?|clients?|sa
 const NAMES_A_PAGE = /\b(page|screen|setting|settings|menu|tab|button|link|form|template|logo|report|find|change|edit|set ?up|turn (on|off)|connect|upload|add|delete|remove|export|import|print|download)\b/i;
 export function businessWhereAsk(text: string): boolean {
   const t = String(text || "").trim();
-  return /^(where|how)\b/i.test(t) && BUSINESS_SUBJECT.test(t) && !NAMES_A_PAGE.test(t) && !/^how (do|can|should|would) (i|we)\b|^how to\b/i.test(t);
+  // "Where do I tell you what my business does ..." asks for a PLACE in the app (Ask IDA pass 5: the review line's
+  // D-PBP-S6-YOURBIZ-IDA went red when pass 2 sent it to IDA as a question about the business): like "how do I".
+  return /^(where|how)\b/i.test(t) && BUSINESS_SUBJECT.test(t) && !NAMES_A_PAGE.test(t) && !/^(how|where) (do|can|should|would|could) (i|we)\b|^how to\b/i.test(t);
 }
 
 // A request to PLAN a month of content (D-IDA-PLAN-REQUEST-GOT-DRAFT-PICKER, 20 Nov 2026). Brandon: "We need to
