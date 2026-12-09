@@ -15,6 +15,7 @@ import { usePayrollApi } from "../../../hooks/usePayrollApi";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { stellaPayrollChanged } from "../../../hooks/useStellaPayroll";
 import { StellaShell } from "../StellaShell";
+import { PersonWindow } from "./StellaPayrollPeoplePage";
 import { IadmModal } from "../../../components/IadmModal";
 import { PAYROLL_WORDS as W, PAYROLL_ROUTES } from "../../../lib/stellaPayroll";
 import { PLAN_WORDS as PW, type SwitchData, type SwitchPerson } from "../../../lib/stellaPayrollPlans";
@@ -37,6 +38,8 @@ export function PayrollSwitchPage() {
   const [asking, setAsking] = useState<number | null>(null);
   const [choice, setChoice] = useState<string | null>(null);
   const [help, setHelp] = useState(false);
+  /** The person whose totals are open in the window, in place (no trip to People). */
+  const [totalsFor, setTotalsFor] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(async () => {
@@ -126,9 +129,11 @@ export function PayrollSwitchPage() {
                     <div style={{ fontSize: 12, color: P.muted, marginTop: 2 }}>
                       {n.words}{" "}
                       {n.how && <button type="button" onClick={() => setHow(how === n.key ? null : n.key)} style={{ background: "none", border: 0, padding: 0, color: P.stella, fontWeight: 600, textDecoration: "underline", cursor: "pointer", fontSize: 12 }} data-tour="payroll-switch-how">How</button>}
+                      {n.replace_csv && <button type="button" disabled={busy} onClick={() => picker.current?.click()} style={{ ...btn("primary", busy), marginLeft: 8, padding: "3px 10px", fontSize: 12 }} data-switch-upload-csv>Upload CSV</button>}
                       {n.file && <button type="button" disabled={busy} onClick={() => run(() => send<SwitchData>("DELETE", `/ledger/payroll/stella/switch/files/${encodeURIComponent(n.file!.file_id)}`))}
                         style={{ background: "none", border: 0, padding: 0, marginLeft: 8, color: P.muted, textDecoration: "underline", cursor: "pointer", fontSize: 12 }} data-switch-remove>Remove</button>}
                     </div>
+                    {n.replace_csv && n.blocks_words && <div style={{ fontSize: 12, marginTop: 4, color: n.blocks_save ? "#B45309" : P.muted, fontWeight: 600 }} data-switch-blocks data-blocks-save={n.blocks_save ? "yes" : "no"}>{n.blocks_words}</div>}
                     {how === n.key && n.how && <div style={{ marginTop: 6 }}><Notice>{n.how}</Notice></div>}
                   </div>
                   </Fragment>
@@ -166,7 +171,7 @@ export function PayrollSwitchPage() {
                           )}
                           {p.worker_id && p.status !== "not_in_old" && (
                             <div style={{ marginTop: 4 }}>
-                              <Link to={`${PAYROLL_ROUTES.people}&person=${encodeURIComponent(p.worker_id)}&tab=details&focus=earlier`} data-switch-person-link={p.key}>Enter {p.name}'s totals</Link>
+                              <button type="button" style={btn()} onClick={() => setTotalsFor(p.worker_id!)} data-switch-person-link={p.key} data-switch-enter-totals>Enter totals</button>
                             </div>
                           )}
                         </td>
@@ -229,6 +234,7 @@ export function PayrollSwitchPage() {
           </div>
         </IadmModal>
       )}
+      {totalsFor && <PersonWindow workerId={totalsFor} startOnDetails focus="earlier" onClose={() => setTotalsFor(null)} onSaved={() => { void load(); stellaPayrollChanged(); }} />}
       <GetPayrollHelp open={help} onClose={() => setHelp(false)} />
     </StellaShell>
   );

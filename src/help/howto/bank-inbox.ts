@@ -102,7 +102,7 @@ export const TOPIC: HelpTopic = {
         "A transfer that paid you back for business costs on your personal card: open it, under A reimbursement to you? click Find the lines, tick them and click Match. Undo match puts it back.",
         "A payroll service's debit (its net pay or taxes): open it; when it reads This looks like your payroll paid (a date), click Match to payroll so it clears Payroll Liabilities and the wages count once (Not this hides it).",
         "The Inbox shows 100 lines a page. Previous and Next at the foot of the list turn the pages (it reads like 1-100 of 305); the count above the list is the whole Inbox. The search box and the pills look at the page you are on.",
-        "Keep going until the Inbox says Inbox zero.",
+        "Keep going until the Inbox says Inbox zero. When nothing is left, the page says Nothing to review and offers See all bank lines (every line, with its category) and Connect a bank (to bring in more).",
       ],
     },
     {
