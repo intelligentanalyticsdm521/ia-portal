@@ -1276,6 +1276,23 @@ export function asksToPlanMonth(text: string): boolean {
 }
 
 /**
+ * An ask about a waiting draft or piece: answer or fill in its questions, finish, revise, rewrite, edit or write the post
+ * (D-IDA-BASIC-INTERCEPTS-CONTENT-ASK, e2e 9 Dec 2026: "Answer the 5 questions for me and finish the cats purr post" and
+ * "Can you fill in my answers to the questions on the why cats purr draft" got IDA Basic's social-channels and How Ask
+ * IDA works pages). It always goes to IDA. A how-do-I or where-is question about the screens stays with the help. PURE.
+ */
+const DRAFT_VERB = /\b(answer|answers|fill (in|out)|finish|complete|revise|rewrite|re-write|redo|edit|polish|shorten|tighten|write|draft)\b/i;
+const DRAFT_THING = /\b(questions?|answers?|drafts?|posts?|articles?|pieces?|takes?|blogs?|first draft|section)\b/i;
+export function draftWorkAsk(text: string): boolean {
+  const t = String(text || "").replace(/[‘’]/g, "'").trim();
+  if (!t || FREE_HELP.test(t) || /^\s*(what|where|which|when|why)\b/i.test(t)) return false;
+  return t.split(/(?<=[.!?])\s+|\n+/).some((s) => {
+    const v = DRAFT_VERB.exec(s);
+    return !!v && DRAFT_THING.test(s.slice(v.index, v.index + 120));
+  });
+}
+
+/**
  * Where a typed message goes when ARGUS can do work: a how-do-I, where-is, this
  * page or I'm stuck question is answered free from the help index (the bubble's
  * own routing); everything else goes to /argus/do. A how-to question the help
@@ -1284,6 +1301,8 @@ export function asksToPlanMonth(text: string): boolean {
 export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kind: "free"; route: BubbleRoute } | { kind: "do" } {
   const t = text.trim();
   if (!t) return { kind: "do" };
+  // Work on a waiting draft or piece is IDA's, never the in-browser help answer, whatever came before it.
+  if (draftWorkAsk(t)) return { kind: "do" };
   if (TICKET.test(t)) return { kind: "free", route: { kind: "ticket" } };
   // "I'm stuck": asked what is wrong, here in the chat; the ticket is the second choice (a button), never the first.
   if (STUCK_ALONE.test(t)) return { kind: "free", route: { kind: "answer", message: { text: STUCK_ASK, suggestions: [STUCK_TICKET] } } };
