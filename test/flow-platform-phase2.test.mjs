@@ -152,7 +152,7 @@ test("a collapsible: false group is always drawn, even while another section is 
   const nav = read("src/components/SubNav.tsx");
   // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION, Brandon: "I'm not sure why there is the italicized agents and workflows"): a collapsible section like the rest.
   assert.match(nav, /label: "Workflows", icon: Zap, collapsible: true, sectionId: "argus_workflow"/);
-  assert.match(nav, /const isExpanded = groupIsExpanded\(group, \{ hasSectionIds, activeSection, expanded, index: gi \}\);/);
+  assert.match(nav, /const isExpanded = !single && groupIsExpanded\(group, \{ hasSectionIds, activeSection, expanded, index: gi \}\);/);
 });
 
 // -- (a) OLIVER and ARGUS in the palette --------------------------------------------

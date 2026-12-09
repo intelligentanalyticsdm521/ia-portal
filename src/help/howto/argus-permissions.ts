@@ -120,7 +120,8 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Settings (the gear) → IDA → What IDA did.",
         "The table has When, What IDA did and Allowed by: the newest 50 pieces of work IDA did for your business, each with the product it was in and what allowed it. On a phone each one is a card: what IDA did, then When and Allowed by.",
-        "To reach an older one, press Load older under the table: it adds the next 50. Or narrow the list above it: type in Search (it looks in what IDA did and what allowed it), set What happened to Failed only to see just the work that did not work, or pick From day and To day (one day is the same day in both). Clear puts the whole list back.",
+        "To reach an older one, press Load older under the table: it adds the next 50. Or narrow the list above it: type in Search (it looks in what IDA did and what allowed it), set What happened to Failed only to see just the work that did not work, or pick From day and To day (one day is the same day in both). Clear puts the whole list back. A Failed (N) chip at the top of the list shows how many did not work: press it to see only those. Search also finds a date, like Nov 6.",
+        "Press any row to open it: what IDA tried (the action and the product), when, whether it worked, the exact error in plain words, and for work that did not work what to do next: Try again, or the setting to fix. A line like Tried: Send the reply to Page Check. SPARK could not be reached. says what IDA was doing when it failed.",
         "Work that was taken back says Undone, and work that could not be done says Not done.",
         "Empty? It says Nothing yet. When IDA does work for you, it shows here with what allowed it.",
         "To take one back while it still can be, open the chat it happened in and press Undo on its card. What each agent's job did is on that job's History tab.",

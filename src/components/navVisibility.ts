@@ -225,6 +225,15 @@ export function myBrandLockedOnRail(arionLocked: boolean | null, sparkLocked: bo
 }
 
 /**
+ * A group with exactly one page is that page, not a folder (Codex rest r3, 9 Dec 2026: Automations > Insights held
+ * one page named Insights and took two clicks). It is drawn as a direct link, on the desktop menu and the phone
+ * menu alike (one SubNav draws both). `items` are the rows left after visibility. PURE.
+ */
+export function isSingleRowGroup(group: { label?: string; collapsible?: boolean; items: ReadonlyArray<unknown> }): boolean {
+  return !!group.label && !!group.collapsible && group.items.length === 1;
+}
+
+/**
  * Is a group's list of rows drawn? A group marked `collapsible: false` always
  * is: it has no header to open it with, so hiding it hid its rows for good
  * (ARGUS -> Workflows vanished while an Agents page was open, dev click

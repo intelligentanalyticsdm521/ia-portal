@@ -365,7 +365,9 @@ export const USAGE_FULL_RULE = "When this month's usage is used up, IDA stops an
 
 // -- What IDA did ------------------------------------------------------------------------------------
 
-export interface IdaHistoryRow { id: string; at: string | null; what: string; product: IdaProduct | null; status: "done" | "undone" | "failed" | "not_done"; allowedBy: string }
+export interface IdaHistoryRow { id: string; at: string | null; what: string; product: IdaProduct | null; status: "done" | "undone" | "failed" | "not_done"; allowedBy: string; detail: IdaHistoryDetail | null }
+/** The detail pane of a row (LUMEN doer/history.js): what IDA tried, the result in plain words, what to do next on a failure. */
+export interface IdaHistoryDetail { action: string; target: string; result: string; next: string | null }
 
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => !!v && typeof v === "object" && !Array.isArray(v);
@@ -382,17 +384,19 @@ export function readHistory(body: unknown): IdaHistoryRow[] {
     out.push({
       id: s(r.id) || String(out.length), at: s(r.at) || null, what: s(r.what), product: asProduct(r.product),
       status: st === "done" || st === "undone" || st === "failed" ? st : "not_done", allowedBy: s(r.allowedBy),
+      detail: isRec(r.detail) ? { action: s(r.detail.action), target: s(r.detail.target), result: s(r.detail.result), next: s(r.detail.next) || null } : null,
     });
   }
   return out;
 }
 
 /** One page of What IDA did: the rows, whether older ones are left, and the cursor to ask for them (Rest r2, 9 Dec 2026). PURE. */
-export interface IdaHistoryPage { rows: IdaHistoryRow[]; hasMore: boolean; next: string | null }
+export interface IdaHistoryPage { rows: IdaHistoryRow[]; hasMore: boolean; next: string | null; failed: number | null }
 export function readHistoryPage(body: unknown): IdaHistoryPage {
   const d = isRec(body) && "data" in body ? (body as Rec).data : body;
   const more = isRec(d) && d.hasMore === true;
-  return { rows: readHistory(body), hasMore: more, next: more ? s(isRec(d) ? d.next : "") || null : null };
+  const failed = isRec(d) && typeof d.failed === "number" && d.failed >= 0 ? d.failed : null;
+  return { rows: readHistory(body), hasMore: more, next: more ? s(isRec(d) ? d.next : "") || null : null, failed };
 }
 
 /** The filters above the list (the same row as the workflow history: Search, What happened, From day, To day). */
@@ -404,12 +408,44 @@ const dayStart = (ymd: string): Date | null => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
 };
-/** The filters as the query LUMEN reads: From day starts that day, To day runs to the end of that day. PURE. */
-export function historyQueryFor(f: IdaHistoryFilter, before: string | null = null): { before: string | null; from: string | null; to: string | null; failedOnly: boolean; q: string } {
-  const from = dayStart(f.from);
-  const to = dayStart(f.to);
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MONTH_WORD = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+/**
+ * A date typed into the search ("Nov 6", "6 Nov", "November 6, 2026", "2026-11-06", "11/6") is a day, not words to find
+ * (Codex rest r3: the search must find "Nov 6"): it becomes that day on this person's clock and the rest stays the search. PURE.
+ * A year left off is this year, or last year when this year's date has not come yet.
+ */
+export function splitDateWords(text: string, now: Date = new Date()): { rest: string; day: Date | null } {
+  const make = (y: number | null, m: number, d: number): Date | null => {
+    let year = y ?? now.getFullYear();
+    let day = new Date(year, m, d);
+    if (day.getMonth() !== m || day.getDate() !== d) return null;
+    if (y === null && day.getTime() > now.getTime() + 86400000) { year -= 1; day = new Date(year, m, d); }
+    return day;
+  };
+  const mon = (w: string) => MONTHS.indexOf(w.slice(0, 3).toLowerCase());
+  const forms: Array<[RegExp, (m: RegExpExecArray) => Date | null]> = [
+    [/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/, (m) => make(Number(m[1]), Number(m[2]) - 1, Number(m[3]))],
+    [new RegExp(String.raw`\b${MONTH_WORD}\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b`, "i"), (m) => make(m[3] ? Number(m[3]) : null, mon(m[1]), Number(m[2]))],
+    [new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+${MONTH_WORD}\b(?:,?\s+(\d{4}))?`, "i"), (m) => make(m[3] ? Number(m[3]) : null, mon(m[2]), Number(m[1]))],
+    [/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/, (m) => make(m[3] ? Number(m[3]) : null, Number(m[1]) - 1, Number(m[2]))],
+  ];
+  for (const [re, toDay] of forms) {
+    const m = re.exec(text);
+    const day = m ? toDay(m) : null;
+    if (m && day) return { rest: (text.slice(0, m.index) + " " + text.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim(), day };
+  }
+  return { rest: text.trim(), day: null };
+}
+
+/** The filters as the query LUMEN reads: From day starts that day, To day runs to the end of that day; a date in the search is that one day. PURE. */
+export function historyQueryFor(f: IdaHistoryFilter, before: string | null = null, now: Date = new Date()): { before: string | null; from: string | null; to: string | null; failedOnly: boolean; q: string } {
+  const typed = splitDateWords(f.text, now);
+  let from = dayStart(f.from);
+  let to = dayStart(f.to);
   if (to) to.setDate(to.getDate() + 1);
-  return { before, from: from ? from.toISOString() : null, to: to ? to.toISOString() : null, failedOnly: f.failedOnly, q: f.text.trim() };
+  if (typed.day) { from = typed.day; to = new Date(typed.day); to.setDate(to.getDate() + 1); }
+  return { before, from: from ? from.toISOString() : null, to: to ? to.toISOString() : null, failedOnly: f.failedOnly, q: typed.rest };
 }
 export const HISTORY_NONE_WORDS = "Nothing matches. Change or clear the search.";
 export const HISTORY_END_WORDS = "That is everything IDA has done for you.";

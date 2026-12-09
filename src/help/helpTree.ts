@@ -174,9 +174,14 @@ export function howToSaysIt(t: HelpTopic, query: string): boolean {
   return q.every((w) => have.has(w) || (HOWTO_SAME_WORDS[w] || []).some((x) => have.has(stem(x))));
 }
 
+/** Why a walkthrough section is in Search (Codex rest r3): where the words matched, what text, and whether it is only a passing mention. */
+export interface HelpMatchWhy { where: string; text: string; weak: boolean }
+
 export interface HelpSearchResults {
   groups: HelpTreeGroup[];
-  sections: Array<{ group: HelpTreeGroup; section: HelpTreeSection }>;
+  sections: Array<{ group: HelpTreeGroup; section: HelpTreeSection; why: HelpMatchWhy }>;
+  /** The typed words, lower case, for marking them in the results. */
+  words: string[];
 }
 
 /**
@@ -189,22 +194,25 @@ export interface HelpSearchResults {
  */
 export function searchHelpTree(query: string, tree: HelpTreeGroup[], limits = { groups: 3, sections: 6 }): HelpSearchResults {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return { groups: [], sections: [] };
+  if (!words.length) return { groups: [], sections: [], words: [] };
   const all = (hay: string) => words.every((w) => hay.toLowerCase().includes(w));
   const ranked = <T,>(xs: Array<{ x: T; s: number }>, n: number) => xs.filter((r) => r.s > 0).sort((a, b) => b.s - a.s).slice(0, n).map((r) => r.x);
 
   const groups = ranked(tree.map((g) => ({ x: g, s: all(`${g.label} ${g.tagline}`) ? 1 : 0 })), limits.groups);
   const sections = ranked(
-    tree.flatMap((group) => group.sections.map((section) => ({
-      x: { group, section },
-      s: all(section.label) ? 3
-        : all(`${section.label} ${section.pages.join(" ")}`) ? 2
-        : section.howTos.some((t) => all([t.short, t.title, ...t.asks].join(" "))) ? 1
-        // A How To that says it in its text only ranks below one named or asked for that way.
-        : section.howTos.some((t) => howToSaysIt(t, query)) ? 0.5
-        : 0,
-    }))),
+    tree.flatMap((group) => group.sections.map((section) => {
+      let s = 0;
+      let why: HelpMatchWhy = { where: "", text: "", weak: false };
+      const asked = section.howTos.find((t) => all([t.short, t.title, ...t.asks].join(" ")));
+      const said = section.howTos.find((t) => howToSaysIt(t, query));
+      if (all(section.label)) { s = 3; why = { where: "name", text: section.label, weak: false }; }
+      else if (all(`${section.label} ${section.pages.join(" ")}`)) { s = 2; why = { where: "pages", text: section.pages.filter((p) => words.some((w) => p.toLowerCase().includes(w))).join(", ") || section.label, weak: false }; }
+      else if (asked) { s = 1; why = { where: "a How To question", text: asked.title, weak: false }; }
+      // A How To that says it in its text only ranks below one named or asked for that way: an other match.
+      else if (said) { s = 0.5; why = { where: "the text of a How To", text: said.title, weak: true }; }
+      return { x: { group, section, why }, s };
+    })),
     limits.sections,
   );
-  return { groups, sections };
+  return { groups, sections, words };
 }

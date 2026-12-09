@@ -113,7 +113,7 @@ describe("Gate D: every tile feature of the changed screens is still there", () 
   // The KPI tile, drawn on every Insights page of every product (KpiTile in InsightsBI.tsx).
   const TILE = [
     ["name: {k.label}", "renamed: {name} = kpiTileName(k, a)", () => has(VIEW, "const name = kpiTileName(k, a);") && has(VIEW, "<span className={nameCls} style={{ color: SLATE }}>{name}</span>")],
-    ["number: fmtValue(k.value, k.format), 18 px when longer than 7", "kept", () => has(VIEW, '{k.unmeasured ? "n/a" : fmtValue(k.value, k.format)}') && has(VIEW, 'fmtValue(k.value, k.format).length > 7 ? "text-[18px]" : "text-[23px]"')],
+    ["number: kpiShownValue(k, a) (fmtValue; the exact amount for one month), 18 px when longer than 7", "kept", () => has(VIEW, '{k.unmeasured ? "n/a" : kpiShownValue(k, a)}') && has(VIEW, 'kpiShownValue(k, a).length > 7 ? "text-[18px]" : "text-[23px]"')],
     ["sparkline of the last 12 months", "kept", () => has(VIEW, "<Spark data={k.spark} color={color}")],
     ["change line: arrow, deltaText, kpiAgainst", "kept", () => has(VIEW, "{deltaText(k)}</b> {kpiAgainst(k, a)}")],
     ["Not connected yet / Not enough data yet / No change to compare / No change", "kept", () => has(VIEW, '(k.unmeasuredLabel || "Not connected yet")') && has(VIEW, '"No change to compare"') && has(VIEW, '"No change"')],

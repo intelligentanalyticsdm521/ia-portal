@@ -563,7 +563,7 @@ export const ARGUS_PAGES: PageContentMap = {
     onPage: [
       {
         title: "When, what, and what allowed it",
-        body: "Each row is one piece of work. Allowed by says why IDA could do it: a line you set to Always, the default, or your yes.",
+        body: "Each row is one piece of work; press it to open what IDA tried, when, the result and the exact error, and for a failure what to do next. Allowed by says why IDA could do it: a line you set to Always, the default, or your yes. Press the Failed chip to see only the work that did not work, or type a date like Nov 6 in Search.",
         targetSelector: '[data-ida-history]',
         placement: "top",
         whenMissing: "Nothing yet: when IDA does work for you, it shows here with what allowed it. Press Next.",

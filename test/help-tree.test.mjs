@@ -274,7 +274,7 @@ describe("4. the dropdown, the Help page, Search and Ask ARGUS read the same tre
     assert.equal(cold[0], "CRM & Marketing > Create your cold email sender");
     assert.ok(cold.includes("CRM & Marketing > Approve your cold emails"));
     assert.equal(searchHelpTree("website", TREE).sections[0].section.label, "Website");
-    assert.deepEqual(searchHelpTree("", TREE), { groups: [], sections: [] });
+    assert.deepEqual(searchHelpTree("", TREE), { groups: [], sections: [], words: [] });
   });
   test("Search lists each with Tour | Self Guided | Read it", () => {
     const src = read("src/components/GlobalSearch.tsx");

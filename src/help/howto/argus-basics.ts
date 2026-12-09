@@ -52,7 +52,7 @@ export const TOPIC: HelpTopic = {
   title: "ARGUS basics: Workflows, automations, connections and agents",
   short: "ARGUS basics",
   answer:
-    "IDA is the AI you talk to, and each product is an agent she calls. ARGUS is Automations in the left rail: the Workflows that run on their own, your automations, the connections to your outside apps, and Insights across all your products. The agents and their jobs are in {path}.",
+    "IDA is the AI you talk to, and each product is an agent she calls. ARGUS is Automations in the left rail (a group with one page, like Insights, is a direct link, one click): the Workflows that run on their own, your automations, the connections to your outside apps, and Insights across all your products. The agents and their jobs are in {path}.",
   learn: "To learn what each part does:",
   path: ["Settings (the gear)", "IDA", "Agents"],
   open: { label: "Open Agents", route: "/app/services/argus_settings?view=ida&tab=agents" },
