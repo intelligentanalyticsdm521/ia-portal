@@ -173,9 +173,12 @@ describe("the lead window: Is it a fit?", () => {
   });
 
   test("a homeowner lead, or a lead with no website: one sentence and no button", () => {
-    for (const lead of [{ id: 2, kind: "person", domain: null }, { id: 3, kind: "business", domain: "" }]) {
+    for (const [lead, words] of [
+      [{ id: 2, kind: "person", domain: null }, "Is it a fit? Homeowner This lead is a Homeowner. Fit is checked for business leads with a website, so a Homeowner gets no verdict."],
+      [{ id: 3, kind: "business", domain: "" }, "Is it a fit? Business This lead is a Business with no website on file. Fit is read from the website, so there is no verdict until one is added."],
+    ]) {
       const m = ui.mountPanel({ lead, showIntel: true });
-      assert.equal(text(m.host), "Is it a fit? Homeowner This lead is a Homeowner. Fit is checked for business leads with a website, so a Homeowner gets no verdict.");
+      assert.equal(text(m.host), words);
       assert.equal(m.host.querySelectorAll("button").length, 0);
       m.unmount();
     }
