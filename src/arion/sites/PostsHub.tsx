@@ -980,7 +980,7 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
       <Card title="New post" subtitle={phone ? 'Start with the title; the address fills from it.' : 'The housekeeping first. Typing the title fills the address; change anything.'}>
         {error && <Note tone="bad" onClose={() => setError(null)}>{error}</Note>}
         {phone && <div role="note" data-testid="post-phone-note" style={{ background: '#FEF3C7', color: '#92400E', border: '1px solid #FCD34D', borderRadius: 8, padding: '10px 12px', margin: '0 0 12px', fontSize: 13 }}>{PHONE_POST_WORDS}</div>}
-        <div style={{ display: 'grid', gap: 12, maxWidth: 640 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12, maxWidth: 640 }}>
           {state.landings.length > 1 && (
             <label style={label}>Landing page <span style={hint}>Where the post lives on your website.</span>
               <select data-testid="post-setup-landing" style={field} value={f.landingId} onChange={(e) => set('landingId', e.target.value)}>
@@ -988,7 +988,7 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
               </select>
             </label>
           )}
-          {phone && <div data-testid="post-setup-site" style={{ fontSize: 13, color: '#475569', display: 'grid', gap: 6 }}>
+          {phone && <div data-testid="post-setup-site" style={{ fontSize: 13, color: '#475569', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0, gap: 6 }}>
             <PostsSitePicker testId="post-setup-site-picker" />
             <div>Website: <strong>{domain || 'this website'}</strong>. A post is started for the site picked above.</div>
           </div>}

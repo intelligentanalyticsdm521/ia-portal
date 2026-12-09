@@ -11,10 +11,10 @@ export function PostsSitePicker({ testId }: { testId: string }) {
   const { sites, mainSiteId, activeSiteId, setSelectedSiteId } = useArionContext();
   if (!sites || sites.length < 2) return null;
   return (
-    <label data-testid={testId} style={{ display: 'grid', gap: 4, fontSize: 13, color: '#475569' }}>
+    <label data-testid={testId} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0, gap: 4, fontSize: 13, color: '#475569' }}>
       <span style={{ fontWeight: 600 }}>Site</span>
       <select value={activeSiteId || ''} onChange={(e) => setSelectedSiteId(e.target.value)} data-posts-site-select
-        style={{ fontSize: 14, minHeight: 44, border: '1px solid #D1D5DB', borderRadius: 6, padding: '2px 6px', maxWidth: '100%', background: '#fff', color: '#0B1C24' }}>
+        style={{ fontSize: 14, minHeight: 44, border: '1px solid #D1D5DB', borderRadius: 6, padding: '2px 6px', width: '100%', minWidth: 0, maxWidth: '100%', background: '#fff', color: '#0B1C24' }}>
         {pickerOptions(sites, mainSiteId, activeSiteId, '').map((o) => <option key={o.siteId} value={o.siteId}>{optionText(o)}</option>)}
       </select>
     </label>
