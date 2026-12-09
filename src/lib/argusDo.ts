@@ -853,10 +853,11 @@ export const DO_PAGE_STARTS: ReadonlyArray<string> = Object.freeze([
 ]);
 
 /** What a pressed choice says on the card afterwards. */
-export function answeredWords(choice: PermissionChoice, change: string | null, alwaysLabel: string | null, expired = false): string {
+export function answeredWords(choice: PermissionChoice, change: string | null, alwaysLabel: string | null, expired = false, kind: string | null = null): string {
   if (expired) return "This waited too long and expired. Nothing was done.";
   if (change) return `You asked for a change: ${change}`;
-  if (choice === "allow_once") return "You allowed it once.";
+  if (choice === "allow_once") return kind === MOVE_JOBS_KIND ? "You pressed Move these." : "You allowed it once.";
+  if (choice === "no" && kind === MOVE_JOBS_KIND) return "You said no. Nothing was moved and nobody was told.";
   // A card a consultant's IDA sent to the owner (17 Nov 2026).
   if (choice === "approve_alt") return "You approved it.";
   if (choice === "take_back") return "You took it back. Nothing was sent.";
@@ -864,8 +865,16 @@ export function answeredWords(choice: PermissionChoice, change: string | null, a
   return "You said no. Nothing was done.";
 }
 
+/**
+ * IDA moves jobs (approved by Brandon 9 Dec 2026: "Build it with the approval card"): the card lists each job, its old and
+ * new day and who is emailed; nothing moves until the owner presses Move these. No Always (LUMEN registry noAlways).
+ */
+export const MOVE_JOBS_KIND = "oliver.job_schedule";
+
 /** The permission card's buttons, in order. A helper being turned on reads Turn it on / Not now (mockup tab 4). */
 export function permissionButtons(req: Pick<PermissionRequest, "kind" | "alwaysLabel">): Array<{ key: "allow_once" | "always" | "change" | "no"; label: string }> {
+  // Moving jobs: Move these / Change something / No, never an Always (whatever the server sent).
+  if (req.kind === MOVE_JOBS_KIND) return [{ key: "allow_once", label: "Move these" }, { key: "change", label: "Change something" }, { key: "no", label: "No" }];
   const turnOn = req.kind === "helpers.turn_on";
   // Saving the Social plan (IDA runs your social media, question 3): Save it / Change something / Not now, no Always.
   const save = req.kind === "social.plan_save";

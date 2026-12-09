@@ -174,6 +174,23 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      // IDA jobs + weather (approved by Brandon 9 Dec 2026: "Build it with the approval card", "Add the free forecast").
+      // Words read from LUMEN services/argus/doer/jobTools.js and fixedAsks.js moveAsk, OLIVER lib/jobMoves.js and
+      // lib/weatherForecast.js, and the Portal's permissionButtons (Move these).
+      heading: "Steps: move jobs to another day, and the weather at a day's jobs",
+      open: { label: "Open the Schedule", route: "/app/services/oliver_schedule" },
+      asks: ["move the hendricks job to friday", "push everything next week back two days", "move all of tomorrow's jobs to thursday", "can ida reschedule my jobs", "can ida move jobs without asking me", "does ida move jobs on its own", "ida move a job", "reschedule a job from the chat", "what does move these do", "who gets told when ida moves a job", "why wasn't a job moved", "a job that can't be moved", "move a job to a day we're closed", "will the rain hit thursday's jobs", "weather for my jobs", "rain forecast at tomorrow's jobs", "is it going to rain on my jobs", "why no forecast for a job", "where does ida get the map point for an address", "census geocoder for my jobs"],
+      steps: [
+        "Ask IDA to move jobs in plain words: Move the Hendricks job to Friday, or Push everything next week back two days, or Move everything tomorrow to Thursday.",
+        "IDA reads the Schedule and puts the moves on a card: each job, its old day and its new day, and who is emailed the new time (the customer on the job, or Nobody is emailed when there is no email on file). Nothing moves until you press Move these. There is no Always for moving jobs: every move waits for your press. Change something lets you say a different day; No moves nothing and tells nobody.",
+        "Jobs that can't move are listed apart under the card, with why: finished, already invoiced, cancelled, not scheduled yet, or a day that is already past. A day you are closed (your hours in Settings (the gear) → OLIVER → Business Setup) is listed apart too; say anyway, like Move the Hendricks job to Saturday anyway, to move it there.",
+        "When more than one job matches the name, IDA asks which one, listing each with its day; answer with the customer or the day.",
+        "After Move these, IDA says what moved and how many customers were emailed, with a link, Open Thu Dec 17 on the Schedule, which opens Invoicing & Administration → Jobs → Schedule on that day. Each customer gets the same Your appointment has moved email the Schedule sends when you drag a job.",
+        "Will the rain hit Thursday's jobs? IDA lists that day's jobs with the US National Weather Service forecast (free, from api.weather.gov) at each address: the forecast in words and the chance of rain, and how many look wet. A card that moves jobs says when the new day looks wet at their addresses.",
+        "The forecast needs the address's point on the map. When a job's address has none, IDA looks it up once with the free US Census geocoder and saves it on the address, for up to 25 addresses a question. An address the geocoder can't find says no forecast (measure it in Property Maps to add one); IDA never guesses a place. Outside the US, past about a week ahead, or when the weather service does not answer, IDA says plainly that the forecast isn't available.",
+      ],
+    },
+    {
       heading: "Steps: Needs you",
       open: { label: "Open Needs you", route: "/app/services/argus_chat?view=needs" },
       asks: ["where do i approve what ida wants to do", "see everything waiting for my ok", "things waiting for my approval from ida", "needs you list in ask ida", "filter needs you to just my agents", "show only held drafts in needs you", "filter needs you by product or type", "only blog posts in needs you", "needs you has too many items", "all from your chats from your agents from workflows", "review and approve an agent draft", "send them or dont send on a workflow hold", "workflow emails held for me", "open the chat button in needs you", "back to the chat from needs you", "open needs you from home", "open the workflow from needs you", "pending requests from ida"],

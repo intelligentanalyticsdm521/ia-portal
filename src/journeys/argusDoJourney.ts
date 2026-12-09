@@ -75,6 +75,14 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
         placement: "left",
         whenMissing: "The Done card shows after IDA does something. Press Next.",
       },
+      // IDA jobs + weather (approved 9 Dec 2026): moving jobs waits for Move these, never Always; the free forecast.
+      {
+        title: "Move jobs, with your press",
+        body: "Ask Move the Hendricks job to Friday, or Push everything next week back two days. IDA puts each job on a card with its old day, its new day and who is emailed the new time. Nothing moves until you press Move these, every time. Jobs that can't move (finished, invoiced, or a day you're closed) are listed apart. Ask Will the rain hit Thursday's jobs? and IDA gives the free US weather forecast and chance of rain at each job's address.",
+        targetSelector: '[data-tour="argus-do-permission"], [data-tour="argus-do-chat"]',
+        placement: "left",
+        whenMissing: "The Move these card shows when you ask IDA to move jobs. Press Next.",
+      },
       {
         title: "A new chat for each ask",
         body: "+ New chat at the top left of the full page starts another chat (+ New chat in the side panel does the same). Each chat has its own conversation with IDA and is listed under Chats, newest first, with when it was last used.",

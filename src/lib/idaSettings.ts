@@ -219,7 +219,9 @@ export const IDA_REGISTRY: Readonly<Record<IdaProduct, RegistryArea[]>> = Object
       // An invite is a sign-in for a new person: guarded, so never Always.
       on("crew.add_contractor", "Add crew members and contractors", "ask", { inClient: IN_CLIENT_OWNER }),
       on("crew.invite", "Invite crew to the crew app", "ask", { guard: "users", note: "Never Always: users and sign-in", inClient: IN_CLIENT_OWNER }),
-      soon("oliver.job_schedule", "Schedule and reschedule jobs"), soon("oliver.crew_assign", "Assign crew"), soon("oliver.on_my_way", "Text customers on-my-way", "always"),
+      // IDA moves jobs (approved 9 Dec 2026): each move waits for the owner's Move these; Ask first or Never, no Always.
+      on("oliver.job_schedule", "Move jobs to another day (you approve each move)", "ask", { noAlways: true, note: "Customers are emailed the new time; each move waits for your Move these", inClient: IN_CLIENT_OWNER }),
+      soon("oliver.crew_assign", "Assign crew"), soon("oliver.on_my_way", "Text customers on-my-way", "always"),
     ] },
   ],
   stella: [

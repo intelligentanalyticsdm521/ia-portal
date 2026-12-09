@@ -81,7 +81,7 @@ test("ask-ida-pass3-1208 how: 'things to do', never 'found 1 job'", () => {
 
 test("ask-ida-pass3-1208 How To: the Ask IDA How To says what changed", () => {
   const h = read("src/help/howto/ask-ida.ts");
-  assert.match(h, /updated: "2026-12-08"/);
+  assert.match(h, /updated: "2026-12-(0[89]|[123]\d)"/); // 9 Dec 2026 (IDA jobs + weather): the How To moves on with each change, never back
   assert.match(h, /the article itself shows in the chat under its card: the first one open, any other one tap away with Read the article/);
   assert.match(h, /Ask What is waiting on me .* numbered list/);
   assert.match(h, /heading: "Steps: post now, archive campaigns, who to call, a quote by the hour"/);

@@ -143,7 +143,9 @@ describe("2. What IDA may do", () => {
       "read", "draft", "ida.morning_summary", "draft.handoff", "draft.rewrite", "helpers.turn_on", "manager.plan_save", "website.edit", "website.post_terms", "arion.social_post", "social.plan_save", "content.plan_month", "social.post_now",
       "send.campaign", "spark.campaign_archive", "send.inquiry_reply", "send.proposal", "send.invoice", "send.invoice_reminder",
       // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): LUMEN add_contractor and invite_crew.
-      "crew.add_contractor", "crew.invite", "internal.bank_lines", "books.close_month",
+      "crew.add_contractor", "crew.invite",
+      // 9 Dec 2026 (IDA jobs + weather, "Build it with the approval card"): moving jobs, Ask first, never Always.
+      "oliver.job_schedule", "internal.bank_lines", "books.close_month",
     ]);
     // Asked EVERY time (LUMEN eachTime): no Always, no standing rule; the page says so instead of a switch.
     assert.deepEqual(registryLines().filter((l) => l.eachTime).map((l) => l.kind), ["draft.rewrite", "manager.plan_save", "social.plan_save", "content.plan_month", "social.post_now", "books.close_month"]);
@@ -169,7 +171,8 @@ describe("2. What IDA may do", () => {
     const oliver = blocks.find((b) => b.product === "oliver");
     // send.invoice (set) and payment reminders (the mockup's default Always) are on Always.
     // 17 Nov 2026: OLIVER gained Add crew members and contractors and Invite crew (live) and Create proposal templates (Coming).
-    assert.equal(blockWords(oliver), "5 things IDA can do, 2 on Always, 5 coming");
+    // 9 Dec 2026: Move jobs to another day is live (it was Coming as Schedule and reschedule jobs).
+    assert.equal(blockWords(oliver), "6 things IDA can do, 2 on Always, 4 coming");
     assert.equal(blockWords(blocks.find((b) => b.product === "stella")), "2 things IDA can do, 1 on Always, 4 coming", "bank lines: Always by default; Close a month's books asks each time");
     // The three ask-each-time lines: live, never on Always, and the server sends no rule for them.
     for (const k of ["manager.plan_save", "social.plan_save", "books.close_month"]) {
