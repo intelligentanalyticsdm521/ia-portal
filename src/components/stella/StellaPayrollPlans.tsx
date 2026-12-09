@@ -20,7 +20,7 @@ import { IadmModal } from "../IadmModal";
 import { PRODUCT_COLORS } from "../../config/productTheme";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { PAYROLL_WORDS as W, PAYROLL_ROUTES, confirmLines, type PayrollQuote } from "../../lib/stellaPayroll";
-import { PLAN_WORDS as PW, planTotalWords, type PlanCard, type PlanKey, type PlansData } from "../../lib/stellaPayrollPlans";
+import { PLAN_WORDS as PW, planTotalWords, penaltyLead, type PlanCard, type PlanKey, type PlansData } from "../../lib/stellaPayrollPlans";
 
 const ACCENT = PRODUCT_COLORS.stella;
 const outline = "inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50";
@@ -144,6 +144,12 @@ export function StellaPayrollPlans({ open, onClose, tierName, monthlyUsd, show }
                 ))}
               </div>
               <p className="text-xs text-gray-700">{data.deposits.faster_words}</p>
+              <div className="rounded-lg border border-gray-200 p-3" data-deposits-promise>
+                <div className="text-xs font-bold uppercase tracking-wide" style={{ color: ACCENT }}>{PW.depositsTabs[1]}</div>
+                <p className="mt-1 text-xs text-gray-700">{penaltyLead(data.penalty.words)}</p>
+                {data.penalty.cap_words && <p className="mt-1 text-xs font-semibold text-gray-900">{data.penalty.cap_words}</p>}
+                <button type="button" className="mt-1 text-xs font-semibold underline" style={{ color: ACCENT }} onClick={() => setDepositsTab(1)} data-deposits-promise-more>Read the whole promise</button>
+              </div>
             </div>
           ) : (
             <div className="space-y-2" data-deposits-pane="penalty">

@@ -144,7 +144,7 @@ test("Record who was paid starts at the estimate; a person with no rate starts b
 
 test("STELLA's view is read only: no Adjust, no Record, and Open in OLIVER", () => {
   const st = read("src/pages/stella/StellaPayEstimatePage.tsx");
-  assert.match(st, /<PeopleTable side="employee" people=\{est\.people\} actions=\{\{\}\} readOnly payHidden=\{est\.pay_hidden\} \/>/);
+  assert.match(st, /<PeopleTable side=\{side\} people=\{est\.people\} actions=\{\{\}\} readOnly payHidden=\{est\.pay_hidden\} \/>/);
   assert.doesNotMatch(st, /recordPaid|RecordPaidModal|\/pay-estimate\/hours|\/pay-estimate\/payments/);
   assert.match(st, /\/app\/services\/oliver_pay_estimate/);
   assert.match(st, /\/ledger\/pay-estimate\/bank-check/);

@@ -251,3 +251,8 @@ export const bankLineWords = (l: BankSide["lines"][number]) => `${shortDay(l.pos
 
 /** The default "You paid" amount in the record dialog: the estimate, else blank. */
 export const defaultPaid = (p: PayPerson) => (p.payment ? p.payment.amount.toFixed(2) : p.estimated != null ? p.estimated.toFixed(2) : "");
+
+/** The "Do they add up?" heading names both periods: what was recorded for the run's period, and the bank dates it is compared with (pay leaves the bank after the period ends). PURE. */
+export function addsUpHeading(check: Pick<BankCheck, "period" | "bank_period">): string {
+  return `Do they add up? Recorded for ${check.period.label}, next to the bank lines dated ${check.bank_period.label} (pay for a period leaves the bank after it ends)`;
+}

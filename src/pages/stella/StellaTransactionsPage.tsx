@@ -34,7 +34,7 @@ import { StellaTagsTab } from "./TagsTab";
 import { PlanWall } from "../../components/PlanWall";
 import { TimeRangeSelector, type TimeRange } from "../../components/oliver/ui/TimeRangeSelector";
 import { moneyWindow, rangeFooter, rangeFromSearch, rangeParams, rangeSearchParams } from "./stellaRange";
-import { readAllRows, shownStatus, TXN_PAGE } from "./transactionsRows";
+import { readAllRows, shownStatus, needsReviewLines, TXN_PAGE } from "./transactionsRows";
 // STELLA pack 2, item 5 — several payments, one bank line. The panel shows
 // itself only when there IS money waiting to be banked.
 
@@ -148,6 +148,14 @@ export function StellaTransactionsPage() {
   // list; this pill sends the explicit ?status=personal so excluded personal
   // charges can be reviewed (and added back via the detail modal).
   const [personalOnly, setPersonalOnly] = useState(false);
+  // "Needs a category" pill (same meaning as the Inbox: needsReviewLines), deep-linkable as ?needs=1.
+  const [needsOnly, setNeedsOnlyState] = useState(() => new URLSearchParams(location.search).get("needs") === "1");
+  const setNeedsOnly = useCallback((on: boolean) => {
+    setNeedsOnlyState(on);
+    const url = new URL(window.location.href);
+    if (on) url.searchParams.set("needs", "1"); else url.searchParams.delete("needs");
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, []);
   // Account filter — the COA register drill deep-links here as ?coa=<id>.
   // Server-side (?coa_account_id on the API); cleared via the chip's ×, which
   // also strips the URL param (same URL-sync pattern as the reimbursable pill).
@@ -247,7 +255,7 @@ export function StellaTransactionsPage() {
   }, [rows, jobFilter]);
 
   const filtered = useMemo(() => {
-    let out = rows;
+    let out = needsOnly ? needsReviewLines(rows, (id) => coaNameById.get(id)) : rows;
     if (tab === "income") out = out.filter((r) => r.direction === "inflow" || toNum(r.amount_signed) > 0);
     else if (tab === "expenses") out = out.filter((r) => r.direction === "outflow" || toNum(r.amount_signed) < 0);
     const q = search.trim().toLowerCase();
@@ -261,7 +269,7 @@ export function StellaTransactionsPage() {
       );
     }
     return out;
-  }, [rows, tab, search, coaNameById]);
+  }, [rows, tab, search, coaNameById, needsOnly]);
 
   function flashMsg(msg: string) {
     setFlash(msg);
@@ -413,13 +421,16 @@ export function StellaTransactionsPage() {
   // The filter pills on the shared FilterBar (BASE-5, 29 Nov 2026): All, Reimbursable (with what is
   // owed), Personal; one at a time, as every pill row is. Reimbursable keeps its own tour hook.
   const owed = money != null ? toNum(money.owedToYou) : 0;
-  const listPill = reimbOnly ? "reimbursable" : personalOnly ? "personal" : "all";
+  const listPill = needsOnly ? "needs" : reimbOnly ? "reimbursable" : personalOnly ? "personal" : "all";
+  const needsCount = needsReviewLines(rows, (id) => coaNameById.get(id)).length;
   const listPills: FilterPill[] = [
     { key: "all", label: "All" },
+    { key: "needs", label: "Needs a category", note: needsCount > 0 ? `${needsCount} ${needsCount === 1 ? "line" : "lines"}` : undefined, dataTour: "stella-needs-category-pill", title: "Show only lines with no real category yet (the same lines the Inbox is for)" },
     { key: "reimbursable", label: "Reimbursable", note: owed > 0 ? `${fmtMoney(owed)} owed` : undefined, dataTour: "stella-reimbursable-pill", title: "Show only personal-card expenses awaiting reimbursement" },
     { key: "personal", label: "Personal", title: "Show personal charges you've excluded from your business books" },
   ];
   const pickListPill = (key: string) => {
+    setNeedsOnly(key === "needs");
     setReimbOnly(key === "reimbursable");
     setPersonalOnly(key === "personal");
   };

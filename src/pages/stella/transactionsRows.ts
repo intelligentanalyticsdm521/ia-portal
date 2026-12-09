@@ -19,6 +19,20 @@ export function shownStatus(status: string | null | undefined, coaAccountId: str
   if (accountName && PLACEHOLDER_ACCOUNT.test(accountName)) return "needs_categorization";
   return s;
 }
+/**
+ * One meaning of "needs review" for Transactions and the Inbox (Codex 8 Dec 2026: Inbox said nothing needed review
+ * while two lines read "needs categorization" under Transactions > All): a line the register shows as needing a
+ * category, or one that is flagged. Void and personal lines never count. PURE.
+ */
+export function needsReviewLines<T extends { status: string | null; coa_account_id: string | null }>(rows: readonly T[], nameOf: (id: string) => string | undefined): T[] {
+  return rows.filter((r) => {
+    if (r.status === "void" || r.status === "personal") return false;
+    if (r.status === "flagged") return true;
+    return shownStatus(r.status, r.coa_account_id, r.coa_account_id ? nameOf(r.coa_account_id) : undefined) === "needs_categorization";
+  });
+}
+/** Where the Inbox sends the owner for those lines: all time, the "Needs a category" pill on. */
+export const NEEDS_REVIEW_ROUTE = "/app/services/stella_ledger_transactions?needs=1&range=all_time";
 export const TXN_MAX_ROWS = 10000;
 export async function readAllRows<T>(page: (offset: number) => Promise<T[] | null | undefined>): Promise<T[]> {
   const all: T[] = [];

@@ -17,7 +17,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { businessDayIso } from "../../lib/businessDates";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { StellaShell } from "./StellaShell";
-import { PAY_WORDS, type PayEstimate, type BankCheck } from "../../lib/payEstimate";
+import { PAY_WORDS, addsUpHeading, type PayEstimate, type BankCheck } from "../../lib/payEstimate";
 import { PE, btn, Banner, EstimateBanner, PeriodBar, SummaryTiles, PeopleTable, BankCheckCards } from "../oliver/PayEstimateParts";
 
 export function StellaPayEstimatePage({ asStartRun = false }: { asStartRun?: boolean } = {}) {
@@ -51,12 +51,21 @@ export function StellaPayEstimatePage({ asStartRun = false }: { asStartRun?: boo
           <PeriodBar est={est} onGo={(s) => setStart(s)}
             right={check ? <span style={{ color: PE.faint, fontSize: 11 }}>Bank lines dated {check.bank_period.label} (the next pay period)</span> : <span />} />
           {notice && <Banner tone="plain">{notice}</Banner>}
-          <EstimateBanner />
           <SummaryTiles est={est} />
+          <EstimateBanner />
           {est.pay_hidden && <Banner tone="plain">{PAY_WORDS.payHidden}</Banner>}
-          <PeopleTable side="employee" people={est.people} actions={{}} readOnly payHidden={est.pay_hidden} />
-          <PeopleTable side="contractor" people={est.people} actions={{}} readOnly payHidden={est.pay_hidden} />
-          {check && <div style={{ fontSize: 14, fontWeight: 700, marginTop: 6 }}>Do they add up? What you recorded next to what left the bank</div>}
+          {/* Totals first; the two long tables stay folded until asked for (Codex money-loop r2: the page ran past 800px). */}
+          {(["employee", "contractor"] as const).map((side) => {
+            const n = est.people.filter((x) => x.type === side).length;
+            const label = side === "employee" ? PAY_WORDS.employees : PAY_WORDS.contractors;
+            return (
+              <details key={side} open={Number(est.totals?.needs_look || 0) > 0} data-tour={`stella-pay-estimate-${side}-table`}>
+                <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 700 }}>{label} ({n}): show the list</summary>
+                <PeopleTable side={side} people={est.people} actions={{}} readOnly payHidden={est.pay_hidden} />
+              </details>
+            );
+          })}
+          {check && <div style={{ fontSize: 14, fontWeight: 700, marginTop: 6 }} data-adds-up-heading>{addsUpHeading(check)}</div>}
           {check && <BankCheckCards check={check}
             onExplain={async (side, note) => {
               try { await post("/ledger/pay-estimate/bank-check/explain", { start: p0, side, note }); setNotice("The note is kept with this pay period."); await load(); }

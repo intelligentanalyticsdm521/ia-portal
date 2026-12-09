@@ -36,7 +36,7 @@ import { StellaPayrollReviewPage } from "./payroll/StellaPayrollReviewPage";
 import { ExtraChecksList } from "./payroll/PayrollExtraCheck";
 // Paid time off (approved 7 Dec 2026, D17 decision 1): Ledger & Reporting > Payroll > Time off is a view of this address.
 import { StellaPayrollTimeOffPage } from "./payroll/StellaPayrollTimeOffPage";
-import { payrollViewFrom } from "../../lib/stellaPayroll";
+import { payrollViewFrom, nextRunRow } from "../../lib/stellaPayroll";
 import {
   RUNS_PAGE, RUN_PAGE, PAYROLL_CONNECTION_ROUTE, money, signedMoney, dayMonthYear, periodWords,
   runsSubtitle, runsWords, waitingNote, booksWords, bankWords, phoneLine, runSubtitle, readySubtitle, formulaWords,
@@ -126,6 +126,18 @@ function PayrollRunsList() {
             <Link to={PAYROLL_CONNECTION_ROUTE} style={{ color: STELLA_RASPBERRY, textDecoration: "underline" }} data-tour="stella-payroll-connection-link">{RUNS_PAGE.connectionLink}</Link>
           </div>
           {notice && <div style={{ fontSize: 12, color: OK }}>{"✓"} {notice}</div>}
+          {(() => {
+            const nr = nextRunRow(stellaPayroll);
+            return nr ? (
+              <div style={{ ...card, display: "flex", gap: 10, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }} data-tour="stella-payroll-next-run" data-next-run={nr.open ? "open" : "next"}>
+                <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: INK }}>{nr.title}</div>
+                  {nr.sub && <div style={{ fontSize: 12, marginTop: 2 }}>{nr.sub}</div>}
+                </div>
+                <Link to={nr.to} style={{ ...btn("primary"), textDecoration: "none" }}>{nr.label}</Link>
+              </div>
+            ) : null;
+          })()}
           {viewer.consultant && <ConsultantNote payHidden={viewer.pay_hidden} />}
           <div style={{ display: "grid", gridTemplateColumns: isPhone ? "1fr 1fr" : "repeat(4, 1fr)", gap: 10 }} data-tour="stella-payroll-totals">
             {[

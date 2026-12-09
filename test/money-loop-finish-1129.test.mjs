@@ -164,8 +164,8 @@ describe("Ledger > Transactions on FilterBar pills and number tiles", () => {
 
   test("the pills are FilterBar pills: All, Reimbursable (what is owed), Personal, one at a time", () => {
     assert.match(c, /<FilterBar\s+pills=\{listPills\}\s+activePill=\{listPill\}\s+onPillChange=\{pickListPill\}/);
-    assert.match(c, /const listPill = reimbOnly \? "reimbursable" : personalOnly \? "personal" : "all";/);
-    assert.match(c, /setReimbOnly\(key === "reimbursable"\);\s*setPersonalOnly\(key === "personal"\);/);
+    assert.match(c, /const listPill = needsOnly \? "needs" : reimbOnly \? "reimbursable" : personalOnly \? "personal" : "all";/);
+    assert.match(c, /setNeedsOnly\(key === "needs"\);\s*setReimbOnly\(key === "reimbursable"\);\s*setPersonalOnly\(key === "personal"\);/);
     assert.doesNotMatch(c, /onClick=\{\(\) => setReimbOnly\(!reimbOnly\)\}|onClick=\{\(\) => setPersonalOnly\(!personalOnly\)\}/, "no hand-built pill buttons");
   });
 

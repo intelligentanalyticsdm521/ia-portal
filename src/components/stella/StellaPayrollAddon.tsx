@@ -17,7 +17,7 @@ import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { useStellaPayroll, STELLA_PAYROLL_CHANGED } from "../../hooks/useStellaPayroll";
 import { PRODUCT_COLORS } from "../../config/productTheme";
 import { PAYROLL_WORDS as W, PAYROLL_ROUTES } from "../../lib/stellaPayroll";
-import { PLAN_WORDS as PW, type PlansData } from "../../lib/stellaPayrollPlans";
+import { PLAN_WORDS as PW, downgradeLoses, payrollSubtotalNote, type PlansData } from "../../lib/stellaPayrollPlans";
 import { StellaPayrollPlans } from "./StellaPayrollPlans";
 
 const ACCENT = PRODUCT_COLORS.stella;
@@ -53,6 +53,8 @@ export function StellaPayrollAddon({ free, tierName, monthlyUsd, canBill, onSeeP
   const plan = overview?.plan || null;
   const onSale = !!(plans?.on_sale ?? overview?.on_sale);
   const rowLines = plans?.row_lines?.length ? plans.row_lines : PW.rowLines;
+  // What moving one plan down takes away, in the plan cards' own words (Codex 8 Dec: it took opening Change plan to see it).
+  const down = added && plan ? downgradeLoses(plans?.plans, plan.key) : null;
   return (
     <div className="mt-3 space-y-2 border-t border-gray-100 pt-3" data-stella-addons>
       <div className="text-[11px] font-bold uppercase tracking-wide text-gray-500">Add-ons</div>
@@ -87,6 +89,16 @@ export function StellaPayrollAddon({ free, tierName, monthlyUsd, canBill, onSeeP
             <button type="button" className={outline} onClick={() => setIncluded((v) => !v)} data-stella-payroll-included>{W.whatsIncluded}</button>
           </div>
         )}
+        {down && (
+          <div className="mt-2 rounded-md bg-gray-50 px-2.5 py-2 text-xs text-gray-700" data-stella-payroll-downgrade>
+            <div className="font-semibold text-gray-900">Moving down to {down.to.name} (from next month) takes away:</div>
+            <ul className="mt-1 space-y-0.5">
+              {down.lines.map((l, i) => (
+                <li key={i} className="flex gap-1.5"><span aria-hidden="true">-</span><span>{l.bold && <b className="text-gray-900">{l.bold}</b>}{l.bold && l.text && !/^[:,.]/.test(l.text) ? " " : ""}{l.text}</span></li>
+              ))}
+            </ul>
+          </div>
+        )}
         {included && <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-gray-600">{W.included.map((x) => <li key={x}>{x}</li>)}</ul>}
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-md border border-gray-100 p-2.5" data-stella-addon-bank-sync>
@@ -98,6 +110,24 @@ export function StellaPayrollAddon({ free, tierName, monthlyUsd, canBill, onSeeP
       <StellaPayrollPlans open={comparing} onClose={() => setComparing(false)} tierName={tierName} monthlyUsd={monthlyUsd} />
     </div>
   );
+}
+
+/** Under Plan & Pricing's "Combined monthly subtotal": says plainly that STELLA Payroll is not in it, with its price. Nothing when payroll is not added. */
+export function StellaPayrollSubtotalNote() {
+  const api = useStellaApi();
+  const businessId = useEffectiveTenantId();
+  const overview = useStellaPayroll(businessId);
+  const [plans, setPlans] = useState<PlansData | null>(null);
+  const key = overview?.addon ? overview.plan?.key || null : null;
+  useEffect(() => {
+    if (!api.ready || !key) return;
+    let alive = true;
+    api.get<PlansData>("/ledger/payroll/stella/plans").then((d) => { if (alive) setPlans(d); }).catch(() => { if (alive) setPlans(null); });
+    return () => { alive = false; };
+  }, [api, key]);
+  const words = key ? payrollSubtotalNote(plans?.plans.find((p) => p.key === key), plans?.people ?? 0) : null;
+  if (!words) return null;
+  return <div className="mt-1 text-[11px] text-gray-700" data-stella-payroll-subtotal-note>{words}</div>;
 }
 
 export default StellaPayrollAddon;

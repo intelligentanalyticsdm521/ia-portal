@@ -40,6 +40,7 @@ import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaS
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { CoaPicker } from "./CoaPicker";
 import { INBOX_WORDS, CLOSED_MONTH_WORDS } from "./inboxWords";
+import { readAllRows, needsReviewLines, NEEDS_REVIEW_ROUTE, TXN_PAGE } from "./transactionsRows";
 import { monthEndRoute } from "./accounting/monthEndWords";
 import { TransactionDetailModal, type DetailTxn } from "./TransactionDetailModal";
 import type { CoaAccount } from "./RecordTransactionModal";
@@ -216,6 +217,24 @@ export function StellaLedgerInboxPage() {
       return next;
     });
   }, []);
+
+  // When the queue is empty, count the lines Transactions shows as needing a category, so the two screens agree.
+  const [elsewhere, setElsewhere] = useState(0);
+  useEffect(() => {
+    if (!ready || loading || rows.length) { setElsewhere(0); return; }
+    let alive = true;
+    (async () => {
+      try {
+        const [txns, accounts] = await Promise.all([
+          readAllRows((offset) => get<Array<{ status: string | null; coa_account_id: string | null }>>(`/ledger/transactions?limit=${TXN_PAGE}&offset=${offset}`)),
+          get<CoaAccount[]>("/ledger/coa").catch(() => [] as CoaAccount[]),
+        ]);
+        const names = new Map((accounts || []).map((a) => [a.coa_account_id, a.name] as const));
+        if (alive) setElsewhere(needsReviewLines(txns || [], (id) => names.get(id)).length);
+      } catch { if (alive) setElsewhere(0); }
+    })();
+    return () => { alive = false; };
+  }, [ready, loading, rows.length, get]);
 
   const inboxPage = useCallback(
     async (offset: number) =>
@@ -761,10 +780,18 @@ export function StellaLedgerInboxPage() {
       </div>
 
       {!rows.length && !loading ? (
-        <EmptyState
-          title="Inbox zero"
-          description="Nothing needs review right now. New transactions from bank feeds, receipts, and recurring templates will queue up here for a quick categorize."
-        />
+        <>
+          {elsewhere > 0 && (
+            <div data-inbox-elsewhere style={{ marginBottom: 12, padding: "11px 14px", borderRadius: 8, background: "#FEF3C7", border: "1px solid #F59E0B", fontSize: isPhone ? 14 : 12, color: "#92400E" }}>
+              <b>{elsewhere} {elsewhere === 1 ? "line has" : "lines have"} no real category yet</b>, so Transactions shows {elsewhere === 1 ? "it" : "them"} as needing a category.{" "}
+              <Link to={NEEDS_REVIEW_ROUTE} style={{ color: STELLA_RASPBERRY, fontWeight: 700, textDecoration: "underline" }} data-tour="stella-inbox-needs-link">See {elsewhere === 1 ? "it" : "them"} in Transactions</Link>
+            </div>
+          )}
+          <EmptyState
+            title={elsewhere > 0 ? "The queue is empty" : "Inbox zero"}
+            description={elsewhere > 0 ? "Nothing new is waiting here. The lines above are already in your books without a real category." : "Nothing needs review right now. New transactions from bank feeds, receipts, and recurring templates will queue up here for a quick categorize."}
+          />
+        </>
       ) : (
         <>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, flexWrap: "wrap" }}>

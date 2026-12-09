@@ -226,8 +226,8 @@ export const TOPIC: HelpTopic = {
         "pay estimate in ledger & reporting",
       ],
       steps: [
-        "Open Ledger & Reporting → Payroll → Start a payroll run and scroll to the bottom: Do they add up? sits under the tables. Someone who may read payroll but not change hours sees it read only.",
-        "Each side shows what you recorded as paid next to the bank lines in Wages & Salaries (employees) or Subcontractor Labor (contractors) dated in the next pay period.",
+        "Open Ledger & Reporting → Payroll → Start a payroll run and the total tiles come first and the Employees and Contractors lists stay folded until you press Show the list; Do they add up? sits under them and names both periods: what you recorded for this pay period, and the dates of the bank lines it is compared with. Someone who may read payroll but not change hours sees it read only.",
+        "Each side shows what you recorded as paid next to the bank lines in Wages & Salaries (employees) or Subcontractor Labor (contractors) dated in the next pay period (when this period's pay leaves the bank).",
         "Adds up means within one dollar. When it does not add up, read the likely reasons: a payroll service's one debit usually also holds the taxes it pays for you and its fee, which belong in Payroll Taxes and a fee category.",
         "Use Open the bank line in STELLA, Change what you recorded, or Mark the difference explained (it asks for a note and keeps it with the period). IDA never changes either side by itself.",
         "On the OLIVER page, a bank line paid for another period has Not this period next to it: press it and the line is no longer counted here (it shows under Not counted in this pay period, with Undo).",

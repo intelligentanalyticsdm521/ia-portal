@@ -19,6 +19,7 @@ import { useOliverApi, isTierGateError } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { StellaShell } from "../stella/StellaShell";
 import { StellaPayEstimatePage } from "../stella/StellaPayEstimatePage";
+import { addsUpHeading } from "../../lib/payEstimate";
 import { PAYROLL_WORDS } from "../../lib/stellaPayroll";
 import { IadmModal } from "../../components/IadmModal";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
@@ -150,12 +151,17 @@ export function OliverPayEstimatePage({ home = "oliver" }: { home?: "oliver" | "
           {est.pay_hidden && <Banner tone="plain">{PAY_WORDS.payHidden}</Banner>}
 
           <SummaryTiles est={est} />
-          <PeopleTable side="employee" people={people} actions={actions} readOnly={!canChange} payHidden={est.pay_hidden} />
-          <PeopleTable side="contractor" people={people} actions={actions} readOnly={!canChange} payHidden={est.pay_hidden} />
+          {/* Totals first; each long list folds (open by itself while a line needs a look) so the page ends near the bank check (Codex money-loop r2). */}
+          {(["employee", "contractor"] as const).map((side) => (
+            <details key={side} open={Number(est.totals?.needs_look || 0) > 0} data-tour={`pay-estimate-${side}-fold`}>
+              <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 700 }}>{side === "employee" ? PAY_WORDS.employees : PAY_WORDS.contractors} ({people.filter((x) => x.type === side).length}): show the list</summary>
+              <PeopleTable side={side} people={people} actions={actions} readOnly={!canChange} payHidden={est.pay_hidden} />
+            </details>
+          ))}
 
           {check && (
             <>
-              <div style={{ fontSize: 14, fontWeight: 700, marginTop: 6 }}>Do they add up? What you recorded next to what left the bank</div>
+              <div style={{ fontSize: 14, fontWeight: 700, marginTop: 6 }} data-adds-up-heading>{addsUpHeading(check)}</div>
               <div style={faint}>Bank lines dated {check.bank_period.label} (the next pay period), from STELLA.</div>
               <BankCheckCards check={check}
                 onExplain={canChange ? async (side, note) => { await act(() => post("/pay-estimate/bank-check/explain", { start: p0, side, note }), "The note is kept with this pay period."); } : undefined}

@@ -30,6 +30,14 @@ export const STELLA_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        title: "Payroll, one click away",
+        body:
+          "With STELLA Payroll added, a Payroll card lists its pages: Start a payroll run, Run payroll, Payroll runs, People, Taxes & forms and Time off (and Payroll review on Authority). Press one to open it.",
+        targetSelector: '[data-tour="stella-dashboard-payroll"]',
+        placement: "bottom",
+        whenMissing: "The Payroll card shows once STELLA Payroll is added. Press Next.",
+      },
+      {
         title: "Three tabs, one pane at a time",
         body:
           "Needs you opens first, with a count when something is waiting. Set up holds the Finish setting up checklist. Go to holds a tile for each part of STELLA. Press a tab to switch the pane.",
@@ -769,6 +777,13 @@ export const STELLA_PAGES: PageContentMap = {
         whenMissing: "The bank check shows when your business also has STELLA.",
       },
       {
+        title: "Totals first, lists folded",
+        body: "With STELLA, the total tiles come first. Employees and Contractors stay folded: press Show the list to open one. Do they add up? names both periods, what you recorded for this pay period and the dates of the bank lines it is compared with.",
+        targetSelector: '[data-tour="stella-pay-estimate-employee-table"]',
+        placement: "top",
+        whenMissing: "The lists and the bank check show on STELLA's Start a payroll run page.",
+      },
+      {
         title: "STELLA Payroll",
         body: "Before STELLA Payroll is on sale: Let me know when it's ready puts your business on the list (one request for the business, nothing emailed now); Take me off the list undoes it. Once it is on sale the banner offers Add STELLA Payroll; while you set it up it says Open setup.",
         targetSelector: '[data-tour="pay-estimate-let-me-know"], [data-tour="pay-estimate-leave-list"], [data-tour="pay-estimate-add-payroll"], [data-tour="pay-estimate-open-setup"]',
@@ -1249,6 +1264,13 @@ export const STELLA_PAGES: PageContentMap = {
         body: "Download the payroll report from your payroll service (Gusto, ADP RUN, or any other, as CSV or Excel) and import it here. Social Security and bank account columns are never read. A file missing a column the run needs is refused, naming the column.",
         targetSelector: '[data-tour="stella-payroll-import"]',
         placement: "left",
+      },
+      {
+        title: "Your open payroll, first",
+        body: "With STELLA Payroll set up, the top row is the open payroll for its payday (Open it) or your next payday (Start a payroll run). No need to go through Run payroll.",
+        targetSelector: '[data-tour="stella-payroll-next-run"]',
+        placement: "bottom",
+        whenMissing: "The row shows once STELLA Payroll setup is finished. Press Next.",
       },
       {
         title: "What payroll cost this year",

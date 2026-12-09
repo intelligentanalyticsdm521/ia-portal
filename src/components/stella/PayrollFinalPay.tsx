@@ -23,6 +23,23 @@ const filled = "inline-flex items-center justify-center rounded-md px-3 py-1.5 t
 const ACCENT = PRODUCT_COLORS.stella;
 const fill = { background: ACCENT, borderColor: ACCENT };
 
+/** Top of the Workers record window: one link to "Last day worked" (the final pay section sat near the bottom of a long dialog; Codex 8 Dec 2026). Draws nothing without STELLA Payroll. */
+export function WorkerFinalPayJump() {
+  const overview = useStellaPayroll(useEffectiveTenantId());
+  if (!overview?.addon) return null;
+  const go = () => {
+    const sec = document.querySelector<HTMLElement>('[data-tour="worker-last-day"]');
+    if (!sec) return;
+    sec.scrollIntoView({ behavior: "smooth", block: "start" });
+    sec.querySelector<HTMLElement>("input")?.focus({ preventScroll: true });
+  };
+  return (
+    <div className="mb-3" data-tour="worker-final-pay-jump">
+      <button type="button" className={outline} onClick={go}>{PW.finalPay}: {PW.lastDay.toLowerCase()}</button>
+    </div>
+  );
+}
+
 /** The Workers record window's section. Draws nothing until the server says STELLA Payroll is on for this business. */
 export function WorkerLastDay({ workerId }: { workerId: string }) {
   const { get, ready } = useStellaApi();
