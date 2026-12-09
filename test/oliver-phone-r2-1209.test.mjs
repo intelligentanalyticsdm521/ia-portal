@@ -137,7 +137,7 @@ test("Schedule and Reschedule: open times come in Morning / Afternoon groups", a
   const g = groupTimesByPartOfDay([at(8), at(11), at(12), at(16), at(17)]);
   assert.deepEqual(g.map((x) => [x.key, x.times.length]), [["morning", 2], ["afternoon", 2], ["evening", 1]]);
   assert.deepEqual(groupTimesByPartOfDay([at(9)]).map((x) => x.key), ["morning"]);
-  assert.match(read("src/components/oliver/scheduling/SlotPicker.tsx"), /groups=\{groupTimesByPartOfDay\(times\)/);
+  assert.match(read("src/components/oliver/scheduling/SlotPicker.tsx"), /groups=\{groupTimesByPartOfDay\(allDaySlots\)/);
 });
 
 // 8. New job (Codex money-loop-r2, schedule-a-job).

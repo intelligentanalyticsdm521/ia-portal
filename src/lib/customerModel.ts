@@ -40,6 +40,8 @@ export interface MixedCustomerRow {
    * does not send it.
    */
   is_placeholder?: boolean | number | null;
+  /** A search that matched a person who works at this business: that person (Codex desktop r2, 9 Dec 2026). */
+  matched_contact?: string | null;
   updated_at: string | null;
 }
 

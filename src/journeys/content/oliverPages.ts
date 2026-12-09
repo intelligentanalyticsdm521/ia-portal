@@ -112,7 +112,7 @@ export const OLIVER_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 1500,
         title: "The four tiles",
-        body: "Active jobs, Revenue (paid), Outstanding and Overdue. Click Next.",
+        body: "Active jobs (click it for the Scheduled list), Revenue (paid), Outstanding and Overdue. Click Next.",
         placement: "top",
       },
       {

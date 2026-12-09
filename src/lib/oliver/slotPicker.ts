@@ -28,6 +28,20 @@ export function openTimes(slots: PickerSlot[] | null | undefined): PickerSlot[] 
   return (slots || []).filter((s) => s.available).sort((a, b) => a.startUtc.localeCompare(b.startUtc));
 }
 
+/** Which of these day keys still need asking: not answered, not already on the way; a failed one only when it is picked
+ *  (retryErrors). Codex money loop r2 (9 Dec 2026): the picker asked for the same day twice while clicking through days. */
+export function daysToAsk(keys: string[], have: Record<string, unknown>, inflight: ReadonlySet<string>, retryErrors = false): string[] {
+  return keys.filter((k) => !inflight.has(k) && (have[k] === undefined || (retryErrors && have[k] === "error")));
+}
+
+/** New answers folded into what is known: an error never replaces a good answer, so a late or failed second read cannot
+ *  empty a day that was showing times. */
+export function mergeDayAnswers<T>(have: Record<string, T | "error">, got: Array<readonly [string, T | "error"]>): Record<string, T | "error"> {
+  const n = { ...have };
+  for (const [k, v] of got) { if (v === "error" && n[k] && n[k] !== "error") continue; n[k] = v; }
+  return n;
+}
+
 /** Codex phone round 2 (9 Dec 2026, Schedule and Reschedule): a day's open times in labelled groups, so they can be
  *  compared at a glance on a phone. Morning is before noon, Afternoon before 5 pm, Evening after. An empty group is
  *  left out. The groups are TimesGrid's own `groups` prop (the booking page's Morning / Afternoon grouping). */
