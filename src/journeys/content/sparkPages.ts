@@ -273,7 +273,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Email or SMS, the status pills and search",
         body:
-          "Email and SMS split your campaigns by channel. All, Draft, Ready and Archived show how many campaigns each has; click one to see only those. The search box finds a campaign by its name or subject. Click Name, Status or Last sent at the top of the list to sort it; past 25 campaigns the list goes onto pages with Previous and Next.",
+          "Email and SMS split your campaigns by channel. The list opens on Sent when anything has gone out. All, Draft, Ready and Archived show how many each has; click one to see only those. The search box finds a campaign by its name or subject. Click Name, Status or Last sent at the top of the list to sort it; past 25 campaigns the list goes onto pages with Previous and Next.",
         targetSelector: '[data-tour="campaign-status-pills"], [data-tour="new-campaign"]',
         placement: "bottom",
       },

@@ -180,12 +180,16 @@ export interface CampaignTotals {
  * clicked, replied, unsubscribed. Opens and clicks carry their rate, and say
  * "Not tracked" when no email carried tracking (never a false 0).
  */
+export const DELIVERY_NOT_REPORTED_HINT = "Delivery not reported yet. The mail service tells us about each delivery by a webhook after the send, and none has arrived for this campaign. Sent is the count we handed to the mail service.";
+
 export function totalsTiles(t: CampaignTotals): Array<{ label: string; value: string; hint?: string }> {
   const untracked = t.sent > 0 && t.tracked === 0;
+  // 10 sent and 0 delivered with nothing from the mail service is "not reported", never a 0 that reads as 10 failures.
+  const deliveryUnreported = t.sent > 0 && !t.delivered && !t.bounced;
   const withRate = (count: number, rate: number | null) => (untracked ? "Not tracked" : rate == null ? count.toLocaleString() : `${count.toLocaleString()} (${Math.round(rate)}%)`);
   return [
     { label: "Sent", value: t.sent.toLocaleString() },
-    { label: "Delivered", value: untracked && !t.delivered ? "Not reported" : t.delivered.toLocaleString(), hint: "Delivery is reported by the mail service; a mailbox send does not report it." },
+    { label: "Delivered", value: deliveryUnreported ? "Not reported yet" : t.delivered.toLocaleString(), hint: deliveryUnreported ? DELIVERY_NOT_REPORTED_HINT : "Delivery is reported by the mail service; a mailbox send does not report it." },
     { label: "Bounced", value: t.bounced.toLocaleString() },
     { label: "Opened", value: withRate(t.opened, t.open_rate), hint: "People, not opens: a click counts as an open. Mail-scanner opens are left out." },
     { label: "Clicked", value: withRate(t.clicked, t.click_rate), hint: "People who clicked a link. Mail-scanner clicks are left out." },

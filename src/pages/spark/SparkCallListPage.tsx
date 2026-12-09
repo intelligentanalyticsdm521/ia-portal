@@ -303,11 +303,10 @@ export function SparkCallListPage() {
           <table className="w-full text-left text-sm" data-call-list data-call-compact>
             <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-3 py-2">Who</th>
+                <th className="px-3 py-2">Who and why now</th>
                 <th className="px-3 py-2">Phone and email</th>
                 <th className="px-3 py-2">Score</th>
                 <th className="px-3 py-2">Lifecycle status</th>
-                <th className="px-3 py-2">Why now</th>
                 <th className="px-3 py-2">Call</th>
                 <th className="px-3 py-2">From</th>
                 <th className="px-3 py-2">How did it go?</th>
@@ -330,6 +329,8 @@ export function SparkCallListPage() {
                         <span className="font-semibold text-slate-900">{t.name || (t.kind === "lead" ? `Lead ${t.lead_id}` : `Contact ${t.contact_id}`)}</span>
                         {t.kind === "lead" && <span className="whitespace-nowrap rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800">In your Lead Inbox</span>}
                       </div>
+                      {/* The reason to call, right under the name: person and reason read as one line (Codex r3, 9 Dec 2026). */}
+                      <div className="max-w-[20rem] truncate text-xs font-medium text-slate-700" data-call-why title={whyNowWords(t.why_now, now)}>{whyNowWords(t.why_now, now)}</div>
                       {(t.business || (t.tags || []).length > 0) && (
                         <div className="flex flex-nowrap items-center gap-1.5 text-xs text-slate-500">
                           {t.business && <span className="max-w-[11rem] truncate" title={t.business}>{t.business}</span>}
@@ -358,16 +359,15 @@ export function SparkCallListPage() {
                       {t.score != null && <span className="ml-1 text-xs text-slate-600">{t.score}</span>}
                       {t.fit && <span className="ml-1"><FitPill fit={t.fit} /></span>}
                     </td>
-                    <td className="px-3 py-1.5 text-xs text-slate-700">{t.lifecycle_stage ? stageLabel(t.lifecycle_stage) : ""}</td>
-                    <td className="min-w-[9rem] max-w-[14rem] px-3 py-1.5 text-xs text-slate-600" data-call-why title={whyNowWords(t.why_now, now)}><span className="line-clamp-2">{whyNowWords(t.why_now, now)}</span></td>
-                    <td className="whitespace-nowrap px-3 py-1.5 text-xs text-slate-600">
+                    <td className="px-3 py-1.5 text-[11px] text-slate-500" data-call-secondary>{t.lifecycle_stage ? stageLabel(t.lifecycle_stage) : ""}</td>
+                    <td className="whitespace-nowrap px-3 py-1.5 text-[11px] text-slate-600" data-call-secondary>
                       {t.title && <div className="max-w-[12rem] truncate font-medium text-slate-800" title={t.title}>{t.title}</div>}
                       <div>{dueWords(t.due_at, now)}</div>
                       {(t.priority || t.status === "in_progress") && (
                         <div className="text-[11px] text-slate-500">{[t.priority ? priorityWords(t.priority) : "", t.status === "in_progress" ? "Message left" : ""].filter(Boolean).join(" · ")}</div>
                       )}
                     </td>
-                    <td className="px-3 py-1.5 text-xs text-slate-600">
+                    <td className="px-3 py-1.5 text-[11px] text-slate-500" data-call-secondary>
                       <div className="max-w-[10rem] truncate" title={t.workflow?.label || t.flow_name || ""}>{t.workflow?.label || t.flow_name || ""}</div>
                       {t.source && <div className="max-w-[10rem] truncate text-[11px] text-slate-500" title={t.source.label}>{t.source.label}</div>}
                     </td>

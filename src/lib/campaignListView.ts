@@ -73,3 +73,8 @@ export function lastSentSortValue(n: Pick<RowNumbers, "lastSentAt">): number | n
 export function noCampaignsTitle(tab: "email" | "sms"): string {
   return tab === "email" ? "No email campaigns yet" : "No SMS campaigns yet";
 }
+
+/** The pill Campaigns opens on: Sent when anything has been sent (newest first, no filter click), else All. */
+export function openingStatus(counts: Record<CampaignStatusFilter, number>): CampaignStatusFilter {
+  return counts.sent > 0 ? "sent" : "all";
+}

@@ -178,3 +178,43 @@ test("follow-up 2: the Lead Inbox opens on Waiting on your reply when somebody w
   assert.match(page, /const \[waitingOnly, setWaitingOnly\] = useState\(false\)/, "All is the start, and Waiting only when the count is above 0");
   assert.match(page, /openedOnce\.current/, "only once: the owner's own pill choice stays");
 });
+
+// ---- Codex r3 (9 Dec 2026) ----
+import { openingStatus } from "../src/lib/campaignListView.ts";
+import { totalsTiles, DELIVERY_NOT_REPORTED_HINT } from "../src/lib/campaignWindow.ts";
+
+test("r3 see-who-opened effort: Campaigns opens on Sent when anything was sent, else All", () => {
+  assert.equal(openingStatus({ all: 5, draft: 2, ready: 1, sent: 2, archived: 0 }), "sent");
+  assert.equal(openingStatus({ all: 3, draft: 3, ready: 0, sent: 0, archived: 0 }), "all");
+  const page = src("src/pages/spark/SparkCampaignsPage.tsx");
+  assert.match(page, /openingStatus\(campaignStatusCounts\(channelRows\)\)/);
+  assert.match(page, /if \(!loadedOnce \|\| openedOn\.current\) return;/);
+});
+
+test("r3 see-who-opened trust: 0 delivered with no word from the mail service reads Not reported yet, with where it comes from", () => {
+  const base = { people: 10, sent: 10, delivered: 0, bounced: 0, opened: 0, clicked: 0, replied: 0, unsubscribed: 0, tracked: 10, open_rate: 0, click_rate: 0 };
+  const d = totalsTiles(base).find((t) => t.label === "Delivered");
+  assert.equal(d.value, "Not reported yet");
+  assert.equal(d.hint, DELIVERY_NOT_REPORTED_HINT);
+  assert.match(DELIVERY_NOT_REPORTED_HINT, /webhook/);
+  assert.equal(totalsTiles({ ...base, delivered: 9, bounced: 1 }).find((t) => t.label === "Delivered").value, "9", "a real count stays a count");
+  assert.equal(totalsTiles({ ...base, bounced: 3 }).find((t) => t.label === "Delivered").value, "0", "the service did report (bounces), so 0 is a real 0");
+  assert.equal(totalsTiles({ ...base, sent: 0, people: 0 }).find((t) => t.label === "Delivered").value, "0");
+});
+
+test("r3 see-who-opened layout: the list comes first, the performance chart after it", () => {
+  const page = src("src/pages/spark/SparkCampaignsPage.tsx");
+  assert.ok(page.indexOf("<DataTable") < page.indexOf("<EmbeddedReportChart"), "the list is above the chart");
+  assert.ok(page.indexOf('<FilterBar') < page.indexOf("<EmbeddedReportChart"));
+});
+
+test("r3 call-list layout: a row leads with the person and the reason; secondary columns are smaller", () => {
+  const page = src("src/pages/spark/SparkCallListPage.tsx");
+  const thead = page.slice(page.indexOf("<thead"), page.indexOf("</thead>"));
+  assert.match(thead, />Who and why now</);
+  assert.doesNotMatch(thead, />Why now</, "the reason is in the first column, not a column of its own");
+  const who = page.slice(page.indexOf('data-call-why'), page.indexOf('data-call-why') + 40);
+  assert.ok(page.indexOf("data-call-why") < page.indexOf("data-call-phone"), "the reason sits right under the name, before the phone");
+  assert.equal((page.match(/data-call-secondary/g) || []).length, 3, "lifecycle, call and from are the small columns");
+  assert.ok(who.length);
+});

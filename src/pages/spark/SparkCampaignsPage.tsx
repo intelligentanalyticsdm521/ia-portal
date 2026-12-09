@@ -26,6 +26,7 @@ import { Button, DataTable, EmptyState, FilterBar, FilterPills, Pager, PHONE_PAG
 import {
   CAMPAIGN_STATUS_PILLS, CAMPAIGN_CHANNEL_PILLS, CAMPAIGN_PAGE_SIZE, LIFECYCLE_ORDER,
   campaignStatusCounts, filterCampaigns, lastSentSortValue, noCampaignsTitle, type CampaignStatusFilter,
+  openingStatus,
 } from "../../lib/campaignListView";
 import { pageSlice, pinFirst } from "../../lib/paging";
 import type { Lifecycle } from "../../lib/campaignWindow";
@@ -206,6 +207,15 @@ export function SparkCampaignsPage() {
   // The pill counts follow the search box, as Invoices' do.
   const counts = campaignStatusCounts(filterCampaigns(channelRows, "all", search));
   const shownRows = filterCampaigns(channelRows, status, search);
+  // Opens on Sent when anything has been sent, so the newest sent campaign is the first row with no filter click
+  // (Codex r3, 9 Dec 2026). Once, after the first read: a pill the owner picks afterwards stays.
+  const openedOn = useRef(false);
+  useEffect(() => {
+    if (!loadedOnce || openedOn.current) return;
+    openedOn.current = true;
+    const first = openingStatus(campaignStatusCounts(channelRows));
+    if (first !== "all") setStatus(first);
+  }, [loadedOnce, channelRows]);
   // A draft made from the SMS tab as Email Basic (or the other way round) lives
   // on the other channel: the list moves there once, so the new row is on screen.
   const madeChannel = justCreatedId != null ? campaigns.find((c) => c.id === justCreatedId)?.type : undefined;
@@ -384,23 +394,6 @@ export function SparkCampaignsPage() {
       {/* AI hand-off batches (16 Nov 2026): ?batch=<id> from the Needs you card shows that batch's email drafts here. */}
       <HandoffHomeBar home="email_campaign" onOpen={(id) => { const n = Number(id); if (Number.isFinite(n)) { setEditCampaignId(n); setComposerOpen(true); } }} />
 
-      {/* The number row's place (BASE-17): SPARK keeps its Campaign performance
-          chart here, from the IA Insights Trends engine (date toggles, the
-          four totals, "View full report"). compact: this page exists to work
-          the campaign LIST; the chart is context. */}
-      <div style={{ marginBottom: 14 }} data-tour="campaign-performance">
-        <EmbeddedReportChart
-          title="Campaign performance"
-          subtitle={`Daily engagement for ${tab.toUpperCase()} campaigns`}
-          fetcher={fetchPerf}
-          metrics={perfMetrics}
-          fullReportRoute="/app/services/spark_ia_insights_trends?area=campaign_performance"
-          accent={brandColor("#EF6C33")}
-          initialRange="last30"
-          compact
-        />
-      </div>
-
       {/* Email / SMS first, then the status pills with counts, search on the right. */}
       <FilterBar
         leading={<FilterPills pills={CAMPAIGN_CHANNEL_PILLS} active={tab} onChange={(k) => setTab(k as "email" | "sms")} dataTour="campaign-list-channel" />}
@@ -455,6 +448,23 @@ export function SparkCampaignsPage() {
           />
         </>
       )}
+
+      {/* The chart sits BELOW the list (Codex r3, 9 Dec 2026): who opened comes first, the Campaign performance
+          chart is context. It is still BASE-17's chart, from the IA Insights Trends engine (date toggles, the
+          four totals, "View full report"). compact: this page exists to work
+          the campaign LIST; the chart is context. */}
+      <div style={{ marginBottom: 14 }} data-tour="campaign-performance">
+        <EmbeddedReportChart
+          title="Campaign performance"
+          subtitle={`Daily engagement for ${tab.toUpperCase()} campaigns`}
+          fetcher={fetchPerf}
+          metrics={perfMetrics}
+          fullReportRoute="/app/services/spark_ia_insights_trends?area=campaign_performance"
+          accent={brandColor("#EF6C33")}
+          initialRange="last30"
+          compact
+        />
+      </div>
 
       <SparkCampaignComposerModal
         open={composerOpen}
