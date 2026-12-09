@@ -22,7 +22,7 @@ test("2. New job's week is a one-row strip of 7 days (day, open count), one tap 
   assert.match(p, /\{!compact && <SchedulingCalendar/);
   assert.match(p, /function pickStripDay\(d: Date\)/);
   assert.match(p, /onClick=\{\(\) => pickStripDay\(d\)\}/);
-  assert.match(p, /aria-label="Previous week"[\s\S]{0,200}cal\.step\(-1\)/);
+  assert.match(p, /cal\.step\(-1\);? \}\}[\s\S]{0,200}Previous week/);
   const c = src("src/components/oliver/customer/CreatePanels.tsx");
   assert.match(c, /data-new-job-footer style=\{\{ position: "sticky", bottom: 0/);
 });
