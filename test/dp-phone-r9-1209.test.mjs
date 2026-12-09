@@ -76,7 +76,7 @@ test("7 The same GET asked twice at once is one request, in both ARION request l
 
 test("8 The Overview keeps its inquiries mounted beside the overview, not inside the part that swaps itself for Loading", () => {
   const w = src("src/arion/pages/website/WebsiteOverview.tsx");
-  assert.match(w, /<WordPressSiteOverview \/>\s*\{activeSiteId && \(\s*<div[^>]*data-website-inquiries>[\s\S]*?<SpamStoppedLine siteId=\{activeSiteId\} \/>\s*<WebsiteInquiries siteId=\{activeSiteId\}/);
+  assert.match(w, /<WordPressSiteOverview onTrouble=[^>]*>\s*\{activeSiteId && \(\s*<div[^>]*data-website-inquiries>[\s\S]*?<SpamStoppedLine siteId=\{activeSiteId\} \/>\s*<WebsiteInquiries siteId=\{activeSiteId\}/);
   // and the part that swaps itself for Loading no longer holds them
   const wp = w.slice(w.indexOf("function WordPressSiteOverview"));
   assert.doesNotMatch(wp, /<WebsiteInquiries /);
@@ -92,7 +92,7 @@ test("9 A page piece that mounts right after another reuses the site list read (
 
 test("10 Overview on a WordPress site: the inquiries, then the Consulting upsell, both outside the part that swaps for Loading", () => {
   const w = src("src/arion/pages/website/WebsiteOverview.tsx");
-  const i = w.indexOf("<WordPressSiteOverview />");
+  const i = w.indexOf("<WordPressSiteOverview onTrouble");
   const inq = w.indexOf("<WebsiteInquiries siteId={activeSiteId}", i);
   const up = w.indexOf("<ConsultingUpsell", i);
   assert.ok(i > 0 && inq > i && up > inq, "overview, then inquiries, then the upsell");

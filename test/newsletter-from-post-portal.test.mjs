@@ -157,7 +157,7 @@ test("Website > Posts: the box in Set up the post and Details, Save draft | Publ
   assert.match(hub, /publishLabel\(\{ newsletter: !!nl, editingPublished: f\.status === 'published' && !!post, publishedAt: f\.publishedAt \}\)/);
   assert.match(read("src/arion/sites/postsWords.ts"), /if \(o\.newsletter\) return 'Publish with the newsletter';/);
   assert.equal((hub.match(/<NewsletterPostBox /g) || []).length, 2, "Set up the post and Details");
-  assert.match(hub, /params\.get\('newpost'\) !== 'newsletter'/);
+  assert.match(hub, /np !== 'newsletter' && np !== 'blog'/);
   assert.match(hub, /setF\(\(x\) => \(\{ \.\.\.x, \.\.\.startingTerms\(b, x\) \}\)\)/);
   assert.match(hub, /npost\.publishWithNewsletter\(siteId, domain, saved, nl, state\.terms\)/);
   assert.match(hub, /Filled from Newsletter settings/);
