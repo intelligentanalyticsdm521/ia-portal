@@ -52,11 +52,19 @@ export function payrollDashboardLinks(d: Pick<PayrollOverviewData, "addon" | "se
 
 /** People > Pay earlier this year: the thirteen boxes in three short sections, each with its one-line help (Codex 8 Dec 2026). */
 /** "What IDA needs" rows use one vocabulary, three words (payroll r11): Have it (read), Optional (helps IDA check, can skip), Need it (everything else). */
-export const NEED_LEGEND = "Have it: IDA has read it. Need it: IDA needs it before you can save. Optional: helps IDA check; you can skip it.";
-export function needStatusWord(n: { status?: string; group?: string }): "Have it" | "Need it" | "Optional" {
+export const NEED_LEGEND = "Have it = IDA read it. Need it = upload before your first payroll; you can save now. Optional = only if you want it.";
+export function needStatusWord(n: { status?: string; group?: string; blocks_save?: boolean }): "Have it" | "Need it" | "Optional" {
   if (n.status === "read") return "Have it";
+  // A row that only offers to replace what IDA already has is Optional (r12); it is Need it only when saving is blocked without it.
+  if (n.group === "replace") return n.blocks_save ? "Need it" : "Optional";
   return n.group === "optional" ? "Optional" : "Need it";
 }
+/** What a Need it row is for and the next step, in a few words (payroll r12). */
+export const NEED_NEXT: Record<string, string> = {
+  payroll_register: "Need it: each person's pay, for W-2s. Upload the payroll register.",
+  ytd_summary: "Need it: year-to-date taxes for W-2s. Upload the year-to-date summary.",
+};
+export const NEED_NEXT_FALLBACK = "Need it: IDA uses it for your W-2s. Upload this report.";
 export const OPENING_GROUPS: ReadonlyArray<{ title: string; words: string; fields: ReadonlyArray<readonly [string, string, string | null]> }> = [
   { title: "Pay and tax held back", words: "From the old payroll's year-to-date report.", fields: [
     ["gross_wages", "Gross wages", null], ["federal_income_tax", "Federal income tax withheld", null], ["social_security_tax", "Social security withheld", null],
