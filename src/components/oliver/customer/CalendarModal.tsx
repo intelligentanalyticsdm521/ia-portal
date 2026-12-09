@@ -146,7 +146,7 @@ export function CalendarModal({
   const [prefillStart, setPrefillStart] = useState<string | null>(null);
   const [prefillCustomerId, setPrefillCustomerId] = useState<string | null>(null);
   /** The same customer as LUMEN addresses them — the only way to open a COMPANY. */
-  const [prefillSubject, setPrefillSubject] = useState<{ kind: "company" | "person"; id: string } | null>(null);
+  const [prefillSubject, setPrefillSubject] = useState<{ kind: "company" | "person"; id: string; viewAs?: "homeowner" | "business" | null } | null>(null);
   const [createMode, setCreateMode] = useState<"job" | "quote" | null>(null);
 
   // Fetch window covers the visible month even when in day view, so flipping
@@ -388,6 +388,7 @@ export function CalendarModal({
           customerId={prefillCustomerId || undefined}
           customerKind={prefillSubject?.kind}
           customerLumenId={prefillSubject?.id}
+          viewAs={prefillSubject?.viewAs}
           initialSection={createMode === "quote" ? "quotes" : "jobs"}
           initialCreating={createMode}
           prefillJob={createMode === "job" && prefillStart ? { scheduled_start: prefillStart } : undefined}

@@ -23,6 +23,7 @@ import { ChangeOrdersCard } from "./ChangeOrdersCard";
 import {
   JOB_LINES_LOCKED_LINE, jobFinishedAndInvoiced, jobMoney, jobOffersCreateInvoice, jobTakesChangeOrders,
 } from "../../../lib/onsiteJob";
+import { JobOverlapBadge } from "./JobOverlapBadge";
 import { brandColor } from "../../../config/brand";
 // Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 3): + Add worker on someone who is off asks first.
 import { useAskFirst } from "../TimeOffSchedule";
@@ -195,6 +196,7 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
         title: eTitle.trim(),
         scheduled_start: eTime ? eTime.startUtc : null,
         scheduled_end: eTime ? eTime.endUtc : null,
+        ...(eTime?.overridden ? { schedule_overlap_chosen: true } : {}),
         team_notes: eNotes,
         notify_customer: eEmail,
       });
@@ -410,6 +412,7 @@ function JobLayout(p: JobLayoutProps) {
               onChange={p.changeStatus}
             />
             {job.scheduledDate && <span style={{ fontSize: 11, color: "#5A7A8A" }}>Scheduled {new Date(job.scheduledDate).toLocaleString()}</span>}
+            <JobOverlapBadge jobId={job.id} start={job.scheduledDate} end={job.scheduledEnd} status={job.status} get={p.api.get} />
             {Number(job.total) > 0 && <span style={{ fontSize: 11, color: "#5A7A8A" }}>Total: <strong>{fmtMoney(job.total)}</strong></span>}
             {/* On-site flow Phase B: the customer's saved card, before anyone charges. */}
             <CardOnFileBadge contactId={job.contactId} api={p.api} />

@@ -115,8 +115,8 @@ test("7. a typed job time is checked: names the overlapping job, flags outside h
   const clash = checkTypedTime(at(10), at(11), { slots, bookings });
   assert.deepEqual(clash.problems, ["Overlaps Jordan's 10:00 AM job"]);
   assert.equal(checkTypedTime(at(13), at(14), { slots, bookings }).problems.length, 0);
-  assert.deepEqual(checkTypedTime(at(22), at(23), { slots, bookings }).problems, ["Outside working hours"]);
-  assert.deepEqual(checkTypedTime(at(16, 30), at(17, 30), { slots, bookings }).problems, ["Outside working hours"]);
+  assert.equal(checkTypedTime(at(22), at(23), { slots, bookings }).problems.length, 1); assert.match(checkTypedTime(at(22), at(23), { slots, bookings }).problems[0], /^Outside working hours \(.+ to .+\)$/);
+  assert.match(checkTypedTime(at(16, 30), at(17, 30), { slots, bookings }).problems[0], /^Outside working hours \(/);
   assert.equal(insideWorkingHours([], 0, 1), false);
   const p = src("src/components/oliver/scheduling/SlotPicker.tsx");
   assert.match(p, /data-slot-picker-typed-warning/); assert.match(p, /Book it anyway, with this warning/);

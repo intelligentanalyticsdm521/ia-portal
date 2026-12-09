@@ -28,13 +28,23 @@ export function insideWorkingHours(slots: PickerSlot[], startMs: number, endMs: 
   return cover >= endMs;
 }
 
+/** " (7:30 AM to 5:00 PM)": the real hours, so "outside working hours" says which (Codex r5). */
+function hoursNote(slots: PickerSlot[]): string {
+  if (!slots.length) return " (closed that day)";
+  const iv = [...slots].sort((a, b) => a.startUtc.localeCompare(b.startUtc));
+  return ` (${clock(iv[0].startUtc)} to ${clock(iv[iv.length - 1].endUtc)})`;
+}
+
 export function checkTypedTime(startUtc: string, endUtc: string, day: TypedCheckInput): TypedCheck {
   const s = t(startUtc), e = t(endUtc);
   const overlaps = (day.bookings || []).filter((b) => s < t(b.endUtc) && e > t(b.startUtc));
   const outsideHours = !insideWorkingHours(day.slots, s, e);
+  // The same job twice (a day with several jobs at one time) is said once, with how many more.
+  const said = new Map<string, number>();
+  for (const b of overlaps) { const t = `Overlaps ${b.label}'s ${clock(b.startUtc)} job`; said.set(t, (said.get(t) || 0) + 1); }
   const problems = [
-    ...overlaps.map((b) => `Overlaps ${b.label}'s ${clock(b.startUtc)} job`),
-    ...(outsideHours ? ["Outside working hours"] : []),
+    ...[...said].map(([t, n]) => (n > 1 ? `${t} (and ${n - 1} more at that time)` : t)),
+    ...(outsideHours ? [`Outside working hours${hoursNote(day.slots)}`] : []),
   ];
   return { problems, overlaps, outsideHours };
 }

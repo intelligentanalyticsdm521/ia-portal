@@ -182,7 +182,11 @@ export function JobCreatePanel({
       endUtc: scheduledEnd ? new Date(scheduledEnd).toISOString() : new Date(new Date(scheduledStart).getTime() + duration * 60000).toISOString(),
     }
     : null;
+  // Codex r6: only a time booked with "Book it anyway" is the owner's choice to overlap; the job stores it (migration 380).
+  const [overridden, setOverridden] = useState(false);
+  const overlapBody = overridden && scheduledStart ? { schedule_overlap_chosen: true } : {};
   function setPicked(t: PickedTime | null) {
+    setOverridden(!!t?.overridden);
     setScheduledStart(t ? localInput(t.startUtc) : "");
     setScheduledEnd(t ? localInput(t.endUtc) : "");
   }
@@ -277,6 +281,7 @@ export function JobCreatePanel({
         team_notes: teamNotes.trim() || null,
         customer_notes: customerNotes.trim() || null,
         source: "manual",
+        ...overlapBody,
         ...locationBody,
         ...serviceLocationBody,
       });
@@ -376,6 +381,7 @@ export function JobCreatePanel({
         team_notes: teamNotes.trim() || null,
         customer_notes: customerNotes.trim() || null,
         source: "manual",
+        ...overlapBody,
         ...locationBody,
         ...serviceLocationBody,
       });

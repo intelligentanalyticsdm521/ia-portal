@@ -35,7 +35,7 @@ test("Home shows draft invoices and the total owed", () => {
 });
 
 test("Quotes & Proposals labels its type filter", () => {
-  assert.match(src("src/pages/oliver/OliverQuotesProposalsPage.tsx"), /data-quotes-kind-filter[\s\S]*Type:/);
+  assert.match(src("src/pages/oliver/OliverQuotesProposalsPage.tsx"), /data-quotes-kind-filter[\s\S]*>Type<\/span>/);
 });
 
 test("a customer record has a direct New quote that opens the quote form", () => {

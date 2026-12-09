@@ -98,6 +98,7 @@ export function ScheduleJobModal({ jobId, jobTitle, jobNumber, customerName, cur
       const saved = await patch<{ lifecycle_move?: LifecycleMove | null; schedule_notice?: { sent?: boolean; reason?: string } | null }>(`/jobs/${jobId}`, {
         scheduled_start: slot.startUtc,
         scheduled_end: slot.endUtc,
+        ...(slot.overridden ? { schedule_overlap_chosen: true } : {}),
         notify_customer: emailCustomer,
       });
       onScheduled(slot.startUtc, slot.endUtc, lifecycleMoveWords(saved?.lifecycle_move ?? null), emailOutcomeWords(emailCustomer, saved?.schedule_notice ?? null));

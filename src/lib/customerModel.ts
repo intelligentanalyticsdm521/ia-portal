@@ -386,3 +386,24 @@ export function rankContactSearch<T extends { name?: string | null; customer_kin
   };
   return rows.map((r, i) => ({ r, i, k: rank(r) })).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.r);
 }
+
+/**
+ * The customer picker's rows, labelled and ordered (Codex money-loop r6, 9 Dec 2026, new-job picker).
+ * A person who is a homeowner customer AND a contact at a business is two rows from the server; each says what it is:
+ * "Quinn Zzthree · Homeowner" and "Example · Business (Quinn)" (the business row names the person that matched). When the
+ * search matches the person's own name, the homeowner row comes first (the server sorts by name, which put the business first).
+ */
+export function pickerRowTypeLabel(row: Pick<MixedCustomerRow, "customer_kind" | "matched_contact">): string {
+  if (row.customer_kind === "person") return "Homeowner";
+  const first = (row.matched_contact || "").trim().split(/\s+/)[0];
+  return first ? `Business (${first})` : "Business";
+}
+
+export function orderPickerRows<T extends Pick<MixedCustomerRow, "customer_kind" | "name" | "matched_contact">>(rows: T[], typed: string): T[] {
+  const q = typed.trim().toLowerCase();
+  if (!q) return rows;
+  const personHit = (r: T) => r.customer_kind === "person" && r.name.toLowerCase().includes(q);
+  const companyViaPerson = (r: T) => r.customer_kind === "company" && !!r.matched_contact && !r.name.toLowerCase().includes(q);
+  const rank = (r: T) => (personHit(r) ? 0 : companyViaPerson(r) ? 2 : 1);
+  return rows.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map((x) => x.r);
+}

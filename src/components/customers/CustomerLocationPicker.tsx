@@ -38,7 +38,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import {
   type MixedCustomerRow, type CustomerLocation, type PersonRole, type BillingProfile,
   mustPickLocation, defaultLocationId, formatLocationAddress, jobSummary,
-  siteContactFor, personName, resolveBillTo,
+  siteContactFor, personName, resolveBillTo, pickerRowTypeLabel, orderPickerRows,
 } from "../../lib/customerModel";
 import { brandColor } from "../../config/brand";
 import { AddCustomerDrawer } from "./AddCustomerDrawer";
@@ -381,16 +381,16 @@ export function CustomerLocationPicker({
                 Nothing matches “{typed.trim()}”.
               </div>
             )}
-            {results.map((row) => (
-              <button key={`${row.customer_kind}:${row.customer_id}`} type="button" style={optS} onClick={() => pickCustomer(row)}>
+            {orderPickerRows(results, typed).map((row) => (
+              <button key={`${row.customer_kind}:${row.customer_id}`} type="button" data-picker-row-kind={row.customer_kind} style={optS} onClick={() => pickCustomer(row)}>
                 <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                   {row.customer_kind === "company"
                     ? <Building2 className="h-3.5 w-3.5" style={{ color: brandColor("#0C4A60"), flexShrink: 0 }} />
                     : <span style={{ width: 14, flexShrink: 0 }} />}
                   <strong style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{row.name}</strong>
+                  <span data-picker-row-type style={{ color: "#5A7A8A", fontSize: 12 }}>· {pickerRowTypeLabel(row)}</span>
                   {row.email && <span style={{ color: "#5A7A8A", fontSize: 12 }}>· {row.email}</span>}
-                  {row.matched_contact && <span data-picker-matched-contact style={{ color: "#5A7A8A", fontSize: 12 }}>· {row.matched_contact} works here</span>}
-                </span>
+                                  </span>
                 <span style={{ fontSize: 11, color: "#5A7A8A", whiteSpace: "nowrap" }}>
                   {row.location_count === 1 ? "1 location" : `${row.location_count} locations`}
                 </span>

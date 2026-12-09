@@ -31,15 +31,20 @@ import { SchedulingCalendar, TimesGrid, useSchedulingCalendar } from "./Scheduli
 import { longDay } from "./calendarLib";
 import { fetchDayAvailability, openCountOfDay } from "../../../lib/oliver/dayAvailability";
 import { checkTypedTime } from "../../../lib/oliver/typedTimeCheck";
+import { overlapCountOfDay, overlapNote, overlapsByJob, dayCountText } from "../../../lib/oliver/jobOverlaps";
+import { bestDays, mostOpenLine, wantedStartOn, explainWantedTime, shortDay, clockOf } from "../../../lib/oliver/wantedTime";
 
 interface SlotsResp {
   date: string;
   duration_minutes: number;
   using_default_hours: boolean;
+  increment_minutes?: number;
+  bookings?: Array<{ startUtc: string; endUtc: string; label: string; id?: string | null; overlapChosen?: boolean }>;
   slots: PickerSlot[];
 }
 
-export interface PickedTime { startUtc: string; endUtc: string }
+/** `overridden`: the owner ticked "Book it anyway" over a warning (a booked job or outside hours). Stored on the job (migration 380). */
+export interface PickedTime { startUtc: string; endUtc: string; overridden?: boolean }
 
 export interface SlotPickerProps {
   /** Minutes the work takes; the open times are the starts that fit it. */
@@ -147,6 +152,26 @@ export function SlotPicker({
   })();
   const weekFailed = view === "week" && cal.visible.every((d) => cache[key(d)] === "error");
 
+  // Codex r5 (9 Dec 2026, find-open-days-and-schedule): the week names the days with the most open times, and a wanted time
+  // is checked on each of them with its real reason (booked, whose job; outside the hours; not a start time) and the nearest
+  // bookable times one click away.
+  const [wanted, setWanted] = useState("");
+  const weekLoaded = view === "week" && cal.visible.every((d) => cache[key(d)] !== undefined);
+  const best = weekLoaded
+    ? bestDays(cal.visible.filter((d) => d >= today).map((d) => { const r = cache[key(d)]; return { day: d, open: r && r !== "error" ? openCountOfDay(r) : 0 }; }))
+    : null;
+  // Codex money-loop r6: a day with jobs booked over each other reads "Full, 1 overlap" here too, with whose time it overlaps.
+  const overlapDayLine = (d: Date): string | null => {
+    const r = cache[key(d)];
+    if (!r || r === "error" || !r.bookings?.length) return null;
+    const jobs = r.bookings.map((x, i) => ({ id: String(i), kind: "job", start: x.startUtc, end: x.endUtc, title: x.label }));
+    const n = overlapCountOfDay(jobs);
+    if (!n) return null;
+    const [firstId, first] = [...overlapsByJob(jobs).entries()][0];
+    return `${dayCountText(openCountOfDay(r), n, "")}. ${overlapNote(first, r.bookings[Number(firstId)]?.overlapChosen)}`;
+  };
+  const pickWanted = (d: Date, s: { startUtc: string; endUtc: string }) => { cal.setDay(d); onChange({ startUtc: s.startUtc, endUtc: s.endUtc }); };
+
   // Codex money-loop r3 (9 Dec 2026, schedule-a-job): a typed time is checked against that day's bookings and working
   // hours. A clear time passes up at once; a time with a problem is held back until "Book it anyway" is ticked, with the
   // problem on screen, and the nearest open times are one click away.
@@ -165,15 +190,20 @@ export function SlotPicker({
   const typedCheck = typedRange && typedDay && typedDay !== "error"
     ? checkTypedTime(typedRange.start.toISOString(), typedRange.end.toISOString(), typedDay) : null;
   const typedChecking = !!typedRange && typedDay === undefined;
-  const typedNearest = typedCheck && typedCheck.problems.length && typedDay && typedDay !== "error"
+  const typedSameDay = typedCheck && typedCheck.problems.length && typedDay && typedDay !== "error"
     ? nearestOpenTimes(typedDay.slots, typedRange!.start.toISOString(), 3) : [];
+  // Codex money-loop r6: a FULL day has no open time of its own, so the nearest are the next open times on the days after it
+  // (this week's, already read), each with its day.
+  const typedNearest = typedSameDay.length || !typedCheck?.problems.length || !typedRange ? typedSameDay
+    : Object.entries(cache).filter(([k]) => k.slice(0, 10) > ymd(typedRange.start)).sort(([a], [c]) => a.localeCompare(c))
+      .flatMap(([, r]) => (r && r !== "error" ? openTimes(r.slots).slice(0, 1) : [])).slice(0, 3);
   useEffect(() => { setAnyway(false); }, [typedStart, typedEnd]);
   useEffect(() => {
     if (!typed) return;
     if (!typedRange) { onChange(null); return; }
     if (typedChecking) return;
     if (typedCheck && typedCheck.problems.length && !anyway) { onChange(null); return; }
-    onChange({ startUtc: typedRange.start.toISOString(), endUtc: typedRange.end.toISOString() });
+    onChange({ startUtc: typedRange.start.toISOString(), endUtc: typedRange.end.toISOString(), ...(typedCheck && typedCheck.problems.length && anyway ? { overridden: true } : {}) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed, typedRange, typedChecking, typedCheck?.problems.join("|"), anyway]);
   function applyTyped(s: string, e: string) { setTypedStart(s); setTypedEnd(e); }
@@ -214,6 +244,54 @@ export function SlotPicker({
             today={today}
             disabled={disabled}
           />
+
+          {view === "week" && cal.visible.some((d) => overlapDayLine(d)) && (
+            <div className="grid gap-0.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" data-slot-picker-overlaps>
+              {cal.visible.map((d) => { const line = overlapDayLine(d); return line ? (
+                <div key={ymd(d)}><b>{shortDay(d)}, {d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}:</b> {line}</div>
+              ) : null; })}
+            </div>
+          )}
+          {best && (
+            <div className="grid gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800" data-slot-picker-best>
+              <div className="flex flex-wrap items-center gap-2">
+                <b data-slot-picker-best-line>{mostOpenLine(best.best.map((x) => x.day), best.count)}</b>
+                {best.best.map((x) => (
+                  <button key={ymd(x.day)} type="button" disabled={disabled} onClick={() => cal.setDay(x.day)}
+                    className="min-h-[36px] rounded-md border border-slate-300 bg-white px-2.5 font-medium hover:bg-slate-50">{shortDay(x.day)}, {x.day.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</button>
+                ))}
+                <label className="ml-auto flex items-center gap-1.5 text-slate-600">
+                  Want a time?
+                  <input type="time" step={900} value={wanted} disabled={disabled} onChange={(e) => setWanted(e.target.value)} data-slot-picker-wanted-input
+                    className="rounded-md border border-slate-300 px-2 py-1 text-xs text-slate-900" />
+                </label>
+              </div>
+              {wanted && best.best.map((x) => {
+                const r = cache[key(x.day)];
+                const start = wantedStartOn(x.day, wanted);
+                if (!start || !r || r === "error") return null;
+                const a = explainWantedTime(start.toISOString(), duration, r);
+                return (
+                  <div key={ymd(x.day)} className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-1.5" data-slot-picker-wanted-day>
+                    <span className="font-semibold">{shortDay(x.day)}, {x.day.toLocaleDateString("en-US", { month: "short", day: "numeric" })}:</span>
+                    <span data-wanted-why={a.why.kind}>{a.text}</span>
+                    {a.why.kind === "open" ? (
+                      <button type="button" disabled={disabled} onClick={() => pickWanted(x.day, a.why.kind === "open" ? a.why.slot : { startUtc: "", endUtc: "" })}
+                        className="min-h-[36px] rounded-md border border-emerald-300 bg-emerald-50 px-2.5 font-semibold text-emerald-900">Pick {clockOf(start.getTime())}</button>
+                    ) : a.nearest.length > 0 ? (
+                      <>
+                        <span className="text-slate-500">Nearest bookable:</span>
+                        {a.nearest.map((s) => (
+                          <button key={s.startUtc} type="button" disabled={disabled} data-slot-picker-wanted-nearest onClick={() => pickWanted(x.day, s)}
+                            className="min-h-[36px] rounded-md border border-amber-300 bg-white px-2.5 font-semibold text-slate-900 hover:bg-amber-100">{clockOf(s.startUtc)}</button>
+                        ))}
+                      </>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           {usingDefaults && (
             <div className="flex items-start gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-2 text-[11px] text-blue-900">
@@ -277,7 +355,7 @@ export function SlotPicker({
           })()}
           <TimesGrid
             heading={<>Available times, {longDay(day)}{sameDay(day, today) && <span className="ml-1.5 text-[11px] font-normal text-[#1A7DB5]">today</span>}</>}
-            sub={dayResp && dayResp !== "error" ? `Booked times are struck through and say Booked; the nearest open times show under the week. A time that is not listed is outside your working hours.${duration !== 60 ? ` Counts under each day are times that fit ${durationLabel(duration)}; the Schedule month counts one-hour times.` : ""}` : undefined}
+            sub={dayResp && dayResp !== "error" ? `Booked times are struck through and say Booked; the nearest open times show under the week. A time that is not listed is outside your working hours, or not a start time here (times start on the half hour).${duration !== 60 ? ` Counts under each day are times that fit ${durationLabel(duration)}; the Schedule month counts one-hour times.` : ""}` : undefined}
             state={dayLoading ? "loading" : dayResp === "error" ? "error" : "ready"}
             errorText="Couldn't load this day."
             emptyText="Fully booked or outside your hours. Pick another day."
@@ -354,18 +432,19 @@ export function SlotPicker({
         {allowTypedTime && typed && typedCheck && typedCheck.problems.length > 0 && (
           <div className="basis-full rounded-lg bg-amber-50 ring-1 ring-amber-200 px-3 py-2 text-[12px] text-amber-900" data-slot-picker-typed-warning>
             <div className="font-semibold">{typedCheck.problems.join(". ")}.</div>
-            {typedNearest.length > 0 && (
-              <div className="mt-1 flex flex-wrap items-center gap-2" data-slot-picker-typed-nearest>
-                <span>Nearest open times:</span>
+            {typedNearest.length > 0 ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2" data-slot-picker-typed-nearest>
+                <span className="font-semibold">Nearest open times:</span>
                 {typedNearest.map((s) => (
-                  <button key={s.startUtc} type="button" className="rounded-md bg-white px-2 py-1 ring-1 ring-amber-300 font-semibold text-slate-900"
+                  <button key={s.startUtc} type="button" data-slot-picker-typed-nearest-button
+                    className="min-h-[40px] rounded-md bg-[#1A7DB5] px-3 py-1.5 text-[13px] font-bold text-white hover:bg-[#166a98]"
                     onClick={() => applyTyped(localInput(s.startUtc), localInput(s.endUtc))}>
-                    {new Date(s.startUtc).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+                    {new Date(s.startUtc).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} {new Date(s.startUtc).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
                   </button>
                 ))}
               </div>
-            )}
-            <label className="mt-1.5 flex items-center gap-2 font-medium">
+            ) : <div className="mt-1" data-slot-picker-typed-none>No open time left this week. Use the next-week arrow on Pick from open times.</div>}
+            <label className="mt-2 flex items-center gap-2 border-t border-amber-200 pt-1.5 text-[11px] font-normal text-amber-900/80">
               <input type="checkbox" checked={anyway} onChange={(e) => setAnyway(e.target.checked)} data-slot-picker-book-anyway />
               Book it anyway, with this warning
             </label>

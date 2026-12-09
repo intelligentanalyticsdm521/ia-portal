@@ -102,7 +102,11 @@ export function OliverQuotesProposalsPage() {
   // Codex r3 (9 Dec 2026, quote-customer-details): the list opens on the newest 10 with "Show more"; Sent quotes also puts the cursor in search.
   const [shown, setShown] = useState(QUOTE_PAGE);
   const [focusSearch, setFocusSearch] = useState(0);
-  const [kindFilter, setKindFilter] = useState<"all" | "quote" | "proposal">("all");
+  // Codex money-loop r6 (9 Dec 2026, quote-to-job): the Quotes view (?type=quote) opens on quotes only; the list says Quotes or Proposals first.
+  const [kindFilter, setKindFilter] = useState<"all" | "quote" | "proposal">(() => {
+    const t = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("type");
+    return t === "quote" || t === "proposal" ? t : "all";
+  });
   // The status pills the old pages had and the rewrite dropped — founder
   // noticed inside ten minutes, which is how essential they are.
   const [statusFilter, setStatusFilter] = useState("");
@@ -249,6 +253,11 @@ export function OliverQuotesProposalsPage() {
   }, [quotes, proposals]);
 
   // The status filters, each with its count for the type picked (Quotes, Proposals or All).
+  const kindCounts = useMemo(() => {
+    const childIds = new Set(proposals.map((p) => p.quote_id).filter(Boolean));
+    const q = quotes.filter((x) => !childIds.has(x.id)).length;
+    return { all: q + proposals.length, quote: q, proposal: proposals.length };
+  }, [quotes, proposals]);
   const statusPills = useMemo(() => {
     const counts: Record<string, number> = {};
     const childIds = new Set(proposals.map((p) => p.quote_id).filter(Boolean));
@@ -507,6 +516,17 @@ export function OliverQuotesProposalsPage() {
 
       {/* Kind on the left, status + search on the right — the default is the
           whole pipeline. */}
+      <div data-quotes-kind-filter style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
+        <span style={{ fontSize: 12, fontWeight: 600, color: "#5A7A8A" }} title="Pick Quotes to leave proposals out. It stays picked when you change the status.">Type</span>
+        {(["all", "quote", "proposal"] as const).map((k) => (
+          <button key={k} data-quotes-type={k} style={filterPill(kindFilter === k)} onClick={() => setKindFilter(k)}>
+            {k === "all" ? "All" : k === "quote" ? "Quotes" : "Proposals"} <span style={{ opacity: 0.7 }}>{kindCounts[k]}</span>
+          </button>
+        ))}
+        {statusFilter === "waiting" && kindFilter === "all" && (
+          <span data-quotes-waiting-mixed style={{ fontSize: 12, color: "#5A7A8A" }}>Waiting for answer includes proposals. Pick Quotes for quotes only.</span>
+        )}
+      </div>
       <FilterBar
         pills={[{ key: "", label: "All statuses" }, ...statusPills]}
         activePill={statusFilter}
@@ -516,14 +536,10 @@ export function OliverQuotesProposalsPage() {
         searchPlaceholder="Search documents…"
         focusSearchSignal={focusSearch}
         rightSlot={
-          <div data-quotes-kind-filter style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div data-quotes-awaiting-wrap style={{ display: "flex", gap: 8, alignItems: "center" }}>
             {/* Codex desktop r2 (9 Dec 2026, quote-customer-details): "had to use both Sent and Quotes". One press, first in the row, named for what it shows. */}
             <button data-quotes-awaiting style={filterPill(kindFilter === "quote" && statusFilter === "waiting")} title="Quotes you sent that the customer has not answered yet: proposals left out"
               onClick={() => { setKindFilter("quote"); setStatusFilter("waiting"); setShown(QUOTE_PAGE); setFocusSearch((n) => n + 1); }}>Quotes waiting for an answer</button>
-            <span style={{ fontSize: 12, fontWeight: 600, color: "#5A7A8A" }} title="Pick Quotes to leave proposals out. It stays picked when you change the status.">Type:</span>
-            <button style={filterPill(kindFilter === "all")} onClick={() => setKindFilter("all")}>All</button>
-            <button style={filterPill(kindFilter === "quote")} onClick={() => setKindFilter("quote")}>Quotes</button>
-            <button style={filterPill(kindFilter === "proposal")} onClick={() => setKindFilter("proposal")}>Proposals</button>
           </div>
         }
       />
