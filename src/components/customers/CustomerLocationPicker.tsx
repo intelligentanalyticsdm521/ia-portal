@@ -371,6 +371,7 @@ export function CustomerLocationPicker({
                     : <span style={{ width: 14, flexShrink: 0 }} />}
                   <strong style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{row.name}</strong>
                   {row.email && <span style={{ color: "#5A7A8A", fontSize: 12 }}>· {row.email}</span>}
+                  {row.matched_contact && <span data-picker-matched-contact style={{ color: "#5A7A8A", fontSize: 12 }}>· {row.matched_contact} works here</span>}
                 </span>
                 <span style={{ fontSize: 11, color: "#5A7A8A", whiteSpace: "nowrap" }}>
                   {row.location_count === 1 ? "1 location" : `${row.location_count} locations`}

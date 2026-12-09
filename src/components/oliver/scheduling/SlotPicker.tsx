@@ -19,13 +19,13 @@
 // Gate D (WORK_PROCESS section 9): the screens this replaced and every feature
 // they had are listed in test/shared-scheduling-picker-1207.test.mjs, which
 // fails while one is missing.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Clock, Info } from "lucide-react";
 import { useOliverApi } from "../../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import {
   type PickerSlot, PICKER_DURATIONS, durationLabel, ymd, sameDay, stripTime,
-  openTimes, pickedLabel, localInput, groupTimesByPartOfDay,
+  openTimes, pickedLabel, localInput, groupTimesByPartOfDay, daysToAsk, mergeDayAnswers,
 } from "../../../lib/oliver/slotPicker";
 import { SchedulingCalendar, TimesGrid, useSchedulingCalendar } from "./SchedulingCalendar";
 import { longDay } from "./calendarLib";
@@ -75,9 +75,17 @@ export function SlotPicker({
 
   const key = (d: Date) => `${ymd(d)}|${duration}`;
 
-  const loadDays = useCallback(async (days: Date[]) => {
-    const want = days.filter((d) => !(key(d) in cache));
+  // Codex money loop r2 + desktop r2 (9 Dec 2026): picking days quickly asked for the same day twice (the effect saw a stale
+  // cache), and a late or failed second answer replaced the first good one, so the times vanished while the week still showed
+  // counts. Now: a day already asked for is not asked again, an answer never replaces a good one with an error, and a day that
+  // failed is asked again when it is picked.
+  const cacheRef = useRef(cache);
+  const inflight = useRef<Set<string>>(new Set());
+  const loadDays = useCallback(async (days: Date[], retryErrors = false) => {
+    const askKeys = new Set(daysToAsk(days.map(key), cacheRef.current, inflight.current, retryErrors));
+    const want = days.filter((d) => askKeys.has(key(d)));
     if (!want.length) return;
+    want.forEach((d) => inflight.current.add(key(d)));
     setLoadingDays((s) => { const n = new Set(s); want.forEach((d) => n.add(key(d))); return n; });
     const got = await Promise.all(want.map(async (d) => {
       // The browser's own offset for that day: the person scheduling sits in
@@ -90,10 +98,13 @@ export function SlotPicker({
         return [key(d), "error" as const] as const;
       }
     }));
-    setCache((c) => { const n = { ...c }; for (const [k, v] of got) n[k] = v; return n; });
-    setLoadingDays((s) => { const n = new Set(s); want.forEach((d) => n.delete(key(d))); return n; });
+    const n = mergeDayAnswers(cacheRef.current, got);
+    cacheRef.current = n;
+    got.forEach(([k]) => inflight.current.delete(k));
+    setCache(n);
+    setLoadingDays((s) => { const x = new Set(s); want.forEach((d) => x.delete(key(d))); return x; });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [get, duration, cache]);
+  }, [get, duration]);
 
   // The week shows each day's count, so the whole week loads; the month grid
   // (like the booking page) loads only the day that is picked.
@@ -101,11 +112,15 @@ export function SlotPicker({
   useEffect(() => {
     if (view === "week") void loadDays(cal.visible);
     else void loadDays([day]);
+    void loadDays([day], true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, visibleKey, day, duration]);
 
   const dayResp = cache[key(day)];
   const times = dayResp && dayResp !== "error" ? openTimes(dayResp.slots) : [];
+  // Every slot of the day, open or booked, earliest first: booked ones show struck through (the booking page's
+  // "taken"), so a time that is missing from the list is either booked or outside working hours, and the line says so.
+  const allDaySlots = dayResp && dayResp !== "error" ? [...dayResp.slots].sort((a, b) => a.startUtc.localeCompare(b.startUtc)) : [];
   const dayLoading = loadingDays.has(key(day)) || dayResp === undefined;
   const usingDefaults = Object.values(cache).some((r) => r !== "error" && r.using_default_hours);
   // Codex money loop r2 (9 Dec 2026): a full day offers the next days with open times (this week's, already read).
@@ -148,6 +163,9 @@ export function SlotPicker({
               with book.getida.ai and the customer app). */}
           <SchedulingCalendar
             cal={cal}
+            // Codex desktop r2 (9 Dec 2026): a time picked on another day does not stay in "Picked:" when the day
+            // changes (it said Thu 7:30 AM with Friday selected). A typed time is the owner's own and stays.
+            onPickDay={(d) => { if (!typed && value && !sameDay(d, new Date(value.startUtc))) onChange(null); }}
             countOf={(d) => {
               const r = cache[key(d)];
               return r === undefined ? undefined : r === "error" ? "error" : openTimes(r.slots).length;
@@ -191,12 +209,13 @@ export function SlotPicker({
           )}
           <TimesGrid
             heading={<>Available times, {longDay(day)}{sameDay(day, today) && <span className="ml-1.5 text-[11px] font-normal text-[#1A7DB5]">today</span>}</>}
+            sub={dayResp && dayResp !== "error" ? "Struck-through times are booked. A time that is not listed is outside your working hours." : undefined}
             state={dayLoading ? "loading" : dayResp === "error" ? "error" : "ready"}
             errorText="Couldn't load this day."
             emptyText="Fully booked or outside your hours. Pick another day."
-            groups={groupTimesByPartOfDay(times).map((g) => ({
+            groups={groupTimesByPartOfDay(allDaySlots).map((g) => ({
               key: g.key, label: g.label,
-              times: g.times.map((s) => ({ key: s.startUtc, label: new Date(s.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }), on: value?.startUtc === s.startUtc })),
+              times: g.times.map((s) => ({ key: s.startUtc, label: new Date(s.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }), on: value?.startUtc === s.startUtc, taken: !s.available })),
             }))}
             onPick={(k) => {
               const s = times.find((t) => t.startUtc === k);

@@ -70,7 +70,7 @@ test("quote to job: opening the job says so, scheduling explains the duration, t
   assert.match(src("src/components/oliver/customer/JobDetailPanel.tsx"), /data-job-see-calendar/);
 });
 
-test("Quotes & Proposals has a direct Quotes awaiting a decision filter", () => {
+test("Quotes & Proposals has a direct Sent quotes filter", () => {
   assert.match(src("src/pages/oliver/OliverQuotesProposalsPage.tsx"), /data-quotes-awaiting[\s\S]*setKindFilter\("quote"\); setStatusFilter\("sent"\)/);
 });
 

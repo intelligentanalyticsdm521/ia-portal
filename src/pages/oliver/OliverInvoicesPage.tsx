@@ -303,7 +303,11 @@ export function OliverInvoicesPage() {
     }
   }
 
+  // Codex desktop r2 (9 Dec 2026): Home's Overdue card landed on Unpaid with draft invoices listed, because the
+  // first (All) read finished after the Unpaid one and replaced it. Only the latest read may fill the page.
+  const readSeq = useRef(0);
   const reload = useCallback(async () => {
+    const mine = ++readSeq.current;
     setLoading(true);
     setError(null);
     try {
@@ -311,13 +315,13 @@ export function OliverInvoicesPage() {
         get<InvoiceRow[]>(withLocation(`/invoices?${invoiceListQuery({ status: filter, search: searchSent, page, sort })}`, loc.selectedLocationId)),
         get<unknown>(withLocation(`/invoices/summary?${invoiceSummaryQuery({ status: filter, search: searchSent })}`, loc.selectedLocationId)),
       ]);
+      if (mine !== readSeq.current) return;
       setRows(data || []);
       setSummary(normalizeInvoiceSummary(sum));
     } catch (err) {
-      setError(err);
+      if (mine === readSeq.current) setError(err);
     } finally {
-      loadedOnce.current = true;
-      setLoading(false);
+      if (mine === readSeq.current) { loadedOnce.current = true; setLoading(false); }
     }
   }, [get, loc.selectedLocationId, filter, searchSent, page, sort]);
 
@@ -362,6 +366,18 @@ export function OliverInvoicesPage() {
     if (!open) return;
     setDetailId(open.invoiceId);
     setSearchParams(open.next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  // Codex desktop r2 (9 Dec 2026, void-by-mistake): Home's Overdue invoices card opened All. ?filter=unpaid (or draft)
+  // opens that filter, and the address then drops it so Back and the pills behave as usual.
+  useEffect(() => {
+    const f = searchParams.get("filter");
+    if (!f) return;
+    const pill = f === "unpaid" ? UNPAID_PILL_STATUS : f === "draft" ? "draft" : null;
+    if (pill) setFilter(pill);
+    const next = new URLSearchParams(searchParams);
+    next.delete("filter");
+    setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 
   // The phone's Quick add / the home-screen shortcut: ?new=invoice opens the creator.

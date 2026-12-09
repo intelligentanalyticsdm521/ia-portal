@@ -503,12 +503,13 @@ export function OliverQuotesProposalsPage() {
         searchPlaceholder="Search documents…"
         rightSlot={
           <div data-quotes-kind-filter style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            {/* Codex desktop r2 (9 Dec 2026, quote-customer-details): "had to use both Sent and Quotes". One press, first in the row, named for what it shows. */}
+            <button data-quotes-awaiting style={filterPill(kindFilter === "quote" && statusFilter === "sent")} title="Quotes you sent that the customer has not answered yet: proposals left out"
+              onClick={() => { setKindFilter("quote"); setStatusFilter("sent"); }}>Sent quotes</button>
             <span style={{ fontSize: 12, fontWeight: 600, color: "#5A7A8A" }} title="Pick Quotes to leave proposals out. It stays picked when you change the status.">Type:</span>
             <button style={filterPill(kindFilter === "all")} onClick={() => setKindFilter("all")}>All</button>
             <button style={filterPill(kindFilter === "quote")} onClick={() => setKindFilter("quote")}>Quotes</button>
             <button style={filterPill(kindFilter === "proposal")} onClick={() => setKindFilter("proposal")}>Proposals</button>
-            <button data-quotes-awaiting style={filterPill(kindFilter === "quote" && statusFilter === "sent")} title="Quotes you sent that the customer has not answered yet: proposals left out"
-              onClick={() => { setKindFilter("quote"); setStatusFilter("sent"); }}>Quotes awaiting a decision</button>
           </div>
         }
       />

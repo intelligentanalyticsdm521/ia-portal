@@ -28,10 +28,10 @@ test("the SPARK contact profile shows the phone through displayPhone", () => {
   assert.match(src("src/pages/spark/SparkContact360Page.tsx"), /value=\{displayPhone\(profile\.phone\)\}/);
 });
 
-test("OLIVER Contacts says Saved <name>. after the add drawer or the old form saves", () => {
+test("OLIVER Contacts says <name> added to your customers after the add drawer or the old form saves", () => {
   const p = src("src/pages/oliver/OliverContactsPage.tsx");
-  assert.match(p, /setAddedNotice\(`Saved \$\{added\.name\}\.`\)/);
-  assert.match(p, /setAddedNotice\(`Saved \$\{name\}\.`\)/);
+  assert.match(p, /setAddedNotice\(`\$\{added\.name\} added to your customers\.`\)/);
+  assert.match(p, /setAddedNotice\(`\$\{name\} added to your customers\.`\)/);
   assert.match(p, /data-testid="customer-saved-notice"/);
 });
 

@@ -186,6 +186,8 @@ export function OliverContactsPage() {
   const [showOldCreate, setShowOldCreate] = useState(false);
   // After a save the drawer closes; this line on the page still says who was saved (8 Dec 2026).
   const [addedNotice, setAddedNotice] = useState<string | null>(null);
+  // Codex desktop r2 (9 Dec 2026): the new customer can be opened from the notice, so it is not a hunt in a long list.
+  const [addedOpenId, setAddedOpenId] = useState<string | null>(null);
   // The phone's Quick add → "New customer" (?new=customer).
   useQuickAddParam("customer", () => setShowCreate(true));
   const [exporting, setExporting] = useState(false);
@@ -240,7 +242,7 @@ export function OliverContactsPage() {
   const [showDuplicates, setShowDuplicates] = useState(false);
   const [inviteResults, setInviteResults] = useState<InviteResult[] | null>(null);
   const [invitePortalUrl, setInvitePortalUrl] = useState<string | null>(null);
-  const PER_PAGE = 100;
+  const PER_PAGE = 50;
 
   const filters: CustomerFilters = useMemo(() => {
     const f: CustomerFilters = {};
@@ -507,6 +509,7 @@ export function OliverContactsPage() {
       {addedNotice && (
         <div role="status" data-testid="customer-saved-notice" style={{ padding: 12, margin: "8px 0", background: "#F0FDF4", border: "1px solid #BBF7D0", borderRadius: 8, color: "#15803D", fontSize: 13 }}>
           <strong>{addedNotice}</strong>
+          {addedOpenId && <Button variant="secondary" data-testid="customer-saved-open" style={{ marginLeft: 12 }} onClick={() => setPickedId(addedOpenId)}>Open this customer</Button>}
         </div>
       )}
       {syncError && (
@@ -743,12 +746,12 @@ export function OliverContactsPage() {
         door="oliver-customers"
         onClose={() => setShowCreate(false)}
         onOpenOld={() => { setShowCreate(false); setShowOldCreate(true); }}
-        onCreated={(added) => { setAddedNotice(`Saved ${added.name}.`); void reload({ quiet: true }); }}
+        onCreated={(added) => { setAddedNotice(`${added.name} added to your customers.`); setAddedOpenId(added.legacy_oliver_uuid ? String(added.legacy_oliver_uuid) : null); void reload({ quiet: true }); }}
       />
       {showOldCreate && (
         <NewContactModal
           onClose={() => setShowOldCreate(false)}
-          onCreated={(name) => { setShowOldCreate(false); setAddedNotice(`Saved ${name}.`); reload(); }}
+          onCreated={(name) => { setShowOldCreate(false); setAddedNotice(`${name} added to your customers.`); setAddedOpenId(null); reload(); }}
           create={(b) => post("/contacts", b)}
         />
       )}
