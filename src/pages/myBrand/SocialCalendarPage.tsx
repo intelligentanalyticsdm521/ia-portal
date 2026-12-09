@@ -257,6 +257,8 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [openPost, setOpenPost] = useState<SocialPost | null>(null);
+  // A row on Social channels links here with ?post=<id>: the post opens once the list has loaded (Codex phone r7, 9 Dec 2026).
+  const wantPost = hubParams.get("post");
   const [composer, setComposer] = useState<ComposerLaunch | null>(
     initialComposerOpen
       ? { destinations: composerDefaults?.destinations, assetIds: composerDefaults?.assetIds }
@@ -373,6 +375,12 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
     return sorted.slice(start, start + pageSize);
   }, [listed, page]);
   useEffect(() => { setPage(1); }, [hubTab]);
+  useEffect(() => {
+    if (!wantPost || posts.length === 0) return;
+    const found = posts.find((p) => p.id.toLowerCase() === wantPost.toLowerCase());
+    if (found) setOpenPost(found);
+    setHubParams((q) => { const n = new URLSearchParams(q); n.delete("post"); return n; }, { replace: true });
+  }, [wantPost, posts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // RR-a5.3 (28 Nov 2026): Approvals is a header button with its count (SPARK > Approvals, what waits).
   const [approvalsWaiting, setApprovalsWaiting] = useState<number | null>(null);
@@ -895,16 +903,19 @@ function ListView({
   if (isPhone) {
     return (
       <div data-social-list-cards>
-        {/* Codex r4 (9 Dec 2026): one compact row per post (words, status, when); a tap opens the full post window. */}
+        {/* Codex phone r7 (9 Dec 2026): one line per post (date, channel, words, status); a tap opens the post. When any post is from an
+            earlier month the list says so, so "This month: 0" and a list of older posts do not disagree. */}
+        {posts.some((p) => !isThisMonthOrLater(p.scheduled_for || p.published_at || p.created_at)) && (
+          <div className="mb-1 text-xs font-semibold text-slate-700" data-social-list-label>Recent posts (includes earlier months)</div>
+        )}
         <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white" data-social-list-rows>
           {posts.map((p) => (
             <li key={p.id}>
-              <button type="button" onClick={() => onRowClick(p)} data-social-list-row className="flex min-h-[48px] w-full items-center gap-2 px-3 py-1.5 text-left">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-slate-900">{p.body || "(no body)"}</span>
-                  <span className="block truncate text-[11px] text-slate-500">{formatWhen(p)}{p.status === "failed" && p.error_reason ? ` · ${p.error_reason}` : ""}</span>
-                </span>
-                <span className={`flex-shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_META[p.status]?.className || "bg-slate-100 text-slate-600"}`}>
+              <button type="button" onClick={() => onRowClick(p)} data-social-list-row className="flex min-h-[40px] w-full items-center gap-1.5 px-2.5 py-1 text-left">
+                <span className="w-[46px] flex-shrink-0 text-[11px] text-slate-500">{shortDay(p)}</span>
+                <span className="max-w-[64px] flex-shrink-0 truncate text-[11px] font-semibold text-slate-700">{channelWords(p)}</span>
+                <span className="min-w-0 flex-1 truncate text-sm text-slate-900">{p.body || "(no body)"}</span>
+                <span className={`flex-shrink-0 inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${STATUS_META[p.status]?.className || "bg-slate-100 text-slate-600"}`}>
                   {STATUS_META[p.status]?.label || p.status}
                 </span>
               </button>
@@ -971,6 +982,21 @@ function ListView({
       {pager}
     </div>
   );
+}
+
+/** "Nov 19": the day a post is for, on its one-line phone row. */
+function shortDay(p: SocialPost): string {
+  const dt = p.scheduled_for || p.published_at || p.created_at;
+  const d = dt ? new Date(dt) : null;
+  return d && !isNaN(d.getTime()) ? d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "--";
+}
+
+/** The channel a post goes to: its first network, "+N" when there are more, "No network" when none is picked. */
+function channelWords(p: SocialPost): string {
+  // A draft has no targets yet but may already have words written per network: those are its channels.
+  const pl = p.platforms?.length ? p.platforms : Object.keys(p.per_platform_body || {});
+  if (pl.length === 0) return "No network";
+  return pl.length === 1 ? platformMeta(pl[0]).label : `${platformMeta(pl[0]).label} +${pl.length - 1}`;
 }
 
 function formatWhen(p: SocialPost): string {

@@ -52,6 +52,7 @@ import { HeaderMoreMenu } from '../../components/HeaderMoreMenu';
 import { postViewOf, publishLabel, POSTS_VIEWS, NEED_BLOG_WORDS, type PostView } from './postsWords';
 import { useTextEntry } from '../../lib/textEntry';
 import { NewsletterPostBox } from './NewsletterPostBox';
+import { sectionsWithText, standardSections } from './phonePostLayout';
 import { bodyToHtml, defaultLandingId, newsletterLandingOf, startingTerms, type ForPost } from './newsletterPost';
 import { useNewsletterPost } from './useNewsletterPost';
 
@@ -875,7 +876,7 @@ function Offered({ kind, names, onAdd }: { kind: 'category' | 'tag'; names: stri
 }
 
 /** On a phone, said before a draft is made: writing the post by hand needs a bigger screen (Codex, 8 Dec 2026). */
-export const PHONE_POST_WORDS = "On a phone: write the title and text and save a draft. Finish the layout on a tablet or computer, or ask IDA.";
+export const PHONE_POST_WORDS = "On a phone: write the title and text and save a draft with the standard post layout. Finishing the layout on a computer is optional, or ask IDA.";
 
 /**
  * + New post, step 1: set up the post (approved mockup, 6 Nov 2026: "Website >
@@ -912,6 +913,8 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
   const [step, setStep] = useState<'setup' | 'template'>('setup');
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Phone: the standard post layout (the first post start, "Article") is on unless the person turns it off.
+  const [standardLayout, setStandardLayout] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const address = f.slugTouched ? f.slug : slugOf(f.title);
@@ -923,6 +926,7 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
   const templates = useMemo(() => (step === 'template' ? webStudioTemplates('post', { name: site?.name ?? '', menu: site ? siteMenuItems(site, pagePathOf) : [] }, site ?? null, rows) : []), [step, site, rows]);
 
   const make = async (from: DesignSite | null, phoneBody?: string) => {
+    const useStandard = phoneBody != null && standardLayout;
     if (busy) return;
     setBusy(true); setError(null);
     try {
@@ -930,6 +934,13 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
         landingId: f.landingId, title: f.title.trim(), slug: address, excerpt: f.excerpt || null, bodyHtml: phoneBody != null ? bodyToHtml(phoneBody) : '', image: f.image, status: 'draft',
         seoTitle: f.seoTitle || null, seoDescription: f.seoDescription || null, categories: f.categories, tags: f.tags,
       });
+      if (useStandard) {
+        const base: DesignSite = site ?? startingSite('');
+        const std = webStudioTemplates('post', { name: site?.name ?? '', menu: site ? siteMenuItems(site, pagePathOf) : [] }, site ?? null, [])[0];
+        const taken = new Set<string>();
+        const sections = sectionsWithText(standardSections(std?.site()), phoneBody!).map((sec) => copySection(base, sec, taken));
+        await ops.savePostDesign(siteId, String(saved.postId), { sections });
+      }
       if (phoneBody == null) {
         const base: DesignSite = site ?? startingSite('');
         const taken = new Set<string>();
@@ -944,7 +955,7 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
           said = `"${saved.title}" is Issue #${out.row?.issue_number} of your newsletter, a Draft in Newsletter Studio. Write it here, then press Publish with the newsletter.`;
         } catch (e) { said = `"${saved.title}" is made. Newsletter Studio did not take its issue yet (${(e as Error).message || 'try again'}); it does at the post's next save.`; }
       }
-      if (phoneBody != null && onSaved) onSaved(said ?? `"${saved.title}" is saved as a draft. Finish the layout on a tablet or computer, or ask IDA to change it.`);
+      if (phoneBody != null && onSaved) onSaved(said ?? (useStandard ? `"${saved.title}" is saved as a draft with the standard post layout. Open Details to set its date, then publish your website. You can finish the layout on a computer if you want to.` : `"${saved.title}" is saved as a draft. Finish the layout on a tablet or computer, or ask IDA to change it.`));
       else onMade(String(saved.postId), said);
     } catch (e) {
       setError(`The post was not made: ${(e as Error).message || 'try again'}.`);
@@ -974,6 +985,7 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
           )}
           {phone && <div data-testid="post-setup-site" style={{ fontSize: 13, color: '#475569' }}>Website: <strong>{domain || 'this website'}</strong>. Change it with the website picker at the top of the page.</div>}
           <label style={label}>Title<input autoFocus data-testid="post-setup-title" style={field} value={f.title} placeholder="5 signs your lawn needs aerating" onChange={(e) => set('title', e.target.value)} /></label>
+          {phone && <label style={{ ...label, display: 'flex', alignItems: 'center', gap: 8 }} data-testid="post-standard-layout"><input type="checkbox" checked={standardLayout} onChange={(e) => setStandardLayout(e.target.checked)} style={{ width: 20, height: 20 }} /><span>Use the standard post layout <span style={hint}>The Article layout, with your text in it. Finishing the layout on a computer is optional.</span></span></label>}
           {phone && <label style={label}>Text <span style={hint}>A few lines are enough.</span>
             <textarea data-testid="post-setup-body" style={{ ...field, minHeight: 96 }} value={f.body} onChange={(e) => set('body', e.target.value)} />
           </label>}
