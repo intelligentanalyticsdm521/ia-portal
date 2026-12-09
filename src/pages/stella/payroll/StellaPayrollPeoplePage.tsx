@@ -119,6 +119,7 @@ function PersonWindow({ workerId, onClose, onSaved, startOnDetails, focus, revie
   const [data, setData] = useState<PersonData | null>(null);
   const [payOnly, setPayOnly] = useState(false);
   const [opening, setOpening] = useState<Record<string, string>>({});
+  const [openingTab, setOpeningTab] = useState(0);
   const [tab, setTab] = useState<(typeof W.personTabs)[number]>(startOnDetails ? "Payroll details" : "Pay stubs");
   const [form, setForm] = useState<Partial<PersonDetails>>({});
   const [busy, setBusy] = useState(false);
@@ -333,8 +334,13 @@ function PersonWindow({ workerId, onClose, onSaved, startOnDetails, focus, revie
               {su && employee && (
                 <div style={{ ...card, display: "flex", flexDirection: "column", gap: 6 }} data-tour="payroll-person-earlier-pay">
                   <div style={{ ...h3, margin: 0 }}>{W.earlierPay} ({su.year})</div>
-                  <div style={faint}>Only if {p.first_name} was paid in {su.year} before STELLA Payroll (another payroll or by hand): the totals from that payroll's report. The boxes are in three short sections; each says what a blank one means.</div>
-                  {OPENING_GROUPS.map((g) => (
+                  <div style={faint}>Only if {p.first_name} was paid in {su.year} before STELLA Payroll (another payroll or by hand): the totals from that payroll's report. The boxes are in three tabs; each says what a blank one means.</div>
+                  <div role="tablist" style={{ display: "flex", flexWrap: "wrap", gap: 6 }} data-opening-tabs>
+                    {OPENING_GROUPS.map((g, i) => (
+                      <button key={g.title} type="button" role="tab" aria-selected={openingTab === i} style={btn(openingTab === i ? "primary" : "plain")} onClick={() => setOpeningTab(i)} data-opening-tab={i}>{g.title}</button>
+                    ))}
+                  </div>
+                  {OPENING_GROUPS.map((g, i) => i === openingTab && (
                     <div key={g.title} style={{ display: "flex", flexDirection: "column", gap: 4 }} data-opening-group={g.title}>
                       <div style={{ fontSize: 12, fontWeight: 700, color: P.ink }}>{g.title} <span style={{ fontWeight: 400, color: P.muted }}>{g.words}</span></div>
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,150px),1fr))", gap: 6 }}>
