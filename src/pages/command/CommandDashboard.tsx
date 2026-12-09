@@ -158,7 +158,7 @@ export function CommandDashboard() {
           <div className="iadm-card-body">
             <h3 className="text-base font-semibold">Quick actions</h3>
             <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-              {hasOliver && <Link to="/app/services/oliver_job_board" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ New job</Link>}
+              {hasOliver && <Link to="/app/services/oliver_job_board?new=job" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ New job</Link>}
               {hasOliver && <Link to="/app/services/oliver_proposals" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ New proposal</Link>}
               {hasSpark && <Link to="/app/services/spark_campaigns?new=1" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ New campaign</Link>}
               {hasSpark && <Link to="/app/services/spark_deals?new=1" className="px-3 py-2 border rounded-md hover:bg-gray-50" data-testid="home-new-deal">+ New deal</Link>}
