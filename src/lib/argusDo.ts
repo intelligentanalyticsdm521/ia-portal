@@ -325,6 +325,8 @@ export const DO_PATHS = Object.freeze({
   },
   /** Ask IDA's Needs you (16 Nov 2026): every card still waiting for the owner's OK, with its chat. */
   waiting: `${DO_BASE}/waiting`,
+  /** One page of Needs you (9 Dec 2026): the newest cards older than the cursor `before` (the page before's `next`). */
+  waitingPage: (before?: string | null) => `${DO_BASE}/waiting${before ? `?before=${encodeURIComponent(before)}` : ""}`,
 });
 
 // -- reading the answers -----------------------------------------------------------------------------
@@ -584,6 +586,17 @@ export function readWaiting(body: unknown): WaitingCard[] {
   return out;
 }
 
+/** One page of the waiting list: its cards, the TRUE total of everything waiting (null from an older server) and the cursor for the next page (null at the end). */
+export interface WaitingPage { cards: WaitingCard[]; total: number | null; next: string | null }
+
+/** GET /argus/do/waiting: { data: { rows, total, next } }. */
+export function readWaitingPage(body: unknown): WaitingPage {
+  const d = unwrap(body);
+  const total = isRec(d) && typeof d.total === "number" && Number.isFinite(d.total) && d.total >= 0 ? Math.floor(d.total) : null;
+  const next = isRec(d) ? strOrNull(d.next) : null;
+  return { cards: readWaiting(body), total, next };
+}
+
 /** A conversation's usage (GET /argus/do/conversations/:id usage), or null from an older server. */
 export function readConversationUsage(v: unknown): ConversationUsage | null {
   if (!isRec(v)) return null;
@@ -766,6 +779,8 @@ export interface ArgusDoApi {
   history: (o?: HistoryQuery) => Promise<unknown>;
   /** Ask IDA's Needs you: every card still waiting for the owner's OK (GET /argus/do/waiting). */
   waiting: () => Promise<WaitingCard[]>;
+  /** The same list a page at a time, with the true total (Needs you: Show more). */
+  waitingPage: (before?: string | null) => Promise<WaitingPage>;
 }
 
 export function createArgusDoApi(t: DoTransport): ArgusDoApi {
@@ -801,6 +816,7 @@ export function createArgusDoApi(t: DoTransport): ArgusDoApi {
     answerCard: async (cardId, answer) => readAnswer(await t.post<unknown>(DO_PATHS.card(cardId), { answer })),
     history: async (o) => t.get<unknown>(o ? DO_PATHS.historyFor(o) : DO_PATHS.history),
     waiting: async () => readWaiting(await t.get<unknown>(DO_PATHS.waiting)),
+    waitingPage: async (before) => readWaitingPage(await t.get<unknown>(DO_PATHS.waitingPage(before))),
   };
 }
 
