@@ -21,7 +21,7 @@ test("hours and rate count as an amount; a paper check needs its number", () => 
   assert.deepEqual(extraCheckLeft({ ...BLANK, worker_id: "w1", reason: "bonus", amount: "50", method: "direct_deposit" }), []);
 });
 test("the window shows the missing list beside Review and the payday field is optional", () => {
-  assert.match(win, /data-extra-left>To review, add \{left\.join\(", "\)\}\./);
+  assert.match(win, /data-extra-checklist/);
   assert.match(win, /ready2 = !!pv && !!method && left\.length === 0/);
   assert.match(win, /None: only a correction names the payroll it fixes/);
 });

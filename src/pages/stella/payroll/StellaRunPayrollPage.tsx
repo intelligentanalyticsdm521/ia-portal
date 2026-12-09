@@ -161,7 +161,12 @@ function SetupPage() {
           onSave={async (answer) => { const ok = await save({ step: "earlier_pay", answer }, "Saved."); if (ok && guided && answer === "yes") setParams({ view: "run", step: "switch" }); }} />
       )}
       <ReserveWindow open={reserve} onClose={() => setReserve(false)} onDone={(message) => { setReserve(false); setNotice({ tone: "ok", text: message }); stellaPayrollChanged(); void load(); }} />
-      <ExtraCheckWindow open={extra} onClose={() => setExtra(false)} prefill={extraPrefill(params)} />
+      <ExtraCheckWindow open={extra} onClose={() => {
+        setExtra(false);
+        // An extra check that began from a worker's final pay closes back to that worker.
+        const w = params.get("worker_id");
+        if (w && params.get("reason") === "final_pay") navigate(`/app/services/oliver_workers?worker=${encodeURIComponent(w)}`);
+      }} prefill={extraPrefill(params)} />
       <StellaPayrollPlans open={plansOpen} onClose={() => setPlansOpen(false)} show={data?.plan?.key || undefined} />
       <GetPayrollHelp open={help} onClose={() => setHelp(false)} />
     </StellaShell>
