@@ -38,6 +38,10 @@ test("1b. the match box says which record each button uses and one press saves a
   assert.match(a, /void save\(next\);/);
   assert.match(a, /if \(quoteAfter\.current && !continues\)/);
   assert.match(a, /as_homeowner: asHomeowner/);
+  // First-press hold ("Choose an answer in the box above"): the press must save with the answer it just chose, never state that has not rendered yet.
+  assert.match(a, /const live = keepAnswers\(found, withAnswers \?\? answers\);/);
+  assert.match(a, /const next = \{ \.\.\.answers, \[key\]: "use" as AnswerId \};/);
+  assert.match(a, /onClick=\{\(\) => void save\(\)\}/, "the Save button never hands the click event in as the answers");
   assert.match(cardFor(m, { product: "oliver" }).buttons[0].label, /homeowner customer too/);
 });
 
