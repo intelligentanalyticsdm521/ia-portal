@@ -142,6 +142,15 @@ export function OliverQuotesProposalsPage() {
   // D-QUOTE-FOR-CUSTOMER-LINK-IGNORED (28 Nov 2026): the customer window's "+ Quote" (?for_customer=<id>)
   // and Service Requests' "Create quote" (?from_job=<id>) landed here and nothing opened: the page read
   // neither. Create a quote now opens on that customer or that job, the way Invoices already does.
+  // Codex phone r12: Home's "Quotes waiting for answer" opens this page on that filter (?status=waiting), read once and cleared.
+  useEffect(() => {
+    const st = linkParams.get("status");
+    if (st !== "waiting" && st !== "expired") return;
+    setStatusFilter(st);
+    const next = new URLSearchParams(linkParams);
+    next.delete("status");
+    setLinkParams(next, { replace: true });
+  }, [linkParams, setLinkParams]);
   const [quoteFor, setQuoteFor] = useState<{ contactId?: string; jobId?: string }>({});
   useEffect(() => {
     const seed = quoteLinkSeed(linkParams);

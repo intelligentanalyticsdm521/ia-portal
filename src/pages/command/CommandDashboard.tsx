@@ -20,6 +20,7 @@ import { noScoreNeeds, noScoreWhy } from "../../lib/noScoreWhy";
 import { businessPulseFor } from "../../analytics/insightsData";
 import { useStellaScore } from "../../hooks/useStellaScore";
 import { basisNote } from "../../lib/stellaPeriod";
+import { homeQuotesWaitingLabel } from "../../lib/oliver/phoneRows";
 
 // Each card pulls one piece of data; failures degrade gracefully (card shows "—").
 interface OliverDashboardToday {
@@ -134,7 +135,7 @@ export function CommandDashboard() {
             <Card phoneFirst label="Overdue invoices" hint={oliverToday?.overdue_invoices ? `${money2(oliverToday.overdue_amount)} past due` : undefined} value={oliverToday?.overdue_invoices ?? "—"} accent={oliverToday?.overdue_invoices ? "rose" : "gray"} href="/app/services/oliver_invoices?filter=unpaid" />
             <Card phoneFirst label="Open service requests" value={oliverToday?.open_requests ?? "—"} accent="amber" href="/app/services/oliver_service_requests" />
             <Card phoneFirst label="Draft invoices" value={oliverBilling?.draft_count ?? "-"} accent={oliverBilling?.draft_count ? "amber" : "gray"} href="/app/services/oliver_invoices?filter=draft" />
-            <Card phoneFirst label="Customers owe you" hint={oliverBilling?.outstanding ? "all unpaid, late or not" : undefined} value={oliverBilling ? money2(oliverBilling.outstanding) : "-"} accent={oliverBilling?.outstanding ? "rose" : "gray"} href="/app/services/oliver_billing_overview" />
+            <Card phoneFirst label="Customers owe you" hint={oliverBilling?.outstanding ? "all unpaid, late or not" : undefined} value={oliverBilling ? money2(oliverBilling.outstanding) : "-"} accent={oliverBilling?.outstanding ? "rose" : "gray"} href="/app/services/oliver_invoices?view=chase" />
             <Card label="Disputes open" value={oliverToday?.disputes_open ?? "—"} accent={oliverToday?.disputes_open ? "rose" : "gray"} href="/app/services/oliver_disputes" />
             <Card label="Active jobs" value={oliverStats?.activeJobs ?? "—"} href="/app/services/oliver_job_board?view=list&status=scheduled" />
             <Card label="Revenue today" value={oliverToday ? `$${Number(oliverToday.revenue_today).toLocaleString()}` : "—"} accent="emerald" href="/app/services/oliver_billing_overview" />
@@ -213,11 +214,12 @@ export function invoicingStripItems(
 export function phoneMoneyLinks(
   today: { overdue_invoices?: number; overdue_amount?: number } | null | undefined,
   billing: { outstanding?: number } | null | undefined,
-): Array<{ key: "overdue" | "chase"; label: string; href: string; hot: boolean }> {
+): Array<{ key: "overdue" | "chase" | "quotes"; label: string; href: string; hot: boolean }> {
   const n = today?.overdue_invoices;
   return [
     { key: "overdue", label: n == null ? "Overdue invoices" : `Overdue invoices: ${n}${n ? ` · ${money2(today?.overdue_amount)}` : ""}`, href: "/app/services/oliver_invoices?filter=unpaid", hot: !!n },
     { key: "chase", label: billing ? `Who to chase: ${money2(billing.outstanding)} owed` : "Who to chase", href: "/app/services/oliver_invoices?view=chase", hot: !!billing?.outstanding },
+    { key: "quotes", label: homeQuotesWaitingLabel(null), href: "/app/services/oliver_quotes?status=waiting", hot: false },
   ];
 }
 
