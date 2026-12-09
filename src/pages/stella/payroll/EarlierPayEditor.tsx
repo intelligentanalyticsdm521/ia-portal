@@ -27,6 +27,20 @@ const DERIVED_WHEN_BLANK = new Set(["federal_income_wages", "iowa_income_wages"]
 /** What the folded "More totals" holds, named on the fold so nobody has to open it to know which boxes exist. */
 export const ALSO_ASKS = "Also asks for: Iowa tax withheld, the Social Security, Medicare, FUTA and Iowa unemployment wage bases, W-2 box 1 and box 16 wages, 401(k) taken from pay, FUTA-exempt wages";
 
+/** A plain explanation (12 words or fewer) of each payroll term under More totals, shown as visible text under the box label (payroll r11). */
+export const OPENING_TERMS: Record<string, string> = {
+  social_security_wages: "Wage base: the pay Social Security tax is figured on.",
+  medicare_wages: "Wage base: the pay Medicare tax is figured on.",
+  futa_wages: "FUTA: federal unemployment tax. Wage base: the pay it covers.",
+  iowa_unemployment_wages: "Iowa unemployment: state tax employers pay, figured on this pay.",
+  federal_income_wages: "W-2 box 1: the pay federal income tax is figured on.",
+  iowa_income_wages: "W-2 box 16: the pay Iowa income tax is figured on.",
+  retirement_401k: "401(k) taken from pay: retirement savings the person sets aside.",
+  futa_exempt_wages: "FUTA-exempt: pay that federal unemployment tax does not count.",
+};
+/** The same terms in one visible line on the fold, so the "Also asks for" words are explained without opening it. */
+export const ALSO_ASKS_TERMS = "FUTA is federal unemployment tax. A wage base is the pay that tax is figured on. W-2 box 1 and box 16 are the pay federal and Iowa income tax are figured on. 401(k) taken from pay is retirement savings set aside.";
+
 type Quarters = Record<string, Record<string, string>>;
 
 /** The Total for a figure: the sum of the quarter cells that are filled in, to the cent; blank when none is. */
@@ -135,14 +149,14 @@ export function EarlierPayEditor({ workerId, onSaved, bare }: { workerId: string
       {tab === "all" && hasSaved && <div style={{ ...faint, color: P.ink }} data-saved-year-total>Saved year total: {QUARTER_FIELDS.map(([f, t]) => `${t} ${money(Number(opening[f] || 0))}`).join(", ")}. Quarters aren't kept; the year total is what payroll uses.</div>}
       {tab !== "all" && <div style={faint}>Type each quarter and the Year total adds up. Quarters aren't kept; the year total is what payroll uses.</div>}
       <details data-more-totals>
-        <summary style={{ fontSize: 12, color: P.ink, cursor: "pointer" }} data-more-totals-summary><b>More totals (optional)</b><span style={{ display: "block", color: P.muted }} data-also-asks>{ALSO_ASKS}</span></summary>
+        <summary style={{ fontSize: 12, color: P.ink, cursor: "pointer" }} data-more-totals-summary><b>More totals (optional)</b><span style={{ display: "block", color: P.muted }} data-also-asks>{ALSO_ASKS}</span><span style={{ display: "block", color: P.muted, fontSize: 11 }} data-also-asks-terms>{ALSO_ASKS_TERMS}</span></summary>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))", gap: "2px 20px", marginTop: 6 }} data-opening-grid>
           {others.map((g) => (
             <div key={g.title} style={{ display: "flex", flexDirection: "column", gap: 2 }} data-opening-group={g.title}>
               <div style={{ fontSize: 11, fontWeight: 700, color: P.ink, padding: "4px 0 2px", borderBottom: `1px solid ${P.line}` }}>{g.title} <span style={{ fontWeight: 400, color: P.muted }}>{g.words}</span></div>
               {g.fields.map(([k, t, help]) => (
                 <label key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 112px", alignItems: "center", gap: 8, ...ring(filled(k)) }} data-opening-row={k} data-opening-saved={filled(k) ? "1" : undefined} title={help || undefined}>
-                  <span style={{ fontSize: 11, color: P.muted, fontWeight: 600, lineHeight: 1.2 }}>{t}{help && <span id={`opening-help-${k}`} style={{ display: "block", fontSize: 10, color: P.muted, fontWeight: 400 }} data-opening-help={k}>{help}</span>}</span>
+                  <span style={{ fontSize: 11, color: P.muted, fontWeight: 600, lineHeight: 1.2 }}>{t}{OPENING_TERMS[k] && <span style={{ display: "block", fontSize: 10, color: P.muted, fontWeight: 400 }} data-opening-term={k}>{OPENING_TERMS[k]}</span>}{help && <span id={`opening-help-${k}`} style={{ display: "block", fontSize: 10, color: P.muted, fontWeight: 400 }} data-opening-help={k}>{help}</span>}</span>
                   <input inputMode="decimal" style={input} value={opening[k] || ""} onChange={(e) => setOther(k, e.target.value)} data-opening={k} aria-describedby={help ? `opening-help-${k}` : undefined} />
                 </label>
               ))}
