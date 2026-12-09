@@ -31,7 +31,7 @@ import { SparkLeadModal } from "../../components/spark/SparkLeadModal";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { stageLabel } from "../../lib/lifecycleStages";
 import {
-  CALL_OUTCOMES, CALL_SORTS, callCountWords, NO_FILTERS, activeFilterCount, applyOutcome, bandOfRow, dueWords, facetCounts,
+  CALL_OUTCOMES, CALL_SORTS, callCountWords, callTodayWords, CALL_TODAY_ORDER_WORDS, NO_FILTERS, activeFilterCount, applyOutcome, bandOfRow, dueWords, facetCounts,
   calledFollowUpNote, canFollowUp, filterCallTasks, followUpDaysOf, followUpSetWords, normalizeCallTask, outcomeWords, priorityWords, readFilters, sortBy, sortCallTasks, telHref, whyNowWords,
   writeFilters, type CallFilters, type CallOutcome, type CallSort, type CallTask, type FacetOption,
 } from "../../lib/callList";
@@ -127,7 +127,7 @@ export function SparkCallListPage() {
   // Score is the hot-first order; Due date and Last engagement keep it as the tiebreaker.
   const shown = useMemo(() => {
     const kept = filterCallTasks(rows, filters, now);
-    return sort === "score" ? sortCallTasks(kept) : sortBy(kept, sort);
+    return sort === "score" ? sortCallTasks(kept) : sortBy(kept, sort, now);
   }, [rows, filters, sort]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Q11: "follow up in N days" typed beside a row's buttons; Called turns it into the lead's follow-up.
@@ -177,7 +177,7 @@ export function SparkCallListPage() {
   }
 
   const filtersSet = activeFilterCount(filters);
-  const subtitle = `${callCountWords(rows.map((r) => r.due_at), now)}${filtersSet ? `, ${shown.length} shown` : ""}`;
+  const subtitle = `${callTodayWords(rows.map((r) => r.due_at), now)}${filtersSet ? `, ${shown.length} shown` : ""}`;
 
   return (
     <SparkPageShell
@@ -227,6 +227,9 @@ export function SparkCallListPage() {
               {CALL_SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select>
           </label>
+          <p className="basis-full text-xs text-slate-600" data-call-order>
+            {sort === "today" ? CALL_TODAY_ORDER_WORDS : `Sorted by: ${CALL_SORTS.find((x) => x.key === sort)?.label.toLowerCase() || sort}.`}
+          </p>
           {filtersSet > 0 && (
             <button type="button" className="spark-btn spark-btn-sm spark-btn-secondary" onClick={() => setFilters({ ...NO_FILTERS })} data-call-clear>
               Clear filters

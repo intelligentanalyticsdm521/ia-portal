@@ -442,6 +442,18 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
           {/* ── Overview ─────────────────────────────────────────────── */}
           {tab === "overview" && lead && (
             <div className="space-y-4">
+              {/* FIRST in the Overview (Codex r4, 9 Dec 2026): what the person actually said. Only an Intake / Inbound lead
+                  has this (a B2B search lead was never asked a question), so
+                  the block is absent rather than empty for everything else. */}
+              {lead.intake_message && (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3" data-testid="lead-intake-message">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mb-1">
+                    What they told you
+                  </div>
+                  <div className="whitespace-pre-wrap text-xs text-slate-800">{lead.intake_message}</div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {isPersonLead(lead)
                   ? <Field icon={Building2} label="Person">{personName(lead) || lead.business_name || "—"}</Field>
@@ -561,18 +573,6 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
               {/* 21 Oct 2026: tags on a person still in the Lead Inbox (a lead in
                   your contacts is tagged on the contact window). */}
               {!lead.contact_id && <LeadTagsField leadId={lead.id} tags={lead.auto_tags_json} onChanged={() => { void load(); onChanged?.(); }} />}
-
-              {/* What the person actually said. Only an Intake / Inbound lead
-                  has this (a B2B search lead was never asked a question), so
-                  the block is absent rather than empty for everything else. */}
-              {lead.intake_message && (
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mb-1">
-                    What they told you
-                  </div>
-                  <div className="whitespace-pre-wrap text-xs text-slate-800">{lead.intake_message}</div>
-                </div>
-              )}
 
               {lead.account && (
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">

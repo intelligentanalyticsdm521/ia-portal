@@ -62,7 +62,7 @@ test("Deals page: every feature of 28 Nov 2026 is still there", () => {
     ["column head: stage, count and total", "board", DEALS, "{open.length} · {money(totalVal)}"],
     ["empty column: No deals", "board", DEALS, ">No deals</div>"],
     ["card: title, person, growth badge and reason", "card", DEALS, /data-deal-person[\s\S]*data-deal-growth=/],
-    ["card: value, close date, win chance", "card", DEALS, /\{money\(d\.value\)\}<\/span>\s*<span className="text-slate-500">\{closeWords\(d\.expected_close_date\)\}[\s\S]*% win chance/],
+    ["card: value, close date, win chance", "card", DEALS, /\{money\(d\.value\)\}<\/span>[\s\S]*\{closeWords\(d\.expected_close_date\)\}[\s\S]*% win chance/],
     ["card: owner", "card, by name (RR-k4.2)", DEALS, "data-deal-owner"],
     ["card: proposal and quiet chips", "card", DEALS, "<DealSignalChips signal={signals?.data?.[String(d.id)]} dealId={d.id} />"],
     ["card: ringed from ?deal=", "card", DEALS, 'askedDeal === d.id || freshDealId === d.id ? "ring-2 ring-amber-300" : ""'],

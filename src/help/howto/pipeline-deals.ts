@@ -47,7 +47,7 @@ export const TOPIC: HelpTopic = {
         "Under Who is this deal for?, the search box is ready to type in and the list under it starts with the eight people added most recently; type a name or email to search everyone, then click the person. They come from your Lead Inbox or your contacts, so nothing is typed twice. The line under each name (their email, or phone when there is no email, then their town and the day they were added) tells two people with one name apart.",
         "Type the Deal (its name; the box asks What are you selling them?), the Value (USD) and the Close date.",
         "Owner is a list of your team and starts as you; pick someone else, or Nobody yet to let round robin choose. Win chance is optional; leave it empty to use the column's own chance.",
-        "Pick the Starting stage (the column it starts in), and click Make the deal. The board then scrolls to the new deal and rings it for a few seconds, and a line above the board says which column it is in. While no one is picked the button is grey and says Pick a customer first beside it.",
+        "Pick the Starting stage (the column it starts in), and click Make the deal. The board then scrolls to the new deal and rings it for a few seconds, and a confirmation card above the board shows who it is for, the amount and the stage. The New leads button beside Board and List shows only the deals for people still in your Lead Inbox. Each stage heading shows its count and value and stays at the top while you scroll, and each card is two lines. While no one is picked the button is grey and says Pick a customer first beside it.",
         "Open a deal and click the person's name to open that person's own window (their contact, or their Lead Inbox lead).",
       ],
     },

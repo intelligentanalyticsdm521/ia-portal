@@ -124,16 +124,34 @@ export function sortCallTasks(rows: CallTask[]): CallTask[] {
   });
 }
 
-export type CallSort = "score" | "due" | "engagement";
+export type CallSort = "today" | "score" | "due" | "engagement";
 
 export const CALL_SORTS: ReadonlyArray<{ key: CallSort; label: string }> = Object.freeze([
+  { key: "today", label: "Call today first" },
   { key: "score", label: "Score" },
   { key: "due", label: "Due date" },
   { key: "engagement", label: "Last engagement" },
 ]);
 
+/** The order the page opens in, said in words beside the heading (Codex r4, 9 Dec 2026). */
+export const CALL_TODAY_ORDER_WORDS = "Sorted by: overdue and due today first, then fit (a Not a fit person goes last), then score.";
+
+const fitRankOf = (r: CallTask): number => {
+  const v = r.fit?.verdict;
+  return v === "strong" ? 0 : v === "maybe" ? 1 : v === "not_a_fit" ? 3 : 2;
+};
+
+/** Call today first: overdue and due today come before later calls; inside each, Strong, Maybe, Not checked, then Not a fit; ties keep the hot-first order. PURE. */
+export function sortCallToday(rows: CallTask[], now: number = Date.now()): CallTask[] {
+  const hot = sortCallTasks(rows);
+  const rank = new Map(hot.map((r, i) => [r.task_id, i]));
+  const bucket = (r: CallTask) => (dueBucketMatch("overdue", r.due_at, now) || dueBucketMatch("today", r.due_at, now) ? 0 : 1);
+  return [...hot].sort((a, b) => bucket(a) - bucket(b) || fitRankOf(a) - fitRankOf(b) || (rank.get(a.task_id) ?? 0) - (rank.get(b.task_id) ?? 0));
+}
+
 /** Sort by: Score (the hot-first order), Due date (soonest first) or Last engagement (latest first); ties keep the hot-first order. */
-export function sortBy(rows: CallTask[], sort: CallSort): CallTask[] {
+export function sortBy(rows: CallTask[], sort: CallSort, now: number = Date.now()): CallTask[] {
+  if (sort === "today") return sortCallToday(rows, now);
   const hot = sortCallTasks(rows);
   if (sort === "score") return hot;
   const rank = new Map(hot.map((r, i) => [r.task_id, i]));
@@ -270,7 +288,7 @@ export function readFilters(search: string): { filters: CallFilters; sort: CallS
   const text = (k: string) => { const v = (q.get(k) || "").trim(); return v ? v.slice(0, 200) : null; };
   const pick = <T extends string>(k: string, allowed: string[]) => { const v = text(k); return v && allowed.includes(v) ? (v as T) : null; };
   const min = Number(q.get("min"));
-  const sort = pick<CallSort>("sort", ["score", "due", "engagement"]) || "score";
+  const sort = pick<CallSort>("sort", ["today", "score", "due", "engagement"]) || "today";
   return {
     filters: {
       workflow: text("wf"),
@@ -287,14 +305,14 @@ export function readFilters(search: string): { filters: CallFilters; sort: CallS
   };
 }
 
-/** The filters and the sort into the address (only what is set; Score is the default sort). */
+/** The filters and the sort into the address (only what is set; Call today first is the default sort). */
 export function writeFilters(filters: CallFilters, sort: CallSort, keep: string = ""): string {
   const q = new URLSearchParams(keep.startsWith("?") ? keep.slice(1) : keep);
   for (const k of Object.keys(PARAM) as Array<keyof CallFilters>) {
     const v = filters[k];
     if (v == null || v === "") q.delete(PARAM[k]); else q.set(PARAM[k], String(v));
   }
-  if (sort && sort !== "score") q.set("sort", sort); else q.delete("sort");
+  if (sort && sort !== "today") q.set("sort", sort); else q.delete("sort");
   const s = q.toString();
   return s ? `?${s}` : "";
 }
@@ -329,6 +347,20 @@ export function callCountWords(dues: Array<string | null | undefined>, now: numb
   if (later) parts.push(`${later} later`);
   if (!overdue && today) return `${plural(today)} due today${later ? `, ${later} later` : ""}`;
   return parts.join(", ");
+}
+
+/** The Call list heading, answering the page's question: "Who to call today: 8 calls (7 overdue, 1 due today)". Later calls are said after. */
+export function callTodayWords(dues: Array<string | null | undefined>, now: number = Date.now()): string {
+  const n = dues.length;
+  if (n === 0) return "Who to call today: nobody, no calls to make";
+  const overdue = dues.filter((d) => dueBucketMatch("overdue", d, now)).length;
+  const today = dues.filter((d) => dueBucketMatch("today", d, now)).length;
+  const later = n - overdue - today;
+  const call = (k: number) => `${k} call${k === 1 ? "" : "s"}`;
+  const now_ = overdue + today;
+  if (now_ === 0) return `Who to call today: nobody is due, ${later} later`;
+  const parts = [overdue ? `${overdue} overdue` : "", today ? `${today} due today` : "none due today"].filter(Boolean);
+  return `Who to call today: ${call(now_)} (${parts.join(", ")})${later ? `, ${later} later` : ""}`;
 }
 
 type Dim = keyof CallFilters;

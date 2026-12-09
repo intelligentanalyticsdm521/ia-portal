@@ -226,7 +226,7 @@ test("the Call list: a row's fit is read; the Fit filter keeps only that verdict
   const facets = calls.facetCounts(list, calls.NO_FILTERS);
   assert.deepEqual(facets.fit.map((o) => [o.value, o.label, o.count]), [["strong", "Strong fit", 2], ["maybe", "Maybe", 1]]);
   assert.equal(facets.totals.fit, 4);
-  const search = calls.writeFilters(f, "score", "");
+  const search = calls.writeFilters(f, "today", "");
   assert.equal(search, "?fit=strong");
   assert.deepEqual(calls.readFilters(search).filters, f);
   assert.equal(calls.readFilters("?fit=superb").filters.fit, null, "an unreadable fit is no filter");

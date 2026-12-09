@@ -77,7 +77,7 @@ import {
 } from "../../lib/salesAuthority";
 import { SIGNAL_WORDS, quoteChip, quietChip, signalIds, wantsSalesSettings, type SignalsAnswer } from "../../lib/salesSignals";
 import {
-  SALES_WORDS, closeWords, dealMadeWords, dealsIn, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
+  SALES_WORDS, closeWords, dealMadeCard, dealViewPills, dealsIn, isNewLeadDeal, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
   type SalesDeal, type SalesStage,
 } from "../../lib/salesBoard";
 
@@ -127,6 +127,9 @@ export function SparkDealsPage() {
   const [peopleSearch, setPeopleSearch] = useState("");
   // The deal just made: scrolled to and ringed on the board for a few seconds (Codex SPARK r2, 9 Dec 2026).
   const [freshDealId, setFreshDealId] = useState<number | null>(null);
+  // "New leads": only the deals for people still in the Lead Inbox (Codex r4, 9 Dec 2026). The made-deal confirmation card.
+  const [dealsShow, setDealsShow] = useState<"all" | "new_leads">("all");
+  const [madeDeal, setMadeDeal] = useState<{ id: number; title: string; person: string; amount: number; stage: string } | null>(null);
   const [person, setPerson] = useState<Person | null>(null);
   const [form, setForm] = useState({ title: "", value: 0, stage_id: 0, expected_close_date: "", win_chance: "", owner_user_id: "" });
   const [formError, setFormError] = useState<string | null>(null);
@@ -379,7 +382,8 @@ export function SparkDealsPage() {
       const madeId = Number(made?.data?.id) || null;
       if (madeId) {
         setFreshDealId(madeId);
-        setNotice(dealMadeWords(form.title.trim() || `Deal for ${person.name}`, stages.find((s) => s.id === form.stage_id)?.name || ""));
+        setNotice(null);
+        setMadeDeal({ id: madeId, title: form.title.trim() || `Deal for ${person.name}`, person: person.kind === "lead" ? `${person.name} (Lead Inbox)` : person.name, amount: Number(form.value) || 0, stage: stages.find((s) => s.id === form.stage_id)?.name || "" });
       }
     } catch (err) { setFormError(errorWords(err)); }
   }
@@ -476,12 +480,30 @@ export function SparkDealsPage() {
               <FilterPills pills={[{ key: "all", label: "All deals" }, { key: "open", label: "Open" }]} active={listShow} onChange={(k) => setListShow(k as "all" | "open")} />
             </span>
           )}
+          <span data-deals-show>
+            <FilterPills pills={dealViewPills(deals)} active={dealsShow} onChange={(k) => setDealsShow(k as "all" | "new_leads")} dataTour="deals-new-leads" />
+          </span>
           {deals.length > 0 && <span className="text-xs text-slate-600" data-open-deals-line>{openDealsLine(deals)}</span>}
         </div>
       }
       loading={loading}
       error={error}
     >
+      {madeDeal && (() => {
+        const card = dealMadeCard(madeDeal);
+        return (
+          <div className="mb-3 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-950" role="status" data-deal-made={madeDeal.id}>
+            <div className="font-semibold">{card.heading}</div>
+            <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+              {card.rows.map((r) => (<div key={r.label} className="contents"><dt className="text-emerald-800">{r.label}</dt><dd className="font-medium">{r.value}</dd></div>))}
+            </dl>
+            <div className="mt-2 flex gap-2">
+              <button type="button" className="spark-btn spark-btn-sm spark-btn-primary" data-deal-made-open onClick={() => { setOpenDealId(madeDeal.id); setMadeDeal(null); }}>Open the deal</button>
+              <button type="button" className="spark-btn spark-btn-sm spark-btn-secondary" data-deal-made-done onClick={() => setMadeDeal(null)}>Done</button>
+            </div>
+          </div>
+        );
+      })()}
       {notice && <div className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200" role="status" data-sales-notice>{notice}</div>}
 
       {showSettings && signals?.settings && (
@@ -548,7 +570,7 @@ export function SparkDealsPage() {
       ) : view === "list" ? (
         <div data-deals-list>
           <DataTable
-            rows={listShow === "open" ? deals.filter((d) => d.status === "open") : deals}
+            rows={(listShow === "open" ? deals.filter((d) => d.status === "open") : deals).filter((d) => dealsShow === "all" || isNewLeadDeal(d))}
             columns={listColumns}
             rowKey={(d) => String(d.id)}
             onRowClick={(d) => setOpenDealId(d.id)}
@@ -571,13 +593,13 @@ export function SparkDealsPage() {
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3" data-sales-board>
             {boardColumns.map((stage) => {
-              const open = dealsIn(deals, stage.id);
+              const open = dealsIn(deals, stage.id).filter((d) => dealsShow === "all" || isNewLeadDeal(d));
               const totalVal = open.reduce((a, d) => a + Number(d.value || 0), 0);
               return (
                 <div key={stage.id} className={`bg-white border border-slate-200 rounded-lg flex flex-col ${isPhone ? "" : "min-h-[300px]"}`} data-stage={stage.name}>
-                  <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between">
+                  <div className="sticky top-0 z-10 rounded-t-lg bg-white px-3 py-2 border-b border-slate-100 flex items-center justify-between" data-stage-header>
                     <span className="text-xs uppercase font-semibold text-slate-700 tracking-wide">{stage.name}</span>
-                    <span className="text-[10px] text-slate-500 font-mono">{open.length} · {money(totalVal)}</span>
+                    <span className="text-[11px] text-slate-600 font-mono" data-stage-count>{open.length} · {money(totalVal)}</span>
                   </div>
                   <div className="flex-1 p-2 space-y-2 overflow-y-auto">
                     {open.length === 0 && <div className="text-center text-xs text-slate-400 py-6">No deals</div>}
@@ -592,23 +614,21 @@ export function SparkDealsPage() {
                           onClick={() => setOpenDealId(d.id)}
                           onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) setOpenDealId(d.id); }}
                           title="Open this deal"
-                          className={`cursor-pointer bg-slate-50 border border-slate-200 rounded-md p-2.5 hover:shadow-sm hover:border-slate-300 transition ${askedDeal === d.id || freshDealId === d.id ? "ring-2 ring-amber-300" : ""}`}
+                          className={`cursor-pointer bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 hover:shadow-sm hover:border-slate-300 transition ${askedDeal === d.id || freshDealId === d.id ? "ring-2 ring-amber-300" : ""}`}
                           data-deal-fresh={freshDealId === d.id ? "1" : undefined}
                           data-deal-card={d.id}
                         >
-                          <div className="text-sm font-medium text-slate-900 truncate">{d.title}</div>
-                          <div className="text-xs text-slate-600 truncate" data-deal-person>{personWords(d)}</div>
-                          {growthBadge(g.growth_kind) && (
-                            <div className="mt-0.5 text-[11px] text-emerald-800" data-deal-growth={g.growth_kind || ""} title={g.growth_reason || ""}>
-                              <span className="rounded bg-emerald-100 px-1 font-semibold">{growthBadge(g.growth_kind)}</span>{" "}
-                              {g.growth_reason}
-                            </div>
-                          )}
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
-                            <span className="font-semibold text-emerald-700">{money(d.value)}</span>
-                            <span className="text-slate-500">{closeWords(d.expected_close_date)}</span>
-                            <span className="text-slate-500" data-deal-win>{winChanceOf(d, stages)}% win chance</span>
-                            {who && <span className="text-slate-500 truncate" data-deal-owner>{who}</span>}
+                          {/* Two lines (Codex r4, 9 Dec 2026): the deal and its amount, then who it is for and when it closes.
+                              Win chance, owner and the growth reason are in the deal's window; the growth badge stays. */}
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="truncate text-sm font-medium text-slate-900">{d.title}</span>
+                            <span className="shrink-0 text-sm font-semibold text-emerald-700">{money(d.value)}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-xs text-slate-600" title={`${personWords(d)} · ${closeWords(d.expected_close_date)} · ${winChanceOf(d, stages)}% win chance${who ? ` · ${who}` : ""}`}>
+                            <span className="truncate"><span data-deal-person>{personWords(d)}</span> · <span data-deal-close>{closeWords(d.expected_close_date)}</span> · <span data-deal-win>{winChanceOf(d, stages)}% win chance</span>{who && <> · <span data-deal-owner>{who}</span></>}</span>
+                            {growthBadge(g.growth_kind) && (
+                              <span className="shrink-0 rounded bg-emerald-100 px-1 text-[11px] font-semibold text-emerald-800" data-deal-growth={g.growth_kind || ""} title={g.growth_reason || ""}>{growthBadge(g.growth_kind)}</span>
+                            )}
                           </div>
                           <DealSignalChips signal={signals?.data?.[String(d.id)]} dealId={d.id} />
                           <DealCardActions

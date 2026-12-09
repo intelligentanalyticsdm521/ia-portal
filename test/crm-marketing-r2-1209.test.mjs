@@ -23,7 +23,7 @@ test("1 Call list heading says it by due status and agrees with the Due filter",
   assert.equal(callCountWords([day(-1), day(0), day(0)], NOW), "1 call overdue, 2 due today");
   assert.equal(callCountWords([], NOW), "No calls to make");
   const page = src("src/pages/spark/SparkCallListPage.tsx");
-  assert.match(page, /callCountWords\(rows\.map/);
+  assert.match(page, /callTodayWords\(rows\.map/);
   assert.doesNotMatch(page, /to make\$\{filtersSet/);
 });
 
@@ -125,8 +125,9 @@ test("5 Campaigns > Sent opens newest first and the Last sent heading shows the 
 
 test("6 the same-email match names the person to use", () => {
   const m = { case: "already_customer", slot: "person", kind: "person", id: 4, name: "Jordan Price", email: "jordan.price@example.com" };
-  assert.deepEqual(cardFor(m, { product: "spark" }).buttons.map((b) => b.label), ["Use Jordan Price (existing)", "Open it"]);
-  assert.equal(cardFor({ ...m, name: null }, { product: "spark" }).buttons[0].label, "Use this record (existing)");
+  assert.deepEqual(cardFor(m, { product: "spark" }).buttons.map((b) => b.label), ["Add these details to Jordan Price", "Open it"]);
+  assert.equal(cardFor({ ...m, name: null }, { product: "spark" }).buttons[0].label, "Add these details to this record");
+  assert.equal(cardFor(m, { product: "oliver" }).buttons[0].label, "Use Jordan Price (existing)");
 });
 
 test("7 the call form opens with the last call and its next step", () => {
@@ -143,7 +144,7 @@ test("7 the call form opens with the last call and its next step", () => {
 });
 
 test("Gate B: the How Tos and Tours carry the new words", () => {
-  assert.match(src("src/help/howto/set-up-lead-gen.ts"), /7 calls overdue, none due today/);
+  assert.match(src("src/help/howto/set-up-lead-gen.ts"), /Who to call today: 7 calls \(7 overdue, none due today\)/);
   assert.match(src("src/help/howto/first-lead-run.ts"), /Waiting on your reply is the first pill/);
   assert.match(src("src/help/howto/spark-basics.ts"), /Waiting on your reply/);
   assert.match(src("src/help/howto/pipeline-deals.ts"), /eight people added most recently/);
@@ -217,4 +218,102 @@ test("r3 call-list layout: a row leads with the person and the reason; secondary
   assert.ok(page.indexOf("data-call-why") < page.indexOf("data-call-phone"), "the reason sits right under the name, before the phone");
   assert.equal((page.match(/data-call-secondary/g) || []).length, 3, "lifecycle, call and from are the small columns");
   assert.ok(who.length);
+});
+
+// ---- Codex r4 (9 Dec 2026) ----
+import { callTodayWords, sortBy as sortCalls, CALL_TODAY_ORDER_WORDS, readFilters as readCallFilters } from "../src/lib/callList.ts";
+
+test("r4 call-list: the heading answers Who to call today (overdue plus due today, then the count)", () => {
+  const D = (n) => new Date(NOW + n * 86400000).toISOString();
+  assert.equal(callTodayWords(Array.from({ length: 7 }, (_, i) => D(-(i + 2))), NOW), "Who to call today: 7 calls (7 overdue, none due today)");
+  assert.equal(callTodayWords([D(-1), D(0), D(0), D(5)], NOW), "Who to call today: 3 calls (1 overdue, 2 due today), 1 later");
+  assert.equal(callTodayWords([D(5)], NOW), "Who to call today: nobody is due, 1 later");
+  assert.equal(callTodayWords([], NOW), "Who to call today: nobody, no calls to make");
+  assert.match(src("src/pages/spark/SparkCallListPage.tsx"), /callTodayWords\(rows\.map/);
+});
+
+test("r4 call-list: Not a fit never ranks first; the order is said in words", () => {
+  const row = (id, score, verdict, dueDays) => ({ task_id: id, contact_id: id, name: `P${id}`, score, last_engagement: null, due_at: new Date(NOW + dueDays * 86400000).toISOString(), priority: null, flow_name: null, fit: verdict ? { verdict, opener: null, reasons: [] } : null });
+  const rows = [row(1, 90, "not_a_fit", -3), row(2, 40, "strong", -3), row(3, 60, null, -3), row(4, 99, "strong", 9)];
+  assert.deepEqual(sortCalls(rows, "today", NOW).map((r) => r.task_id), [2, 3, 1, 4], "due first, then fit, a high-scoring Not a fit behind the others; later calls last");
+  assert.deepEqual(sortCalls(rows, "score", NOW).map((r) => r.task_id)[0], 4, "Sort by Score still works as before");
+  assert.equal(readCallFilters("").sort, "today", "opens on Call today first");
+  assert.match(CALL_TODAY_ORDER_WORDS, /^Sorted by: overdue and due today first, then fit/);
+  assert.match(src("src/pages/spark/SparkCallListPage.tsx"), /data-call-order/);
+});
+
+test("r4 find-new-leads: the lead's message is the first block of the Overview", () => {
+  const m = src("src/components/spark/SparkLeadModal.tsx");
+  const overview = m.slice(m.indexOf('{tab === "overview" && lead && ('));
+  const at = overview.indexOf('data-testid="lead-intake-message"');
+  assert.ok(at > 0);
+  assert.ok(at < overview.indexOf('label="Person"'), "before the person and business fields");
+  assert.ok(at < overview.indexOf('Is it a fit'), "before the fit panel and the score");
+  assert.equal((m.match(/What they told you/g) || []).length, 1, "once, not copied");
+});
+
+import { listPickerMatches, LIST_PICKER_MATCHES } from "../src/lib/customers/listPicker.ts";
+import { savesOnPress } from "../src/lib/customers/duplicateModel.ts";
+
+test("r4 add-a-contact: Add to lists is a search with chips, not every list as a button", () => {
+  const lists = Array.from({ length: 120 }, (_, i) => ({ id: i + 1, name: i % 2 ? `ARGUS: Customers 2026-12-${String(i % 28 + 1).padStart(2, "0")}` : `Garden club ${i}` }));
+  const none = listPickerMatches(lists, "", []);
+  assert.equal(none.shown.length, LIST_PICKER_MATCHES);
+  assert.equal(none.shown.length + none.more, 60 + 14, "lists that share a name show once");
+  assert.deepEqual(listPickerMatches(lists, "garden 10", []).shown.map((l) => l.id).slice(0, 2), [11, 101]);
+  assert.equal(listPickerMatches(lists, "GARDEN", [1]).shown.some((l) => l.id === 1), false, "a picked list leaves the matches (it is a chip)");
+  assert.equal(listPickerMatches(lists, "zzz", []).shown.length, 0);
+  const ui = src("src/components/customers/SparkExtras.tsx");
+  assert.match(ui, /data-testid="add-lists-search"/);
+  assert.match(ui, /data-testid="add-lists-chips"/);
+  assert.doesNotMatch(ui, /lists\.map\(\(l\) =>/, "the whole list is never drawn");
+});
+
+test("r4 add-a-contact: pressing 'Add these details' on a same-email match IS the save (one save)", () => {
+  const m = { case: "already_customer", slot: "person", kind: "person", id: 4, name: "Jordan Price" };
+  assert.equal(savesOnPress(m, "use"), true);
+  assert.equal(savesOnPress({ ...m, case: "spark_contact" }, "use"), true);
+  assert.equal(savesOnPress({ ...m, case: "same_phone" }, "same_person"), false, "a phone-only match never saves by itself");
+  assert.equal(savesOnPress(m, "different"), false);
+  const d = src("src/components/customers/AddCustomerDrawer.tsx");
+  assert.match(d, /savesOnPress\(m, a\)/);
+  assert.match(d, /void save\(next\)/);
+  assert.doesNotMatch(src("src/lib/customers/duplicateModel.ts"), /"create_anyway"\s*,\s*"Create new anyway"/, "17 Nov: still no Create new anyway");
+});
+
+import { dealViewPills, isNewLeadDeal, dealMadeCard } from "../src/lib/salesBoard.ts";
+
+test("r4 deals: a New leads view, with its count", () => {
+  const deals = [
+    { id: 1, status: "open", person_kind: "lead_inbox", title: "A", value: 100 },
+    { id: 2, status: "open", person_kind: "contact", title: "B", value: 200 },
+    { id: 3, status: "won", person_kind: "lead_inbox", title: "C", value: 300 },
+  ];
+  assert.deepEqual(dealViewPills(deals), [{ key: "all", label: "All deals", count: 2 }, { key: "new_leads", label: "New leads", count: 1 }]);
+  assert.equal(isNewLeadDeal(deals[0]), true);
+  assert.equal(isNewLeadDeal(deals[1]), false);
+  const page = src("src/pages/spark/SparkDealsPage.tsx");
+  assert.match(page, /dealViewPills\(deals\)/);
+  assert.match(page, /dealsShow === "all" \|\| isNewLeadDeal\(d\)/);
+});
+
+test("r4 deals: stage headers stay visible and carry count and value; cards are two lines", () => {
+  const page = src("src/pages/spark/SparkDealsPage.tsx");
+  assert.match(page, /sticky top-0 z-10[^"]*" data-stage-header/);
+  assert.match(page, /data-stage-count>\{open\.length\} · \{money\(totalVal\)\}/);
+  const card = page.slice(page.indexOf("data-deal-card={d.id}"), page.indexOf("<DealSignalChips"));
+  assert.equal((card.match(/<div className="(?:flex items-baseline|flex items-center)/g) || []).length, 2, "two lines: deal and amount, then person, close date, win chance, owner");
+  assert.doesNotMatch(card, /flex flex-wrap items-center gap-x-2 text-xs/, "the old third row is gone");
+});
+
+test("r4 deals: after Make the deal, a focused confirmation with the lead, amount and stage", () => {
+  const c = dealMadeCard({ title: "Spring cleanup", person: "Ada Lane (Lead Inbox)", amount: 1500, stage: "Proposal" });
+  assert.equal(c.heading, "Deal made: Spring cleanup");
+  assert.deepEqual(c.rows.map((r) => r.label), ["For", "Amount", "Stage"]);
+  assert.equal(c.rows[0].value, "Ada Lane (Lead Inbox)");
+  assert.match(c.rows[1].value, /1,500/);
+  assert.equal(c.rows[2].value, "Proposal");
+  const page = src("src/pages/spark/SparkDealsPage.tsx");
+  assert.match(page, /setMadeDeal\(\{ id: madeId/);
+  assert.match(page, /data-deal-made=\{madeDeal\.id\}/);
 });

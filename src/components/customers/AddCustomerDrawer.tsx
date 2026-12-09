@@ -55,7 +55,7 @@ import {
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
-  decisionFrom, holdReason, keepAnswers, liveMatches, matchId,
+  decisionFrom, holdReason, keepAnswers, liveMatches, matchId, savesOnPress,
   type Answers, type AnswerId, type CustomerMatch,
 } from "../../lib/customers/duplicateModel";
 
@@ -166,7 +166,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
 
   const problems = useMemo(() => saveProblems(s), [s]);
 
-  async function save() {
+  async function save(pressed?: Answers) {
     setError(null); setHold(null); setLimit(null); setNote(null);
     if (problems.length) { setError(problems[0]); return; }
     setSaving(true);
@@ -174,7 +174,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
       let found = matches;
       if (matchKey(s) !== checkedKey.current) found = await runCheck(s);
       found = liveMatches(found, linkedAccountId);
-      const live = keepAnswers(found, answers);
+      const live = keepAnswers(found, pressed ?? answers);
       const why = holdReason(found, live, shown.current);
       if (why) {
         setHold(why);
@@ -257,7 +257,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
         {checking && <span>Checking your records…</span>}
       </span>
       <button type="button" className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800" onClick={onClose}>Cancel</button>
-      <button type="button" data-tour={tour.save} data-testid="add-save" onClick={save} disabled={saving || problems.length > 0}
+      <button type="button" data-tour={tour.save} data-testid="add-save" onClick={() => void save()} disabled={saving || problems.length > 0}
         title={problems[0] || undefined}
         className="rounded-md px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-50" style={{ background: accent }}>
         {saving ? door.saving : door.save}
@@ -404,7 +404,13 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
 
             <div ref={dupRef}>
               <DuplicateCheck matches={shownMatches} answers={answers} product={product} typedName={recordName(s)} accent={accent}
-                onAnswer={(key: string, a: AnswerId) => { setAnswers((cur) => ({ ...cur, [key]: a })); setHold(null); }} />
+                onAnswer={(key: string, a: AnswerId) => {
+                  const next = { ...answers, [key]: a };
+                  setAnswers(next); setHold(null);
+                  // Same email, "add these details": that press IS the save (one save, not press then Save again).
+                  const m = shownMatches.find((x) => matchId(x) === key);
+                  if (m && savesOnPress(m, a) && !saving && problems.length === 0) void save(next);
+                }} />
               {hold && <div role="alert" data-testid="add-dup-hold" className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">{hold}</div>}
             </div>
           </>
