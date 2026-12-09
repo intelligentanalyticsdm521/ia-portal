@@ -161,9 +161,9 @@ export function PayrollSwitchPage() {
                               ))}
                             </dl>
                           )}
-                          {p.worker_id && p.status !== "not_in_old" && (
+                          {p.worker_id && (p.status === "differs" || p.status === "who") && (
                             <div style={{ marginTop: 4 }}>
-                              <Link to={`${PAYROLL_ROUTES.people}&person=${encodeURIComponent(p.worker_id)}&tab=details`} data-switch-person-link={p.key}>See {p.name}'s totals</Link>
+                              <Link to={`${PAYROLL_ROUTES.people}&person=${encodeURIComponent(p.worker_id)}&tab=details`} data-switch-person-link={p.key}>Fix {p.name}'s totals</Link>
                             </div>
                           )}
                         </td>

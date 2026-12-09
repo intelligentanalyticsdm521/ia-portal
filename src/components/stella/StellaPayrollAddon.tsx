@@ -17,7 +17,7 @@ import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { useStellaPayroll, STELLA_PAYROLL_CHANGED } from "../../hooks/useStellaPayroll";
 import { PRODUCT_COLORS } from "../../config/productTheme";
 import { PAYROLL_WORDS as W, PAYROLL_ROUTES } from "../../lib/stellaPayroll";
-import { PLAN_WORDS as PW, downgradeLoses, payrollSubtotalNote, type PlansData } from "../../lib/stellaPayrollPlans";
+import { PLAN_WORDS as PW, downgradeLoses, payrollSubtotalNote, penaltyLead, type PlansData } from "../../lib/stellaPayrollPlans";
 import { StellaPayrollPlans } from "./StellaPayrollPlans";
 
 const ACCENT = PRODUCT_COLORS.stella;
@@ -89,6 +89,20 @@ export function StellaPayrollAddon({ free, tierName, monthlyUsd, canBill, onSeeP
             <button type="button" className={outline} onClick={() => setIncluded((v) => !v)} data-stella-payroll-included>{W.whatsIncluded}</button>
           </div>
         )}
+        {plans?.deposits?.rows?.length ? (
+          <div className="mt-2 rounded-md bg-gray-50 px-2.5 py-2 text-xs text-gray-700" data-stella-payroll-deposits-promise>
+            <div className="font-semibold text-gray-900">{plans.deposits.title || PW.depositsLink}</div>
+            <ul className="mt-1 space-y-0.5" data-stella-payroll-deposit-lines>
+              {plans.deposits.rows.map((r) => (
+                <li key={r.plan} className={added && plan?.key === r.plan ? "font-semibold" : undefined} data-stella-payroll-deposit-row={r.plan}><b className="text-gray-900">{r.title}</b> {r.big}: {r.words}</li>
+              ))}
+            </ul>
+            {plans.deposits.faster_words && <p className="mt-1">{plans.deposits.faster_words}</p>}
+            {plans.penalty?.words && (
+              <p className="mt-1" data-stella-payroll-promise><b className="text-gray-900">{PW.depositsTabs[1]}</b> {penaltyLead(plans.penalty.words)}{plans.penalty.cap_words ? <b className="text-gray-900"> {plans.penalty.cap_words}</b> : null}</p>
+            )}
+          </div>
+        ) : null}
         {down && (
           <div className="mt-2 rounded-md bg-gray-50 px-2.5 py-2 text-xs text-gray-700" data-stella-payroll-downgrade>
             <div className="font-semibold text-gray-900">Moving down to {down.to.name} (from next month) takes away:</div>
