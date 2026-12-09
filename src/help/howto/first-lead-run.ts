@@ -203,7 +203,7 @@ export const TOPIC: HelpTopic = {
         "Setting up Lead Gen for the first time? The Set up Lead Gen walkthrough (Help, or Walk me through Lead Gen setup on Senders) takes you from your cold email sender to your first lead run.",
         "Move to contacts is what lets your campaigns and workflows reach a lead. A Lead is asked whether to make them a Prospect as they move.",
         "If a row reads Locked: payment pending, the run it came from has an unpaid invoice on CRM & Marketing → Leads → Lead Inbox → Lead settings → Billing. Paying it moves real money, so do that yourself when you are ready.",
-        "Block email domain hides a business you never want as a lead again (it asks first); CRM & Marketing → Leads → Lead Inbox → Lead settings → Suppressed Domains lists them.",
+        "Block this domain (in the dots menu) hides a business you never want as a lead again (it asks first); CRM & Marketing → Leads → Lead Inbox → Lead settings → Suppressed Domains lists them.",
       ],
     },
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.

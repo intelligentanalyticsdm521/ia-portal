@@ -65,13 +65,13 @@ test("the column heads ask the server for the same four sorts", () => {
 test("PBP-46: the Senders header counts addresses and names the cold email domain", () => {
   // The pre-walk's screen: no addresses, a cold domain ready to send with two mailboxes.
   const cold = { domain: { domain: "summitlawn-mail.example", status: "active" }, setup: { state: "ready" }, mailboxes: [{ address: "a@x" }, { address: "b@x" }] };
-  assert.equal(senderHeaderLine([], cold), "Everyday sending: 0 addresses. Cold email: 2 mailboxes, ready");
+  assert.equal(senderHeaderLine([], cold), "Everyday sending: 0 addresses. Cold email: 2 of 2 mailboxes can send now");
   assert.equal(senderHeaderLine([{ domain_status: "verified" }, { domain_status: "pending" }], null), "Everyday sending: 2 addresses, 1 ready");
   assert.equal(senderHeaderLine([{ domain_status: "verified" }]), "Everyday sending: 1 address, 1 ready");
   assert.equal(coldDomainReady({ domain: { domain: "x", status: "setting_up" }, setup: { state: "waiting_owner" } }), true);
   assert.equal(coldDomainReady({ domain: { domain: "x", status: "setting_up" }, setup: { state: "setting_up" } }), false);
   assert.equal(coldDomainReady(null), false);
-  assert.match(senderHeaderLine([], { domain: { domain: "x.example", status: "pending" }, setup: null, mailboxes: [] }), /Cold email: 0 mailboxes, setting up$/);
+  assert.match(senderHeaderLine([], { domain: { domain: "x.example", status: "pending" }, setup: null, mailboxes: [] }), /Cold email: 0 mailboxes$/);
   assert.equal(pickSenderHint(true), 'Pick a sender on the left, or click "Add sender".');
   assert.equal(pickSenderHint(false), 'Pick a sender above, or click "Add sender".');
 });

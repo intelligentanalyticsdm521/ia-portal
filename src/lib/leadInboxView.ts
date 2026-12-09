@@ -142,6 +142,11 @@ export interface FilterState {
 }
 
 /** How many filters behind "Filters" are set (the button reads "Filters (2)"). Verified is on the page without scoring. */
+/** Codex rel-spark r3 (phone): the filtered total beside the Source chips, "1 lead" / "5 leads". PURE. */
+export function leadsTotalWords(n: number): string {
+  return `${n} ${n === 1 ? "lead" : "leads"}`;
+}
+
 export function hiddenFilterCount(f: FilterState): number {
   let n = 0;
   if (f.showIntel && f.verified !== "all") n++;

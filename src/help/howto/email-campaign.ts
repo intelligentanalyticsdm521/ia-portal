@@ -347,7 +347,7 @@ export const TOPIC: HelpTopic = {
       ],
       open: { label: "Open Senders", route: "/app/services/spark_senders" },
       steps: [
-        "Open Settings (the gear) → SPARK → Senders. The page is called Sender setup. Click Add sender (top right): How should your emails arrive? opens with two ways.",
+        "Open Settings (the gear) → SPARK → Senders. The page is called Sender setup. Under its title it counts the cold mailboxes that can send now (for example 0 of 2, with one warming up and one paused); the cold email domain has its own line. Click Add sender (top right): How should your emails arrive? opens with two ways.",
         "The first way gives your business its own address on our email domain. It takes about a minute and works straight away, with nothing to add to your own domain. Pick the word that goes before the @ under Your address, type The name people see, check the preview of what lands in a recipient's inbox and click Create this address. Replies go to the reply address you set on a campaign, because this address has no mailbox of its own.",
         "The second way is Send from my own business email (Recommended), seven short steps. Under Send emails from, type an address on a domain you control, usually your website's domain (your own name at your own domain). Do not use a Gmail or Outlook address: those providers will not let IDA send as them. Under Show this name, type the name people see.",
         "Replies go to the same address unless you clear the box that says so. To send replies somewhere else, type a real mailbox you check every day under Send replies to.",

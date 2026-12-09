@@ -20,8 +20,8 @@ test("inline match words: names the person already in the contacts and offers ad
 
 test("New contact wires the inline match under the person boxes and the note into the Saved box", () => {
   const src = read("src/components/customers/AddCustomerDrawer.tsx");
-  assert.match(src, /data-testid="add-inline-match"/);
-  assert.match(src, /onClick=\{\(\) => pressAnswer\(matchId\(m\), "use"\)\}/);
+  assert.match(src, /"add-inline-match" : "add-inline-match-field"/);
+  assert.match(src, /onClick=\{\(\) => pressAnswer\(matchId\(m\), "use", true\)\}/);
   assert.match(src, /added\.note_saved = noteText/);
   assert.match(src, /data-testid="add-saved-note"/);
   assert.ok(!/Create new anyway/i.test(src));

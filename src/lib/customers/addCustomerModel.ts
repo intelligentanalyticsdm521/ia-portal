@@ -576,6 +576,16 @@ export function usedHeadline(recordNameUsed: string): string {
 }
 
 /**
+ * Codex r12: "Add these details to Drew" saves AND opens Drew's record; the Saved line is shown on that record.
+ * "Saved. Added to Drew Zzfive. No new contact was made. Added now: phone 555-0142." PURE.
+ */
+export function savedOnRecordLine(name: string, used: string[] | undefined): string {
+  // The headline is r11's (it names the kept record); the detail is the "Added: ..." / "<first> already had these details." line.
+  const detail = (used || []).find((l) => l.startsWith("Added: ") || /already had these details\.$/.test(l));
+  return `${usedHeadline(name)}${detail ? ` ${detail.startsWith("Added: ") ? detail + "." : detail}` : ""}`;
+}
+
+/**
  * Codex r6 (9 Dec 2026): after "Add these details to Jordan" the Saved box must open JORDAN, the record that was used,
  * under Jordan's name, even when the answer carries no id. PURE: returns the answer and name to hand to savedOpenLink.
  */

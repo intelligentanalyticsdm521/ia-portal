@@ -166,14 +166,42 @@ export function renewalDateWords(date: string | null | undefined): string {
   if (Number.isNaN(d.getTime())) return "No renewal date";
   return d.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
-export function renewalRows(deals: Array<SalesDeal & { growth_kind?: string | null }>): Array<{ id: number; title: string; value: number; date: string | null; dateWords: string }> {
+export function renewalRows(deals: Array<SalesDeal & { growth_kind?: string | null }>, today: Date = new Date()): Array<{ id: number; title: string; value: number; date: string | null; dateWords: string; passed: boolean }> {
+  const todayIso = today.toISOString().slice(0, 10);
   return deals
     .filter((d) => d.status === "open" && d.growth_kind === "renewal")
-    .map((d) => ({ id: d.id, title: d.title, value: Number(d.value) || 0, date: d.expected_close_date ? String(d.expected_close_date).slice(0, 10) : null, dateWords: renewalDateWords(d.expected_close_date) }))
+    .map((d) => ({ id: d.id, title: d.title, value: Number(d.value) || 0, date: d.expected_close_date ? String(d.expected_close_date).slice(0, 10) : null, dateWords: renewalDateWords(d.expected_close_date), passed: !!d.expected_close_date && String(d.expected_close_date).slice(0, 10) < todayIso }))
     .sort((a, b) => (a.date === b.date ? a.title.localeCompare(b.title) : !a.date ? 1 : !b.date ? -1 : a.date < b.date ? -1 : 1));
 }
 export function renewalPill(deals: Array<SalesDeal & { growth_kind?: string | null }>): { key: "renewals"; label: string; count: number } {
   return { key: "renewals", label: "Renewals", count: renewalRows(deals).length };
+}
+
+/**
+ * Codex rel-spark r3 (9 Dec 2026): the summary strip's "Renewals due: N" with each renewal's name and full date,
+ * soonest first. Empty when none are due. PURE.
+ */
+/** A date in words that never reads as overdue by accident: a past one says "renewal date passed Nov 4, 2026". */
+export function renewalWhen(r: { dateWords: string; passed: boolean }): string {
+  return r.passed ? `renewal date passed ${r.dateWords}` : r.dateWords;
+}
+export function renewalsDue(deals: Array<SalesDeal & { growth_kind?: string | null }>, today: Date = new Date()): { label: string; items: Array<{ id: number; text: string }> } | null {
+  const rows = renewalRows(deals, today);
+  if (!rows.length) return null;
+  return { label: `Renewals due: ${rows.length}`, items: rows.map((r) => ({ id: r.id, text: `${r.title} (${renewalWhen(r)})` })) };
+}
+
+/**
+ * The line on a deal card that makes opening it unnecessary: the next step, the date it closes, and who owns it.
+ * "Next: Make a proposal · Closes Thu Dec 10 · No owner yet". PURE.
+ */
+export function dealNextLine(nextLabel: string, closeDate: string | null | undefined, owner: string | null | undefined): string {
+  let when = "No close date";
+  if (closeDate) {
+    const d = new Date(`${String(closeDate).slice(0, 10)}T12:00:00Z`);
+    if (!Number.isNaN(d.getTime())) when = `Closes ${d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).replace(",", "")}`;
+  }
+  return `Next: ${nextLabel} · ${when} · ${String(owner || "").trim() || "No owner yet"}`;
 }
 
 /** The List view's first line: how many open deals and what they add up to. PURE. */

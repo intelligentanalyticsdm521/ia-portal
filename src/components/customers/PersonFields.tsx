@@ -6,10 +6,13 @@ import { ContactPointRows, addInputCls, addLabelCls, addGroupHeadCls } from "./C
 import { EMAIL_LABELS, PHONE_LABELS, type PersonBoxes } from "../../lib/customers/addCustomerModel";
 
 export function PersonFields({
-  heading, pill, value, onChange, showTitle, accent, tour, unknownNote, testid, afterName,
+  heading, pill, value, onChange, showTitle, accent, tour, unknownNote, testid, afterName, afterEmail, afterPhone,
 }: {
   /** Drawn right under the name boxes (the New contact window puts the "already in your contacts" card here). */
   afterName?: React.ReactNode;
+  /** Codex r12: the match card drawn right under the Email rows / Phone rows when that field matched. */
+  afterEmail?: React.ReactNode;
+  afterPhone?: React.ReactNode;
   heading: string;
   /** "Primary" beside Main contact. */
   pill?: string;
@@ -52,9 +55,11 @@ export function PersonFields({
           <div className={addGroupHeadCls}><span>Email</span></div>
           <ContactPointRows kind="email" noun="email" rows={value.emails} labels={EMAIL_LABELS} accent={accent}
             firstInputTour={tour.email} testid={`${testid}-emails`} onChange={(emails) => onChange({ ...value, emails })} />
+          {afterEmail}
           <div className={addGroupHeadCls}><span>Phone</span></div>
           <ContactPointRows kind="phone" noun="phone" rows={value.phones} labels={PHONE_LABELS} accent={accent}
             testid={`${testid}-phones`} onChange={(phones) => onChange({ ...value, phones })} />
+          {afterPhone}
         </>
       )}
     </div>

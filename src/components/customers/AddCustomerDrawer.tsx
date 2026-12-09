@@ -51,11 +51,11 @@ import { OliverExtras } from "./OliverExtras";
 import {
   ADD_DOORS, BUSINESS_POINT_LABELS, ROLE_OPTIONS, OLD_ADD_FORMS_KEPT,
   initialAddState, saveProblems, toSaveBody, matchKey, worthChecking, readyToCheck, CHECK_DEBOUNCE_MS, recordName,
-  savedLines, savedSentence, typedNote, savedNextSteps, savedOpenLink, usedRecordFor, usedDetailsLines, usedHeadline, apiRefusal, mainContactUnknown,
+  savedLines, savedSentence, typedNote, savedNextSteps, savedOpenLink, usedRecordFor, usedDetailsLines, usedHeadline, savedOnRecordLine, apiRefusal, mainContactUnknown,
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
-  decisionFrom, holdReason, keepAnswers, liveMatches, matchId, savesOnPress, isBusinessContact, inlineMatchWords, footerMatches, holdChoices,
+  decisionFrom, holdReason, keepAnswers, liveMatches, matchId, savesOnPress, isBusinessContact, inlineMatchWords, inlineMatchField, footerMatches, holdChoices, holdIsInline,
   type Answers, type AnswerId, type CustomerMatch,
 } from "../../lib/customers/duplicateModel";
 
@@ -188,15 +188,15 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
   }
 
   /** An answer pressed on a match card (foot of the form or inline under the email). */
-  function pressAnswer(key: string, a: AnswerId) {
+  function pressAnswer(key: string, a: AnswerId, openAfter = false) {
     const next = { ...answers, [key]: a };
     setAnswers(next); setHold(null);
     // Same email, "add these details": that press IS the save (one save, not press then Save again).
     const m = shownMatches.find((x) => matchId(x) === key);
-    if (m && savesOnPress(m, a) && !saving && problems.length === 0) void save(next);
+    if (m && savesOnPress(m, a) && !saving && problems.length === 0) void save(next, openAfter);
   }
 
-  async function save(pressed?: Answers) {
+  async function save(pressed?: Answers, openAfter = false) {
     setError(null); setHold(null); setLimit(null); setNote(null);
     if (problems.length) { setError(problems[0]); return; }
     setSaving(true);
@@ -247,6 +247,13 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
         }
       }
       onCreated(added);
+      // Codex r12: the one press on the match card saves AND opens that person's record, with the Saved line on the record.
+      if (openAfter && usedMatch && usedMatch.kind === "person" && !oliver && !continues) {
+        quoteAfter.current = false;
+        onClose();
+        navigate(`/app/services/spark_contacts?contactId=${usedMatch.id}`, { state: { savedLine: savedOnRecordLine(usedRec.name, usedDetails) } });
+        return;
+      }
       if (quoteAfter.current && !continues) {
         quoteAfter.current = false;
         const q = savedNextSteps(door, added).find((n) => n.key === "quote");
@@ -278,6 +285,22 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
   const tour = oliver
     ? { first: "customer-first-name", last: "customer-last-name", email: "customer-email", save: "save-customer" }
     : { first: "contact-first-name", last: "contact-last-name", email: "contact-email", save: "save-contact" };
+
+  /** The "already in your contacts" card: at the top under the name, and again right under the field that matched (Codex r12). */
+  function inlineCard(m: CustomerMatch, where: "top" | "email" | "phone") {
+    const w = inlineMatchWords(m);
+    if (!w) return null;
+    return (
+      <div key={`${where}-${matchId(m)}`} role="status" data-testid={where === "top" ? "add-inline-match" : "add-inline-match-field"} data-inline-where={where}
+        className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] text-amber-950">
+        <span className="min-w-0 flex-1 basis-48 font-semibold">{w.text}</span>
+        <button type="button" className="rounded-md border border-amber-400 bg-white px-3 py-1 text-[12.5px] font-semibold text-slate-900" data-testid="add-inline-match-press"
+          aria-pressed={answers[matchId(m)] === "use"} onClick={() => pressAnswer(matchId(m), "use", true)}>{answers[matchId(m)] === "use" ? "✓ " : ""}{w.button}</button>
+        <button type="button" className="rounded-md border border-slate-300 bg-white px-3 py-1 text-[12.5px] font-semibold text-slate-800" data-testid="add-inline-match-open"
+          onClick={() => { onClose(); navigate(w.to); }}>{w.open}</button>
+      </div>
+    );
+  }
 
   // RR-o3.2: what to do next with the customer just saved (OLIVER's Contacts door).
   const nextSteps = saved ? savedNextSteps(door, saved) : [];
@@ -377,19 +400,9 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
               <>
                 <PersonFields testid="add-person" heading="The person" value={s.person} onChange={(person) => patch({ person })}
                   showTitle={false} accent={accent} tour={tour}
-                  afterName={!oliver ? shownMatches.map((m) => {
-                    const w = inlineMatchWords(m);
-                    if (!w) return null;
-                    return (
-                      <div key={matchId(m)} role="status" data-testid="add-inline-match" className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] text-amber-950">
-                        <span className="min-w-0 flex-1 basis-48 font-semibold">{w.text}</span>
-                        <button type="button" className="rounded-md border border-amber-400 bg-white px-3 py-1 text-[12.5px] font-semibold text-slate-900" data-testid="add-inline-match-press"
-                          aria-pressed={answers[matchId(m)] === "use"} onClick={() => pressAnswer(matchId(m), "use")}>{answers[matchId(m)] === "use" ? "✓ " : ""}{w.button}</button>
-                        <button type="button" className="rounded-md border border-slate-300 bg-white px-3 py-1 text-[12.5px] font-semibold text-slate-800" data-testid="add-inline-match-open"
-                          onClick={() => { onClose(); navigate(w.to); }}>{w.open}</button>
-                      </div>
-                    );
-                  }) : null} />
+                  afterName={!oliver ? shownMatches.map((m) => inlineCard(m, "top")) : null}
+                  afterEmail={!oliver ? shownMatches.filter((m) => inlineMatchField(m) === "email").map((m) => inlineCard(m, "email")) : null}
+                  afterPhone={!oliver ? shownMatches.filter((m) => inlineMatchField(m) === "phone").map((m) => inlineCard(m, "phone")) : null} />
                 <div className="flex flex-col gap-2">
                   <div className={addGroupHeadCls}><span>{oliver ? "Service address" : "Address"}</span></div>
                   <AddressRow testid="add-address" value={s.address} onChange={(address) => patch({ address })} />

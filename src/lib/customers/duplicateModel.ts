@@ -220,6 +220,15 @@ export function inlineMatchWords(m: CustomerMatch): { text: string; button: stri
     to: `/app/services/spark_contacts?contactId=${m.id}` };
 }
 
+/**
+ * Codex r12 (9 Dec 2026): the card also stands right UNDER the field that matched, so anyone filling the form top to bottom
+ * meets it before Save. A phone-only match sits under Phone; everything else under Email. PURE.
+ */
+export function inlineMatchField(m: CustomerMatch): "email" | "phone" {
+  const on = String(m.matched_on || m.case || "").toLowerCase();
+  return /phone/.test(on) && !/email/.test(on) ? "phone" : "email";
+}
+
 /** The matches the foot card still shows: those the inline card under the email/phone does not already cover (a match shows once). */
 export function footerMatches(matches: CustomerMatch[], inlineShowing: boolean): CustomerMatch[] {
   return inlineShowing ? matches.filter((m) => inlineMatchWords(m) === null) : matches;

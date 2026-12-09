@@ -77,7 +77,7 @@ import {
 } from "../../lib/salesAuthority";
 import { SIGNAL_WORDS, quoteChip, quietChip, signalIds, wantsSalesSettings, type SignalsAnswer } from "../../lib/salesSignals";
 import {
-  SALES_WORDS, closeWords, dealMadeCard, dealViewPills, renewalPill, renewalRows, openTotalLine, dealsIn, isNewLeadDeal, openDealsWords, lastCallInline, groupByOpenDeal, NO_DEAL_YET, HAS_DEAL_ALREADY, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
+  SALES_WORDS, closeWords, dealMadeCard, dealViewPills, renewalPill, renewalRows, renewalWhen, renewalsDue, dealNextLine, openTotalLine, dealsIn, isNewLeadDeal, openDealsWords, lastCallInline, groupByOpenDeal, NO_DEAL_YET, HAS_DEAL_ALREADY, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
   type SalesDeal, type SalesStage,
 } from "../../lib/salesBoard";
 
@@ -511,6 +511,18 @@ export function SparkDealsPage() {
             <FilterPills pills={[...dealViewPills(deals), renewalPill(deals)]} active={dealsShow} onChange={(k) => setDealsShow(k as "all" | "new_leads" | "renewals")} dataTour="deals-new-leads" />
           </span>
           {deals.length > 0 && <span className="text-xs text-slate-600" data-open-deals-line>{openDealsLine(deals)}</span>}
+          {(() => {
+            const due = renewalsDue(deals as GrowthDeal[]);
+            return due ? (
+              <span className="text-xs text-slate-700" data-renewals-due>
+                <button type="button" className="font-semibold underline" onClick={() => setDealsShow("renewals")} data-renewals-due-label>{due.label}</button>
+                {": "}
+                {due.items.map((it, i) => (
+                  <span key={it.id}>{i > 0 ? ", " : ""}<button type="button" className="text-sky-700 underline" onClick={() => setOpenDealId(it.id)} data-renewals-due-name={it.id}>{it.text}</button></span>
+                ))}
+              </span>
+            ) : null;
+          })()}
         </div>
       }
       loading={loading}
@@ -622,7 +634,7 @@ export function SparkDealsPage() {
                   <tr key={r.id} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50" data-renewal-row={r.id} onClick={() => setOpenDealId(r.id)} title="Open this deal">
                     <td className="px-3 py-1.5 font-medium text-slate-900">{r.title}</td>
                     <td className="px-3 py-1.5 text-right text-emerald-700">{money(r.value)}</td>
-                    <td className="whitespace-nowrap px-3 py-1.5">{r.dateWords}</td>
+                    <td className="px-3 py-1.5" data-renewal-when>{renewalWhen(r)}</td>
                   </tr>))}</tbody>
               </table>
             );
@@ -692,6 +704,7 @@ export function SparkDealsPage() {
                               <span className="shrink-0 rounded bg-emerald-100 px-1 text-[11px] font-semibold text-emerald-800" data-deal-growth={g.growth_kind || ""} title={g.growth_reason || ""}>{growthBadge(g.growth_kind)}</span>
                             )}
                           </div>
+                          <div className="text-xs text-slate-700" data-deal-next-line={d.id}>{dealNextLine(nextFor(d).label, d.expected_close_date, who)}</div>
                           {lastCallInline(d) && <div className="text-xs font-medium text-emerald-800" data-deal-last-call={d.id}>{lastCallInline(d)}</div>}
                           <DealSignalChips signal={signals?.data?.[String(d.id)]} dealId={d.id} />
                           <DealCardActions
@@ -820,8 +833,8 @@ export function SparkDealsPage() {
           )}
         </div>
         <div className="spark-field">
-          <label className="spark-field-label">Deal</label>
-          <input className="spark-field-input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={DEAL_WORDS.dealHint} data-tour="deal-title" />
+          <label className="spark-field-label">{person && form.title === `Deal for ${person.name}` ? "Deal (suggested)" : "Deal"}</label>
+          <input className="spark-field-input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} onFocus={(e) => e.currentTarget.select()} placeholder={DEAL_WORDS.dealHint} data-tour="deal-title" data-deal-title-input />
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Value (USD)</label>

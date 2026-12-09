@@ -46,7 +46,7 @@ import { IadmModal, IadmButton } from "../../components/IadmModal";
 // 27 Oct 2026: the Lead Gen cold sending domain and its mailboxes (SCOPE_LEADGEN_SENDING_DOMAINS_AND_MAILBOXES).
 import { SendingDomainCard } from "../../components/spark/SendingDomainCard";
 // PBP-46 (28 Nov 2026): the header's count and the phone's hint.
-import { senderHeaderLine, pickSenderHint } from "../../lib/senderHeader";
+import { senderHeaderLine, coldDomainLine, pickSenderHint } from "../../lib/senderHeader";
 import type { SendingDomainState } from "../../lib/sendingDomain";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { LeadJourneyWalkthrough } from "../../components/spark/LeadJourneyWalkthrough";
@@ -715,6 +715,7 @@ export function SparkSenderDomainsPage() {
     <SparkPageShell
       title="Sender setup"
       subtitle={subtitle}
+      stats={coldDomainLine(coldState) ? <p className="px-1 text-xs text-slate-600" data-cold-domain-line>{coldDomainLine(coldState)}</p> : undefined}
       help="Decide what address your emails come from. Option 1 gives your business its own address on our email domain: nothing to set up. Option 2 sends from your own domain, which looks more professional but needs four records added to that domain once."
       actions={
         <>
