@@ -15,6 +15,7 @@ import { CreateProposalDrawer, ProposalDetailDrawer, type Proposal } from "./Oli
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { quoteNumberOf, loadAllQuotes } from "../../lib/quoteNumber";
 import { amountWords } from "../../lib/proposalFlow/amountWords";
+import { useIsPhone } from "../../hooks/useBreakpoint";
 import { shownStatus, statusGroupOf, isSentUnanswered, splitSent, QUOTE_STATUS_PILLS, noneWaitingLine } from "../../lib/oliver/quoteValidity";
 import { ProposalFlow } from "../../components/proposalFlow/ProposalFlow";
 // D-04 / D-14 row buttons and the confirm, shared with the OLIVER customer
@@ -91,6 +92,7 @@ const fmtMoney = (n?: number | null) =>
 export const QUOTE_PAGE = 10;
 
 export function OliverQuotesProposalsPage() {
+  const isPhoneQ = useIsPhone();
   const insightsPayload = useProductInsightsPayload("oliver").payload;
   const { get, post, patch, del, ready } = useOliverApi();
   const api = useMemo(() => ({ get, post, patch, del }), [get, post, patch, del]);
@@ -530,7 +532,9 @@ export function OliverQuotesProposalsPage() {
         )}
       </div>
       <FilterBar
-        pills={[{ key: "", label: "All statuses" }, ...statusPills]}
+        // Codex phone r11 (trust 2): a "Sent (44)" pill inside Filters listed Expired quotes beside the two chips. On a phone the two chips
+        // (Waiting for answer, Expired) replace it, so a label and its list always say the same thing.
+        pills={[{ key: "", label: "All statuses" }, ...statusPills.filter((p) => !(isPhoneQ && p.key === "sent"))]}
         activePill={statusFilter}
         onPillChange={setStatusFilter}
         search={search}

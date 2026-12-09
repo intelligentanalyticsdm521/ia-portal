@@ -9,11 +9,11 @@
 // list; the calendar owns the drop. Scheduling itself is a PATCH on the job,
 // the same field the job detail panel already writes — this adds a second way
 // in, not a second source of truth.
+import { needsSchedulingLine } from "../../lib/oliver/phoneRows";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarPlus, RefreshCw } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
-import { plainCode } from "../../lib/plainCode";
 import { ScheduleJobModal } from "./ScheduleJobModal";
 
 const PAGE_SIZE = 50;
@@ -27,6 +27,9 @@ export interface UnscheduledJob {
   status: string;
   customer_name?: string | null;
   contact_name?: string | null;
+  /** What GET /jobs really sends (camelCase): the rail read only the snake_case names, so every row said "Service Request" with no customer. */
+  customerName?: string | null;
+  jobNumber?: string | null;
 }
 
 interface Props {
@@ -89,8 +92,8 @@ export function NeedsSchedulingRail({ reloadKey, locationId, onCount, onSchedule
         <ScheduleJobModal
           jobId={scheduling.job_id!}
           jobTitle={scheduling.title}
-          jobNumber={scheduling.job_number}
-          customerName={scheduling.customer_name || scheduling.contact_name}
+          jobNumber={scheduling.job_number || scheduling.jobNumber}
+          customerName={scheduling.customer_name || scheduling.contact_name || scheduling.customerName}
           onClose={() => setScheduling(null)}
           onScheduled={(startIso, _endIso, lifecycleWords, emailWords) => {
             const id = scheduling.job_id!;
@@ -150,18 +153,15 @@ export function NeedsSchedulingRail({ reloadKey, locationId, onCount, onSchedule
             title="Drag onto a day to schedule"
           >
             <div className="flex items-baseline justify-between gap-2">
-              <span className="truncate text-xs font-medium text-slate-900">
-                {j.title || "Untitled job"}
+              <span className="truncate text-xs font-medium text-slate-900" data-needs-scheduling-line>
+                {needsSchedulingLine(j.customer_name || j.contact_name || j.customerName, j.title)}
               </span>
-              {j.job_number && (
-                <span className="shrink-0 text-[10px] tabular-nums text-slate-400">{j.job_number}</span>
+              {(j.job_number || j.jobNumber) && (
+                <span className="shrink-0 text-[10px] tabular-nums text-slate-400">{j.job_number || j.jobNumber}</span>
               )}
             </div>
             <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-slate-500">
-              <span className="rounded bg-slate-100 px-1 py-px">{plainCode(j.status)}</span>
-              {(j.customer_name || j.contact_name) && (
-                <span className="truncate">{j.customer_name || j.contact_name}</span>
-              )}
+              <span className="rounded bg-amber-50 px-1 py-px text-amber-900" data-needs-scheduling-nodate>No date yet</span>
             </div>
             {onScheduled && (
               <button

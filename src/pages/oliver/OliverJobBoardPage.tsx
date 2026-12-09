@@ -169,6 +169,8 @@ export function OliverJobBoardPage() {
   // substatus filter — only meaningful when bucketFilter='closed'
   const [closedSubstatus, setClosedSubstatus] = useState<'' | 'paid' | 'cancelled'>('');
   const [search, setSearch] = useState("");
+  // Codex phone r11: a Filters option for jobs with no date yet.
+  const [noDateOnly, setNoDateOnly] = useState(false);
   // The Calendar tab of the same morning is gone: "I forgot we had the
   // schedule" — Schedule is the calendar, and the header links to it.
   /** Show the List with this status filter. From the board it is a drill-in
@@ -296,12 +298,13 @@ export function OliverJobBoardPage() {
         list = list.filter((j) => j.status === closedSubstatus);
       }
     }
+    if (noDateOnly) list = list.filter((j) => !j.scheduledDate);
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter((j) => j.title?.toLowerCase().includes(q) || j.customerName?.toLowerCase().includes(q));
     }
     return list;
-  }, [boardJobs, bucketFilter, closedSubstatus, search]);
+  }, [boardJobs, bucketFilter, closedSubstatus, search, noDateOnly]);
 
   // Counts follow the week bar, so the tile and chip totals are what the
   // board shows.
@@ -425,7 +428,7 @@ export function OliverJobBoardPage() {
 
   // D-PHONE390-JOBBOARD (29 Nov 2026): at 390 the list was about 11.9 screens (the jobs with no date show in every
   // week, 30 of them). A phone pages it, ten cards a page, with the shared Pager; a computer keeps the whole list.
-  const phonePage = usePhonePaging(filtered, columns, LIST_SORT, `${bucketFilter}|${closedSubstatus}|${search}|${weekStart}|${allDates}`);
+  const phonePage = usePhonePaging(filtered, columns, LIST_SORT, `${bucketFilter}|${closedSubstatus}|${search}|${weekStart}|${allDates}|${noDateOnly}`);
 
   return (
     <OliverPageWrapper title="Job Board" subtitle="Active and recent jobs" error={error} loading={loading && !loadedOnce}>
@@ -548,6 +551,13 @@ export function OliverJobBoardPage() {
             search={search}
             onSearchChange={setSearch}
             searchPlaceholder="Search title or customer…"
+            activeFilterCount={(bucketFilter ? 1 : 0) + (noDateOnly ? 1 : 0)}
+            rightSlot={
+              <button type="button" data-job-no-date-filter aria-pressed={noDateOnly} onClick={() => setNoDateOnly((v) => !v)}
+                className={`ptab${noDateOnly ? " active" : ""}`} title="Jobs that have no day and time yet">
+                No date yet <span style={{ opacity: 0.7, fontSize: 11 }}>{boardJobs.filter((j) => !j.scheduledDate).length}</span>
+              </button>
+            }
           />
           {/* Substatus pills — only shown when Closed bucket is selected,
               since "paid" vs "cancelled" only matters for terminal jobs. */}

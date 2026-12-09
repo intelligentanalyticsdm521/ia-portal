@@ -27,7 +27,7 @@
  *   Payments      — list; click → the Payments page's own payment drawer
  *   Subscriptions — list; click → SubscriptionDetailPanel inline
  */
-import { firstRows, showAllLabel } from "../../../lib/oliver/phoneRows";
+import { firstRows, showAllLabel, PHONE_PAID_ROWS } from "../../../lib/oliver/phoneRows";
 import { useIsPhone } from "../../../hooks/useBreakpoint";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { customerRecordType, recordTitle, type ViewAs } from "../../../lib/oliver/customerRecordType";
@@ -312,6 +312,7 @@ export function CustomerModal({
   // Codex phone r10: the customer window's unpaid list opens on its first 5 rows at 390, then "Show all N".
   const phoneList = useIsPhone();
   const [showAllUnpaid, setShowAllUnpaid] = useState(false);
+  const [showAllPaid, setShowAllPaid] = useState(false);
   /** Send a reminder: asked first, never sent on one press. */
   const [ask, setAsk] = useState<ConfirmAsk | null>(null);
   const [reminding, setReminding] = useState(false);
@@ -1124,7 +1125,27 @@ export function CustomerModal({
                           </button>
                         )}
                       </div>
-                      {group("paid", "Paid", g.paid, `${fmtMoney(g.paidTotal)} paid`)}
+                      {phoneList && g.paid.length > 0 ? (
+                        // Codex phone r11 (chase layout 3): the Paid history is a compact list under the unpaid summary, first 3 rows, not collapsed.
+                        <div data-invoice-group="paid" data-invoice-paid-compact style={{ marginTop: 10 }}>
+                          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Paid ({g.paid.length}) · {fmtMoney(g.paidTotal)} paid</div>
+                          <div style={{ border: "1px solid rgba(45,156,219,0.22)", borderRadius: 6, background: "#fff" }}>
+                            {firstRows(g.paid, showAllPaid, PHONE_PAID_ROWS).map((i) => (
+                              <button key={i.invoice_id} type="button" data-customer-invoice-row={i.invoice_id} onClick={() => setOpenDoc({ kind: "invoice", id: i.invoice_id })}
+                                style={{ display: "flex", justifyContent: "space-between", gap: 8, width: "100%", minHeight: 40, alignItems: "center", padding: "0 10px", border: 0, borderBottom: "1px solid #EEF3F6", background: "transparent", fontSize: 13, textAlign: "left" }}>
+                                <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><strong>{i.invoice_number}</strong> · Paid · {fmtDate(i.created_at)}</span>
+                                <span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(i.total)}</span>
+                              </button>
+                            ))}
+                          </div>
+                          {!showAllPaid && g.paid.length > PHONE_PAID_ROWS && (
+                            <button type="button" data-invoice-paid-show-all onClick={() => setShowAllPaid(true)}
+                              style={{ width: "100%", marginTop: 6, minHeight: 40, border: "1px solid rgba(45,156,219,0.35)", borderRadius: 6, background: "#fff", fontSize: 13, fontWeight: 600, color: "#1A7DB5" }}>
+                              Show all {g.paid.length} paid
+                            </button>
+                          )}
+                        </div>
+                      ) : group("paid", "Paid", g.paid, `${fmtMoney(g.paidTotal)} paid`)}
                       {group("other", "Drafts and other", g.other, "")}
                     </>
                   );

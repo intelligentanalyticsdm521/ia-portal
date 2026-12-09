@@ -25,11 +25,36 @@ export function bookedAskLine(time: string, anyOpen: boolean): string {
 
 /** A phone list shows the first PHONE_FIRST_ROWS, then "Show all N" (Codex phone r10, chase dialog). */
 export const PHONE_FIRST_ROWS = 5;
+/** The customer window's Paid history on a phone: this many rows, then "Show all N paid". */
+export const PHONE_PAID_ROWS = 3;
 export function firstRows<T>(rows: T[], showAll: boolean, cap: number = PHONE_FIRST_ROWS): T[] {
   return showAll ? rows : rows.slice(0, cap);
 }
 export function showAllLabel(total: number, cap: number = PHONE_FIRST_ROWS): string | null {
   return total > cap ? `Show all ${total}` : null;
+}
+
+/** Needs scheduling: customer · job title (Codex phone r11: the rows were generic). */
+export function needsSchedulingLine(customer: string | null | undefined, title: string | null | undefined): string {
+  return [(customer || "").trim(), (title || "").trim() || "Untitled job"].filter(Boolean).join(" · ");
+}
+
+/** Which week the strip shows, in words: "this week" only when it contains today, else its range (Codex phone r11). */
+export function weekWord(firstDay: Date, today: Date, rangeLabel: string): string {
+  const a = new Date(firstDay.getFullYear(), firstDay.getMonth(), firstDay.getDate()).getTime();
+  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  return t >= a && t < a + 7 * 86400000 ? "this week" : rangeLabel;
+}
+
+/** The arrow's name for a week: "This week, " only when it holds today, "Next week, " / "Previous week, " only when it is exactly that. */
+export function relWeekPrefix(targetFirst: Date, today: Date): string {
+  const a = new Date(targetFirst.getFullYear(), targetFirst.getMonth(), targetFirst.getDate()).getTime();
+  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  const k = Math.floor((a - t) / 86400000);
+  if (k <= 0 && k > -7) return "This week, ";
+  if (k > 0 && k < 7) return "Next week, ";
+  if (k <= -7 && k > -14) return "Previous week, ";
+  return "";
 }
 
 /** Who to chase: name · amount · days. */

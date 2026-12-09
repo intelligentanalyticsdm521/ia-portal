@@ -28,9 +28,10 @@ export function mostOpenLine(days: Date[], count: number): string {
 }
 
 /** Phone: one line above the week strip (Codex phone r10, clarity 3). */
-export function bestDayLine(days: Date[], count: number): string {
-  if (!days.length || count <= 0) return "No open day this week";
-  return days.length === 1 ? `Best day this week: ${shortDay(days[0])} (${count} open)` : `Best days this week: ${days.map(shortDay).join(", ")} (${count} open each)`;
+export function bestDayLine(days: Date[], count: number, week: string = "this week"): string {
+  if (!days.length || count <= 0) return `No open day ${week === "this week" ? "this week" : `in ${week}`}`;
+  const when = week === "this week" ? "this week" : week;
+  return days.length === 1 ? `Best day ${when}: ${shortDay(days[0])} (${count} open)` : `Best days ${when}: ${days.map(shortDay).join(", ")} (${count} open each)`;
 }
 
 /** The wanted clock time ("10:00") on a calendar day, as an instant in the browser's zone. */
