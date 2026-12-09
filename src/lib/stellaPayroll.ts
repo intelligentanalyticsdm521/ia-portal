@@ -44,10 +44,17 @@ export function payrollDashboardLinks(d: Pick<PayrollOverviewData, "addon" | "se
   // Codex payroll r4 (9 Dec 2026): the extra check and the old payroll are one click from the Payroll landing, no draft run first.
   if (d.setup?.all_done !== false) rows.push({ label: "Extra check", to: `${PAYROLL_ROUTES.run}&extra=1` });
   if (d.plan?.key === "authority") rows.push({ label: "Bring in your old payroll", to: `${PAYROLL_ROUTES.run}&step=switch` });
+  // Payroll r15 (Codex r14 effort): straight to the totals sheet of the first person still missing totals (the page picks who).
+  if (d.plan?.key === "authority") rows.push({ label: "Enter last year's totals", to: `${PAYROLL_ROUTES.run}&step=switch&pane=found&totals=first` });
   rows.push({ label: "Payroll runs", to: PAYROLL_ROUTES.runs },
     { label: "People", to: PAYROLL_ROUTES.people }, { label: "Taxes & forms", to: PAYROLL_ROUTES.taxes }, { label: "Time off", to: PAYROLL_ROUTES.timeOff });
   if (d.plan?.key === "authority") rows.push({ label: "Payroll review", to: `${PAYROLL_ROUTES.runs}?view=review` });
   return rows;
+}
+
+/** The first person (matched to People) whose year so far has no totals yet: the one "Enter last year's totals" opens. PURE. */
+export function firstMissingTotals<T extends { worker_id?: string | null; totals_lines?: ReadonlyArray<unknown> | null }>(people: ReadonlyArray<T>): T | null {
+  return people.find((p) => p.worker_id && !p.totals_lines?.length) ?? null;
 }
 
 /** People > Pay earlier this year: the thirteen boxes in three short sections, each with its one-line help (Codex 8 Dec 2026). */

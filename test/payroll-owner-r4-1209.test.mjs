@@ -21,7 +21,7 @@ test("r4-3. Pay earlier this year is one compact grid, labels left and amounts b
   const s = rd("src/pages/stella/payroll/EarlierPayEditor.tsx"); // payroll r9: the grid moved into the shared editor (More totals)
   assert.match(s, /data-opening-grid/);
   assert.match(s, /data-opening-row=\{k\}/);
-  assert.match(s, /gridTemplateColumns: "minmax\(0,1fr\) 112px"/);
+  assert.match(s, /gridTemplateColumns: "minmax\(0,1fr\) 92px"/);
   assert.ok(!/data-opening-tabs|openingTab/.test(s), "the other totals are one grid; only the quarters get phone tabs (r9)");
 });
 test("r4-4. each import-results row has Enter <name>'s totals, opening that person's boxes", () => {

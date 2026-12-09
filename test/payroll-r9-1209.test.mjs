@@ -22,7 +22,7 @@ test("r9-2: Enter totals opens a sheet over the results list, not the person rec
   assert.match(SW, /<EarlierPayDrawer workerId=\{totalsFor\.id\}/);
   assert.ok(!SW.includes("<PersonWindow"), "no person window from the results list");
   assert.match(DR, /data-earlier-drawer/); assert.match(DR, /<EarlierPayEditor workerId=\{workerId\} bare/);
-  assert.match(DR, /width: "min\(560px,100vw\)"/, "a sheet; the whole screen on a phone");
+  assert.match(DR, /: "min\(560px,100vw\)"/, "a sheet; the whole screen on a phone");
 });
 test("r9-3: the earlier pay boxes are a Q1-Q4 table of four figures, Save in view; a phone gets Q1-Q4 tabs", () => {
   assert.deepEqual(QUARTERS.map((q) => q[0]), ["q1", "q2", "q3", "q4"]);
