@@ -177,6 +177,8 @@ export type Part =
   | { type: "content_action"; id: string; month: string; roles: string[]; action: ContentActionKind; items: string[]; refs: string[]; change: string | null; date: string | null; answers: string[] | null; words: string; at?: string | null;
       /** action draft: ONE new blog piece on the owner's topic (ask-ida-owner-words-1208), with or without their questions. */
       topic?: string | null; ownerInput?: boolean; question?: number | null; keep?: boolean;
+      /** action show: the pieces as document cards only, no article or questions drawn (Ask IDA pass 5: the waiting list and this month's posts). */
+      list?: boolean;
       /** action answer: the owner's notes on the piece, saved into its notes box, never sent (ask-ida-pass4-1208, bank c05#2). */
       notes?: string | null }
   /**
@@ -450,6 +452,7 @@ export function readPart(v: unknown): Part | null {
         at: !Number.isNaN(Date.parse(str(v.at))) && str(v.at) ? str(v.at) : null,
         ...(ownRow ? { topic, ownerInput: v.ownerInput !== false } : {}),
         ...(Number.isInteger(v.question) && (v.question as number) >= 1 && (v.question as number) <= 10 ? { question: v.question as number } : {}), ...(v.keep === true ? { keep: true } : {}),
+        ...(action === "show" && v.list === true ? { list: true } : {}),
         ...(action === "answer" && typeof v.notes === "string" && v.notes.trim() ? { notes: v.notes.trim().slice(0, 2000) } : {}),
       };
     }
@@ -1305,3 +1308,12 @@ export function takeLegacyConversationId(storage: DoStorage | null, businessId: 
 
 /** A chat whose conversation the server will not open here (another person's, or gone). */
 export const DO_GONE_WORDS = "This chat's conversation with IDA can't be opened here. Press + New chat to start another.";
+
+/**
+ * The lines a permission card shows before "Show all N" (Ask IDA pass 5, Codex r4 chase-late-invoices: 12 reminders in
+ * one long list). Every line is one tap away; six or fewer all show. PURE.
+ */
+export const CARD_LINES_SHOWN = 5;
+export function shownBullets(bullets: ReadonlyArray<string>, all: boolean): string[] {
+  return all || bullets.length <= CARD_LINES_SHOWN + 1 ? [...bullets] : bullets.slice(0, CARD_LINES_SHOWN);
+}

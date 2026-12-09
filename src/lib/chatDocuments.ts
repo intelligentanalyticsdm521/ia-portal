@@ -95,6 +95,9 @@ export function draftDocStatus(item: Pick<PlanItem, "draft_status" | "status" | 
   const s = String(item.draft_status || "");
   const day = shortDay(item.planned_at, tz);
   if (item.published_at) return { words: day ? `Went out ${day}` : "Went out", tone: "ok" };
+  // A first draft waiting for the owner's notes and answers is a document too (Ask IDA pass 5, Codex what-needs-me-content:
+  // IDA listed three waiting pieces, the Documents pane showed one).
+  if (item.status === "questions") return { words: "First draft, waiting for your notes and answers", tone: "wait" };
   if (s === "approved" || s === "edited") return { words: day ? `Approved, goes out ${day}` : "Approved", tone: "ok" };
   if (s === "rejected") return { words: "Skipped", tone: "plain" };
   if (s === "escalated") return { words: "Held for a person to check", tone: "plain" };
@@ -106,6 +109,16 @@ export function draftDocStatus(item: Pick<PlanItem, "draft_status" | "status" | 
 export const draftDocKey = (item: Pick<PlanItem, "item_id">): string => `draft:${item.item_id}`;
 
 /** A written draft as a document. PURE. */
+/**
+ * The rows of a chat card that are documents: each written draft, and each first draft waiting for the owner's notes
+ * and answers (read from its first draft). PURE.
+ */
+export function docRows(rows: ReadonlyArray<PlanItem>): PlanItem[] {
+  return rows
+    .filter((i) => i.status === "drafted" || (i.status === "questions" && !!(i.first_draft || "").trim()))
+    .map((i) => (i.status === "questions" ? { ...i, draft_body: i.draft_body || i.first_draft || null, draft_title: i.draft_title || i.topic } : i));
+}
+
 export function draftDoc(item: PlanItem, n: number, tz: string | null): ChatDoc {
   const st = draftDocStatus(item, tz);
   return {

@@ -14,7 +14,8 @@ import { createChatSession } from "../src/lib/askArgusSession.ts";
 import { dayFromSearch } from "../src/lib/scheduleDayLink.ts";
 import { DATE_RANGES, dateRange, datesFromSearch } from "../src/lib/salesForecast.ts";
 import { rewriteWaitWords } from "../src/lib/ownerWords.ts";
-import { DO_INTRO, businessWhereAsk } from "../src/lib/argusDo.ts";
+import { DO_INTRO, businessWhereAsk, readPart, shownBullets } from "../src/lib/argusDo.ts";
+import { docRows, draftDocStatus } from "../src/lib/chatDocuments.ts";
 import { ABOUT_WORDS } from "../src/lib/askArgusBubble.ts";
 
 /* ── Ask IDA history ────────────────────────────────────────────────────── */
@@ -100,6 +101,41 @@ test("Dates: Next quarter is the quarter after this one; ?dates= picks a known c
   assert.equal(datesFromSearch("?dates=all"), "all");
   assert.equal(datesFromSearch("?dates=lol"), "next90");
   assert.equal(datesFromSearch(""), "next90");
+});
+
+/* ── list cards: the waiting list and this month's posts ────────────────── */
+
+test("a show card marked list keeps the mark (show only); its pieces are document cards, a first draft one too", () => {
+  const base = { type: "content_action", id: "c1", month: "2026-12", roles: ["arion.blog"], action: "show", items: ["00000000-0000-4000-8000-000000000001"], refs: ["D1"], words: "Here they are" };
+  assert.equal(readPart({ ...base, list: true }).list, true);
+  assert.equal(readPart(base).list, undefined);
+  assert.equal(readPart({ ...base, action: "write", list: true }).list, undefined);
+  const rows = [
+    { item_id: "a", status: "drafted", draft_status: "pending", topic: "A", draft_body: "x" },
+    { item_id: "b", status: "questions", topic: "Snow mold", first_draft: "First draft words", questions: [] },
+    { item_id: "c", status: "questions", topic: "Empty", first_draft: "" },
+    { item_id: "d", status: "planned", topic: "Topic only" },
+  ];
+  const docs = docRows(rows);
+  assert.deepEqual(docs.map((d) => d.item_id), ["a", "b"]);
+  assert.equal(docs[1].draft_body, "First draft words", "the first draft is what Preview shows");
+  assert.deepEqual(draftDocStatus({ status: "questions", draft_status: null, planned_at: null, published_at: null }, null), { words: "First draft, waiting for your notes and answers", tone: "wait" });
+  const card = readFileSync(new URL("../src/components/argus/knowledge/ContentActionCard.tsx", import.meta.url), "utf8");
+  assert.match(card, /drafts=\{\(listOnly \? docRows\(shown\)/, "a list card's document cards include first drafts");
+  assert.match(card, /act === "show" && !listOnly && shown\.filter/, "a list card draws no article");
+  assert.match(card, /!asks && act !== "answer" && !listOnly && asking\[0\] && \(/, "a list card draws no questions form");
+});
+
+/* ── a long permission card ─────────────────────────────────────────────── */
+
+test("a permission card with more than six lines shows five, then Show all N; six or fewer all show", () => {
+  const twelve = Array.from({ length: 12 }, (_, i) => `#INV-${i + 1}`);
+  assert.deepEqual(shownBullets(twelve, false), twelve.slice(0, 5));
+  assert.deepEqual(shownBullets(twelve, true), twelve);
+  assert.deepEqual(shownBullets(twelve.slice(0, 6), false), twelve.slice(0, 6));
+  const parts = readFileSync(new URL("../src/components/argus/do/ArgusDoParts.tsx", import.meta.url), "utf8");
+  assert.match(parts, /shownBullets\(request\.bullets, allLines\)/);
+  assert.match(parts, /`Show all \$\{request\.bullets\.length\}`/);
 });
 
 /* ── a where-question about a place stays IDA Basic's ───────────────────── */
