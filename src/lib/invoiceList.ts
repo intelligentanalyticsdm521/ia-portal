@@ -47,6 +47,12 @@ export const SENT_PILL_STATUS = UNPAID_PILL_STATUS;
  * The column sort the server applies to the WHOLE list before it cuts a page (D-CODEX-INVOICE-SORT-ONE-PAGE,
  * 7 Dec 2026: Amount high to low sorted only the 100 rows on screen). null = newest first.
  */
+/** "Biggest unpaid" (Codex base-structure r2): what customers still owe, the largest amount first, so the top rows are the biggest. */
+export const BIGGEST_UNPAID = { status: UNPAID_PILL_STATUS, sort: { key: "amount", direction: "desc" } as const };
+export function isBiggestUnpaid(status: string, sort: { key: string; direction: string } | null): boolean {
+  return status === BIGGEST_UNPAID.status && sort?.key === BIGGEST_UNPAID.sort.key && sort.direction === BIGGEST_UNPAID.sort.direction;
+}
+
 export type InvoiceSort = { key: string; direction: "asc" | "desc" } | null;
 
 /** The list's query string: status pill, search box, sort, page. */

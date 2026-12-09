@@ -424,7 +424,7 @@ export const TOPIC: HelpTopic = {
         "A draft or a sent invoice: click Void. It asks Void this invoice? This cannot be undone. The invoice stays in the list under Void and is no longer owed.",
         "A paid invoice cannot be voided. Give the money back with Partial refund or the Refund button; it then shows under Refunded.",
         "To start again from a voided invoice, open it and click Duplicate: a new draft opens with the same lines.",
-        "The pills at the top of the list (All, Draft, Unpaid, Sent, Paid, Refunded, Void) show each kind. Unpaid is everything a customer still owes (sent, past due and part-paid, the same count as the Outstanding card); Sent is only the invoices marked sent.",
+        "The pills at the top of the list (All, Draft, Unpaid, Sent, Paid, Refunded, Void) show each kind. Biggest unpaid, just under them, shows what customers still owe with the largest amount first. Unpaid is everything a customer still owes (sent, past due and part-paid, the same count as the Outstanding card); Sent is only the invoices marked sent.",
       ],
     },
     {

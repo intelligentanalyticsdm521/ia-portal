@@ -36,7 +36,7 @@ import { invoiceToOpen } from "../../lib/invoiceDeepLink";
 import {
   INVOICE_PAGE_SIZE, EMPTY_INVOICE_SUMMARY, invoiceListQuery, invoiceSummaryQuery,
   normalizeInvoiceSummary, invoicePillCounts, invoicePageLabel, isLateRow, invoiceStatusWord,
-  UNPAID_PILL_STATUS, type InvoiceListSummary, type InvoiceSort,
+  UNPAID_PILL_STATUS, BIGGEST_UNPAID, isBiggestUnpaid, type InvoiceListSummary, type InvoiceSort,
 } from "../../lib/invoiceList";
 import { brandColor } from "../../config/brand";
 import { formatBusinessDate, formatDeadlineDay } from "../../lib/businessDates";
@@ -657,6 +657,13 @@ export function OliverInvoicesPage() {
             onSearchChange={setSearch}
             searchPlaceholder="Search invoice #, customer, job…"
           />
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <button type="button" data-invoice-biggest-unpaid aria-pressed={isBiggestUnpaid(filter, sort)}
+              onClick={() => { if (isBiggestUnpaid(filter, sort)) { setFilter(""); setSort({ key: "issuedAt", direction: "desc" }); } else { setFilter(BIGGEST_UNPAID.status); setSort({ ...BIGGEST_UNPAID.sort }); } }}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${isBiggestUnpaid(filter, sort) ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
+              Biggest unpaid
+            </button>
+          </div>
 
           {bulkResult && (
             <div className="card" style={{ background: "#D1FAE5", border: "1px solid #6EE7B7", marginBottom: 8 }}>

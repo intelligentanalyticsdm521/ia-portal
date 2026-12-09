@@ -40,7 +40,7 @@ import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaS
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { CoaPicker } from "./CoaPicker";
 import { INBOX_WORDS, CLOSED_MONTH_WORDS } from "./inboxWords";
-import { readAllRows, needsReviewLines, NEEDS_REVIEW_ROUTE, TXN_PAGE } from "./transactionsRows";
+import { readAllRows, needsReviewLines, NEEDS_REVIEW_ROUTE, inboxEmptyWords, TXN_PAGE } from "./transactionsRows";
 import { monthEndRoute } from "./accounting/monthEndWords";
 import { TransactionDetailModal, type DetailTxn } from "./TransactionDetailModal";
 import type { CoaAccount } from "./RecordTransactionModal";
@@ -782,16 +782,18 @@ export function StellaLedgerInboxPage() {
 
       {!rows.length && !loading ? (
         <>
-          {elsewhere > 0 && (
-            <div data-inbox-elsewhere style={{ marginBottom: 12, padding: "11px 14px", borderRadius: 8, background: "#FEF3C7", border: "1px solid #F59E0B", fontSize: isPhone ? 14 : 12, color: "#92400E" }}>
-              <b>{elsewhere} {elsewhere === 1 ? "line has" : "lines have"} no real category yet</b>, so Transactions shows {elsewhere === 1 ? "it" : "them"} as needing a category.{" "}
-              <Link to={NEEDS_REVIEW_ROUTE} style={{ color: STELLA_RASPBERRY, fontWeight: 700, textDecoration: "underline" }} data-tour="stella-inbox-needs-link">See {elsewhere === 1 ? "it" : "them"} in Transactions</Link>
-            </div>
-          )}
-          <EmptyState
-            title={elsewhere > 0 ? "The queue is empty" : "Inbox zero"}
-            description={elsewhere > 0 ? "Nothing new is waiting here. The lines above are already in your books without a real category." : "Nothing needs review right now. New transactions from bank feeds, receipts, and recurring templates will queue up here for a quick categorize."}
-          />
+          {(() => {
+            const w = inboxEmptyWords(elsewhere);
+            return (
+              <div data-inbox-elsewhere={elsewhere > 0 ? "" : undefined} data-inbox-empty>
+                <EmptyState
+                  title={w.title}
+                  description={w.description}
+                  action={w.button ? <Link to={NEEDS_REVIEW_ROUTE} data-tour="stella-inbox-needs-link" data-inbox-open-needs style={{ display: "inline-block", padding: "8px 14px", borderRadius: 6, background: STELLA_RASPBERRY, color: "#fff", fontWeight: 700, fontSize: 13, textDecoration: "none" }}>{w.button}</Link> : undefined}
+                />
+              </div>
+            );
+          })()}
         </>
       ) : (
         <>

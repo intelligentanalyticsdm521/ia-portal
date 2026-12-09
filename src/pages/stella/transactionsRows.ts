@@ -33,6 +33,18 @@ export function needsReviewLines<T extends { status: string | null; coa_account_
 }
 /** Where the Inbox sends the owner for those lines: all time, the "Needs a category" pill on. */
 export const NEEDS_REVIEW_ROUTE = "/app/services/stella_ledger_transactions?needs=1&range=all_time";
+/**
+ * The Inbox's empty state (Codex base-structure r2, fuel-line-category): what it says and whether it offers the way on.
+ * `n` is how many lines Transactions shows as needing a category.
+ */
+export function inboxEmptyWords(n: number): { title: string; description: string; button: string | null } {
+  if (n > 0) return {
+    title: `Nothing new here. ${n} ${n === 1 ? "line still needs" : "lines still need"} a category`,
+    description: "The queue is empty, but Transactions still shows these lines as needing a category.",
+    button: "Open lines that need a category",
+  };
+  return { title: "Nothing new here, and no lines need a category", description: "Every line has a category. New transactions from bank feeds, receipts and recurring templates queue up here for a quick categorize.", button: null };
+}
 export const TXN_MAX_ROWS = 10000;
 export async function readAllRows<T>(page: (offset: number) => Promise<T[] | null | undefined>): Promise<T[]> {
   const all: T[] = [];

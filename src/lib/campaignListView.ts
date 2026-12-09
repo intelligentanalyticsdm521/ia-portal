@@ -55,6 +55,11 @@ export function campaignMatchesSearch(c: Pick<ShownCampaign, "name" | "subject">
 }
 
 /** The rows a pill and the search box leave. */
+/** A typed search looks in every status, whichever status pill is picked (Codex base-structure r2, find-spring-campaigns). */
+export function searchesAllStatuses(q: string): boolean {
+  return q.trim() !== "";
+}
+
 export function filterCampaigns<T extends Pick<ShownCampaign, "name" | "subject" | "life"> & { nums?: Pick<RowNumbers, "lastSentAt"> }>(rows: T[], status: CampaignStatusFilter, q: string): T[] {
   // Sent: every campaign that has gone out, the newest send first (Codex 8 Dec: "see who opened").
   const hit = (r: T) => (status === "all" || (status === "sent" ? !!r.nums?.lastSentAt : status === "ready" ? r.life === "ready" && !r.nums?.lastSentAt : r.life === status));
