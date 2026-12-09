@@ -22,6 +22,7 @@
 //
 //   GET  /api/v1/call-tasks?status=open
 //   POST /api/v1/call-tasks/:id/outcome { outcome }
+import { UsageChip } from "../../components/spark/UsageChip";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
@@ -104,11 +105,13 @@ export function SparkCallListPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [rowError, setRowError] = useState<Record<number, string>>({});
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // On a short window the plan-usage meters leave the header and sit behind a button in the filter row (Codex r8).
+  const [usageOpen, setUsageOpen] = useState(false);
   // Details: the fields a one-line row does not carry, one tap away (Codex r7, Gate D: a tooltip is not a place on touch).
   const [detailsOpen, setDetailsOpen] = useState<number[]>([]);
   const toggleDetails = (id: number) => setDetailsOpen((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   const detailsToggle = (t: CallTask, cls = "") => (
-    <button type="button" className={`spark-btn spark-btn-sm spark-btn-secondary shrink-0 !px-1.5 !text-[11px] ${cls}`} aria-expanded={detailsOpen.includes(t.task_id)}
+    <button type="button" className={`spark-btn spark-btn-sm spark-btn-secondary shrink-0 !px-1.5 !py-0 !text-[11px] ${cls}`} aria-expanded={detailsOpen.includes(t.task_id)}
       onClick={(e) => { e.stopPropagation(); toggleDetails(t.task_id); }} data-call-details-toggle={t.task_id}>
       {detailsOpen.includes(t.task_id) ? "▾" : "▸"} Details
     </button>
@@ -147,11 +150,11 @@ export function SparkCallListPage() {
   // Q11: "follow up in N days" typed beside a row's buttons; Called turns it into the lead's follow-up.
   const [followDays, setFollowDays] = useState<Record<number, string>>({});
   const followUpBox = (t: CallTask) => canFollowUp(t) ? (
-    <label key="follow-up" className="mb-0.5 flex flex-nowrap items-center gap-x-1.5 whitespace-nowrap text-[11px] text-slate-600" data-call-follow-up>
+    <label key="follow-up" className="flex flex-nowrap items-center gap-x-1.5 whitespace-nowrap text-[11px] text-slate-600" data-call-follow-up>
       Follow up in
       <input type="number" min={1} max={365} inputMode="numeric" value={followDays[t.task_id] ?? ""} placeholder="days"
         onChange={(e) => setFollowDays((m) => ({ ...m, [t.task_id]: e.target.value }))}
-        className="w-16 rounded border border-slate-300 px-1.5 py-1 text-xs" data-call-follow-up-days aria-label="Follow up in how many days" />
+        className="w-16 rounded border border-slate-300 px-1.5 py-0 text-xs" data-call-follow-up-days aria-label="Follow up in how many days" />
       days <span className="whitespace-nowrap text-slate-400">(set when you click Called)</span>
     </label>
   ) : null;
@@ -193,12 +196,15 @@ export function SparkCallListPage() {
   const filtersSet = activeFilterCount(filters);
   const [showAll, setShowAll] = useState(false);
   const visible = callRowsToShow(shown, showAll);
-  const subtitle = `${callTodayWords(rows.map((r) => r.due_at), now)}${filtersSet ? `, ${shown.length} shown` : ""}`;
+  const firstCall = shown.length ? callSummaryLine(shown, now).replace(/^\d+ calls?\. /, "") : "";
+  const subtitle = `${callTodayWords(rows.map((r) => r.due_at), now)}${filtersSet ? `, ${shown.length} shown` : ""}${firstCall ? `. ${firstCall}` : ""}`;
 
   return (
     <SparkPageShell
       title="Call list"
       subtitle={subtitle}
+      wrapSubtitle
+      meters={<div className="hidden [@media(min-height:700px)]:block" data-call-usage><UsageChip /></div>}
       help="Your workflows add a call here when someone is worth a phone call, and you can add anyone yourself with Add to call list (Lead Inbox, or a contact's window). The highest scores are at the top. Click a row to open the person: add a note, change their tags or lifecycle status. After each call, press the button for how it went: it tags the person, and Booked also moves their lifecycle status forward."
       loading={loading}
       error={error}
@@ -210,14 +216,24 @@ export function SparkCallListPage() {
             below the fold at 800 px. The order line stays in view; the count of filters set is on the button. */}
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} aria-controls="call-filters-panel"
-            className={`spark-btn spark-btn-secondary ${isPhone ? "min-h-[44px]" : ""}`} data-call-filters-button>
+            className={`spark-btn spark-btn-sm spark-btn-secondary ${isPhone ? "min-h-[44px]" : ""}`} data-call-filters-button>
             {filtersButtonWords(filtersSet)} {filtersOpen ? "▴" : "▾"}
           </button>
-          <p className="text-xs text-slate-600" data-call-order>
+          <button type="button" className="spark-btn spark-btn-sm spark-btn-secondary [@media(min-height:700px)]:hidden" aria-expanded={usageOpen}
+            onClick={() => setUsageOpen((v) => !v)} data-call-usage-toggle>{usageOpen ? "▾" : "▸"} Plan usage</button>
+          {shown.length > 0 && (
+            <p className="min-w-0 flex-1 basis-60 text-sm font-medium text-slate-800 [@media(max-height:699px)]:hidden" data-call-summary>{callSummaryLine(shown, now)}</p>
+          )}
+          <p className="text-xs text-slate-600 [@media(max-height:699px)]:hidden" data-call-order>
             {sort === "today" ? CALL_TODAY_ORDER_WORDS : `Sorted by: ${CALL_SORTS.find((x) => x.key === sort)?.label.toLowerCase() || sort}.`}
           </p>
         </div>
+        {usageOpen && <div className="mt-2 [@media(min-height:700px)]:hidden" data-call-usage-open><UsageChip /></div>}
         <div id="call-filters-panel" className={`flex flex-wrap items-end gap-3 mt-2 ${!filtersOpen ? "hidden" : ""}`} data-call-filters>
+          {/* On a short window the order line moves in here, so the summary and the calls get the room (Codex r8). */}
+          <p className="hidden basis-full text-xs text-slate-600 [@media(max-height:699px)]:block" data-call-order-short>
+            {sort === "today" ? CALL_TODAY_ORDER_WORDS : `Sorted by: ${CALL_SORTS.find((x) => x.key === sort)?.label.toLowerCase() || sort}.`}
+          </p>
           <FilterSelect label="Workflow" testId="workflow" value={filters.workflow} all={facets.totals.workflow} options={facets.workflow} onChange={(v) => setFilters({ workflow: v })} />
           <FilterSelect label="Source or saved search" testId="source" value={filters.source} all={facets.totals.source} options={facets.source} onChange={(v) => setFilters({ source: v })} />
           <FilterSelect label="Score" testId="band" value={filters.band} all={facets.totals.band} options={facets.band} onChange={(v) => setFilters({ band: v as CallFilters["band"] })} />
@@ -269,9 +285,6 @@ export function SparkCallListPage() {
         </div>
       ) : (
         <>
-        {shown.length > 0 && (
-          <p className="mb-2 text-sm font-medium text-slate-800" data-call-summary>{callSummaryLine(shown, now)}</p>
-        )}
         {isPhone ? (
           // PHONE (mobile app scope, Phase 2: "the call list, tap to call, log
           // an outcome"). One card per call: who and why now, a big Call
@@ -330,13 +343,13 @@ export function SparkCallListPage() {
           <table className="w-full text-left text-sm" data-call-list data-call-compact>
             <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-3 py-2">Who and why now</th>
-                <th className="px-3 py-2">Phone</th>
-                <th className="px-3 py-2">Score</th>
+                <th className="px-3 py-1">Who and why now</th>
+                <th className="px-3 py-1">Phone</th>
+                <th className="px-3 py-1">Score</th>
                 <th className="hidden px-3 py-2 2xl:table-cell">Lifecycle status</th>
                 <th className="px-2 py-2">Due</th>
                 <th className="hidden px-3 py-2 2xl:table-cell">From</th>
-                <th className="px-3 py-2">How did it go?</th>
+                <th className="px-3 py-1">How did it go?</th>
               </tr>
             </thead>
             <tbody>
@@ -352,7 +365,7 @@ export function SparkCallListPage() {
                     onClick={() => openRow(t)}
                     onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); openRow(t); } }}
                   >
-                    <td className="max-w-[17rem] px-2 py-1" data-call-oneline>
+                    <td className="max-w-[17rem] px-2 py-0.5" data-call-oneline>
                       {/* ONE line: who, why now, business, tags, note (Codex r7, 9 Dec 2026). Nothing was dropped; it all sits on the line. */}
                       <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden whitespace-nowrap">
                         <span className="shrink-0 font-semibold text-slate-900">{t.name || (t.kind === "lead" ? `Lead ${t.lead_id}` : `Contact ${t.contact_id}`)}</span>
@@ -377,13 +390,13 @@ export function SparkCallListPage() {
                       {t.email && <span className="ml-2 hidden max-w-[12rem] truncate align-bottom text-slate-600 2xl:inline-block" title={t.email}>{t.email}</span>}
                       <Opener fit={t.fit} />
                     </td>
-                    <td className="whitespace-nowrap px-3 py-1.5">
+                    <td className="whitespace-nowrap px-3 py-0.5">
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${HEAT_CLASS[heat.key]}`}>{heat.label}</span>
                       {t.score != null && <span className="ml-1 text-xs text-slate-600">{t.score}</span>}
                       {t.fit && <span className="ml-1 hidden 2xl:inline"><FitPill fit={t.fit} /></span>}
                     </td>
                     <td className="hidden px-3 py-1.5 text-[11px] text-slate-500 2xl:table-cell" data-call-secondary>{t.lifecycle_stage ? stageLabel(t.lifecycle_stage) : ""}</td>
-                    <td className="whitespace-nowrap px-3 py-1.5 text-[11px] text-slate-600" data-call-secondary>
+                    <td className="whitespace-nowrap px-3 py-0.5 text-[11px] text-slate-600" data-call-secondary>
                       <span title={t.title || undefined}>{dueWords(t.due_at, now)}</span>
                       {(t.priority || t.status === "in_progress") && (
                         <span className="ml-1 hidden text-[11px] text-slate-500 2xl:inline">{[t.priority ? priorityWords(t.priority) : "", t.status === "in_progress" ? "Message left" : ""].filter(Boolean).join(" · ")}</span>
@@ -392,7 +405,7 @@ export function SparkCallListPage() {
                     <td className="hidden px-3 py-1.5 text-[11px] text-slate-500 2xl:table-cell" data-call-secondary>
                       <span className="inline-block max-w-[10rem] truncate align-bottom" title={`${t.workflow?.label || t.flow_name || ""}${t.source ? ` · ${t.source.label}` : ""}`}>{t.workflow?.label || t.flow_name || ""}{t.source ? ` · ${t.source.label}` : ""}</span>
                     </td>
-                    <td className="px-3 py-1.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                    <td className="px-3 py-0.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                       {followUpBox(t)}
                       {/* Narrower than a wide desktop the five outcomes are one "How did it go?" list so the row stays one line (Codex r7). */}
                       <select className="spark-field-input !h-7 !w-32 !py-0 text-xs 2xl:hidden" aria-label={`How did the call with ${t.name || "them"} go?`} value="" disabled={busy === t.task_id}

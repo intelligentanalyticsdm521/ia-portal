@@ -56,6 +56,8 @@ interface SparkPageShellProps {
    *  this month, never SPARK's emails, texts and contacts). Left out = SPARK's UsageChip, as before.
    *  false = no meters at all (Brand kit, D-PBP-S5-BRANDKIT-METERS, 29 Nov 2026); Media Studio passes its storage. */
   meters?: ReactNode;
+  /** The subtitle wraps instead of being cut to one line (the Call list puts its summary there on a short window, Codex r8). */
+  wrapSubtitle?: boolean;
 }
 
 /**
@@ -72,7 +74,7 @@ interface SparkPageShellProps {
  * Use this instead of OliverPageWrapper on all interactive SPARK pages.
  */
 export function SparkPageShell({
-  title, subtitle, help, leading, actions, stats, filters, children, error, loading, embedded, frame, above, meters,
+  title, subtitle, help, leading, actions, stats, filters, children, error, loading, embedded, frame, above, meters, wrapSubtitle,
 }: SparkPageShellProps) {
   if (frame === "base" && !embedded) {
     const header = (
@@ -194,7 +196,7 @@ export function SparkPageShell({
     <div className="spark-page">
       <NewLeadsBanner />
       <NewLeadsToast />
-      <SparkPageHeader title={title} subtitle={subtitle} help={help} leading={leading} actions={actions} meters={meters} />
+      <SparkPageHeader title={title} subtitle={subtitle} help={help} leading={leading} actions={actions} meters={meters} wrapSubtitle={wrapSubtitle} />
       <SendingPausedBanner />
       {stats && <div className="spark-stat-strip-wrap">{stats}</div>}
       {filters && <div className="spark-filter-row">{filters}</div>}
@@ -219,8 +221,9 @@ interface SparkPageHeaderProps {
   leading?: ReactNode;
   actions?: ReactNode;
   meters?: ReactNode;
+  wrapSubtitle?: boolean;
 }
-function SparkPageHeader({ title, subtitle, help, leading, actions, meters }: SparkPageHeaderProps) {
+function SparkPageHeader({ title, subtitle, help, leading, actions, meters, wrapSubtitle }: SparkPageHeaderProps) {
   return (
     <div className="spark-page-header">
       {/* Top-left slot — the way back, before the title. */}
@@ -229,7 +232,7 @@ function SparkPageHeader({ title, subtitle, help, leading, actions, meters }: Sp
         <h1 className="text-xl font-semibold text-slate-900 truncate">{title}</h1>
         {subtitle && (
           <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
-            <span className="truncate">{subtitle}</span>
+            <span className={wrapSubtitle ? "min-w-0" : "truncate"}>{subtitle}</span>
             {help && <SparkTooltip content={help} maxWidth={320} side="bottom" />}
           </p>
         )}
