@@ -1466,7 +1466,7 @@ export const SPARK_PAGES: PageContentMap = {
   // ── Customer Success ────────────────────────────────────────────────────
   spark_nps: {
     body:
-      "One question, would you recommend us, scored over time. It finds unhappy customers before they leave a public review, and happy ones before you forget to ask for one.",
+      "One question, would you recommend us, scored over time. It finds unhappy customers before they leave a public review, and happy ones before you forget to ask for one. The NPS Score runs from -100 to 100: above 0 is good, above 50 is excellent, and below 0 means more customers would warn others off than recommend you.",
   },
   spark_nps_schedules: {
     body:
