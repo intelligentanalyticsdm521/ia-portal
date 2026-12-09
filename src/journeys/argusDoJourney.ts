@@ -153,7 +153,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
     onPage: [
       {
         title: "Who it is for",
-        body: "IDA looks for the customer in your customers by name, nickname or company. Pick the right one, or Someone else. When nobody matches a proposal, it asks to add them: Name, Phone or email and Service address, then Add. When nobody matches a quote, IDA drafts it anyway with the name only: the draft says Customer details needed, Send stays off, and Finish the customer asks for the email, phone and service address.",
+        body: "IDA looks for the customer in your customers by name, nickname or company. Pick the right one, or Someone else. When nobody matches, IDA drafts the quote or proposal anyway with the name only: the draft says Customer details needed, Send stays off, and Finish the customer asks for the email, phone and service address. A service that is not in your service list becomes a line named from your words and marked Price needed; Send stays off until it is priced.",
         targetSelector: '[data-tour="argus-do-card-customer_pick"], [data-tour="argus-do-card-customer_form"], [data-tour="argus-do-chat"]',
         placement: "left",
         whenMissing: "The pick list shows after you ask for a proposal. Press Next.",
@@ -174,7 +174,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
       },
       {
         title: "Your draft",
-        body: "The draft card shows the proposal number, each line priced from your service list, and Also add? when you usually sell an add-on with it (tick it to add it). Lines charged per visit and one-time lines are never added into one total. Review and send shows the allow card first, like every send (it is off, with Finish the customer in its place, while the customer's details are needed). Open in the proposal builder opens it in Quotes & Proposals to change anything by hand.",
+        body: "The draft card shows the proposal number, each line priced from your service list, and Also add? when you usually sell an add-on with it (tick it to add it). Lines charged per visit and one-time lines are never added into one total. Review and send shows the allow card first, like every send (it is off while the customer's details are needed, with Finish the customer in its place, and while any line says Price needed: price it in the proposal builder first). Open in the proposal builder opens it in Quotes & Proposals to change anything by hand.",
         targetSelector: '[data-tour="argus-do-card-draft"], [data-tour="argus-do-chat"]',
         placement: "left",
         whenMissing: "The draft card shows once the words are chosen. Press Next.",
@@ -205,7 +205,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 20000,
         title: "Read the first card",
-        body: "IDA asks who it is for, or offers to add them. Each card you answer is the next step. This practice stops here and presses nothing, so no customer is added and no proposal is made. Press Next to finish.",
+        body: "IDA asks who it is for. For a name that is not a customer yet it drafts first (Customer details needed, Finish the customer), and a service not in your list is drafted as a line marked Price needed. Each card you answer is the next step. This practice stops here and presses nothing, so no customer is added and no proposal is made. Press Next to finish.",
         placement: "left",
         whenMissing: NOT_ON,
       },

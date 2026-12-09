@@ -223,7 +223,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 4000,
         title: "Read it, change it, then say yes",
-        body: "The draft comes back in the chat, and How IDA did this shows ARION under Where this went. Ask for any change in your own words. Nothing is posted until you say yes; then it goes to Social Hub, where you pick when it goes out.",
+        body: "The draft comes back in the chat, and How IDA did this shows ARION under Where this went. Ask for any change in your own words. A post you ask for in the chat is not put on your plan on its own: the card says Not on your plan yet, with a button Put it on and the next free day. Press it when you want it there, or name a day when you ask. Nothing is posted until you say yes, and approving still asks for a time.",
         placement: "left",
       },
     ],

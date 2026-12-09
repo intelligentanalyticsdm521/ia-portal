@@ -166,7 +166,7 @@ describe("rendered and clicked", () => {
     globalThis.__AK = {
       ready: true,
       plan: async () => ({ items: [row], timeZone: "America/Chicago" }),
-      piece: async (topic, ownerInput, write, plannedAt, place = true) => { log.piece.push({ topic, write, plannedAt, place }); row = { ...row, planned_at: place ? plannedAt : null }; return { itemId: row.item_id, month: "2026-12", started: 1, held: [] }; },
+      piece: async (topic, ownerInput, write, plannedAt, place = true, social) => { log.piece.push({ topic, write, plannedAt, place, social }); row = { ...row, planned_at: place ? plannedAt : null }; return { itemId: row.item_id, month: "2026-12", started: 1, held: [] }; },
       patchItem: async (id, patch) => { log.patch.push({ id, patch }); row = { ...row, planned_at: patch.planned_at }; return row; },
     };
     return log;
@@ -200,6 +200,35 @@ describe("rendered and clicked", () => {
     assert.equal(log.piece[0].place, true);
     assert.equal(log.piece[0].plannedAt, "2026-12-17T15:00:00.000Z");
     assert.equal(q(m.host, "[data-content-put-on]"), null);
+    m.unmount();
+  });
+  // J3 (9 Dec 2026): a service that is not in the list is a line with no price; Send is off.
+  test("J3 a draft with a Price needed line: the badge says so, the line shows Price needed, and there is no Review and send", () => {
+    const card = readPart({ type: "card", card: { ...DRAFT, detailsNeeded: undefined, note: undefined, finish: undefined, lines: [{ label: "Lawn Mowing", amount: "Price needed" }], priceNeeded: "Price needed", priceNote: "Price needed: Lawn Mowing. Send is off until every line has a price. Open the proposal builder to price it." } }).card;
+    assert.equal(card.priceNeeded, "Price needed");
+    const m = ui.mountCard({ card, answered: null, busy: false, onAnswer: () => {} });
+    assert.match(q(m.host, "[data-card-price-needed]").textContent, /Price needed.*Lawn Mowing.*Send is off/);
+    assert.match(m.host.textContent, /Lawn Mowing[\s\S]*Price needed/);
+    assert.equal(q(m.host, "[data-card-review]"), null, "Send is off");
+    assert.ok(q(m.host, "[data-card-open]"), "the way to price it is on the card");
+    m.unmount();
+  });
+
+  // J4 social (9 Dec 2026): the same Not on your plan yet rule for a social post asked for in the chat.
+  test("J4 social: the card is read with its role, asks ARION for a SOCIAL post with place false, and Put it on works the same", async () => {
+    dom.window.localStorage.clear();
+    const part = readPart({ type: "content_action", id: "ca-s", month: "2026-12", roles: ["arion.social"], role: "arion.social", channels: ["Facebook"], action: "draft", items: [], refs: [], topic: "Holiday hours", ownerInput: false, date: "2026-12-17", unplaced: true, words: "Asking ARION for one social post: Holiday hours", at: new Date().toISOString() });
+    assert.equal(part.role, "arion.social");
+    assert.deepEqual(part.channels, ["facebook"]);
+    assert.equal(readPart({ type: "content_action", id: "ca-b", month: "2026-12", roles: ["arion.blog"], role: "arion.social", action: "add", items: [], refs: [], topic: "x", date: "2026-12-17" }).role, undefined, "only a draft is a social piece");
+    const log = arion();
+    let m;
+    await ui.act(async () => { m = ui.mountContent(part); await ticks(20); });
+    assert.equal(log.piece.length, 1);
+    assert.equal(log.piece[0].place, false);
+    assert.deepEqual(log.piece[0].social, { role: "arion.social", channels: ["facebook"] });
+    assert.match(m.host.textContent, /Not on your plan yet/);
+    assert.equal(q(m.host, "[data-content-put-on]").textContent, "Put it on Thu Dec 17");
     m.unmount();
   });
 });
