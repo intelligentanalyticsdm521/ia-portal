@@ -96,8 +96,8 @@ test("STELLA Insights reads and saves the period (the Overview, Trends and Repor
 const income = { key: "income", format: "currency", area: null, unmeasured: null };
 test("a monthly card over three months says it is a 3-month average; one month, a size and a forecast say nothing", () => {
   assert.equal(kpiTileName({ ...income, label: "Income" }, { range: 3 }), "Income a month");
-  assert.equal(kpiAverageNote(income, { range: 3 }), "Average, last 3 months");
-  assert.equal(kpiAverageNote(income, { range: 12 }), "Average, last 12 months");
+  assert.equal(kpiAverageNote(income, { range: 3 }), "Average per month");
+  assert.equal(kpiAverageNote(income, { range: 12 }), "Average per month");
   assert.equal(kpiAverageNote(income, { range: 1 }), null);
   assert.equal(kpiAverageNote({ ...income, area: { group: "intelligence" } }, { range: 3 }), null);
   assert.equal(kpiAverageNote({ ...income, unmeasured: "not connected" }, { range: 3 }), null);

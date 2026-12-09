@@ -17,6 +17,7 @@ import { UnifiedSetupCard } from "../../components/command/UnifiedSetupCard";
 import { WalkthroughPanel } from "../../components/walkthroughs/WalkthroughPanel";
 import { BRAND } from "../../config/brand";
 import { money2 } from "../../lib/oliverDashboard";
+import { noScoreNeeds, noScoreWhy } from "../../lib/noScoreWhy";
 
 // Each card pulls one piece of data; failures degrade gracefully (card shows "—").
 interface OliverDashboardToday {
@@ -289,7 +290,7 @@ function IAInsightsStrip({
   const pulseScore = pulse?.pulse ?? null;
   const pulseDelta = delta(pulseScore, pulse?.previous_pulse ?? null);
   return (
-    <div className="iadm-card">
+    <div className="iadm-card" id="home-product-scores">
       <div className="iadm-card-body p-3">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -318,21 +319,21 @@ function IAInsightsStrip({
           {/* v13.0 — these are the PLATFORM scores (50/50 Trend + Intelligence),
               the same numbers the Health pages show. */}
           <ProductScoreCard
-            label="ARION Score"
+            label="ARION Score" product="arion"
             score={pulse?.components.arion ?? null}
             history={arionHist}
             bandColor={bandColor(pulse?.components.arion ?? null)}
             href="/app/services/arion_ia_insights_health"
           />
           <ProductScoreCard
-            label="SPARK Score"
+            label="SPARK Score" product="spark"
             score={pulse?.components.spark ?? null}
             history={sparkHist}
             bandColor={bandColor(pulse?.components.spark ?? null)}
             href="/app/services/spark_ia_insights_health"
           />
           <ProductScoreCard
-            label="OLIVER Score"
+            label="OLIVER Score" product="oliver"
             score={pulse?.components.oliver ?? null}
             history={oliverHist}
             bandColor={bandColor(pulse?.components.oliver ?? null)}
@@ -341,7 +342,7 @@ function IAInsightsStrip({
           {/* v7 — ARGUS card. STELLA/FORGE intentionally hidden when null
               to avoid clutter; render when scoring lands. */}
           <ProductScoreCard
-            label="ARGUS Score"
+            label="ARGUS Score" product="argus"
             score={pulse?.components.argus ?? null}
             history={[]}
             bandColor={bandColor(pulse?.components.argus ?? null)}
@@ -366,9 +367,9 @@ function IAInsightsStrip({
 }
 
 function ProductScoreCard({
-  label, score, history, bandColor, href,
+  label, score, history, bandColor, href, product,
 }: {
-  label: string; score: number | null;
+  label: string; product: string; score: number | null;
   history: Array<{ period_end: string; score: number }>;
   bandColor: string; href: string;
 }) {
@@ -383,8 +384,8 @@ function ProductScoreCard({
           <Sparkline data={history} color={bandColor} width={80} height={24} showBands={false} />
         )}
       </div>
-      <div className="text-[9px] text-slate-400 mt-0.5">
-        {score != null ? "This month · matches the Health page" : "Connect product to populate"}
+      <div className="text-[9px] text-slate-400 mt-0.5" title={score == null ? noScoreWhy(product) : undefined}>
+        {score != null ? "This month · matches the Health page" : `No score yet. ${noScoreNeeds(product)}`}
       </div>
     </Link>
   );

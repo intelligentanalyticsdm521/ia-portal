@@ -201,6 +201,8 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   const strongResults = results.filter((r) => !r.why?.weak);
   const weakResults = results.filter((r) => r.why?.weak);
   const ordered = [...strongResults, ...weakResults];
+  const partialWords = [...new Set(weakResults.flatMap((r) => r.why?.only || []))];
+  const headCls = "px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500";
   const words = useMemo(() => queryWords(query), [query]);
 
   useEffect(() => { setSelectedIdx(0); }, [query]);
@@ -316,35 +318,39 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
               No matching routes. Try Ask IDA for help finding what you need.
             </div>
           )}
-          {strongResults.map((r, i) => pageRow(r, i))}
-          {weakResults.length > 0 && (
-            <div className="mt-2 border-t border-slate-100 pt-2" data-search-other>
-              <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Other matches</div>
-              {weakResults.map((r, i) => pageRow(r, strongResults.length + i))}
+          {(strongResults.length + help.groups.length + helpStrong.length) > 0 && (
+            <div data-search-all>
+              <div className={headCls}>Matches all your words</div>
+              {strongResults.map((r, i) => pageRow(r, i))}
+              {(help.groups.length + helpStrong.length) > 0 && (
+                <div className="mt-1" data-search-help>
+                {help.groups.map((g) => (
+                  <div key={`g:${g.key}`} className="px-3 py-2 rounded-md flex items-center gap-3 hover:bg-slate-50" data-search-walk={g.key}>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium text-slate-900 truncate"><Hl text={g.label} /></div>
+                      <div className="text-[11px] text-slate-500 truncate">Full walkthrough. Matched in its name: <Hl text={`${g.label} ${g.tagline}`.trim()} /></div>
+                    </div>
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      <button type="button" className={walkBtn} onClick={() => run(g.tourStepId, "explain")}>Tour</button>
+                      <button type="button" className={walkBtn} disabled={!g.selfStepId} onClick={() => run(g.selfStepId, "doIt")}>Self Guided</button>
+                      <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key)); }}>Read it</button>
+                    </div>
+                  </div>
+                ))}
+                {helpStrong.map(({ group: g, section: s, why }) => sectionRow(g, s, why))}
+                </div>
+              )}
             </div>
           )}
-          {(help.groups.length + helpStrong.length) > 0 && (
-            <div className="mt-2 border-t border-slate-100 pt-2" data-search-help>
-              <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Walkthroughs</div>
-              {help.groups.map((g) => (
-                <div key={`g:${g.key}`} className="px-3 py-2 rounded-md flex items-center gap-3 hover:bg-slate-50" data-search-walk={g.key}>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-slate-900 truncate"><Hl text={g.label} /></div>
-                    <div className="text-[11px] text-slate-500 truncate">Full walkthrough. Matched in its name: <Hl text={`${g.label} ${g.tagline}`.trim()} /></div>
-                  </div>
-                  <div className="flex items-center gap-1 flex-shrink-0">
-                    <button type="button" className={walkBtn} onClick={() => run(g.tourStepId, "explain")}>Tour</button>
-                    <button type="button" className={walkBtn} disabled={!g.selfStepId} onClick={() => run(g.selfStepId, "doIt")}>Self Guided</button>
-                    <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key)); }}>Read it</button>
-                  </div>
-                </div>
-              ))}
-              {helpStrong.map(({ group: g, section: s, why }) => sectionRow(g, s, why))}
+          {weakResults.length > 0 && (
+            <div className="mt-2 border-t border-slate-100 pt-2" data-search-partial>
+              <div className={headCls}>Partial matches (only {partialWords.map((w) => `"${w}"`).join(", ")})</div>
+              {weakResults.map((r, i) => pageRow(r, strongResults.length + i))}
             </div>
           )}
           {helpWeak.length > 0 && (
             <div className="mt-2 border-t border-slate-100 pt-2" data-search-help-other>
-              <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Other matches</div>
+              <div className={headCls}>Only mentioned in a How To</div>
               {helpWeak.map(({ group: g, section: s, why }) => sectionRow(g, s, why))}
             </div>
           )}

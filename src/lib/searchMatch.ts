@@ -49,8 +49,10 @@ export interface MatchWhy {
   where: string;
   /** The text the words matched in (cut short). */
   text: string;
-  /** Only part of what was typed, or only a passing mention: listed under Other matches. */
+  /** Only part of what was typed: listed under "Partial matches (only ...)", apart from "Matches all your words". */
   weak: boolean;
+  /** The typed words this result holds, when it holds only some of them. */
+  only?: string[];
 }
 
 /** Why a page is in the list. `row.keywords` is "name section description", lower case. */
@@ -70,6 +72,6 @@ export function pageMatch(row: { label: string; description: string; product: st
   }
   // Only one of several words, found in the name: shown, but as an other match.
   const inName = words.filter((w) => w.length >= 4 && label.includes(w));
-  if (inName.length) return { where: `name, only "${inName.join(" ")}" of what you typed`, text: row.label, weak: true };
+  if (inName.length) return { where: `name, only "${inName.join(" ")}" of what you typed`, text: row.label, weak: true, only: inName };
   return null;
 }
