@@ -146,7 +146,7 @@ export function NeedsPanelList({ needs, currentChatId, onFullList, onReview }: {
   // shows the first PANEL_ROWS with a button for the rest. The full list (Open the full list) has every filter.
   const [from, setFrom] = useState<"all" | NeedsFrom>("all");
   const [all, setAll] = useState(false);
-  const facets = useMemo(() => facetsOf(state.items, { ...selFromParams(new URLSearchParams()), from }), [state.items, from]);
+  const facets = useMemo(() => facetsOf(state.items, { ...selFromParams(new URLSearchParams()), from }, state.counts.all - state.items.length), [state.items, state.counts.all, from]);
   const narrowed = useMemo(() => filterItems(state.items, { ...selFromParams(new URLSearchParams()), from }), [state.items, from]);
   const shownRows = all || narrowed.length <= PANEL_ROWS + 2 ? narrowed : narrowed.slice(0, PANEL_ROWS);
   return (
@@ -187,6 +187,11 @@ export function NeedsPanelList({ needs, currentChatId, onFullList, onReview }: {
           </div>
         );
       })}
+      {narrowed.length <= shownRows.length && state.more && (
+        <button type="button" disabled={state.loadingMore} onClick={() => needs.showMore()} className="mx-1 mt-0.5 self-start text-[12px] font-semibold underline" style={{ color: IDA_ACCENT }} data-ida-needs-panel-showmore>
+          {state.loadingMore ? "Loading..." : "Show more"}
+        </button>
+      )}
       {narrowed.length > shownRows.length && (
         <button type="button" onClick={() => setAll(true)} className="mx-1 mt-0.5 self-start text-[12px] font-semibold underline" style={{ color: IDA_ACCENT }} data-ida-needs-panel-more>
           Show the other {narrowed.length - shownRows.length}
@@ -339,7 +344,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack }: { needs: IdaNeeds; 
     setParams({ view: "needs", ...selToParams(next) }, { replace: true });
   };
   const shown = useMemo(() => filterItems(state.items, sel), [state.items, sel]);
-  const facets = useMemo(() => facetsOf(state.items, sel), [state.items, sel]);
+  const facets = useMemo(() => facetsOf(state.items, sel, state.counts.all - state.items.length), [state.items, state.counts.all, sel]);
   const narrowed = sel.from !== "all" || sel.held || sel.product !== "all" || sel.type !== "all";
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-ida-needs="page">
@@ -388,6 +393,11 @@ export function NeedsPageView({ needs, onOpenChat, onBack }: { needs: IdaNeeds; 
         {state.failures.map((f) => <p key={f} className={`rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
         {state.loaded && shown.length === 0 && <p className="text-xs text-slate-500" data-ida-needs-empty>{narrowed ? "Nothing waiting matches these filters." : NEEDS_EMPTY}</p>}
         {shown.map((it) => <NeedsCard key={it.key} item={it} needs={needs} onOpenChat={onOpenChat} />)}
+        {state.more && (
+          <button type="button" disabled={state.loadingMore} onClick={() => needs.showMore()} className={`${BTN} self-start`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
+            {state.loadingMore ? "Loading..." : "Show more"}
+          </button>
+        )}
       </div>
     </div>
   );

@@ -24,7 +24,7 @@ import { draftKindOf } from "./draftPreview";
 import type { FlowNeedsYouItem } from "./flowDefinition";
 import type { NeedsYouItem as ChatWorkflowItem } from "./chatWorkflows";
 import { NEEDS_YOU_ROUTE, heldSentence } from "./chatWorkflows";
-import type { PermissionRequest, WaitingCard } from "./argusDo";
+import type { PermissionRequest, WaitingCard, WaitingPage } from "./argusDo";
 import { ROUTED_PRODUCTS, productOfTool, type RoutedProduct } from "./idaRouting";
 import { brandCounts, cardWhen, type Band, type Batch } from "./handoffBatches";
 
@@ -334,14 +334,18 @@ export interface NeedsFacets {
 }
 
 /** The chips' counts: each group counts the items that pass the OTHER groups. PURE. */
-export function facetsOf(items: readonly NeedsItem[], sel: NeedsSel): NeedsFacets {
-  const n = (skip: keyof NeedsSel, extra: (i: NeedsItem) => boolean = () => true) => items.filter((i) => passes(i, sel, skip) && extra(i)).length;
+export function facetsOf(items: readonly NeedsItem[], sel: NeedsSel, unreadChats = 0): NeedsFacets {
+  // `unreadChats`: chat cards on the server not listed yet (Show more). They are asks from chats; their product is not known, so
+  // they are counted only where no product or Held filter could leave them out, so the chips agree with the badge.
+  const open = sel.held === false && sel.product === "all";
+  const n = (skip: keyof NeedsSel, extra: (i: NeedsItem) => boolean = () => true, chat = false) =>
+    items.filter((i) => passes(i, sel, skip) && extra(i)).length + (chat && open && unreadChats > 0 && (skip === "from" || sel.from === "all" || sel.from === "chat") && (skip === "type" || sel.type === "all" || sel.type === "ask") ? unreadChats : 0);
   const products = [...new Set(items.map((i) => i.product).filter((p): p is RoutedProduct => !!p))];
   return {
-    from: { all: n("from"), chat: n("from", (i) => i.from === "chat"), agent: n("from", (i) => i.from === "agent"), workflow: n("from", (i) => i.from === "workflow") },
+    from: { all: n("from", () => true, true), chat: n("from", (i) => i.from === "chat", true), agent: n("from", (i) => i.from === "agent"), workflow: n("from", (i) => i.from === "workflow") },
     held: n("held", (i) => !!i.held),
     product: products.map((key) => ({ key, count: n("product", (i) => i.product === key) })),
-    type: NEEDS_TYPES.map((t) => ({ ...t, count: n("type", (i) => typeOfItem(i) === t.key) })),
+    type: NEEDS_TYPES.map((t) => ({ ...t, count: n("type", (i) => typeOfItem(i) === t.key, t.key === "ask") })),
   };
 }
 
@@ -384,7 +388,9 @@ export function filterLabel(key: "all" | NeedsFrom, counts: NeedsCounts): string
 /** What the store reads with (hooks/useIdaNeedsYou.ts makes it from the API clients; a test hands fakes in). */
 export interface NeedsReaders {
   /** null: IDA can't do work for this business (no chat cards to read). */
-  waiting: (() => Promise<WaitingCard[]>) | null;
+  waiting: (() => Promise<WaitingCard[] | WaitingPage>) | null;
+  /** The next page of chat cards (Show more), from the cursor the last page gave; null: the server has no pages. */
+  waitingMore?: ((cursor: string) => Promise<WaitingPage>) | null;
   agents: () => Promise<{ rows: NeedsYouRow[]; failures: string[] }>;
   /** failed: how many flows could not be read (said in one line; the rest are listed). */
   flows: (() => Promise<{ items: FlowNeedsYouItem[]; failed: number }>) | null;
@@ -408,10 +414,13 @@ export interface NeedsState {
   said: Record<string, { ok: boolean; words: string }>;
   busy: string | null;
   readAt: number;
+  /** More chat cards wait on the server than are listed (Show more reads the next page in place). */
+  more: boolean;
+  loadingMore: boolean;
 }
 
 export const EMPTY_NEEDS: NeedsState = Object.freeze({
-  items: [], counts: { all: 0, chat: 0, agent: 0, workflow: 0 }, loading: false, loaded: false, failures: [], said: {}, busy: null, readAt: 0,
+  items: [], counts: { all: 0, chat: 0, agent: 0, workflow: 0 }, loading: false, loaded: false, failures: [], said: {}, busy: null, readAt: 0, more: false, loadingMore: false,
 }) as NeedsState;
 
 export const NEEDS_FAILED = {
@@ -426,6 +435,8 @@ export interface NeedsStore {
   subscribe: (fn: () => void) => () => void;
   /** Reads every source (once at a time); `ifOlderThanMs` skips a read newer than that. */
   load: (r: NeedsReaders, ifOlderThanMs?: number) => Promise<void>;
+  /** Show more: reads the next page of chat cards and adds it to the list in place (the total, and so the badge, does not change). */
+  loadMore: (r: NeedsReaders) => Promise<void>;
   /** Runs one answer: busy while it goes, its words kept on the row, then the list read again. */
   act: (r: NeedsReaders, key: string, run: () => Promise<{ ok: boolean; words: string }>) => Promise<void>;
 }
@@ -435,6 +446,20 @@ export function createNeedsStore(): NeedsStore {
   const subs = new Set<() => void>();
   const set = (patch: Partial<NeedsState>) => { state = { ...state, ...patch }; subs.forEach((f) => f()); };
   let reading: Promise<void> | null = null;
+  // The chat cards read so far, the server's true total of them and the cursor for the next page (Show more).
+  let cards: WaitingCard[] = [];
+  let chatTotal = 0;
+  let cursor: string | null = null;
+  let others: NeedsItem[] = [];
+  let chatsOf: () => readonly ChatLike[] = () => [];
+  let nowOf: () => Date = () => new Date();
+  /** The list from what was read, and the counts with the TRUE total of chat cards (a page is not the total). */
+  const compose = (): { items: NeedsItem[]; counts: NeedsCounts } => {
+    const items = collapseTwins([...chatItems(cards, chatsOf(), nowOf()), ...others]);
+    const unread = Math.max(0, chatTotal - cards.length);
+    const counts = countsOf(items);
+    return { items, counts: { ...counts, all: counts.all + unread, chat: counts.chat + unread } };
+  };
   const store: NeedsStore = {
     get: () => state,
     subscribe: (fn) => { subs.add(fn); return () => { subs.delete(fn); }; },
@@ -461,16 +486,34 @@ export function createNeedsStore(): NeedsStore {
         else if (f.value.failed > 0) failures.push(`${f.value.failed} ${f.value.failed === 1 ? "workflow" : "workflows"} could not be read, so ${f.value.failed === 1 ? "it is" : "they are"} not in this list.`);
         if (c.status === "rejected") failures.push(NEEDS_FAILED.chatWorkflows);
         if (hb.status === "rejected") failures.push(NEEDS_FAILED.handoff);
-        const items = collapseTwins([
-          ...chatItems(w.status === "fulfilled" ? w.value : [], r.chats(), now),
+        const page: WaitingPage = w.status !== "fulfilled" ? { cards: [], total: 0, next: null } : Array.isArray(w.value) ? { cards: w.value, total: w.value.length, next: null } : w.value;
+        cards = page.cards; chatTotal = Math.max(page.total ?? page.cards.length, page.cards.length); cursor = page.next;
+        chatsOf = r.chats; nowOf = () => now;
+        others = [
           ...batchItems(hb.status === "fulfilled" ? hb.value : []),
           ...(wItem ? [wItem] : []),
           ...agentItems(a.status === "fulfilled" ? withoutWeek(a.value.rows, week) : [], now),
           ...workflowItems(f.status === "fulfilled" ? f.value.items : [], c.status === "fulfilled" ? c.value : [], now),
-        ]);
-        set({ items, counts: countsOf(items), failures, loading: false, loaded: true, readAt: Date.now() });
+        ];
+        const { items, counts } = compose();
+        set({ items, counts, failures, loading: false, loaded: true, readAt: Date.now(), more: !!cursor, loadingMore: false });
       })().finally(() => { reading = null; });
       return reading;
+    },
+    loadMore: async (r) => {
+      if (!cursor || state.loadingMore || !r.waitingMore) return;
+      set({ loadingMore: true });
+      try {
+        const page = await r.waitingMore(cursor);
+        const have = new Set(cards.map((c) => c.id));
+        cards = [...cards, ...page.cards.filter((c) => !have.has(c.id))];
+        if (page.total !== null) chatTotal = Math.max(page.total, cards.length);
+        cursor = page.next;
+        const { items, counts } = compose();
+        set({ items, counts, more: !!cursor, loadingMore: false });
+      } catch {
+        set({ loadingMore: false, failures: [...state.failures.filter((f) => f !== NEEDS_FAILED.chats), NEEDS_FAILED.chats] });
+      }
     },
     act: async (r, key, run) => {
       if (state.busy) return;

@@ -23,7 +23,7 @@ import { flowNeedsYou, valueWords, type FlowRef } from "../lib/flowDefinition";
 import { CHAT_WF, type NeedsYouItem as ChatWorkflowItem } from "../lib/chatWorkflows";
 import { WAITING_PATHS, mergeNeedsYou, sourceResult, statusOfError, type NeedsSource } from "../lib/team";
 import type { AgentActivityPayload, AgentActivityRow } from "../components/agents/types";
-import { answeredWords, type Part, type PermissionChoice, type WaitingCard } from "../lib/argusDo";
+import { answeredWords, type Part, type PermissionChoice, type WaitingCard, type WaitingPage } from "../lib/argusDo";
 import { OWNER_ANSWER_EVENT, storeForConversation } from "../lib/argusDoStore";
 import { needsStoreFor, type ChatLike, type NeedsItem, type NeedsReaders, type NeedsState, type WeekNeeds } from "../lib/idaNeedsYou";
 import { useAgentKnowledge } from "./useAgentKnowledge";
@@ -61,6 +61,8 @@ export interface IdaNeeds {
   decideRun: (item: NeedsItem, d: "approve" | "skip") => void;
   /** A website chat step held for the owner: Send it now / Don't send. */
   decideHeld: (item: NeedsItem, d: "approve" | "skip") => void;
+  /** Show more: the next page of chats' cards, added to the list in place. */
+  showMore: () => void;
   /** A hand-off batch: Not now (it comes back tomorrow; the drafts stay in their places). */
   batchNotNow: (item: NeedsItem) => void;
 }
@@ -87,12 +89,13 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
   const readers = useMemo<NeedsReaders>(() => ({
     // IDA off for this business (17 Nov 2026): a consultant's IDA may still have sent its owner a card, and LUMEN
     // answers the list with those alone (the owner's door). A server that refuses (403) or has no list (404): none.
-    waiting: doOn === false ? async (): Promise<WaitingCard[]> => {
-      try { return (await doApi.waiting()).filter((c) => c.owner === true); }
-      catch (err) { if ([403, 404].includes(statusOfError(err) ?? 0)) return []; throw err; }
-    } : doOn === true ? async (): Promise<WaitingCard[]> => {
+    waiting: doOn === false ? async (): Promise<WaitingPage> => {
+      try { const p = await doApi.waitingPage(); return { ...p, cards: p.cards.filter((c) => c.owner === true) }; }
+      catch (err) { if ([403, 404].includes(statusOfError(err) ?? 0)) return { cards: [], total: 0, next: null }; throw err; }
+    } : doOn === true ? async (): Promise<WaitingCard[] | WaitingPage> => {
       try {
-        return await doApi.waiting();
+        // The newest page and the TRUE total (the badge); Show more reads the next page (9 Dec 2026: 50 of 105 were out of sight).
+        return await doApi.waitingPage();
       } catch (err) {
         // An older LUMEN without the list: the summary's waiting cards (no chat named).
         if (statusOfError(err) !== 404) throw err;
@@ -100,6 +103,7 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
         return s.waiting.map((request) => ({ id: request.id, conversationId: null, createdAt: null, product: null, kind: request.kind, request }));
       }
     } : null,
+    waitingMore: doOn === null ? null : async (cursor: string): Promise<WaitingPage> => doApi.waitingPage(cursor),
     agents: async () => {
       const list: NeedsSource[] = ["arion", "spark", "oliver"];
       const fetchOne = async (s: NeedsSource): Promise<AgentActivityRow[]> => {
@@ -154,6 +158,7 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
     void store.load(readers, Number.POSITIVE_INFINITY);
   }, [ready, store, readers]);
 
+  const showMore = useCallback(() => { if (ready) void store.loadMore(readers); }, [ready, store, readers]);
   const refresh = useCallback((maxAgeMs: number = NEEDS_FRESH_MS) => { if (ready) void store.load(readers, maxAgeMs); }, [ready, store, readers]);
 
   // An owner's answer reached a consultant's chat on this page: the list reads again, so the answered item leaves it.
@@ -249,5 +254,5 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
     });
   }, [store, readers, spark]);
 
-  return useMemo(() => ({ state, refresh, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow }), [state, refresh, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow]);
+  return useMemo(() => ({ state, refresh, showMore, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow }), [state, refresh, showMore, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow]);
 }
