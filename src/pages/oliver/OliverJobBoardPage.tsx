@@ -363,7 +363,7 @@ export function OliverJobBoardPage() {
         const cx = j.status === "cancelled" ? cancelledLine(j) : null;
         return (
           <div>
-            <JobStatusPill status={j.status} facts={factsFromJobRow(j)} />
+            <JobStatusPill status={j.status} facts={factsFromJobRow(j)} undated={!j.scheduledDate} />
             {cx && <div className="mt-1 text-[11px] font-medium text-rose-700">{cx}</div>}
           </div>
         );
@@ -1001,7 +1001,7 @@ function KanbanCard({
             title="Quick-edit status"
           >
             {ALL_STATUSES.map((s) => (
-              <option key={s.key} value={s.key}>{s.label}</option>
+              <option key={s.key} value={s.key}>{s.key === "inquiry" && !job.scheduledDate ? "No date yet" : s.label}</option>
             ))}
           </select>
         ) : (

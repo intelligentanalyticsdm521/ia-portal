@@ -21,7 +21,7 @@ test("1. Sent splits into Waiting for an answer then Expired, never answered, ea
   const page = rd("src/pages/oliver/OliverQuotesProposalsPage.tsx");
   assert.match(page, /data-quotes-sent-group/);
   assert.match(page, /phoneChips=/);
-  assert.match(page, /data-quotes-sent-chip/);
+  assert.match(page, /data-quotes-phone-chip/);
   const fb = rd("src/components/oliver/ui/FilterBar.tsx");
   assert.match(fb, /\{phoneChips\}/);
 });

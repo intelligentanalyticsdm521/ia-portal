@@ -538,10 +538,15 @@ export function OliverQuotesProposalsPage() {
         searchPlaceholder="Search documents…"
         focusSearchSignal={focusSearch}
         phoneChips={
-          <button type="button" data-quotes-sent-chip aria-pressed={statusFilter === "sent"} style={filterPill(statusFilter === "sent")}
-            onClick={() => setStatusFilter(statusFilter === "sent" ? "" : "sent")}>
-            Sent <span style={{ opacity: 0.7 }}>{statusPills.find((p) => p.key === "sent")?.count ?? 0}</span>
-          </button>
+          // Codex phone r10: one "Sent" chip read as "showed expired". Two plain chips, each says what it holds.
+          <>
+            {([["waiting", "Waiting for answer"], ["expired", "Expired"]] as const).map(([k, label]) => (
+              <button key={k} type="button" data-quotes-phone-chip={k} aria-pressed={statusFilter === k} style={filterPill(statusFilter === k)}
+                onClick={() => setStatusFilter(statusFilter === k ? "" : k)}>
+                {label} <span style={{ opacity: 0.7 }}>({statusPills.find((p) => p.key === k)?.count ?? 0})</span>
+              </button>
+            ))}
+          </>
         }
         rightSlot={
           <div data-quotes-awaiting-wrap style={{ display: "flex", gap: 8, alignItems: "center" }}>

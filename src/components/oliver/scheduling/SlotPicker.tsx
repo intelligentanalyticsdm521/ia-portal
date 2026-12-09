@@ -32,9 +32,10 @@ import { SchedulingCalendar, TimesGrid, useSchedulingCalendar } from "./Scheduli
 import { longDay } from "./calendarLib";
 import { fetchDayAvailability, openCountOfDay } from "../../../lib/oliver/dayAvailability";
 import { checkTypedTime, typedStatus } from "../../../lib/oliver/typedTimeCheck";
+import { bookedAskLine } from "../../../lib/oliver/phoneRows";
 import { overlapCountOfDay, overlapNote, overlapsByJob, dayCountText } from "../../../lib/oliver/jobOverlaps";
 import { weekRangeLabel, weekRangeLabelFrom, firstOpenDayFrom } from "../../../lib/oliver/weekRange";
-import { bestDays, mostOpenLine, wantedStartOn, explainWantedTime, shortDay, clockOf } from "../../../lib/oliver/wantedTime";
+import { bestDays, bestDayLine, mostOpenLine, wantedStartOn, explainWantedTime, shortDay, clockOf } from "../../../lib/oliver/wantedTime";
 
 interface SlotsResp {
   date: string;
@@ -477,10 +478,10 @@ export function SlotPicker({
             const label = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
             return (
               <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-900" data-slot-picker-nearest>
-                <span><b>{label(askedTaken)}</b> is booked on {longDay(day)}.{near.length ? " Nearest open times:" : " No other time is open that day."}</span>
+                <span data-slot-picker-booked-line className="font-semibold">{bookedAskLine(label(askedTaken), near.length > 0)}</span>
                 {near.map((s) => (
                   <button key={s.startUtc} type="button" disabled={disabled} onClick={() => { onChange({ startUtc: s.startUtc, endUtc: s.endUtc }); setAskedTaken(null); }}
-                    className="min-h-[36px] rounded-md border border-amber-300 bg-white px-2.5 font-semibold text-slate-900 hover:bg-amber-100">{label(s.startUtc)}</button>
+                    className="min-h-[36px] rounded-md border border-amber-300 bg-white px-2.5 font-semibold text-slate-900 hover:bg-amber-100" data-slot-picker-closest-open>{label(s.startUtc)} {shortDay(day)}</button>
                 ))}
                 {/* Codex phone r8: the booked time itself, one tap, in the same row (held back as "Book it anyway", stored on the job). */}
                 {allowTypedTime && (
@@ -551,6 +552,7 @@ export function SlotPicker({
 
       {strip && (
         <div className="grid gap-1" style={{ order: compact ? 2 : 1 }} data-slot-picker-week-strip>
+          {best && <div className="text-[11px] font-semibold text-slate-800" data-slot-picker-best-day-line>{bestDayLine(best.best.map((x) => x.day), best.count)}</div>}
           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-700">
             <button type="button" disabled={disabled} data-slot-picker-prev-week onClick={() => { autoWeek.current.done = true; cal.step(-1); }}
               aria-label={`Previous week, ${weekRangeLabelFrom(cal.visible[0], -1)}`}

@@ -27,6 +27,8 @@
  *   Payments      — list; click → the Payments page's own payment drawer
  *   Subscriptions — list; click → SubscriptionDetailPanel inline
  */
+import { firstRows, showAllLabel } from "../../../lib/oliver/phoneRows";
+import { useIsPhone } from "../../../hooks/useBreakpoint";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { customerRecordType, recordTitle, type ViewAs } from "../../../lib/oliver/customerRecordType";
 import { DetailDrawer, Button, StatusBadge, DataTable } from "../ui";
@@ -307,6 +309,9 @@ export function CustomerModal({
   const [invoiceSearch, setInvoiceSearch] = useState("");
   /** The All view's folded groups that are open (Unpaid is always shown). */
   const [openInvGroups, setOpenInvGroups] = useState<Set<string>>(new Set());
+  // Codex phone r10: the customer window's unpaid list opens on its first 5 rows at 390, then "Show all N".
+  const phoneList = useIsPhone();
+  const [showAllUnpaid, setShowAllUnpaid] = useState(false);
   /** Send a reminder: asked first, never sent on one press. */
   const [ask, setAsk] = useState<ConfirmAsk | null>(null);
   const [reminding, setReminding] = useState(false);
@@ -1111,7 +1116,13 @@ export function CustomerModal({
                         <div data-invoice-group-head="unpaid" style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
                           Unpaid ({g.unpaid.length}) · {fmtMoney(g.unpaidTotal)} owed
                         </div>
-                        {g.unpaid.length ? table(g.unpaid) : <div style={{ fontSize: 12, color: "#5A7A8A" }}>Nothing unpaid.</div>}
+                        {g.unpaid.length ? table(phoneList ? firstRows(g.unpaid, showAllUnpaid) : g.unpaid) : <div style={{ fontSize: 12, color: "#5A7A8A" }}>Nothing unpaid.</div>}
+                        {phoneList && !showAllUnpaid && showAllLabel(g.unpaid.length) && (
+                          <button type="button" data-invoice-show-all onClick={() => setShowAllUnpaid(true)}
+                            style={{ width: "100%", marginTop: 6, minHeight: 40, border: "1px solid rgba(45,156,219,0.35)", borderRadius: 6, background: "#fff", fontSize: 13, fontWeight: 600, color: "#1A7DB5" }}>
+                            {showAllLabel(g.unpaid.length)}
+                          </button>
+                        )}
                       </div>
                       {group("paid", "Paid", g.paid, `${fmtMoney(g.paidTotal)} paid`)}
                       {group("other", "Drafts and other", g.other, "")}

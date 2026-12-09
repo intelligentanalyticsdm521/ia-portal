@@ -209,6 +209,18 @@ export function invoicingStripItems(
   ];
 }
 
+/** Codex phone r10 (layout 3): the two money jumps at the very top of Home on a phone. PURE. */
+export function phoneMoneyLinks(
+  today: { overdue_invoices?: number; overdue_amount?: number } | null | undefined,
+  billing: { outstanding?: number } | null | undefined,
+): Array<{ key: "overdue" | "chase"; label: string; href: string; hot: boolean }> {
+  const n = today?.overdue_invoices;
+  return [
+    { key: "overdue", label: n == null ? "Overdue invoices" : `Overdue invoices: ${n}${n ? ` · ${money2(today?.overdue_amount)}` : ""}`, href: "/app/services/oliver_invoices?filter=unpaid", hot: !!n },
+    { key: "chase", label: billing ? `Who to chase: ${money2(billing.outstanding)} owed` : "Who to chase", href: "/app/services/oliver_invoices?view=chase", hot: !!billing?.outstanding },
+  ];
+}
+
 /** Codex phone round 2 (9 Dec 2026): one plain line saying why owed and late differ, both totals to the cent. */
 export function owedVsLateLine(owed: number | null | undefined, late: number | null | undefined): string {
   return `${money2(owed)} owed in all; ${money2(late)} of it is past due.`;
@@ -295,8 +307,18 @@ export function HomeAtAGlance() {
   return (
     <div data-home-at-a-glance className="order-[-2] iadm-card md:order-none" role="group" aria-label="At a glance">
       <div className="iadm-card-body flex flex-col gap-2 py-2.5 lg:flex-row lg:items-center lg:gap-6">
-        <span className="text-xs font-semibold uppercase text-gray-500">At a glance</span>
-        <div className="flex flex-wrap items-center gap-2" data-home-score-chips aria-label="Product scores">
+        {hasOliver && (
+          <div className="order-first grid gap-2 md:hidden" data-home-phone-money>
+            {phoneMoneyLinks(today, billing).map((l) => (
+              <Link key={l.key} to={l.href} data-home-phone-money-link={l.key}
+                className={`flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-semibold no-underline ${l.hot ? "border-rose-200 bg-rose-50 text-rose-700" : "border-slate-200 bg-white text-slate-800"}`}>
+                {l.label}
+              </Link>
+            ))}
+          </div>
+        )}
+        <span className="text-xs font-semibold uppercase text-gray-500 max-md:order-3">At a glance</span>
+        <div className="flex flex-wrap items-center gap-2 max-md:order-4" data-home-score-chips aria-label="Product scores">
           {chips.map((c) => (
             <Link key={c.key} to={c.href} data-home-score-chip={c.key} title={c.why || (c.basis ? `STELLA score on the ${c.basis}, the one STELLA Insights shows` : undefined)}
               className="inline-flex items-baseline gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs no-underline hover:bg-slate-50">
@@ -308,7 +330,7 @@ export function HomeAtAGlance() {
           ))}
         </div>
         {hasOliver && (
-          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1" data-home-invoicing-strip role="group" aria-label="What needs you today">
+          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 max-md:order-2" data-home-invoicing-strip role="group" aria-label="What needs you today">
             {invoicingStripItems(today, billing).map((i) => (
               <Link key={i.key} to={i.href} data-home-strip-item={i.key} className="flex items-baseline gap-1.5 no-underline hover:underline">
                 <span className={`text-base font-semibold ${i.hot ? "text-rose-600" : "text-gray-900"}`}>{i.value}</span>
