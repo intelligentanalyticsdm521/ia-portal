@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { stageLabel } from "../../lib/lifecycleStages";
 import { addInputCls, addLabelCls, addGroupHeadCls } from "./ContactPointRows";
+import { listPickerMatches, listPickerMore } from "../../lib/customers/listPicker";
 import type { AddCustomerState } from "../../lib/customers/addCustomerModel";
 
 interface ListRow { id: number; name: string }
@@ -17,6 +18,7 @@ export function SparkExtras({ state, onChange, accent, accentBg }: {
   const [stages, setStages] = useState<string[]>(["lead", "prospect", "customer"]);
   const [lists, setLists] = useState<ListRow[]>([]);
   const [tagText, setTagText] = useState("");
+  const [listQuery, setListQuery] = useState("");
 
   useEffect(() => {
     if (!ready) return;
@@ -72,17 +74,37 @@ export function SparkExtras({ state, onChange, accent, accentBg }: {
         {lists.length === 0 ? (
           <div className="text-[12px] text-slate-500">You have no lists yet. Make one under SPARK &gt; Contacts &gt; Lists.</div>
         ) : (
-          <div className="flex flex-wrap gap-1.5" data-testid="add-lists">
-            {lists.map((l) => {
-              const on = state.listIds.includes(l.id);
+          <div data-testid="add-lists">
+            {state.listIds.length > 0 && (
+              <div className="mb-1.5 flex flex-wrap gap-1.5" data-testid="add-lists-chips">
+                {state.listIds.map((id) => {
+                  const l = lists.find((x) => x.id === id);
+                  return (
+                    <button key={id} type="button" title="Remove this list" onClick={() => toggleList(id)}
+                      className="rounded-full border px-2.5 py-0.5 text-[12px] text-white" style={{ background: accent, borderColor: accent }}>
+                      {l ? l.name : `List ${id}`} &times;
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <input className={addInputCls} data-testid="add-lists-search" placeholder="Search your lists" value={listQuery}
+              aria-label="Search your lists" onChange={(e) => setListQuery(e.target.value)} />
+            {(() => {
+              const { shown, more } = listPickerMatches(lists, listQuery, state.listIds);
+              if (!shown.length) return <div className="mt-1 text-[12px] text-slate-500">{listQuery.trim() ? "No list matches that." : "Every list is picked."}</div>;
               return (
-                <button key={l.id} type="button" aria-pressed={on} onClick={() => toggleList(l.id)}
-                  className="rounded-full border px-2.5 py-0.5 text-[12px]"
-                  style={on ? { background: accent, borderColor: accent, color: "#fff" } : { background: "#fff", borderColor: "#CBD5E1", color: "#0B1C24" }}>
-                  {l.name}
-                </button>
+                <div className="mt-1.5 flex flex-wrap gap-1.5" data-testid="add-lists-matches">
+                  {shown.map((l) => (
+                    <button key={l.id} type="button" aria-pressed={false} onClick={() => { toggleList(l.id); setListQuery(""); }}
+                      className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-[12px] text-slate-900">
+                      {l.name}
+                    </button>
+                  ))}
+                  {more > 0 && <span className="self-center text-[11.5px] text-slate-500">{listPickerMore(more)}</span>}
+                </div>
               );
-            })}
+            })()}
           </div>
         )}
       </div>

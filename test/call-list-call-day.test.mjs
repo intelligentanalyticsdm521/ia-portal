@@ -70,9 +70,9 @@ test("the filters and Sort by live in the address and come back the same after a
   const search = writeFilters(filters, "due", "?keep=1");
   assert.match(search, /keep=1/, "what else the address holds stays");
   assert.deepEqual(readFilters(search), { filters, sort: "due" });
-  assert.equal(writeFilters(NO_FILTERS, "score", ""), "", "nothing set, the address is clean");
+  assert.equal(writeFilters(NO_FILTERS, "today", ""), "", "nothing set, the address is clean");
   const junk = readFilters("?band=boiling&due=someday&min=500&pri=meh&sort=random");
-  assert.deepEqual(junk, { filters: NO_FILTERS, sort: "score" }, "anything unreadable is no filter");
+  assert.deepEqual(junk, { filters: NO_FILTERS, sort: "today" }, "anything unreadable is no filter");
 });
 
 test("Sort by: Score is the hot-first order; Due date soonest first (none last); Last engagement latest first", () => {

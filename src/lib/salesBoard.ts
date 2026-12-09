@@ -116,6 +116,35 @@ export function dealMadeWords(title: string, stageName: string): string {
   return `Made the deal "${title || "New deal"}"${stageName ? ` in ${stageName}` : ""}. It is highlighted on the board.`;
 }
 
+/** A deal for someone still in the Lead Inbox: the board's "New leads" view (Codex r4, 9 Dec 2026). */
+export const isNewLeadDeal = (d: Pick<SalesDeal, "person_kind">): boolean => d.person_kind === "lead_inbox";
+
+/** The board's two views: every deal, or only the deals for new leads (open ones count). */
+export function dealViewPills(deals: SalesDeal[]): Array<{ key: "all" | "new_leads"; label: string; count: number }> {
+  const open = deals.filter((d) => d.status === "open");
+  return [
+    { key: "all", label: "All deals", count: open.length },
+    { key: "new_leads", label: "New leads", count: open.filter(isNewLeadDeal).length },
+  ];
+}
+
+/** A card in two lines: the deal and its amount, then who it is for and when it closes. PURE. */
+export function dealCardLines(d: SalesDeal): { top: string; bottom: string } {
+  return { top: `${d.title}  ${money(d.value)}`, bottom: [personWords(d), closeWords(d.expected_close_date)].join(" · ") };
+}
+
+/** The focused confirmation after Make the deal: the lead, the amount and the stage. PURE. */
+export function dealMadeCard(input: { title: string; person: string; amount: number | string | null | undefined; stage: string }): { heading: string; rows: Array<{ label: string; value: string }> } {
+  return {
+    heading: `Deal made: ${input.title || "New deal"}`,
+    rows: [
+      { label: "For", value: input.person || "No person yet" },
+      { label: "Amount", value: money(input.amount) },
+      { label: "Stage", value: input.stage || "First stage" },
+    ],
+  };
+}
+
 /** The refusal a page shows when LUMEN refuses a new pipeline (its own words). */
 export function pipelineRefusalWords(body: unknown): string | null {
   if (!body || typeof body !== "object") return null;

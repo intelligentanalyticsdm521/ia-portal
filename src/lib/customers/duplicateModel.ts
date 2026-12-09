@@ -105,8 +105,8 @@ export function cardFor(m: CustomerMatch, ctx: { product: AddProduct; typedName?
       return { ...base,
         heading: ctx.product === "oliver" ? "Already a customer" : "Already a contact",
         sentence: ctx.product === "oliver" ? "Same email. Already a customer, so no second one is made. Use this record, or Open it to start a quote." : "Same email. Already in your contacts.",
-        buttons: [{ id: "use", label: `Use ${m.name || "this record"} (existing)` }, { id: "open", label: "Open it" }],
-        note: "No second record. What you typed fills their blank boxes only; nothing they already have is overwritten." };
+        buttons: [{ id: "use", label: ctx.product === "oliver" ? `Use ${m.name || "this record"} (existing)` : `Add these details to ${m.name || "this record"}` }, { id: "open", label: "Open it" }],
+        note: ctx.product === "oliver" ? "No second record. What you typed fills their blank boxes only; nothing they already have is overwritten." : "One press saves it: no second record, and what you typed fills their blank boxes only; nothing they already have is overwritten." };
     }
     case "business_alike":
       return { ...base,
@@ -166,6 +166,11 @@ export function holdReason(matches: CustomerMatch[], answers: Answers, shown: Re
   if (matches.some((m) => !shown.has(matchId(m)))) return "This might already be in your records. Check the box above, then save.";
   if (matches.some((m) => answerOf(m, answers) == null)) return "Choose an answer in the box above, then save.";
   return null;
+}
+
+/** A press that answers a same-email match with "use it" saves at once: one save, not press then Save again (Codex r4). */
+export function savesOnPress(m: CustomerMatch, answer: AnswerId): boolean {
+  return answer === "use" && (m.case === "already_customer" || m.case === "spark_contact");
 }
 
 /** The `decision` Save carries. Built only from presses and the two approved starting answers. */

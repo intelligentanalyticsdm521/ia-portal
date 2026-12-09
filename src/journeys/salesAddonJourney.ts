@@ -344,7 +344,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
     keywords: ["deal card buttons", "measure the property", "county facts", "county assessor", "property lookup", "booking link on a deal", "call from a deal", "follow up on a deal", "sales template", "summarize this deal", "draft my next email", "make a proposal from a deal", "lost reason", "smart pricing"],
     explain: {
       title: "A deal card",
-      body: "Each card is one deal: its name, the person, the value, the close date, the win chance and the owner's name. The card's main button names the next step, picked from the proposal; Move to puts it in another column; the ... button holds the other Sales tools in four groups (Close it, Reach out, Proposal, About this deal), and which ones you see depends on your plan. Click the card itself to open the deal's window.",
+      body: "Each card is two lines: the deal and its amount, then the person, close date, win chance and owner. New leads shows only deals for people in your Lead Inbox. The card's main button names the next step, picked from the proposal; Move to puts it in another column; the ... button holds the other Sales tools in four groups (Close it, Reach out, Proposal, About this deal), and which ones you see depends on your plan. Click the card itself to open the deal's window.",
       targetSelector: `${CARD}, ${BOARD}, [data-new-deal]`,
       placement: "right",
       whenMissing: NO_DEAL,
