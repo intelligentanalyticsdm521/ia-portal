@@ -53,6 +53,7 @@ import { postViewOf, publishLabel, POSTS_VIEWS, NEED_BLOG_WORDS, type PostView }
 import { useTextEntry } from '../../lib/textEntry';
 import { NewsletterPostBox } from './NewsletterPostBox';
 import { sectionsWithText, standardSections } from './phonePostLayout';
+import { PostsSiteLine, PostsSitePicker } from './PostsSitePicker';
 import { bodyToHtml, defaultLandingId, newsletterLandingOf, startingTerms, type ForPost } from './newsletterPost';
 import { useNewsletterPost } from './useNewsletterPost';
 
@@ -352,6 +353,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
         )}
         <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} data-tour="posts-new" onClick={() => (landings.length ? setSetup(true) : setNeedLanding(true))}>+ New post</button>
       </div>
+      {phoneList && <PostsSiteLine domain={domain} />}
       {phoneList && <div role="note" data-testid="posts-phone-note" style={{ background: '#FEF3C7', color: '#92400E', border: '1px solid #FCD34D', borderRadius: 8, padding: '10px 12px', margin: '0 0 12px', fontSize: 13 }}>{PHONE_POST_WORDS}</div>}
 
       <Card title="Landing pages" subtitle={`Where your posts live on your website.${limit != null ? ` ${landings.length} of ${limit} used.` : ''}`} action={
@@ -986,7 +988,10 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
               </select>
             </label>
           )}
-          {phone && <div data-testid="post-setup-site" style={{ fontSize: 13, color: '#475569' }}>Website: <strong>{domain || 'this website'}</strong>. Change it with the website picker at the top of the page.</div>}
+          {phone && <div data-testid="post-setup-site" style={{ fontSize: 13, color: '#475569', display: 'grid', gap: 6 }}>
+            <PostsSitePicker testId="post-setup-site-picker" />
+            <div>Website: <strong>{domain || 'this website'}</strong>. A post is started for the site picked above.</div>
+          </div>}
           <label style={label}>Title<input autoFocus data-testid="post-setup-title" style={field} value={f.title} placeholder="5 signs your lawn needs aerating" onChange={(e) => set('title', e.target.value)} /></label>
           {phone && <label style={{ ...label, display: 'flex', alignItems: 'center', gap: 8 }} data-testid="post-standard-layout"><input type="checkbox" checked={standardLayout} onChange={(e) => setStandardLayout(e.target.checked)} style={{ width: 20, height: 20 }} /><span>Use the standard post layout <span style={hint}>The Article layout, with your text in it. Finishing the layout on a computer is optional.</span></span></label>}
           {phone && <label style={label}>Text <span style={hint}>A few lines are enough.</span>
