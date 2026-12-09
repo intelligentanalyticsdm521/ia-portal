@@ -321,7 +321,7 @@ test("the drawer shows and saves only the live matches, and asks again when the 
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../src/components/customers/AddCustomerDrawer.tsx", import.meta.url), "utf8");
   assert.match(src, /const linkedAccountId = s\.type === "individual" && s\.works \? s\.worksAccountId : null;/);
-  assert.match(src, /<DuplicateCheck matches=\{shownMatches\}/, "the box draws the live matches");
+  assert.match(src, /<DuplicateCheck matches=\{(shownMatches|footerMatches\(shownMatches, [^)]*\))\}/, "the box draws the live matches (CRM r8: minus the ones the inline card already shows)");
   assert.match(src, /found = liveMatches\(found, linkedAccountId\);/, "the save decides on the live matches");
   assert.match(src, /\}, \[s\.works, s\.worksAccountId\]\);/, "a link change asks the look-up again");
 });
