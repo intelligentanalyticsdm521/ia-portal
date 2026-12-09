@@ -216,6 +216,18 @@ export function rewriteOutcome(markAtSend: string | null | undefined, bodyNow: s
   return bodyMark(bodyNow) === markAtSend ? "same" : "changed";
 }
 
+/**
+ * A note the writer left out because it was an offer that is not one the owner has allowed (Codex r11 notes-then-answers:
+ * "no direct way to say where to add it"): the words and the place, Your business > Offers you allow. Adding it there never
+ * approves a draft. PURE.
+ */
+export const OFFER_FIX_ROUTE = "/app/settings/your-business#offersAllowed";
+export const OFFER_FIX_LABEL = "Open Offers you allow";
+export const OFFER_FIX_WORDS = "To use an offer like that, add it under Offers you allow in Settings > Your business. Adding it there does not approve this draft; you still press Approve.";
+export function offerFixOf(left: string | null | undefined): boolean {
+  return /\boffers?\b/i.test(String(left || ""));
+}
+
 /** The line for a rewrite that came back with the same words: say so, never "Rewritten". PURE. */
 export const SAME_WORDS_LINE = "The rewrite came back with the same words, so nothing changed. Press Send my notes and answers again, or change the words yourself in the plan.";
 

@@ -46,7 +46,7 @@ test("1: the card's order is article > notes > questions > one Send, with no Rea
   const box = card.slice(card.indexOf("export function QuestionsBox("), card.indexOf("export function ContentPlanChatCard("));
   const at = (re) => { const m = box.search(re); assert.ok(m >= 0, `missing ${re}`); return m; };
   // ask-ida-pass2-1208: the article is open in the piece's own card (FoldedArticle open), one tap away on a questions card.
-  const draft = at(/<FoldedArticle md=\{item\.first_draft\} open=\{!folded\} \/>/);
+  const draft = at(/<ArticleStart item=\{item\} open=\{!folded\} \/>/);
   assert.match(card, /data-plan-first-draft-body dangerouslySetInnerHTML=\{\{ __html: html \}\}/);
   const notes = at(/data-plan-notes-box/);
   const questions = at(/data-plan-question-list/);

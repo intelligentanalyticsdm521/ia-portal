@@ -856,20 +856,27 @@ export const DO_STARTS: ReadonlyArray<string> = Object.freeze([
  * The empty chat's starts (Ask IDA v2, MOCKUP_IDA_CHAT_2026-11-16 section 1B): the first names the page you
  * are on (as the free chat's always has), then two of IDA's examples, then I'm stuck (free: a ticket).
  */
-export function doEmptyStarts(pageName: string | null | undefined): ReadonlyArray<{ label: string; text: string }> {
+export function doEmptyStarts(pageName: string | null | undefined): ReadonlyArray<{ label: string; text: string; fill?: string }> {
   return [
     ...(pageName ? [{ label: `How does ${pageName} work?`, text: "How does this page work?" }] : []),
     { label: DO_STARTS[0], text: DO_STARTS[0] },
     ...(pageName ? [] : [{ label: DO_STARTS[1], text: DO_STARTS[1] }]),
     { label: DO_STARTS[2], text: DO_STARTS[2] },
-    { label: "I'm stuck", text: "I'm stuck" },
+    // Codex 9 Dec 2026 im-stuck: the press asked a generic question and the problem needed a second message. Now the press puts the
+    // start of the sentence in the message box, cursor after it, and the owner finishes it and sends once (nothing is sent by the press).
+    { label: "I'm stuck", text: "I'm stuck", fill: STUCK_FILL },
   ];
 }
+
+/** What the "I'm stuck" starter puts in the message box: the owner types the problem after it. */
+export const STUCK_FILL = "I'm stuck on: ";
 
 /** The full chat page's quick asks above the box (the approved Ask IDA mockup, state C). */
 export const DO_PAGE_STARTS: ReadonlyArray<string> = Object.freeze([
   "Who owes me money?",
-  "Write this month's posts",
+  // Blog and social are two asks (Codex r11 write-this-months-posts: "posts" meant both and the reply was about one).
+  "Write this month's blog posts",
+  "Plan this month's social posts",
   "Make a proposal",
 ]);
 
@@ -1159,8 +1166,9 @@ export const FREE_HELP = /^(how (do|can|should) i|how to|how does|where('?s| (do
 /** Asking for a person or a ticket by name: the support form opens. */
 const TICKET = /\b(submit a ticket|open a ticket|send a ticket|support ticket|talk to (a )?(person|human|someone))\b/i;
 /** "I'm stuck" alone (the starter): IDA asks what is wrong in the chat first (Codex 8 Dec 2026 im-stuck: it opened the form). */
-const STUCK_ALONE = /^\s*(i'?m|i am) (so |really |a bit )?stuck\s*[.!]*\s*$/i;
-const STUCK_WORDS = /^\s*(i'?m|i am) (so |really |a bit )?stuck\b[\s,.!:;-]*/i;
+const STUCK_ALONE = /^\s*(i'?m|i am) (so |really |a bit )?stuck( on)?\s*[.!:]*\s*$/i;
+// "I'm stuck on: ..." is what the starter fills in (STUCK_FILL): the "on" goes with the "stuck", the problem after it is routed as itself.
+const STUCK_WORDS = /^\s*(i'?m|i am) (so |really |a bit )?stuck\b(\s+on\b)?[\s,.!:;-]*/i;
 export const STUCK_ASK = "What are you stuck on? Tell me what you were trying to do and what happened, and I'll help you here. If you'd rather a person looks at it, send a support ticket.";
 export const STUCK_TICKET = "Send a support ticket";
 

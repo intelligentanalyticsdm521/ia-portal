@@ -27,11 +27,12 @@ import {
 } from "../../../lib/contentPlanChat";
 import { PlanRow } from "./ContentPlanPanel";
 import { DraftDocs } from "./DraftDocs";
-import { monthSummary } from "../../../lib/chatDocuments";
+import { draftDocKey, monthSummary } from "../../../lib/chatDocuments";
+import { useChatPane } from "../../ida/ChatPane";
 import { useArionTeam } from "../../../hooks/useTeam";
 import { useMockupBrand } from "../../../hooks/useMockupBrand";
 import { approvableOf, draftNumbers, weeksToRead, type WaitingLike } from "../../../lib/chatPreview";
-import { OWNER_WORDS, ownerDraftHtml, ownerSendWords, questionWords, takeEnding } from "../../../lib/ownerWords";
+import { OWNER_WORDS, articleStart, ownerDraftHtml, ownerSendWords, questionWords, takeEnding } from "../../../lib/ownerWords";
 import type { WeekDraft } from "../../../lib/socialHub";
 import { CONTENT_CHANGED } from "../../../lib/contentState";
 
@@ -59,6 +60,30 @@ export function FoldedArticle({ md, open: startOpen = false }: { md: string | nu
     <div data-plan-article-fold={open ? "open" : "closed"}>
       <button type="button" className={PLAIN} onClick={() => setOpen((o) => !o)} aria-expanded={open} data-plan-read-article>{open ? OWNER_WORDS.hideArticle : OWNER_WORDS.readArticle}</button>
       {open && <div className={`mt-1 ${ARTICLE}`} data-plan-first-draft-body dangerouslySetInnerHTML={{ __html: html }} />}
+    </div>
+  );
+}
+
+/**
+ * The first draft in a chat that has a Documents panel: its start, and Read the whole article, which opens it in the panel
+ * where it reads in full (Codex r11 take-drafts-readable: a long article sat inside the chat column). A short article, or
+ * a chat with no panel (the bubble), shows as before.
+ */
+export function ArticleStart({ item, open }: { item: PlanItem; open: boolean }) {
+  const pane = useChatPane();
+  const key = draftDocKey(item);
+  const inPane = !!pane && pane.docs.some((d) => d.key === key);
+  const start = useMemo(() => articleStart(item.first_draft), [item.first_draft]);
+  const html = useMemo(() => ownerDraftHtml(start.md), [start.md]);
+  if (!pane || !inPane || !item.first_draft || !start.cut) return <FoldedArticle md={item.first_draft} open={open} />;
+  return (
+    <div data-plan-article-start>
+      <div className={`${ARTICLE} max-h-none overflow-y-visible`} data-plan-first-draft-body dangerouslySetInnerHTML={{ __html: html }} />
+      <p className="mt-1 text-[11px] text-slate-600">...</p>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <button type="button" className={BTN} onClick={() => pane.open(key)} data-plan-read-whole>{OWNER_WORDS.readWhole}</button>
+        <span className="text-[11px] text-slate-600">{OWNER_WORDS.readWholeWhere}</span>
+      </div>
     </div>
   );
 }
@@ -111,8 +136,10 @@ export function QuestionsBox({ item, step, total, tz, busy, onSend, folded = fal
   // The three parts as tabs, the draft first (Ask IDA pass 5, Codex r6: the article, the notes box and six question boxes
   // made one long scroll; Brandon 20 Nov 2026: no long scrolls, buttons or tabs switch panes). Every part stays in the
   // page (hidden, not removed), so what is typed in one is kept when another is open; Send is always under them.
-  const [tab, setTab] = useState<"draft" | "notes" | "questions">(folded ? "questions" : "draft");
-  const tabBtn = (key: "draft" | "notes" | "questions", label: string) => (
+  // Two tabs, not three (Codex r11 notes-then-answers: the notes and the questions were two steps): the draft, then your notes
+  // and answers on one view.
+  const [tab, setTab] = useState<"draft" | "words">(folded ? "words" : "draft");
+  const tabBtn = (key: "draft" | "words", label: string) => (
     <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
       className={`rounded-md px-2 py-1 text-[11px] font-semibold ${tab === key ? "bg-white text-slate-900 shadow-sm ring-1 ring-amber-300" : "text-slate-700 hover:bg-amber-100"}`} data-plan-tab={key}>{label}</button>
   );
@@ -123,22 +150,21 @@ export function QuestionsBox({ item, step, total, tz, busy, onSend, folded = fal
       <p className="text-[11px] text-slate-700">Goes out {formatInZone(item.planned_at, tz)}. Read ARION's first draft, add your notes, then answer what you can (leave any blank). ARION rewrites it with your notes and answers, in your style{takeEnding(item.label)}.</p>
       <div role="tablist" aria-label="Your words" className="flex flex-wrap gap-1" data-plan-tabs>
         {tabBtn("draft", `1. ${OWNER_WORDS.draftHead}`)}
-        {tabBtn("notes", `2. ${OWNER_WORDS.notesHead}${notes.trim() ? " (written)" : ""}`)}
-        {tabBtn("questions", `3. ${OWNER_WORDS.questionsHead} (${filled} of ${qs.length})`)}
+        {tabBtn("words", `2. ${OWNER_WORDS.wordsHead} (${filled} of ${qs.length} answered${notes.trim() ? ", notes written" : ""})`)}
       </div>
       <section aria-label={OWNER_WORDS.draftHead} hidden={tab !== "draft"} data-plan-first-draft>
         <p className="mb-1 text-[11px] font-semibold text-slate-900">1. {OWNER_WORDS.draftHead}</p>
-        <FoldedArticle md={item.first_draft} open={!folded} />
-        <button type="button" className="mt-1 text-[11px] font-semibold text-slate-900 underline" onClick={() => setTab("notes")} data-plan-next="notes">Next: {OWNER_WORDS.notesHead}</button>
+        <ArticleStart item={item} open={!folded} />
+        <button type="button" className="mt-1 text-[11px] font-semibold text-slate-900 underline" onClick={() => setTab("words")} data-plan-next="words">Next: {OWNER_WORDS.wordsHead}</button>
       </section>
-      <label className={tab === "notes" ? "block" : "hidden"} hidden={tab !== "notes"} data-plan-notes>
+      <div hidden={tab !== "words"} className="space-y-2" data-plan-words>
+      <label className="block" data-plan-notes>
         <span className="block text-[11px] font-semibold text-slate-900">2. {OWNER_WORDS.notesHead}</span>
         <span className="block text-[11px] text-slate-600">{OWNER_WORDS.notesHint}</span>
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs" data-plan-notes-box />
-        <button type="button" className="mt-1 text-[11px] font-semibold text-slate-900 underline" onClick={() => setTab("questions")} data-plan-next="questions">Next: {OWNER_WORDS.questionsHead}</button>
       </label>
-      <div hidden={tab !== "questions"} data-plan-question-list>
-        <p className="text-[11px] font-semibold text-slate-900">3. {OWNER_WORDS.questionsHead}</p>
+      <div data-plan-question-list>
+        <p className="text-[11px] font-semibold text-slate-900">{OWNER_WORDS.questionsHead}</p>
         <div className="mt-1 space-y-2">
           {qs.map((q, i) => (
             <label key={i} className="block text-xs text-slate-900" data-plan-question={i}>
@@ -147,6 +173,7 @@ export function QuestionsBox({ item, step, total, tz, busy, onSend, folded = fal
             </label>
           ))}
         </div>
+      </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={BTN} disabled={busy || !send.ready} onClick={() => onSend(answers.map((a) => a.trim() || null), notes.trim() || null)} data-plan-send-answers>{busy ? OWNER_WORDS.sending : OWNER_WORDS.send}</button>

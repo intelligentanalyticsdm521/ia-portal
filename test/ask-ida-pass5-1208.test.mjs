@@ -140,14 +140,13 @@ test("the new version says what the writer left out from the notes, beside what 
 
 /* ── the owner's words: tabs, and the first draft in the Documents pane ─── */
 
-test("the first draft, the notes box and the questions are three tabs (the draft first); every part stays on the page", () => {
+test("the first draft, then the notes and the questions on ONE view (two tabs, the draft first); every part stays on the page", () => {
   const box = readFileSync(new URL("../src/components/argus/knowledge/ContentPlanChatCard.tsx", import.meta.url), "utf8");
-  assert.match(box, /useState<"draft" \| "notes" \| "questions">\(folded \? "questions" : "draft"\)/);
+  assert.match(box, /useState<"draft" \| "words">\(folded \? "words" : "draft"\)/);
   assert.match(box, /<section aria-label=\{OWNER_WORDS\.draftHead\} hidden=\{tab !== "draft"\} data-plan-first-draft>/);
-  // A display class would show a hidden tab: the class follows the tab too (clicked on review: the notes box showed under Questions).
-  assert.match(box, /<label className=\{tab === "notes" \? "block" : "hidden"\} hidden=\{tab !== "notes"\} data-plan-notes>/);
-  assert.match(box, /<div hidden=\{tab !== "questions"\} data-plan-question-list>/);
-  assert.match(box, /`3\. \$\{OWNER_WORDS\.questionsHead\} \(\$\{filled\} of \$\{qs\.length\}\)`/);
+  // The notes box and the questions are both inside the one hidden-or-shown view (ask-ida-pass7-1209: notes then answers is one step).
+  assert.match(box, /<div hidden=\{tab !== "words"\} className="space-y-2" data-plan-words>[\s\S]*data-plan-notes[\s\S]*data-plan-question-list/);
+  assert.match(box, /`2\. \$\{OWNER_WORDS\.wordsHead\} \(\$\{filled\} of \$\{qs\.length\} answered/);
 });
 
 test("a first draft waiting for notes is listed in the Documents pane (Preview there), never drawn twice in the chat", () => {
@@ -198,7 +197,7 @@ test("'Where do I tell you what my business does ...' asks for a place (IDA Basi
 /* ── rewrite feedback and the words ─────────────────────────────────────── */
 
 test("a rewrite's wait says about a minute; past 90 seconds, that it is taking longer and the owner can leave", () => {
-  assert.equal(rewriteWaitWords(39), "A rewrite takes about a minute. It shows here when it's done.");
+  assert.equal(rewriteWaitWords(39), "39 s so far. A rewrite usually takes under a minute. It shows here when it's done.");
   assert.match(rewriteWaitWords(91), /^It's taking longer than usual\. You can leave this chat: the new version shows here, and in Needs you, when it's done\.$/);
   const card = readFileSync(new URL("../src/components/argus/knowledge/ContentActionCard.tsx", import.meta.url), "utf8");
   assert.match(card, /\{rewriteWaitWords\(seconds\)\}/, "the card says it under Still writing");

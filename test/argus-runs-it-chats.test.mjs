@@ -532,7 +532,7 @@ describe("G. the full page opened straight from the rail", () => {
     const page = side(m.host, "page");
     assert.match(text(page.querySelector('[aria-label="Chat"]')), /3 invoices are past due\./);
     await click(page.querySelector('[data-pane-tab="how"]'));
-    assert.match(text(page.querySelector('[aria-label="Where this went"]')), /OLIVER Open Invoices · done/);
+    assert.match(text(page.querySelector('[aria-label="Where this went"]')), /OLIVER Looked at Invoices · looked it up, nothing was changed/);
   });
   // 19 Nov 2026 (integrator re-click of A-ASK-IDA-DAILY-HISTORY on :5173): a new tab, with no chat noted for the visit,
   // opened the full page on the newest chat. Brandon: "just like a regular AI it opens to a new screen on every login".

@@ -209,7 +209,8 @@ export function DocCard({ doc, lit = false, onPreview, onApprove, busy = false, 
     >
       <button type="button" onClick={onPreview} className="flex min-w-0 flex-1 items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" aria-label={`${previewLabel}: ${doc.title}`} data-doc-open>
         <span className="grid h-10 w-[34px] flex-none place-items-center rounded-md border border-slate-200 text-[12px] font-bold text-slate-900" style={{ background: `${IDA_ACCENT}14` }} aria-hidden>
-          {doc.n ?? <FileText className="h-4 w-4" />}
+          {/* A piece with no number the owner can say (a first draft waiting for notes) shows the page icon, never "0". */}
+          {doc.n ? doc.n : <FileText className="h-4 w-4" />}
         </span>
         <span className="min-w-0">
           <b className="block truncate text-[13px] font-semibold text-slate-900" data-doc-title>{doc.title}</b>

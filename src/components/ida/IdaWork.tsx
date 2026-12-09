@@ -17,7 +17,7 @@ import {
   HIDE_WORK_LABEL, IDA_NAME, LOOKED_EMPTY, LOOKED_HEAD, NO_WEB_WORDS, ROUTING_EMPTY, ROUTING_FOOT, ROUTING_LIVE, RULES_EMPTY, RULES_HEAD,
   RULES_LINK_LABEL, SEE_IT_ALL_LABEL, SHOW_WORK_LABEL, WORK_LIVE, WORK_TITLE,
 } from "../../lib/askIda";
-import { PRODUCT_NAMES, STATUS_SHORT, type ChatRouting } from "../../lib/idaRouting";
+import { PRODUCT_NAMES, hopWords, type ChatRouting } from "../../lib/idaRouting";
 import { lookedLine, startedLine, type AnswerHow, type LookedItem, type RuleLine } from "../../lib/idaWork";
 import { IDA_ACCENT, IDA_DARK, IDA_GLOW, IdaOrb } from "./IdaParts";
 import { IDA_PERMISSIONS_ROUTE } from "../../lib/idaSettings";
@@ -125,7 +125,7 @@ export function HowIdaColumn({ routing, looked, web, rules, screen = false, answ
               const body = (
                 <span>
                   <b className="block text-[13px] text-white">{PRODUCT_NAMES[h.product]}</b>
-                  <small className="text-[#AEB8D6]">{h.what} &middot; {STATUS_SHORT[h.status]}</small>
+                  <small className="text-[#AEB8D6]">{hopWords(h)}</small>
                 </span>
               );
               return (
