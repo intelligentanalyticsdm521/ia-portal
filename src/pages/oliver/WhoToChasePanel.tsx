@@ -18,6 +18,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
+import { chaseOneLine } from "../../lib/oliver/phoneRows";
 import { DataTable, FilterBar, Button, Pager, type Column } from "../../components/oliver/ui";
 import { sortRows, type SortState } from "../../components/oliver/ui/DataTable";
 
@@ -185,6 +186,12 @@ export function WhoToChasePanel({ api, onBack, onOpenRow, detail }: Props) {
           rows={pagedRows}
           columns={columns}
           rowKey={(c) => c.key}
+          phoneLine={(c) => (
+            <span data-chase-line aria-label={chaseOneLine(c.label, fmtMoney(c.owed), c.late_count, c.oldest_days_late)} className="flex min-w-0 text-sm font-semibold text-slate-900">
+              <span className="min-w-0 truncate">{c.label}</span>
+              <span className="shrink-0 whitespace-pre"> · {fmtMoney(c.owed)} · {c.late_count ? `${c.oldest_days_late}d late` : "not late"}</span>
+            </span>
+          )}
           onRowClick={(c) => onOpenRow(c)}
           sort={sort}
           onSortChange={setSort}
