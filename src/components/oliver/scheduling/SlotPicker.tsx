@@ -130,6 +130,21 @@ export function SlotPicker({
   const nextOpenDays = view === "week" && !dayLoading && times.length === 0
     ? cal.visible.filter((d) => ymd(d) > ymd(day) && d >= today).filter((d) => { const r = cache[key(d)]; return r && r !== "error" && openTimes(r.slots).length > 0; }).slice(0, 3)
     : [];
+  // Codex r4: a day with times but none open is FULL; a booked time before you press it says Booked, and the nearest open
+  // times show without a click (the first booked time is the one they sit beside until another is pressed).
+  const dayFull = !dayLoading && dayResp !== undefined && dayResp !== "error" && times.length === 0;
+  const firstBooked = allDaySlots.find((s) => !s.available)?.startUtc ?? null;
+  const askedShown = askedTaken ?? (times.length > 0 ? firstBooked : null);
+  const nextOpen = (() => {
+    if (!dayFull || view !== "week") return null;
+    for (const d of cal.visible) {
+      if (ymd(d) <= ymd(day) || d < today) continue;
+      const r = cache[key(d)];
+      const first = r && r !== "error" ? openTimes(r.slots)[0] : undefined;
+      if (first) return { day: d, slot: first };
+    }
+    return null;
+  })();
   const weekFailed = view === "week" && cal.visible.every((d) => cache[key(d)] === "error");
 
   // Codex money-loop r3 (9 Dec 2026, schedule-a-job): a typed time is checked against that day's bookings and working
@@ -233,7 +248,21 @@ export function SlotPicker({
               )}
             </div>
           )}
-          {askedTaken && dayResp && dayResp !== "error" && (() => {
+          {/* Codex r4 (9 Dec 2026, schedule-a-job): a full day says Full and offers the next open time in one click. */}
+          {dayFull && (
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-900" data-slot-picker-full>
+              <span><b>{longDay(day)} is full.</b></span>
+              {nextOpen ? (
+                <button type="button" disabled={disabled} data-slot-picker-next-open-time
+                  onClick={() => { cal.setDay(nextOpen.day); onChange({ startUtc: nextOpen.slot.startUtc, endUtc: nextOpen.slot.endUtc }); }}
+                  className="min-h-[36px] rounded-md border border-amber-300 bg-white px-2.5 font-semibold text-slate-900 hover:bg-amber-100">
+                  Next open: {nextOpen.day.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} {new Date(nextOpen.slot.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+                </button>
+              ) : <span>No open time left this week. Use the next-week arrow.</span>}
+            </div>
+          )}
+          {askedShown && dayResp && dayResp !== "error" && (() => {
+            const askedTaken = askedShown;
             const near = nearestOpenTimes(dayResp.slots, askedTaken, 3);
             const label = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
             return (
@@ -248,7 +277,7 @@ export function SlotPicker({
           })()}
           <TimesGrid
             heading={<>Available times, {longDay(day)}{sameDay(day, today) && <span className="ml-1.5 text-[11px] font-normal text-[#1A7DB5]">today</span>}</>}
-            sub={dayResp && dayResp !== "error" ? `Struck-through times are booked: press one to see the nearest open times. A time that is not listed is outside your working hours.${duration !== 60 ? ` Counts under each day are times that fit ${durationLabel(duration)}; the Schedule month counts one-hour times.` : ""}` : undefined}
+            sub={dayResp && dayResp !== "error" ? `Booked times are struck through and say Booked; the nearest open times show under the week. A time that is not listed is outside your working hours.${duration !== 60 ? ` Counts under each day are times that fit ${durationLabel(duration)}; the Schedule month counts one-hour times.` : ""}` : undefined}
             state={dayLoading ? "loading" : dayResp === "error" ? "error" : "ready"}
             errorText="Couldn't load this day."
             emptyText="Fully booked or outside your hours. Pick another day."
@@ -256,7 +285,9 @@ export function SlotPicker({
               key: g.key, label: g.label,
               times: g.times.map((s) => ({ key: s.startUtc, label: (s.available ? new Date(s.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
                 // A booked time stays pressable (the shared grid disables "taken" ones): struck through, and pressing it offers the nearest open times.
-                : <span className="text-slate-400 line-through" data-time-taken="true">{new Date(s.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>) as unknown as string,
+                : <span className="text-slate-400" data-time-taken="true"><span className="line-through">{new Date(s.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span> <span className="text-[10px] font-semibold uppercase tracking-wide no-underline">{dayFull ? "Full" : "Booked"}</span></span>) as unknown as string,
+                // A full day: every time is disabled (the shared grid's "taken"), so nothing can be pressed into an error.
+                taken: dayFull,
                 on: value?.startUtc === s.startUtc })),
             }))}
             onPick={(k) => {

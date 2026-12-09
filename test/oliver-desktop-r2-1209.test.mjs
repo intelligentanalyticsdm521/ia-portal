@@ -32,8 +32,7 @@ test("scheduler: SlotPicker uses them, clears the summary on a day change and sh
   assert.match(s, /daysToAsk\(/); assert.match(s, /mergeDayAnswers\(/);
   assert.match(s, /void loadDays\(\[day\], true\)/);
   assert.match(s, /onPickDay=\{\(d\) => \{ if \(!typed && value && !sameDay\(d, new Date\(value\.startUtc\)\)\) onChange\(null\)/);
-  // OLIVER r3 (9 Dec): booked times stay pressable, struck through, and offer the nearest open times (was taken: !s.available).
-  assert.match(s, /data-time-taken="true"/);
+  assert.match(s, /taken: dayFull,/); assert.match(s, /\{dayFull \? "Full" : "Booked"\}/);
   assert.match(s, /outside your working hours/);
 });
 
@@ -48,7 +47,7 @@ test("Home: Overdue invoices opens the unpaid filter, Draft invoices the draft f
 
 test("Quotes & Proposals: one Sent quotes button is first in the Type row", () => {
   const q = src("src/pages/oliver/OliverQuotesProposalsPage.tsx");
-  assert.match(q, /data-quotes-awaiting[\s\S]{0,300}>Sent quotes<\/button>[\s\S]*Type:/);
+  assert.match(q, /data-quotes-awaiting[\s\S]{0,300}>Quotes waiting for an answer<\/button>[\s\S]*Type:/);
 });
 
 test("Contacts: 'name added' notice opens the new customer; the list pages at 50", () => {

@@ -472,7 +472,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "The hand-off: from yes to job and invoice",
         body:
-          "Open a quote from the list: the Customer card at the top says who it is for (name, company, email, phone, service address). A draft has Send to customer. A sent one has Mark accepted, for when they say yes by phone or email (or they accept online); a sent one past its Valid until date shows Expired, with Extend 30 days and Mark accepted anyway. The Sent quotes list opens on the newest 10 with the cursor in search; Show more adds ten. An accepted one names its job and has View job, Schedule it (the same calendar as Schedule job) and Convert to invoice.",
+          "Open a quote from the list: the Customer card at the top says who it is for (name, company, email, phone, service address). A draft has Send to customer. A sent one has Mark accepted, for when they say yes by phone or email (or they accept online); a sent one past its Valid until date shows Expired, with Extend 30 days and Mark accepted anyway. Quotes waiting for an answer opens the newest 10 with the cursor in search; Show more adds ten. The status buttons read Waiting for answer, Expired, Accepted and Declined, each with a count. An accepted one names its job and has View job, Schedule it (the same calendar as Schedule job) and Convert to invoice.",
       },
     ],
     doIt: [
