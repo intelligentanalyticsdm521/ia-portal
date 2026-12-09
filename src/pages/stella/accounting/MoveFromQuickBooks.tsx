@@ -41,7 +41,7 @@ import {
   errorSentence, newMoveId, UNCONFIRMED_WARNING, REPLACES_WARNING, type MoveScope, type UnclearedLine, type CameOver,
   dayBefore, qboWays, qboConsent, qboReadLines, qboReadLineLabel, qboReadLineCount, readAtTime, QBO_READING, whatWeReadRows,
   QBO_WHAT_WE_READ, qboReadAs, qboRowReadAt, qboTaxIdNote, QBO_TAX_ID_DROP, QBO_TEN99_NOTE, QBO_BANK_STILL_TYPED,
-  qboBringInSentence, qboConnectedLine, qboProblem, tickedKinds, groupFileSteps, QBO_FILES_ONLY_LINE, type QboStatus,
+  qboBringInSentence, qboConnectedLine, qboProblem, tickedKinds, groupFileSteps, fileListSummary, QBO_FILES_ONLY_LINE, type QboStatus,
 } from "./moveQboWords";
 
 // ── what the server answers ──────────────────────────────────────────────────
@@ -500,6 +500,8 @@ export function MoveStartView({ scope, start, onStart, fileNames, onFiles, onRem
         )}
           <div style={{ ...faint, marginTop: 8 }}>You can drop more later. Nothing comes over until step 3.</div>
         </div>
+        <details data-file-list style={{ marginTop: 12 }}>
+          <summary data-file-list-summary style={{ cursor: "pointer", fontSize: 12, fontWeight: 700, color: "#0B1C24" }}>{fileListSummary(steps, ticked)} (show the list)</summary>
         {groupFileSteps(steps).map((g) => (
           <div key={g.title} data-file-group={g.title} style={{ marginTop: 12 }}>
             <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".04em", color: "#5A7A8A", marginBottom: 6 }}>{g.title}</div>
@@ -520,6 +522,7 @@ export function MoveStartView({ scope, start, onStart, fileNames, onFiles, onRem
               </ol>
           </div>
         ))}
+        </details>
       </DbCard>}
     </>
   );

@@ -38,7 +38,7 @@ export interface StartLocation {
    * not saved yet (oliver-api migration 362; N-MAPS-REVIEW-SKIPPED-AFTER-CLOSE): it comes back for
    * review before it fills a proposal. Missing (an older server) = reviewed.
    */
-  map?: { has_map: boolean; label: string; reviewed?: boolean; measure_id?: string | null };
+  map?: { has_map: boolean; label: string; reviewed?: boolean; measure_id?: string | null; paved_lot?: number; walks?: number };
 }
 
 const str = (v: unknown): string => (v == null ? "" : String(v)).trim();

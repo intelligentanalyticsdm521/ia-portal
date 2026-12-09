@@ -27,6 +27,7 @@
  *
  * The old proposal editor shell (BuilderShell) is deleted. Replace means delete.
  */
+import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { REPEAT_RIBBON, businessFieldValues, hasLocationBlock, isLocationBlock, setLocationBlock } from "../repeatLocation";
 import { findNode } from "../treeOps";
@@ -1876,14 +1877,18 @@ function CustomerFields({
             </button>
           </span>
           <span data-locations-maps-hint="1">
-            Add a location with + Add another location above. To measure the maps for all the ticked locations at once and review each one before you send, open
-            Invoicing &amp; Administration &gt; Billing &gt; Quotes &amp; Proposals &gt; Create a proposal: pick the customer and the template, tick the locations, then press Fill the proposal.
+            Add a location with + Add another location above. To measure the maps for all the ticked locations at once and review each one before you send, use{" "}
+            <Link to={CREATE_PROPOSAL_ROUTE} data-create-proposal-link="1" style={{ color: brandColor("#0C4A60"), textDecoration: "underline", fontWeight: 600 }}>Create a proposal</Link>
+            {" "}(Invoicing &amp; Administration &gt; Billing &gt; Quotes &amp; Proposals): pick the customer and the template, tick the locations, then press Fill the proposal. This editor's changes are not saved when you go there.
           </span>
         </span>
       )}
     </div>
   );
 }
+
+/** Opens Quotes & Proposals with the Create a proposal flow already open (useQuickAddParam ?new=proposal). */
+export const CREATE_PROPOSAL_ROUTE = "/app/services/oliver_quotes?new=proposal";
 
 export interface AddLocationFields { name: string; street: string; city: string; state: string; zip: string }
 

@@ -178,7 +178,7 @@ export interface CampaignTotals {
 /** The line under the Totals tiles when Delivered is "Not reported yet": what it does and does not change. null otherwise. */
 export function deliveryNote(t: CampaignTotals): string | null {
   return t.sent > 0 && !t.delivered && !t.bounced
-    ? "Delivery not reported yet. Your mail service has not sent its delivery report for this campaign, so Delivered is blank, not 0. It does not change Opened or Clicked: SPARK counts those itself, as people, so they are right with or without a delivery report."
+    ? "Delivery not reported yet. Your mail service has not sent its delivery report for this campaign, so Delivered is blank, not 0. Opened and Clicked are the people SPARK saw open or click, so with no delivery report a 0 cannot tell unread from not delivered."
     : null;
 }
 

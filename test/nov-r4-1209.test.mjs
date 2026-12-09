@@ -19,7 +19,7 @@ test("n4-2. the several-places instruction names real controls", () => {
   const studio = rd("src/builder/proposal/ProposalStudio.tsx");
   assert.doesNotMatch(studio, /Quick actions/, "Home quick actions opens the proposal list, not the batch flow");
   assert.match(studio, /Add a location with \+ Add another location above\./);
-  assert.match(studio, /Invoicing &amp; Administration &gt; Billing &gt; Quotes &amp; Proposals &gt; Create a proposal/);
+  assert.match(studio, /Invoicing &amp; Administration &gt; Billing &gt; Quotes &amp; Proposals\): pick the customer and the template/);
   const how = rd("src/help/howto/quotes-proposals.ts");
   assert.doesNotMatch(how, /under Quick actions press \+ New proposal/);
   assert.match(how, /press \+ Add another location under the locations/);
