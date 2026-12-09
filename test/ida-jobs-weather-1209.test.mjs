@@ -85,3 +85,9 @@ test("the bank holds the how-it-works questions, and IDA Basic answers them from
     assert.ok(ids.includes(SECTION_ID), `${q}: ${r.kind} ${ids.join(", ")}`);
   }
 });
+
+test("the How To says where the point comes from: the free US Census geocoder, once, up to 25 a question; never guessed", () => {
+  const s = ASK_IDA.sections.find((x) => x.heading === SECTION);
+  const words = s.steps.join(" ");
+  for (const w of ["free US Census geocoder", "saves it on the address", "up to 25 addresses a question", "can't find says no forecast", "never guesses a place"]) assert.ok(words.includes(w), w);
+});
