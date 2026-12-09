@@ -30,7 +30,7 @@ import { useAgencyWorkspace } from "../hooks/useAgencyWorkspace";
 // Help lists (help/helpTree.ts): the walkthroughs and their sections, each with Tour,
 // Self Guided and Read it (its How To page).
 import { searchHelpTree, type HelpMatchWhy, type HelpTreeGroup, type HelpTreeSection } from "../help/helpTree";
-import { highlightParts, noMatchAllLine, pageMatch, queryWords, wordsIn, type MatchWhy } from "../lib/searchMatch";
+import { highlightParts, noMatchAllLine, pageMatch, queryWords, whyShort, wordsIn, type MatchWhy } from "../lib/searchMatch";
 import { wantHelpBusiness } from "../help/useHelpBusiness";
 import { useHelpTree } from "../help/useHelpTree";
 import { docRoute } from "../help/helpDocs";
@@ -271,27 +271,27 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
       type="button"
       onClick={() => { navigate(r.route); onClose(); }}
       onMouseEnter={() => setSelectedIdx(i)}
-      className={`w-full text-left px-3 py-2 rounded-md flex items-center gap-3 ${best ? "border border-amber-300 bg-amber-50" : i === selectedIdx ? "bg-slate-100" : "hover:bg-slate-50"}`}
+      className={`w-full text-left px-3 py-1.5 rounded-md flex items-center gap-3 ${best ? "border border-amber-300 bg-amber-50" : i === selectedIdx ? "bg-slate-100" : "hover:bg-slate-50"}`}
       data-search-page={r.key}
       {...(best ? { "data-search-best": r.key } : {})}
     >
       <span className="inline-block h-2 w-2 rounded-full flex-shrink-0" style={{ background: productAccent[r.product] || PLATFORM_BLUE_MID }} />
       <div className="min-w-0 flex-1">
-        <div className="text-sm font-medium text-slate-900 truncate"><Hl text={r.label} /></div>
-        <div className="text-[11px] text-slate-500 truncate">{searchRowWhere(r.key, r.product, paths)}</div>
-        {r.why && <div className="text-[11px] text-slate-500 truncate" data-search-why>Matched in {r.why.where}{r.why.where === "name" ? "" : ": "}{r.why.where === "name" ? null : <Hl text={r.why.text} />}</div>}
+        <div className="flex items-baseline gap-2 min-w-0" data-search-line title={searchRowWhere(r.key, r.product, paths)}>
+          <span className="text-sm font-medium text-slate-900 truncate"><Hl text={r.label} /></span>
+          {r.why && <span className="flex-shrink-0 max-w-[45%] truncate text-[11px] text-slate-500" data-search-why>{whyShort(r.why)}</span>}
+        </div>
       </div>
       <kbd className="text-[10px] text-slate-400 font-mono">↵</kbd>
     </button>
   );
 
   const sectionRow = (g: HelpTreeGroup, s: HelpTreeSection, why: HelpMatchWhy) => (
-              
-      <div key={`s:${g.key}:${s.label}`} className="px-3 py-2 rounded-md flex items-center gap-3 hover:bg-slate-50" data-search-section={`${g.key}:${s.label}`}>
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-medium text-slate-900 truncate"><Hl text={s.label} /></div>
-          <div className="text-[11px] text-slate-500 truncate">{g.label}</div>
-          <div className="text-[11px] text-slate-500 truncate" data-search-why>Matched in {why.where}{why.where === "name" ? "" : ": "}{why.where === "name" ? null : <Hl text={why.text} />}{why.weak && wordsIn(why.text, words).length ? <span data-search-matched-word>{` (matched ${wordsIn(why.text, words).map((w) => `'${w}'`).join(" and ")} only)`}</span> : null}</div>
+      <div key={`s:${g.key}:${s.label}`} className="px-3 py-1.5 rounded-md flex items-center gap-3 hover:bg-slate-50" data-search-section={`${g.key}:${s.label}`}>
+        <div className="min-w-0 flex-1 flex items-baseline gap-2" data-search-line title={g.label}>
+          <span className="text-sm font-medium text-slate-900 truncate"><Hl text={s.label} /></span>
+          <span className="flex-shrink-0 max-w-[45%] truncate text-[11px] text-slate-500" data-search-why>{g.label}, {why.where}</span>
+          {why.weak && wordsIn(why.text, words).length > 0 && <span className="hidden" data-search-matched-word>{wordsIn(why.text, words).join(" ")}</span>}
         </div>
         <div className="flex items-center gap-1 flex-shrink-0">
           <button type="button" className={walkBtn} onClick={() => run(s.tourStepId, "explain", "section")}>Tour</button>
@@ -302,10 +302,10 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   );
 
   const groupRow = (g: HelpTreeGroup, best = false) => (
-    <div key={`g:${g.key}`} className={`px-3 py-2 rounded-md flex items-center gap-3 ${best ? "border border-amber-300 bg-amber-50" : "hover:bg-slate-50"}`} data-search-walk={g.key} {...(best ? { "data-search-best": g.key } : {})}>
-      <div className="min-w-0 flex-1">
-        <div className="text-sm font-medium text-slate-900 truncate"><Hl text={g.label} /></div>
-        <div className="text-[11px] text-slate-500 truncate">Full walkthrough. Matched in its name: <Hl text={`${g.label} ${g.tagline}`.trim()} /></div>
+    <div key={`g:${g.key}`} className={`px-3 py-1.5 rounded-md flex items-center gap-3 ${best ? "border border-amber-300 bg-amber-50" : "hover:bg-slate-50"}`} data-search-walk={g.key} {...(best ? { "data-search-best": g.key } : {})}>
+      <div className="min-w-0 flex-1 flex items-baseline gap-2" data-search-line title={g.tagline}>
+        <span className="text-sm font-medium text-slate-900 truncate"><Hl text={g.label} /></span>
+        <span className="flex-shrink-0 text-[11px] text-slate-500" data-search-why>walkthrough, name</span>
       </div>
       <div className="flex items-center gap-1 flex-shrink-0">
         <button type="button" className={walkBtn} onClick={() => run(g.tourStepId, "explain")}>Tour</button>
@@ -317,7 +317,9 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
 
   // Each heading holds at most 5 rows; "Show N more" opens the rest (Codex rest r5, search-for-grants-help).
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
-  useEffect(() => { setOpenGroups({}); }, [query]);
+  const [mentionsOpen, setMentionsOpen] = useState(false);
+  const mentionGuides = new Set(helpWeak.map((x) => x.group.key)).size;
+  useEffect(() => { setOpenGroups({}); setMentionsOpen(false); }, [query]);
   const capped = (key: string, nodes: ReactNode[]) => {
     const shown = nodes.slice(0, visibleRows(nodes.length, !!openGroups[key]));
     const more = nodes.length - shown.length;
@@ -363,7 +365,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
             className="w-full rounded-md border border-slate-300 pl-9 pr-3 py-2 text-sm focus:border-iadm-darkBlue focus:ring-1 focus:ring-iadm-darkBlue"
           />
         </div>
-        <div className="mt-2 -mx-1 max-h-[36vh] overflow-y-auto">
+        <div className="mt-2 -mx-1 max-h-[44vh] overflow-y-auto">
           {results.length === 0 && helpCount === 0 && (
             <div className="px-3 py-6 text-center text-xs text-slate-500">
               No matching routes. Try Ask IDA for help finding what you need.
@@ -390,8 +392,12 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
           )}
           {helpWeak.length > 0 && (
             <div className="mt-2 border-t border-slate-100 pt-2" data-search-help-other>
-              <div className={headCls}>Only mentioned in a How To</div>
-              {capped("mention", helpWeak.map(({ group: g, section: s, why }) => sectionRow(g, s, why)))}
+              <button type="button" aria-expanded={mentionsOpen} data-search-mentions-toggle onClick={() => setMentionsOpen((o) => !o)}
+                className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50">
+                <span aria-hidden className="text-[10px] text-slate-500">{mentionsOpen ? "▾" : "▸"}</span>
+                <span className="font-medium">Mentioned in {mentionGuides} How To {mentionGuides === 1 ? "guide" : "guides"}</span>
+              </button>
+              {mentionsOpen && <div data-search-mentions>{helpWeak.map(({ group: g, section: s, why }) => sectionRow(g, s, why))}</div>}
             </div>
           )}
         </div>
