@@ -216,6 +216,15 @@ export function OliverJobBoardPage() {
     viewAs?: "homeowner" | "business" | null;
   } | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
+  // Codex money-loop r10 (9 Dec 2026): Home's "+ New job" and the mobile quick add land with ?new=job and open the customer step at
+  // once, so the owner does not press "+ New job" a second time. Read once and cleared, so Back does not open it again.
+  useEffect(() => {
+    if (searchParams.get("new") !== "job") return;
+    setLauncherOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
   // ?for_customer=<OLIVER customer id>: the new customer form's "Schedule a job" and "Quote them"
   // (RR-o3.2, 28 Nov 2026) open that customer's new-job (or new-quote) panel, the same panel "+ New job" reaches after its picker.
   // Read once and cleared, so Back does not open it again.

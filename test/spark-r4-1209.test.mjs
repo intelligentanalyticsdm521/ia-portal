@@ -75,8 +75,8 @@ test("r12: the match card also stands under the field that matched, and one pres
   assert.equal(inlineMatchField({ case: "spark_contact", slot: "person", kind: "person", id: 1, matched_on: "phone" }), "phone");
   assert.equal(inlineMatchField({ case: "spark_contact", slot: "person", kind: "person", id: 1, matched_on: "email" }), "email");
   assert.equal(inlineMatchField({ case: "spark_contact", slot: "person", kind: "person", id: 1 }), "email");
-  assert.equal(savedOnRecordLine("Drew Zzfive", ["Added now: phone 555-0142"]), "Saved. Added to Drew Zzfive. No new contact was made. Added: phone 555-0142.");
-  assert.equal(savedOnRecordLine("Drew Zzfive", ["Added now: nothing new, they already had everything you typed"]), "Saved. Added to Drew Zzfive. No new contact was made. Drew already had these details.");
+  assert.equal(savedOnRecordLine("Drew Zzfive", ["Name: Drew Zzfive", "Added: phone 555-0142"]), "Added to Drew Zzfive. No new contact was made. Added: phone 555-0142.");
+  assert.equal(savedOnRecordLine("Drew Zzfive", ["Drew already had these details."]), "Added to Drew Zzfive. No new contact was made. Drew already had these details.");
   const d = read("src/components/customers/AddCustomerDrawer.tsx");
   assert.match(d, /afterEmail=\{[^}]*inlineMatchField\(m\) === "email"/);
   assert.match(d, /afterPhone=\{[^}]*inlineMatchField\(m\) === "phone"/);

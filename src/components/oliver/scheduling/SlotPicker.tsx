@@ -529,12 +529,10 @@ export function SlotPicker({
               const word = open === null ? (r0 === "error" ? "?" : "…") : dayCountText(open, ov, open === 0 ? "full" : `${open} open`);
               if (confirmFull === ymd(d)) {
                 return (
-                  <div key={ymd(d)} data-slot-picker-strip-confirm={ymd(d)} role="group" aria-label="Book anyway on a full day?"
+                  <div key={ymd(d)} data-slot-picker-strip-confirm={ymd(d)}
                     className="min-h-[44px] rounded-md border border-amber-400 bg-amber-50 px-1 py-1 text-center text-[10px] leading-tight text-amber-900">
                     <div className="text-[11px] font-bold">{shortDay(d)} {d.getDate()}</div>
-                    <div>Book anyway?</div>
-                    <button type="button" data-slot-picker-strip-yes disabled={disabled} onClick={() => bookFullDay(d)}
-                      className="mt-0.5 rounded bg-[#1A7DB5] px-2 text-[11px] font-bold text-white">Yes</button>
+                    <div>Full</div>
                   </div>
                 );
               }
@@ -548,6 +546,28 @@ export function SlotPicker({
               );
             })}
           </div>
+          {confirmFull && (() => {
+            const cd = cal.visible.find((d) => ymd(d) === confirmFull);
+            if (!cd) return null;
+            // Codex r10: the nearest open time after this day, one tap, beside "Book anyway?".
+            const nextOpen = Object.entries(cache).filter(([k]) => k.slice(0, 10) > confirmFull && k.endsWith(`|${duration}`)).sort(([x], [y]) => x.localeCompare(y))
+              .flatMap(([, r]) => (r && r !== "error" ? openTimes(r.slots).slice(0, 1) : []))[0];
+            return (
+              <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900"
+                role="group" aria-label="Book anyway on a full day?" data-slot-picker-full-confirm>
+                <span><b>{shortDay(cd)} {cd.getDate()} is full.</b> Book anyway?</span>
+                <button type="button" data-slot-picker-strip-yes disabled={disabled} onClick={() => bookFullDay(cd)}
+                  className="min-h-[32px] rounded-md bg-[#1A7DB5] px-3 text-xs font-bold text-white">Yes</button>
+                {nextOpen ? (
+                  <button type="button" data-slot-picker-next-open-fill disabled={disabled}
+                    onClick={() => { autoWeek.current.done = true; setConfirmFull(null); const ns = new Date(nextOpen.startUtc); cal.setDay(new Date(ns.getFullYear(), ns.getMonth(), ns.getDate())); applyTyped(localInput(nextOpen.startUtc), localInput(nextOpen.endUtc)); }}
+                    className="min-h-[32px] rounded-md border border-amber-300 bg-white px-3 text-xs font-semibold text-slate-900 hover:bg-amber-100">
+                    Next open: {new Date(nextOpen.startUtc).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} {new Date(nextOpen.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+                  </button>
+                ) : <span className="text-slate-600">No open time later this week. Use the next-week arrow.</span>}
+              </div>
+            );
+          })()}
         </div>
       )}
 

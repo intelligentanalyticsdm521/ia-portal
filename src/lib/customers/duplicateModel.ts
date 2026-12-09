@@ -175,8 +175,29 @@ export function holdReason(matches: CustomerMatch[], answers: Answers, shown: Re
   // Codex r10: a match the inline card under the name covers is answered THERE (the foot card no longer draws it), so the
   // hold names that card and its button instead of pointing at a foot box that has nothing to press for it.
   const inline = inlineShowing ? open.map((m) => ({ m, w: inlineMatchWords(m) })).find((x) => x.w) : undefined;
-  if (inline?.w) return `${String(inline.m.name || "This person")} is already in your contacts. Press "${inline.w.button}" at the top of the form, or change the ${inline.m.matched_on === "phone" ? "phone number" : "email"}.`;
+  if (inline?.w) return `${String(inline.m.name || "This person")} is already in your contacts. Add these details to ${inline.w.first}, or change the ${inline.m.matched_on === "phone" ? "phone number" : "email"}.`;
   return "Choose an answer in the box above, then save.";
+}
+
+/**
+ * Codex r11 (9 Dec 2026): the buttons the hold alert next to Save carries itself, the same choices as the cards, writing the
+ * same answers: "Add these details to <first>" and "Open <first>" for a person already in the contacts, "Keep both" for a
+ * same-phone match. `pressed` is what Save reads. PURE.
+ */
+export interface HoldChoice { key: string; answer: AnswerId | null; label: string; to?: string; pressed: boolean }
+export function holdChoices(matches: CustomerMatch[], answers: Answers): HoldChoice[] {
+  const out: HoldChoice[] = [];
+  for (const m of matches) {
+    const key = matchId(m);
+    const w = inlineMatchWords(m);
+    if (w) {
+      out.push({ key, answer: "use", label: w.button, pressed: answerOf(m, answers) === "use" });
+      out.push({ key, answer: null, label: w.open, to: w.to, pressed: false });
+    } else if (m.case === "same_phone") {
+      out.push({ key, answer: "keep_both", label: "Keep both", pressed: answerOf(m, answers) === "keep_both" });
+    }
+  }
+  return out;
 }
 
 /** True when the hold is about a match the inline card (top of the form) answers: the drawer scrolls THERE, not to the foot. */

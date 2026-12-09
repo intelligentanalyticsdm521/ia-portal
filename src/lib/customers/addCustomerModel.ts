@@ -555,12 +555,24 @@ export function usedDetailsLines(
   if (typedPhone && !havePhone) added.push(`phone ${displayPhone(typedPhone)}`);
   if (typedEmail && !t(match.email)) added.push(`email ${typedEmail}`);
   const phone = havePhone || typedPhone;
+  const have = t(match.name);
+  const first = have.split(/\s+/)[0] || "They";
+  const typedName = [t(s.person.first), t(s.person.last)].filter(Boolean).join(" ");
+  // Codex r11: say plainly what was added; the typed name is never added to the record the press used.
+  const nameNote = typedName && have && !have.toLowerCase().includes(typedName.toLowerCase())
+    ? [`The name you typed (${typedName}) was not added.`] : [];
   return [
-    `Name: ${t(match.name) || "not given"}`,
+    `Name: ${have || "not given"}`,
     `Email: ${t(match.email) || typedEmail || "not given"}`,
     `Phone: ${phone ? displayPhone(phone) : "not given"}`,
-    added.length ? `Added now: ${added.join(", ")}` : "Added now: nothing new, they already had everything you typed",
+    added.length ? `Added: ${added.join(" / ")}` : `${first} already had these details.`,
+    ...nameNote,
   ];
+}
+
+/** Codex r11: when the press used an existing record the Saved headline names THAT record, never the typed name. PURE. */
+export function usedHeadline(recordNameUsed: string): string {
+  return `Added to ${String(recordNameUsed || "").trim() || "the record you already had"}. No new contact was made.`;
 }
 
 /**
@@ -568,10 +580,9 @@ export function usedDetailsLines(
  * "Saved. Added to Drew Zzfive. No new contact was made. Added now: phone 555-0142." PURE.
  */
 export function savedOnRecordLine(name: string, used: string[] | undefined): string {
-  const nm = (name || "").trim() || "this contact";
-  const addedNow = (used || []).find((l) => l.startsWith("Added now: "));
-  const tail = !addedNow ? "" : addedNow.includes("nothing new") ? " Drew already had these details.".replace("Drew", nm.split(/\s+/)[0]) : ` Added: ${addedNow.slice("Added now: ".length)}.`;
-  return `Saved. Added to ${nm}. No new contact was made.${tail}`;
+  // The headline is r11's (it names the kept record); the detail is the "Added: ..." / "<first> already had these details." line.
+  const detail = (used || []).find((l) => l.startsWith("Added: ") || /already had these details\.$/.test(l));
+  return `${usedHeadline(name)}${detail ? ` ${detail.startsWith("Added: ") ? detail + "." : detail}` : ""}`;
 }
 
 /**

@@ -61,7 +61,7 @@ export const TOPIC: HelpTopic = {
       asks: ["who's off this week", "see time off on the schedule", "paid holidays on the schedule", "book someone who is off", "book anyway", "is someone off that day"],
       steps: [
         "Open Invoicing & Administration → Jobs → Schedule. The Who's off card sits shut under one line that names who is off this week; click Show the week to open the week by person: approved time off shows as Off, paid holidays show for everyone, and the other days show each person's job count. ‹ and › move a week back or ahead. On a phone it shows one day at a time with Back and Next.",
-        "Putting someone on a job on a day they are off asks first: Book anyway? with their name and day. Book anyway books them; Cancel leaves the job as it was. It asks the same on a job's + Add worker, the Assign panel, a job moved to another day, and Offer on Invoicing & Administration → Jobs → Dispatch.",
+        "Putting someone on a job on a day they are off asks first: Book anyway? with their name and day. Nothing is saved and no Assigning shows until you answer: Book anyway saves it and says the person is booked on this job; Cancel says Not booked and that the person stays off this job, and the job is as it was. It asks the same on a job's + Add worker, the Assign panel, a job moved to another day, and Offer on Invoicing & Administration → Jobs → Dispatch.",
         "The link under the week opens Time off requests.",
       ],
     },

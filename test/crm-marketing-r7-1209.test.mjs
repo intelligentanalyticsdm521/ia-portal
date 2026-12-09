@@ -33,10 +33,10 @@ test("r7 follow-up-a-lead: the deal card shows the latest call in one line, and 
 test("r7 add-a-contact: the same-email one-press Saved box lists name, email, phone and what was added", () => {
   const s = { person: { first: "Drew", last: "", title: "", emails: [{ label: "Personal", value: "drew@example.com" }], phones: [{ label: "Mobile", value: "5550142" }] } };
   assert.deepEqual(usedDetailsLines({ name: "Drew Zzfive", email: "drew@example.com", phone: null }, s),
-    ["Name: Drew Zzfive", "Email: drew@example.com", "Phone: 555-0142", "Added now: phone 555-0142"]);
+    ["Name: Drew Zzfive", "Email: drew@example.com", "Phone: 555-0142", "Added: phone 555-0142"]);
   const had = usedDetailsLines({ name: "Drew Zzfive", email: "drew@example.com", phone: "(515) 555-1111" }, s);
   assert.equal(had[2], "Phone: (515) 555-1111");
-  assert.match(had[3], /nothing new/);
+  assert.equal(had[3], "Drew already had these details.");
   assert.match(src("src/components/customers/AddCustomerDrawer.tsx"), /usedDetailsLines\(usedMatch, s\)/);
   assert.match(src("src/lib/customers/addCustomerModel.ts"), /answer\.used_details\?\.length/);
 });
