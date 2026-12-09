@@ -49,17 +49,17 @@ test("3. the Dashboard's Payroll card lists the menu's pages once payroll is add
   assert.deepEqual(payrollDashboardLinks({ addon: null }), []);
   assert.match(rd("src/pages/stella/StellaDashboardPage.tsx"), /<StellaPayrollDashboardCard \/>/);
 });
-test("4. the worker dialog has a Final pay link at the top", () => {
+test("4. the worker dialog has End employment at the top (payroll r9: it replaced the scroll-to link)", () => {
   const s = rd("src/pages/oliver/OliverWorkersPage.tsx");
-  assert.ok(s.indexOf("<WorkerFinalPayJump />") > 0 && s.indexOf("<WorkerFinalPayJump />") < s.indexOf("<WorkerLastDay"));
-  assert.match(rd("src/components/stella/PayrollFinalPay.tsx"), /scrollIntoView/);
+  assert.ok(s.includes("<WorkerEndEmployment ending={ending}") && s.indexOf("<WorkerEndEmployment") < s.indexOf("<WorkerLastDay"));
+  assert.match(rd("src/components/stella/PayrollFinalPay.tsx"), /export function WorkerEndEmployment/);
 });
 test("5. the old-payroll boxes come in three short sections with FUTA-exempt help", () => {
   assert.equal(OPENING_GROUPS.length, 3);
   assert.equal(OPENING_GROUPS.flatMap((g) => g.fields).length, 13);
   const f = OPENING_GROUPS.flatMap((g) => g.fields).find((x) => x[0] === "futa_exempt_wages");
   assert.match(f[2], /section 125/);
-  assert.match(rd("src/pages/stella/payroll/StellaPayrollPeoplePage.tsx"), /data-opening-group=/);
+  assert.match(rd("src/pages/stella/payroll/EarlierPayEditor.tsx"), /data-opening-group=/);
 });
 test("5. matched people show every imported total in the table", () => {
   const s = rd("src/pages/stella/payroll/PayrollSwitchPage.tsx");

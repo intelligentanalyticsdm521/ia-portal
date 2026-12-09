@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const page = fs.readFileSync(new URL("../src/pages/stella/payroll/StellaPayrollPeoplePage.tsx", import.meta.url), "utf8") + fs.readFileSync(new URL("../src/lib/stellaPayroll.ts", import.meta.url), "utf8");
+const page = fs.readFileSync(new URL("../src/pages/stella/payroll/EarlierPayEditor.tsx", import.meta.url), "utf8") + fs.readFileSync(new URL("../src/lib/stellaPayroll.ts", import.meta.url), "utf8"); // payroll r9: the typed form is the shared editor
 const server = fs.readFileSync(new URL("../../int-oliver/lib/payrollTaxContext.js", import.meta.url), "utf8").replace(/\r/g, "");
 
 test("the typed form has the four fields the switch reads", () => {

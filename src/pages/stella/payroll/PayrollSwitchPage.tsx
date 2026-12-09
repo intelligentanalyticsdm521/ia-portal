@@ -15,7 +15,7 @@ import { usePayrollApi } from "../../../hooks/usePayrollApi";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { stellaPayrollChanged } from "../../../hooks/useStellaPayroll";
 import { StellaShell } from "../StellaShell";
-import { PersonWindow } from "./StellaPayrollPeoplePage";
+import { EarlierPayDrawer } from "./EarlierPayDrawer";
 import { IadmModal } from "../../../components/IadmModal";
 import { PAYROLL_WORDS as W, PAYROLL_ROUTES } from "../../../lib/stellaPayroll";
 import { PLAN_WORDS as PW, type SwitchData, type SwitchPerson } from "../../../lib/stellaPayrollPlans";
@@ -39,7 +39,7 @@ export function PayrollSwitchPage() {
   const [choice, setChoice] = useState<string | null>(null);
   const [help, setHelp] = useState(false);
   /** The person whose totals are open in the window, in place (no trip to People). */
-  const [totalsFor, setTotalsFor] = useState<string | null>(null);
+  const [totalsFor, setTotalsFor] = useState<{ id: string; name: string } | null>(null);
   const picker = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(async () => {
@@ -173,7 +173,7 @@ export function PayrollSwitchPage() {
                           {!p.worker_id && p.status !== "not_in_old" && <div style={{ marginTop: 4, ...faint }} data-switch-enter-totals-wait>Answer "Who is this?" to enter this person's totals.</div>}
                           {p.worker_id && (
                             <div style={{ marginTop: 4 }}>
-                              <button type="button" style={btn()} onClick={() => setTotalsFor(p.worker_id!)} data-switch-person-link={p.key} data-switch-enter-totals>Enter totals</button>
+                              <button type="button" style={btn()} onClick={() => setTotalsFor({ id: p.worker_id!, name: p.name })} data-switch-person-link={p.key} data-switch-enter-totals>Enter totals</button>
                             </div>
                           )}
                         </td>
@@ -236,7 +236,7 @@ export function PayrollSwitchPage() {
           </div>
         </IadmModal>
       )}
-      {totalsFor && <PersonWindow workerId={totalsFor} startOnDetails focus="earlier" onClose={() => setTotalsFor(null)} onSaved={() => { void load(); stellaPayrollChanged(); }} />}
+      {totalsFor && <EarlierPayDrawer workerId={totalsFor.id} name={totalsFor.name} onClose={() => setTotalsFor(null)} onSaved={() => { void load(); stellaPayrollChanged(); }} />}
       <GetPayrollHelp open={help} onClose={() => setHelp(false)} />
     </StellaShell>
   );

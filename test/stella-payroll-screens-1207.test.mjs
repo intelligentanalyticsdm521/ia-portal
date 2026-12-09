@@ -79,7 +79,7 @@ test("People: employees then contractors; the line under a name", () => {
 test("People window (D5): invite, Pay only for office staff, the person's own setup masked, pay earlier this year", () => {
   const ppl = read("src/pages/stella/payroll/StellaPayrollPeoplePage.tsx");
   assert.match(ppl, /\/ledger\/payroll\/stella\/people\/\$\{encodeURIComponent\(workerId\)\}\/invite/);
-  assert.match(ppl, /\/ledger\/payroll\/stella\/people\/\$\{encodeURIComponent\(workerId\)\}\/ytd/);
+  assert.match(read("src/pages/stella/payroll/EarlierPayEditor.tsx"), /\/ledger\/payroll\/stella\/people\/\$\{encodeURIComponent\(workerId\)\}\/ytd/); // payroll r9: the editor saves it
   assert.match(ppl, /if \(data\?\.setup\) body\.pay_only = payOnly;/);
   assert.match(ppl, /su\.tin_masked/);
   assert.doesNotMatch(ppl, /ssn[^_]*value=|tin_ref/, "the owner never sees or types a person's number");

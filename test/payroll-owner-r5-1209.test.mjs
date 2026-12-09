@@ -54,7 +54,7 @@ test("r6-4. the scan row has an Upload CSV button and says whether the save is b
   const s = rd("src/pages/stella/payroll/PayrollSwitchPage.tsx");
   assert.match(s, /data-switch-upload-csv/); assert.match(s, /data-switch-blocks/);
   assert.match(s, /picker\.current\?\.click\(\)/);
-  assert.match(s, /data-switch-enter-totals/); assert.match(s, /<PersonWindow workerId=\{totalsFor\}/);
+  assert.match(s, /data-switch-enter-totals/); assert.match(s, /<EarlierPayDrawer workerId=\{totalsFor\.id\}/);
   assert.ok(!/<Link to=\{`\$\{PAYROLL_ROUTES\.people\}&person=/.test(s), "no separate link to People");
   assert.match(rd("src/pages/stella/payroll/StellaPayrollPeoplePage.tsx"), /export function PersonWindow/);
   assert.match(rd("src/lib/stellaPayrollPlans.ts"), /replace_csv\?: boolean/);
