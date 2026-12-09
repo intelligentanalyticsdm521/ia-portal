@@ -995,7 +995,7 @@ describe("15. the site picker names a site, never its id (559358DB-...)", () => 
     assert.doesNotMatch(read("src/pages/arion/ArionServiceLayout.tsx"), /<select/, "no second picker on Dashboard, My Business, Website Analytics");
     for (const f of ["src/arion/components/ArionPageHeader.tsx", "src/pages/arion/ArionPluginProvisioningPage.tsx"]) {
       const src = read(f);
-      assert.match(src, /siteLabels\(/, f);
+      assert.match(src, /siteLabels\(|pickerOptions\(/, f); // pickerOptions (arion/siteLabel.ts) is siteLabels plus the newest first and the search
       assert.doesNotMatch(src, /primaryDomain \|\| s(ite)?\.siteId/, f);
     }
   });

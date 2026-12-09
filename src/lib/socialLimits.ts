@@ -87,6 +87,27 @@ export function monthStartYmd(now: number = Date.now()): string {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0, 10);
 }
 
+export type MonthChip = "scheduled" | "published" | "failed";
+export interface MonthCounts { total: number; scheduled: number; posted: number; failed: number }
+
+/** This month's posts by status for the Social Hub's phone strip (Codex phone r5, 9 Dec 2026). A post counts in the month of its date (UTC). PURE. */
+export function monthStatusCounts(posts: Array<{ status: string; scheduled_for?: string | null; published_at?: string | null; created_at?: string | null }>, now: number = Date.now()): MonthCounts {
+  const d = new Date(now);
+  const key = `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
+  const out: MonthCounts = { total: 0, scheduled: 0, posted: 0, failed: 0 };
+  for (const p of posts) {
+    const t = Date.parse(String(p.scheduled_for || p.published_at || p.created_at || ""));
+    if (!Number.isFinite(t)) continue;
+    const pd = new Date(t);
+    if (`${pd.getUTCFullYear()}-${pd.getUTCMonth()}` !== key) continue;
+    out.total++;
+    if (p.status === "scheduled") out.scheduled++;
+    else if (p.status === "published") out.posted++;
+    else if (p.status === "failed") out.failed++;
+  }
+  return out;
+}
+
 // -- Media Studio's own meter (D-PBP-S5-MEDIA-METERS, 29 Nov 2026) ------------------------------------------------
 // Media Studio showed SPARK's EMAILS / SMS / CONTACTS / LEAD INBOX / LEAD GEN, and no storage, while its own limit is
 // storage (arion_storage: 1 GB Free, 10 GB Standard, 50 GB Pro, 200 GB Business; every upload counts, a note shows at

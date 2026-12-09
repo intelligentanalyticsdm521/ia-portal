@@ -401,6 +401,8 @@ const ARION_NAV: SubNavConfig = {
       label: "", menuOnly: true,
       items: [
         { key: "arion_hosting_overview", label: "Hosting overview", route: "/app/services/arion_hosting_overview" },
+        // Competitor tracking (Codex phone r5, 9 Dec 2026): SEO > Keywords & Rankings is one tap after Menu.
+        { key: "arion_seo_rankings", label: "Keywords & Rankings", route: "/app/services/arion_seo_rankings" },
       ],
     },
     {

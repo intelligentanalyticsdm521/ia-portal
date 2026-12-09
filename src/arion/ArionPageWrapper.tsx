@@ -1,4 +1,6 @@
 import { useLocation } from 'react-router-dom';
+import { EngagementAlertCallout } from '../components/insights/EngagementAlertCallout';
+import { useIsPhone } from '../hooks/useBreakpoint';
 import { ArionPageHeader } from './components/ArionPageHeader';
 import { useArionContext } from './useArionContext';
 import { SiteEnvBanner } from './sites/StagingControls';
@@ -96,9 +98,12 @@ export function ArionPageWrapper({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const { section, page } = deriveNames(location.pathname);
   const key = location.pathname.split('/').pop() || '';
+  const phone = useIsPhone();
 
   return (
     <div className="arion-page">
+      {/* Phone Dashboard (Codex phone r5, 9 Dec 2026): the set-up items come first, above the site picker. */}
+      {phone && key === 'arion_dashboard' && <EngagementAlertCallout platform="arion" variant="top" />}
       <ArionPageHeader section={section} page={page} />
       {WEBSITE_PAGES.has(key) && <WebsiteEnvBanner />}
       {children}

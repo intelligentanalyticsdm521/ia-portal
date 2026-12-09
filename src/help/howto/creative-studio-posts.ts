@@ -226,7 +226,7 @@ export const TOPIC: HelpTopic = {
         "what is scheduled this month",
       ],
       text: [
-        "Social Hub opens on the Calendar tab (Month or Week, Today, Prev and Next), or List beside it. On a phone the list opens first, one compact row per post (its words, when and its status); tap a row to open the whole post.",
+        "Social Hub opens on the Calendar tab (Month or Week, Today, Prev and Next), or List beside it. On a phone a strip at the top says This month: N posts, with Scheduled, Posted and Failed chips; tap a chip to narrow the list in place and tap it again (or Show all) to clear it. The list opens first, one compact row per post (its words, when and its status); tap a row to open the whole post.",
         "Posts and results is the tab with the filter: All, Scheduled, Published or Drafts, the platform, and Search posts. Under the list, Every post shows how each one did, and Google Business posts holds the posts on your Google profile.",
         "Click a post to open its window: its words as the title, its status and when it goes. Cancel post (on a scheduled post, at the left) asks Cancel this post? first: Yes, cancel it or Keep post. Reschedule moves it to the day and time in Reschedule to:. Ask about this post opens a chat with IDA about it.",
         "Approvals, at the top, opens the approval queue (SPARK, Approvals); the number in brackets is how many wait.",

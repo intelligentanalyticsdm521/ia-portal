@@ -118,3 +118,23 @@ export function defaultSite<T extends PrimarySiteLike>(sites: T[], ownWebsite?: 
   const id = primarySiteId(sites, ownWebsite);
   return (id && sites.find((s) => s.siteId === id)) || null;
 }
+
+/** More sites than this and the picker gets a search box (Codex phone r5, 9 Dec 2026: twelve options in one list). */
+export const SITE_SEARCH_FROM = 6;
+
+export interface PickerOption { siteId: string; label: string; isNew: boolean; isMain: boolean }
+
+/**
+ * The picker's options: the newest site first and marked New, the rest in the list's order; a typed search narrows
+ * them by name. The site picked now always stays in the list, so the box never shows a site that is not selected.
+ */
+export function pickerOptions(sites: SiteLike[], mainSiteId: string | null | undefined, activeSiteId: string | null | undefined, query: string): PickerOption[] {
+  const labels = siteLabels(sites);
+  const stamp = (s: SiteLike) => { const t = s.createdAt ? new Date(s.createdAt).getTime() : NaN; return isNaN(t) ? -Infinity : t; };
+  let newest = -1;
+  sites.forEach((s, i) => { if (stamp(s) > (newest < 0 ? -Infinity : stamp(sites[newest]))) newest = i; });
+  const all: PickerOption[] = sites.map((s, i) => ({ siteId: s.siteId, label: labels[i], isNew: i === newest, isMain: s.siteId === mainSiteId }));
+  const ordered = newest > 0 ? [all[newest], ...all.filter((_, i) => i !== newest)] : all;
+  const q = query.trim().toLowerCase();
+  return q ? ordered.filter((o) => o.label.toLowerCase().includes(q) || o.siteId === activeSiteId) : ordered;
+}

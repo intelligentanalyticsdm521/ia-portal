@@ -71,7 +71,7 @@ describe("RR-a4 ARION dashboard: four tabs, one site picker, plain words", () =>
   });
   // Gate D: the Dashboard's features before (review/1117 b3bc2bc0) and where each is now.
   const DASH_PARITY = [
-    ["Engagement alerts call-out", "kept, above the tabs", () => has(DASH, '<EngagementAlertCallout platform="arion" onSetupCount={setSetupCount} />')],
+    ["Engagement alerts call-out", "kept, above the tabs", () => has(DASH, '<EngagementAlertCallout platform="arion" hideSetupOnPhone />')],
     ["Creative Studio this week call-out", "kept, above the tabs", () => has(DASH, '<BrandActivityCallout variant="week"')],
     ["No ARION sites found", "kept", () => has(DASH, 'title="No ARION sites found"')],
     ["Insights at a glance: Trend score, band, sparkline, Open Insights, ARGUS", "Overview tab", () => /data-arion-dash-pane="overview"[\s\S]{0,200}<ArionIAInsightsGlance/.test(read(DASH)) && has(DASH, 'to="/app/services/arion_ia_insights_health"') && has(DASH, 'to="/app/services/argus_health"') && has(DASH, "<Sparkline")],
@@ -142,7 +142,7 @@ describe("RR-a5 + PBP-54 Social Hub: its own limits, real tabs, Approvals with i
     const cal = hub.slice(hub.indexOf("const calendarPane = ("), hub.indexOf("const postsPane = ("));
     assert.ok(!cal.includes("statusFilterRow"), "the Calendar has no filter row");
     assert.match(hub, /for \(const p of posts\) \{\n\s+const dt = p\.scheduled_for \|\| p\.published_at;/, "the calendar's days hold every post");
-    assert.ok(hub.includes('const listed = hubTab === "posts" ? (showEarlier ? filtered : filtered.filter((p) => isThisMonthOrLater(postDate(p)))) : posts;'));
+    assert.ok(hub.includes('const listed = hubTab === "posts" ? (showEarlier ? chipOnly(filtered) : chipOnly(filtered).filter((p) => isThisMonthOrLater(postDate(p)))) : chipOnly(posts);'));
   });
   // Gate D: Social Hub's features before and where each is now.
   const HUB_PARITY = [

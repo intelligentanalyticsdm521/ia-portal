@@ -156,6 +156,40 @@
    "parent": null
   },
   {
+   "id": "arion_seo_rankings",
+   "kind": "page",
+   "name": "Keywords & Rankings",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": null,
+   "path": [
+    "Digital Presence",
+    "Keywords & Rankings"
+   ],
+   "route": "/app/services/arion_seo_rankings",
+   "answer": "Where you show up for each keyword, week by week. Research keywords, Add keyword and Competitors open as pop-ups; Competitor moves is a tab.",
+   "asks": [
+    "my google rankings",
+    "where do I rank",
+    "keywords"
+   ],
+   "synonyms": [
+    "Keywords & Rankings: what customers type, and where you show up"
+   ],
+   "feature": {
+    "key": "arion_seo_rankings",
+    "product": "arion",
+    "min_tier": null,
+    "addon": "seo",
+    "availability": "live",
+    "plan": "the seo add-on"
+   },
+   "related": [],
+   "tourStep": "arion.arion_seo_rankings",
+   "inMenu": true,
+   "parent": null
+  },
+  {
    "id": "arion_website_overview",
    "kind": "page",
    "name": "Overview",
@@ -957,52 +991,12 @@
     "plan": "the seo add-on"
    },
    "related": [
-    "arion_seo_rankings",
     "arion_search_performance",
     "arion_seo_site_audit",
-    "arion_seo_redirects"
+    "arion_seo_redirects",
+    "arion_seo_links_mentions"
    ],
    "tourStep": "arion.arion_seo_overview",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "arion_seo_rankings",
-   "kind": "page",
-   "name": "Keywords & Rankings",
-   "product": "arion",
-   "area": "Digital Presence",
-   "section": "SEO",
-   "path": [
-    "Digital Presence",
-    "SEO",
-    "Keywords & Rankings"
-   ],
-   "route": "/app/services/arion_seo_rankings",
-   "answer": "Where you show up for each keyword, week by week. Research keywords, Add keyword and Competitors open as pop-ups; Competitor moves is a tab.",
-   "asks": [
-    "my google rankings",
-    "where do I rank",
-    "keywords"
-   ],
-   "synonyms": [
-    "Keywords & Rankings: what customers type, and where you show up"
-   ],
-   "feature": {
-    "key": "arion_seo_rankings",
-    "product": "arion",
-    "min_tier": null,
-    "addon": "seo",
-    "availability": "live",
-    "plan": "the seo add-on"
-   },
-   "related": [
-    "arion_seo_overview",
-    "arion_search_performance",
-    "arion_seo_site_audit",
-    "arion_seo_redirects"
-   ],
-   "tourStep": "arion.arion_seo_rankings",
    "inMenu": true,
    "parent": null
   },
@@ -1036,9 +1030,9 @@
    },
    "related": [
     "arion_seo_overview",
-    "arion_seo_rankings",
     "arion_seo_site_audit",
-    "arion_seo_redirects"
+    "arion_seo_redirects",
+    "arion_seo_links_mentions"
    ],
    "tourStep": "arion.arion_search_performance",
    "inMenu": true,
@@ -1076,9 +1070,9 @@
    },
    "related": [
     "arion_seo_overview",
-    "arion_seo_rankings",
     "arion_search_performance",
-    "arion_seo_redirects"
+    "arion_seo_redirects",
+    "arion_seo_links_mentions"
    ],
    "tourStep": "arion.arion_seo_site_audit",
    "inMenu": true,
@@ -1119,9 +1113,9 @@
    },
    "related": [
     "arion_seo_overview",
-    "arion_seo_rankings",
     "arion_search_performance",
-    "arion_seo_site_audit"
+    "arion_seo_site_audit",
+    "arion_seo_links_mentions"
    ],
    "tourStep": "arion.arion_seo_redirects",
    "inMenu": true,
@@ -1165,9 +1159,9 @@
    },
    "related": [
     "arion_seo_overview",
-    "arion_seo_rankings",
     "arion_search_performance",
-    "arion_seo_site_audit"
+    "arion_seo_site_audit",
+    "arion_seo_redirects"
    ],
    "tourStep": "arion.arion_seo_links_mentions",
    "inMenu": true,
@@ -1203,9 +1197,9 @@
    },
    "related": [
     "arion_seo_overview",
-    "arion_seo_rankings",
     "arion_search_performance",
-    "arion_seo_site_audit"
+    "arion_seo_site_audit",
+    "arion_seo_redirects"
    ],
    "tourStep": "arion.arion_seo_ai_search",
    "inMenu": true,
@@ -13617,10 +13611,9 @@
    "name": "SEO Keywords",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "SEO",
+   "section": "Keywords & Rankings",
    "path": [
     "Digital Presence",
-    "SEO",
     "Keywords & Rankings",
     "Research keywords or Add keyword"
    ],
@@ -13640,12 +13633,7 @@
     "availability": "live",
     "plan": "the seo add-on"
    },
-   "related": [
-    "arion_seo_overview",
-    "arion_seo_rankings",
-    "arion_search_performance",
-    "arion_seo_site_audit"
-   ],
+   "related": [],
    "tourStep": "arion.arion_seo_rankings",
    "inMenu": false,
    "parent": "arion_seo_rankings"
@@ -13656,10 +13644,9 @@
    "name": "SEO Competitors",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "SEO",
+   "section": "Keywords & Rankings",
    "path": [
     "Digital Presence",
-    "SEO",
     "Keywords & Rankings",
     "Competitors"
    ],
@@ -13681,12 +13668,7 @@
     "availability": "live",
     "plan": "the seo add-on"
    },
-   "related": [
-    "arion_seo_overview",
-    "arion_seo_rankings",
-    "arion_search_performance",
-    "arion_seo_site_audit"
-   ],
+   "related": [],
    "tourStep": "arion.arion_seo_rankings",
    "inMenu": false,
    "parent": "arion_seo_rankings"
@@ -13723,9 +13705,9 @@
    },
    "related": [
     "arion_seo_overview",
-    "arion_seo_rankings",
     "arion_search_performance",
-    "arion_seo_site_audit"
+    "arion_seo_site_audit",
+    "arion_seo_redirects"
    ],
    "tourStep": "arion.arion_seo_ai_search",
    "inMenu": false,
@@ -13737,10 +13719,9 @@
    "name": "Market Monitor",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "SEO",
+   "section": "Keywords & Rankings",
    "path": [
     "Digital Presence",
-    "SEO",
     "Keywords & Rankings",
     "Competitor moves tab"
    ],
@@ -13762,12 +13743,7 @@
     "availability": "live",
     "plan": "the seo add-on (authority)"
    },
-   "related": [
-    "arion_seo_overview",
-    "arion_seo_rankings",
-    "arion_search_performance",
-    "arion_seo_site_audit"
-   ],
+   "related": [],
    "tourStep": "arion.arion_seo_rankings",
    "inMenu": false,
    "parent": "arion_seo_rankings"
@@ -13876,9 +13852,9 @@
    },
    "related": [
     "arion_seo_overview",
-    "arion_seo_rankings",
     "arion_search_performance",
-    "arion_seo_site_audit"
+    "arion_seo_site_audit",
+    "arion_seo_redirects"
    ],
    "tourStep": "arion.arion_seo_site_audit",
    "inMenu": false,
@@ -13975,9 +13951,9 @@
    },
    "related": [
     "arion_seo_overview",
-    "arion_seo_rankings",
     "arion_search_performance",
-    "arion_seo_site_audit"
+    "arion_seo_site_audit",
+    "arion_seo_redirects"
    ],
    "tourStep": "arion.arion_seo_ai_search",
    "inMenu": false,

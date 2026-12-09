@@ -47,7 +47,7 @@ test("2 social hub: Posts and results opens on this month and later, earlier one
   assert.equal(isThisMonthOrLater("2026-12-01T00:00:00Z", dec9), true);
   assert.equal(isThisMonthOrLater("2026-12-20T10:00:00Z", dec9), true);
   const s = src("src/pages/myBrand/SocialCalendarPage.tsx");
-  assert.match(s, /showEarlier \? filtered : filtered\.filter\(\(p\) => isThisMonthOrLater/);
+  assert.match(s, /showEarlier \? chipOnly\(filtered\) : chipOnly\(filtered\)\.filter\(\(p\) => isThisMonthOrLater/);
   assert.match(s, /Show earlier \(\$\{earlierCount\}\)/);
   assert.match(s, /and upcoming: /);
   assert.match(src("src/styles/index.css"), /spark-usage-pill\[data-usage-meter="posts"\] \{ grid-column: 1 \/ -1; \}/);
