@@ -63,7 +63,7 @@ export const TOPIC: HelpTopic = {
         "Keep One-time (or pick Recurring for repeat work), type a Job title and pick the Location.",
         "Under When, pick a day on the calendar (Week, or Month for further out), then a time under Available times. Type a time instead takes any start and end and checks it against that day: if it overlaps another job it says so by name (Overlaps Jordan's 10:00 AM job), or says Outside working hours, and offers the nearest open times in one click; the time is only kept once you tick Book it anyway, with this warning; No time yet leaves it for later. If the day is full, Next open days shows buttons for the next days with room. Open times come in Morning, Afternoon and Evening groups.",
         "Add Customer notes (visible in portal), Internal team notes and any line items.",
-        "Click Create job; the buttons stay at the bottom of the window, so you do not scroll to find them. With no time picked it says No time picked above, so this makes the job without a day: you schedule it next, from the job. Save as draft keeps it unfinished.",
+        "Click Create job; the buttons stay at the bottom of the window, so you do not scroll to find them. With no time picked it says Not scheduled: no date and time picked above, so Create job saves it without a day: you schedule it next, from the job. Tapping a day on the week strip fills Start and End with that day (its first open time), so typing a time next edits a complete date and time; an empty or half-typed Start says Not scheduled and why, never silently. Save as draft keeps it unfinished.",
       ],
     },
     {

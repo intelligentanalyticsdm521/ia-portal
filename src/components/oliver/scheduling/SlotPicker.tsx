@@ -84,6 +84,8 @@ export function SlotPicker({
   const [showWeek, setShowWeek] = useState(false);
   // Codex r9: a tap on a Full day asks ONE inline question on that strip day ("Book anyway on a full day?" Yes).
   const [confirmFull, setConfirmFull] = useState<string | null>(null);
+  // D-OLIVER-NEWJOB-SCHEDULE-DROPPED (9 Dec 2026): once the owner has touched the When box, an empty or partial Start says "Not scheduled" and why.
+  const [touchedWhen, setTouchedWhen] = useState(false);
   // Codex r9: the strip opens on the first week with an open day when the preferred day is full (once, until the owner acts).
   const autoWeek = useRef({ done: false, steps: 0 });
   // A booked time the owner pressed (Codex r3: the 10:00 AM slot was taken): the nearest open times are offered in one click.
@@ -247,10 +249,12 @@ export function SlotPicker({
   }, [value?.startUtc, value?.endUtc]);
   const typedFullJobs = typedDay && typedDay !== "error" && typedDay.slots.length > 0 && openTimes(typedDay.slots).length === 0
     ? (typedDay.bookings?.length ?? 0) : null;
-  const status = typedStatus({
-    typedStart, typedEnd, range: typedRange, checking: typedChecking,
-    problems: typedCheck?.problems ?? [], anyway, fullJobs: typedFullJobs,
-  });
+  const status = compact && touchedWhen && !typedStart
+    ? { tone: "hold" as const, text: "Not scheduled: no date and time yet. Tap a day and a time, or type the date and time in Start." }
+    : typedStatus({
+      typedStart, typedEnd, range: typedRange, checking: typedChecking,
+      problems: typedCheck?.problems ?? [], anyway, fullJobs: typedFullJobs,
+    });
 
   // Codex r8: changing the date is ONE tap on the week strip. The typed time moves to that day (same clock time and length);
   // with nothing typed yet the day's open times open.
@@ -284,6 +288,15 @@ export function SlotPicker({
         return;
       }
     }
+    // D-OLIVER-NEWJOB-SCHEDULE-DROPPED: a day tapped with nothing typed FILLS Start and End (the day's first open time, else 9:00 AM),
+    // so typing a time next edits a complete date and time. Before, only the day highlighted, a bare "09:00" typed into the empty
+    // Start was not a date, and Create job saved the job with no schedule and no warning (Codex money-loop r11).
+    const r1 = cache[key(d)];
+    const first = r1 && r1 !== "error" ? openTimes(r1.slots)[0] : undefined;
+    const ns = first ? new Date(first.startUtc) : new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 0);
+    const ne = first ? new Date(first.endUtc) : new Date(+ns + duration * 60000);
+    setTouchedWhen(true);
+    applyTyped(localInput(ns.toISOString()), localInput(ne.toISOString()));
     setShowWeek(true);
   }
   // The strip follows a day typed into Start.
@@ -585,17 +598,17 @@ export function SlotPicker({
           <label className={`text-[11px] font-semibold uppercase tracking-wide text-slate-500${compact ? " min-w-[170px] flex-1" : ""}`}>
             Start
             <input type="datetime-local" value={typedStart} disabled={disabled}
-              onChange={(e) => applyTyped(e.target.value, typedEnd)}
+              onChange={(e) => { setTouchedWhen(true); applyTyped(e.target.value, typedEnd); }}
               className="mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs font-normal normal-case text-slate-900" />
           </label>
           <label className={`text-[11px] font-semibold uppercase tracking-wide text-slate-500${compact ? " min-w-[170px] flex-1" : ""}`}>
             End
             <input type="datetime-local" value={typedEnd} disabled={disabled}
-              onChange={(e) => applyTyped(typedStart, e.target.value)}
+              onChange={(e) => { setTouchedWhen(true); applyTyped(typedStart, e.target.value); }}
               className="mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs font-normal normal-case text-slate-900" />
           </label>
           {compact && (
-            <button type="button" data-slot-picker-see-week disabled={disabled} onClick={() => setShowWeek((v) => !v)}
+            <button type="button" data-slot-picker-see-week disabled={disabled} onClick={() => { setTouchedWhen(true); setShowWeek((v) => !v); }}
               className="min-h-[34px] rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-[#1A7DB5] hover:bg-slate-50">
               {showWeek ? "Hide times" : "See open times"}
             </button>

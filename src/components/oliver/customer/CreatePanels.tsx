@@ -625,8 +625,8 @@ export function JobCreatePanel({
       {/* Codex money loop r2 (9 Dec 2026, schedule-a-job): the buttons stay in view at the bottom of the window
           (sticky) instead of waiting at the end of the scroll, and a job made with no time says so. */}
       {!recurring && !picked && (
-        <div data-new-job-unscheduled-note style={{ fontSize: 12, color: "#5A7A8A" }}>
-          No time picked above, so this makes the job without a day. You can schedule it next, from the job.
+        <div data-new-job-unscheduled-note style={{ fontSize: 12, fontWeight: 600, color: "#92400E" }}>
+          Not scheduled: no date and time picked above, so Create job saves it without a day. You can schedule it next, from the job.
         </div>
       )}
       <div data-new-job-footer style={{ position: "sticky", bottom: 0, zIndex: 5, background: "#fff", display: "flex", gap: 8, justifyContent: "flex-end", padding: "8px 0", borderTop: "1px solid #F1F5F9" }}>
