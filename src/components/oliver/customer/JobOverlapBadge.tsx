@@ -18,10 +18,10 @@ export function JobOverlapBadge({ jobId, start, end, status, get }: {
     const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
     void get<DayAvailability>(daySlotsPath(key, 60)).then((r) => {
       if (!live) return;
-      const jobs = (r.bookings || []).map((b, i) => ({
-        id: (b as { id?: string | null }).id || `anon-${i}`, kind: "job", start: b.startUtc, end: b.endUtc, title: b.label,
-      }));
-      setNote(overlapNote(overlapsByJob(jobs).get(jobId)));
+      const bk = (r.bookings || []) as Array<{ id?: string | null; startUtc: string; endUtc: string; label: string; overlapChosen?: boolean }>;
+      const jobs = bk.map((b, i) => ({ id: b.id || `anon-${i}`, kind: "job", start: b.startUtc, end: b.endUtc, title: b.label }));
+      // "(you chose this)" only when THIS job was booked with Book it anyway (stored on the job).
+      setNote(overlapNote(overlapsByJob(jobs).get(jobId), bk.find((b) => b.id === jobId)?.overlapChosen));
     }).catch(() => undefined);
     return () => { live = false; };
   }, [jobId, start, end, status, get]);

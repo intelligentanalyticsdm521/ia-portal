@@ -44,6 +44,7 @@ export interface DayEvent {
   customer_name?: string | null;
   worker_count?: number | null;
   reschedule_requested?: boolean | null;
+  overlap_chosen?: boolean | null;
 }
 
 interface Props {
@@ -67,7 +68,7 @@ const hhmm = (d: Date) => d.toLocaleTimeString([], { hour: "numeric", minute: "2
 interface PendingCreate {
   customerId: string;
   kind: "job" | "quote";
-  subject: { kind: "company" | "person"; id: string } | null;
+  subject: { kind: "company" | "person"; id: string; viewAs?: "homeowner" | "business" | null } | null;
   prefill?: { scheduled_start: string; scheduled_end: string };
 }
 
@@ -172,7 +173,7 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
   // pressed, and a New quote pick still made a job. Continue now only opens
   // the customer window at the panel that was picked; the time rides along
   // into New job's start and end, and the job exists only after Create job.
-  function openCreate(slot: Slot, r: { customerId: string; kind: "job" | "quote"; subject?: { kind: "company" | "person"; id: string } | null }) {
+  function openCreate(slot: Slot, r: { customerId: string; kind: "job" | "quote"; subject?: { kind: "company" | "person"; id: string; viewAs?: "homeowner" | "business" | null } | null }) {
     setBooking(null);
     setPending({
       customerId: r.customerId,
@@ -277,7 +278,7 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
               const name = e.kind === "job" ? (e.job_title || e.title) : "Booking request";
               const who = e.customer_name ? ` · ${e.customer_name}` : "";
               // Codex money-loop r6: a job the owner chose to book over another says so on its block.
-              const clash = overlapNote(dayOverlaps.get(e.id));
+              const clash = overlapNote(dayOverlaps.get(e.id), e.overlap_chosen);
               const text = `${hhmm(new Date(e.start))} ${name}${who}${clash ? `. ${clash}` : ""}`;
               const tip = `${text}\n${c.label}: ${c.meaning}`;
               const place = {
@@ -329,6 +330,7 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
           customerId={pending.customerId || undefined}
           customerKind={pending.subject?.kind}
           customerLumenId={pending.subject?.id}
+          viewAs={pending.subject?.viewAs}
           initialSection={pending.kind === "quote" ? "quotes" : "jobs"}
           initialCreating={pending.kind}
           prefillJob={pending.prefill}

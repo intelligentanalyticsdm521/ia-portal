@@ -211,7 +211,7 @@ export function OliverJobBoardPage() {
   // opens with the location already chosen rather than asking a second time.
   const [pendingNew, setPendingNew] = useState<{
     customerId: string; kind: "job" | "quote";
-    subject?: { kind: "company" | "person"; id: string } | null;
+    subject?: { kind: "company" | "person"; id: string; viewAs?: "homeowner" | "business" | null } | null;
     viewAs?: "homeowner" | "business" | null;
   } | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -629,7 +629,7 @@ export function OliverJobBoardPage() {
           customerKind={pendingNew.subject?.kind}
           customerLumenId={pendingNew.subject?.id}
           initialCreating={pendingNew.kind}
-          viewAs={pendingNew.viewAs}
+          viewAs={pendingNew.viewAs ?? pendingNew.subject?.viewAs}
           onClose={() => setPendingNew(null)}
           onChanged={reload}
           api={{ get, post, patch, del }}

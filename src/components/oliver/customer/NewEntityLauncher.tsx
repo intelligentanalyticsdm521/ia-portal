@@ -73,7 +73,7 @@ export interface NewEntityLauncherProps {
     /** The site the work is at, when the customer has more than one. */
     locationId?: string | null;
     /** The customer as LUMEN addresses them, for the create panel below. */
-    subject?: { kind: "company" | "person"; id: string } | null;
+    subject?: { kind: "company" | "person"; id: string; viewAs?: "homeowner" | "business" | null } | null;
   }) => void;
 }
 
@@ -170,7 +170,8 @@ export function NewEntityLauncher({ defaultKind = "job", api, onCancel, onResolv
             customerId: chosenCustomerId || "",
             kind,
             locationId: picked.locationIds[0] ?? null,
-            subject: picked.customer ? { kind: picked.customer.kind, id: picked.customer.id } : null,
+            // The row the owner picked decides which record opens: a person row is the Homeowner, a company row the Business (Codex r6).
+            subject: picked.customer ? { kind: picked.customer.kind, id: picked.customer.id, viewAs: picked.customer.kind === "person" ? "homeowner" : "business" } : null,
           })}
           onBack={() => setStep("customer")}
         />

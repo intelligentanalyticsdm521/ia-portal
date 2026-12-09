@@ -29,11 +29,12 @@ export function overlapsByJob(jobs: OverlapJob[]): Map<string, OverlapOther[]> {
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
-/** "Overlaps Dana's 1:00 PM job (you chose this)". */
-export function overlapNote(others: OverlapOther[] | undefined): string | null {
+/** "Overlaps Dana's 1:00 PM job". "(you chose this)" is added ONLY when this job was booked with "Book it anyway"
+ *  (`chosen`, stored on the job, migration 380): any other overlap makes no claim about who caused it. */
+export function overlapNote(others: OverlapOther[] | undefined, chosen?: boolean | null): string | null {
   if (!others?.length) return null;
   const first = others[0];
-  return `Overlaps ${first.label}'s ${clock(first.start)} job${others.length > 1 ? ` and ${others.length - 1} more` : ""} (you chose this)`;
+  return `Overlaps ${first.label}'s ${clock(first.start)} job${others.length > 1 ? ` and ${others.length - 1} more` : ""}${chosen === true ? " (you chose this)" : ""}`;
 }
 
 /** How many overlapping pairs a day holds (a job on top of another job is one overlap). */

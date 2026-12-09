@@ -196,6 +196,7 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
         title: eTitle.trim(),
         scheduled_start: eTime ? eTime.startUtc : null,
         scheduled_end: eTime ? eTime.endUtc : null,
+        ...(eTime?.overridden ? { schedule_overlap_chosen: true } : {}),
         team_notes: eNotes,
         notify_customer: eEmail,
       });

@@ -78,7 +78,7 @@ test("5. jobs booked on top of each other say so: note, day count 'Full, 1 overl
   ];
   const m = overlapsByJob(jobs);
   assert.deepEqual([...m.keys()].sort(), ["job:a", "job:b"], "only live jobs that overlap; cancelled and booking requests never");
-  assert.match(overlapNote(m.get("job:a")), /^Overlaps Riley's 9:00 AM job \(you chose this\)$/);
+  assert.match(overlapNote(m.get("job:a")), /^Overlaps Riley's 9:00 AM job$/);
   assert.equal(overlapNote(m.get("job:c")), null);
   assert.equal(overlapCountOfDay(jobs), 1);
   assert.equal(dayCountText(0, 1, "full"), "Full, 1 overlap");
@@ -87,7 +87,7 @@ test("5. jobs booked on top of each other say so: note, day count 'Full, 1 overl
   const g = src("src/components/UnifiedCalendarGrid.tsx");
   assert.match(g, /dayCountText\(openCountOf\(dayKey\), overlapCountOfDay\(eventsByDay\[dayKey\] \|\| \[\]\)/);
   assert.match(g, /data-job-overlap/); assert.match(g, /\(overlap\)/);
-  assert.match(src("src/components/oliver/DaySchedulePanel.tsx"), /overlapNote\(dayOverlaps\.get\(e\.id\)\)/);
+  assert.match(src("src/components/oliver/DaySchedulePanel.tsx"), /overlapNote\(dayOverlaps\.get\(e\.id\), e\.overlap_chosen\)/);
   const s = src("src/components/oliver/scheduling/SlotPicker.tsx");
   assert.match(s, /data-slot-picker-overlaps/); assert.match(s, /dayCountText\(openCountOfDay\(r\), n, ""\)/);
 });
@@ -118,7 +118,7 @@ test("8. the same overlapping job named three times is said once, with how many 
 
 test("9. a job's own screen says which job it overlaps, from the day's jobs (each with its id)", () => {
   const b = src("src/components/oliver/customer/JobOverlapBadge.tsx");
-  assert.match(b, /overlapNote\(overlapsByJob\(jobs\)\.get\(jobId\)\)/);
+  assert.match(b, /overlapNote\(overlapsByJob\(jobs\)\.get\(jobId\), bk\.find/);
   assert.match(b, /data-job-overlap/);
   assert.match(src("src/components/oliver/customer/JobDetailPanel.tsx"), /<JobOverlapBadge jobId=\{job\.id\} start=\{job\.scheduledDate\}/);
 });

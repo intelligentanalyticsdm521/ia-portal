@@ -40,6 +40,8 @@ export interface UnifiedEvent {
   customer_name?: string | null;
   worker_count?: number | null;
   reschedule_requested?: boolean | null;
+  /** True only on a job booked over another with "Book it anyway" (migration 380). */
+  overlap_chosen?: boolean | null;
 }
 
 /** How a consumer wants one chip drawn. */
@@ -340,7 +342,7 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
                     : null;
                   const canDrag = !!onDropJob && !!jobId;
                   const look = present?.(e);
-                  const note = overlapNote(overlaps.get(e.id));
+                  const note = overlapNote(overlaps.get(e.id), e.overlap_chosen);
                   const label = `${look?.label ?? e.title}${note ? " (overlap)" : ""}`;
                   const tip = `${look?.tip ?? e.title}${note ? `. ${note}` : ""}`;
                   const Chip = onEventClick ? "button" : "div";
@@ -451,8 +453,8 @@ function DayDetailModal({ dayKey, events, overlaps, onClose, onOutsideClick, bod
                   <div className="text-[11px] text-slate-500 mt-0.5">
                     {time}{endTime ? ` – ${endTime}` : ""}
                   </div>
-                  {overlapNote(overlaps.get(e.id)) && (
-                    <div className="mt-0.5 text-[11px] font-semibold text-amber-800" data-job-overlap>{overlapNote(overlaps.get(e.id))}</div>
+                  {overlapNote(overlaps.get(e.id), e.overlap_chosen) && (
+                    <div className="mt-0.5 text-[11px] font-semibold text-amber-800" data-job-overlap>{overlapNote(overlaps.get(e.id), e.overlap_chosen)}</div>
                   )}
                 </div>
                 {refUrl && (

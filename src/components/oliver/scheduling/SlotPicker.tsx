@@ -39,11 +39,12 @@ interface SlotsResp {
   duration_minutes: number;
   using_default_hours: boolean;
   increment_minutes?: number;
-  bookings?: Array<{ startUtc: string; endUtc: string; label: string }>;
+  bookings?: Array<{ startUtc: string; endUtc: string; label: string; id?: string | null; overlapChosen?: boolean }>;
   slots: PickerSlot[];
 }
 
-export interface PickedTime { startUtc: string; endUtc: string }
+/** `overridden`: the owner ticked "Book it anyway" over a warning (a booked job or outside hours). Stored on the job (migration 380). */
+export interface PickedTime { startUtc: string; endUtc: string; overridden?: boolean }
 
 export interface SlotPickerProps {
   /** Minutes the work takes; the open times are the starts that fit it. */
@@ -166,8 +167,8 @@ export function SlotPicker({
     const jobs = r.bookings.map((x, i) => ({ id: String(i), kind: "job", start: x.startUtc, end: x.endUtc, title: x.label }));
     const n = overlapCountOfDay(jobs);
     if (!n) return null;
-    const first = [...overlapsByJob(jobs).values()][0];
-    return `${dayCountText(openCountOfDay(r), n, "")}. ${overlapNote(first)}`;
+    const [firstId, first] = [...overlapsByJob(jobs).entries()][0];
+    return `${dayCountText(openCountOfDay(r), n, "")}. ${overlapNote(first, r.bookings[Number(firstId)]?.overlapChosen)}`;
   };
   const pickWanted = (d: Date, s: { startUtc: string; endUtc: string }) => { cal.setDay(d); onChange({ startUtc: s.startUtc, endUtc: s.endUtc }); };
 
@@ -202,7 +203,7 @@ export function SlotPicker({
     if (!typedRange) { onChange(null); return; }
     if (typedChecking) return;
     if (typedCheck && typedCheck.problems.length && !anyway) { onChange(null); return; }
-    onChange({ startUtc: typedRange.start.toISOString(), endUtc: typedRange.end.toISOString() });
+    onChange({ startUtc: typedRange.start.toISOString(), endUtc: typedRange.end.toISOString(), ...(typedCheck && typedCheck.problems.length && anyway ? { overridden: true } : {}) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed, typedRange, typedChecking, typedCheck?.problems.join("|"), anyway]);
   function applyTyped(s: string, e: string) { setTypedStart(s); setTypedEnd(e); }

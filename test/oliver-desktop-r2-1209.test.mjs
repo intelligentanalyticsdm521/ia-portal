@@ -60,7 +60,7 @@ test("Contacts: 'name added' notice opens the new customer; the list pages at 50
 
 test("quote customer search: a business matches its people and says who (matched_contact)", () => {
   const p = src("src/components/customers/CustomerLocationPicker.tsx");
-  assert.match(p, /data-picker-matched-contact[\s\S]{0,120}works here/);
+  assert.match(p, /data-picker-row-type[\s\S]{0,120}pickerRowTypeLabel\(row\)/);
 });
 
 test("Invoices: only the latest read fills the list, so an Unpaid landing never shows an older All read", () => {
