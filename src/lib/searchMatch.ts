@@ -8,6 +8,28 @@ export function queryWords(query: string): string[] {
   return query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 }
 
+/** `'a'`, `'a' and 'b'`, `'a', 'b' and 'c'`. */
+function quoted(ws: string[]): string {
+  const q = ws.map((w) => `'${w}'`);
+  return q.length <= 1 ? q.join("") : `${q.slice(0, -1).join(", ")} and ${q[q.length - 1]}`;
+}
+
+/**
+ * The line above the results when no page or How To holds every typed word (Codex rest r7, search-for-grants-help):
+ * "Nothing matches both 'visual' and 'analytics'. Closest matches for 'analytics':". null when it does not apply.
+ */
+export function noMatchAllLine(words: string[], closest: string[]): string | null {
+  const ws = [...new Set(words)];
+  if (ws.length < 2 || closest.length === 0) return null;
+  return `Nothing matches ${ws.length === 2 ? "both" : "all of"} ${quoted(ws)}. Closest matches for ${quoted(closest)}:`;
+}
+
+/** The typed words found in `text`, in the order typed. */
+export function wordsIn(text: string, words: string[]): string[] {
+  const t = text.toLowerCase();
+  return [...new Set(words)].filter((w) => w && t.includes(w));
+}
+
 export interface TextPart { text: string; hit: boolean }
 
 /** `text` cut into pieces, the ones holding a query word marked. Longest words first so "analytics" wins over "an". */

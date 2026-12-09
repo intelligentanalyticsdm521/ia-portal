@@ -30,7 +30,7 @@ import { useAgencyWorkspace } from "../hooks/useAgencyWorkspace";
 // Help lists (help/helpTree.ts): the walkthroughs and their sections, each with Tour,
 // Self Guided and Read it (its How To page).
 import { searchHelpTree, type HelpMatchWhy, type HelpTreeGroup, type HelpTreeSection } from "../help/helpTree";
-import { highlightParts, pageMatch, queryWords, type MatchWhy } from "../lib/searchMatch";
+import { highlightParts, noMatchAllLine, pageMatch, queryWords, wordsIn, type MatchWhy } from "../lib/searchMatch";
 import { wantHelpBusiness } from "../help/useHelpBusiness";
 import { useHelpTree } from "../help/useHelpTree";
 import { docRoute } from "../help/helpDocs";
@@ -291,7 +291,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
         <div className="min-w-0 flex-1">
           <div className="text-sm font-medium text-slate-900 truncate"><Hl text={s.label} /></div>
           <div className="text-[11px] text-slate-500 truncate">{g.label}</div>
-          <div className="text-[11px] text-slate-500 truncate" data-search-why>Matched in {why.where}{why.where === "name" ? "" : ": "}{why.where === "name" ? null : <Hl text={why.text} />}</div>
+          <div className="text-[11px] text-slate-500 truncate" data-search-why>Matched in {why.where}{why.where === "name" ? "" : ": "}{why.where === "name" ? null : <Hl text={why.text} />}{why.weak && wordsIn(why.text, words).length ? <span data-search-matched-word>{` (matched ${wordsIn(why.text, words).map((w) => `'${w}'`).join(" and ")} only)`}</span> : null}</div>
         </div>
         <div className="flex items-center gap-1 flex-shrink-0">
           <button type="button" className={walkBtn} onClick={() => run(s.tourStepId, "explain", "section")}>Tour</button>
@@ -336,6 +336,10 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
     ...helpStrong.slice(best?.kind === "section" ? 1 : 0).map(({ group: g, section: s, why }) => ({ node: sectionRow(g, s, why) })),
   ];
 
+  // Nothing holds every typed word: say so above the results, and name the word the closest ones do hold.
+  const closestWords = partialWords.length ? partialWords : [...new Set(helpWeak.flatMap((x) => wordsIn(x.why.text, words)))];
+  const noAllLine = strongResults.length === 0 && help.groups.length === 0 && helpStrong.length === 0 ? noMatchAllLine(words, closestWords) : null;
+
   return (
     <IadmModal
       open={open}
@@ -364,6 +368,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
               No matching routes. Try Ask IDA for help finding what you need.
             </div>
           )}
+          {noAllLine && <div className="px-3 pb-1 text-xs font-medium text-slate-700" data-search-no-all role="status">{noAllLine}</div>}
           {best && (
             <div className="mb-2" data-search-best-block>
               <div className={headCls}>Best match</div>
