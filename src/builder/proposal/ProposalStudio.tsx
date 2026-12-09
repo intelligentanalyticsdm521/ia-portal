@@ -1876,8 +1876,8 @@ function CustomerFields({
             </button>
           </span>
           <span data-locations-maps-hint="1">
-            To measure the maps for several locations at once and review each one before you send, close this and start from
-            Home &gt; Quick actions &gt; + New proposal: pick the customer and the template, tick the locations, then press Fill the proposal.
+            Add a location with + Add another location above. To measure the maps for all the ticked locations at once and review each one before you send, open
+            Invoicing &amp; Administration &gt; Billing &gt; Quotes &amp; Proposals &gt; Create a proposal: pick the customer and the template, tick the locations, then press Fill the proposal.
           </span>
         </span>
       )}

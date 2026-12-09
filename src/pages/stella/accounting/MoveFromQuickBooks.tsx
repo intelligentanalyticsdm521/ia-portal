@@ -41,7 +41,7 @@ import {
   errorSentence, newMoveId, UNCONFIRMED_WARNING, REPLACES_WARNING, type MoveScope, type UnclearedLine, type CameOver,
   dayBefore, qboWays, qboConsent, qboReadLines, qboReadLineLabel, qboReadLineCount, readAtTime, QBO_READING, whatWeReadRows,
   QBO_WHAT_WE_READ, qboReadAs, qboRowReadAt, qboTaxIdNote, QBO_TAX_ID_DROP, QBO_TEN99_NOTE, QBO_BANK_STILL_TYPED,
-  qboBringInSentence, qboConnectedLine, qboProblem, tickedKinds, QBO_FILES_ONLY_LINE, type QboStatus,
+  qboBringInSentence, qboConnectedLine, qboProblem, tickedKinds, groupFileSteps, QBO_FILES_ONLY_LINE, type QboStatus,
 } from "./moveQboWords";
 
 // ── what the server answers ──────────────────────────────────────────────────
@@ -485,21 +485,8 @@ export function MoveStartView({ scope, start, onStart, fileNames, onFiles, onRem
         actions={<button type="button" style={linkBtn} onClick={copy} data-tour="move-qbo-copy"><Copy size={12} style={{ verticalAlign: -2, marginRight: 4 }} />{copied ? "Copied" : "Copy steps"}</button>}
       >
         {!ways && <div data-files-only-line style={{ ...sub, marginBottom: 8 }}>{QBO_FILES_ONLY_LINE}</div>}
-        <ol data-tour="move-qbo-files" data-checklist-grid style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 6 }}>
-          {steps.map((f, i) => {
-            const got = ticked.has(f.kind);
-            return (
-            <li key={f.kind} data-file-kind={f.kind} data-ticked={got ? "yes" : "no"} style={{ display: "flex", gap: 8, alignItems: "flex-start", border: "1px solid #F1F5F9", borderRadius: 8, padding: "6px 8px", minWidth: 0 }}>
-              <span aria-label={got ? "Dropped" : `File ${i + 1}`} style={{ flexShrink: 0, width: 18, height: 18, borderRadius: 999, background: got ? "#15803D" : "#FDF1F7", color: got ? "#fff" : STELLA_RASPBERRY, fontSize: 10, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{got ? "✓" : i + 1}</span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24" }}>{f.report} {f.note && <span style={{ ...faint, fontWeight: 400 }}>{f.note}</span>}</div>
-                <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 1, lineHeight: 1.3 }}>{f.path} <span style={{ ...faint, whiteSpace: "nowrap" }}>{f.when}</span></div>
-              </div>
-            </li>
-            );
-          })}
-        </ol>
-        <DropZone onFiles={onFiles} busy={busy} />
+        <div data-upload-top>
+          <DropZone onFiles={onFiles} busy={busy} />
         {fileNames.length > 0 && (
           <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
             {fileNames.map((n) => (
@@ -511,7 +498,28 @@ export function MoveStartView({ scope, start, onStart, fileNames, onFiles, onRem
             {onCheck && <DbButton variant="ghost" onClick={onCheck} disabled={busy}>Check them</DbButton>}
           </div>
         )}
-        <div style={{ ...faint, marginTop: 8 }}>You can drop more later. Nothing comes over until step 3.</div>
+          <div style={{ ...faint, marginTop: 8 }}>You can drop more later. Nothing comes over until step 3.</div>
+        </div>
+        {groupFileSteps(steps).map((g) => (
+          <div key={g.title} data-file-group={g.title} style={{ marginTop: 12 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".04em", color: "#5A7A8A", marginBottom: 6 }}>{g.title}</div>
+            <ol data-tour={g.title === "Needed" ? "move-qbo-files" : undefined} data-checklist-grid style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 6 }}>
+          {g.steps.map((f) => {
+              const i = steps.indexOf(f);
+              const got = ticked.has(f.kind);
+              return (
+              <li key={f.kind} data-file-kind={f.kind} data-ticked={got ? "yes" : "no"} style={{ display: "flex", gap: 8, alignItems: "flex-start", border: "1px solid #F1F5F9", borderRadius: 8, padding: "6px 8px", minWidth: 0 }}>
+                <span aria-label={got ? "Dropped" : `File ${i + 1}`} style={{ flexShrink: 0, width: 18, height: 18, borderRadius: 999, background: got ? "#15803D" : "#FDF1F7", color: got ? "#fff" : STELLA_RASPBERRY, fontSize: 10, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{got ? "✓" : i + 1}</span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24" }}>{f.report} {f.note && <span style={{ ...faint, fontWeight: 400 }}>{f.note}</span>}</div>
+                  <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 1, lineHeight: 1.3 }}>{f.path} <span style={{ ...faint, whiteSpace: "nowrap" }}>{f.when}</span></div>
+                </div>
+              </li>
+              );
+            })}
+              </ol>
+          </div>
+        ))}
       </DbCard>}
     </>
   );

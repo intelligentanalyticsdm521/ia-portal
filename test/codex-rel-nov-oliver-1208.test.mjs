@@ -31,7 +31,7 @@ test("proposal-for-several-places: Document Studio shows a covered count, Select
   assert.match(s, /locations covered\. Click a name to add or remove it\./);
   assert.match(s, /Select all locations/);
   assert.match(s, /data-locations-all="1"/);
-  assert.match(s, /Home &gt; Quick actions &gt; \+ New proposal: pick the customer and the template, tick the locations, then press Fill the proposal\./);
+  assert.match(s, /Quotes &amp; Proposals &gt; Create a proposal: pick the customer and the template, tick the locations, then press Fill the proposal\./);
 });
 
 test("proposal-template-history: Document Design says proposal templates are in Document Studio and what is kept", () => {

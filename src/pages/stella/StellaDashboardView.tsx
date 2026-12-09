@@ -25,6 +25,7 @@ import { AlertCircle, ArrowRight, CheckCircle2, CircleDot, Lock } from "lucide-r
 import { STELLA_RASPBERRY, STELLA_PETAL } from "./stellaTheme";
 import { SetupChecklistCard } from "../../components/SetupChecklistCard";
 import { MoveFromQuickBooksLine } from "../../components/MoveFromQuickBooksLine";
+import { MOVE_LINE, MOVE_ROUTES } from "./accounting/moveQboWords";
 import { allStepsDone, type StellaSetupStep } from "./stellaSetupSteps";
 import {
   needsFor, needsSummary, setupStepsFor, shortcutsFor, STELLA_WORKFLOWS_LINK, workflowsLinkFor, dashboardTabs, dashboardTabFrom,
@@ -63,6 +64,12 @@ export function StellaDashboardView({
   const setTab = (key: string) => { const next = new URLSearchParams(params); if (key === "needs") next.delete("tab"); else next.set("tab", key); setParams(next, { replace: true }); };
   return (
     <>
+      {showMoveLine && !allowedServiceKeys && (
+        // Codex nov r3: a direct way to the page from the Dashboard itself, not only from the Set up tab.
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 6 }}>
+          <Link to={MOVE_ROUTES.stella} data-move-qbo-direct style={{ fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY }}>{MOVE_LINE.button}</Link>
+        </div>
+      )}
       <StellaTabs tabs={dashboardTabs(tiles)} active={tab} onChange={setTab} dataTour="stella-dashboard-tabs" />
 
       <div data-pane="setup" hidden={tab !== "setup"} data-tour="stella-dashboard-setup">

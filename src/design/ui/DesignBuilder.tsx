@@ -53,7 +53,7 @@ import { partStudioTitle, regionsFor, siteMenuItems, siteParts, type PartKind, t
 import { builderStart } from "../studioOpen";
 import { replaceWidget } from "../editOps";
 import { markWordsIn, widgetWithWords } from "../email/heldWords";
-import { webStudioTemplates, newFromTemplate, startPanelWords, type StudioKind, type StudioTemplate } from "../studioTemplates";
+import { webStudioTemplates, newFromTemplate, type StudioKind, type StudioTemplate } from "../studioTemplates";
 import { STUDIOS, studioOfMode, widgetsForStudio, type StudioId } from "../studios";
 import { StudioTemplatePicker, type StudioTemplatePickerProps } from "./StudioTemplatePicker";
 import { PageSearchFields } from "./PageSearchFields";
@@ -1150,11 +1150,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     };
     const list = props.startTemplates ?? [sample];
     return (
-      <Shell onClose={props.onClose} backLabel={props.backLabel} product={product} title={props.studioName ?? studio.name}>
-        <div data-testid="studio-start-panel" style={{ padding: "28px 24px", color: "#E2E8F0", display: "grid", gap: 6, fontSize: 14 }}>
-          <strong style={{ fontSize: 16 }}>{startPanelWords(list).heading}</strong>
-          {startPanelWords(list).lines.map((l) => <span key={l}>{l}</span>)}
-        </div>
+      <Shell backdrop onClose={props.onClose} backLabel={props.backLabel} product={product} title={props.studioName ?? studio.name}>
         <StudioTemplatePicker kind={kind} templates={list} kit={props.kit} product={product} z={1300} notice={props.startNotice ?? null} versions={props.startVersions}
           onClose={props.onClose}
           onBlank={() => setSiteRaw(props.blank())}
@@ -3182,7 +3178,7 @@ export function studioTitle(o: { mode: ModeId; studioName?: string; studio?: str
   return `${studio} · ${n || "Untitled"}`;
 }
 
-function Shell({ title, toolbar, onClose, backLabel, product, children }: { title: string; toolbar?: React.ReactNode; onClose: () => void; backLabel?: string; product: BuilderProduct; children: React.ReactNode }) {
+function Shell({ title, toolbar, onClose, backLabel, product, backdrop = false, children }: { title: string; toolbar?: React.ReactNode; onClose: () => void; backLabel?: string; product: BuilderProduct; /** The start window is the one dialog: the studio behind it is a picture, not a second dialog that takes clicks. */ backdrop?: boolean; children: React.ReactNode }) {
   // The Ask ARGUS bubble steps aside while a builder owns the screen.
   useEffect(() => openBuilder(), []);
   useEffect(() => {
@@ -3193,7 +3189,7 @@ function Shell({ title, toolbar, onClose, backLabel, product, children }: { titl
   // A portal to <body>: a door inside a page header (Social Studio, Design Studio)
   // sits in a stacking context the side menu would otherwise cover.
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={title} data-testid="design-builder" data-tour="ds-shell" style={{ position: "fixed", inset: 0, zIndex: DESIGN_BUILDER_Z, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif" }}>
+    <div {...(backdrop ? { "aria-hidden": true, "data-studio-backdrop": "1" } : { role: "dialog", "aria-modal": true, "aria-label": title })} data-testid="design-builder" data-tour="ds-shell" style={{ position: "fixed", inset: 0, zIndex: DESIGN_BUILDER_Z, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif", ...(backdrop ? { pointerEvents: "none" } : null) }}>
       {/* The bar wears its product's color as the rule under it, as every builder's does (walk 11 Nov 2026 step 1.6). */}
       <div style={{ ...bar, borderBottom: `3px solid ${productColor(product)}` }} data-builder-product={product}>
         <button type="button" style={ghost} onClick={onClose} aria-label={backLabel ?? "Back"} data-tour="ds-back">← {backLabel ?? "Back"}</button>
