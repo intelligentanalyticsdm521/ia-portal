@@ -290,6 +290,9 @@ export interface DoConversation {
 
 export const DO_BASE = "/api/v1/argus/do";
 const enc = (s: string) => encodeURIComponent(s);
+/** What IDA did, narrowed (LUMEN doer/history.js pageHistory). from/to are ISO instants (a day's start and the next day's start). */
+export interface HistoryQuery { before?: string | null; from?: string | null; to?: string | null; failedOnly?: boolean; q?: string }
+
 export const DO_PATHS = Object.freeze({
   ask: DO_BASE,
   enabled: `${DO_BASE}/enabled`,
@@ -302,6 +305,16 @@ export const DO_PATHS = Object.freeze({
   card: (cardId: string) => `${DO_BASE}/cards/${enc(cardId)}`,
   /** Settings > IDA > What IDA did (11 Nov 2026). */
   history: `${DO_BASE}/actions?limit=50`,
+  /** What IDA did, narrowed: before (the Load older cursor), from/to (ISO instants), failed only, words (Rest r2, 9 Dec 2026). */
+  historyFor: (o: HistoryQuery = {}) => {
+    const p = new URLSearchParams({ limit: "50" });
+    if (o.before) p.set("before", o.before);
+    if (o.from) p.set("from", o.from);
+    if (o.to) p.set("to", o.to);
+    if (o.failedOnly) p.set("status", "failed");
+    if (o.q && o.q.trim()) p.set("q", o.q.trim());
+    return `${DO_BASE}/actions?${p.toString()}`;
+  },
   /** Ask IDA's Needs you (16 Nov 2026): every card still waiting for the owner's OK, with its chat. */
   waiting: `${DO_BASE}/waiting`,
 });
@@ -740,7 +753,7 @@ export interface ArgusDoApi {
   /** A playbook card's answer (POST /argus/do/cards/:cardId). */
   answerCard: (cardId: string, answer: CardAnswer) => Promise<DoAnswer>;
   /** Settings > IDA > What IDA did: GET /argus/do/actions, the raw answer (lib/idaSettings.ts readHistory reads it). */
-  history: () => Promise<unknown>;
+  history: (o?: HistoryQuery) => Promise<unknown>;
   /** Ask IDA's Needs you: every card still waiting for the owner's OK (GET /argus/do/waiting). */
   waiting: () => Promise<WaitingCard[]>;
 }
@@ -776,7 +789,7 @@ export function createArgusDoApi(t: DoTransport): ArgusDoApi {
     summary: async (date) => readSummary(await t.get<unknown>(DO_PATHS.summary(date))),
     conversation: async (id) => readConversation(await t.get<unknown>(DO_PATHS.conversation(id))),
     answerCard: async (cardId, answer) => readAnswer(await t.post<unknown>(DO_PATHS.card(cardId), { answer })),
-    history: async () => t.get<unknown>(DO_PATHS.history),
+    history: async (o) => t.get<unknown>(o ? DO_PATHS.historyFor(o) : DO_PATHS.history),
     waiting: async () => readWaiting(await t.get<unknown>(DO_PATHS.waiting)),
   };
 }

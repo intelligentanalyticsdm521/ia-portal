@@ -568,6 +568,13 @@ export const ARGUS_PAGES: PageContentMap = {
         placement: "top",
         whenMissing: "Nothing yet: when IDA does work for you, it shows here with what allowed it. Press Next.",
       },
+      {
+        title: "Find an older one",
+        body: "Search looks in what IDA did. What happened set to Failed only shows just the work that did not work. From day and To day pick a day or a stretch. Load older under the list adds the next 50. Clear puts everything back.",
+        targetSelector: '[data-ida-history-filter]',
+        placement: "bottom",
+        whenMissing: "The search and day pickers show once IDA has done some work. Press Next.",
+      },
     ],
   },
   // ARGUS > Connections (11 Nov 2026: moved from FORGE's Integrations & Software; the keys are unchanged).

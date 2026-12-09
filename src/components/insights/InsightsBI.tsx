@@ -41,7 +41,7 @@ import {
   fmtValue, groupAddress, groupInsights, groupVisuals, insightHeadline, insightKpi, insightMeaning, insightReport, insightTarget,
   kpiAgainst, kpiChange, kpiOf, levelOf, modelDeltaShort, NEAR_ZERO_PCT, modelSeriesLength, overviewAddress, overviewKpiKeys, overviewVisuals, panelInsights, projectionOf,
   areaBlankLabel, recordsPage, reportAddress, reportHeadline, reportName, reportRows, reportTotal, sectionOfReport, sectionReport, sharesHomeKey, tabLinks, trailingGap, unusualMonths,
-  kpiValueWords, windowSentence, PRODUCT_SCORE_HELP, kpiTileName, kpiBaseLabel, kpiWindowLabel, groupKpis, modelKindOf,
+  kpiValueWords, windowSentence, PRODUCT_SCORE_HELP, kpiTileName, kpiAverageNote, kpiPeriodNote, kpiBaseLabel, kpiWindowLabel, groupKpis, modelKindOf,
   type ActiveFilter, type AreaInsights, type BIAddress, type BIInsight, type BIProduct, type Dimension, type Kpi,
   type ReportRow, type VisualSpec,
 } from "../../analytics/insightsBI";
@@ -417,11 +417,11 @@ function Seg<T extends string | number>({ label, value, options, onPick, tour }:
 
 interface Tile { k: Kpi | null; hero?: { label: string; score: number | null; prior: number | null; spark: Array<number | null> }; to?: string; onClick?: () => void; on?: boolean; dim?: boolean }
 
-function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; mode: Mode }) {
+function KpiTile({ t, a, color, mode, tall = false }: { t: Tile; a: BIAddress; color: string; mode: Mode; tall?: boolean }) {
   // On a phone a tile's name may take two lines (SPARK builder's phone note, 29 Nov 2026: ARION Trends read
   // "Visits (people who stayed ..." at 390); the tile grows to fit it. Wider screens keep one line.
   const phone = mode === "phone";
-  const cls = `group relative grid ${phone ? "min-h-[76px] grid-rows-[auto_1fr_16px]" : "h-[76px] grid-rows-[16px_1fr_16px]"} min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-1.5 rounded-[10px] border px-3 pb-2 pt-[9px] text-left transition-shadow hover:shadow-md ${phone ? "w-full" : ""}`;
+  const cls = `group relative grid ${phone ? (tall ? "min-h-[92px] grid-rows-[auto_14px_1fr_16px]" : "min-h-[76px] grid-rows-[auto_1fr_16px]") : (tall ? "h-[92px] grid-rows-[16px_14px_1fr_16px]" : "h-[76px] grid-rows-[16px_1fr_16px]")} min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-1.5 rounded-[10px] border px-3 pb-2 pt-[9px] text-left transition-shadow hover:shadow-md ${phone ? "w-full" : ""}`;
   const nameCls = phone ? "col-span-2 line-clamp-2 [overflow-wrap:anywhere] text-[11.5px] leading-4" : "col-span-2 truncate text-[11.5px]";
   const style: React.CSSProperties = { borderColor: t.on ? ACCENT : LINE, boxShadow: t.on ? `inset 0 0 0 1px ${ACCENT}` : undefined, opacity: t.dim ? 0.4 : 1 };
   let body: ReactNode;
@@ -433,6 +433,7 @@ function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; 
     body = (
       <>
         <span className={`${nameCls} text-[#C5CCE6]`}>{t.hero.label}</span>
+        {tall && <span className="col-span-2" aria-hidden />}
         <span className="self-center whitespace-nowrap text-[23px] font-semibold leading-7 tracking-tight">{t.hero.score ?? "n/a"}</span>
         <span className="self-center"><Spark data={t.hero.spark} color="#22C3D6" w={mode === "phone" ? 54 : 70} /></span>
         <span className="col-span-2 truncate text-[11.5px] text-[#C5CCE6]">
@@ -446,10 +447,12 @@ function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; 
     style.background = "#fff";
     // PBP-26: the tile's name says what its number is ("Income a month" over a window; "in 3 months" for a forecast).
     const name = kpiTileName(k, a);
+    const avgNote = kpiAverageNote(k, a);
     tip = `${name}|${kpiValueWords(k, a, k.area?.group === "intelligence")}${k.prior != null ? `|${fmtValue(k.prior, k.format)} ${COMPARE_LABEL[a.compare].toLowerCase()}` : ""}${k.unmeasured ? `|${plainWords(k.unmeasured)}` : ""}`;
     body = (
       <>
         <span className={nameCls} style={{ color: SLATE }}>{name}</span>
+        {tall && <span className="col-span-2 truncate text-[10.5px] leading-[14px] text-slate-400" data-bi-kpi-note data-bi-kpi-average={avgNote ? "" : undefined}>{avgNote || ""}</span>}
         <span className={`self-center whitespace-nowrap font-semibold leading-7 tracking-tight text-slate-900 ${fmtValue(k.value, k.format).length > 7 ? "text-[18px]" : "text-[23px]"}`}>{k.unmeasured ? "n/a" : fmtValue(k.value, k.format)}</span>
         <span className="self-center"><Spark data={k.spark} color={color} w={mode === "phone" ? 54 : 70} /></span>
         <span className="col-span-2 truncate text-[11.5px] text-slate-500">
@@ -465,12 +468,17 @@ function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; 
 }
 
 function KpiBand({ tiles, a, color, mode }: { tiles: Tile[]; a: BIAddress; color: string; mode: Mode }) {
+  // The line beside the cards says what an averaged card is (Codex rest r2, 9 Dec 2026).
+  const averaged = tiles.some((t) => t.k && kpiAverageNote(t.k, a));
   return (
-    <div data-tour="insights-kpis" data-bi-kpis
-      // PBP-44 (28 Nov 2026): on a phone the tiles are two to a row, all on screen; the sideways strip
-      // cut the third tile at the edge until it was scrolled.
-      className={mode === "phone" ? "grid grid-cols-2 gap-2" : "grid flex-shrink-0 auto-cols-[minmax(0,1fr)] grid-flow-col gap-2.5"}>
-      {tiles.map((t, i) => <KpiTile key={i} t={t} a={a} color={color} mode={mode} />)}
+    <div className="flex flex-shrink-0 flex-col gap-1">
+      <div data-tour="insights-kpis" data-bi-kpis
+        // PBP-44 (28 Nov 2026): on a phone the tiles are two to a row, all on screen; the sideways strip
+        // cut the third tile at the edge until it was scrolled.
+        className={mode === "phone" ? "grid grid-cols-2 gap-2" : "grid flex-shrink-0 auto-cols-[minmax(0,1fr)] grid-flow-col gap-2.5"}>
+        {tiles.map((t, i) => <KpiTile key={i} t={t} a={a} color={color} mode={mode} tall={averaged} />)}
+      </div>
+      {averaged && <p className="text-[11.5px] text-slate-500" data-bi-period-note>{kpiPeriodNote(a)}</p>}
     </div>
   );
 }

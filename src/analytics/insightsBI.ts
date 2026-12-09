@@ -596,6 +596,20 @@ export function kpiTileName(k: Pick<Kpi, "key" | "label" | "format" | "area" | "
   return `${k.label} a month`;
 }
 
+/**
+ * What a monthly card's number is over a window, said on the card itself (Codex rest r2, 9 Dec 2026: "had to infer that
+ * the card's monthly value was an average"). Null when the card is a single month, a size, a forecast or not measured.
+ */
+export function kpiAverageNote(k: Pick<Kpi, "key" | "format" | "area" | "unmeasured">, a: Pick<BIAddress, "range">): string | null {
+  if (k.area?.group === "intelligence" || k.unmeasured || a.range === 1 || !isMonthlyFlow(k.key, k.format)) return null;
+  return `Average, last ${a.range} months`;
+}
+
+/** The line beside the cards: what an averaged card is, and where one month's own numbers are. */
+export function kpiPeriodNote(a: Pick<BIAddress, "range">): string {
+  return `A card with "a month" is the average month over the ${RANGE_LABEL[a.range as RangeMonths].toLowerCase()}, not one month's total. For one month's own numbers, pick Latest month in Date range.`;
+}
+
 /** The trend popup's name for the tile's number over the window (PBP-26: a size is the latest month's, not "a month"). */
 export function kpiWindowLabel(k: Pick<Kpi, "key" | "format">, a: Pick<BIAddress, "range">): string {
   if (a.range === 1) return "Latest month";
