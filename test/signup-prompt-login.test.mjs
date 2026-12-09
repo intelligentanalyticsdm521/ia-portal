@@ -45,10 +45,17 @@ test("only one loginRedirect on the sign-up page, and none of it asks to create 
 
 test("Create account and welcome links still use prompt=create with the hint (useAccessToken.login)", () => {
   assert.match(auth, /const wantCreate = opts\?\.create \?\? \(params\.get\('welcome'\) === '1'\);/);
-  assert.match(auth, /if \(wantCreate\) \{\n\s+req\.prompt = 'create';\n\s+if \(loginHint\) req\.loginHint = loginHint;\n\s+\}/);
-  assert.doesNotMatch(auth, /prompt = 'login'/);
+  assert.match(auth, /\} else if \(wantCreate\) \{\n\s+req\.prompt = 'create';\n\s+if \(loginHint\) req\.loginHint = loginHint;\n\s+\}/);
+  // 9 Dec 2026 (Sign in as / several sign-ins, 8 Dec, approved): prompt=login is allowed ONLY on the explicit
+  // signInAs branch (with a hint), never on the plain Sign in or the create path.
+  assert.match(auth, /if \(opts\?\.signInAs && loginHint\) \{[^}]*req\.prompt = 'login';/);
+  assert.equal((auth.match(/prompt = 'login'/g) || []).length, 1);
 });
 
 test("plain Sign in still sends no prompt (only the create path sets one)", () => {
-  assert.equal((auth.match(/req\.prompt = /g) || []).length, 1);
+  // 9 Dec 2026: three prompt sites now, each on an explicit path: signInAs (login), create (create), and an
+  // opts.prompt passed with a hint for an existing sign-in. A bare login() with no options sets none.
+  assert.equal((auth.match(/req\.prompt = /g) || []).length, 3);
+  assert.match(auth, /const req: Parameters<typeof instance\.loginRedirect>\[0\] = \{ scopes: authScopes \};/);
+  assert.match(auth, /\} else if \(opts\?\.loginHint\) \{[^}]*if \(opts\.prompt\) req\.prompt = opts\.prompt;/);
 });

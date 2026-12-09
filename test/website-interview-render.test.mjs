@@ -159,6 +159,10 @@ function fakeApi(pre, interviewAnswers) {
     publishPreview: async () => { throw new Error("not in this test"); },
     tourSeen: async () => ({ build: BUILD }),
     sentToClient: async () => ({ build: BUILD }),
+    // 9 Dec 2026: the Brand step asks for the Brand kit offer (api.brandKit) when it opens. This test is about the
+    // interview, so the offer is unavailable here, which is the same path the screen takes when the offer cannot load.
+    brandKit: async () => { throw new Error("not in this test"); },
+    brandKitCheckout: async () => { throw new Error("not in this test"); },
   };
   return { api, rec };
 }

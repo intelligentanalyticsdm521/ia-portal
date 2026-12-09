@@ -151,7 +151,7 @@ export function PlatformPages({ siteId, env, domain, onEdit, reload = 0 }: { sit
   };
   const lastChangeCell = (r: Row) => {
     const st = stateOf(r);
-    return <span data-testid="page-last-change" style={{ fontSize: 12, opacity: 0.8 }}>{st ? lastChangeWords(st) : '—'}</span>;
+    return <span data-testid="page-last-change" style={{ fontSize: 12, opacity: 0.8 }}>{st ? lastChangeWords(st) : '-'}</span>;
   };
   // EXACTLY two actions, one size, in a column (Brandon 9 Dec 2026: "edit | view/publish ... properly spaced").
   const actions = (r: Row) => {
