@@ -496,11 +496,11 @@ export function telHref(phone: string | null | undefined): string | null {
   return /\d{3,}/.test(digits) ? `tel:${digits}` : null;
 }
 
-/** With this many rows or more the list opens on the first few (Codex r6, 9 Dec 2026). */
-export const CALL_COLLAPSE_AT = 7;
-export const CALL_FIRST_ROWS = 5;
+/** With this many rows or more the list opens on the first ten behind "Show N more"; ten or fewer show whole (Codex r7, 9 Dec 2026). */
+export const CALL_COLLAPSE_AT = 11;
+export const CALL_FIRST_ROWS = 10;
 
-/** The rows to draw: all of them, or the first five behind "Show N more" when there are seven or more. PURE. */
+/** The rows to draw: all of them, or the first ten behind "Show N more" when there are more than ten. PURE. */
 export function callRowsToShow<T>(rows: T[], showAll: boolean): { rows: T[]; hidden: number } {
   if (showAll || rows.length < CALL_COLLAPSE_AT) return { rows, hidden: 0 };
   return { rows: rows.slice(0, CALL_FIRST_ROWS), hidden: rows.length - CALL_FIRST_ROWS };

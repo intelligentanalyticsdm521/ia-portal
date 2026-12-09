@@ -13,6 +13,7 @@ export interface SalesDeal {
   title: string; value: number | string; status: string; expected_close_date: string | null;
   win_chance?: number | null; owner_user_id?: string | null; proposal_id?: string | null;
   person_name?: string | null; person_kind?: "contact" | "lead_inbox" | null;
+  last_call_outcome?: string | null; last_call_at?: string | null;
 }
 // The forecast's shapes and words are lib/salesForecast.ts since 2 Nov 2026 (the
 // forecast on top of Deals and its full report).
@@ -123,6 +124,15 @@ export function openDealsWords(deals: SalesDeal[], person: { kind: "lead" | "con
   if (!mine.length) return "";
   const one = (d: SalesDeal) => `${d.title} ${money(d.value)}`;
   return mine.length === 1 ? `1 open deal: ${one(mine[0])}` : `${mine.length} open deals: ${one(mine[0])} and ${mine.length - 1} more`;
+}
+
+/** The latest call on a deal card, in one line: "Called Dec 9: left voicemail" (Codex r7, 9 Dec 2026). "" when none. PURE. */
+export function lastCallInline(d: Pick<SalesDeal, "last_call_outcome" | "last_call_at">): string {
+  if (!d.last_call_outcome || !d.last_call_at) return "";
+  const t = Date.parse(d.last_call_at);
+  const day = Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+  const what: Record<string, string> = { connected: "spoke with them", voicemail: "left voicemail", no_answer: "no answer", call_back: "to call back" };
+  return `Called${day ? ` ${day}` : ""}: ${what[d.last_call_outcome] || d.last_call_outcome}`;
 }
 
 /** The picker's two groups (Codex r6, 9 Dec 2026): people with NO open deal first under "No deal yet", then people who already have one. Order inside a group is kept. PURE. */

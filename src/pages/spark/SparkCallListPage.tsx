@@ -315,11 +315,11 @@ export function SparkCallListPage() {
             <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-3 py-2">Who and why now</th>
-                <th className="px-3 py-2">Phone and email</th>
+                <th className="px-3 py-2">Phone</th>
                 <th className="px-3 py-2">Score</th>
-                <th className="px-3 py-2">Lifecycle status</th>
-                <th className="px-3 py-2">Call</th>
-                <th className="px-3 py-2">From</th>
+                <th className="hidden px-3 py-2 2xl:table-cell">Lifecycle status</th>
+                <th className="px-2 py-2">Due</th>
+                <th className="hidden px-3 py-2 2xl:table-cell">From</th>
                 <th className="px-3 py-2">How did it go?</th>
               </tr>
             </thead>
@@ -329,62 +329,60 @@ export function SparkCallListPage() {
                 const tel = telHref(t.phone);
                 return (
                   <tr key={t.task_id}
-                    className="cursor-pointer border-b border-slate-100 align-top last:border-b-0 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none"
+                    className="cursor-pointer border-b border-slate-100 align-middle last:border-b-0 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none"
                     data-call-task={t.task_id} data-call-kind={t.kind || "contact"}
                     tabIndex={0} role="button" aria-label={`Open ${t.name || "this person"}`}
                     onClick={() => openRow(t)}
                     onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); openRow(t); } }}
                   >
-                    <td className="px-3 py-1.5">
-                      <div className="flex flex-nowrap items-center gap-1.5">
-                        <span className="font-semibold text-slate-900">{t.name || (t.kind === "lead" ? `Lead ${t.lead_id}` : `Contact ${t.contact_id}`)}</span>
-                        {t.kind === "lead" && <span className="whitespace-nowrap rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800">In your Lead Inbox</span>}
+                    <td className="max-w-[17rem] px-2 py-1" data-call-oneline title={[t.business, (t.tags || []).join(", "), t.last_note ? `Note: ${t.last_note.text}` : ""].filter(Boolean).join(" · ") || undefined}>
+                      {/* ONE line: who, why now, business, tags, note (Codex r7, 9 Dec 2026). Nothing was dropped; it all sits on the line. */}
+                      <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden whitespace-nowrap">
+                        <span className="shrink-0 font-semibold text-slate-900">{t.name || (t.kind === "lead" ? `Lead ${t.lead_id}` : `Contact ${t.contact_id}`)}</span>
+                        {t.kind === "lead" && <span className="shrink-0 whitespace-nowrap rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800">Lead Inbox</span>}
+                        <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-700" data-call-why title={whyNowWords(t.why_now, now)}>{whyNowWords(t.why_now, now)}</span>
+                        {t.business && <span className="hidden max-w-[9rem] shrink-0 truncate text-xs text-slate-500 2xl:inline" title={t.business}>{t.business}</span>}
+                        {(t.tags || []).length > 0 && (
+                          <span className="hidden max-w-[8rem] shrink-0 flex-nowrap gap-1 overflow-hidden 2xl:flex" data-call-tags>
+                            {(t.tags || []).map((g) => <span key={g} className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-700">{g}</span>)}
+                          </span>
+                        )}
+                        {t.last_note && (
+                          <span className="hidden max-w-[10rem] shrink-0 truncate text-[11px] italic text-slate-600 2xl:inline" title={t.last_note.text} data-call-note>Note: {t.last_note.text}</span>
+                        )}
                       </div>
-                      {/* The reason to call, right under the name: person and reason read as one line (Codex r3, 9 Dec 2026). */}
-                      <div className="max-w-[20rem] truncate text-xs font-medium text-slate-700" data-call-why title={whyNowWords(t.why_now, now)}>{whyNowWords(t.why_now, now)}</div>
-                      {(t.business || (t.tags || []).length > 0) && (
-                        <div className="flex flex-nowrap items-center gap-1.5 text-xs text-slate-500">
-                          {t.business && <span className="max-w-[11rem] truncate" title={t.business}>{t.business}</span>}
-                          {(t.tags || []).length > 0 && (
-                            <span className="flex max-w-[8rem] flex-nowrap gap-1 overflow-hidden" data-call-tags>
-                              {(t.tags || []).map((g) => <span key={g} className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-700">{g}</span>)}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      {t.last_note && (
-                        <div className="max-w-[16rem] truncate text-[11px] italic text-slate-600" title={t.last_note.text} data-call-note>
-                          Note: {t.last_note.text}
-                        </div>
-                      )}
                     </td>
-                    <td className="px-3 py-1.5 text-xs">
+                    <td className="whitespace-nowrap px-3 py-1 text-xs">
                       {tel ? (
                         <a href={tel} onClick={(e) => e.stopPropagation()} className="whitespace-nowrap font-medium text-sky-700 hover:underline" data-call-phone>{t.phone}</a>
                       ) : <span className="text-slate-400">{t.locked ? "Hidden until the run is paid" : "No phone"}</span>}
-                      {t.email && <div className="max-w-[12rem] truncate text-slate-600" title={t.email}>{t.email}</div>}
+                      {t.email && <span className="ml-2 hidden max-w-[12rem] truncate align-bottom text-slate-600 2xl:inline-block" title={t.email}>{t.email}</span>}
                       <Opener fit={t.fit} />
                     </td>
                     <td className="whitespace-nowrap px-3 py-1.5">
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${HEAT_CLASS[heat.key]}`}>{heat.label}</span>
                       {t.score != null && <span className="ml-1 text-xs text-slate-600">{t.score}</span>}
-                      {t.fit && <span className="ml-1"><FitPill fit={t.fit} /></span>}
+                      {t.fit && <span className="ml-1 hidden 2xl:inline"><FitPill fit={t.fit} /></span>}
                     </td>
-                    <td className="px-3 py-1.5 text-[11px] text-slate-500" data-call-secondary>{t.lifecycle_stage ? stageLabel(t.lifecycle_stage) : ""}</td>
+                    <td className="hidden px-3 py-1.5 text-[11px] text-slate-500 2xl:table-cell" data-call-secondary>{t.lifecycle_stage ? stageLabel(t.lifecycle_stage) : ""}</td>
                     <td className="whitespace-nowrap px-3 py-1.5 text-[11px] text-slate-600" data-call-secondary>
-                      {t.title && <div className="max-w-[12rem] truncate font-medium text-slate-800" title={t.title}>{t.title}</div>}
-                      <div>{dueWords(t.due_at, now)}</div>
+                      <span title={t.title || undefined}>{dueWords(t.due_at, now)}</span>
                       {(t.priority || t.status === "in_progress") && (
-                        <div className="text-[11px] text-slate-500">{[t.priority ? priorityWords(t.priority) : "", t.status === "in_progress" ? "Message left" : ""].filter(Boolean).join(" · ")}</div>
+                        <span className="ml-1 hidden text-[11px] text-slate-500 2xl:inline">{[t.priority ? priorityWords(t.priority) : "", t.status === "in_progress" ? "Message left" : ""].filter(Boolean).join(" · ")}</span>
                       )}
                     </td>
-                    <td className="px-3 py-1.5 text-[11px] text-slate-500" data-call-secondary>
-                      <div className="max-w-[10rem] truncate" title={t.workflow?.label || t.flow_name || ""}>{t.workflow?.label || t.flow_name || ""}</div>
-                      {t.source && <div className="max-w-[10rem] truncate text-[11px] text-slate-500" title={t.source.label}>{t.source.label}</div>}
+                    <td className="hidden px-3 py-1.5 text-[11px] text-slate-500 2xl:table-cell" data-call-secondary>
+                      <span className="inline-block max-w-[10rem] truncate align-bottom" title={`${t.workflow?.label || t.flow_name || ""}${t.source ? ` · ${t.source.label}` : ""}`}>{t.workflow?.label || t.flow_name || ""}{t.source ? ` · ${t.source.label}` : ""}</span>
                     </td>
                     <td className="px-3 py-1.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                       {followUpBox(t)}
-                      <div className="flex flex-nowrap gap-1 whitespace-nowrap" data-call-outcomes>
+                      {/* Narrower than a wide desktop the five outcomes are one "How did it go?" list so the row stays one line (Codex r7). */}
+                      <select className="spark-field-input !h-7 !w-32 !py-0 text-xs 2xl:hidden" aria-label={`How did the call with ${t.name || "them"} go?`} value="" disabled={busy === t.task_id}
+                        onChange={(e) => { const k = e.target.value; if (k) void record(t, k as (typeof CALL_OUTCOMES)[number]["key"]); }} data-call-outcome-select>
+                        <option value="">How did it go?</option>
+                        {CALL_OUTCOMES.map((o) => <option key={o.key} value={o.key} title={o.title}>{o.label}</option>)}
+                      </select>
+                      <div className="hidden flex-nowrap gap-1 whitespace-nowrap 2xl:flex" data-call-outcomes>
                         {CALL_OUTCOMES.map((o) => (
                           <button key={o.key} type="button" title={o.title} disabled={busy === t.task_id} onClick={() => void record(t, o.key)}
                             data-call-outcome={o.key}

@@ -77,7 +77,7 @@ import {
 } from "../../lib/salesAuthority";
 import { SIGNAL_WORDS, quoteChip, quietChip, signalIds, wantsSalesSettings, type SignalsAnswer } from "../../lib/salesSignals";
 import {
-  SALES_WORDS, closeWords, dealMadeCard, dealViewPills, dealsIn, isNewLeadDeal, openDealsWords, groupByOpenDeal, NO_DEAL_YET, HAS_DEAL_ALREADY, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
+  SALES_WORDS, closeWords, dealMadeCard, dealViewPills, dealsIn, isNewLeadDeal, openDealsWords, lastCallInline, groupByOpenDeal, NO_DEAL_YET, HAS_DEAL_ALREADY, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
   type SalesDeal, type SalesStage,
 } from "../../lib/salesBoard";
 
@@ -673,6 +673,7 @@ export function SparkDealsPage() {
                               <span className="shrink-0 rounded bg-emerald-100 px-1 text-[11px] font-semibold text-emerald-800" data-deal-growth={g.growth_kind || ""} title={g.growth_reason || ""}>{growthBadge(g.growth_kind)}</span>
                             )}
                           </div>
+                          {lastCallInline(d) && <div className="text-xs font-medium text-emerald-800" data-deal-last-call={d.id}>{lastCallInline(d)}</div>}
                           <DealSignalChips signal={signals?.data?.[String(d.id)]} dealId={d.id} />
                           <DealCardActions
                             deal={d}
@@ -855,6 +856,7 @@ export function SparkDealsPage() {
           api={{ get, post }}
           target={outreachFor}
           initialTab={outreachFor.tab}
+          onChanged={() => void loadBoard()}
           onClose={() => { setOutreachFor(null); void loadBoard(); }}
         />
       )}

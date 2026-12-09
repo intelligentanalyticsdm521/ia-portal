@@ -133,8 +133,8 @@ test("Find leads: Who is a good customer? keeps Local only, Who do you sell to? 
 
 test("Call list: every column and filter is still there, plus the Fit pill, the Fit filter and the opener", () => {
   const thead = CALLS.slice(CALLS.indexOf("<thead"), CALLS.indexOf("</thead>"));
-  const cols = [...thead.matchAll(/<th className="px-3 py-2">([^<]+)<\/th>/g)].map((m) => m[1]);
-  assert.deepEqual(cols, ["Who and why now", "Phone and email", "Score", "Lifecycle status", "Call", "From", "How did it go?"]);
+  const cols = [...thead.matchAll(/<th className="[^"]*">([^<]+)<\/th>/g)].map((m) => m[1]);
+  assert.deepEqual(cols, ["Who and why now", "Phone", "Score", "Lifecycle status", "Due", "From", "How did it go?"]);
   for (const label of ["Workflow", "Source or saved search", "Score", "Lifecycle status", "Due", "Priority", "Tag", "Fit"]) {
     assert.ok(CALLS.includes(`<FilterSelect label="${label}"`), `filter: ${label}`);
   }
