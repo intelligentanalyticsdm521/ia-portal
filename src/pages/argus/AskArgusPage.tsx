@@ -7,7 +7,7 @@
 //            "Chats in <project>" for the project open; "Other chats".
 //   Middle   the conversation: the orb, its title, its project, Panel (the same chat
 //            docked beside the page you came from); the quick asks above the box and
-//            "IDA asks before it sends, posts or charges anything." under it.
+//            "IDA asks before it sends, posts or changes anything." under it.
 //   Right    "Where this went" in the dark: IDA, then each product the chat reached,
 //            in that product's color, with its status, each line opening the item in
 //            its product (lib/idaRouting.ts chatRouting / keptChatRouting). Always open.

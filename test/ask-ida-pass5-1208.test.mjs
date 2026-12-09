@@ -206,7 +206,7 @@ test("a rewrite's wait says about a minute; past 90 seconds, that it is taking l
 test("IDA waits for your OK before it sends, posts or changes anything; it never says it charges", () => {
   assert.equal(DO_INTRO, "Ask about your business, or ask me to do something. I wait for your OK before I send, post or change anything.");
   assert.match(ABOUT_WORDS, /Anything that sends, posts or changes something waits for your OK on a card first, and IDA never charges a card\.$/);
-  for (const f of ["../src/help/howto/ask-ida.ts", "../src/journeys/askIdaJourney.ts", "../src/components/argus/do/ArgusDoChat.tsx"]) {
+  for (const f of ["../src/help/howto/ask-ida.ts", "../src/journeys/askIdaJourney.ts", "../src/components/argus/do/ArgusDoChat.tsx", "../src/lib/askIda.ts", "../src/pages/argus/AskArgusPage.tsx"]) {
     const src = readFileSync(new URL(f, import.meta.url), "utf8");
     assert.doesNotMatch(src, /sends, posts,? (or )?charges|post or charge|posts, charges/, f);
   }

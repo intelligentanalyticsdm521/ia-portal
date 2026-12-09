@@ -45,7 +45,7 @@ export const ASK_IDA_RAIL_KEY = "ida";
 
 export const ASK_IDA_PLACEHOLDER = "Ask IDA anything, or ask it to do it.";
 export const ASK_IDA_REPLY_PLACEHOLDER = "Reply to IDA";
-export const ASK_IDA_FOOT = "IDA asks before it sends, posts or charges anything.";
+export const ASK_IDA_FOOT = "IDA asks before it sends, posts or changes anything.";
 
 /** The header's buttons and their titles (the mockup's words). */
 export const PANEL_LABEL = "Panel";
