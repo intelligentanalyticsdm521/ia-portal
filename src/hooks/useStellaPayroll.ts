@@ -48,5 +48,7 @@ export function useStellaPayroll(businessId: string | null, enabled = true): Pay
 export const payrollRowsShown = (d: PayrollOverviewData | null) => !!d?.addon;
 /** The menu's question for Payroll setup: added, and setup not finished (the row goes once every setup step is done). PURE. */
 export const payrollSetupRowShown = (d: PayrollOverviewData | null) => !!d?.addon && d.setup?.all_done === false;
+/** The menu's question for the top-level Bring in your old payroll row (payroll r17): Authority, and the old payroll not saved yet. PURE. */
+export const payrollBringInTopShown = (d: PayrollOverviewData | null) => payrollReviewShown(d) && !!d?.addon && !d.addon.switch_saved;
 /** The menu's question for Payroll review: only a business whose plan is Authority (decision 7, 7 Dec 2026). PURE. */
 export const payrollReviewRowShown = (d: PayrollOverviewData | null) => payrollReviewShown(d);

@@ -12,7 +12,7 @@ test("r10-1: Q1 / Q2 / Q3 / Q4 / All year tabs on every screen, four labelled bo
   assert.ok(ED.includes('gridTemplateColumns: "minmax(0,1fr) 120px minmax(0,0.9fr)"'));
 });
 test("r10-2: the fold names the boxes it holds on its summary line, and stays collapsible", () => {
-  assert.match(ED, /<details data-more-totals>/); assert.ok(ED.includes("data-also-asks>{ALSO_ASKS}"));
+  assert.match(ED, /<details data-more-totals( open=\{wide \|\| undefined\})?>/); assert.ok(ED.includes("data-also-asks>{ALSO_ASKS}"));
   assert.match(ALSO_ASKS, /^Also asks for: Iowa tax withheld/);
   for (const w of ["FUTA", "W-2 box 1", "box 16", "401(k)", "FUTA-exempt"]) assert.ok(ALSO_ASKS.includes(w), w);
   // every folded box is named: the line covers each of the nine non-quarter fields

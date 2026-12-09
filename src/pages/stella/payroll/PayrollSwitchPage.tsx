@@ -106,6 +106,13 @@ export function PayrollSwitchPage() {
       {data && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-tour="payroll-switch" data-switch-pane={found ? "found" : "reports"}>
           {note && <Notice tone={note.tone}>{note.text}</Notice>}
+          {/* Payroll r17: the summary line and the next action sit first on the page (Codex r16 layout). */}
+          {!data.locked && data.year_so_far?.summary && (
+            <div style={{ ...card, display: "flex", gap: 10, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }} data-switch-summary>
+              <b style={{ fontSize: 14, color: P.ink }} data-switch-summary-line>{data.year_so_far.summary}</b>
+              {data.year_so_far.next && <button type="button" style={btn("primary")} onClick={() => setTotalsFor({ id: data.year_so_far!.next!.worker_id, name: data.year_so_far!.next!.name })} data-switch-next-totals>Enter totals for {data.year_so_far.next.name}</button>}
+            </div>
+          )}
           {data.locked ? (
             <div style={{ ...card, background: P.tint, display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }} data-tour="payroll-switch-locked">
               <div style={{ fontSize: 12, color: P.stellaInk }}>{data.locked_words}</div>
@@ -180,7 +187,8 @@ export function PayrollSwitchPage() {
           ) : data.found ? (
             <>
               {data.found.need_words && <div><span style={pill(data.found.need_count > 0 ? "warn" : "ok")} data-switch-need-count>{data.found.need_words}</span></div>}
-              <div style={card} data-tour="payroll-switch-found">
+              <details style={card} data-tour="payroll-switch-found" data-switch-found-fold>
+                <summary style={{ ...h3, cursor: "pointer", margin: 0 }}>Found totals · {data.found.people.length} {data.found.people.length === 1 ? "row" : "rows"}</summary>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
                   <thead><tr><th style={th}>Person</th><th style={{ ...th, textAlign: "right" }}>Gross · federal tax</th></tr></thead>
                   <tbody>
@@ -213,11 +221,11 @@ export function PayrollSwitchPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
-              <div style={card} data-tour="payroll-switch-tax-history">
-                <div style={h3}>{data.found.tax_history.title}</div>
-                <div style={{ fontSize: 12, color: P.ink }}>{data.found.tax_history.words}</div>
-              </div>
+              </details>
+              <details style={card} data-tour="payroll-switch-tax-history" data-switch-tax-fold>
+                <summary style={{ ...h3, cursor: "pointer", margin: 0 }}>{data.found.tax_history.title}</summary>
+                <div style={{ fontSize: 12, color: P.ink, marginTop: 6 }}>{data.found.tax_history.words}</div>
+              </details>
               {data.time_off && (
                 <div style={card} data-tour="payroll-switch-time-off" data-switch-time-off>
                   <div style={h3}>{data.time_off.title}</div>

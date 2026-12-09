@@ -4933,6 +4933,45 @@
    "parent": null
   },
   {
+   "id": "stella_payroll_runs",
+   "kind": "page",
+   "name": "Bring in your old payroll",
+   "product": "stella",
+   "area": "Ledger & Reporting",
+   "section": null,
+   "path": [
+    "Ledger & Reporting",
+    "Bring in your old payroll"
+   ],
+   "route": "/app/services/stella_payroll_runs?view=run&step=switch",
+   "answer": "Each payroll run from your payroll service (imported report, or Gusto once connected) posted as one entry, with the bank debits matched so wages count once.",
+   "asks": [
+    "payroll runs",
+    "import payroll report",
+    "gusto payroll",
+    "adp payroll report",
+    "payroll in my books",
+    "payroll liabilities"
+   ],
+   "synonyms": [
+    "payroll",
+    "Payroll runs",
+    "Payroll runs: each payroll in your books once"
+   ],
+   "feature": {
+    "key": "stella_payroll_runs",
+    "product": "stella",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "stella.stella_bring_in_top",
+   "inMenu": true,
+   "parent": null
+  },
+  {
    "id": "stella_ledger_overview",
    "kind": "page",
    "name": "Overview",
@@ -5290,52 +5329,8 @@
     "availability": "live",
     "plan": null
    },
-   "related": [
-    "stella_payroll_runs"
-   ],
+   "related": [],
    "tourStep": "stella.stella_pay_estimate",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "stella_payroll_runs",
-   "kind": "page",
-   "name": "Payroll setup",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": "Payroll",
-   "path": [
-    "Ledger & Reporting",
-    "Payroll",
-    "Payroll setup"
-   ],
-   "route": "/app/services/stella_payroll_runs?view=setup",
-   "answer": "Each payroll run from your payroll service (imported report, or Gusto once connected) posted as one entry, with the bank debits matched so wages count once.",
-   "asks": [
-    "payroll runs",
-    "import payroll report",
-    "gusto payroll",
-    "adp payroll report",
-    "payroll in my books",
-    "payroll liabilities"
-   ],
-   "synonyms": [
-    "payroll",
-    "Payroll runs",
-    "Payroll runs: each payroll in your books once"
-   ],
-   "feature": {
-    "key": "stella_payroll_runs",
-    "product": "stella",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [
-    "stella_pay_estimate"
-   ],
-   "tourStep": "stella.stella_payroll_setup",
    "inMenu": true,
    "parent": null
   },
@@ -11269,7 +11264,7 @@
     "plan": null
    },
    "related": [],
-   "tourStep": "stella.stella_payroll_setup",
+   "tourStep": "stella.stella_bring_in_top",
    "inMenu": false,
    "parent": "stella_payroll_runs",
    "topic": "payroll-runs"
@@ -11316,7 +11311,7 @@
     "plan": null
    },
    "related": [],
-   "tourStep": "stella.stella_payroll_setup",
+   "tourStep": "stella.stella_bring_in_top",
    "inMenu": false,
    "parent": "stella_payroll_runs",
    "topic": "stella-payroll"
@@ -11360,7 +11355,7 @@
     "plan": null
    },
    "related": [],
-   "tourStep": "stella.stella_payroll_setup",
+   "tourStep": "stella.stella_bring_in_top",
    "inMenu": false,
    "parent": "stella_payroll_runs",
    "topic": "payroll-time-off"
@@ -11402,7 +11397,7 @@
     "plan": null
    },
    "related": [],
-   "tourStep": "stella.stella_payroll_setup",
+   "tourStep": "stella.stella_bring_in_top",
    "inMenu": false,
    "parent": "stella_payroll_runs",
    "topic": "payroll-review"
@@ -11446,7 +11441,7 @@
     "plan": null
    },
    "related": [],
-   "tourStep": "stella.stella_payroll_setup",
+   "tourStep": "stella.stella_bring_in_top",
    "inMenu": false,
    "parent": "stella_payroll_runs",
    "topic": "crew-pay"
