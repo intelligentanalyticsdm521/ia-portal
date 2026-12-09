@@ -539,6 +539,7 @@ export function JobCreatePanel({
                 onChange={setPicked}
                 allowTypedTime
                 allowNone
+                compact
               />
             </div>
 

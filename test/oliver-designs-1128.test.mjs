@@ -118,7 +118,7 @@ const DASH_FEATURES = [
   ["Upcoming subscriptions + View all", '<div className="card-ttl">Upcoming subscriptions</div>', "money"],
   ["Recent activity + View all", '<div className="card-ttl">Recent activity</div>', "activity"],
   ["The calendar window", "<CalendarModal", null],
-  ["A job's window (from a Glance chip)", "<CustomerModal\n          focusJobId={focusJobId}", null],
+  ["A job's window (from a Glance chip)", "<JobModal\n          jobId={focusJobId}", null],
   ["Every read follows the location picker", 'get<DashboardStats>(withLocation("/dashboard/stats", sel))', null],
   ["A broken section hides itself, not the page", "class DashSectionBoundary", null],
 ];

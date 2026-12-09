@@ -18,7 +18,7 @@ import { withLocation } from "../../lib/oliverLocations";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { PageHeader } from "../../components/oliver/ui";
 import { UnifiedCalendarGrid, type UnifiedEvent, type EventPresentation } from "../../components/UnifiedCalendarGrid";
-import { CustomerModal } from "../../components/oliver/customer/CustomerModal";
+import { JobModal } from "../../components/oliver/customer/JobModal";
 import { JobColorGuide } from "../../components/oliver/JobColors";
 import { jobColor, factsFromUnifiedEvent } from "../../oliver/jobStatusColors";
 import { NeedsSchedulingRail } from "../../components/oliver/NeedsSchedulingRail";
@@ -325,8 +325,8 @@ export function OliverSchedulePage() {
       )}
 
       {focusJobId && (
-        <CustomerModal
-          focusJobId={focusJobId}
+        <JobModal
+          jobId={focusJobId}
           onClose={() => setFocusJobId(null)}
           onChanged={() => { setReloadKey((k) => k + 1); loadKpis(); }}
           api={{ get, post, patch, del }}

@@ -108,9 +108,11 @@ export interface JobDetailPanelProps {
   /** Render this above the panel — used by CustomerModal for the
    *  "← back to all jobs" link. */
   topSlot?: React.ReactNode;
+  /** When given, the customer name is a link that opens the customer (the job window, 9 Dec 2026). */
+  onOpenCustomer?: () => void;
 }
 
-export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPanelProps) {
+export function JobDetailPanel({ jobId, api, onChanged, topSlot, onOpenCustomer }: JobDetailPanelProps) {
   const [job, setJob] = useState<JobDetail | null>(null);
   const [lineItems, setLineItems] = useState<LineItem[]>([]);
   const [originalLineItems, setOriginalLineItems] = useState<LineItem[]>([]);
@@ -293,6 +295,7 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
       jobId={jobId}
       api={api}
       topSlot={topSlot}
+      onOpenCustomer={onOpenCustomer}
       err={err} toast={toast}
       busy={busy}
       editingDetails={editingDetails}
@@ -347,6 +350,7 @@ type JobLayoutProps = {
     patch: <T>(p: string, b: unknown) => Promise<T>;
   };
   topSlot?: React.ReactNode;
+  onOpenCustomer?: () => void;
   err: string | null;
   toast: string | null;
   busy: string | null;
@@ -420,6 +424,10 @@ function JobLayout(p: JobLayoutProps) {
           {/* Call · Text · Email · Directions (mobile app scope, Phase 1 job card). */}
           <JobContactBar contactId={job.contactId} api={p.api} />
         </div>
+        {/* A job with no date leads with the one thing to do: open the week and pick a day (Codex r6, 9 Dec 2026). */}
+        {!job.scheduledDate && job.status !== "cancelled" && (
+          <Button variant="primary" data-job-schedule-it onClick={() => p.setSchedulingOpen(true)}>Schedule it</Button>
+        )}
       </div>
 
       {p.err && (
@@ -579,7 +587,9 @@ function JobLayout(p: JobLayoutProps) {
         <aside style={{ position: "sticky", top: 0 }}>
           <div className="card" style={{ marginBottom: 12 }}>
             <div className="card-ttl">Customer</div>
-            <div style={{ fontSize: 13, color: "#0B1C24", marginTop: 4, fontWeight: 600 }}>{job.customerName || "—"}</div>
+            {p.onOpenCustomer && job.customerName
+              ? <button type="button" data-job-customer-link onClick={p.onOpenCustomer} style={{ display: "block", marginTop: 4, padding: 0, border: "none", background: "none", cursor: "pointer", fontSize: 13, fontWeight: 600, color: "#1A7DB5", textDecoration: "underline", textAlign: "left" }}>{job.customerName}</button>
+              : <div style={{ fontSize: 13, color: "#0B1C24", marginTop: 4, fontWeight: 600 }}>{job.customerName || "—"}</div>}
             {job.customerEmail && <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2 }}>{job.customerEmail}</div>}
           </div>
 

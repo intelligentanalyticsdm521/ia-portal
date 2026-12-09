@@ -31,7 +31,7 @@ test("scheduler: SlotPicker uses them, clears the summary on a day change and sh
   const s = src("src/components/oliver/scheduling/SlotPicker.tsx");
   assert.match(s, /daysToAsk\(/); assert.match(s, /mergeDayAnswers\(/);
   assert.match(s, /void loadDays\(\[day\], true\)/);
-  assert.match(s, /onPickDay=\{\(d\) => \{ if \(!typed && value && !sameDay\(d, new Date\(value\.startUtc\)\)\) onChange\(null\)/);
+  assert.match(s, /onPickDay=\{\(d\) => \{ if \(!typed && !compact && value && !sameDay\(d, new Date\(value\.startUtc\)\)\) onChange\(null\)/);
   assert.match(s, /taken: dayFull,/); assert.match(s, /\{dayFull \? "Full" : "Booked"\}/);
   assert.match(s, /outside your working hours/);
 });

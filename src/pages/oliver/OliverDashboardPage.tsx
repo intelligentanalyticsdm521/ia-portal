@@ -46,7 +46,7 @@ import { PRODUCT_WORKFLOWS_LINKS } from "../../components/flows/productWorkflows
 import { Sparkles, ArrowUpRight, Calendar as CalendarIcon, Users as UsersIcon, Globe, Zap, MessageSquare } from "lucide-react";
 import { CalendarModal } from "../../components/oliver/customer/CalendarModal";
 import { jobColor, factsFromScheduleEvent } from "../../oliver/jobStatusColors";
-import { CustomerModal } from "../../components/oliver/customer/CustomerModal";
+import { JobModal } from "../../components/oliver/customer/JobModal";
 // F-Stripe-Client-Side (2026-06-23) — dual-path Stripe Connect picker.
 // Shown above all other dashboard content when the tenant hasn't yet
 // connected Stripe (charges_enabled !== true). Replaces the founder
@@ -883,8 +883,8 @@ export function OliverDashboardPage() {
       )}
 
       {focusJobId && (
-        <CustomerModal
-          focusJobId={focusJobId}
+        <JobModal
+          jobId={focusJobId}
           onClose={() => setFocusJobId(null)}
           api={{ get, post, patch, del }}
         />

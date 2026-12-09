@@ -48,3 +48,43 @@ export function checkTypedTime(startUtc: string, endUtc: string, day: TypedCheck
   ];
   return { problems, overlaps, outsideHours };
 }
+
+export interface TypedStatusInput {
+  typedStart: string;
+  typedEnd: string;
+  /** The parsed range, or null when the start is empty/invalid or the end is not after the start. */
+  range: { start: Date; end: Date } | null;
+  checking: boolean;
+  problems: string[];
+  anyway: boolean;
+  /** The jobs on a day with no open time left, so "Full: 7 jobs" can be said. */
+  fullJobs: number | null;
+}
+export interface TypedStatus { tone: "ok" | "hold" | "error" | "hint"; text: string }
+
+const dayLabel = (d: Date) => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+const timeLabel = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+/**
+ * What a typed Start and End say right now (Codex money-loop r7, 9 Dec 2026, schedule-a-job: "typing a Start and End still
+ * showed No time yet"). A time that registers reads "Tue, Dec 15, 9:00 AM – 11:00 AM" at once; one that is held back says why
+ * and how to go on; a bad pair says what to fix. PURE.
+ */
+export function typedStatus(i: TypedStatusInput): TypedStatus {
+  if (!i.typedStart) return { tone: "hint", text: "Type a start time; the end is optional (it follows How long)." };
+  const start = new Date(i.typedStart);
+  if (Number.isNaN(start.getTime())) return { tone: "error", text: "The start is not a full date and time yet." };
+  if (!i.range) {
+    const end = i.typedEnd ? new Date(i.typedEnd) : null;
+    if (end && Number.isNaN(end.getTime())) return { tone: "error", text: "The end is not a full date and time yet." };
+    return { tone: "error", text: `End is before start. Pick an end after ${timeLabel(start)}.` };
+  }
+  const label = `${dayLabel(i.range.start)}, ${timeLabel(i.range.start)} – ${timeLabel(i.range.end)}`;
+  if (i.checking) return { tone: "hint", text: `${label}: checking it against your bookings and working hours…` };
+  if (i.problems.length && !i.anyway) {
+    const lead = i.fullJobs ? `Full: ${i.fullJobs} ${i.fullJobs === 1 ? "job" : "jobs"}.` : `${i.problems[0]}.`;
+    return { tone: "hold", text: `${label} is not saved yet. ${lead} Pick a nearby open time or tick Book it anyway.` };
+  }
+  if (i.problems.length) return { tone: "ok", text: `${label}, booked anyway.` };
+  return { tone: "ok", text: label };
+}
