@@ -14,7 +14,7 @@ import { createChatSession } from "../src/lib/askArgusSession.ts";
 import { dayFromSearch } from "../src/lib/scheduleDayLink.ts";
 import { DATE_RANGES, dateRange, datesFromSearch } from "../src/lib/salesForecast.ts";
 import { rewriteWaitWords } from "../src/lib/ownerWords.ts";
-import { DO_INTRO } from "../src/lib/argusDo.ts";
+import { DO_INTRO, businessWhereAsk } from "../src/lib/argusDo.ts";
 import { ABOUT_WORDS } from "../src/lib/askArgusBubble.ts";
 
 /* ── Ask IDA history ────────────────────────────────────────────────────── */
@@ -100,6 +100,15 @@ test("Dates: Next quarter is the quarter after this one; ?dates= picks a known c
   assert.equal(datesFromSearch("?dates=all"), "all");
   assert.equal(datesFromSearch("?dates=lol"), "next90");
   assert.equal(datesFromSearch(""), "next90");
+});
+
+/* ── a where-question about a place stays IDA Basic's ───────────────────── */
+
+test("'Where do I tell you what my business does ...' asks for a place (IDA Basic); 'Where is my money going?' is IDA's", () => {
+  assert.equal(businessWhereAsk("where do I tell you what my business does and who I work for"), false);
+  assert.equal(businessWhereAsk("Where can I see my invoices?"), false);
+  assert.equal(businessWhereAsk("Where is my money going?"), true);
+  assert.equal(businessWhereAsk("Where are my leads coming from?"), true);
 });
 
 /* ── rewrite feedback and the words ─────────────────────────────────────── */
