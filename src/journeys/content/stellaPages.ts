@@ -878,7 +878,7 @@ export const STELLA_PAGES: PageContentMap = {
       },
       {
         title: "Extra check",
-        body: "Pay that was missed or short, outside the regular payroll: who, why, which payroll it belongs to, the hours and rate or an amount. IDA works the taxes out the same way and shows what the person gets. Pay it by direct deposit, or hand over a paper check now and enter its number; IDA records it, prints the stub and posts it to your books like a payroll. It shows on Payroll runs as Extra check.",
+        body: "Pay that was missed or short, outside the regular payroll: who, why, which payroll it belongs to, the hours and rate or an amount. IDA works the taxes out the same way and shows what the person gets. Pay it by direct deposit, or hand over a paper check now and enter its number; IDA records it, prints the stub and posts it to your books like a payroll. It shows on Payroll runs as Extra check. Under the pay choice a line says Nothing is paid yet, and the button reads Prepare check for review: you look it over before anything is recorded.",
         targetSelector: '[data-tour="payroll-extra-check"]',
         placement: "left",
         whenMissing: "Extra check shows in the header once setup is done. Press Next.",

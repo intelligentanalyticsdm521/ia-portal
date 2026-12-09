@@ -241,7 +241,7 @@ test("part 7: Extra check: the fields, the worked-out lines as they change, two 
   assert.equal("check_number" in extraCheckBody({ worker_id: "w1", reason: "r", for_pay_date: "d", hours: "", rate: "", amount: "50", method: "direct_deposit", check_number: "9" }), false, "a check number only goes with a paper check");
   assert.match(EXTRA, /const query = extraCheckQuery\(form\);/); assert.match(EXTRA, /window\.setTimeout\(\(\) => \{\s*get<ExtraCheckNew>\(query\)/, "debounced");
   for (const w of [">Who<", ">Why<", ">For the payroll of<", "pv.line_words", "pv.taxes_words", "pv.net_words", "pv.methods.map", "m.needs_check_number", "PW.extraCheckReview"]) assert.ok(EXTRA.includes(w), w);
-  assert.equal(PLAN_WORDS.extraCheckReview, "Review the extra check");
+  assert.equal(PLAN_WORDS.extraCheckReview, "Prepare check for review");
   assert.match(EXTRA, /send<\{ extra_check\?: ExtraCheck \}>\("POST", "\/ledger\/payroll\/stella\/extra-checks", extraCheckBody\(form\)\)/);
   assert.match(EXTRA, /get<\{ rows: ExtraCheck\[\] \}>\("\/ledger\/payroll\/stella\/extra-checks"\)/);
   assert.match(EXTRA, /\{x\.is_final_pay \? PW\.finalPay : PW\.extraCheck\}/);

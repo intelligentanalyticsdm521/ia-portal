@@ -150,6 +150,7 @@ export function ExtraCheckWindow({ open, onClose, prefill, onRecorded }: {
                 <input style={input} inputMode="decimal" value={form.amount} onChange={(e) => set("amount", e.target.value)} data-extra-field="amount" /></label>
             </div>
             {lines}
+            {pv && <div style={{ fontSize: 12, fontWeight: 600, color: P.ink }} data-extra-stage>{PW.notPaidYet}</div>}
             {pv && (
               <div role="radiogroup" aria-label="How it is paid" style={{ display: "flex", flexDirection: "column", gap: 8 }} data-tour="payroll-extra-methods">
                 {pv.methods.map((m) => (

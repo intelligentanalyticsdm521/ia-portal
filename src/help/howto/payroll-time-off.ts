@@ -142,7 +142,7 @@ export const TOPIC: HelpTopic = {
         "Open Invoicing & Administration → Team → Workers, click the person, and set Last day worked near the end of their window.",
         "With time-off rules, the final pay window lists each rule's unused hours from the person's balance: Unused vacation (your rule pays it out) with its hours and amount, and a rule that does not pay out at no amount. Only rules set to pay out are paid.",
         "To pay a different number, type it in Change the hours paid out (optional) and say Why (required when you change it).",
-        "Pick how it is paid and press Set final pay. Without time-off rules the window works as before: it asks whether your policy pays it out, and you type the unused hours.",
+        "Pick how it is paid and press Prepare final pay for review (nothing is paid yet). Without time-off rules the window works as before: it asks whether your policy pays it out, and you type the unused hours.",
       ],
     },
     {
