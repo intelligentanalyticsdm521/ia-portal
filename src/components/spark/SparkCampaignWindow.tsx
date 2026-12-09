@@ -29,7 +29,7 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import type { CampaignJourney } from "../../lib/campaignListRow";
 import {
   LIFECYCLE_WORDS, lifecycleOf, lifecycleBadgeClass, lifecycleActions, usedByText, rateText, sendDayText,
-  sendSourceText, sendTitle, versionsLine, copyNote, revisionLine, totalsTiles,
+  sendSourceText, sendTitle, versionsLine, copyNote, revisionLine, totalsTiles, deliveryNote,
   type Lifecycle, type SendRow, type RevisionRow, type CampaignTotals,
 } from "../../lib/campaignWindow";
 
@@ -268,6 +268,9 @@ export function SparkCampaignWindow({ campaignId, open, onClose, onEdit, onChang
                   </div>
                 ))}
               </div>
+              {deliveryNote(t) && (
+                <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950" role="note" data-delivery-note>{deliveryNote(t)}</p>
+              )}
               {t.ab && (
                 <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm" data-tour="campaign-window-ab">
                   <div className="font-medium text-slate-900">A/B test: {versionsLine(t.versions) || "nothing sent yet"}</div>

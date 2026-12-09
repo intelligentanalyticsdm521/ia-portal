@@ -317,3 +317,94 @@ test("r4 deals: after Make the deal, a focused confirmation with the lead, amoun
   assert.match(page, /setMadeDeal\(\{ id: madeId/);
   assert.match(page, /data-deal-made=\{madeDeal\.id\}/);
 });
+
+// ---- Codex r5 (9 Dec 2026) ----
+import { displayPhone } from "../src/lib/formatPhone.ts";
+import { savedOpenLink, ADD_DOORS } from "../src/lib/customers/addCustomerModel.ts";
+import { openDealsWords } from "../src/lib/salesBoard.ts";
+import { dealActionLabel, dealNextStep } from "../src/lib/dealCard.ts";
+import { newestWaitingLead } from "../src/lib/waitingOnReply.ts";
+import { foundWords } from "../src/lib/leadInboxView.ts";
+import { latestSendSummary } from "../src/lib/campaignListView.ts";
+import { deliveryNote } from "../src/lib/campaignWindow.ts";
+
+test("r5 add-a-contact: the phone shown is never cut into a wrong shape (table)", () => {
+  const table = [
+    ["555-0142", "555-0142"], ["5550142", "555-0142"], ["(555) 014-2", "555-0142"], ["555 0142", "555-0142"],
+    ["5555550142", "(555) 555-0142"], ["555-555-0142", "(555) 555-0142"], ["(555) 555-0142", "(555) 555-0142"],
+    ["12345", "12345"], ["+44 20 7946 0958", "+44 20 7946 0958"], ["555-0142 ext 4", "555-0142 ext 4"], ["", ""], ["call after 5", "call after 5"],
+  ];
+  for (const [typed, shown] of table) assert.equal(displayPhone(typed), shown, `"${typed}"`);
+  for (const f of ["src/components/spark/SparkContactModal.tsx", "src/components/customers/ContactPointsCard.tsx"]) assert.match(src(f), /displayPhone\(/, f);
+});
+
+test("r5 add-a-contact: the Saved drawer has Open <name>, straight to the profile", () => {
+  const spark = ADD_DOORS.spark_contacts || Object.values(ADD_DOORS).find((d) => d.product === "spark");
+  assert.deepEqual(savedOpenLink(spark, { kind: "person", contact_id: 77 }, "Jordan Price"), { label: "Open Jordan Price", to: "/app/services/spark_contacts?contactId=77" });
+  assert.equal(savedOpenLink(spark, { kind: "company", account_id: 5 }, "Northgate").to, "/app/services/spark_accounts?company=5");
+  assert.equal(savedOpenLink(spark, { kind: "person" }, "X"), null);
+  assert.match(src("src/components/customers/AddCustomerDrawer.tsx"), /data-testid="add-open-saved"/);
+});
+
+test("r5 follow-up-a-lead: Log a call is on the card and the window; Make a proposal asks first, has Undo, and Open deal is separate", () => {
+  assert.equal(dealActionLabel("call", {}), "Log a call");
+  assert.equal(dealNextStep({}, "viewed_again").label, "Log a call");
+  const card = src("src/components/spark/sales/DealCardActions.tsx");
+  assert.match(card, /data-deal-log-call=\{deal\.id\}/);
+  assert.match(card, /data-deal-open=\{deal\.id\}/);
+  const drawer = src("src/components/spark/salesGrowth/DealOutreachDrawer.tsx");
+  assert.match(drawer, /data-call-just-logged/);
+  assert.match(src("src/lib/salesGrowth.ts"), /logSaved: "Call logged\./);
+  const page = src("src/pages/spark/SparkDealsPage.tsx");
+  assert.match(page, /case "proposal": askProposal\(d\)/);
+  assert.match(page, /This moves \{\(confirmProposal\.person_name/);
+  assert.match(page, /data-proposal-undo/);
+  assert.match(page, /data-proposal-open-deal/);
+  assert.match(page, /undo-proposal-person/);
+});
+
+test("r5 start-a-deal: the picker row shows the person's open deals before Make the deal", () => {
+  const deals = [{ id: 1, status: "open", lead_id: 9, title: "Spring cleanup", value: 1200 }, { id: 2, status: "won", lead_id: 9, title: "Old", value: 5 }, { id: 3, status: "open", contact_id: 4, title: "A", value: 10 }, { id: 4, status: "open", contact_id: 4, title: "B", value: 20 }];
+  assert.equal(openDealsWords(deals, { kind: "lead", id: 9 }), "1 open deal: Spring cleanup $1,200");
+  assert.equal(openDealsWords(deals, { kind: "contact", id: 4 }), "2 open deals: A $10 and 1 more");
+  assert.equal(openDealsWords(deals, { kind: "lead", id: 99 }), "");
+  const page = src("src/pages/spark/SparkDealsPage.tsx");
+  assert.match(page, /data-person-open-deals/);
+  assert.match(page, /data-picked-open-deals/);
+});
+
+test("r5 find-new-leads: Home links the newest waiting lead; the inbox says how long ago it was found", () => {
+  const rows = [{ key: "a", from: "inquiry", leadId: 11, who: "Old", what: "", when: "2026-10-01T00:00:00Z", href: "/x" }, { key: "b", from: "conversation", leadId: 12, who: "New", what: "", when: "2026-12-08T00:00:00Z", href: "/x" }, { key: "c", from: "request", who: "Req", what: "", when: "2026-12-09T00:00:00Z", href: "/x" }];
+  assert.deepEqual(newestWaitingLead(rows), { leadId: 12, who: "New", to: "/app/services/spark_lead_inbox?lead=12" });
+  assert.equal(newestWaitingLead([rows[2]]), null);
+  assert.match(src("src/components/WaitingOnReply.tsx"), /Newest lead waiting/);
+  const NOW = Date.parse("2026-12-09T12:00:00Z");
+  assert.equal(foundWords("2026-12-09T01:00:00Z", NOW), "today");
+  assert.equal(foundWords("2026-12-08T01:00:00Z", NOW), "yesterday");
+  assert.equal(foundWords("2026-12-04T01:00:00Z", NOW), "5 days ago");
+  assert.equal(foundWords("2026-11-14T01:00:00Z", NOW), "3 weeks ago");
+  assert.equal(foundWords("2026-10-05T18:00:00Z", NOW), "2 months ago");
+  assert.match(src("src/pages/spark/SparkLeadInboxPage.tsx"), /data-lead-found/);
+});
+
+test("r5 see-who-opened: the Sent list has the newest send summarized on top; Delivered not reported is explained plainly", () => {
+  const rows = [{ id: 1, name: "Old", nums: { sent: 5, opened: 1, clicked: 0, tracked: 5, lastSentAt: "2026-10-01T10:00:00Z" } }, { id: 2, name: "Newest", nums: { sent: 10, opened: 2, clicked: 1, tracked: 10, lastSentAt: "2026-10-22T10:00:00Z" } }, { id: 3, name: "Draft", nums: { sent: 0, opened: 0, clicked: 0, tracked: null, lastSentAt: null } }];
+  const s = latestSendSummary(rows);
+  assert.equal(s.id, 2);
+  assert.match(s.text, /^Newest send: Newest, Oct 22, 2026\. 10 sent, 2 opened, 1 clicked\.$/);
+  assert.equal(latestSendSummary([rows[2]]), null);
+  const note = deliveryNote({ people: 10, sent: 10, delivered: 0, bounced: 0, opened: 0, clicked: 0, unsubscribed: 0, tracked: 10, open_rate: 0, click_rate: 0 });
+  assert.match(note, /does not change Opened or Clicked/);
+  assert.equal(deliveryNote({ people: 10, sent: 10, delivered: 9, bounced: 1, opened: 0, clicked: 0, unsubscribed: 0, tracked: 10, open_rate: 0, click_rate: 0 }), null);
+  assert.match(src("src/components/spark/SparkCampaignWindow.tsx"), /data-delivery-note/);
+  assert.match(src("src/pages/spark/SparkCampaignsPage.tsx"), /data-latest-send/);
+});
+
+test("r5 call-list: filters fold on every screen, the table scrolls under a sticky header, the order line stays in view", () => {
+  const page = src("src/pages/spark/SparkCallListPage.tsx");
+  assert.doesNotMatch(page, /\{isPhone && \(\s*<button type="button" onClick=\{\(\) => setFiltersOpen/);
+  assert.match(page, /\$\{!filtersOpen \? "hidden" : ""\}/);
+  assert.match(page, /max-h-\[calc\(100vh-17rem\)\] overflow-auto/);
+  assert.match(page, /<thead className="sticky top-0 z-10/);
+  assert.ok(page.indexOf("data-call-order") < page.indexOf('id="call-filters-panel"'), "the order line is outside the folded panel");
+});

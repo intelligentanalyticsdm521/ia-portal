@@ -77,7 +77,7 @@ import {
 } from "../../lib/salesAuthority";
 import { SIGNAL_WORDS, quoteChip, quietChip, signalIds, wantsSalesSettings, type SignalsAnswer } from "../../lib/salesSignals";
 import {
-  SALES_WORDS, closeWords, dealMadeCard, dealViewPills, dealsIn, isNewLeadDeal, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
+  SALES_WORDS, closeWords, dealMadeCard, dealViewPills, dealsIn, isNewLeadDeal, openDealsWords, money, pickerPeople, recentPeopleWords, openDealsLine, openStages, sameOpenDeal, personWords, winChanceOf,
   type SalesDeal, type SalesStage,
 } from "../../lib/salesBoard";
 
@@ -397,13 +397,30 @@ export function SparkDealsPage() {
     return () => clearTimeout(t);
   }, [freshDealId, deals]);
 
+  // "Make a proposal" for someone still in the Lead Inbox moves them to Contacts: it asks first (Codex r5, 9 Dec 2026),
+  // says what moved when it has, and Undo puts them back. Open deal is its own button beside it.
+  const [confirmProposal, setConfirmProposal] = useState<SalesDeal | null>(null);
+  const [movedFor, setMovedFor] = useState<{ dealId: number; name: string } | null>(null);
+  const askProposal = (d: SalesDeal) => {
+    if (isNewLeadDeal(d) && !d.proposal_id) { setMovedFor(null); setConfirmProposal(d); return; }
+    void makeProposal(d);
+  };
+  async function undoMove(dealId: number) {
+    try {
+      await post(`/api/v1/deals/${dealId}/undo-proposal-person`, {});
+      setMovedFor(null); setProposalFor(null);
+      setNotice("Moved back to your Lead Inbox. The deal is for the lead again.");
+      await loadBoard();
+    } catch (err) { setNotice(errorWords(err)); }
+  }
   async function makeProposal(d: SalesDeal) {
-    setNotice(null);
+    setNotice(null); setConfirmProposal(null);
     try {
       const r = await post<{ data: ProposalPerson }>(`/api/v1/deals/${d.id}/proposal-person`, {});
       if (!r.data?.oliver_contact_id) { setNotice("This person has no record a proposal can go to yet."); return; }
-      if (r.data.moved_to_contacts) setNotice(SALES_WORDS.proposalMoved);
+      if (r.data.moved_to_contacts) setMovedFor({ dealId: d.id, name: d.person_name || "They" });
       setProposalFor(r.data);
+      if (r.data.moved_to_contacts) void loadBoard();
     } catch (err) { setNotice(errorWords(err)); }
   }
 
@@ -424,7 +441,7 @@ export function SparkDealsPage() {
       case "history": setHistoryFor(d); break;
       case "summarize": setAssistantFor({ deal: d, kind: "summary" }); break;
       case "draft_email": setAssistantFor({ deal: d, kind: "email" }); break;
-      case "proposal": void makeProposal(d); break;
+      case "proposal": askProposal(d); break;
       case "call": setOutreachFor({ kind: "deal", id: d.id, name: personWords(d), title: d.title, tab: "call" }); break;
       case "follow_up": setOutreachFor({ kind: "deal", id: d.id, name: personWords(d), title: d.title, tab: "followup" }); break;
       case "measure": measureDeal(d); break;
@@ -504,6 +521,23 @@ export function SparkDealsPage() {
           </div>
         );
       })()}
+      {confirmProposal && (
+        <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="alertdialog" aria-label="Move to Contacts first" data-proposal-confirm={confirmProposal.id}>
+          <div className="font-semibold">This moves {(confirmProposal.person_name || "this person").split(" ")[0]} to Contacts.</div>
+          <p className="mt-0.5 text-xs">A proposal goes to a contact, so {confirmProposal.person_name || "they"} leave your Lead Inbox and keep their lifecycle status. You can undo it. To just look at the deal, use Open deal.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="spark-btn spark-btn-sm spark-btn-primary" data-proposal-confirm-yes onClick={() => void makeProposal(confirmProposal)}>Move them and make the proposal</button>
+            <button type="button" className="spark-btn spark-btn-sm spark-btn-secondary" data-proposal-open-deal onClick={() => { setOpenDealId(confirmProposal.id); setConfirmProposal(null); }}>Open deal</button>
+            <button type="button" className="spark-btn spark-btn-sm spark-btn-secondary" data-proposal-confirm-no onClick={() => setConfirmProposal(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {movedFor && !proposalFor && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200" role="status" data-proposal-moved={movedFor.dealId}>
+          <span>{movedFor.name} was moved from your Lead Inbox to your contacts so the proposal can go to them.</span>
+          <button type="button" className="spark-btn spark-btn-sm spark-btn-secondary" data-proposal-undo onClick={() => void undoMove(movedFor.dealId)}>Undo</button>
+        </div>
+      )}
       {notice && <div className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200" role="status" data-sales-notice>{notice}</div>}
 
       {showSettings && signals?.settings && (
@@ -641,6 +675,7 @@ export function SparkDealsPage() {
                             isPhone={isPhone}
                             onAction={(k) => runAction(d, k)}
                             onMove={(to) => void moveDeal(d.id, to)}
+                            onOpen={() => setOpenDealId(d.id)}
                           />
                         </div>
                       );
@@ -714,6 +749,7 @@ export function SparkDealsPage() {
               <span className="min-w-0">
                 <span className="block">{person.name}{person.kind === "lead" ? " (Lead Inbox)" : ""}</span>
                 {person.line && <span className="block text-xs text-slate-500">{person.line}</span>}
+                {openDealsWords(deals, person) && <span className="block text-xs font-semibold text-amber-800" data-picked-open-deals>{openDealsWords(deals, person)}</span>}
               </span>
               <button className="text-xs text-slate-500 hover:underline" onClick={() => setPerson(null)}>Change</button>
             </div>
@@ -732,6 +768,7 @@ export function SparkDealsPage() {
                     <span className="min-w-0">
                       <span className="block font-medium text-slate-900">{p.name}</span>
                       {p.line && <span className="block text-[11px] text-slate-500 [overflow-wrap:anywhere]" data-person-line>{p.line}</span>}
+                      {openDealsWords(deals, p) && <span className="block text-[11px] font-semibold text-amber-800" data-person-open-deals>{openDealsWords(deals, p)}</span>}
                     </span>
                     <span className="shrink-0 text-slate-400">{p.kind === "lead" ? "Lead Inbox" : "Contact"}</span>
                   </button>

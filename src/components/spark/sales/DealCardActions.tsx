@@ -21,9 +21,11 @@ export interface DealCardActionsProps {
   isPhone: boolean;
   onAction: (key: DealActionKey) => void;
   onMove: (stageId: number) => void;
+  /** Open the deal's own window: a plain action beside the others, so the card's buttons are never the only way in (Codex r5). */
+  onOpen?: () => void;
 }
 
-export function DealCardActions({ deal, stages, next, gates, measureWords, measureLocked, isPhone, onAction, onMove }: DealCardActionsProps) {
+export function DealCardActions({ deal, stages, next, gates, measureWords, measureLocked, isPhone, onAction, onMove, onOpen }: DealCardActionsProps) {
   const [open, setOpen] = useState(false);
   // The menu sits on the page (position: fixed) at the button, so the board column's own scroll box never
   // cuts it (it was clipped on the left at 1366, found clicking 29 Nov 2026, D-DEAL-MENU-CLIPPED).
@@ -93,6 +95,17 @@ export function DealCardActions({ deal, stages, next, gates, measureWords, measu
       >
         {next.label}
       </Button>
+      {next.action !== "call" && (
+        <Button variant="secondary" size="sm" onClick={() => onAction("call")} title="Write down a call: how it went and a note, saved on their timeline"
+          data-deal-log-call={deal.id}>
+          Log a call
+        </Button>
+      )}
+      {onOpen && (
+        <Button variant="secondary" size="sm" onClick={onOpen} title="Open this deal: its person, value, stage and history" data-deal-open={deal.id}>
+          Open deal
+        </Button>
+      )}
       <select
         aria-label={`Move ${deal.title} to another stage`}
         title={DEAL_WORDS.moveTo}

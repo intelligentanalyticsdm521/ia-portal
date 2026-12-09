@@ -32,8 +32,8 @@ test("RR-k3.2: the next step follows the proposal state", () => {
   assert.equal(dealNextStep(has).label, "Open the proposal");
   assert.equal(dealNextStep(has, "not_sent").label, "Open the proposal");
   assert.equal(dealNextStep(has, "sent").label, "Follow up");
-  assert.equal(dealNextStep(has, "opened").label, "Call");
-  assert.equal(dealNextStep(has, "viewed_again").label, "Call");
+  assert.equal(dealNextStep(has, "opened").label, "Log a call");
+  assert.equal(dealNextStep(has, "viewed_again").label, "Log a call");
   assert.equal(dealNextStep(has, "gone_quiet").label, "Follow up");
   assert.equal(dealNextStep(has, "accepted").label, "Mark won");
   assert.equal(dealNextStep(has, "declined").label, "Mark lost");

@@ -51,7 +51,7 @@ import { OliverExtras } from "./OliverExtras";
 import {
   ADD_DOORS, BUSINESS_POINT_LABELS, ROLE_OPTIONS, OLD_ADD_FORMS_KEPT,
   initialAddState, saveProblems, toSaveBody, matchKey, worthChecking, recordName,
-  savedLines, savedSentence, typedNote, savedNextSteps, apiRefusal, mainContactUnknown,
+  savedLines, savedSentence, typedNote, savedNextSteps, savedOpenLink, apiRefusal, mainContactUnknown,
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
@@ -259,6 +259,13 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
           setS(initialAddState(door, { type: s.type })); setSaved(null); setMatches([]); setAnswers({}); setNote(null);
           checkedKey.current = ""; shown.current = new Set();
         }}>Add another</button>
+      {(() => {
+        const open = savedOpenLink(door, saved, saved.name || recordName(s));
+        return open ? (
+          <button type="button" className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800"
+            data-testid="add-open-saved" onClick={() => { onClose(); navigate(open.to); }}>{open.label}</button>
+        ) : null;
+      })()}
       {/* One accent button per window: with the next steps showing, Quote them is it and Done is plain. */}
       <button type="button"
         className={nextSteps.length ? "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800" : "rounded-md px-3 py-1.5 text-[13px] font-semibold text-white"}

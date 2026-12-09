@@ -26,7 +26,7 @@ import { Button, DataTable, EmptyState, FilterBar, FilterPills, Pager, PHONE_PAG
 import {
   CAMPAIGN_STATUS_PILLS, CAMPAIGN_CHANNEL_PILLS, CAMPAIGN_PAGE_SIZE, LIFECYCLE_ORDER,
   campaignStatusCounts, filterCampaigns, lastSentSortValue, noCampaignsTitle, type CampaignStatusFilter,
-  openingStatus,
+  openingStatus, latestSendSummary,
 } from "../../lib/campaignListView";
 import { pageSlice, pinFirst } from "../../lib/paging";
 import type { Lifecycle } from "../../lib/campaignWindow";
@@ -417,6 +417,16 @@ export function SparkCampaignsPage() {
         />
       ) : (
         <>
+          {status === "sent" && (() => {
+            const latest = latestSendSummary(channelRows);
+            const target = latest?.id != null ? channelRows.find((c) => c.id === latest.id) : null;
+            return latest ? (
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950" data-latest-send>
+                <span>{latest.text}</span>
+                {target && <button type="button" className="spark-btn spark-btn-sm spark-btn-secondary" data-latest-send-open onClick={() => openRow(target)}>Open its totals</button>}
+              </div>
+            ) : null;
+          })()}
           <DataTable
             rows={pageRows}
             columns={columns}
