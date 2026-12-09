@@ -33,8 +33,9 @@ import { GRADE_COLOR } from './seoCheck';
 import { checkPages } from './pageChecks';
 import { DataTable, type Column } from '../../components/oliver/ui/DataTable';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
-import { lastChangeWords, pageStates, rowActionsFor, STATE_WORDS, type LiveDesign, type PageRow, type StudioNote } from './pagePublish';
+import { isNoHostWords, lastChangeWords, noHostYet, pageStates, rowActionsFor, STATE_WORDS, type LiveDesign, type PageRow, type StudioNote } from './pagePublish';
 import { readLive, useLivePublisher } from './useLivePublisher';
+import { ConsultingUpsell } from '../components/Ui';
 
 /** One size for both actions, so they line up in a column down the list (measured in the browser, 9 Dec 2026). */
 export const ACTION_WIDTH = 84;
@@ -61,6 +62,8 @@ export function PlatformPages({ siteId, env, domain, onEdit, reload = 0 }: { sit
   const [live, setLive] = useState<LiveDesign | null>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
   const [origin, setOrigin] = useState<string | null>(null);
+  // Whether the website has a host to publish to (Codex 9 Dec 2026: the owner found out by pressing Publish). Null while unknown.
+  const [noHost, setNoHost] = useState(false);
   const [publishing, setPublishing] = useState<string | null>(null);
   const [said, setSaid] = useState<(StudioNote & { error?: boolean }) | null>(null);
   const [liveAt, setLiveAt] = useState(0);
@@ -76,7 +79,7 @@ export function PlatformPages({ siteId, env, domain, onEdit, reload = 0 }: { sit
   // The address a page is seen at (the host's address for this environment, else the website's domain).
   useEffect(() => {
     let on = true;
-    ops.publishing(siteId).then((st) => { if (on) setOrigin(st.targets.find((t) => t.env === env)?.publicUrl?.replace(/\/+$/, '') || (env === 'production' && domain ? `https://${domain.replace(/^https?:\/\//, '').replace(/\/+$/, '')}` : null)); },
+    ops.publishing(siteId).then((st) => { if (on) setNoHost(noHostYet(st, env)); if (on) setOrigin(st.targets.find((t) => t.env === env)?.publicUrl?.replace(/\/+$/, '') || (env === 'production' && domain ? `https://${domain.replace(/^https?:\/\//, '').replace(/\/+$/, '')}` : null)); },
       () => { if (on) setOrigin(env === 'production' && domain ? `https://${domain.replace(/^https?:\/\//, '').replace(/\/+$/, '')}` : null); });
     return () => { on = false; };
   }, [ops, siteId, env, domain]);
@@ -162,7 +165,7 @@ export function PlatformPages({ siteId, env, domain, onEdit, reload = 0 }: { sit
       <div data-testid="page-actions" style={{ display: 'grid', gridTemplateColumns: `repeat(2, ${isPhone ? '1fr' : `${ACTION_WIDTH}px`})`, gap: ACTION_GAP, justifyContent: isPhone ? 'stretch' : 'end' }}>
         <button type="button" data-testid="platform-page-edit" data-tour={r.path === first ? 'pages-row-edit' : undefined} onClick={(e) => { e.stopPropagation(); onEdit(r.id); }} style={actionStyle(false)}>Edit</button>
         {second === 'publish'
-          ? <button type="button" data-testid="platform-page-publish" data-tour={r.path === firstPublish ? 'pages-row-publish' : undefined} disabled={!!publishing} onClick={(e) => { e.stopPropagation(); void publishPage(r.id, r.title); }} style={{ ...actionStyle(true), cursor: publishing ? 'wait' : 'pointer', opacity: publishing && publishing !== r.id ? 0.6 : 1 }}>{publishing === r.id ? 'Publishing…' : 'Publish'}</button>
+          ? <button type="button" data-testid="platform-page-publish" data-tour={r.path === firstPublish ? 'pages-row-publish' : undefined} disabled={!!publishing || noHost} title={noHost ? 'This website has no host yet. See the note above the list.' : undefined} onClick={(e) => { e.stopPropagation(); void publishPage(r.id, r.title); }} style={{ ...actionStyle(true), cursor: publishing ? 'wait' : noHost ? 'not-allowed' : 'pointer', opacity: (publishing && publishing !== r.id) || noHost ? 0.6 : 1 }}>{publishing === r.id ? 'Publishing…' : 'Publish'}</button>
           : href && st?.state !== 'draft'
             ? <a data-testid="platform-page-view" data-tour={r.path === first ? 'pages-row-view' : undefined} href={href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} style={actionStyle(false)}>View</a>
             : <button type="button" data-testid="platform-page-view" disabled title="This website has no address yet" style={{ ...actionStyle(false), cursor: 'not-allowed', opacity: 0.55 }}>View</button>}
@@ -173,6 +176,20 @@ export function PlatformPages({ siteId, env, domain, onEdit, reload = 0 }: { sit
     <div role={said.error ? 'alert' : 'status'} data-testid="pages-publish-note" data-tone={said.error ? 'error' : said.tone} style={{ margin: '0 0 12px', borderRadius: 8, padding: '10px 12px', fontSize: 14, whiteSpace: 'pre-line', border: `1px solid ${said.error ? '#FCA5A5' : said.tone === 'live' ? '#0E7A4F' : '#B45309'}`, background: said.error ? '#FEE2E2' : said.tone === 'live' ? '#E5F5EC' : '#FEF3E2', display: 'flex', gap: 12, alignItems: 'flex-start', justifyContent: 'space-between' }}>
       <span>{said.text}{said.url && <> <a href={said.url} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700 }}>{said.urlLabel ?? 'Open it'}</a></>}</span>
       <button type="button" aria-label="Dismiss" onClick={() => setSaid(null)} style={{ background: 'none', border: 0, cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>×</button>
+    </div>
+  );
+  // No host: said before the press (and again if a Publish still comes back with it), with the way to ask for one.
+  const noHostBox = (noHost || (!!said?.error && isNoHostWords(said.text))) && (
+    <div data-testid="pages-no-host" style={{ margin: '0 0 12px' }}>
+      <p role="status" style={{ margin: '0 0 8px', fontSize: 14, borderRadius: 8, padding: '10px 12px', border: '1px solid #B45309', background: '#FEF3E2' }}>
+        <strong>No host yet.</strong> This website has no host to publish to, so Publish cannot put a page on the internet yet. Your drafts are safe: Save draft works as usual.
+      </p>
+      <ConsultingUpsell
+        headline="Ask {agency} to set up your website's host so Publish can put your pages live"
+        subtext="They set up the host and the address with you. Your drafts stay as they are until then."
+        serviceType="IT & Hosting Management"
+        triggerPage="website-pages-no-host"
+      />
     </div>
   );
   const subtitle = env === 'production'
@@ -198,6 +215,7 @@ export function PlatformPages({ siteId, env, domain, onEdit, reload = 0 }: { sit
     ];
     return (
       <Card title="Pages" subtitle={subtitle}>
+        {noHostBox}
         {banner}
         <div data-testid="platform-pages-cards">
           <DataTable rows={rows} columns={columns} rowKey={(r) => r.path} />
@@ -208,6 +226,7 @@ export function PlatformPages({ siteId, env, domain, onEdit, reload = 0 }: { sit
 
   return (
     <Card title="Pages" subtitle={subtitle}>
+      {noHostBox}
       {banner}
       <div className="wpp-scroll">
       <table className="data-table" data-testid="platform-pages">

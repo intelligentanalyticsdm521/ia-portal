@@ -22,6 +22,7 @@
  */
 import { useState } from "react";
 import type { BrandKit } from "../../lib/brandKit";
+import { pagePathOf } from "../compile";
 import { SEARCH_DESCRIPTION_MAX, SEARCH_TITLE_MAX, cleanAddress, counter, createPage, startingFields, suggestSearchDescription, suggestSearchTitle, addressFor, type NewPageFields } from "../newPage";
 import type { DesignSite, ImageValue } from "../schema";
 import { regionsFor, siteParts, type PartKind } from "../siteParts";
@@ -51,7 +52,8 @@ export interface NewPageDialogProps {
 
 export function NewPageDialog(p: NewPageDialogProps) {
   const business = p.site.name || "Your Business";
-  const first = p.site.pages.length === 0;
+  const noPages = p.site.pages.length === 0;
+  const homeNow = p.site.pages.find((x, i) => pagePathOf(x, i) === "/");
   const [f, setF] = useState<NewPageFields>(() => startingFields(p.site, "", business));
   // Until the owner types their own, the address, title and description follow the name.
   const [own, setOwn] = useState({ address: false, title: false, description: false });
@@ -69,6 +71,7 @@ export function NewPageDialog(p: NewPageDialogProps) {
   const t = counter(f.searchTitle, SEARCH_TITLE_MAX);
   const d = counter(f.searchDescription, SEARCH_DESCRIPTION_MAX);
   const host = (p.domain || p.site.origin || business.toLowerCase().replace(/[^a-z0-9]+/g, "") + ".com").replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  const home = !!f.makeHome;
   const create = (from: DesignSite | null) => { if (!f.name.trim() || p.busy) return; p.onCreate(createPage(p.site, f, from), { fields: f, from }); };
   // What the rules would give a new page today (named in the Header and footer box).
   const byRules = regionsFor(p.site, { id: "__new__" });
@@ -100,8 +103,19 @@ export function NewPageDialog(p: NewPageDialogProps) {
               <span style={{ fontSize: 11, color: "#64748B", fontWeight: 400 }}>What you call it. Shown in Pages and the menu.</span>
             </label>
             <label style={label}>Address
-              <input data-testid="ds-new-page-address" style={field} disabled={first} value={first ? "/" : `/${f.address}`} onChange={(e) => { setOwn((o) => ({ ...o, address: true })); const v = cleanAddress(e.target.value); setF((x) => ({ ...x, address: v })); }} />
-              <span style={{ fontSize: 11, color: "#64748B", fontWeight: 400 }}>{first ? "Your first page is your home page." : "Filled from the name; change it if you like."}</span>
+              <input data-testid="ds-new-page-address" style={field} disabled={home} value={home ? "/" : `/${f.address}`} onChange={(e) => { setOwn((o) => ({ ...o, address: true })); const v = cleanAddress(e.target.value); setF((x) => ({ ...x, address: v })); }} />
+              <span style={{ fontSize: 11, color: "#64748B", fontWeight: 400 }}>{home ? "The home page is at /." : "Filled from the name; change it if you like."}</span>
+            </label>
+            <label style={{ ...label, display: "flex", gap: 8, alignItems: "flex-start", fontWeight: 400 }}>
+              <input type="checkbox" data-testid="ds-new-page-home" checked={home} onChange={(e) => { const v = e.target.checked; setF((x) => ({ ...x, makeHome: v })); }} style={{ marginTop: 3 }} />
+              <span>
+                <span style={{ fontWeight: 700 }}>Make this the home page</span>
+                <span data-testid="ds-new-page-home-note" style={{ display: "block", fontSize: 11, color: "#64748B" }}>
+                  {!homeNow
+                    ? (home ? "Your website has no home page yet, so this one is it. Untick to give it an address of its own." : "Your website has no home page yet. This page has its own address; make one of your pages the home page before you publish.")
+                    : home ? `This page takes over "/" and ${homeNow.title || "your current home page"} gets an address of its own.` : `Your home page is ${homeNow.title || "your first page"}. Tick to make this page the home page instead.`}
+                </span>
+              </span>
             </label>
             <label style={label}><span>Search title <span data-testid="ds-new-page-title-count" style={{ fontWeight: 400, color: t.over ? AMBER : "#64748B" }}>{t.text}</span></span>
               <input data-testid="ds-new-page-title" style={{ ...field, borderColor: t.over ? AMBER : undefined }} value={f.searchTitle} onChange={(e) => { setOwn((o) => ({ ...o, title: true })); const v = e.target.value; setF((x) => ({ ...x, searchTitle: v })); }} />
@@ -117,7 +131,7 @@ export function NewPageDialog(p: NewPageDialogProps) {
               </div>
               <span style={{ fontSize: 11, color: "#64748B", fontWeight: 400 }}>Shows when the page is shared on Facebook or in a text.</span>
             </div>
-            {!first && (
+            {!noPages && !home && (
               <label style={label}>Parent page
                 <select data-testid="ds-new-page-parent" style={field} value={f.parent ?? ""} onChange={(e) => setParent(e.target.value)}>
                   <option value="">None (top level)</option>
@@ -145,7 +159,7 @@ export function NewPageDialog(p: NewPageDialogProps) {
           <div style={{ display: "grid", gap: 12, alignContent: "start" }}>
             <strong style={{ fontSize: 13 }}>How it can look on Google</strong>
             <div data-testid="ds-new-page-serp" style={{ border: "1px solid #E2E8F0", borderRadius: 8, padding: 12, fontFamily: "Arial, sans-serif" }}>
-              <div style={{ fontSize: 12, color: "#202124" }}>{host}/{first ? "" : f.address}</div>
+              <div style={{ fontSize: 12, color: "#202124" }}>{host}/{home ? "" : f.address}</div>
               <div style={{ fontSize: 18, color: "#1A0DAB", margin: "2px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.searchTitle || f.name || "Your page"}</div>
               <div style={{ fontSize: 13, color: "#4D5156", lineHeight: 1.4 }}>{f.searchDescription.length > SEARCH_DESCRIPTION_MAX ? `${f.searchDescription.slice(0, SEARCH_DESCRIPTION_MAX)}…` : f.searchDescription}</div>
               {!f.showInSearch && <div style={{ fontSize: 11, color: AMBER, marginTop: 6 }}>Hidden from search engines: Google will not list it.</div>}

@@ -55,6 +55,11 @@ export interface PermissionRequest {
   tool: string;
   title: string;
   bullets: string[];
+  /**
+   * Bullets drawn under a heading you can open ("Mon Dec 14 -> Wed Dec 16: 2 jobs", push the week; Codex 9 Dec 2026: 5 of 12
+   * jobs then a long list). `at` = the places in `bullets`; every other bullet is drawn as before.
+   */
+  groups?: { title: string; at: number[] }[];
   previews: DoLink[];
   usageText: string;
   undoText: string;
@@ -325,6 +330,16 @@ function readLink(v: unknown): DoLink | null {
   return isPortalPath(href) && label ? { label, href } : null;
 }
 
+/** The groups of a card's bullets, each with its heading and places; null when none is usable (a place past the bullets is dropped, a bullet is in one group only). */
+function readGroups(v: unknown, n: number): { title: string; at: number[] }[] | null {
+  const seen = new Set<number>();
+  const out = arr(v).filter(isRec).map((g) => ({
+    title: str(g.title),
+    at: arr(g.at).filter((i): i is number => typeof i === "number" && Number.isInteger(i) && i >= 0 && i < n && !seen.has(i) && !!seen.add(i)),
+  })).filter((g) => g.title && g.at.length);
+  return out.length ? out : null;
+}
+
 export function readPermissionRequest(v: unknown): PermissionRequest | null {
   if (!isRec(v)) return null;
   const id = str(v.id);
@@ -336,6 +351,7 @@ export function readPermissionRequest(v: unknown): PermissionRequest | null {
     tool: str(v.tool),
     title,
     bullets: arr(v.bullets).map(str).filter(Boolean),
+    ...(readGroups(v.groups, arr(v.bullets).map(str).filter(Boolean).length) ? { groups: readGroups(v.groups, arr(v.bullets).map(str).filter(Boolean).length)! } : {}),
     previews: arr(v.previews).map(readLink).filter((l): l is DoLink => !!l),
     usageText: str(v.usageText),
     undoText: str(v.undoText),
@@ -1328,6 +1344,15 @@ export const DO_GONE_WORDS = "This chat's conversation with IDA can't be opened 
  * one long list). Every line is one tap away; six or fewer all show. PURE.
  */
 export const CARD_LINES_SHOWN = 5;
+/** The bullets drawn as a plain list, and the groups with their lines: a card with groups opens each group on its own, so no "Show all". */
+export function splitGroups(request: Pick<PermissionRequest, "bullets" | "groups">): { plain: string[]; groups: { title: string; lines: string[] }[] } {
+  const grouped = new Set<number>((request.groups ?? []).flatMap((g) => g.at));
+  return {
+    plain: request.bullets.filter((_, i) => !grouped.has(i)),
+    groups: (request.groups ?? []).map((g) => ({ title: g.title, lines: g.at.map((i) => request.bullets[i]).filter((x) => typeof x === "string") })),
+  };
+}
+
 export function shownBullets(bullets: ReadonlyArray<string>, all: boolean): string[] {
   return all || bullets.length <= CARD_LINES_SHOWN + 1 ? [...bullets] : bullets.slice(0, CARD_LINES_SHOWN);
 }

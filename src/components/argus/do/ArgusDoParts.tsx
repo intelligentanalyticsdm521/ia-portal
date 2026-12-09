@@ -29,7 +29,7 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowRight, Check, ExternalLink, Loader2, Undo2, X } from "lucide-react";
 import { TONE, textOnColor } from "../../../config/productTheme";
 import {
-  answeredWords, permissionButtons, showMeFirstAsk, shownBullets, undoLabel, CARD_LINES_SHOWN, PICK_DAYS, PICK_TIMES,
+  answeredWords, permissionButtons, showMeFirstAsk, shownBullets, splitGroups, undoLabel, CARD_LINES_SHOWN, PICK_DAYS, PICK_TIMES,
   type CardAnswer, type DoLink, type Part, type PermissionChoice, type PermissionRequest, type SchedulePicked,
 } from "../../../lib/argusDo";
 import type { Answered, DoState } from "../../../lib/argusDoStore";
@@ -122,6 +122,10 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
   const [changing, setChanging] = useState(false);
   const [change, setChange] = useState("");
   const [allLines, setAllLines] = useState(false);
+  // Push the week (Codex 9 Dec 2026): the jobs come under a heading per day pair, each opened on its own.
+  const split = splitGroups(request);
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<number>>(new Set());
+  const allOpen = split.groups.length > 0 && openGroups.size === split.groups.length;
   const box = useRef<HTMLTextAreaElement>(null);
   // Social Media's switch-on card: the day and the time start EMPTY; Turn it on waits for both (scope 4.1).
   const [day, setDay] = useState("");
@@ -146,14 +150,33 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
       className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] text-slate-800"
     >
       <h4 id={titleId} className={titled ? "text-[13px] font-bold text-slate-900" : "sr-only"}>{request.title}</h4>
-      {request.bullets.length > 0 && (
+      {split.groups.length > 0 && (
+        <div className="mt-1.5 space-y-1" data-do-groups>
+          {split.groups.map((g, gi) => (
+            <details
+              key={g.title + gi}
+              open={openGroups.has(gi)}
+              onToggle={(e) => { const on = (e.currentTarget as HTMLDetailsElement).open; setOpenGroups((cur) => { if (cur.has(gi) === on) return cur; const n = new Set(cur); if (on) n.add(gi); else n.delete(gi); return n; }); }}
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1"
+              data-do-group
+            >
+              <summary className="cursor-pointer text-[12px] font-semibold text-slate-900">{g.title}</summary>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12px]">{g.lines.map((b, i) => <li key={i}><DoText text={b} /></li>)}</ul>
+            </details>
+          ))}
+          <button type="button" className="text-[12px] font-semibold text-slate-900 underline" onClick={() => setOpenGroups(allOpen ? new Set() : new Set(split.groups.map((_, i) => i)))} data-do-groups-all>
+            {allOpen ? "Close every day" : "Open every day"}
+          </button>
+        </div>
+      )}
+      {split.plain.length > 0 && (
         <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12px]">
-          {shownBullets(request.bullets, allLines).map((b, i) => <li key={i}><DoText text={b} /></li>)}
+          {shownBullets(split.plain, allLines).map((b, i) => <li key={i}><DoText text={b} /></li>)}
         </ul>
       )}
-      {request.bullets.length > CARD_LINES_SHOWN + 1 && (
+      {split.plain.length > CARD_LINES_SHOWN + 1 && (
         <button type="button" className="mt-0.5 text-[12px] font-semibold text-slate-900 underline" onClick={() => setAllLines((v) => !v)} aria-expanded={allLines} data-do-permission-all>
-          {allLines ? "Show fewer" : `Show all ${request.bullets.length}`}
+          {allLines ? "Show fewer" : `Show all ${split.plain.length}`}
         </button>
       )}
       {request.previews.length > 0 && (

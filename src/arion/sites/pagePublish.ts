@@ -23,7 +23,7 @@ import { normalizeSite, type DesignDoc, type DesignSite, type WidgetNode, type S
 import { addToEveryMenu, ensureParts, landsOnReport, mapChrome, siteParts } from '../../design/siteParts';
 import { relink } from '../../design/pagesOps';
 import { NAV_MENU } from '../../design/widgets/site';
-import type { PublishResult } from './siteOpsApi';
+import type { PublishResult, PublishEnv, PublishingState } from './siteOpsApi';
 import { publishWarningLines } from './unknownWidgets';
 
 export type PageState = 'live' | 'draft' | 'changes';
@@ -50,6 +50,21 @@ export interface PageRow {
   publishedAt: string | null;
   /** When Website Studio last saved a change to it (null: not known). */
   savedAt: string | null;
+}
+
+/**
+ * True when a Website Studio website has no host to publish to (arion-api's publishing state: static mode and no
+ * production target; a WordPress website publishes to its own address). Codex 9 Dec 2026: Publish answered "no host"
+ * only after the press. Staging has its own setup (Website > Staging).
+ */
+export function noHostYet(st: Pick<PublishingState, 'mode' | 'targets'> | null | undefined, env: PublishEnv): boolean {
+  if (!st || env !== 'production' || st.mode !== 'static') return false;
+  return !st.targets.some((t) => t.env === 'production');
+}
+
+/** Whether an error from Publish is arion-api's "no host" answer (lib/sitePublish/publisher.js resolveTarget). */
+export function isNoHostWords(text: string | null | undefined): boolean {
+  return /no host to publish to yet/i.test(String(text ?? ''));
 }
 
 /** The words of each status (the Pages list pill and the Studio bar). */

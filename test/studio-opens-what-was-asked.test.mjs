@@ -157,7 +157,7 @@ describe("+ New page is made on the account's copy, from the copy it read", () =
 
   test("a website with no design yet: the first page is made (the account had none)", async () => {
     const api = fakeArion();
-    await changeSiteDesign(api, fakeStore(), REF, (cur) => { assert.equal(cur, null); return createPage({ ...blankSite("Summit"), pages: [] }, startingFields(blankSite("Summit"), "Welcome", "Summit")).site; });
+    await changeSiteDesign(api, fakeStore(), REF, (cur) => { assert.equal(cur, null); return createPage({ ...blankSite("Summit"), pages: [] }, startingFields({ ...blankSite("Summit"), pages: [] }, "Welcome", "Summit")).site; });
     assert.equal(api.calls.at(-1).baseHash, null);
     assert.equal(api.rows.get("S1").design.pages[0].meta.slug, "", "it is the home page");
   });
