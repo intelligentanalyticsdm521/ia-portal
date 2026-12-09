@@ -25,7 +25,7 @@ import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { CHAT_POLL_MS, planHeading, type PlanRunStatus } from "../../../lib/contentPlanChat";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import {
-  PLAN_POLL_GIVE_UP_MS, PLAN_POLL_MS, channelWords, formatInZone, isoToZoneInput, keptItems, monthWords, nextMonth,
+  PLAN_POLL_GIVE_UP_MS, PLAN_POLL_MS, channelWords, formatInZone, isoToZoneInput, keptItems, monthWords, planMonthFromSearch,
   planProgress, planStatusWords, roleIsBlog, writableIds, zoneInputToIso, directionFitOf,
   type PlanItem,
 } from "../../../lib/agentKnowledge";
@@ -165,7 +165,7 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
   onOpenNeedsYou: () => void;
 }) {
   const api = useAgentKnowledge();
-  const month = useRef(nextMonth()).current;
+  const month = useRef(planMonthFromSearch(typeof window === "undefined" ? "" : window.location.search)).current;
   const blog = roleIsBlog(role);
   const [items, setItems] = useState<PlanItem[] | null>(null);
   const [tz, setTz] = useState<string | null>(null);
