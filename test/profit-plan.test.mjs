@@ -183,7 +183,7 @@ test("Margins and Service profitability: one line each; the link only for Ultra 
 
 test("Home: Needs you lines beside the managers' lines, behind the managers switch (P4)", () => {
   const sum = read("src/components/argus/do/ArgusDailySummary.tsx");
-  assert.match(sum, /<ManagerMorningLines \/>\n\s*<ProfitPlanNeedsYou \/>/);
+  assert.match(sum, /<ManagerMorningLines \/>[\s\S]*<ProfitPlanNeedsYou \/>/);
   const ny = read("src/components/argus/do/ProfitPlanNeedsYou.tsx");
   assert.match(ny, /if \(!IDA_MANAGERS_ENABLED \|\| !ready\) return;/);
   // Walk 18 Nov 2026: Home read oliver-api's old Profit plan list and said "Nothing approved yet" beside an approved

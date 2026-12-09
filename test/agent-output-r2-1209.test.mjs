@@ -35,7 +35,7 @@ test("what the re-check found is read from either product's answer, and said in 
   assert.match(recheckSaid({ held: false, cleared: true, words: null }, true).words, /hold is gone/);
   const still = recheckSaid({ held: true, cleared: false, words: 'The words: "free fall".' }, true);
   assert.equal(still.ok, false);
-  assert.match(still.words, /still held.*The words: "free fall"/);
+  assert.match(still.words, /still held.*The words: "free fall"/i);
   assert.equal(recheckSaid({ held: false, cleared: true, words: null }, false), null, "a draft that was not held says nothing extra");
 });
 

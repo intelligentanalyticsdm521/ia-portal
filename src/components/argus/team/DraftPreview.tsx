@@ -158,17 +158,21 @@ function Avatar({ brand, size = 36, round = true }: { brand: MockupBrand; size?:
   );
 }
 
+/**
+ * A caption, in FULL (agent output r5, 9 Dec 2026, Codex r11: the preview cut the post at "See more", so the owner approved words
+ * they had not read). Where the network would cut it, a small marker says so; the rest follows, read before approving.
+ */
 function Caption({ text, channel, className = "" }: { text: string; channel: string; className?: string }) {
-  const [open, setOpen] = useState(false);
   const c = cutCaption(text, channel);
   return (
     <p className={`whitespace-pre-wrap break-words ${className}`} data-caption={channel}>
-      {open || !c.cut ? text : c.shown}
-      {c.cut && !open && (
-        <>{channel === "facebook" ? "… " : " "}
-          <button type="button" onClick={() => setOpen(true)} className="font-semibold text-slate-500 hover:underline" data-see-more>{c.more}</button>
+      {c.cut ? (
+        <>
+          {c.shown}
+          <span className="mx-1 rounded bg-slate-100 px-1 py-0.5 text-[10px] font-semibold text-slate-500" data-cut-marker>{channel} shows only the words above, then {c.more}</span>
+          <span data-after-cut>{text.slice(c.shown.length)}</span>
         </>
-      )}
+      ) : text}
     </p>
   );
 }

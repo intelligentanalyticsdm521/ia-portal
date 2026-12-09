@@ -691,6 +691,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
             onlyId={params.get("item")}
             openEditor={params.get("edit") === "1"}
             onShowAll={() => setParams({ role: roleKey }, { replace: true })}
+            onPickItem={(id) => setParams({ role: roleKey, item: id }, { replace: true })}
           />
         </>
       )}

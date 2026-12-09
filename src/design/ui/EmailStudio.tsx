@@ -64,6 +64,8 @@ export interface EmailStudioProps {
   onClose: () => void;
   /** A line from the screen that opened it (a re-format summary, an error). */
   notice?: string | null;
+  /** The words a hold names: the block that holds them opens selected, in view, with the words highlighted. */
+  heldWords?: string[] | null;
   /** Newsletter: the issue number for the masthead. */
   issue?: number;
   /** A workflow email is still a marketing email: the footer is required unless this is false. */
@@ -306,6 +308,7 @@ export function EmailStudio(props: EmailStudioProps) {
       askSource={askSource}
       studioName={props.kind === "newsletter" ? "Newsletter Studio" : "Email Studio"}
       notice={notice ?? props.notice ?? null}
+      heldWords={props.heldWords ?? null}
       onClose={props.onClose}
     />
   );

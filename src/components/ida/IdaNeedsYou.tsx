@@ -20,6 +20,7 @@ import { PRODUCT_NAMES } from "../../lib/idaRouting";
 import { HELD_EDIT_WORDS } from "../../lib/team";
 import { oneLineOf } from "../argus/team/NeedsYouList";
 import { NEEDS_YOU_ROUTE } from "../../lib/chatWorkflows";
+import { IDA_AGENTS_ROUTE } from "../../lib/idaSettings";
 import { NEEDS_FILTERS, answeredGone, type NeedsFrom, facetsOf, filterItems, selFromParams, selToParams, type NeedsItem, type NeedsSel } from "../../lib/idaNeedsYou";
 import type { IdaNeeds } from "../../hooks/useIdaNeedsYou";
 import { PermissionCard } from "../argus/do/ArgusDoParts";
@@ -346,6 +347,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack }: { needs: IdaNeeds; 
         <h2 className="text-base font-bold text-slate-900">{NEEDS_LABEL}</h2>
         <span className="rounded-full px-2 py-px text-[11px] font-bold text-white" style={{ background: NEEDS_AMBER }} data-ida-needs-count>{state.counts.all}</span>
         <span className="flex-1" />
+        <Link to={IDA_AGENTS_ROUTE} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50" data-needs-agents-link>Agents</Link>
         <button type="button" onClick={onBack} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50" data-ida-back-to-chat>{BACK_TO_CHAT}</button>
       </div>
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-3">

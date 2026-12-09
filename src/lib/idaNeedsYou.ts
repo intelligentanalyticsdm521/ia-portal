@@ -242,6 +242,11 @@ export function workflowItems(flows: readonly FlowNeedsYouItem[], chatWorkflows:
 /** A week of social drafts as Needs you reads it (arion-api GET /arion/social-week). */
 export interface WeekNeeds { start: string; label: string; countsWords: string; usageWords: string; ids: string[]; titles: string[] }
 
+/** Ask IDA > Needs you opened on the agents' drafts only (the same list with the From your agents filter on, and its count). */
+export const AGENT_QUEUE_ROUTE = "/app/services/argus_chat?view=needs&from=agent";
+/** Home's words for it (agent output r5, 9 Dec 2026: Home > Needs you did not lead to the agents' review queue). */
+export const AGENT_QUEUE_LABEL = "Review your agents' drafts";
+
 /** Social Hub > Drafts, where the week is approved one by one (and Approve the week). */
 export const SOCIAL_DRAFTS_ROUTE = "/app/services/my_brand_calendar?tab=drafts";
 

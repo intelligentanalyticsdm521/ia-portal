@@ -620,7 +620,7 @@ describe("K. Ask IDA v2, the full chat: Search chats, Needs you, the project str
     await click(page.querySelector("[data-ida-needs-head]"));
     const view = page.querySelector('[data-ida-needs="page"]');
     assert.ok(view, "the approvals view in the middle");
-    assert.match(text(view), /^Needs you 3 Back to the chat Everything waiting for your OK, from every chat, agent and workflow\./);
+    assert.match(text(view), /^Needs you 3 Agents Back to the chat Everything waiting for your OK, from every chat, agent and workflow\./);
     assert.equal(text(view.querySelector("[data-ida-needs-filters]")), "From All 3 From your chats 1 From your agents 1 From workflows 1"); // 9 Dec 2026: the filter row now opens with its "From" label (agent output round 2, Needs you filters: From, Show, Product, Type)
     const chatCard = view.querySelector('[data-ida-needs-card="chat"]');
     assert.deepEqual([...chatCard.querySelectorAll("[data-do-choice]")].map(text), ["Allow once", "Always allow up to 50 people", "Change something", "No"]);

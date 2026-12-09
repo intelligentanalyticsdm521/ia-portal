@@ -635,7 +635,7 @@ describe("G. Home: IDA, this morning", () => {
     assert.deepEqual(calls.map((c) => c.path), ["/api/v1/argus/do/summary?date=2026-11-11"], "yesterday's summary");
     const card = m.host.querySelector("[data-argus-summary]");
     assert.match(text(card), /^IDA, this morning Thursday, Nov 12/);
-    assert.match(text(card.querySelector("[data-summary-done]")), /^Done yesterday Sent "Spring is coming"/);
+    assert.match(text(card.querySelector("[data-summary-done]")), /^Done yesterday All agents Sent "Spring is coming"/);
     assert.match(text(card.querySelector("[data-summary-waiting]")), /^Waiting for your OK \(1\) Open Needs you Invoice for Lee, \$480 Allow$/);
     assert.equal(text(card.querySelector("[data-summary-worth]")), "Worth a look Fertilizer costs are up 18% this month.");
     assert.equal(text(card.querySelector("[data-summary-usage]")), "This month: 14% of your AI usage.");
