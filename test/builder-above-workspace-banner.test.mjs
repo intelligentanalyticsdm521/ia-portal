@@ -23,7 +23,7 @@ function bannerZ() {
 
 test("a full-bleed IadmModal opens above the workspace strip", () => {
   const src = read("components/IadmModal.tsx");
-  const m = src.match(/dims\.fullBleed \? \{ zIndex: (\d+) \} : \{ zIndex: MODAL_OVER_ASK_IDA_Z \}/);
+  const m = src.match(/if \(fullBleed\) return z \?\? (\d+);/);
   assert.ok(m, "a full-bleed modal sets its own zIndex when no z is passed");
   assert.ok(Number(m[1]) > bannerZ(), `full-bleed z ${m[1]} must be above the banner's ${bannerZ()}`);
 });

@@ -21,7 +21,7 @@ test("1. a modal sits above the docked Ask IDA panel (z 9000) and is portalled o
   assert.ok(MODAL_OVER_ASK_IDA_Z > 9000);
   const s = read("components", "IadmModal.tsx");
   assert.match(s, /createPortal\(node, document\.body\)/);
-  assert.match(s, /\{ zIndex: MODAL_OVER_ASK_IDA_Z \}/);
+  assert.match(s, /return Math\.max\(z \?\? 0, MODAL_OVER_ASK_IDA_Z\);/);
 });
 
 test("2/9. the brand check is read per network, beside the words it flags", () => {
