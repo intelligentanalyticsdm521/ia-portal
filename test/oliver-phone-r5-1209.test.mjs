@@ -35,13 +35,13 @@ test("2. a booked asked time says so and offers the closest open times; best-day
 
 test("3. Reschedule times are one sideways row of chips, with Save in the pinned footer", () => {
   const sp = rd("src/components/oliver/scheduling/SlotPicker.tsx");
-  assert.match(sp, /overflow-x-auto pb-1" data-slot-picker-times-row/);
+  assert.match(sp, /"grid grid-cols-4 gap-1\.5 pb-1"\} data-slot-picker-times-row/);
   assert.match(rd("src/components/oliver/ScheduleJobModal.tsx"), /footer=\{/);
 });
 
 test("4. Home puts Overdue invoices and Who to chase on top at 390", () => {
   const l = home.phoneMoneyLinks({ overdue_invoices: 13, overdue_amount: 7534.54 }, { outstanding: 11935.45 });
-  assert.deepEqual(l.map((x) => x.key), ["overdue", "chase"]);
+  assert.deepEqual(l.map((x) => x.key), ["overdue", "chase", "quotes"]);
   assert.match(l[0].label, /^Overdue invoices: 13/);
   assert.match(l[1].href, /view=chase/);
   const src = rd("src/pages/command/CommandDashboard.tsx");

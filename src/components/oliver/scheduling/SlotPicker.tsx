@@ -32,7 +32,7 @@ import { SchedulingCalendar, TimesGrid, useSchedulingCalendar } from "./Scheduli
 import { longDay } from "./calendarLib";
 import { fetchDayAvailability, openCountOfDay } from "../../../lib/oliver/dayAvailability";
 import { checkTypedTime, typedStatus } from "../../../lib/oliver/typedTimeCheck";
-import { bookedAskLine, weekWord, relWeekPrefix } from "../../../lib/oliver/phoneRows";
+import { bookedPromptLine, weekWord, relWeekPrefix } from "../../../lib/oliver/phoneRows";
 import { overlapCountOfDay, overlapNote, overlapsByJob, dayCountText } from "../../../lib/oliver/jobOverlaps";
 import { weekRangeLabel, weekRangeLabelFrom, firstOpenDayFrom } from "../../../lib/oliver/weekRange";
 import { bestDays, bestDayLine, mostOpenLine, wantedStartOn, explainWantedTime, shortDay, clockOf } from "../../../lib/oliver/wantedTime";
@@ -478,23 +478,26 @@ export function SlotPicker({
             const near = nearestOpenTimes(dayResp.slots, askedTaken, 3);
             const label = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
             return (
-              <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-900" data-slot-picker-nearest>
-                <span data-slot-picker-booked-line className="font-semibold">{bookedAskLine(label(askedTaken), near.length > 0)}</span>
+              <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-900" data-slot-picker-nearest style={strip ? { order: 3 } : undefined}>
+                <span data-slot-picker-booked-line className="font-semibold">{bookedPromptLine(label(askedTaken), dayResp.bookings?.find((b) => Date.parse(b.startUtc) <= Date.parse(askedTaken) && Date.parse(askedTaken) < Date.parse(b.endUtc))?.label)}</span>
+                <button type="button" disabled={disabled} data-slot-picker-book-anyway-yes
+                  onClick={() => {
+                    if (allowTypedTime) {
+                      pendingAnyway.current = true;
+                      setTyped(true);
+                      applyTyped(localInput(askedTaken), localInput(new Date(Date.parse(askedTaken) + duration * 60000).toISOString()));
+                    } else {
+                      const slot = allDaySlots.find((x) => x.startUtc === askedTaken);
+                      onChange({ startUtc: askedTaken, endUtc: slot?.endUtc ?? new Date(Date.parse(askedTaken) + duration * 60000).toISOString(), overridden: true });
+                    }
+                    setAskedTaken(null);
+                  }}
+                  className="min-h-[36px] rounded-md border border-slate-500 bg-white px-3 font-semibold text-slate-900 hover:bg-slate-100">Yes</button>
+                {near.length > 0 && <span>Closest open:</span>}
                 {near.map((s) => (
                   <button key={s.startUtc} type="button" disabled={disabled} onClick={() => { onChange({ startUtc: s.startUtc, endUtc: s.endUtc }); setAskedTaken(null); }}
                     className="min-h-[36px] rounded-md border border-amber-300 bg-white px-2.5 font-semibold text-slate-900 hover:bg-amber-100" data-slot-picker-closest-open>{label(s.startUtc)} {shortDay(day)}</button>
                 ))}
-                {/* Codex phone r8: the booked time itself, one tap, in the same row (held back as "Book it anyway", stored on the job). */}
-                {allowTypedTime && (
-                  <button type="button" disabled={disabled} data-slot-picker-book-anyway-at
-                    onClick={() => {
-                      pendingAnyway.current = true;
-                      setTyped(true);
-                      applyTyped(localInput(askedTaken), localInput(new Date(Date.parse(askedTaken) + duration * 60000).toISOString()));
-                      setAskedTaken(null);
-                    }}
-                    className="min-h-[36px] rounded-md border border-slate-400 bg-white px-2.5 font-semibold text-slate-900 hover:bg-slate-100">Book anyway at {label(askedTaken)}</button>
-                )}
               </div>
             );
           })()}
@@ -505,20 +508,20 @@ export function SlotPicker({
             </div>
           )}
           {strip ? (typedCoversFull && typedCheck?.problems.length ? null :
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1" data-slot-picker-times-row aria-label={`Open times, ${longDay(day)}`}>
+            <div className={compact ? "flex items-center gap-1.5 overflow-x-auto pb-1" : "grid grid-cols-4 gap-1.5 pb-1"} data-slot-picker-times-row aria-label={`Open times, ${longDay(day)}`}>
               {dayLoading ? <span className="text-xs text-slate-500">Loading times…</span>
                 : dayResp === "error" ? <span className="text-xs text-red-700">Couldn't load this day.</span>
                 : (compact ? times.length === 0 : allDaySlots.length === 0) ? <span className="text-xs text-slate-500">No open time {longDay(day)}.</span>
                 : (compact ? times : allDaySlots).map((t) => t.available ? (
                   <button key={t.startUtc} type="button" disabled={disabled} data-slot-picker-time-chip aria-pressed={value?.startUtc === t.startUtc}
                     onClick={() => { const on = value?.startUtc === t.startUtc; onChange(on ? null : { startUtc: t.startUtc, endUtc: t.endUtc }); }}
-                    className={`min-h-[36px] shrink-0 rounded-md border px-2.5 text-xs font-semibold ${value?.startUtc === t.startUtc ? "border-[#1A7DB5] bg-[#1A7DB5] text-white" : "border-slate-300 bg-white text-slate-900 hover:bg-slate-50"}`}>
+                    className={`min-h-[36px] ${compact ? "shrink-0 px-2.5" : "px-1"} rounded-md border text-xs font-semibold ${value?.startUtc === t.startUtc ? "border-[#1A7DB5] bg-[#1A7DB5] text-white" : "border-slate-300 bg-white text-slate-900 hover:bg-slate-50"}`}>
                     {new Date(t.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
                   </button>
                 ) : (
                   // A booked time stays pressable on the phone: it offers the nearest open times and "Book anyway at ...".
                   <button key={t.startUtc} type="button" disabled={disabled || dayFull} data-slot-picker-time-chip-booked onClick={() => setAskedTaken(t.startUtc)}
-                    className="min-h-[36px] shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-400">
+                    className="flex min-h-[36px] flex-col items-center justify-center rounded-md border border-slate-200 bg-slate-50 px-1 text-xs leading-tight text-slate-400">
                     <span className="line-through">{new Date(t.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span> <span className="text-[10px] font-semibold uppercase">Booked</span>
                   </button>
                 ))}

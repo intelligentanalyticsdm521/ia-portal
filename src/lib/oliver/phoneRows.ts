@@ -34,6 +34,22 @@ export function showAllLabel(total: number, cap: number = PHONE_FIRST_ROWS): str
   return total > cap ? `Show all ${total}` : null;
 }
 
+/** The inline prompt on a booked time: who has it, and the question (Codex phone r12, STUCK: tapping Booked did nothing). */
+export function bookedPromptLine(time: string, who: string | null | undefined): string {
+  const w = (who || "").trim();
+  return `${time} is booked${w ? ` (${w})` : ""}. Book anyway at ${time}?`;
+}
+
+/** Home: the quotes line, one tap to the quotes waiting for an answer (Codex phone r12). */
+export function homeQuotesWaitingLabel(waiting: number | null | undefined): string {
+  return waiting == null ? "Quotes waiting for answer" : `Quotes waiting for answer: ${waiting}`;
+}
+
+/** Paid history on a phone: every row as a one-liner up to this many, then Show all (Codex phone r12). */
+export const PHONE_PAID_ALL_UP_TO = 10;
+/** How many paid rows a phone shows before "Show all": every row when there are 10 or fewer (no button), else the first 10. */
+export function paidRowCap(_total: number): number { return PHONE_PAID_ALL_UP_TO; }
+
 /** Needs scheduling: customer · job title (Codex phone r11: the rows were generic). */
 export function needsSchedulingLine(customer: string | null | undefined, title: string | null | undefined): string {
   return [(customer || "").trim(), (title || "").trim() || "Untitled job"].filter(Boolean).join(" · ");

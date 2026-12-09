@@ -52,8 +52,8 @@ test("4. Schedule dialog on a phone: week strip + one sideways row of times; a B
   assert.match(p, /\{!strip && <SchedulingCalendar/);
   assert.match(p, /\{strip && \(\s+<div className="grid gap-1" style=\{\{ order: compact \? 2 : 1 \}\} data-slot-picker-week-strip>/);
   assert.match(p, /data-slot-picker-time-chip-booked onClick=\{\(\) => setAskedTaken\(t\.startUtc\)\}/);
-  assert.match(p, /data-slot-picker-book-anyway-at/);
-  assert.match(p, /Book anyway at \{label\(askedTaken\)\}/);
+  assert.match(p, /data-slot-picker-book-anyway-yes/);
+  assert.match(p, /bookedPromptLine\(label\(askedTaken\)/);
   assert.match(p, /pendingAnyway\.current = true;\s+setTyped\(true\);\s+applyTyped\(localInput\(askedTaken\)/);
   assert.match(p, /if \(!compact\) \{ cal\.setDay\(d\); if \(!typed && value/);
 });
