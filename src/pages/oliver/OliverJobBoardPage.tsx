@@ -23,6 +23,7 @@ import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { brandColor } from "../../config/brand";
 import { fmtBoardMoney } from "../../lib/oliver/boardMoney";
+import { KANBAN_COLUMN_CAP, visibleCards, hiddenCards, cardLine } from "../../lib/oliver/kanbanColumn";
 
 interface AssignedWorker {
   worker_id: string;
@@ -780,6 +781,8 @@ function KanbanView({
 
   // Track which column is currently being hovered with a drag for visual feedback.
   const [dragOverBucket, setDragOverBucket] = useState<BucketKey | null>(null);
+  // Columns opened past the cap with "Show N more".
+  const [expandedCols, setExpandedCols] = useState<Set<BucketKey>>(() => new Set());
   // The job being dragged — used to hide its source card while in flight.
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
@@ -846,7 +849,7 @@ function KanbanView({
                   <span className="text-xs text-slate-500">{colJobs.length}</span>
                 </button>
                 <div
-                  className={`rounded-b-lg p-2 min-h-[400px] space-y-2 transition-colors ${
+                  className={`rounded-b-lg p-2 min-h-[120px] space-y-1.5 transition-colors ${
                     isDropTarget ? "bg-amber-50 ring-2 ring-amber-300" : "bg-slate-50"
                   }`}
                   onDragOver={(e) => {
@@ -875,7 +878,7 @@ function KanbanView({
                   }}
                 >
                   {colJobs.length === 0 && <div className="text-xs text-slate-400 italic text-center py-4">No jobs</div>}
-                  {colJobs.map((j) => (
+                  {visibleCards(colJobs, expandedCols.has(bucket.key)).map((j) => (
                     <KanbanCard
                       key={j.id}
                       job={j}
@@ -891,6 +894,16 @@ function KanbanView({
                       onStatusChange={(next) => onMove(j.id, next)}
                     />
                   ))}
+                  {colJobs.length > KANBAN_COLUMN_CAP && (
+                    <button
+                      type="button"
+                      data-kanban-show-more={bucket.key}
+                      onClick={() => setExpandedCols((prev) => { const n = new Set(prev); if (n.has(bucket.key)) n.delete(bucket.key); else n.add(bucket.key); return n; })}
+                      className="w-full rounded-md border border-slate-200 bg-white py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      {expandedCols.has(bucket.key) ? "Show fewer" : `Show ${hiddenCards(colJobs.length, false)} more`}
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -945,26 +958,46 @@ function KanbanCard({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={onPick}
-      className={`bg-white rounded-lg ring-1 ring-gray-200 p-3 shadow-sm hover:shadow-md transition cursor-grab active:cursor-grabbing ${
+      className={`bg-white rounded-lg ring-1 ring-gray-200 px-2 py-1.5 shadow-sm hover:shadow-md transition cursor-grab active:cursor-grabbing ${
         isDragging ? "opacity-30" : ""
       }`}
-      style={{ minHeight: 110, borderLeft: `4px solid ${colour.solid}` }}
-      title={`${colour.label}: ${colour.meaning} Drag to move between columns, or click to open.`}
+      style={{ borderLeft: `4px solid ${colour.solid}` }}
+      data-kanban-card
+      title={`${job.title || "(untitled)"}. ${colour.label}: ${colour.meaning} Drag to move between columns, or click to open.`}
     >
-      <div className="text-sm font-medium text-oliver-teal line-clamp-2" style={{ minHeight: 36 }}>
-        {job.title || "(untitled)"}
-      </div>
-      {job.customerName && <div className="text-xs text-slate-500 mt-1">{job.customerName}</div>}
-      <div className="flex items-center gap-1.5 mt-1 flex-wrap" onClick={(e) => e.stopPropagation()}>
-        {/* F-29 — inline status quick-edit. Stopping click propagation
-            so the parent's onPick doesn't fire when the user just wants
-            to change status. */}
+      {/* One line: customer · time · status (Codex r12: compact cards, no long scroll). */}
+      <div className="flex items-center gap-1.5 min-w-0" onClick={(e) => e.stopPropagation()}>
+        <span
+          className="min-w-0 flex-1 truncate text-xs font-medium text-oliver-teal cursor-pointer"
+          onClick={onPick}
+        >
+          {cardLine(job.customerName, job.title, job.scheduledDate ? new Date(job.scheduledDate).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : null)}
+        </span>
+        {needsWorker && workers.length === 0 && (
+          <span
+            className="shrink-0 rounded-full px-1 text-[9px] font-bold"
+            style={{ background: JOB_COLORS.business_attention.soft, color: JOB_COLORS.business_attention.softText }}
+            title="Unassigned: no worker yet"
+            aria-label="Unassigned"
+          >
+            !
+          </span>
+        )}
+        {job.rescheduleRequested && (
+          <span
+            className="shrink-0 rounded-full px-1 py-0.5 text-[9px] font-semibold uppercase"
+            style={{ background: JOB_COLORS.customer_attention.soft, color: JOB_COLORS.customer_attention.softText }}
+            title="The customer asked to move this job: decide it on the Reschedule Queue"
+          >
+            Move
+          </span>
+        )}
         {onStatusChange ? (
           <select
             value={job.status}
             onChange={(e) => onStatusChange(e.target.value)}
             onClick={(e) => e.stopPropagation()}
-            className="text-[10px] font-semibold uppercase tracking-wide rounded px-1.5 py-0.5 border border-slate-200 bg-white cursor-pointer hover:border-oliver-gold"
+            className="shrink-0 text-[10px] font-semibold uppercase tracking-wide rounded px-1 py-0.5 border border-slate-200 bg-white cursor-pointer hover:border-oliver-gold"
             title="Quick-edit status"
           >
             {ALL_STATUSES.map((s) => (
@@ -974,59 +1007,6 @@ function KanbanCard({
         ) : (
           bucket === 'closed' && <JobStatusPill status={job.status} facts={factsFromJobRow(job)} />
         )}
-        {(job.isRecurring || job.recurringJobId) && (
-          <span className="rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-purple-800">
-            Recurring
-          </span>
-        )}
-        {job.locationName && (
-          <span className="rounded-full bg-sky-50 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-sky-800 ring-1 ring-sky-200" title="Location">
-            {job.locationName}
-          </span>
-        )}
-        {needsWorker && workers.length === 0 && (
-          <span
-            className="rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide"
-            style={{ background: JOB_COLORS.business_attention.soft, color: JOB_COLORS.business_attention.softText }}
-          >
-            Unassigned
-          </span>
-        )}
-        {job.rescheduleRequested && (
-          <span
-            className="rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide"
-            style={{ background: JOB_COLORS.customer_attention.soft, color: JOB_COLORS.customer_attention.softText }}
-            title="The customer asked to move this job: decide it on the Reschedule Queue"
-          >
-            Reschedule asked
-          </span>
-        )}
-      </div>
-      <div className="flex items-center justify-between mt-2 gap-2">
-        <div className="flex items-center gap-1">
-          {workers.slice(0, 3).map((w, idx) => {
-            const first = (w.first_name || "").trim();
-            const last = (w.last_name || "").trim();
-            const initials = `${first.charAt(0)}${last.charAt(0)}`.toUpperCase() || "?";
-            return (
-              <span
-                key={w.worker_id || idx}
-                title={`${first} ${last}`.trim()}
-                className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-oliver-teal text-white text-[9px] font-bold ring-2 ring-white"
-                style={{ marginLeft: idx > 0 ? -6 : 0 }}
-              >
-                {initials}
-              </span>
-            );
-          })}
-          {workers.length > 3 && (
-            <span className="text-[9px] text-slate-500 ml-1">+{workers.length - 3}</span>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          {job.scheduledDate && <span className="text-[10px] text-slate-500">{fmtDate(job.scheduledDate)}</span>}
-          {Number(job.total) > 0 && <span className="text-xs font-medium tabular-nums text-slate-700">{fmtMoney(job.total)}</span>}
-        </div>
       </div>
     </div>
   );
