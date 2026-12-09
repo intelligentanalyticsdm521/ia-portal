@@ -30,6 +30,8 @@ export interface CustomerMatch {
   email?: string | null;
   phone?: string | null;
   detail?: string | null;
+  /** The business this person is a contact at, when they are one. */
+  business?: string | null;
   is_oliver_customer?: boolean | number | null;
   matched_on?: string | null;
   says?: string | null;
@@ -86,12 +88,26 @@ export function cardFor(m: CustomerMatch, ctx: { product: AddProduct; typedName?
         sentence: "Same email. This is the same person.",
         buttons: [{ id: "use", label: `Make ${first(m.name)} a customer` }, { id: "open", label: "Open their record" }],
         note: "No second record. What you typed fills their blank boxes only; nothing they already have is overwritten." };
-    case "already_customer":
+    case "already_customer": {
+      // Codex r3 (9 Dec 2026, add-homeowner-then-quote): the match is a contact at a business, not a homeowner. Say so
+      // plainly, and offer to make that SAME person a homeowner customer too (one person, both ways).
+      if (ctx.product === "oliver" && m.kind === "person" && m.business) {
+        const f = first(m.name);
+        return { ...base,
+          heading: `${m.name || "This person"} is already your contact at ${m.business}`,
+          sentence: `This email belongs to ${m.name || "this person"}, a contact at ${m.business} (a business). There is only one ${f}: the same email is never two records.`,
+          buttons: [
+            { id: "use", label: `Make ${f} a homeowner customer too` },
+            { id: "open", label: "Open their record" },
+          ],
+          note: `One person, both ways: ${f} stays a contact at ${m.business} and also becomes a customer in their own right, with the service address you typed as their home. Nothing they already have is overwritten.` };
+      }
       return { ...base,
         heading: ctx.product === "oliver" ? "Already a customer" : "Already a contact",
         sentence: ctx.product === "oliver" ? "Same email. Already a customer, so no second one is made. Use this record, or Open it to start a quote." : "Same email. Already in your contacts.",
         buttons: [{ id: "use", label: `Use ${m.name || "this record"} (existing)` }, { id: "open", label: "Open it" }],
         note: "No second record. What you typed fills their blank boxes only; nothing they already have is overwritten." };
+    }
     case "business_alike":
       return { ...base,
         heading: "A business with nearly the same name",

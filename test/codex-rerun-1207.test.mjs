@@ -72,6 +72,6 @@ test("7 the Record menu closes like the others and has Record a bill", () => {
 
 test("8 the customer window invoices are the base DataTable", () => {
   const s = read("src/components/oliver/customer/CustomerModal.tsx");
-  assert.match(s, /<DataTable\s+rows=\{shownInvoices\}/);
+  assert.match(s, /<DataTable\s+rows=\{rows\}/);
   assert.doesNotMatch(s, /<th>Invoice #<\/th><th>Status<\/th>/);
 });

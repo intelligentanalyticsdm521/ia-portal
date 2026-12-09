@@ -29,9 +29,9 @@ import { useBreakpoint } from "../../hooks/useBreakpoint";
 // Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 3 screen 3, approved 7 Dec 2026): Off days and paid holidays
 // on the week, and moving a job onto a day someone on it is off asks first.
 import { WhoIsOffWeek, useAskFirst, offOnNewDay } from "../../components/oliver/TimeOffSchedule";
-import { openTimes, type PickerSlot } from "../../lib/oliver/slotPicker";
 
 import { OPEN_COUNT_MINUTES, monthDaysFromToday } from "../../lib/oliver/monthOpenDays";
+import { fetchDayAvailability, openCountOfDay } from "../../lib/oliver/dayAvailability";
 
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
@@ -210,10 +210,9 @@ export function OliverSchedulePage() {
     const days = monthDaysFromToday(shownMonth, new Date());
     setOpenCounts({});
     void Promise.all(days.map(async (k) => {
-      const tz = new Date(`${k}T12:00:00`).getTimezoneOffset();
       try {
-        const r = await get<{ slots: PickerSlot[] }>(`/schedule/slots?date=${k}&duration_minutes=${OPEN_COUNT_MINUTES}&tz_offset=${tz}`);
-        return [k, openTimes(r?.slots || []).length] as const;
+        // The same two functions the Schedule dialog's week picker uses (lib/oliver/dayAvailability).
+        return [k, openCountOfDay(await fetchDayAvailability(get, k, OPEN_COUNT_MINUTES))] as const;
       } catch {
         return [k, "error"] as const;
       }

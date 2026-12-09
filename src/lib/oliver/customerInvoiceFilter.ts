@@ -109,3 +109,19 @@ export function customerWindowTitle(name: string, company?: string | null): stri
   if (c && n && c !== n) return `${c} (${n})`;
   return c || n;
 }
+
+/** Codex r3 (9 Dec 2026, chase-in-one-place): paid and unpaid in one long list was 11 rows of scrolling. The All view is
+ *  three groups: Unpaid (what is owed, with its balance total) first, Paid (with its total) and Drafts and other
+ *  (draft, void, refunded) below, the last two folded until opened. Each invoice is in exactly one group. */
+export interface InvoiceGroups<T extends CustomerInvoiceRow> {
+  unpaid: T[]; paid: T[]; other: T[];
+  unpaidTotal: number; paidTotal: number;
+}
+export function splitInvoiceGroups<T extends CustomerInvoiceRow>(rows: T[]): InvoiceGroups<T> {
+  const ordered = orderOwedFirst(rows);
+  const unpaid = ordered.filter(isOwedRow);
+  const paid = ordered.filter((r) => !isOwedRow(r) && r.status === "paid");
+  const other = ordered.filter((r) => !isOwedRow(r) && r.status !== "paid");
+  const sum = (xs: T[], f: (r: T) => number) => Math.round(xs.reduce((s, r) => s + f(r), 0) * 100) / 100;
+  return { unpaid, paid, other, unpaidTotal: sum(unpaid, (r) => Number(r.balance_due || 0)), paidTotal: sum(paid, (r) => Number(r.total || 0)) };
+}

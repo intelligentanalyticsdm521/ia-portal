@@ -28,6 +28,19 @@ export function openTimes(slots: PickerSlot[] | null | undefined): PickerSlot[] 
   return (slots || []).filter((s) => s.available).sort((a, b) => a.startUtc.localeCompare(b.startUtc));
 }
 
+/** The open times nearest an asked-for start, up to n, earliest first (Codex r3: the 10:00 AM slot was taken and the
+ *  owner had to hunt). Ties go to the earlier time. PURE. */
+export function nearestOpenTimes(slots: PickerSlot[], askedStartUtc: string, n = 3): PickerSlot[] {
+  const t = new Date(askedStartUtc).getTime();
+  return openTimes(slots)
+    .filter((s) => s.startUtc !== askedStartUtc)
+    .map((s) => ({ s, d: Math.abs(new Date(s.startUtc).getTime() - t) }))
+    .sort((a, b) => a.d - b.d || a.s.startUtc.localeCompare(b.s.startUtc))
+    .slice(0, n)
+    .map((x) => x.s)
+    .sort((a, b) => a.startUtc.localeCompare(b.startUtc));
+}
+
 /** Which of these day keys still need asking: not answered, not already on the way; a failed one only when it is picked
  *  (retryErrors). Codex money loop r2 (9 Dec 2026): the picker asked for the same day twice while clicking through days. */
 export function daysToAsk(keys: string[], have: Record<string, unknown>, inflight: ReadonlySet<string>, retryErrors = false): string[] {

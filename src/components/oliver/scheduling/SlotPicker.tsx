@@ -25,10 +25,12 @@ import { useOliverApi } from "../../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import {
   type PickerSlot, PICKER_DURATIONS, durationLabel, ymd, sameDay, stripTime,
-  openTimes, pickedLabel, localInput, groupTimesByPartOfDay, daysToAsk, mergeDayAnswers,
+  openTimes, nearestOpenTimes, pickedLabel, localInput, groupTimesByPartOfDay, daysToAsk, mergeDayAnswers,
 } from "../../../lib/oliver/slotPicker";
 import { SchedulingCalendar, TimesGrid, useSchedulingCalendar } from "./SchedulingCalendar";
 import { longDay } from "./calendarLib";
+import { fetchDayAvailability, openCountOfDay } from "../../../lib/oliver/dayAvailability";
+import { checkTypedTime } from "../../../lib/oliver/typedTimeCheck";
 
 interface SlotsResp {
   date: string;
@@ -70,6 +72,9 @@ export function SlotPicker({
   const [cache, setCache] = useState<Record<string, SlotsResp | "error">>({});
   const [loadingDays, setLoadingDays] = useState<Set<string>>(new Set());
   const [typed, setTyped] = useState(false);
+  // A booked time the owner pressed (Codex r3: the 10:00 AM slot was taken): the nearest open times are offered in one click.
+  const [askedTaken, setAskedTaken] = useState<string | null>(null);
+  useEffect(() => { setAskedTaken(null); }, [day, duration]);
   const [typedStart, setTypedStart] = useState(() => (value ? localInput(value.startUtc) : ""));
   const [typedEnd, setTypedEnd] = useState(() => (value ? localInput(value.endUtc) : ""));
 
@@ -88,11 +93,9 @@ export function SlotPicker({
     want.forEach((d) => inflight.current.add(key(d)));
     setLoadingDays((s) => { const n = new Set(s); want.forEach((d) => n.add(key(d))); return n; });
     const got = await Promise.all(want.map(async (d) => {
-      // The browser's own offset for that day: the person scheduling sits in
-      // the business (the booking engine's legacy path, lib/internalAvailability).
-      const tz = new Date(`${ymd(d)}T12:00:00`).getTimezoneOffset();
+      // One shared read (lib/oliver/dayAvailability): the Schedule page's month counts use the same function.
       try {
-        return [key(d), await get<SlotsResp>(`/schedule/slots?date=${ymd(d)}&duration_minutes=${duration}&tz_offset=${tz}`)] as const;
+        return [key(d), await fetchDayAvailability(get, d, duration) as SlotsResp] as const;
       } catch (e) {
         void apiErrorMessage(e);
         return [key(d), "error" as const] as const;
@@ -129,13 +132,36 @@ export function SlotPicker({
     : [];
   const weekFailed = view === "week" && cal.visible.every((d) => cache[key(d)] === "error");
 
-  function applyTyped(s: string, e: string) {
-    setTypedStart(s); setTypedEnd(e);
-    if (!s) { onChange(null); return; }
-    const start = new Date(s);
-    const end = e ? new Date(e) : new Date(start.getTime() + duration * 60000);
-    onChange({ startUtc: start.toISOString(), endUtc: end.toISOString() });
-  }
+  // Codex money-loop r3 (9 Dec 2026, schedule-a-job): a typed time is checked against that day's bookings and working
+  // hours. A clear time passes up at once; a time with a problem is held back until "Book it anyway" is ticked, with the
+  // problem on screen, and the nearest open times are one click away.
+  const [anyway, setAnyway] = useState(false);
+  const typedRange = useMemo(() => {
+    if (!typed || !typedStart) return null;
+    const start = new Date(typedStart);
+    if (Number.isNaN(start.getTime())) return null;
+    const end = typedEnd ? new Date(typedEnd) : new Date(start.getTime() + duration * 60000);
+    if (Number.isNaN(end.getTime()) || end <= start) return null;
+    return { start, end };
+  }, [typed, typedStart, typedEnd, duration]);
+  const typedDayKey = typedRange ? key(typedRange.start) : null;
+  useEffect(() => { if (typedRange) void loadDays([typedRange.start], true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [typedDayKey]);
+  const typedDay = typedDayKey ? cache[typedDayKey] : undefined;
+  const typedCheck = typedRange && typedDay && typedDay !== "error"
+    ? checkTypedTime(typedRange.start.toISOString(), typedRange.end.toISOString(), typedDay) : null;
+  const typedChecking = !!typedRange && typedDay === undefined;
+  const typedNearest = typedCheck && typedCheck.problems.length && typedDay && typedDay !== "error"
+    ? nearestOpenTimes(typedDay.slots, typedRange!.start.toISOString(), 3) : [];
+  useEffect(() => { setAnyway(false); }, [typedStart, typedEnd]);
+  useEffect(() => {
+    if (!typed) return;
+    if (!typedRange) { onChange(null); return; }
+    if (typedChecking) return;
+    if (typedCheck && typedCheck.problems.length && !anyway) { onChange(null); return; }
+    onChange({ startUtc: typedRange.start.toISOString(), endUtc: typedRange.end.toISOString() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typed, typedRange, typedChecking, typedCheck?.problems.join("|"), anyway]);
+  function applyTyped(s: string, e: string) { setTypedStart(s); setTypedEnd(e); }
 
   return (
     <div className="grid gap-3" data-slot-picker>
@@ -168,7 +194,7 @@ export function SlotPicker({
             onPickDay={(d) => { if (!typed && value && !sameDay(d, new Date(value.startUtc))) onChange(null); }}
             countOf={(d) => {
               const r = cache[key(d)];
-              return r === undefined ? undefined : r === "error" ? "error" : openTimes(r.slots).length;
+              return r === undefined ? undefined : r === "error" ? "error" : openCountOfDay(r);
             }}
             today={today}
             disabled={disabled}
@@ -207,17 +233,35 @@ export function SlotPicker({
               )}
             </div>
           )}
+          {askedTaken && dayResp && dayResp !== "error" && (() => {
+            const near = nearestOpenTimes(dayResp.slots, askedTaken, 3);
+            const label = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+            return (
+              <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-900" data-slot-picker-nearest>
+                <span><b>{label(askedTaken)}</b> is booked on {longDay(day)}.{near.length ? " Nearest open times:" : " No other time is open that day."}</span>
+                {near.map((s) => (
+                  <button key={s.startUtc} type="button" disabled={disabled} onClick={() => { onChange({ startUtc: s.startUtc, endUtc: s.endUtc }); setAskedTaken(null); }}
+                    className="min-h-[36px] rounded-md border border-amber-300 bg-white px-2.5 font-semibold text-slate-900 hover:bg-amber-100">{label(s.startUtc)}</button>
+                ))}
+              </div>
+            );
+          })()}
           <TimesGrid
             heading={<>Available times, {longDay(day)}{sameDay(day, today) && <span className="ml-1.5 text-[11px] font-normal text-[#1A7DB5]">today</span>}</>}
-            sub={dayResp && dayResp !== "error" ? "Struck-through times are booked. A time that is not listed is outside your working hours." : undefined}
+            sub={dayResp && dayResp !== "error" ? `Struck-through times are booked: press one to see the nearest open times. A time that is not listed is outside your working hours.${duration !== 60 ? ` Counts under each day are times that fit ${durationLabel(duration)}; the Schedule month counts one-hour times.` : ""}` : undefined}
             state={dayLoading ? "loading" : dayResp === "error" ? "error" : "ready"}
             errorText="Couldn't load this day."
             emptyText="Fully booked or outside your hours. Pick another day."
             groups={groupTimesByPartOfDay(allDaySlots).map((g) => ({
               key: g.key, label: g.label,
-              times: g.times.map((s) => ({ key: s.startUtc, label: new Date(s.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }), on: value?.startUtc === s.startUtc, taken: !s.available })),
+              times: g.times.map((s) => ({ key: s.startUtc, label: (s.available ? new Date(s.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+                // A booked time stays pressable (the shared grid disables "taken" ones): struck through, and pressing it offers the nearest open times.
+                : <span className="text-slate-400 line-through" data-time-taken="true">{new Date(s.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>) as unknown as string,
+                on: value?.startUtc === s.startUtc })),
             }))}
             onPick={(k) => {
+              const booked = allDaySlots.find((t) => t.startUtc === k && !t.available);
+              if (booked) { setAskedTaken(k); return; }
               const s = times.find((t) => t.startUtc === k);
               if (!s) return;
               const on = value?.startUtc === s.startUtc;
@@ -268,7 +312,33 @@ export function SlotPicker({
           </button>
         )}
         {allowTypedTime && typed && (
-          <span className="basis-full text-[11px] text-slate-500" data-slot-picker-typed-note>A typed time is not checked against your open times.</span>
+          <span className="basis-full text-[11px] text-slate-500" data-slot-picker-typed-note>
+            {typedStart && !typedRange ? "The end has to be after the start."
+              : typedChecking ? "Checking that time against your bookings and working hours…"
+              : typedDay === "error" ? "Could not check that time against your bookings just now."
+              : typedCheck && !typedCheck.problems.length ? "That time is free and inside your working hours."
+              : typedCheck ? "" : "A typed time is checked against your bookings and working hours."}
+          </span>
+        )}
+        {allowTypedTime && typed && typedCheck && typedCheck.problems.length > 0 && (
+          <div className="basis-full rounded-lg bg-amber-50 ring-1 ring-amber-200 px-3 py-2 text-[12px] text-amber-900" data-slot-picker-typed-warning>
+            <div className="font-semibold">{typedCheck.problems.join(". ")}.</div>
+            {typedNearest.length > 0 && (
+              <div className="mt-1 flex flex-wrap items-center gap-2" data-slot-picker-typed-nearest>
+                <span>Nearest open times:</span>
+                {typedNearest.map((s) => (
+                  <button key={s.startUtc} type="button" className="rounded-md bg-white px-2 py-1 ring-1 ring-amber-300 font-semibold text-slate-900"
+                    onClick={() => applyTyped(localInput(s.startUtc), localInput(s.endUtc))}>
+                    {new Date(s.startUtc).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+                  </button>
+                ))}
+              </div>
+            )}
+            <label className="mt-1.5 flex items-center gap-2 font-medium">
+              <input type="checkbox" checked={anyway} onChange={(e) => setAnyway(e.target.checked)} data-slot-picker-book-anyway />
+              Book it anyway, with this warning
+            </label>
+          </div>
         )}
       </div>
     </div>

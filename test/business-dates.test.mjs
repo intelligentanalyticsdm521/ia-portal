@@ -58,6 +58,6 @@ test("GUARD: the quote, proposal and invoice pages read instants on the business
   }
   const quotes = fs.readFileSync("src/pages/oliver/OliverQuotesPage.tsx", "utf8");
   assert.match(quotes, /Accepted \{fmtDate\(q\.accepted_at\)\}/);
-  assert.match(quotes, /Valid until \{fmtDay\(q\.valid_until\)\}/);
+  assert.match(quotes, /Valid until \$\{fmtDay\(q\.valid_until\)\}/);
   assert.match(fs.readFileSync("src/components/AppShell.tsx", "utf8"), /useLoadBusinessTimeZone\(\);/, "the zone is read once for every page");
 });

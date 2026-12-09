@@ -72,7 +72,7 @@ test("Needs scheduling has Schedule it on a computer too, and the month says eac
   const page = read("src/pages/oliver/OliverSchedulePage.tsx");
   assert.match(page, /<NeedsSchedulingRail reloadKey=\{reloadKey\} locationId=\{loc\.selectedLocationId\} onScheduled=\{railScheduled\} \/>/);
   assert.match(page, /openCountOf=\{\(k\) => \(k in openCounts \? openCounts\[k\] : undefined\)\}/);
-  assert.match(page, /\/schedule\/slots\?date=\$\{k\}&duration_minutes=\$\{OPEN_COUNT_MINUTES\}/, "the same engine and count as Schedule job, asked by OLIVER's page");
+  assert.match(page, /fetchDayAvailability\(get, k, OPEN_COUNT_MINUTES\)/, "the same engine and count as Schedule job, asked by OLIVER's page");
   const grid = read("src/components/UnifiedCalendarGrid.tsx");
   assert.doesNotMatch(grid, /\/schedule\/slots/, "the shared grid never asks for slots");
   assert.match(grid, /countWord\(openCountOf\(dayKey\)\)/);

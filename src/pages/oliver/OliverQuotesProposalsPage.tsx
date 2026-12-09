@@ -3,7 +3,7 @@ import { quoteLinkSeed } from "../../lib/oliver/quoteLinkSeed";
 import { useSearchParams } from "react-router-dom";
 import { FileText, ScrollText } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
-import { DataTable, EmptyState, FilterBar, PageHeader, type Column } from "../../components/oliver/ui";
+import { Button, DataTable, EmptyState, FilterBar, PageHeader, type Column } from "../../components/oliver/ui";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { ReportBar } from "../../components/insights/ReportBar";
 import { useProductInsightsPayload } from "../../hooks/useProductInsightsPayload";
@@ -15,6 +15,7 @@ import { CreateProposalDrawer, ProposalDetailDrawer, type Proposal } from "./Oli
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { quoteNumberOf, loadAllQuotes } from "../../lib/quoteNumber";
 import { amountWords } from "../../lib/proposalFlow/amountWords";
+import { shownStatus } from "../../lib/oliver/quoteValidity";
 import { ProposalFlow } from "../../components/proposalFlow/ProposalFlow";
 // D-04 / D-14 row buttons and the confirm, shared with the OLIVER customer
 // window's Proposals tab (D-CUSTOMER-WINDOW-ROWS-DONT-OPEN, 18 Nov 2026).
@@ -61,6 +62,8 @@ interface Row {
   /** The totals by billing basis in words, for a proposal with no single total. */
   amountWords?: string | null;
   status: string;
+  /** Valid-until of a quote: a sent one past it shows Expired (quoteValidity.ts). */
+  validUntil?: string | null;
   createdAt: string;
 }
 
@@ -84,6 +87,9 @@ const fmtMoney = (n?: number | null) =>
 // Which documents go for good and which are archived (D-14), and the row
 // buttons themselves: components/oliver/ProposalRowActions.tsx.
 
+/** Documents shown at first, and added by each Show more. */
+export const QUOTE_PAGE = 10;
+
 export function OliverQuotesProposalsPage() {
   const insightsPayload = useProductInsightsPayload("oliver").payload;
   const { get, post, patch, del, ready } = useOliverApi();
@@ -93,6 +99,9 @@ export function OliverQuotesProposalsPage() {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
+  // Codex r3 (9 Dec 2026, quote-customer-details): the list opens on the newest 10 with "Show more"; Sent quotes also puts the cursor in search.
+  const [shown, setShown] = useState(QUOTE_PAGE);
+  const [focusSearch, setFocusSearch] = useState(0);
   const [kindFilter, setKindFilter] = useState<"all" | "quote" | "proposal">("all");
   // The status pills the old pages had and the rewrite dropped — founder
   // noticed inside ten minutes, which is how essential they are.
@@ -104,6 +113,7 @@ export function OliverQuotesProposalsPage() {
   // "Create a proposal" opens the builder, which asks blank-or-template as its
   // own first step (founder 2026-08-24's requirement, in one place instead of
   // two — see openProposalBuilder below).
+  useEffect(() => { setShown(QUOTE_PAGE); }, [kindFilter, statusFilter, search]);
   const [detail, setDetail] = useState<null | { kind: "quote" | "proposal"; id: string }>(null);
   const [flash, setFlash] = useState<string | null>(null);
   /** D-04 — the builder, opened straight off the row. */
@@ -172,6 +182,7 @@ export function OliverQuotesProposalsPage() {
       total: Number(q.amount) || 0,
       perEvent: false,
       status: q.status,
+      validUntil: q.validUntil ?? null,
       createdAt: q.createdAt,
     }));
     const ps: Row[] = proposals.map((p) => ({
@@ -298,7 +309,7 @@ export function OliverQuotesProposalsPage() {
       key: "status",
       header: "Status",
       render: (r) => {
-        const pill = STATUS_PILL[r.status] || STATUS_PILL.draft;
+        const pill = STATUS_PILL[shownStatus(r.status, r.validUntil)] || STATUS_PILL.draft;
         return (
           <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 999, background: pill.bg, color: pill.color }}>
             {pill.label}
@@ -501,11 +512,12 @@ export function OliverQuotesProposalsPage() {
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search documents…"
+        focusSearchSignal={focusSearch}
         rightSlot={
           <div data-quotes-kind-filter style={{ display: "flex", gap: 8, alignItems: "center" }}>
             {/* Codex desktop r2 (9 Dec 2026, quote-customer-details): "had to use both Sent and Quotes". One press, first in the row, named for what it shows. */}
             <button data-quotes-awaiting style={filterPill(kindFilter === "quote" && statusFilter === "sent")} title="Quotes you sent that the customer has not answered yet: proposals left out"
-              onClick={() => { setKindFilter("quote"); setStatusFilter("sent"); }}>Sent quotes</button>
+              onClick={() => { setKindFilter("quote"); setStatusFilter("sent"); setShown(QUOTE_PAGE); setFocusSearch((n) => n + 1); }}>Sent quotes</button>
             <span style={{ fontSize: 12, fontWeight: 600, color: "#5A7A8A" }} title="Pick Quotes to leave proposals out. It stays picked when you change the status.">Type:</span>
             <button style={filterPill(kindFilter === "all")} onClick={() => setKindFilter("all")}>All</button>
             <button style={filterPill(kindFilter === "quote")} onClick={() => setKindFilter("quote")}>Quotes</button>
@@ -520,12 +532,20 @@ export function OliverQuotesProposalsPage() {
           description="Create a quote to price a job, or a proposal to pitch the work: both land in this pipeline."
         />
       ) : (
+        <>
         <DataTable<Row>
-          rows={rows}
+          rows={rows.slice(0, shown)}
           rowKey={(r) => `${r.kind}:${r.id}`}
           columns={columns}
           onRowClick={(r) => setDetail({ kind: r.kind, id: r.id })}
         />
+        {rows.length > shown && (
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10, fontSize: 13 }} data-quotes-show-more>
+            <span style={{ color: "#64748B" }}>Showing the newest {shown} of {rows.length}.</span>
+            <Button variant="secondary" onClick={() => setShown((n) => n + QUOTE_PAGE)}>Show more</Button>
+          </div>
+        )}
+        </>
       )}
 
       {/* ── create editors, both owned here ─────────────────────────────── */}
