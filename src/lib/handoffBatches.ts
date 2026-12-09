@@ -74,6 +74,8 @@ export interface DraftRow {
   score: number | null;
   band: Band;
   reasons: string[];
+  /** The same reasons with what each one is (down: it pulled the score down), so the row says them the way the draft's page does. */
+  reasonDetail?: Reason[];
   fixesDone: string[];
   /** The quick fixes it can take now (the "3 fixes" chip). */
   fixCount: number;
@@ -152,6 +154,7 @@ export function readRow(v: unknown): DraftRow | null {
     texts, series: str(v.series), networks: (Array.isArray(v.networks) ? v.networks : []).filter((x): x is string => typeof x === "string"),
     state: (str(v.state) as DraftRow["state"]) || "waiting", score, band: band(v.band, score),
     reasons: (Array.isArray(v.reasons) ? v.reasons : []).map((r) => (typeof r === "string" ? r : isObj(r) ? str(r.words) : null)).filter((x): x is string => !!x),
+    ...(Array.isArray(v.reasonDetail) ? { reasonDetail: v.reasonDetail.filter(isObj).map((r) => ({ key: str(r.key) || "", words: str(r.words) || "", network: str(r.network), ...(typeof r.down === "boolean" ? { down: r.down } : {}) })) } : {}),
     fixesDone: (Array.isArray(v.fixesDone) ? v.fixesDone : []).filter((x): x is string => typeof x === "string"),
     fixCount: num(v.fixCount) || 0,
     chip: str(v.chip) || "Imported", from: str(v.from) || "import", referenceOnly: v.referenceOnly === true,
@@ -331,6 +334,29 @@ export function editSavedWords(item: { band: Band; score: number | null; reasons
   return flagged.length
     ? `Saved your words. ${check} Still flagged: ${flagged.map((r) => `${r.network ? `${NETWORK_NAMES[r.network] || r.network}: ` : ""}${r.words}`).join(" · ")}. Edit again, or approve it as it is.`
     : `Saved your words. ${check} Nothing left to fix. Approve it when it's ready.`;
+}
+
+/**
+ * The words under a brand verdict, said so they never contradict it (9 Dec 2026, Codex r7 needs-you-review: "Off brand
+ * (0.17)" said "Sounds like your approved posts; nothing left to fix", "On brand (0.91)" said "1 hashtag; you use 0").
+ * One verdict per draft: the band. On brand says what the draft does right, and anything below is a small difference
+ * said apart, never a flag. Below On brand only what pulled the score down is said, and when nothing single did, that is
+ * said instead of what it does right. A check that does not mark its reasons counts them all as the band's reasons. Every
+ * network's reasons are said (the verdict is the worst network's), each with its network when there is more than one. PURE.
+ */
+export function whyWords(band: Band, reasons: ReadonlyArray<Pick<Reason, "words" | "network" | "down">>, { nets = 1 }: { nets?: number } = {}): { lead: string; small: string | null } {
+  const say = (r: Pick<Reason, "words" | "network">) => `${nets > 1 && r.network ? `${NETWORK_NAMES[r.network] || r.network}: ` : ""}${r.words}`;
+  if (band === "none") return { lead: "IDA's brand check has not looked at this one yet.", small: null };
+  const marked = reasons.some((r) => typeof r.down === "boolean");
+  const down = marked ? reasons.filter((r) => r.down === true) : (band === "on" ? [] : [...reasons]);
+  const good = marked ? reasons.filter((r) => r.down !== true) : (band === "on" ? [...reasons] : []);
+  if (band === "on") {
+    return {
+      lead: good.length ? good.map(say).join(" · ") : "Nothing stands out from your usual posts.",
+      small: down.length ? `Small differences, not a flag on the verdict: ${down.map(say).join(" · ")}.` : null,
+    };
+  }
+  return { lead: down.length ? down.map(say).join(" · ") : "Lower than your usual posts overall; no single thing stands out.", small: null };
 }
 
 /** The rewrite's usage note (mockup: "Uses IDA Advanced. This month: 41% used."). PURE. */
