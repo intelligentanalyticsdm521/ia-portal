@@ -262,23 +262,6 @@ export function studioEntries(list: StudioTemplate[], kind: StudioKind, kit?: Br
   return out;
 }
 
-/**
- * What the studio itself says while its start window is open. The window is its own dialog on top, so the studio's
- * dialog (Back and the title) held nothing a reader of that dialog could see (Codex nov r2: "only its title and Back").
- * It now carries the way in: how many of IA's templates and of your own, and where earlier wording is kept.
- */
-export function startPanelWords(list: Pick<StudioTemplate, "source">[]): { heading: string; lines: string[] } {
-  const mine = list.filter((t) => t.source === "yours").length;
-  const ours = list.length - mine;
-  return {
-    heading: "Start your document",
-    lines: [
-      `${ours} ready-made ${ours === 1 ? "template" : "templates"} and ${mine} of your own, in the window on top. Your templates is the second tab.`,
-      "Each of your own keeps its earlier wording: pick it, then press Versions to see or put back an earlier one.",
-    ],
-  };
-}
-
 /** Is this the blank card's id? */
 export const isBlankPick = (id: string) => id === BLANK_TEMPLATE_ID;
 

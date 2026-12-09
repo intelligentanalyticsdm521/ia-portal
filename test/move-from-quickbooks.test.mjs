@@ -312,7 +312,7 @@ describe("screen 5 and the changed pages", () => {
 
   test("the QuickBooks choice points at Move from QuickBooks; the one list can still come over", () => {
     const t = text(render(h(QuickBooksPointer, { hasStella: true })));
-    assert.equal(t, "Moving from QuickBooks? Use Move from QuickBooks: it brings everything in the right order, your vendors, bills and balances too, and checks the totals. Move from QuickBooks You can still bring just this one list from here.");
+    assert.equal(t, "Moving from QuickBooks? Use Move from QuickBooks: it brings everything in the right order, your vendors, bills and balances too, and checks the totals. Move from QuickBooks (upload files) You can still bring just this one list from here.");
     assert.match(render(h(QuickBooksPointer, { hasStella: true })), /href="\/app\/services\/stella_ledger_accounting\?tab=move"/);
     assert.match(render(h(QuickBooksPointer, { hasStella: false })), /href="\/app\/services\/oliver_customer_import\?move=quickbooks"/);
     const src = read("pages/oliver/OliverCustomerImportPage.tsx");

@@ -4,20 +4,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { templateHistoryLine } from "../src/lib/templateVersions.ts";
 import { savedTemplateEntries } from "../src/builder/templates.ts";
-import { startPanelWords, studioEntries } from "../src/design/studioTemplates.ts";
+import { studioEntries } from "../src/design/studioTemplates.ts";
 import { totalsTiles, zeroCaption, OPENS_NOT_TRACKED_NOTE } from "../src/lib/campaignWindow.ts";
 import { tickedKinds, QBO_FILES_ONLY_LINE } from "../src/pages/stella/accounting/moveQboWords.ts";
 import { fitLeadType } from "../src/lib/leadFit.ts";
 
 const rd = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
-test("n3-1. Document Studio's own dialog is not empty, and each of Your templates names its history", () => {
-  const w = startPanelWords([{ source: "ia" }, { source: "ia" }, { source: "yours" }]);
-  assert.match(w.lines[0], /2 ready-made templates and 1 of your own/);
-  assert.match(w.lines[0], /Your templates/);
-  assert.match(w.lines[1], /Versions/);
-  const s = rd("src/design/ui/DesignBuilder.tsx");
-  assert.match(s, /data-testid="studio-start-panel"[\s\S]*?startPanelWords\(list\)/, "the studio shell carries the start panel");
+test("n3-1. each of Your templates names its history", () => {
   assert.equal(templateHistoryLine("2026-12-03T15:00:00Z").startsWith("Edited Dec 3 · earlier wording kept, see versions") || templateHistoryLine("2026-12-03T15:00:00Z").startsWith("Edited Dec 2 · earlier wording kept, see versions"), true);
   assert.equal(templateHistoryLine(null), "Earlier wording kept, see versions");
   const entries = savedTemplateEntries([{ id: "1", name: "Snow", updatedAt: "2026-12-03T15:00:00Z" }], () => ({}), {});

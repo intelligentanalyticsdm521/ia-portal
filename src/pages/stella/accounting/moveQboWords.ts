@@ -26,7 +26,7 @@ export const MOVE_LINE = {
   title: "Moving from QuickBooks?",
   full: "Bring your customers, vendors, products, open invoices, unpaid bills and balances over in one go. About 20 minutes.",
   oliver: "Bring your customers, products and open invoices over in one go. About 10 minutes.",
-  button: "Move from QuickBooks",
+  button: "Move from QuickBooks (upload files)",
 } as const;
 
 /** Codex 8 Dec: the way in from QuickBooks Online's Integrations page, with both methods side by side. */
@@ -87,7 +87,7 @@ export function startDateHelp(start: string, scope: MoveScope, connect = false):
   return base;
 }
 
-export type QboFileStep = { kind: string; report: string; path: string; when: string; note?: string };
+export type QboFileStep = { kind: string; report: string; path: string; when: string; note?: string; optional?: boolean };
 
 /** The nine QuickBooks Online files (three for an Invoicing-only business), with Intuit's paths. */
 export function qboFileSteps(start: string, scope: MoveScope): QboFileStep[] {
@@ -102,8 +102,8 @@ export function qboFileSteps(start: string, scope: MoveScope): QboFileStep[] {
     { kind: "open_invoices", report: "Open Invoices", path: `Reports > Standard reports > Open Invoices, as of ${day} > Export to Excel`, when: `as of ${shortDay}` },
     { kind: "unpaid_bills", report: "Unpaid Bills", path: `Reports > Standard reports > Unpaid Bills, as of ${day} > Export to Excel`, when: `as of ${shortDay}` },
     { kind: "trial_balance", report: "Trial Balance", path: `Reports > Standard reports > Trial Balance, 01/01/${year} to ${day} > Export to Excel`, when: `as of ${shortDay}` },
-    { kind: "ten99", report: "1099 Transactions detail report", path: `Reports > Standard reports > 1099 Transactions detail report, this year to ${day} > Export to Excel`, when: "this year", note: "(only if you pay contractors)" },
-    { kind: "invoice_list", report: "Invoice List", path: "Reports > Standard reports > Invoice List, all dates > Export to Excel", when: "all dates", note: "(optional: past invoices show on each customer, never as income)" },
+    { kind: "ten99", report: "1099 Transactions detail report", path: `Reports > Standard reports > 1099 Transactions detail report, this year to ${day} > Export to Excel`, when: "this year", note: "(only if you pay contractors)", optional: true },
+    { kind: "invoice_list", report: "Invoice List", path: "Reports > Standard reports > Invoice List, all dates > Export to Excel", when: "all dates", note: "(optional: past invoices show on each customer, never as income)", optional: true },
   ];
   return scope === "oliver" ? all.filter((f) => ["customers", "products", "open_invoices"].includes(f.kind)) : all;
 }
@@ -124,6 +124,15 @@ export function tickedKinds(fileNames: string[]): Set<string> {
 
 /** Where Connect QuickBooks is not available (his 18 Nov rule: no Connect card): one plain line that files are the way in today. */
 export const QBO_FILES_ONLY_LINE = "Upload your QuickBooks files below. A direct QuickBooks connection isn't available yet.";
+
+/** The checklist's two groups (Codex nov r3, effort): what the move needs, and what only some businesses use. */
+export const QBO_NEEDED = "Needed";
+export const QBO_OPTIONAL = "Only if you use it";
+export function groupFileSteps(steps: QboFileStep[]): Array<{ title: string; steps: QboFileStep[] }> {
+  const need = steps.filter((f) => !f.optional);
+  const opt = steps.filter((f) => f.optional);
+  return [{ title: QBO_NEEDED, steps: need }, ...(opt.length ? [{ title: QBO_OPTIONAL, steps: opt }] : [])];
+}
 
 /** "Copy steps": the list as plain text for the clipboard. */
 export function copyStepsText(start: string, scope: MoveScope): string {
