@@ -129,6 +129,8 @@ interface Props {
    * close it. Without it the question offers only Leave without saving and Keep editing.
    */
   onSaveBeforeClose?: () => boolean | void | Promise<boolean | void>;
+  /** A click on the backdrop outside the window, with where it landed, just before the window closes (the calendar's day dialog opens the day under it). */
+  onOutsideClick?: (x: number, y: number) => void;
   children: ReactNode;
 }
 
@@ -185,7 +187,7 @@ export const MODAL_OVER_ASK_IDA_Z = 9100;
 
 export function IadmModal({
   open, onClose, product, eyebrow, title, subtitle,
-  headerActions, chrome, footer, size = "lg", z, wrapHeader = false, brand, dirty, onSaveBeforeClose, children,
+  headerActions, chrome, footer, size = "lg", z, wrapHeader = false, brand, dirty, onSaveBeforeClose, onOutsideClick, children,
 }: Props) {
   const windowId = useRef(Symbol("iadm-window"));
   const [askLeave, setAskLeave] = useState(false);
@@ -230,7 +232,7 @@ export function IadmModal({
   }
   function onBackdropUp(e: React.MouseEvent) {
     const t = e.currentTarget as HTMLDivElement;
-    if (t.dataset.iadmModalDown === "1" && e.target === t) requestClose();
+    if (t.dataset.iadmModalDown === "1" && e.target === t) { onOutsideClick?.(e.clientX, e.clientY); requestClose(); }
     delete t.dataset.iadmModalDown;
   }
 

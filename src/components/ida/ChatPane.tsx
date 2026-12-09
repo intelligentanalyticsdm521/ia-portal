@@ -19,7 +19,10 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, FileText, X } from "lucide-react";
-import { PANE_WORDS, hiddenWords, isDoneDoc, mergeDocs, originSummary, newerHide, paneState, placeWords, stepDoc, visibleDocs, type ChatDoc, type DocsHide, type PaneTab } from "../../lib/chatDocuments";
+import { DOCS_LIST_KEY, PANE_WORDS, draftDoc, hiddenNamed, hiddenWords, isDoneDoc, mergeDocs, originSummary, newerHide, paneState, placeWords, stepDoc, visibleDocs, type ChatDoc, type DocsHide, type PaneTab } from "../../lib/chatDocuments";
+import { Link } from "react-router-dom";
+import { useAllDocuments } from "../../hooks/useAllDocuments";
+import { chatViewRoute } from "../../lib/agentNav";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { IDA_ACCENT } from "./IdaParts";
 
@@ -123,6 +126,11 @@ function readHide(chatKey: string | null): DocsHide | null {
 function saveHide(chatKey: string | null, v: DocsHide | null) {
   try { if (v) window.localStorage.setItem(HIDE_KEY(chatKey), JSON.stringify(v)); } catch { /* the list still hides for now */ }
 }
+/** Set the Documents list's Hide approved and sent from outside it (IDA's card in a chat); the newer setting wins. */
+export function setDocsListHide(hide: boolean, at: number = Date.now()): void {
+  const next = newerHide(readHide(DOCS_LIST_KEY), { hide, at });
+  if (next) saveHide(DOCS_LIST_KEY, next);
+}
 
 /** The chat's box takes words from a document's Change it and from a question's chips (the owner finishes and sends). */
 export function useComposerFill(fn: (text: string) => void): void {
@@ -207,7 +215,7 @@ export function DocCard({ doc, lit = false, onPreview, onApprove, busy = false, 
       data-doc-card={doc.key}
       {...(doc.n ? { "data-draft-number": doc.n } : {})}
     >
-      <button type="button" onClick={onPreview} className="flex min-w-0 flex-1 items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" aria-label={`${previewLabel}: ${doc.title}`} data-doc-open>
+      <button type="button" onClick={onPreview} className="flex min-w-0 flex-1 items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" aria-label={`${previewLabel}: ${doc.title}. ${doc.status}`} data-doc-open>
         <span className="grid h-10 w-[34px] flex-none place-items-center rounded-md border border-slate-200 text-[12px] font-bold text-slate-900" style={{ background: `${IDA_ACCENT}14` }} aria-hidden>
           {/* A piece with no number the owner can say (a first draft waiting for notes) shows the page icon, never "0". */}
           {doc.n ? doc.n : <FileText className="h-4 w-4" />}
@@ -251,7 +259,37 @@ export function PaneNote() {
  * said it (a later click on the pane's own button wins), and says what it hid with Show all. Where there is no pane
  * (the bubble, the side panel) it says where the list is.
  */
-export function DocsFilterLine({ hide, titles, at }: { hide: boolean; titles: string[]; at: string | null }) {
+export function DocsFilterLine({ hide, titles, at, scope }: { hide: boolean; titles: string[]; at: string | null; scope?: "all" }) {
+  if (scope === "all") return <DocsListFilterLine hide={hide} at={at} />;
+  return <ChatDocsFilterLine hide={hide} titles={titles} at={at} />;
+}
+
+/**
+ * "Clear the approved ones" when this chat's own pane is empty: the request is for the Documents list, the one with every
+ * chat's pieces. This reads that list (the same five months the list reads), hides what is approved or sent there, and names
+ * each one with the state words the cards use (Codex r13 documents-panel-clear-approved: the answer said nothing was approved
+ * while the list showed one approved post).
+ */
+function DocsListFilterLine({ hide, at }: { hide: boolean; at: string | null }) {
+  const all = useAllDocuments();
+  const when = at ? Date.parse(at) : NaN;
+  const docs = useMemo(() => (all.rows || []).map((i) => draftDoc(i, 0, all.tz)), [all.rows, all.tz]);
+  const done = docs.filter(isDoneDoc);
+  useEffect(() => { setDocsListHide(hide, Number.isNaN(when) ? Date.now() : when); }, [hide, when]);
+  const line = all.rows === null ? "Looking at the Documents list..."
+    : !hide ? "The Documents list shows everything again."
+      : done.length ? `Hidden from the Documents list: ${hiddenNamed(done).replace(/ (is|are) hidden:/, ":")} Nothing was deleted.`
+        : "Nothing in the Documents list is approved or sent, so there is nothing to hide.";
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] text-slate-700" data-do-part="docs_filter" data-docs-filter={hide ? "hide" : "show"} data-docs-filter-scope="all">
+      <Check className="h-3.5 w-3.5 flex-none text-emerald-700" aria-hidden />
+      <span className="min-w-0 flex-1">{line}</span>
+      <Link to={chatViewRoute("documents")} className="font-semibold text-slate-900 underline" data-docs-filter-open>Open Documents</Link>
+    </div>
+  );
+}
+
+function ChatDocsFilterLine({ hide, titles, at }: { hide: boolean; titles: string[]; at: string | null }) {
   const pane = useChatPane();
   const when = at ? Date.parse(at) : NaN;
   useEffect(() => {
@@ -313,6 +351,7 @@ export function ChatPaneColumn({ how, empty = PANE_WORDS.empty, happening = null
   const next = stepDoc(walk, pane.openKey, 1);
   const doneCount = pane.docs.filter(isDoneDoc).length;
   const hiddenCount = pane.docs.length - pane.shownDocs.length;
+  const hiddenDocs = pane.docs.filter((d) => !pane.shownDocs.includes(d));
   return (
     <aside
       className={pane.phone
@@ -342,8 +381,8 @@ export function ChatPaneColumn({ how, empty = PANE_WORDS.empty, happening = null
           {(doneCount > 0 || pane.hideDone) && (
             <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-600" data-pane-hide-done={pane.hideDone ? "on" : "off"}>
               {pane.hideDone
-                ? <><span data-pane-hidden-count>{hiddenWords(hiddenCount) || "Nothing approved or sent to hide."}</span><button type="button" onClick={() => pane.applyHide(false)} className="font-semibold text-slate-900 underline" data-pane-show-all>{PANE_WORDS.showAll}</button></>
-                : <button type="button" onClick={() => pane.applyHide(true)} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-900 hover:bg-slate-50" data-pane-hide-done-btn>{PANE_WORDS.hideDone} ({doneCount})</button>}
+                ? <><span data-pane-hidden-count>{hiddenNamed(hiddenDocs) || hiddenWords(hiddenCount) || "Nothing approved or sent to hide."}</span><button type="button" onClick={() => pane.applyHide(false)} className="font-semibold text-slate-900 underline" data-pane-show-all>{PANE_WORDS.showAll}</button></>
+                : <button type="button" onClick={() => pane.applyHide(true)} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-900 hover:bg-slate-50" data-pane-hide-done-btn title={pane.docs.filter(isDoneDoc).map((d) => `${d.title} (${d.status})`).join("; ")}>{PANE_WORDS.hideDone} ({doneCount})</button>}
             </div>
           )}
           {originSummary(pane.shownDocs) && <p className="text-[12px] text-slate-700" data-pane-origin-summary>{originSummary(pane.shownDocs)}</p>}

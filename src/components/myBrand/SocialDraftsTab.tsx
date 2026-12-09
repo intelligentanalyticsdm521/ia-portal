@@ -25,6 +25,7 @@ import { Check, Download, Loader2, MessageSquare, Palette, SkipForward } from "l
 import { useAgentKnowledge } from "../../hooks/useAgentKnowledge";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { openAskArgus } from "../../lib/askArgusOpen";
+import { chatViewRoute } from "../../lib/agentNav";
 import {
   CANVAS_ROUTE, NETWORK_NAMES, TIKTOK_WORDS, approvable, approveWeekLabel, changeDraftAsk, downloadUrl, postItYourself, visualWords, weekHead,
   type SocialWeek, type WeekDraft,
@@ -194,6 +195,7 @@ function WeekDrafts({ onCount }: { onCount?: (n: number) => void }) {
             <Check className="h-3.5 w-3.5" aria-hidden />{approveWeekLabel(week)}
           </button>
           <button type="button" className={BTN} onClick={() => openAskArgus({ newChat: true, message: `About my social drafts for the ${week.label.toLowerCase()}: ` })} data-drafts-change-week><MessageSquare className="h-3.5 w-3.5" aria-hidden />Change something</button>
+          <Link to={chatViewRoute("documents")} className={BTN} data-drafts-open-documents>Blog and other written pieces: Ask IDA &gt; Documents</Link>
         </div>
         {said && <p className="mt-2 text-xs text-slate-800" role="status" data-drafts-said>{said}</p>}
       </header>

@@ -468,7 +468,7 @@ function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, 
       return <NewsletterChatCard issueId={p.issueId} action={p.action} />;
     case "docs_filter":
       // The Documents pane without what is approved or sent, or all of it again (ask-ida-owner-words-1208).
-      return <DocsFilterLine hide={p.hide} titles={p.titles} at={p.at} />;
+      return <DocsFilterLine hide={p.hide} titles={p.titles} at={p.at} scope={p.scope} />;
     case "content_action":
       // What the owner asked for in words, done here with their own sign-in, then the previews (D-IDA-NOT-A-REAL-CHAT).
       return <ContentActionCard {...p} />;

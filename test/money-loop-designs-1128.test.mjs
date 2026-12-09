@@ -335,7 +335,7 @@ describe("unsaved changes are asked about before a record window closes (BASE-15
     const m = code("components/IadmModal.tsx");
     assert.match(m, /if \(closeVerdict\(dirty\) === "ask"\) setAskLeave\(true\); else onClose\(\);/);
     assert.match(m, /if \(e\.key === "Escape" && !askLeave && isTopWindow\(OPEN_WINDOWS, me\)\) requestClose\(\);/, "Escape answers the question when it is up, not the window");
-    assert.match(m, /e\.target === t\) requestClose\(\);/, "a click outside");
+    assert.match(m, /e\.target === t\) \{ onOutsideClick\?\.\(e\.clientX, e\.clientY\); requestClose\(\); \}/, "a click outside");
     assert.match(m, /onClick=\{requestClose\}\s+aria-label="Close"/, "the X");
     assert.match(m, /const ok = await onSaveBeforeClose\(\);\s+setAskLeave\(false\);\s+if \(ok !== false\) onClose\(\);/, "a save that did not work keeps the window open");
     assert.match(m, /\{onSaveBeforeClose && \(/, "Save is offered only when the window can save");

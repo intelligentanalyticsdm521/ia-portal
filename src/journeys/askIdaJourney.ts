@@ -289,7 +289,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
     keywords: ["documents", "find a document", "preview a document", "my posts", "blog posts written", "search documents", "first drafts", "where is my article"],
     explain: {
       title: "Documents: every piece IDA and ARION wrote, in one list",
-      body: "Documents, under Needs you in the full chat's left column, lists every blog and social piece written for you, from every chat and your plan, newest first. Search documents finds one by its title, kind or where it stands. Preview opens it in full in the Documents panel on the right. A written piece waiting for your yes has Approve beside Preview; nothing goes out until you press it.",
+      body: "Documents, under Needs you in the full chat's left column, lists every blog and social piece written for you, from every chat and your plan, newest first. Search documents finds one by its title, kind or where it stands. Preview opens it in full in the Documents panel on the right. Each card says where the piece stands in words (Written, waiting for your yes; Approved, goes out Dec 21). A written piece waiting for your yes has Approve beside Preview; nothing goes out until you press it. Hide approved and sent names each piece it hides, and Show all brings them back.",
       targetSelector: '[data-tour="ida-documents"], [data-tour="rail-ask-ida"]',
       placement: "right",
     },
@@ -302,7 +302,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
       },
       {
         title: "Preview",
-        body: "Preview opens the piece in the Documents panel on the right, with Back and Next through the list. All documents brings the list back.",
+        body: "Preview opens the piece in the Documents panel on the right, with Back and Next through the list. All documents brings the list back. The same Preview is on each plan row (Settings > IDA > Agents > ARION > Plan).",
         targetSelector: '[data-doc-preview], [data-tour="ida-documents"]',
         placement: "left",
       },
