@@ -59,6 +59,17 @@ interface Loaded { person: { first_name: string }; setup: PersonSetup | null }
 
 /** The per-row explanations stay for screen readers and show on hover; the paragraph above the grid explains the terms on screen (r15: one line per box). */
 const SR_ONLY = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" } as const;
+/** True at 1280px wide or more: the totals sheet widens and More totals becomes three columns so the three groups fit without scrolling (r15 follow-up). */
+export const WIDE_SHEET_MIN = 1280;
+export function useWideSheet(): boolean {
+  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.innerWidth >= WIDE_SHEET_MIN);
+  useEffect(() => {
+    const on = () => setWide(window.innerWidth >= WIDE_SHEET_MIN);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return wide;
+}
 export function EarlierPayEditor({ workerId, onSaved, bare }: { workerId: string; onSaved?: () => void; bare?: boolean }) {
   const { get, put, ready } = useStellaApi();
   const [data, setData] = useState<Loaded | null>(null);
@@ -68,6 +79,7 @@ export function EarlierPayEditor({ workerId, onSaved, bare }: { workerId: string
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const wide = useWideSheet() && !!bare;
 
   const load = useCallback(async () => {
     try {
@@ -152,7 +164,7 @@ export function EarlierPayEditor({ workerId, onSaved, bare }: { workerId: string
       {tab !== "all" && <div style={faint}>Type each quarter and the Year total adds up. Quarters aren't kept; the year total is what payroll uses.</div>}
       <details data-more-totals>
         <summary style={{ fontSize: 12, color: P.ink, cursor: "pointer" }} data-more-totals-summary><b>More totals (optional)</b><span style={{ display: "block", color: P.muted }} data-also-asks>{ALSO_ASKS}</span><span style={{ display: "block", color: P.muted, fontSize: 11 }} data-also-asks-terms>{ALSO_ASKS_TERMS}</span></summary>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: "2px 16px", marginTop: 6, alignItems: "start" }} data-opening-grid data-opening-two-col>
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(${wide ? 3 : 2},minmax(0,1fr))`, gap: "2px 16px", marginTop: 6, alignItems: "start" }} data-opening-grid data-opening-two-col>
           {others.map((g) => (
             <div key={g.title} style={{ display: "flex", flexDirection: "column", gap: 2 }} data-opening-group={g.title}>
               <div style={{ fontSize: 11, fontWeight: 700, color: P.ink, padding: "4px 0 2px", borderBottom: `1px solid ${P.line}` }}>{g.title} <span style={{ fontWeight: 400, color: P.muted }}>{g.words}</span></div>

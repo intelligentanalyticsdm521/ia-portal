@@ -9,7 +9,7 @@ test("r15-1: the pick says why, from the data, and no pick shows no reason", () 
 });
 test("r15-2: More totals is a compact two-column grid, label and box on one line", () => {
   const E = rd("src/pages/stella/payroll/EarlierPayEditor.tsx");
-  assert.ok(E.includes('gridTemplateColumns: "repeat(2,minmax(0,1fr))"') && E.includes("data-opening-two-col"));
+  assert.ok(E.includes("repeat(${wide ? 3 : 2},minmax(0,1fr))") && E.includes("data-opening-two-col"));
   assert.ok(E.includes('gridTemplateColumns: "minmax(0,1fr) 92px"'));
 });
 test("r15-3: Enter last year's totals is on the Payroll card (Authority) and opens the first person missing totals", () => {
