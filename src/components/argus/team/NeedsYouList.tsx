@@ -12,7 +12,7 @@ import { NeedsYouCard } from "./NeedsYouCard";
 import { draftKindOf, type DraftKind } from "../../../lib/draftPreview";
 import { TONE } from "../../../config/productTheme";
 import {
-  AGENT_KEYS, AGENT_NAME, AGENT_SOURCES, agentOfHold, agentOfRow, heldWordsOf, holdLine, roleKeyOf,
+  AGENT_KEYS, AGENT_NAME, AGENT_SOURCES, agentOfHold, agentOfRow, heldWordsOf, holdLine, isHeldRow, roleKeyOf,
   type AgentKey, type NeedsSource, type NeedsYouRow, type RoleHold,
 } from "../../../lib/team";
 
@@ -42,7 +42,7 @@ interface Props {
 
 /** Held for its words, ready to approve, or approved and waiting to go out: the list's status chips. PURE. */
 export function rowStatusOf(r: NeedsYouRow): "held" | "ready" | "publish" {
-  if (r.decide?.approve?.edits_required) return "held";
+  if (isHeldRow(r)) return "held";
   if (r.decide?.publish && !r.decide?.approve) return "publish";
   return "ready";
 }
@@ -93,6 +93,11 @@ export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRe
   for (const r of byAgent) counts[rowStatusOf(r)] += 1;
   // One item asked for (Review and approve): just that draft. If it has since left the list, the whole list shows, said.
   const shown = onlyId && one ? [one] : status === "all" ? byAgent : byAgent.filter((r) => rowStatusOf(r) === status);
+  const keyOf = (r: NeedsYouRow) => `${r.source}:${r.agent}:${r.id}`;
+  // A long list is rows, and the draft you open is its own view with Previous and Next through the list as filtered (agent output r4,
+  // 9 Dec 2026: 15 drafts to review, one trip back to the list for each).
+  const compact = !(onlyId && one) && shown.length > COMPACT_OVER;
+  const openAt = compact && openKey ? shown.findIndex((r) => keyOf(r) === openKey) : -1;
   const held = holdLine(chips?.picked ? (holds || []).filter((h) => agentOfHold(h) === chips.picked) : holds);
   return (
     <div className="space-y-3">
@@ -168,15 +173,22 @@ export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRe
         </div>
       )}
 
-      {shown.map((r) => {
-        const key = `${r.source}:${r.agent}:${r.id}`;
+      {(openAt >= 0 ? [shown[openAt]] : shown).map((r) => {
+        const key = keyOf(r);
         const jobName = r.job_key ? jobNames?.[r.job_key] ?? jobNames?.[roleKeyOf(r.job_key)] ?? null : null;
-        const rows = !(onlyId && one) && shown.length > COMPACT_OVER;
-        if (rows && openKey !== key) return <NeedsYouRowLine key={key} row={r} jobName={jobName} onOpen={() => setOpenKey(key)} />;
+        const rows = compact;
+        if (rows && openAt < 0) return <NeedsYouRowLine key={key} row={r} jobName={jobName} onOpen={() => setOpenKey(key)} />;
         return (
           <div key={key}>
-            {rows && <button type="button" onClick={() => setOpenKey(null)} className="mb-1 text-[11px] font-semibold text-slate-600 underline" data-needs-row-close>Back to the list</button>}
-            <NeedsYouCard row={r} jobName={jobName} onDecide={onDecide} onChanged={onRetry} openEditor={!!openEditor && !!onlyId && !!one} />
+            {rows && (
+              <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[11px]" data-needs-open-nav>
+                <button type="button" onClick={() => setOpenKey(null)} className="font-semibold text-slate-700 underline" data-needs-row-close>Back to the list</button>
+                <span className="text-slate-600" data-needs-open-count>Draft {openAt + 1} of {shown.length}</span>
+                <button type="button" disabled={openAt <= 0} onClick={() => setOpenKey(keyOf(shown[openAt - 1]))} className="rounded border border-slate-300 px-2 py-0.5 font-semibold text-slate-800 disabled:opacity-40" data-needs-prev>Previous draft</button>
+                <button type="button" disabled={openAt >= shown.length - 1} onClick={() => setOpenKey(keyOf(shown[openAt + 1]))} className="rounded border border-slate-300 px-2 py-0.5 font-semibold text-slate-800 disabled:opacity-40" data-needs-next>Next draft</button>
+              </div>
+            )}
+            <NeedsYouCard key={key} row={r} jobName={jobName} onDecide={onDecide} onChanged={onRetry} openEditor={!!openEditor && !!onlyId && !!one} />
           </div>
         );
       })}

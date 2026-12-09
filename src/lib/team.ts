@@ -886,9 +886,39 @@ export function briefCitedLine(c: BriefCited | null | undefined): { words: strin
     return { words: "Written without your business details. Fill them in on Your business.", link: true };
   }
   const saved = dayMonth(c.saved_at);
-  const used = (c.used || []).map((f) => briefPhrase(f));
+  const used = collapseRepeats((c.used || []).map((f) => briefPhrase(f)));
   const head = `Written from your business details (version ${c.version}${saved ? `, saved ${saved}` : ""})`;
   return { words: used.length ? `${head}: ${used.join(", ")}.` : `${head}.`, link: false };
+}
+
+/**
+ * A line said once: the same words twice go to one, and a phrase another one already says ("what you sell, in a sentence" beside
+ * "what you sell") goes too (agent output r4, 9 Dec 2026, Codex r10: the source line repeated "what you sell"). PURE.
+ */
+export function collapseRepeats(list: readonly string[]): string[] {
+  const seen: string[] = [];
+  for (const raw of list) {
+    const w = String(raw || "").trim();
+    if (!w || seen.includes(w)) continue;
+    seen.push(w);
+  }
+  const head = (w: string) => w.split(",")[0].trim();
+  return seen.filter((w) => !(w.includes(",") && seen.some((o) => o !== w && o === head(w))));
+}
+
+/**
+ * What "version 21" means, in plain words: the number of times the business details had been saved when the draft was written,
+ * and whether they have been saved since (agent output r4: "version 21 business details" alone read as a code). null when the
+ * draft names no version. PURE.
+ */
+export function briefVersionWords(c: BriefCited | null | undefined, currentVersion: number | null | undefined): string | null {
+  if (!c || typeof c.version !== "number" || c.version <= 0) return null;
+  const times = (n: number) => (n === 1 ? "once" : `${n} times`);
+  const since = typeof currentVersion === "number" && currentVersion > c.version ? currentVersion - c.version : 0;
+  const head = `Version ${c.version} means your business details had been saved ${times(c.version)} when this was written`;
+  return since > 0
+    ? `${head}. You have saved them ${times(since)} since (now version ${currentVersion}), so check the offers and services below against today's.`
+    : `${head}, and nothing has changed since.`;
 }
 
 /** Everything an agent's live roles read, once each, with whether it is saved. */
@@ -1060,6 +1090,20 @@ export function heldWordsOf(row: Pick<AgentActivityRow, "held_words" | "hold_not
 export function skipPrompt(reason: "optional" | "required" | undefined): string {
   return reason === "required" ? "Why? (needed)" : "Why? (optional: it helps your agents learn)";
 }
+
+/**
+ * Is this waiting item HELD: stopped by a check it failed, so the owner reads what was found and fixes it? The product says so
+ * (`held`); a server before that field still marks a draft a rule escalated with `edits_required` on its button. One answer
+ * for the Held chip, its count, the row's state and the card (agent output r4, 9 Dec 2026: "Held 0" beside a draft that said it
+ * failed its own quality check). PURE.
+ */
+export function isHeldRow(row: { held?: boolean | null; decide?: Decide }): boolean {
+  if (typeof row.held === "boolean" && row.held) return true;
+  return !!row.decide?.approve?.edits_required;
+}
+
+/** What saving an edit does on a held draft, said beside Edit everywhere a held draft shows it. */
+export const HELD_EDIT_WORDS = "Saving checks it again, and the hold clears when nothing trips.";
 
 /** Approve is pressable: an "edits required" item only once a word has changed. */
 export function approveAllowed(approve: Pick<DecideApprove, "edits_required"> | undefined, changed: boolean): boolean {

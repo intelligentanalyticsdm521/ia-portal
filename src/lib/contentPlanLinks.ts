@@ -5,10 +5,20 @@
 // words, read by the SPARK Overview card and by anything else that points at them. Same labels as ARION's own
 // "Open the ... plan" links (arion-api lib/contentPlan/planMonthDoor.js).
 
+import { agentRoute } from "./team";
+
 export const CONTENT_PLAN_WORDS = Object.freeze({
   title: "This month's content plan",
   body: "The blog posts and social posts planned for the month, each with its preview, written and waiting for your OK.",
 });
+
+/**
+ * A written plan piece's own draft: ARION's Needs you for that role, opened on that one item (?item=), with its preview and Edit
+ * (agent output r4, 9 Dec 2026, Codex r10: "Written: waiting in Needs you" opened nothing). null for a piece with no draft. PURE.
+ */
+export function planDraftHref(status: string, outputId: string | null | undefined, blog: boolean): string | null {
+  return status === "drafted" && outputId ? agentRoute("arion", "needs-you", blog ? "arion.blog" : "arion.social", outputId) : null;
+}
 
 /** This month as the plan's address names it ("2026-12"), in the browser's own calendar. PURE. */
 export function planMonthOf(now: Date = new Date()): string {

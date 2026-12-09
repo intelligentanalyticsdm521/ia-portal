@@ -33,7 +33,7 @@ import { Link } from "react-router-dom";
 import { Send, Trash2 } from "lucide-react";
 import { AgentApprovalCard } from "../../agents/AgentApprovalCard";
 import {
-  YOUR_BUSINESS_ROUTE, approveAllowed, briefCitedLine, cardKind, cardRow, heldWordsOf,
+  YOUR_BUSINESS_ROUTE, approveAllowed, briefCitedLine, cardKind, cardRow, heldWordsOf, isHeldRow,
   localToIso, skipPrompt, tomorrowAtTen, type NeedsYouRow,
 } from "../../../lib/team";
 import type { DecideInput } from "../../../hooks/useNeedsYou";
@@ -45,6 +45,7 @@ import { useArionTeam } from "../../../hooks/useTeam";
 import { useMockupBrand } from "../../../hooks/useMockupBrand";
 import { DraftPreview } from "./DraftPreview";
 import { DraftEditor, type DraftSaved } from "./DraftEditor";
+import { DraftFacts } from "./DraftFacts";
 
 /**
  * A draft written from the month plan (scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING
@@ -133,7 +134,7 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged, openEditor = f
   const brand = useMockupBrand();
   const draftKind = draftKindOf(row);
   const view = useMemo(() => draftView(row), [row]);
-  const [building, setBuilding] = useState(() => openEditor && !!d.approve?.edits_required && (draftKind === "blog" || draftKind === "social"));
+  const [building, setBuilding] = useState(() => openEditor && isHeldRow(row) && (draftKind === "blog" || draftKind === "social"));
   // What a builder saved: sent with Approve too, and it lifts a held draft's "change a word first".
   const [saved, setSaved] = useState<DraftSaved | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -152,7 +153,9 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged, openEditor = f
       {cited.link ? <Link to={YOUR_BUSINESS_ROUTE} className="underline">{cited.words}</Link> : cited.words}
     </p>
   ) : null;
-  const note = citedLine || plan ? <>{citedLine}{plan && <PlannedDraftLines plan={plan} outputId={String(row.id)} />}</> : null;
+  const factsLine = <DraftFacts row={row} />;
+  const hasFacts = !!(row.detail?.business_facts || row.detail?.season_note || row.detail?.offers_note);
+  const note = citedLine || plan || hasFacts ? <>{citedLine}{plan && <PlannedDraftLines plan={plan} outputId={String(row.id)} />}{factsLine}</> : null;
   const saidLine = said && (
     <p className={`mt-1 text-xs ${said.ok ? "text-emerald-800" : "text-rose-700"}`} role={said.ok ? "status" : "alert"}>{said.words}</p>
   );
@@ -275,7 +278,7 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged, openEditor = f
     />
   );
   // Why it is held, when it is: the editor says it and points at the words (Codex r8 edit-clears-hold).
-  const heldWords = approve.edits_required ? heldWordsOf(row) : null;
+  const heldWords = isHeldRow(row) ? heldWordsOf(row) : null;
   const onSaved = (s: DraftSaved) => {
     setSaved(s);
     setSaid({ ok: s.ok !== false, words: s.words });
@@ -307,6 +310,7 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged, openEditor = f
         declineNoteOptional={d.skip?.reason !== "required"}
         declinePrompt={skipPrompt(d.skip?.reason)}
         canEdit={canEdit}
+        held={!!heldWords}
         note={note}
         extra={extra}
         preview={preview}

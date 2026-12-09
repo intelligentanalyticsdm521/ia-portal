@@ -58,6 +58,12 @@ export interface AgentActivityRow {
     url_slug?: string | null;
     published_at?: string | null;
     wordpress_post_id?: number | null;
+    /** ARION blog and social drafts: the business facts the words rely on, so the owner can check them (agent output r4). */
+    business_facts?: { version: number | null; saved_at: string | null; offers: string[]; services: string[]; area: string[] } | null;
+    /** "Kept: Free spring yard check, one of your allowed offers." */
+    offers_note?: string | null;
+    /** "Written for fall; this piece is planned for December. Rewrite or keep." */
+    season_note?: string | null;
   } | null;
   status: AgentStatus;
   status_label: string;
@@ -89,6 +95,8 @@ export interface AgentActivityRow {
   brief_cited?: BriefCited | null;
   /** Why it waited, one sentence. */
   held_words?: string | null;
+  /** Held by a check it failed (lib/team.ts isHeldRow): the Held filter counts exactly these. */
+  held?: boolean;
   /** The routes its buttons call, from the product that owns the decision. */
   decide?: Decide;
 }

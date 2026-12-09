@@ -36,6 +36,7 @@ import { useState, type ReactNode } from "react";
 import { Send, Pencil, Trash2, AlertTriangle, Info, ExternalLink } from "lucide-react";
 import type { AgentActivityRow } from "./types";
 import { readableText } from "../../lib/readableText";
+import { HELD_EDIT_WORDS } from "../../lib/team";
 
 interface Props {
   row: AgentActivityRow;
@@ -62,6 +63,8 @@ interface Props {
   preview?: ReactNode;
   /** Edit opens this draft's builder instead of the text box. */
   onEditInBuilder?: () => void;
+  /** The draft is held by a check it failed: say beside Edit what saving does (agent output r4, 9 Dec 2026). */
+  held?: boolean;
 }
 
 function when(ts: string | null | undefined) {
@@ -73,7 +76,7 @@ function when(ts: string | null | undefined) {
 export function AgentApprovalCard({
   row, approveLabel, busy, onApprove, onDecline,
   secondaryLabel, requireEditsToApprove, declineNoteOptional, declinePrompt, extra, note: noteLine, canEdit,
-  preview, onEditInBuilder,
+  preview, onEditInBuilder, held,
 }: Props) {
   const [editing, setEditing] = useState(false);
   const [subject, setSubject] = useState(row.detail?.subject || "");
@@ -249,6 +252,9 @@ export function AgentApprovalCard({
                 >
                   <Pencil className="h-3 w-3" />Edit
                 </button>
+              )}
+              {held && editable && !requireEditsToApprove && (
+                <span className="self-center text-[11px] text-amber-900" data-held-edit-note>{HELD_EDIT_WORDS}</span>
               )}
               {onDecline && (
                 <button
