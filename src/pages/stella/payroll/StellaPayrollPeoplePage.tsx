@@ -104,7 +104,7 @@ const input: CSSProperties = { border: "1px solid #CBD5E1", borderRadius: 6, pad
 const label: CSSProperties = { fontSize: 11, color: P.muted, fontWeight: 600 };
 
 /** Screen 15: the person's record window with three tabs. */
-function PersonWindow({ workerId, onClose, onSaved, startOnDetails, focus, review, finding }: {
+export function PersonWindow({ workerId, onClose, onSaved, startOnDetails, focus, review, finding }: {
   workerId: string; onClose: () => void; onSaved: () => void;
   /** From the Payroll Checker's Fix it: open on Payroll details, at Deductions (or the W-4), with the way back to the draft. */
   startOnDetails?: boolean; focus?: string | null; review?: string | null; finding?: string | null;

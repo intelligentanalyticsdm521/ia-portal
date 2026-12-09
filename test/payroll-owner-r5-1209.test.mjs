@@ -50,3 +50,12 @@ test("r5-6. the Tour names Extra check and Bring in your old payroll on the Payr
   assert.match(t, /title: "Bring in your old payroll"/);
   assert.match(rd("src/pages/stella/payroll/StellaRunPayrollPage.tsx"), /data-tour="payroll-bring-in-old"/);
 });
+test("r6-4. the scan row has an Upload CSV button and says whether the save is blocked; Enter totals opens the window in place", () => {
+  const s = rd("src/pages/stella/payroll/PayrollSwitchPage.tsx");
+  assert.match(s, /data-switch-upload-csv/); assert.match(s, /data-switch-blocks/);
+  assert.match(s, /picker\.current\?\.click\(\)/);
+  assert.match(s, /data-switch-enter-totals/); assert.match(s, /<PersonWindow workerId=\{totalsFor\}/);
+  assert.ok(!/<Link to=\{`\$\{PAYROLL_ROUTES\.people\}&person=/.test(s), "no separate link to People");
+  assert.match(rd("src/pages/stella/payroll/StellaPayrollPeoplePage.tsx"), /export function PersonWindow/);
+  assert.match(rd("src/lib/stellaPayrollPlans.ts"), /replace_csv\?: boolean/);
+});

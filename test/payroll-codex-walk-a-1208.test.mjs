@@ -20,7 +20,7 @@ test("People: Edit in Team > Workers link beside Last day worked", () => {
 });
 test("Switch results link each matched person to their totals", () => {
   const s = rd("src/pages/stella/payroll/PayrollSwitchPage.tsx");
-  assert.match(s, /&person=\$\{encodeURIComponent\(p\.worker_id\)\}&tab=details/);
+  assert.match(s, /data-switch-enter-totals/); assert.match(s, /startOnDetails focus="earlier"/); // payroll r6: the window opens in place
 });
 test("Reserve line opens the details once asked for", () => {
   const s = rd("src/pages/stella/payroll/PayrollChecker.tsx");

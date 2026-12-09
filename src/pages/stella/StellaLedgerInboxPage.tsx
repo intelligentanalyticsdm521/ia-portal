@@ -879,6 +879,12 @@ export function StellaLedgerInboxPage() {
               onSelectionChange={selecting ? (ids) => setSel((s) => ({ ids, anchor: s.anchor })) : undefined}
               onRowCheckboxClick={(r, e) => toggle(r, e.shiftKey)}
               emptyMessage={search.trim() ? "No inbox rows match your search." : "Nothing to review in this filter."}
+              emptyAction={!search.trim() ? (
+                <span style={{ display: "inline-flex", gap: 14, flexWrap: "wrap", fontSize: 12, fontWeight: 600 }} data-inbox-empty-paths>
+                  <Link to="/app/services/stella_ledger_transactions" style={{ color: STELLA_RASPBERRY }} data-inbox-see-all-lines>See all bank lines</Link>
+                  <Link to={STELLA_SETUP_ROUTES.bank} style={{ color: STELLA_RASPBERRY }} data-inbox-connect-bank>Connect a bank</Link>
+                </span>
+              ) : undefined}
             />
           </div>
           {/* BASE-6 (29 Nov 2026): the shared pager, as on Invoices; the queue line above keeps the total. */}

@@ -206,7 +206,7 @@ export interface ForecastData {
 }
 
 // ── IDA-guided switch (part 6) ───────────────────────────────────────────────────────────────
-export interface SwitchNeed { group?: "needed" | "optional"; group_words?: string; key: string; title: string; status: "read" | "needed" | "unreadable"; status_words: string; file: null | { file_id: string; name: string }; words: string; how: string | null }
+export interface SwitchNeed { group?: "needed" | "optional" | "replace"; group_words?: string; replace_csv?: boolean; blocks_save?: boolean; blocks_words?: string; key: string; title: string; status: "read" | "needed" | "unreadable"; status_words: string; file: null | { file_id: string; name: string }; words: string; how: string | null }
 export interface SwitchPerson { key: string; name: string; tag: string | null; status: "matched" | "differs" | "who" | "not_in_old"; status_words: string; amounts_words: string; words: string | null; worker_id?: string | null;
   /** Every year-so-far total IDA read for a matched person, in the words of People > Pay earlier this year (contract gap: absent from an older server). */
   totals_lines?: Array<{ label: string; value: string }> }
