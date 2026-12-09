@@ -3,6 +3,7 @@ import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { HomePageSize } from './HomePageSize';
 import { cwvCounts } from './cwvSummary';
+import { useIsPhone } from '../../../hooks/useBreakpoint';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import {
@@ -33,6 +34,7 @@ export function PerformanceCache() {
   // Reports covering THIS function (Brandon 2026-08-14). Declared above
   // any early return — a hook below one runs on some renders only.
   const insightsPayload = useArionInsightsPayload();
+  const phone = useIsPhone();
 
   const { selectedSite, activeSiteId, arionApi, loading } = useArionContext();
   const [modalOpen, setModalOpen] = useState(false);
@@ -254,10 +256,16 @@ export function PerformanceCache() {
         { id: 'pagespeed_opportunities', label: 'Speed fixes' },
       ]} />
       {/* ── Storytelling band + See Full Details button at top ──────────── */}
-      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginBottom: 16 }}>
+      {/* On a phone the status and the home page size come first: the longer explanation sits behind More detail and the button drops under the band (Codex phone r3, 9 Dec 2026). */}
+      <div style={{ display: 'flex', flexDirection: phone ? 'column' : 'row', gap: 12, alignItems: phone ? 'stretch' : 'flex-start', marginBottom: phone ? 10 : 16 }}>
         <div style={{ ...toneStyle[storyBand.tone], flex: 1, padding: '14px 18px', borderRadius: 6 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#0B1C24', marginBottom: 4 }}>{storyBand.headline}</div>
-          <div style={{ fontSize: 12, color: '#5A7A8A', lineHeight: 1.5 }}>{storyBand.body}</div>
+          {phone ? (
+            <details data-testid="speed-more-detail">
+              <summary style={{ fontSize: 12, color: '#0B1C24', cursor: 'pointer', minHeight: 32 }}>More detail</summary>
+              <div style={{ fontSize: 12, color: '#5A7A8A', lineHeight: 1.5 }}>{storyBand.body}</div>
+            </details>
+          ) : <div style={{ fontSize: 12, color: '#5A7A8A', lineHeight: 1.5 }}>{storyBand.body}</div>}
           {pageState === 'pending' && (
             <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
               <button
@@ -735,7 +743,7 @@ export function RealVisitorVitals({ siteId }: { siteId: string | null | undefine
   };
   const show = (key: 'lcp' | 'inp' | 'cls', label: string) => {
     const m = d.metrics?.[key];
-    const value = m?.p75 == null ? '—' : key === 'lcp' ? `${(m.p75 / 1000).toFixed(2)}s` : key === 'inp' ? `${Math.round(m.p75)}ms` : Number(m.p75).toFixed(2);
+    const value = m?.p75 == null ? '—' : key === 'lcp' ? `${(m.p75 / 1000).toFixed(2)}s` : key === 'inp' ? `${Math.round(m.p75)}ms` : Number(m.p75).toFixed(3);
     const r = m?.rating ? rating[m.rating] : null;
     return (
       <div key={key} style={{ flex: 1, minWidth: 140 }}>

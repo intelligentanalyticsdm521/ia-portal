@@ -57,3 +57,19 @@ test("3 Traffic: Connect Google sits in the status block with what happens next"
   assert.match(status, /ANALYTICS_AFTER_WORDS/);
   assert.match(s, /Connect Google opens Connected Accounts\. Press Connect on the Google Analytics card/);
 });
+
+test("4 site speed: one precision for CLS (3 decimals) in the real-visitor line and the cards", () => {
+  const s = src("src/arion/pages/website/PerformanceCache.tsx");
+  assert.match(s, /Number\(m\.p75\)\.toFixed\(3\)/);
+  assert.doesNotMatch(s, /Number\(m\.p75\)\.toFixed\(2\)/);
+  assert.match(s, /if \(metric === 'cls'\) return Number\(v\)\.toFixed\(3\)/);
+});
+
+test("5 site speed on a phone: status and home page size first, the long explanation behind More detail", () => {
+  const s = src("src/arion/pages/website/PerformanceCache.tsx");
+  assert.match(s, /const phone = useIsPhone\(\)/);
+  assert.match(s, /flexDirection: phone \? 'column' : 'row'/);
+  assert.match(s, /<details data-testid="speed-more-detail">\s*<summary[^>]*>More detail<\/summary>\s*<div[^>]*>\{storyBand\.body\}/);
+  // the page size follows the band directly
+  assert.ok(s.indexOf("{storyBand.headline}") < s.indexOf("<HomePageSize") && s.indexOf("<HomePageSize") < s.indexOf("<RealVisitorVitals siteId"));
+});
