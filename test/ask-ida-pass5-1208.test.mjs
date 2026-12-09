@@ -138,6 +138,27 @@ test("the new version says what the writer left out from the notes, beside what 
   assert.equal(row?.draft_left_out ?? null, left);
 });
 
+/* ── the owner's words: tabs, and the first draft in the Documents pane ─── */
+
+test("the first draft, the notes box and the questions are three tabs (the draft first); every part stays on the page", () => {
+  const box = readFileSync(new URL("../src/components/argus/knowledge/ContentPlanChatCard.tsx", import.meta.url), "utf8");
+  assert.match(box, /useState<"draft" \| "notes" \| "questions">\(folded \? "questions" : "draft"\)/);
+  assert.match(box, /<section aria-label=\{OWNER_WORDS\.draftHead\} hidden=\{tab !== "draft"\} data-plan-first-draft>/);
+  assert.match(box, /<label className="block" hidden=\{tab !== "notes"\} data-plan-notes>/);
+  assert.match(box, /<div hidden=\{tab !== "questions"\} data-plan-question-list>/);
+  assert.match(box, /`3\. \$\{OWNER_WORDS\.questionsHead\} \(\$\{filled\} of \$\{qs\.length\}\)`/);
+});
+
+test("a first draft waiting for notes is listed in the Documents pane (Preview there), never drawn twice in the chat", () => {
+  const card = readFileSync(new URL("../src/components/argus/knowledge/ContentActionCard.tsx", import.meta.url), "utf8");
+  assert.match(card, /paneOnly=\{listOnly \? \[\] : docRows\(shown\)\.filter\(\(i\) => i\.status === "questions"\)/);
+  const docs = readFileSync(new URL("../src/components/argus/knowledge/DraftDocs.tsx", import.meta.url), "utf8");
+  assert.match(docs, /const pane = useChatDocs\(paneDocs\);/);
+  assert.match(docs, /\{drafts\.map\(\(\{ item \}, i\) => \(/, "only the written drafts are cards in the chat");
+  const reader = readFileSync(new URL("../src/components/argus/knowledge/DraftReader.tsx", import.meta.url), "utf8");
+  assert.match(reader, /item\.owner_input && !approved && item\.status === "drafted" \? "Rewritten with your answers · "/, "a first draft is never 'Rewritten'");
+});
+
 /* ── a long chat list ───────────────────────────────────────────────────── */
 
 test("the chat list shows the newest 15 (and the open chat), then Show N older chats; a search shows every match", () => {

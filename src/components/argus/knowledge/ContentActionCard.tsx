@@ -393,6 +393,7 @@ export function ContentActionCard(p: ContentActionProps) {
       {/* Each written draft named: a document card, opening in the right pane. */}
       <DraftDocs
         drafts={(listOnly ? docRows(shown) : shown.filter((i) => i.status === "drafted")).map((i) => ({ n: numbers.get(i.item_id) || 0, item: i }))}
+        paneOnly={listOnly ? [] : docRows(shown).filter((i) => i.status === "questions").map((i) => ({ n: 0, item: i }))}
         tz={tz} waitingOf={sources.waitingOf} weekOf={sources.weekOf} brand={sources.brand} busy={busy}
         onApprove={(i) => void approve(i)} loadPreview={sources.loadPreview}
       />

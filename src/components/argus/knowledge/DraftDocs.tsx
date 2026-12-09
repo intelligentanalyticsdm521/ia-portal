@@ -15,9 +15,15 @@ import { DocCard, useChatDocs } from "../../ida/ChatPane";
 import type { MockupBrand } from "../team/DraftPreview";
 import { DraftReader } from "./DraftReader";
 
-export function DraftDocs({ drafts, tz, waitingOf, weekOf, brand, busy, onApprove, loadPreview, changeHref }: {
+export function DraftDocs({ drafts, paneOnly = [], tz, waitingOf, weekOf, brand, busy, onApprove, loadPreview, changeHref }: {
   /** The written drafts with their numbers (lib/chatPreview.ts draftNumbers: the numbers the owner says). */
   drafts: Array<{ n: number; item: PlanItem }>;
+  /**
+   * Pieces listed in the Documents pane (with Preview there) but drawn in the chat by their own form, never as a second
+   * card here: a first draft waiting for the owner's notes and answers (Ask IDA pass 5, Codex r6: the pane stayed empty
+   * after the first draft showed in the chat).
+   */
+  paneOnly?: Array<{ n: number; item: PlanItem }>;
   tz: string | null;
   waitingOf: (d: PlanItem) => WaitingLike | null;
   weekOf: (d: PlanItem) => WeekDraft | null;
@@ -28,9 +34,12 @@ export function DraftDocs({ drafts, tz, waitingOf, weekOf, brand, busy, onApprov
   changeHref?: (d: PlanItem) => string;
 }) {
   const docs = useMemo(() => drafts.map(({ n, item }) => draftDoc(item, n, tz)), [drafts, tz]);
-  const pane = useChatDocs(docs);
-  const open = pane.openKey ? drafts.find((d) => draftDocKey(d.item) === pane.openKey) || null : null;
-  const openDoc = open ? docs.find((d) => d.key === pane.openKey) || null : null;
+  const extraDocs = useMemo(() => paneOnly.map(({ n, item }) => draftDoc(item, n, tz)), [paneOnly, tz]);
+  const paneDocs = useMemo(() => [...docs, ...extraDocs], [docs, extraDocs]);
+  const pane = useChatDocs(paneDocs);
+  const everyOne = [...drafts, ...paneOnly];
+  const open = pane.openKey ? everyOne.find((d) => draftDocKey(d.item) === pane.openKey) || null : null;
+  const openDoc = open ? paneDocs.find((d) => d.key === pane.openKey) || null : null;
   return (
     <div className="space-y-1.5" data-plan-drafts>
       {drafts.map(({ item }, i) => (
