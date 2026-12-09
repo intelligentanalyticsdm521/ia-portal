@@ -53,7 +53,7 @@ import { warmIdaBasic, type Turn } from "../../../lib/idaBasic/engine";
 import type { ChatMessage } from "../../../lib/askArgus";
 import { helpExcerptsFor, helpQueryOf, onScreenExcerpt, pageTextOf, withOnScreen } from "../../../lib/idaHelpContext";
 import {
-  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, basicTurnsSince, collapseRepeatedShows, DO_INTRO, DO_PAGE_STARTS, PLAN_SOCIAL_START, doEmptyStarts, doRoute, typedCardAnswer,
+  DO_BUSY_WORDS, DO_SLOW_MS, DO_STILL_WORKING, DO_TRY_AGAIN, DO_CHANGE_PLACEHOLDER, basicTurnsSince, collapseRepeatedShows, DO_INTRO, DO_PAGE_STARTS, PLAN_SOCIAL_START, doEmptyStarts, doRoute, typedCardAnswer,
   type ArgusDoApi, type PermissionChoice, type SchedulePicked,
 } from "../../../lib/argusDo";
 import { launchHelpTopic, launchJourneyStep, type HelpMode, type TopicMode } from "../../walkthroughs/walkthroughLaunchBus";
@@ -72,6 +72,7 @@ import { contentStateOf, earlierOf, monthsToSend, shownMonth } from "../../../li
 import { useChatPane, useComposerFill } from "../../ida/ChatPane";
 import { documentsState } from "../../../lib/chatDocuments";
 import { InterviewCurrent, InterviewHistory, PlanInterviewContext, usePlanInterview } from "../../ida/PlanInterview";
+import { DraftClaims } from "../knowledge/ContentPlanChatCard";
 import { strategyStarterOf, type StrategyFlowRef } from "../../../lib/strategyFlow";
 
 const CONTENT_ROLES = ["arion.blog", "arion.social"] as const;
@@ -132,6 +133,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const [ticketPrefill, setTicketPrefill] = useState<TicketPrefill | null>(null);
   const openTicket = (m?: ChatMessage) => { setTicketPrefill(m?.basic?.ticket ?? null); setTicketOpen(true); };
   const scroller = useRef<HTMLDivElement>(null);
+  // Which content card shows which article: a later card for the same piece says "Same draft as above" (Codex r13).
+  const draftClaims = useMemo(() => new Map<string, string>(), [state.entries]);
   // A document's Change it and a question's suggestion chips put their words in the box; the owner finishes and sends.
   const box = useRef<HTMLTextAreaElement>(null);
   const fillBox = (text: string) => {
@@ -164,6 +167,13 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const entry = useMemo(() => pageEntryFor(pathname, HELP_INDEX), [pathname]);
   const pending = store.pendingRequestId();
   const busy = state.busy || freeBusy;
+  // A send that hears nothing for 20 s says so (Codex r13 what-needs-me-content: 30 s of a screen with no word on it).
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!busy) { setSlow(false); return; }
+    const id = window.setTimeout(() => setSlow(true), DO_SLOW_MS);
+    return () => window.clearTimeout(id);
+  }, [busy]);
   // Consultant mode: this is the consultant's own IDA, working in the client business that is open (null otherwise).
   const working = useIdaWorkingIn(businessId);
   // Something sent to the client's owner still waits: the chat looks for the owner's answer while it is open.
@@ -194,7 +204,10 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     const mine = answers.length ? answers[answers.length - 1] : null;
     // A card that waits for a press (Allow, No) keeps the buttons in view: the bottom.
     if (mine && !mine.querySelector("[data-do-permission]") && mine.offsetHeight > box.clientHeight * 0.85 && state.entries[state.entries.length - 1]?.from === "argus") {
-      box.scrollTop = mine.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 4;
+      // The question it answers stays above it (Codex r13: scrolled to the answer's first line, the question was out of view).
+      const asked = mine.previousElementSibling as HTMLElement | null;
+      const from = asked && asked.hasAttribute("data-do-you") ? asked : mine;
+      box.scrollTop = from.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 4;
     }
   }, [state.entries.length, busy, ticketOpen, interview.view, interview.busy, interview.math, interview.stage]);
 
@@ -329,12 +342,15 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const runTopic = (topicId: string, mode: TopicMode) => stepAside(() => launchHelpTopic(topicId, mode));
 
   const wide = variant === "page";
+  // The last question the owner asked here: Try again sends it again (a note for a failed send).
+  const lastQuestion = [...(state.entries as Array<{ from: string; text?: string }>)].reverse().find((x) => x.from === "you" && x.text)?.text || null;
   const placeholder = pending ? DO_CHANGE_PLACEHOLDER : strategyRef ? interview.hint : working ? working.placeholder : variant === "panel" && state.entries.length > 0 ? ASK_IDA_REPLY_PLACEHOLDER : ASK_IDA_PLACEHOLDER;
   // Where the interview's history sits: at the turn that began it, or first in a chat opened for the strategy.
   const flowEntryId = strategyRef ? state.entries.find((e) => e.from === "argus" && e.parts.some((x) => x.type === "strategy_flow"))?.id ?? null : null;
 
   return (
     <PlanInterviewContext value={interview}>
+    <DraftClaims.Provider value={draftClaims}>
     <div className="flex min-h-0 flex-1 flex-col" data-argus-do data-tour="argus-do-chat" {...(strategyRef ? { "data-plan-interview": strategyRef.piece } : {})}>
       {working && <WorkingInStrip working={working} />}
       <div
@@ -404,6 +420,9 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
             return (
               <p key={e.id} className={`rounded-lg px-3 py-2 text-[12px] ring-1 ${e.tone === "bad" ? `${TONE.bad.box} ${TONE.bad.ring}` : `${TONE.warn.box} ${TONE.warn.ring}`}`} role={e.tone === "bad" ? "alert" : "status"} data-do-note={e.tone}>
                 <AlertTriangle className="mr-1 inline h-3.5 w-3.5" aria-hidden />{e.words}
+                {e.tone === "bad" && lastQuestion && !busy && (
+                  <button type="button" onClick={() => void send(lastQuestion)} className="ml-2 font-semibold underline" data-do-try-again>{DO_TRY_AGAIN}</button>
+                )}
               </p>
             );
           }
@@ -426,8 +445,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
         })}
         {strategyRef && !state.loading && <InterviewCurrent />}
         {busy && (
-          <p className="inline-flex items-center gap-1.5 text-xs text-slate-600" role="status" data-do-busy>
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{DO_BUSY_WORDS}
+          <p className="inline-flex items-center gap-1.5 text-xs text-slate-600" role="status" data-do-busy {...(slow ? { "data-do-slow": "" } : {})}>
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{slow ? DO_STILL_WORKING : DO_BUSY_WORDS}
           </p>
         )}
         {ticketOpen && (
@@ -483,6 +502,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
         {foot}
       </div>
     </div>
+    </DraftClaims.Provider>
     </PlanInterviewContext>
   );
 }

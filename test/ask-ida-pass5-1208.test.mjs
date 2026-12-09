@@ -132,7 +132,7 @@ test("a show card marked list keeps the mark (show only); its pieces are documen
 
 test("the new version says what the writer left out from the notes, beside what it used", () => {
   const left = "Left out from your notes: the fall aeration special, because it is not in your approved offers.";
-  assert.equal(usedWords({ notes: "Make it shorter and mention our fall aeration special.", questions: [{ a: "x" }, { a: null }], draft_left_out: left }), `Rewritten with your notes and 1 of 2 answers (used). ${left}`);
+  assert.equal(usedWords({ notes: "Make it shorter and mention our fall aeration special.", questions: [{ a: "x" }, { a: null }], draft_left_out: left }), `Rewritten with your notes and 1 of 2 answers (used). ${left.replace("in your approved offers", "in the offers you allow")}`, "ask-ida-pass9-1209: plain words, never the approved offers list");
   assert.equal(usedWords({ notes: "n", questions: [] }), "Rewritten with your notes (used).");
   const [row] = normalizePlanItems({ data: { items: [{ id: "00000000-0000-4000-8000-000000000001", item_id: "00000000-0000-4000-8000-000000000001", topic: "t", status: "drafted", draft_left_out: left }] } }, "arion.blog");
   assert.equal(row?.draft_left_out ?? null, left);

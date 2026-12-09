@@ -228,6 +228,11 @@ export function offerFixOf(left: string | null | undefined): boolean {
   return /\boffers?\b/i.test(String(left || ""));
 }
 
+/** What the writer left out, in plain words: "the approved offers (list)" is "the offers you allow" (Codex r13 notes-then-answers). PURE. */
+export function plainLeftOut(left: string | null | undefined): string {
+  return String(left || "").replace(/\b(?:in )?your approved offers?(?: list)?\b/gi, "in the offers you allow").replace(/\b(?:the )?approved offers?(?: list)?\b/gi, "the offers you allow");
+}
+
 /** The line for a rewrite that came back with the same words: say so, never "Rewritten". PURE. */
 export const SAME_WORDS_LINE = "The rewrite came back with the same words, so nothing changed. Press Send my notes and answers again, or change the words yourself in the plan.";
 
@@ -237,7 +242,7 @@ export function usedWords(item: { notes?: string | null; questions?: ReadonlyArr
   const n = qs.filter((q) => q.a && q.a.trim()).length;
   const bits = [item.notes && item.notes.trim() ? "your notes" : "", n ? `${n} of ${qs.length} ${qs.length === 1 ? "answer" : "answers"}` : ""].filter(Boolean);
   // What the writer could not use from the notes is said with it (Ask IDA pass 5: "(used)" read as every note applied).
-  const left = item.draft_left_out ? ` ${item.draft_left_out}` : "";
+  const left = item.draft_left_out ? ` ${plainLeftOut(item.draft_left_out)}` : "";
   return bits.length ? `Rewritten with ${bits.join(" and ")} (used).${left}` : `Rewritten.${left}`;
 }
 

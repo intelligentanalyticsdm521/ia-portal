@@ -27,8 +27,9 @@ test("ask-ida-pass3-1208 show: a show card draws each written draft's article in
   const card = read("src/components/argus/knowledge/ContentActionCard.tsx");
   // Ask IDA pass 5: a list card (p.list) draws document cards only; every other show card draws the articles.
   assert.match(card, /\{act === "show" && !listOnly && shown\.filter\(\(i\) => i\.status === "drafted"\)\.map\(\(i, n\) => \(/);
-  assert.match(card, /<FoldedArticle md=\{i\.draft_body\} open=\{n === 0\} \/>/);
-  assert.match(card, /data-content-read=\{i\.item_id\}/);
+  assert.match(card, /<ShownDraft key=\{`read-\$\{i\.item_id\}`\} item=\{i\} open=\{n === 0\}/);
+  assert.match(card, /<FoldedArticle md=\{item\.draft_body\} open=\{open && first\} \/>/);
+  assert.match(card, /data-content-read=\{item\.item_id\}/);
   // The same reader as the owner-words card: Read the article / Hide the article.
   const plan = read("src/components/argus/knowledge/ContentPlanChatCard.tsx");
   assert.match(plan, /export function FoldedArticle\(\{ md, open: startOpen = false \}/);

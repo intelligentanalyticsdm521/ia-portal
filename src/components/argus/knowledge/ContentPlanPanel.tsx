@@ -22,7 +22,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Eye, FileText, Loader2, Pencil, Trash2 } from "lucide-react";
-import { planDraftHref } from "../../../lib/contentPlanLinks";
+import { planDraftHref, planPreviewHref } from "../../../lib/contentPlanLinks";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { CHAT_POLL_MS, planHeading, type PlanRunStatus } from "../../../lib/contentPlanChat";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
@@ -73,6 +73,8 @@ export function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove, kept
   const fit = directionFitOf(item.brief);
   // A written piece opens its own draft: Needs you on that one item (?item=), preview and Edit in place (agent output r4, 9 Dec 2026).
   const draftHref = planDraftHref(item.status, item.output_id, blog);
+  // Preview is its own button (Codex r13 preview-a-document); View stays the plan's details.
+  const previewHref = planPreviewHref(item.status, item.item_id);
   const start = () => { setTopic(item.topic); setKeyword(item.keyword || ""); setWhen(isoToZoneInput(item.planned_at, tz)); setEditing(true); };
   const save = async () => {
     const patch: { topic?: string; keyword?: string; planned_at?: string } = {};
@@ -148,6 +150,7 @@ export function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove, kept
             {item.status === "failed" && item.error && <p className="mt-0.5 text-[11px] text-rose-700" role="alert">{item.error}</p>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <button type="button" onClick={() => setViewing((v) => !v)} className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px]" data-plan-view-button={item.item_id}><Eye className="h-3 w-3" />{viewing ? "Hide" : "View"}</button>
+            {previewHref && <Link to={previewHref} className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-50" data-plan-preview-button={item.item_id}><FileText className="h-3 w-3" />Preview</Link>}
             {draftHref && <Link to={draftHref} className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-50" data-plan-open-draft-button={item.item_id}><FileText className="h-3 w-3" />Open the draft</Link>}
             {editable && (
               <>

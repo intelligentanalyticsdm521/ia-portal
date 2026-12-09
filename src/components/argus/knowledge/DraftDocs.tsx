@@ -15,9 +15,11 @@ import { DocCard, useChatDocs } from "../../ida/ChatPane";
 import type { MockupBrand } from "../team/DraftPreview";
 import { DraftReader } from "./DraftReader";
 
-export function DraftDocs({ drafts, paneOnly = [], tz, waitingOf, weekOf, brand, busy, onApprove, loadPreview, changeHref, originOf }: {
+export function DraftDocs({ drafts, hiddenIds, paneOnly = [], tz, waitingOf, weekOf, brand, busy, onApprove, loadPreview, changeHref, originOf }: {
   /** Which of these this request made, and which were already there (the card and the pane say so). */
   originOf?: (d: PlanItem) => "new" | "earlier" | undefined;
+  /** Drafts kept in the pane's list but not drawn as cards here (the Documents list hides the approved ones). */
+  hiddenIds?: ReadonlySet<string>;
   /** The written drafts with their numbers (lib/chatPreview.ts draftNumbers: the numbers the owner says). */
   drafts: Array<{ n: number; item: PlanItem }>;
   /**
@@ -44,7 +46,7 @@ export function DraftDocs({ drafts, paneOnly = [], tz, waitingOf, weekOf, brand,
   const openDoc = open ? paneDocs.find((d) => d.key === pane.openKey) || null : null;
   return (
     <div className="space-y-1.5" data-plan-drafts>
-      {drafts.map(({ item }, i) => (
+      {drafts.map(({ item }, i) => (hiddenIds?.has(item.item_id) ? null : (
         <DocCard
           key={item.item_id}
           doc={docs[i]}
@@ -53,7 +55,7 @@ export function DraftDocs({ drafts, paneOnly = [], tz, waitingOf, weekOf, brand,
           onPreview={() => pane.open(docs[i].key)}
           onApprove={item.draft_status === "pending" && item.output_id ? () => onApprove(item) : null}
         />
-      ))}
+      )))}
       {open && openDoc && pane.preview(
         <DraftReader
           key={open.item.item_id}

@@ -15,6 +15,9 @@
 import { formatInZone, type PlanItem } from "./agentKnowledge";
 import { SHAPE_WORDS, shapeOf } from "./chatPreview";
 
+/** The pane's hide setting for the Documents list (every chat's pieces), kept apart from any one chat's. */
+export const DOCS_LIST_KEY = "list:documents";
+
 export const PANE_WORDS = Object.freeze({
   docs: "Documents",
   how: "How IDA did this",
@@ -29,7 +32,7 @@ export const PANE_WORDS = Object.freeze({
   approve: "Approve",
   change: "Change it",
   download: "Download",
-  empty: "Documents from this chat show here: drafts, a newsletter, your brief, your plan. Ask IDA for one and it lands here.",
+  empty: "Documents from this chat show here: drafts, a newsletter, your brief, your plan. Ask IDA for one and it lands here. Every chat's pieces are together under Documents on the left.",
   closePhone: "Back to the chat",
   // ask-ida-owner-words-1208 (8 Dec 2026): "can you clear the documents section for anything that has been approved".
   hideDone: "Hide approved and sent",
@@ -42,6 +45,15 @@ export const PANE_WORDS = Object.freeze({
 /** "3 approved or sent are hidden." under the list while they are. PURE. */
 export function hiddenWords(n: number): string {
   return n ? `${n} approved or sent ${n === 1 ? "is" : "are"} hidden.` : "";
+}
+
+/**
+ * The hidden ones named, with their state in the same words the cards use (Codex r13 what-needs-me-content and
+ * documents-panel-clear-approved: "1 approved or sent hidden" did not say which). PURE.
+ */
+export function hiddenNamed(docs: ReadonlyArray<Pick<ChatDoc, "title" | "status">>): string {
+  if (!docs.length) return "";
+  return `${docs.length} approved or sent ${docs.length === 1 ? "is" : "are"} hidden: ${docs.map((d) => `"${d.title}" (${d.status})`).join("; ")}.`;
 }
 
 /** A document that is done: approved (goes out on its date), sent or went out. Nothing else is ever hidden. PURE. */

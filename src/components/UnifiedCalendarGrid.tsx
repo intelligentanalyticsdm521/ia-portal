@@ -10,11 +10,12 @@
 //
 // Pass `kinds` to filter (default = all). Pass `className` for sizing.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useOliverApi } from "../hooks/useOliverApi";
 import { IadmModal } from "./IadmModal";
+import { dayAtPoint } from "../lib/calendarDay";
 import { countWord, type DayCount } from "./oliver/scheduling/calendarLib";
 
 export interface UnifiedEvent {
@@ -141,6 +142,7 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openDay, setOpenDay] = useState<string | null>(startDay);
+  const nextDay = useRef<string | null>(null);
   const [dragOverDay, setDragOverDay] = useState<string | null>(null);
   const [dropping, setDropping] = useState(false);
 
@@ -269,19 +271,14 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
           const dayEvents = eventsByDay[dayKey] || [];
 
           return (
-            // A div with the button role, not a <button>: the chips inside are
-            // buttons of their own (a click on a job opens the job), and a
-            // button may not contain another.
+            // A div, not a <button>: the chips inside are buttons of their own (a click on a job opens
+            // the job), and a button may not contain another. A click on the cell's empty area opens the
+            // day; the date is the day's own button (Codex r13 schedule-next-week: with eight jobs in a
+            // cell, the middle of the cell is a job, so a day named "Open Tuesday" opened a job).
             <div
               key={dayKey}
-              role="button"
-              tabIndex={0}
-              aria-label={`Open ${day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}`}
+              data-day-key={dayKey}
               onClick={() => setOpenDay(dayKey)}
-              onKeyDown={(ev) => {
-                if (ev.target !== ev.currentTarget) return;
-                if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); setOpenDay(dayKey); }
-              }}
               // Drop handlers only bind when a handler was passed. On the
               // Command Center there is none, so this stays an ordinary button.
               onDragOver={onDropJob ? (e) => { e.preventDefault(); setDragOverDay(dayKey); } : undefined}
@@ -312,11 +309,17 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
                 isToday ? "ring-2 ring-inset ring-[#FEC82C]" : ""
               } ${dragOverDay === dayKey ? "ring-2 ring-inset ring-[#1A7DB5] bg-sky-50" : ""}`}
             >
-              <div className={`text-[11px] font-medium ${
-                inCurrentMonth ? "text-slate-700" : "text-slate-400"
-              } ${isToday ? "text-[#1A3A4A] font-bold" : ""}`}>
+              <button
+                type="button"
+                aria-label={`Open ${day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}`}
+                onClick={(ev) => { ev.stopPropagation(); setOpenDay(dayKey); }}
+                className={`self-start rounded px-0.5 text-left text-[11px] font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A7DB5] ${
+                  inCurrentMonth ? "text-slate-700" : "text-slate-400"
+                } ${isToday ? "text-[#1A3A4A] font-bold" : ""}`}
+                data-day-open={dayKey}
+              >
                 {day.getDate()}
-              </div>
+              </button>
               {openCountOf && inCurrentMonth && dayKey >= today && openCountOf(dayKey) !== null && (
                 <div className="text-[10px] text-slate-500" data-day-open-count={dayKey}
                   title="One-hour times still open on this day: the same count Schedule job shows. Click the day to see them.">
@@ -386,7 +389,10 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
         <DayDetailModal
           dayKey={openDay}
           events={eventsByDay[openDay] || []}
-          onClose={() => setOpenDay(null)}
+          onClose={() => { setOpenDay(nextDay.current); nextDay.current = null; }}
+          // A click outside the dialog closes it and opens the day that click landed on (Codex r13: the open day blocked the
+          // next one, so another day could not be opened without closing first).
+          onOutsideClick={(x, y) => { nextDay.current = dayAtPoint(x, y); }}
           body={renderDayBody?.(openDay, eventsByDay[openDay] || [], () => { setOpenDay(null); void load(); })}
         />
       )}
@@ -394,8 +400,8 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
   );
 }
 
-function DayDetailModal({ dayKey, events, onClose, body }: {
-  dayKey: string; events: UnifiedEvent[]; onClose: () => void; body?: React.ReactNode;
+function DayDetailModal({ dayKey, events, onClose, onOutsideClick, body }: {
+  dayKey: string; events: UnifiedEvent[]; onClose: () => void; onOutsideClick: (x: number, y: number) => void; body?: React.ReactNode;
 }) {
   const d = new Date(`${dayKey}T12:00:00`);
   const heading = d.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
@@ -405,6 +411,7 @@ function DayDetailModal({ dayKey, events, onClose, body }: {
       open
       onClose={onClose}
       product="oliver"
+      onOutsideClick={onOutsideClick}
       eyebrow="DAY DETAIL"
       title={heading}
       subtitle={`${events.length} event${events.length === 1 ? "" : "s"}`}

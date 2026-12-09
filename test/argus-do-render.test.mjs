@@ -441,7 +441,8 @@ describe("D. busy, errors, keyboard, screen reader, free help", () => {
     await ask(m.host, "Chase my late invoices");
     const note = m.host.querySelector("[data-do-note]");
     assert.equal(note.getAttribute("role"), "alert");
-    assert.equal(text(note), "IDA couldn't answer just now. Try again in a minute.");
+    assert.equal(text(note), "IDA couldn't answer just now. Try again in a minute. Try again", "the sentence, then the Try again button (ask-ida-pass9-1209)");
+    assert.ok(note.querySelector("[data-do-try-again]"));
     assert.doesNotMatch(text(m.host), /TypeError|500|html/);
     routes["POST /api/v1/argus/do"] = new Error("SPARK API 402: {}");
     await ask(m.host, "Chase my late invoices");

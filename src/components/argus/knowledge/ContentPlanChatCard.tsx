@@ -15,7 +15,7 @@
 //      Brandon 20 Nov 2026: "I just need the article to be like this is done preview it and it pulls up a preview
 //      this is unreadable"): one line on top ("12 written, 3 approved, 9 waiting"), then a small card per draft with
 //      Preview (opens in the right pane; the whole screen on a phone) and Approve. No draft is drawn in the chat.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, ExternalLink, Loader2, X } from "lucide-react";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
@@ -65,25 +65,49 @@ export function FoldedArticle({ md, open: startOpen = false }: { md: string | nu
 }
 
 /**
- * The first draft in a chat that has a Documents panel: its start, and Read the whole article, which opens it in the panel
- * where it reads in full (Codex r11 take-drafts-readable: a long article sat inside the chat column). A short article, or
- * a chat with no panel (the bubble), shows as before.
+ * Which card in the chat shows which article (Codex r13 notes-then-answers: the same draft card sat twice in one chat). The
+ * chat gives each of its content cards this map; the first card to show an article keeps it open, a later card for the same
+ * piece shows it collapsed with "Same draft as above". No map (the bubble, a card on its own): every card shows its own.
  */
-export function ArticleStart({ item, open, onNotes }: { item: PlanItem; open: boolean; onNotes?: () => void }) {
+export const DraftClaims = createContext<Map<string, string> | null>(null);
+export const SAME_DRAFT_WORDS = "Same draft as above.";
+export function useFirstShow(itemId: string, cardId: string | undefined, kind: string): boolean {
+  const claims = useContext(DraftClaims);
+  if (!claims || !cardId) return true;
+  const key = `${kind}:${itemId}`;
+  const owner = claims.get(key);
+  if (owner === undefined) { claims.set(key, cardId); return true; }
+  return owner === cardId;
+}
+
+/**
+ * The first draft IN the chat, whole (Codex r13 take-drafts-readable and ask-again-for-the-article: "Display the complete
+ * article text inline", the start with a button to the rest read as a cut-off excerpt when the owner had asked for the
+ * article). The same rendering as the card's folded article, open, with Write your notes under it. In a chat that has a
+ * Documents panel the article also opens there, for reading beside the chat. Folded (a later piece) it stays one tap away.
+ */
+export function ArticleStart({ item, open, onNotes, cardId }: { item: PlanItem; open: boolean; onNotes?: () => void; cardId?: string }) {
   const pane = useChatPane();
+  const first = useFirstShow(item.item_id, cardId, "first");
   const key = draftDocKey(item);
   const inPane = !!pane && pane.docs.some((d) => d.key === key);
-  const start = useMemo(() => articleStart(item.first_draft), [item.first_draft]);
-  const html = useMemo(() => ownerDraftHtml(start.md), [start.md]);
-  if (!pane || !inPane || !item.first_draft || !start.cut) return <><FoldedArticle md={item.first_draft} open={open} />{onNotes && <button type="button" className={`${BTN} mt-1`} onClick={onNotes} data-plan-write-notes>{OWNER_WORDS.writeNotes}</button>}</>;
+  const html = useMemo(() => ownerDraftHtml(item.first_draft), [item.first_draft]);
+  if (item.first_draft && open && !first) {
+    return (
+      <div data-plan-same-draft>
+        <p className="mb-1 text-[11px] text-slate-700">{SAME_DRAFT_WORDS}</p>
+        <FoldedArticle md={item.first_draft} open={false} />
+        {onNotes && <button type="button" className={`${BTN} mt-1`} onClick={onNotes} data-plan-write-notes>{OWNER_WORDS.writeNotes}</button>}
+      </div>
+    );
+  }
+  if (!item.first_draft || !open) return <><FoldedArticle md={item.first_draft} open={open} />{onNotes && <button type="button" className={`${BTN} mt-1`} onClick={onNotes} data-plan-write-notes>{OWNER_WORDS.writeNotes}</button>}</>;
   return (
-    <div data-plan-article-start>
+    <div data-plan-article-start data-plan-article-whole>
       <div className={`${ARTICLE} max-h-none overflow-y-visible`} data-plan-first-draft-body dangerouslySetInnerHTML={{ __html: html }} />
-      <p className="mt-1 text-[11px] text-slate-600">...</p>
       <div className="mt-1 flex flex-wrap items-center gap-2">
-        <button type="button" className={BTN} onClick={() => pane.open(key)} data-plan-read-whole>{OWNER_WORDS.readWhole}</button>
         {onNotes && <button type="button" className={BTN} onClick={onNotes} data-plan-write-notes>{OWNER_WORDS.writeNotes}</button>}
-        <span className="text-[11px] text-slate-600">{OWNER_WORDS.readWholeWhere}</span>
+        {pane && inPane && <button type="button" className={PLAIN} onClick={() => pane.open(key)} data-plan-read-whole>{OWNER_WORDS.openInDocuments}</button>}
       </div>
     </div>
   );
@@ -128,7 +152,7 @@ export function OtherPieces({ items, tz, onRead }: { items: PlanItem[]; tz: stri
   );
 }
 
-export function QuestionsBox({ item, step, total, tz, busy, onSend, folded = false }: { item: PlanItem; step: number; total: number; tz: string | null; busy: boolean; onSend: (answers: Array<string | null>, notes: string | null) => void; folded?: boolean }) {
+export function QuestionsBox({ item, step, total, tz, busy, onSend, folded = false, cardId }: { item: PlanItem; step: number; total: number; tz: string | null; busy: boolean; onSend: (answers: Array<string | null>, notes: string | null) => void; folded?: boolean; cardId?: string }) {
   const qs = item.questions || [];
   const { answers, type } = useServerAnswers(qs);
   const [notes, setNotes] = useState(() => item.notes || "");
@@ -156,7 +180,7 @@ export function QuestionsBox({ item, step, total, tz, busy, onSend, folded = fal
       <section aria-label={OWNER_WORDS.draftHead} hidden={tab !== "draft"} data-plan-first-draft>
         <p className="mb-1 text-[11px] font-semibold text-slate-900">1. {OWNER_WORDS.draftHead}</p>
         {/* Write your notes sits under the article's start: one press from the article to the notes and answers (Codex r12). */}
-        <ArticleStart item={item} open={!folded} onNotes={() => setTab("words")} />
+        <ArticleStart item={item} open={!folded} onNotes={() => setTab("words")} cardId={cardId} />
       </section>
       <div hidden={tab !== "words"} className="space-y-2" data-plan-words>
       <label className="block" data-plan-notes>

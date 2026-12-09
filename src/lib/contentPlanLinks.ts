@@ -6,6 +6,7 @@
 // "Open the ... plan" links (arion-api lib/contentPlan/planMonthDoor.js).
 
 import { agentRoute } from "./team";
+import { chatViewRoute } from "./agentNav";
 
 export const CONTENT_PLAN_WORDS = Object.freeze({
   title: "This month's content plan",
@@ -18,6 +19,15 @@ export const CONTENT_PLAN_WORDS = Object.freeze({
  */
 export function planDraftHref(status: string, outputId: string | null | undefined, blog: boolean): string | null {
   return status === "drafted" && outputId ? agentRoute("arion", "needs-you", blog ? "arion.blog" : "arion.social", outputId) : null;
+}
+
+/**
+ * Where a plan row's Preview opens its piece: Ask IDA's Documents entry, with that piece's preview already open in the
+ * Documents panel (Codex r13 preview-a-document: View showed the plan's details, and the draft was a second search away).
+ * Only a written piece, or a first draft waiting for notes, has one. PURE.
+ */
+export function planPreviewHref(status: string, itemId: string | null | undefined): string | null {
+  return (status === "drafted" || status === "questions") && itemId ? `${chatViewRoute("documents")}&doc=${encodeURIComponent(itemId)}` : null;
 }
 
 /** This month as the plan's address names it ("2026-12"), in the browser's own calendar. PURE. */

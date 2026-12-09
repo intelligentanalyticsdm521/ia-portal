@@ -47,7 +47,7 @@ import { formatInZone, type PlanItem } from "../../../lib/agentKnowledge";
 import type { ContentActionKind } from "../../../lib/argusDo";
 import { DraftDocs } from "./DraftDocs";
 import { docRows } from "../../../lib/chatDocuments";
-import { ArticleBody, FoldedArticle, OtherPieces, QuestionsBox } from "./ContentPlanChatCard";
+import { ArticleBody, FoldedArticle, OtherPieces, QuestionsBox, SAME_DRAFT_WORDS, useFirstShow } from "./ContentPlanChatCard";
 
 const DONE_KEY = (id: string) => `ida.contentAction.${id}`;
 const readDone = (id: string): string | null => { try { return window.localStorage.getItem(DONE_KEY(id)); } catch { return null; } };
@@ -412,10 +412,7 @@ export function ContentActionCard(p: ContentActionProps) {
       />
       {/* show: each written draft's article in the chat, the first open and the others one tap away (ask-ida-pass3-1208). */}
       {act === "show" && !listOnly && shown.filter((i) => i.status === "drafted").map((i, n) => (
-        <section key={`read-${i.item_id}`} className="space-y-1" aria-label={i.draft_title || i.topic} data-content-read={i.item_id}>
-          <p className="text-[11px] font-semibold text-slate-900">{i.draft_title || i.topic}</p>
-          <FoldedArticle md={i.draft_body} open={n === 0} />
-        </section>
+        <ShownDraft key={`read-${i.item_id}`} item={i} open={n === 0} cardId={p.id} />
       ))}
       {/* A question card: ONE question asked in the chat, or all of them with their boxes; the article one tap away. */}
       {asks && qItem && qItem.status === "questions" && qNumber && (
@@ -445,13 +442,25 @@ export function ContentActionCard(p: ContentActionProps) {
       ))}
       {/* A piece that needs the owner's words: its first draft and questions, answered here; any other one tap away. */}
       {!asks && act !== "answer" && !listOnly && asking[0] && (
-        <QuestionsBox key={asking[0].item_id} item={asking[0]} {...ownerPieceStep(mineRows, asking[0].item_id)} tz={tz} busy={answering} onSend={(a, n) => void sendAnswers(asking[0], a, n)} />
+        <QuestionsBox key={asking[0].item_id} item={asking[0]} cardId={p.id} {...ownerPieceStep(mineRows, asking[0].item_id)} tz={tz} busy={answering} onSend={(a, n) => void sendAnswers(asking[0], a, n)} />
       )}
       {!asks && act !== "answer" && !listOnly && asking[0] && <OtherPieces items={asking.slice(1)} tz={tz} onRead={setFocus} />}
       {rows !== null && p.action === "remove" && p.items.filter((id) => !shown.some((i) => i.item_id === id)).length > 0 && (
         <p className="text-[11px] text-slate-600">{p.items.filter((id) => !shown.some((i) => i.item_id === id)).length === 1 ? "It is" : "They are"} no longer in the plan.</p>
       )}
     </div>
+  );
+}
+
+/** One written draft's article in a show card: open when it is the first and no earlier card shows it; else "Same draft as above". */
+function ShownDraft({ item, open, cardId }: { item: PlanItem; open: boolean; cardId: string }) {
+  const first = useFirstShow(item.item_id, cardId, "body");
+  return (
+    <section className="space-y-1" aria-label={item.draft_title || item.topic} data-content-read={item.item_id} {...(first ? {} : { "data-plan-same-draft": "" })}>
+      <p className="text-[11px] font-semibold text-slate-900">{item.draft_title || item.topic}</p>
+      {!first && <p className="text-[11px] text-slate-700">{SAME_DRAFT_WORDS}</p>}
+      <FoldedArticle md={item.draft_body} open={open && first} />
+    </section>
   );
 }
 

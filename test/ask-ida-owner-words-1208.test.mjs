@@ -75,7 +75,7 @@ test("1: piece 2 is counted as piece 2 (and, since ask-ida-pass2-1208, one tap a
   assert.deepEqual(ownerPieceStep(rows, "a"), { step: 1, total: 2 });
   assert.deepEqual(ownerPieceStep([{ ...rows[0], status: "approved" }, rows[1]], "b"), { step: 2, total: 2 });
   const action = read("src/components/argus/knowledge/ContentActionCard.tsx");
-  assert.match(action, /asking\[0\] && \(\s*<QuestionsBox key=\{asking\[0\]\.item_id\} item=\{asking\[0\]\} \{\.\.\.ownerPieceStep\(mineRows, asking\[0\]\.item_id\)\}/, "one piece at a time");
+  assert.match(action, /asking\[0\] && \(\s*<QuestionsBox key=\{asking\[0\]\.item_id\} item=\{asking\[0\]\} cardId=\{p\.id\} \{\.\.\.ownerPieceStep\(mineRows, asking\[0\]\.item_id\)\}/, "one piece at a time");
   assert.match(action, /<OtherPieces items=\{asking\.slice\(1\)\} tz=\{tz\} onRead=\{setFocus\} \/>/, "the others one tap away");
 });
 
@@ -134,10 +134,10 @@ test("5: the Documents pane hides what is approved or sent (nothing deleted) and
   assert.deepEqual(p, { type: "docs_filter", hide: true, titles: ["Lead Nurturing Journey"], at: "2026-12-08T18:00:00Z" });
   assert.equal(readPart({ type: "docs_filter" }), null);
   const pane = read("src/components/ida/ChatPane.tsx");
-  assert.match(pane, /data-pane-hide-done-btn>\{PANE_WORDS\.hideDone\} \(\{doneCount\}\)</);
+  assert.match(pane, /data-pane-hide-done-btn[\s\S]{0,300}?\}>\{PANE_WORDS\.hideDone\} \(\{doneCount\}\)</);
   assert.match(pane, /data-pane-show-all>\{PANE_WORDS\.showAll\}</);
   assert.match(pane, /\{pane\.shownDocs\.map\(\(d\) => <DocCard/);
-  assert.match(read("src/components/argus/do/ArgusDoParts.tsx"), /case "docs_filter":\s*\/\/[^\n]*\n\s*return <DocsFilterLine hide=\{p\.hide\} titles=\{p\.titles\} at=\{p\.at\} \/>;/);
+  assert.match(read("src/components/argus/do/ArgusDoParts.tsx"), /case "docs_filter":\s*\/\/[^\n]*\n\s*return <DocsFilterLine hide=\{p\.hide\} titles=\{p\.titles\} at=\{p\.at\} scope=\{p\.scope\} \/>;/);
   assert.match(read("src/components/argus/do/ArgusDoChat.tsx"), /documents: documentsState\(docsPane\.docs, docsPane\.hideDone\)/, "IDA reads the pane's titles with the message");
 });
 

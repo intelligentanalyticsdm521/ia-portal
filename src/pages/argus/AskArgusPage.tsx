@@ -154,6 +154,7 @@ import type { StrategyFlowRef } from "../../lib/strategyFlow";
 import { NeedsBadge, NeedsPageView } from "../../components/ida/IdaNeedsYou";
 import { IdaDocumentsView } from "../../components/ida/IdaDocuments";
 import { DOCS_LABEL } from "../../lib/idaDocuments";
+import { DOCS_LIST_KEY } from "../../lib/chatDocuments";
 import { useIdaNeedsYou } from "../../hooks/useIdaNeedsYou";
 import { useIdaWork } from "../../hooks/useIdaWork";
 import { lookedAtOfSources, lookedLine } from "../../lib/idaWork";
@@ -1154,7 +1155,7 @@ export function AskArgusPage() {
       )}
 
       {/* The mockup's state C: projects and chats | the conversation | Where this went. Under 1000px wide the three stack. */}
-      <ChatPaneProvider chatKey={workOn ? threadRef.id : planView || view === "projects" || view === "needs" || view === "documents" ? null : doChatId}>
+      <ChatPaneProvider chatKey={workOn ? threadRef.id : view === "documents" ? DOCS_LIST_KEY : planView || view === "projects" || view === "needs" ? null : doChatId}>
       <PaneGrid planView={planView && !workView} widePane={workView} wide={width >= 1000} listOpen={listOpen} onList={() => setListOpen((o) => !o)}>
         <nav className={`${listOpen ? "flex" : "hidden"} min-h-0 min-w-0 flex-col gap-1 overflow-y-auto border-b border-slate-200 bg-white px-3 py-3.5 min-[1000px]:flex min-[1000px]:border-b-0 min-[1000px]:border-r`} aria-label="Your chats" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button, a")) setListOpen(false); }}>
           <button

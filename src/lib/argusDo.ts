@@ -193,7 +193,9 @@ export type Part =
    * section for anything that has been approved"): hide = true hides what is approved or sent (nothing deleted), false
    * shows all again. titles = what IDA said it hid. at = when IDA said it (the newer of this and the pane's own button wins).
    */
-  | { type: "docs_filter"; hide: boolean; titles: string[]; at: string | null }
+  | { type: "docs_filter"; hide: boolean; titles: string[]; at: string | null;
+      /** all: this chat's own pane was empty, so the request is for the Documents list (every chat's pieces), which the card reads and hides. */
+      scope?: "all" }
   /**
    * How IDA did this answer (Codex 8 Dec 2026: the pane said only "No web pages were used in this chat"): which IDA
    * and model, each tool that ran (ok or failed), the work it started. Drawn in How IDA did this, never in the chat.
@@ -453,7 +455,7 @@ export function readPart(v: unknown): Part | null {
     }
     case "docs_filter": {
       if (typeof v.hide !== "boolean") return null;
-      return { type: "docs_filter", hide: v.hide, titles: arr(v.titles).map(str).filter(Boolean).slice(0, 60), at: str(v.at) && !Number.isNaN(Date.parse(str(v.at))) ? str(v.at) : null };
+      return { type: "docs_filter", hide: v.hide, titles: arr(v.titles).map(str).filter(Boolean).slice(0, 60), at: str(v.at) && !Number.isNaN(Date.parse(str(v.at))) ? str(v.at) : null, ...(v.scope === "all" ? { scope: "all" as const } : {}) };
     }
     case "content_action": {
       const id = str(v.id); const month = str(v.month); const action = str(v.action) as ContentActionKind;
@@ -846,6 +848,10 @@ export function typedCardAnswer(text: string): "allow_once" | "no" | null {
 // No model or plan names here (Brandon 20 Nov 2026: "It just uses IDA and they get the model they pay for.").
 export const DO_INTRO = "Ask about your business, or ask me to do something. I wait for your OK before I send, post or change anything.";
 export const DO_BUSY_WORDS = "IDA is working on it...";
+/** Codex r13 what-needs-me-content: a send that hears nothing for this long says so, never a silent screen (ms). */
+export const DO_SLOW_MS = 20_000;
+export const DO_STILL_WORKING = "Still working... this one is taking longer than usual. The answer will show here when IDA is done.";
+export const DO_TRY_AGAIN = "Try again";
 /** The examples from the approved scope (the forecast, increasing sales, the late invoices). */
 export const DO_STARTS: ReadonlyArray<string> = Object.freeze([
   "What are my projected sales next quarter?",
