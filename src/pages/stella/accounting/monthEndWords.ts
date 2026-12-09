@@ -24,6 +24,15 @@ export function monthEndStepFrom(asked: string | null | undefined): MonthEndStep
   return (MONTH_END_STEPS as readonly string[]).includes(String(asked || "")) ? (asked as MonthEndStep) : "review";
 }
 
+/** Where Month end opens when the address names no step (Codex money-loop r3, 9 Dec 2026: "Close November" should open
+ *  straight on the close step when the earlier steps are done): Close when no bank line needs a category and every
+ *  bank or card account is matched to its statement, else the first step. PURE. */
+export function monthEndStartStep(asked: string | null | undefined, d: { unreviewed?: number; to_reconcile?: number } | null | undefined): MonthEndStep {
+  if (asked) return monthEndStepFrom(asked);
+  if (d && Number(d.unreviewed || 0) === 0 && Number(d.to_reconcile || 0) === 0) return "close";
+  return "review";
+}
+
 export interface MonthEndAccount {
   coa_account_id: string;
   code: string | null;

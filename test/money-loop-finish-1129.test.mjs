@@ -199,7 +199,7 @@ describe("Ledger > Transactions on FilterBar pills and number tiles", () => {
 
 describe("the Month end heading lands on the Month end page (1 Review)", () => {
   const stella = SUB_NAV_CONFIGS.stella.groups.find((g) => g.sectionId === "stella_month_end");
-  const landing = "/app/services/stella_ledger_accounting?view=month_end&step=review";
+  const landing = "/app/services/stella_ledger_accounting?view=month_end"; // no step: opens on the first step still to do (9 Dec 2026)
 
   test("its landing is the group's own page, never its first row", () => {
     assert.equal(stella.landingRoute, landing);
@@ -211,7 +211,7 @@ describe("the Month end heading lands on the Month end page (1 Review)", () => {
   test("a landing with a query is the open page only when its values match", () => {
     const path = "/app/services/stella_ledger_accounting";
     assert.equal(isOtherPage(landing, path, "?view=month_end&step=review"), false, "on 1 Review the heading opens or closes the list");
-    assert.equal(isOtherPage(landing, path, "?view=month_end&step=reconcile"), true);
+    assert.equal(isOtherPage(landing, path, "?view=month_end&step=reconcile"), false, "any step of Month end is the open page");
     assert.equal(isOtherPage(landing, path, ""), true, "Ledger > Accounting is another page");
     assert.equal(isOtherPage(landing, "/app/services/stella_ledger_inbox", "?view=month_end&step=review"), true);
   });

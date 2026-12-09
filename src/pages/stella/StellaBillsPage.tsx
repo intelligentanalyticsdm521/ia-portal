@@ -45,6 +45,7 @@ interface Bill {
   memo: string | null;
   days_overdue?: number;
   line_count?: number;
+  created_at?: string | null;
 }
 interface BillLine {
   bill_line_id?: string;
@@ -100,6 +101,18 @@ function shortDay(d?: string | null) {
   return m && day ? `${m}/${day}` : "that day";
 }
 const today = () => localDayIso();
+/** When a bill was recorded, in words that tell two same-looking bills apart: "Added Dec 9, 2:14 PM". PURE. */
+/** Same bill, whatever the id's letter case (the server makes it lower case, SQL Server reads it back upper case). */
+export function isJustAdded(rowId: string, added: string | null): boolean {
+  return !!added && String(rowId).toLowerCase() === String(added).toLowerCase();
+}
+
+export function billAddedWords(createdAt?: string | null): string | null {
+  if (!createdAt) return null;
+  const d = new Date(createdAt);
+  if (Number.isNaN(d.getTime())) return null;
+  return `Added ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+}
 
 export function StellaBillsPage() {
   const { get, post, del, ready } = useStellaApi();
@@ -120,6 +133,8 @@ export function StellaBillsPage() {
   useQuickAddParam("bill", () => setShowCreate(true));
   const [detail, setDetail] = useState<BillDetail | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // The bill just recorded: its row is marked "Just added" and tinted, so a list of look-alike bills shows which one is new.
+  const [justAdded, setJustAdded] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -142,6 +157,7 @@ export function StellaBillsPage() {
   }, [get]);
 
   useEffect(() => { if (ready) reload(); }, [ready, reload]);
+  useEffect(() => { if (justAdded && !loading) document.querySelector('[data-bill-just-added]')?.scrollIntoView({ block: "center" }); }, [justAdded, loading, bills]);
 
   // The API returns these totals on the same envelope as the rows, but
   // useStellaApi's `get` unwraps `data` — so they are read off the SAME rows
@@ -190,6 +206,8 @@ export function StellaBillsPage() {
         <div>
           <div style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>{r.vendor_name || "—"}</div>
           {r.bill_number && <div style={{ fontSize: 10, color: "#94A3B8" }}>{r.bill_number}</div>}
+          {billAddedWords(r.created_at) && <div style={{ fontSize: 10, color: "#94A3B8" }} data-bill-added>{billAddedWords(r.created_at)}</div>}
+          {isJustAdded(r.bill_id, justAdded) && <span style={{ display: "inline-block", marginTop: 2, padding: "1px 8px", borderRadius: 99, background: "#059669", color: "#fff", fontSize: 10, fontWeight: 700 }} data-bill-just-added>Just added</span>}
         </div>
       ),
     },
@@ -282,6 +300,7 @@ export function StellaBillsPage() {
             rows={filtered}
             columns={columns}
             rowKey={(r) => r.bill_id}
+            rowClassName={(r) => (isJustAdded(r.bill_id, justAdded) ? "bg-emerald-50" : "")}
             onRowClick={(r) => openBill(r.bill_id)}
             initialSort={{ key: "due_date", direction: "asc" }}
             emptyMessage="No bills match that filter."
@@ -296,7 +315,7 @@ export function StellaBillsPage() {
           bills={bills}
           onVendorAdded={(v) => setVendors((prev) => (prev.some((x) => x.counterparty_id === v.counterparty_id) ? prev : [...prev, v]))}
           onClose={() => setShowCreate(false)}
-          onSaved={(msg) => { setShowCreate(false); setNotice(msg); reload(); }}
+          onSaved={(msg, id) => { setShowCreate(false); setNotice(msg); setJustAdded(id || null); setFilter("all"); setSearch(""); reload(); }}
           post={post}
         />
       )}
@@ -327,7 +346,7 @@ function BillForm({
   /** "+ New supplier" added one in the window on top. */
   onVendorAdded: (v: Vendor) => void;
   onClose: () => void;
-  onSaved: (msg: string) => void;
+  onSaved: (msg: string, billId?: string) => void;
   post: <T>(path: string, body?: unknown) => Promise<T>;
 }) {
   const [vendorId, setVendorId] = useState("");
@@ -359,7 +378,7 @@ function BillForm({
           .map((l) => ({ coa_account_id: l.coa_account_id, description: l.description || null, amount: Number(l.amount) })),
       };
       const r = await post<{ bill_id: string; total: number; journal_entries: number }>("/ledger/bills", body);
-      onSaved(`Bill recorded for ${fmtMoney(r.total)}: it is in your books as money you owe.`);
+      onSaved(`Bill recorded for ${fmtMoney(r.total)}: it is in your books as money you owe.`, r.bill_id);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not record that bill.");
     } finally {

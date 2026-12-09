@@ -22,6 +22,18 @@ const filled = "inline-flex items-center justify-center rounded-md px-3 py-1.5 t
 const ACCENT = PRODUCT_COLORS.stella;
 const fill = { background: ACCENT, borderColor: ACCENT };
 
+/**
+ * Codex payroll r4 (9 Dec 2026, final-pay BROKEN): a NEW last day plus the worker form's Save went back to the list with
+ * no final-pay step, though the form promised one. The inline step registers here while its last day is unsaved; the
+ * worker form's Save calls it after saving the worker: the last day is saved and the final-pay step stays open, in view,
+ * for the owner to pick how it is paid. Resolves true when it took over (the form then stays open).
+ */
+const pendingLastDay = new Map<string, () => Promise<boolean>>();
+export async function commitPendingLastDay(workerId: string): Promise<boolean> {
+  const fn = pendingLastDay.get(String(workerId));
+  return fn ? fn() : false;
+}
+
 /** Top of the Workers record window: one link to "Last day worked" (the final pay section sat near the bottom of a long dialog; Codex 8 Dec 2026). Draws nothing without STELLA Payroll. */
 export function WorkerFinalPayJump() {
   const overview = useStellaPayroll(useEffectiveTenantId());
@@ -82,6 +94,23 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
     return () => window.clearTimeout(t);
   }, [promptOpen, day, policy, hours, reason, tracked, get, path]);
 
+  // An unsaved last day with its step open: the worker form's Save saves the day and keeps the step open.
+  const savedDay = info?.saved?.last_day_worked ? String(info.saved.last_day_worked).slice(0, 10) : "";
+  const unsaved = !!prompt && !!day && day !== savedDay;
+  useEffect(() => {
+    if (!unsaved) { pendingLastDay.delete(String(workerId)); return undefined; }
+    pendingLastDay.set(String(workerId), async () => {
+      try {
+        const r = await send<FinalPayData>("PUT", path, { last_day_worked: day, choice: "later" });
+        setInfo((i) => ({ ...(i || { on: true }), ...(r.data || {}), on: true }));
+        setNote({ ok: true, text: "Last day saved. Pick how to pay the final pay below, then Set final pay." });
+        window.setTimeout(() => document.querySelector('[data-final-pay-inline]')?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+        return true;
+      } catch (e) { setNote({ ok: false, text: apiErrorMessage(e) }); return true; }
+    });
+    return () => { pendingLastDay.delete(String(workerId)); };
+  }, [unsaved, day, workerId, path, send]);
+
   const on = !!overview?.addon || !!info?.on;
   if (!on) return null;
 
@@ -122,7 +151,7 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
   };
   const clear = async () => {
     setBusy(true); setNote(null);
-    try { const r = await send<FinalPayData>("PUT", path, { last_day_worked: null }); setDay(""); setInfo((i) => ({ ...(i || { on: true }), saved: null })); setNote({ ok: true, text: r.message || "Last day cleared." }); }
+    try { const r = await send<FinalPayData>("PUT", path, { last_day_worked: null }); setDay(""); setPrompt(null); setInfo((i) => ({ ...(i || { on: true }), saved: null })); setNote({ ok: true, text: r.message || "Last day cleared." }); }
     catch (e) { setNote({ ok: false, text: apiErrorMessage(e) }); }
     finally { setBusy(false); }
   };
@@ -135,7 +164,7 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
         <p className="text-xs text-slate-500 mt-1">When someone leaves, set their last day. IDA asks how to pay their final pay.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <input type="date" value={day} disabled={busy} aria-label={PW.lastDay} onChange={(e) => void ask(e.target.value)}
+        <input type="date" value={day} disabled={busy} aria-label={PW.lastDay} onChange={(e) => { const v = e.target.value; setDay(v); /* a year still being typed (0002, 0020) is not a last day yet */ if (/^(19|20)\d\d-\d\d-\d\d$/.test(v)) void ask(v); else if (!v) { setPrompt(null); } }}
           className="rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm" data-tour="worker-last-day-date" />
         {day && <button type="button" className={outline} disabled={busy} onClick={() => void ask(day)} data-tour="worker-final-pay-open">{PW.finalPay}</button>}
         {info?.saved && <button type="button" className={outline} disabled={busy} onClick={clear} data-tour="worker-last-day-clear">Clear</button>}

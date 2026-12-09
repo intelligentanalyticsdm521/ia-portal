@@ -8,7 +8,7 @@
 //   screen 3  One question at a time, with what IDA saw and the choices, Back / Next question; then Save your year so far
 // Essentials and Growth keep the built way (each person's totals typed on People > the person > Payroll details > Pay
 // earlier this year): for them the server says locked, with its words.
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useStellaApi, isTierGateError } from "../../../hooks/useStellaApi";
 import { usePayrollApi } from "../../../hooks/usePayrollApi";
@@ -115,10 +115,12 @@ export function PayrollSwitchPage() {
               </div>
               <div style={card} data-tour="payroll-switch-needs">
                 <div style={h3}>{data.needs_title}</div>
-                {data.needs.map((n) => (
-                  <div key={n.key} style={{ padding: "9px 0", borderTop: `1px solid ${P.line}` }} data-switch-need={n.key} data-status={n.status}>
+                {data.needs.map((n, i) => (
+                  <Fragment key={n.key}>
+                  {n.group_words && n.group_words !== data.needs[i - 1]?.group_words && <div style={{ fontSize: 11, fontWeight: 700, color: P.muted, textTransform: "uppercase", letterSpacing: 0.4, padding: "10px 0 2px" }} data-switch-need-group={n.group}>{n.group_words}</div>}
+                  <div style={{ padding: "9px 0", borderTop: `1px solid ${P.line}` }} data-switch-need={n.key} data-status={n.status} data-group={n.group}>
                     <div style={{ display: "flex", gap: 8, alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap" }}>
-                      <b style={{ fontSize: 13, color: P.ink, flex: "1 1 220px" }}>{n.title}</b>
+                      <b style={{ fontSize: 13, color: P.ink, flex: "1 1 220px" }}>{n.title}{n.group_words && <span style={{ fontWeight: 400, color: P.muted }} data-switch-need-tag> · {n.group_words}</span>}</b>
                       <span style={pill(n.status === "read" ? "ok" : n.status === "unreadable" ? "bad" : "warn")}>{n.status_words}</span>
                     </div>
                     <div style={{ fontSize: 12, color: P.muted, marginTop: 2 }}>
@@ -129,6 +131,7 @@ export function PayrollSwitchPage() {
                     </div>
                     {how === n.key && n.how && <div style={{ marginTop: 6 }}><Notice>{n.how}</Notice></div>}
                   </div>
+                  </Fragment>
                 ))}
                 {data.other_files.map((f) => (
                   <div key={f.file_id} style={{ display: "flex", gap: 8, justifyContent: "space-between", flexWrap: "wrap", padding: "9px 0", borderTop: `1px solid ${P.line}`, fontSize: 12 }} data-switch-other-file={f.file_id}>

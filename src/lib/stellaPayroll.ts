@@ -40,7 +40,11 @@ export function payrollDashboardLinks(d: Pick<PayrollOverviewData, "addon" | "se
   if (!d?.addon) return [];
   const rows: Array<{ label: string; to: string }> = [{ label: "Start a payroll run", to: PAYROLL_ROUTES.payEstimate }];
   if (d.setup?.all_done === false) rows.push({ label: "Payroll setup", to: `${PAYROLL_ROUTES.runs}?view=setup` });
-  rows.push({ label: "Run payroll", to: PAYROLL_ROUTES.run }, { label: "Payroll runs", to: PAYROLL_ROUTES.runs },
+  rows.push({ label: "Run payroll", to: PAYROLL_ROUTES.run });
+  // Codex payroll r4 (9 Dec 2026): the extra check and the old payroll are one click from the Payroll landing, no draft run first.
+  if (d.setup?.all_done !== false) rows.push({ label: "Extra check", to: `${PAYROLL_ROUTES.run}&extra=1` });
+  if (d.plan?.key === "authority") rows.push({ label: "Bring in your old payroll", to: `${PAYROLL_ROUTES.run}&step=switch` });
+  rows.push({ label: "Payroll runs", to: PAYROLL_ROUTES.runs },
     { label: "People", to: PAYROLL_ROUTES.people }, { label: "Taxes & forms", to: PAYROLL_ROUTES.taxes }, { label: "Time off", to: PAYROLL_ROUTES.timeOff });
   if (d.plan?.key === "authority") rows.push({ label: "Payroll review", to: `${PAYROLL_ROUTES.runs}?view=review` });
   return rows;

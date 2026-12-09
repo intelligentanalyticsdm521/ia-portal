@@ -20,7 +20,7 @@ import { ReconcileTab } from "./AccountingPage";
 import { PeriodCloseBody } from "./PeriodClosePage";
 import { accountLineFor, closedMonthNote } from "./monthEndClosedNote";
 import {
-  MONTH_END_WORDS as W, CLOSE_PURPOSE, monthEndTabs, monthEndStepFrom, reviewWords, periodName, closeReadiness, periodIsClosed,
+  MONTH_END_WORDS as W, CLOSE_PURPOSE, monthEndTabs, monthEndStartStep, reviewWords, periodName, closeReadiness, periodIsClosed,
   type MonthEndData,
 } from "./monthEndWords";
 
@@ -57,8 +57,8 @@ export function CloseLeft({ ready }: { ready: ReturnType<typeof closeReadiness> 
 export function StellaMonthEndPage() {
   const api = useStellaApi();
   const [params, setParams] = useSearchParams();
-  const step = monthEndStepFrom(params.get("step"));
   const [data, setData] = useState<MonthEndData | null>(null);
+  const step = monthEndStartStep(params.get("step"), data);
   const [startFor, setStartFor] = useState<string | null>(null);
   const [periods, setPeriods] = useState<Array<{ period_start: string; period_end: string; status: string }> | null>(null);
   const [tb, setTb] = useState<{ balanced: boolean; difference: number; debit: number; credit: number } | null>(null);

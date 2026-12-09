@@ -88,7 +88,7 @@ interface InboxItem {
   /** G1 (28 Nov 2026): this money-out bank line is surely already in the books (a bill payment, a receipt). */
   /** The line's date is in a month the owner closed (the server reads the closed periods). */
   in_closed_period?: boolean | null;
-  match_hint?: { kind: "bill_payment" | "receipt" | "pay_bill"; label: string } | null;
+  match_hint?: { kind: "bill_payment" | "receipt" | "pay_bill"; label: string; /** false: it looks like this one but STELLA is not sure, so the button opens the line */ sure?: boolean } | null;
   /** RR-s6.2 (28 Nov 2026): a payment to a card, or a move between own accounts: never offered an expense. */
   transfer_hint?: TransferHint | null;
   suggestion?: {
@@ -427,6 +427,7 @@ export function StellaLedgerInboxPage() {
   // The press asks for the same best match the window shows and sends the same body its button sends; with no single
   // best match, or any refusal, the line opens in its window as it always did.
   async function matchOnePress(r: InboxItem) {
+    if (r.match_hint?.sure === false) { setDetail(r); return; }
     setBusy(r.transaction_id);
     try {
       const cand = await get<{ can_match?: boolean; money_out?: MoneyOutData | null }>(`/ledger/transactions/${r.transaction_id}/match-candidates`);
@@ -613,7 +614,7 @@ export function StellaLedgerInboxPage() {
               <Button data-tour="stella-inbox-match" variant="secondary" size="sm" title={INBOX_ONE_CLICK_TITLE}
                 style={isPhone ? { minHeight: 44, width: "100%", justifyContent: "center", fontSize: 14 } : undefined}
                 disabled={busy === r.transaction_id} onClick={() => void matchOnePress(r)}>
-                {busy === r.transaction_id ? INBOX_MATCHING : INBOX_MATCH_BUTTON}
+                {busy === r.transaction_id ? INBOX_MATCHING : r.match_hint.sure === false ? "Review the match" : INBOX_MATCH_BUTTON}
               </Button>
             </div>
           );

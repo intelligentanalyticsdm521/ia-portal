@@ -1085,7 +1085,8 @@ const STELLA_NAV: SubNavConfig = {
       // 29 Nov 2026 (found on the Wave 1 click pass: the heading opened the group, not a page, while Ledger's
       // opens its Overview): the heading lands on the Month end page itself, on 1 Review, the group's own
       // page as Ledger's Overview is; never on its first row (Brandon, walk 11 Nov 2026).
-      landingRoute: "/app/services/stella_ledger_accounting?view=month_end&step=review",
+      // 9 Dec 2026 (Codex money-loop r3): no step here, so Month end opens on the first step still to do (Close when 1 and 2 are done).
+      landingRoute: "/app/services/stella_ledger_accounting?view=month_end",
       items: [
         { key: "stella_ledger_accounting", id: "stella_month_end_reconcile", label: "Reconcile", route: "/app/services/stella_ledger_accounting?view=month_end&step=reconcile" },
         { key: "stella_ledger_accounting", id: "stella_month_end_close", label: "Close the month", route: "/app/services/stella_ledger_accounting?view=month_end&step=close" },

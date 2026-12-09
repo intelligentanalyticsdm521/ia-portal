@@ -1546,7 +1546,13 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
       </div>
       {controls && <div className="flex-shrink-0" data-bi-controls>{controls}</div>}
       <div className={desk ? "grid min-h-0 flex-1 gap-2.5" : "flex flex-col gap-2.5"} style={desk ? { gridTemplateColumns: "236px minmax(0, 1fr)" } : undefined}>
-        {list}
+        {/* Codex money-loop r3 (9 Dec 2026, see-profit): on a narrow screen the open report is the main view; the picker is one tap away, not a screen of its own above it. */}
+        {desk || !report ? list : (
+          <details className="rounded-[10px] border bg-white" style={{ borderColor: LINE }} data-bi-report-picker>
+            <summary className="cursor-pointer px-3 py-2 text-[12.5px] font-semibold text-slate-700">Change report ({reportName(report)})</summary>
+            {list}
+          </details>
+        )}
         <div className="flex min-h-0 min-w-0 flex-col rounded-[10px] border bg-white" style={{ borderColor: LINE }}>
           {body || <p className="p-4 text-sm text-slate-500">That report has nothing to show for this period yet. Pick another on the left.</p>}
         </div>

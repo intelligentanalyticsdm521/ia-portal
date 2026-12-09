@@ -23,6 +23,13 @@ export const STELLA_PAGES: PageContentMap = {
       "Start here. The Dashboard pulls together what cuts across all of STELLA: what's left to set up, what's waiting on you, and a way into every part. Each feature still has its own page: this is the one that tells you which to open first.",
     onPage: [
       {
+        title: "Profit & Loss and Bills, first",
+        body:
+          "Two links sit at the very top: Profit & Loss opens your Net profit report for the month, and Bills opens what you owe your suppliers.",
+        targetSelector: '[data-tour="stella-dashboard-quick-links"]',
+        placement: "bottom",
+      },
+      {
         title: "Three numbers on top",
         body:
           "Profit & Loss for the month, Cash in the bank, and Customers owe you: the same total Billing > Invoices shows, with what is late. The third card shows once you have sent an invoice.",
@@ -32,7 +39,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Payroll, one click away",
         body:
-          "With STELLA Payroll added, a Payroll card lists its pages: Start a payroll run, Run payroll, Payroll runs, People, Taxes & forms and Time off (and Payroll review on Authority). Press one to open it.",
+          "With STELLA Payroll added, a Payroll card lists its pages: Start a payroll run, Run payroll, Extra check, Payroll runs, People, Taxes & forms and Time off (and Bring in your old payroll and Payroll review on Authority). Extra check and Bring in your old payroll each open in one click, with no payroll run started. Press one to open it.",
         targetSelector: '[data-tour="stella-dashboard-payroll"]',
         placement: "bottom",
         whenMissing: "The Payroll card shows once STELLA Payroll is added. Press Next.",
@@ -875,6 +882,13 @@ export const STELLA_PAGES: PageContentMap = {
         targetSelector: '[data-tour="payroll-extra-check"]',
         placement: "left",
         whenMissing: "Extra check shows in the header once setup is done. Press Next.",
+      },
+      {
+        title: "Bring in your old payroll",
+        body: "On Authority, the header's Bring in your old payroll opens at once, with no payroll run started: drop your old payroll's reports and IDA fills in your year so far. The checklist says which reports are Needed before you can save and which only Help us check (optional).",
+        targetSelector: '[data-tour="payroll-bring-in-old"]',
+        placement: "left",
+        whenMissing: "Bring in your old payroll shows in the header on Authority. Press Next.",
       },
       {
         title: "Get payroll help",

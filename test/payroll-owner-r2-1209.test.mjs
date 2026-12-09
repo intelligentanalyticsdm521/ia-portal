@@ -44,7 +44,7 @@ test("2. Payroll runs opens with the open payroll's own row", () => {
 });
 test("3. the Dashboard's Payroll card lists the menu's pages once payroll is added", () => {
   const labels = payrollDashboardLinks({ addon: { status: "on" }, setup: { all_done: true }, plan: { key: "growth" } }).map((l) => l.label);
-  assert.deepEqual(labels, ["Start a payroll run", "Run payroll", "Payroll runs", "People", "Taxes & forms", "Time off"]);
+  assert.deepEqual(labels, ["Start a payroll run", "Run payroll", "Extra check", "Payroll runs", "People", "Taxes & forms", "Time off"]);
   assert.ok(payrollDashboardLinks({ addon: { status: "on" }, plan: { key: "authority" } }).some((l) => l.label === "Payroll review"));
   assert.deepEqual(payrollDashboardLinks({ addon: null }), []);
   assert.match(rd("src/pages/stella/StellaDashboardPage.tsx"), /<StellaPayrollDashboardCard \/>/);
