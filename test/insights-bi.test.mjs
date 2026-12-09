@@ -655,7 +655,7 @@ describe("9. the pages draw the mockup's rows and Brandon's five changes", () =>
     const src = read("src/components/insights/InsightsBI.tsx");
     assert.doesNotMatch(src, /snap-x snap-mandatory gap-2 overflow-x-auto/);
     assert.match(src, /className=\{mode === "phone" \? "grid grid-cols-2 gap-2" : /);
-    assert.match(src, /\$\{mode === "phone" \? "flex-wrap py-1\.5" : "h-\[42px\] overflow-x-auto \[scrollbar-width:none\]"\}/);
+    assert.match(src, /rounded-\[10px\] border bg-white px-2\.5 flex-wrap py-1\.5 min-h-\[42px\]/);
     assert.match(src, /mode === "phone" \? "\[&>span:last-child\]:line-clamp-2 \[&>span:last-child\]:whitespace-normal"/);
     assert.match(src, /mode === "phone" \? 1/);
     assert.match(src, /mode === "desk" && height \? \{ height, overflow: "hidden" \}/);

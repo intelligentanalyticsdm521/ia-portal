@@ -58,13 +58,20 @@ test("a heading of 8 rows or fewer shows them all; above 8 it shows 5 until Show
 });
 
 // -- 3. the Month picker is in the first row -------------------------------------------------------------------------
-test("the Month picker sits in the slicer row, right after the range buttons, not in a row of its own", () => {
-  const bi = read("src/components/insights/InsightsBI.tsx");
-  const row = bi.indexOf('tour="insights-range"');
-  const controls = bi.indexOf("{controls && <div", row);
-  assert.ok(row > 0 && controls > row && controls - row < 400, "the picker follows the Date range buttons");
-  assert.ok(controls < bi.indexOf("{/* KPI band */}"), "above the cards");
-  assert.doesNotMatch(bi, /\{controls && <div className="flex-shrink-0" data-bi-controls>/, "no separate row below");
+test("the Month picker sits inside the slicer row, right after the range buttons, and the row wraps", () => {
+  const bi = read("src/components/insights/InsightsBI.tsx").replace(/\r\n/g, "\n");
+  const start = bi.indexOf('data-tour="insights-slicers"');
+  assert.ok(start > 0, "the slicer row");
+  // the row's own closing tag: the first line that closes a 6-space-indented div after it opens
+  const close = bi.indexOf("\n      </div>\n", start);
+  const row = bi.slice(start, close);
+  assert.match(row, /tour="insights-range" \/>\s*\n\s*\{controls && <div className="flex max-w-full flex-shrink-0 items-center" data-bi-controls>/, "the picker is in the first row, straight after the Date range buttons");
+  assert.ok(bi.indexOf("{/* KPI band */}") > close, "the row ends above the cards");
+  assert.doesNotMatch(bi.slice(close, bi.indexOf("{/* KPI band */}")), /data-bi-controls/, "no separate row below");
+  // one row or a column: it wraps, it never scrolls sideways or cuts a control
+  const open = bi.slice(bi.lastIndexOf("<div", start), start);
+  assert.match(open, /flex-wrap/);
+  assert.doesNotMatch(open, /overflow-x-auto|[ `]h-\[42px\]/);
   const stella = read("src/pages/insights/ProductInsightsPages.tsx");
-  assert.match(stella, /data-tour="stella-report-period" className="stella-no-print flex flex-shrink-0 items-center/);
+  assert.match(stella, /data-tour="stella-report-period" className="stella-no-print flex w-full flex-shrink-0 flex-wrap items-center/);
 });

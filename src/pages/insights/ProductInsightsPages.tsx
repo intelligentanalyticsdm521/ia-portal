@@ -247,7 +247,7 @@ function StellaPeriodControls({ month, basis, onChange }: { month: string; basis
   // A typed year is not an answer until it is whole: "2025" must not ask for 0002, 0020 and 0202 first.
   const monthProps = useSettledInput(month, (m) => onChange(m, basis), (r) => isCompleteMonth(r, { maxMonth: currentMonth() }));
   return (
-    <div data-tour="stella-report-period" className="stella-no-print flex flex-shrink-0 items-center gap-2 border-l border-slate-200 pl-2">
+    <div data-tour="stella-report-period" className="stella-no-print flex w-full flex-shrink-0 flex-wrap items-center gap-2 border-l min-[520px]:w-auto border-slate-200 pl-2">
       <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
         Month
         <input

@@ -1142,7 +1142,7 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
 
       {/* Row B: slicers */}
       {/* PBP-44: on a phone the slicers wrap onto as many rows as they need ("Last year" was cut at the edge). */}
-      <div className={`flex flex-shrink-0 items-center gap-2 rounded-[10px] border bg-white px-2.5 ${mode === "phone" ? "flex-wrap py-1.5" : "h-[42px] overflow-x-auto [scrollbar-width:none]"}`} style={{ borderColor: LINE }} data-tour="insights-slicers" data-bi-slicers>
+      <div className={`flex flex-shrink-0 items-center gap-2 rounded-[10px] border bg-white px-2.5 flex-wrap py-1.5 min-h-[42px]`} style={{ borderColor: LINE }} data-tour="insights-slicers" data-bi-slicers>
         {level === 2 && (
           <>
             <select aria-label="Area" value={area!.key} data-tour="insights-area-select" onChange={(e) => { const x = findBIArea(m, area!.group, e.target.value); if (x) navigate(biHref(areaAddress(a, x))); }}
@@ -1165,7 +1165,7 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
           </>
         )}
         <Seg label="Date range" value={a.range} onPick={(r) => navigate(biHref({ ...a, range: r }), { replace: true })} options={RANGES.map((r) => ({ v: r, label: RANGE_SHORT[r] }))} tour="insights-range" />
-        {controls && <div className="flex flex-shrink-0 items-center" data-bi-controls>{controls}</div>}
+        {controls && <div className="flex max-w-full flex-shrink-0 items-center" data-bi-controls>{controls}</div>}
         <Seg label="Compare to" value={a.compare} onPick={(c) => navigate(biHref({ ...a, compare: c }), { replace: true })} options={cmpOpts} />
         <span className="h-[22px] w-px flex-shrink-0 bg-slate-200" />
         {chip ? (
@@ -1379,7 +1379,7 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
             </select>
           )}
           {hasSeries && <Seg label="Date range" value={a.range} onPick={(r) => navigate(biHref({ ...a, range: r }), { replace: true })} options={RANGES.map((r) => ({ v: r, label: RANGE_SHORT[r] }))} />}
-          {controls && <div className="flex flex-shrink-0 items-center" data-bi-controls>{controls}</div>}
+          {controls && <div className="flex max-w-full flex-shrink-0 items-center" data-bi-controls>{controls}</div>}
           {mode === "phone" && view === "table" && (
             // A phone has no column headers to click, so the same sort is a picker (D-PHONE390-STELLAREPORTS).
             <select value={srt ? `${srt.k}|${srt.dir}` : ""} aria-label="Sort the rows" data-bi-table-sort
