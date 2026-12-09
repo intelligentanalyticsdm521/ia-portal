@@ -187,7 +187,7 @@ test("RR-o3.2: the Saved screen offers Quote them and Schedule a job (OLIVER's C
   assert.ok(d.includes("{savedLines(s, saved).map((line) => ("), "GATE D: the Saved lines stay");
   assert.ok(d.includes('{OLD_ADD_FORMS_KEPT && onOpenOld && ('), "RR-o3.3: Compare with the old form stays until he passes both");
   const board = strip(read("src/pages/oliver/OliverJobBoardPage.tsx"));
-  assert.ok(board.includes('const id = searchParams.get("for_customer");') && board.includes('setPendingNew({ customerId: id, kind, subject: null })'), "the Job Board opens that customer's window");
+  assert.ok(board.includes('const id = searchParams.get("for_customer");') && board.includes('setPendingNew({ customerId: id, kind, subject: null, viewAs })'), "the Job Board opens that customer's window");
   assert.ok(board.includes('const kind = searchParams.get("create") === "quote" ? "quote" : "job";'), "at New quote for Quote them, New job for Schedule a job");
 });
 

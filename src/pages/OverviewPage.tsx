@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAppState } from "../app/AppState";
-import { CommandDashboard } from "./command/CommandDashboard";
+import { CommandDashboard, HomeInvoicingStrip } from "./command/CommandDashboard";
 import { CommandCalendar } from "./command/CommandCalendar";
 import { CommandAlerts } from "./command/CommandAlerts";
 import { greetingFor } from "../lib/greeting";
@@ -42,6 +42,7 @@ export function OverviewPage() {
         </div>
       </section>
 
+      <HomeInvoicingStrip />
       {argusDoOn && <ArgusDailySummary api={argusDoApi} />}
       <WaitingOnReplyNeedsYou />
       <TimeOffNeedsYou />

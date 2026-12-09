@@ -55,7 +55,7 @@ import {
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
-  decisionFrom, holdReason, keepAnswers, liveMatches, matchId,
+  decisionFrom, holdReason, keepAnswers, liveMatches, matchId, isBusinessContact,
   type Answers, type AnswerId, type CustomerMatch,
 } from "../../lib/customers/duplicateModel";
 
@@ -166,7 +166,16 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
 
   const problems = useMemo(() => saveProblems(s), [s]);
 
-  async function save() {
+  /** Codex r4: set by "Quote <first> as a homeowner": once saved, go straight to that homeowner's quote. */
+  const quoteAfter = useRef(false);
+  function quoteAsHomeowner(key: string) {
+    const next = { ...answers, [key]: "use" as AnswerId };
+    setAnswers(next); setHold(null);
+    quoteAfter.current = true;
+    void save(next);
+  }
+
+  async function save(withAnswers?: Answers) {
     setError(null); setHold(null); setLimit(null); setNote(null);
     if (problems.length) { setError(problems[0]); return; }
     setSaving(true);
@@ -174,7 +183,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
       let found = matches;
       if (matchKey(s) !== checkedKey.current) found = await runCheck(s);
       found = liveMatches(found, linkedAccountId);
-      const live = keepAnswers(found, answers);
+      const live = keepAnswers(found, withAnswers ?? answers);
       const why = holdReason(found, live, shown.current);
       if (why) {
         setHold(why);
@@ -189,7 +198,9 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
       }
       const body = toSaveBody(toSave, door, decisionFrom(found, live));
       const r = await post<{ data: SavedAnswer; limit_note?: unknown }>("/api/v1/customers", body);
-      const added: AddedCustomer = { ...r.data, name: recordName(s), type: s.type };
+      // Codex r4: a person who is also a contact at a business and was made a homeowner customer too.
+      const asHomeowner = found.some((m) => isBusinessContact(m, product) && live[matchId(m)] === "use");
+      const added: AddedCustomer = { ...r.data, name: recordName(s), type: s.type, as_homeowner: asHomeowner };
       // 8 Dec 2026 (Brandon, Q4): the note typed on New contact is saved with the record, to the same
       // notes the contact's Notes tab reads. A refused note never undoes the save: the owner is told.
       const noteText = !oliver ? typedNote(s) : "";
@@ -210,6 +221,12 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
         }
       }
       onCreated(added);
+      if (quoteAfter.current && !continues) {
+        quoteAfter.current = false;
+        const q = savedNextSteps(door, added).find((n) => n.key === "quote");
+        if (q) { onClose(); navigate(q.to); return; }
+      }
+      quoteAfter.current = false;
       if (!continues) setSaved(added);
     } catch (err) {
       const lim = planLimitFromError(err);
@@ -257,7 +274,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
         {checking && <span>Checking your records…</span>}
       </span>
       <button type="button" className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800" onClick={onClose}>Cancel</button>
-      <button type="button" data-tour={tour.save} data-testid="add-save" onClick={save} disabled={saving || problems.length > 0}
+      <button type="button" data-tour={tour.save} data-testid="add-save" onClick={() => void save()} disabled={saving || problems.length > 0}
         title={problems[0] || undefined}
         className="rounded-md px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-50" style={{ background: accent }}>
         {saving ? door.saving : door.save}
@@ -404,7 +421,8 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
 
             <div ref={dupRef}>
               <DuplicateCheck matches={shownMatches} answers={answers} product={product} typedName={recordName(s)} accent={accent}
-                onAnswer={(key: string, a: AnswerId) => { setAnswers((cur) => ({ ...cur, [key]: a })); setHold(null); }} />
+                onAnswer={(key: string, a: AnswerId) => { setAnswers((cur) => ({ ...cur, [key]: a })); setHold(null); }}
+                onQuoteAsHomeowner={oliver ? quoteAsHomeowner : undefined} />
               {hold && <div role="alert" data-testid="add-dup-hold" className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">{hold}</div>}
             </div>
           </>

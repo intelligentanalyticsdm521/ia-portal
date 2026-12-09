@@ -239,6 +239,55 @@ export function CommandDashboard() {
 
 /** Codex phone round 2 (9 Dec 2026, trust 2): Home said 15 overdue invoices ($8,750.28) next to Customers owe you
  *  $13,151.19 and never said why they differ. One plain line: the card's own words, both totals to the cent. */
+/** The four invoicing numbers that need the owner, each with the list it opens. PURE. */
+export function invoicingStripItems(
+  today: { overdue_invoices?: number; overdue_amount?: number; open_requests?: number } | null | undefined,
+  billing: { outstanding?: number; draft_count?: number } | null | undefined,
+): Array<{ key: string; label: string; value: string; hint?: string; href: string; hot: boolean }> {
+  const n = (v: number | undefined) => (v == null ? "-" : String(v));
+  return [
+    { key: "owed", label: "Owed", value: billing ? money2(billing.outstanding) : "-", href: "/app/services/oliver_invoices?view=chase", hot: !!billing?.outstanding },
+    { key: "late", label: "Late", value: n(today?.overdue_invoices), hint: today?.overdue_invoices ? `${money2(today.overdue_amount)} past due` : undefined, href: "/app/services/oliver_invoices?filter=unpaid", hot: !!today?.overdue_invoices },
+    { key: "to-send", label: "To send", value: n(billing?.draft_count), hint: "draft invoices", href: "/app/services/oliver_invoices?filter=draft", hot: !!billing?.draft_count },
+    { key: "requests", label: "Requests", value: n(today?.open_requests), hint: "waiting for an answer", href: "/app/services/oliver_service_requests", hot: !!today?.open_requests },
+  ];
+}
+
+/** Codex r4 (9 Dec 2026, what-needs-me-today): the invoicing attention numbers as one compact strip right under the Home greeting,
+ *  each linking to its list. It reads its own two figures, so it sits above the cards and tabs. */
+export function HomeInvoicingStrip() {
+  const { enabledServices } = useEnabledServices();
+  const oliver = useOliverApi();
+  const has = enabledServices.has("oliver_dashboard") || enabledServices.has("oliver_jobs");
+  const [today, setToday] = useState<OliverDashboardToday | null>(null);
+  const [billing, setBilling] = useState<OliverBillingFacts | null>(null);
+  useEffect(() => {
+    if (!has || !oliver.ready) return;
+    void oliver.get<OliverDashboardToday>("/dashboard/today").then(setToday).catch(() => undefined);
+    void oliver.get<OliverBillingFacts>("/overview/billing").then(setBilling).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [has, oliver.ready]);
+  if (!has) return null;
+  return <InvoicingStrip today={today} billing={billing} />;
+}
+
+function InvoicingStrip({ today, billing }: { today: Parameters<typeof invoicingStripItems>[0]; billing: Parameters<typeof invoicingStripItems>[1] }) {
+  return (
+    <div data-home-invoicing-strip className="order-[-2] iadm-card md:order-none" role="group" aria-label="What needs you today">
+      <div className="iadm-card-body flex flex-wrap items-stretch gap-x-6 gap-y-2 py-2.5">
+        <span className="self-center text-xs font-semibold uppercase text-gray-500">Needs you today</span>
+        {invoicingStripItems(today, billing).map((i) => (
+          <Link key={i.key} to={i.href} data-home-strip-item={i.key} className="flex items-baseline gap-2 no-underline hover:underline">
+            <span className={`text-lg font-semibold ${i.hot ? "text-rose-600" : "text-gray-900"}`}>{i.value}</span>
+            <span className="text-sm text-gray-700">{i.label}</span>
+            {i.hint && <span className="text-xs text-gray-500">{i.hint}</span>}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function owedVsLateLine(owed: number | null | undefined, late: number | null | undefined): string {
   return `${money2(owed)} owed in all; ${money2(late)} of it is past due.`;
 }

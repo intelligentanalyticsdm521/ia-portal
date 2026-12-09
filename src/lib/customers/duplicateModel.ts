@@ -77,6 +77,12 @@ export function defaultAnswer(m: CustomerMatch): AnswerId | null {
   return null;
 }
 
+/** The match is a person who is a contact at a business (Codex r3/r4): the one person, two hats. */
+export function isBusinessContact(m: CustomerMatch, product: AddProduct): boolean {
+  return product === "oliver" && m.case === "already_customer" && m.kind === "person" && !!m.business;
+}
+export function firstName(name?: string | null): string { return first(name); }
+
 /** The box for one match, in the mockup's words. */
 export function cardFor(m: CustomerMatch, ctx: { product: AddProduct; typedName?: string }): DupCard {
   const name = m.name || "This record";

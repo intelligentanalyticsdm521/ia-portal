@@ -212,6 +212,7 @@ export function OliverJobBoardPage() {
   const [pendingNew, setPendingNew] = useState<{
     customerId: string; kind: "job" | "quote";
     subject?: { kind: "company" | "person"; id: string } | null;
+    viewAs?: "homeowner" | "business" | null;
   } | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   // ?for_customer=<OLIVER customer id>: the new customer form's "Schedule a job" and "Quote them"
@@ -222,9 +223,12 @@ export function OliverJobBoardPage() {
     if (!id) return;
     // &create=quote opens the window at New quote instead (the form's "Quote them").
     const kind = searchParams.get("create") === "quote" ? "quote" : "job";
-    if (/^[0-9a-f-]{36}$/i.test(id)) setPendingNew({ customerId: id, kind, subject: null });
+    // &as=homeowner (Codex r4): a person who is also a contact at a business opens as their own Homeowner record.
+    const viewAs = searchParams.get("as") === "homeowner" ? "homeowner" : null;
+    if (/^[0-9a-f-]{36}$/i.test(id)) setPendingNew({ customerId: id, kind, subject: null, viewAs });
     const next = new URLSearchParams(searchParams);
     next.delete("for_customer");
+    next.delete("as");
     next.delete("create");
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
@@ -625,6 +629,7 @@ export function OliverJobBoardPage() {
           customerKind={pendingNew.subject?.kind}
           customerLumenId={pendingNew.subject?.id}
           initialCreating={pendingNew.kind}
+          viewAs={pendingNew.viewAs}
           onClose={() => setPendingNew(null)}
           onChanged={reload}
           api={{ get, post, patch, del }}

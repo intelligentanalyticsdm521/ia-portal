@@ -454,6 +454,8 @@ export interface SavedAnswer {
   summary?: SavedSummary;
   promoted?: boolean;
   used_existing?: boolean;
+  /** Codex r4: the person was made a homeowner customer too (they are also a contact at a business). */
+  as_homeowner?: boolean;
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -494,11 +496,11 @@ export function savedLines(s: AddCustomerState, answer: SavedAnswer): string[] {
  * Only when OLIVER gave the record its own id (legacy_oliver_uuid), which both pages pick by.
  */
 export interface NextStep { key: "quote" | "job"; label: string; to: string; primary: boolean }
-export function savedNextSteps(door: AddDoor, answer: Pick<SavedAnswer, "legacy_oliver_uuid">): NextStep[] {
+export function savedNextSteps(door: AddDoor, answer: Pick<SavedAnswer, "legacy_oliver_uuid"> & { as_homeowner?: boolean }): NextStep[] {
   if (door.product !== "oliver" || /continue/i.test(door.save)) return [];
   const id = String(answer.legacy_oliver_uuid || "").trim();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return [];
-  const q = encodeURIComponent(id);
+  const q = encodeURIComponent(id) + (answer.as_homeowner ? "&as=homeowner" : "");
   return [
     // Both open the customer's own window at its create panel (the Job Board's "+ New job" path):
     // Quotes & Proposals does not read ?for_customer (D-QUOTE-FOR-CUSTOMER-LINK-IGNORED, 28 Nov 2026).

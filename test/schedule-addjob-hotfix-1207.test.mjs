@@ -52,7 +52,7 @@ test("every create panel names the picked customer, never 'This customer' when t
   assert.equal(named.length, 4, "each passes the customer's name to the Where card");
   for (const p of ["JobCreatePanel", "QuoteCreatePanel", "InvoiceCreatePanel", "SubscriptionCreatePanel"]) {
     // The quote panel also carries a key first (it remounts when a location is added, review/1117 8 Dec 2026).
-    const re = new RegExp(`<${p}\\s+(?:key=\\{\`[^\`]*\`\\}\\s+)?customerName=\\{detail \\? contactName\\(detail\\) : undefined\\}`);
+    const re = new RegExp(`<${p}\\s+(?:key=\\{\`[^\`]*\`\\}\\s+)?customerName=\\{detail \\? contactName\\(detail, viewAs\\) : undefined\\}`);
     assert.match(MODAL, re, `${p} gets the customer's name from the customer window`);
   }
 });

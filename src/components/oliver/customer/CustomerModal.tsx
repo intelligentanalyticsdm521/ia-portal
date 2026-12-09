@@ -28,6 +28,7 @@
  *   Subscriptions — list; click → SubscriptionDetailPanel inline
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { customerRecordType, recordTitle, type ViewAs } from "../../../lib/oliver/customerRecordType";
 import { DetailDrawer, Button, StatusBadge, DataTable } from "../ui";
 import { JobDetailPanel } from "./JobDetailPanel";
 import { SubscriptionDetailPanel } from "./SubscriptionDetailPanel";
@@ -184,11 +185,13 @@ interface Activity {
   }>;
 }
 
-function contactName(c: ContactDetail): string {
+function contactName(c: ContactDetail, viewAs?: ViewAs): string {
   // display_name carries the customer record's name (reload() sets it from
   // rec.name and leaves first/last null) — without it the header read the email.
   // A person at a company reads "Company (Person)", the money screens' rule (7 Dec 2026).
-  if (c.customer_kind === "person" && c.person_company) return customerWindowTitle(c.display_name || "", c.person_company);
+  if (c.customer_kind === "person" && c.person_company) {
+    return recordTitle(c.display_name || "", c.person_company, customerRecordType(c.customer_kind, c.person_company, viewAs), customerWindowTitle);
+  }
   return c.company_name || c.display_name || `${c.first_name ?? ""} ${c.last_name ?? ""}`.trim() || c.email || "—";
 }
 function fmtMoney(n?: number | null) {
@@ -213,6 +216,8 @@ export interface CustomerModalProps {
    * record, and the one nobody opens from the list is the one that rots.
    */
   customerKind?: "company" | "person";
+  /** Codex r4: open a person who is also a business contact as their own Homeowner record ("Quote Casey as a homeowner"). */
+  viewAs?: ViewAs;
   customerLumenId?: string;
   /** Open straight onto a location (the Companies page links here). */
   focusLocationId?: string;
@@ -247,6 +252,7 @@ export function CustomerModal({
   focusJobId,
   focusSubscriptionId,
   customerKind: initialKind,
+  viewAs,
   customerLumenId: initialLumenId,
   focusLocationId,
   initialSection,
@@ -503,10 +509,11 @@ export function CustomerModal({
   // leave this drawer on "Loading customer…" with a 404 line and no job. The job
   // is still a job; it opens, with a banner saying the customer is missing.
   const customerMissing = !!(loadErr || resolveErr) && !detail && !!focusedJobId;
-  const title = detail ? contactName(detail) : (customerMissing ? "Customer record missing" : (resolveErr ? "Couldn't load" : "Loading customer…"));
+  const title = detail ? contactName(detail, viewAs) : (customerMissing ? "Customer record missing" : (resolveErr ? "Couldn't load" : "Loading customer…"));
   const subtitle = detail
     ? [
-        detail.customer_kind === "person" && detail.person_company ? `Contact at ${detail.person_company}` : null,
+        customerRecordType(detail.customer_kind, detail.person_company, viewAs),
+        detail.customer_kind === "person" && detail.person_company && customerRecordType(detail.customer_kind, detail.person_company, viewAs) === "Business" ? `Contact at ${detail.person_company}` : null,
         detail.email,
         detail.phone,
         locations.length ? `${locations.length} ${locations.length === 1 ? "location" : "locations"}` : null,
@@ -546,7 +553,7 @@ export function CustomerModal({
   };
   const askReminder = () => setAsk({
     title: "Send a payment reminder?",
-    body: `${detail ? contactName(detail) : "This customer"}: ${lateRows.length} late invoice${lateRows.length === 1 ? "" : "s"} (${fmtMoney(invSummary.late)}): ${lateRows.map((i) => i.invoice_number).join(", ")}. Each one is emailed${detail?.email ? ` to ${detail.email}` : ""} with its pay link. This covers only the late invoices; they owe ${fmtMoney(invSummary.owed)} in all, so ${fmtMoney(Math.max(0, invSummary.owed - invSummary.late))} of it is not late and is not mentioned. Nothing else changes.`,
+    body: `${detail ? contactName(detail, viewAs) : "This customer"}: ${lateRows.length} late invoice${lateRows.length === 1 ? "" : "s"} (${fmtMoney(invSummary.late)}): ${lateRows.map((i) => i.invoice_number).join(", ")}. Each one is emailed${detail?.email ? ` to ${detail.email}` : ""} with its pay link. This covers only the late invoices; they owe ${fmtMoney(invSummary.owed)} in all, so ${fmtMoney(Math.max(0, invSummary.owed - invSummary.late))} of it is not late and is not mentioned. Nothing else changes.`,
     confirmLabel: lateRows.length === 1 ? "Yes, send the reminder" : `Yes, send ${lateRows.length} reminders`,
     onConfirm: () => { void sendReminders(); },
   });
@@ -705,7 +712,7 @@ export function CustomerModal({
             <LocationPanel
               customerKind={subject.kind}
               customerId={subject.id}
-              customerName={contactName(detail)}
+              customerName={contactName(detail, viewAs)}
               locationId={focusedLocationId}
               location={locations.find((l) => l.location_id === focusedLocationId) || null}
               roles={roles}
@@ -779,7 +786,7 @@ export function CustomerModal({
                     <LocationsCard
                       customerKind={subject.kind}
                       customerId={subject.id}
-                      customerName={contactName(detail)}
+                      customerName={contactName(detail, viewAs)}
                       locations={locations}
                       roles={roles}
                       jobCounts={jobCountsByLocation}
@@ -848,7 +855,7 @@ export function CustomerModal({
           {tab === "jobs" && (
             creating === "job" && customerId && subject ? (
               <JobCreatePanel
-                customerName={detail ? contactName(detail) : undefined}
+                customerName={detail ? contactName(detail, viewAs) : undefined}
                 customerId={customerId}
                 subject={subject}
                 api={api}
@@ -879,7 +886,7 @@ export function CustomerModal({
                     onClick={() => setFocusedJobId(null)}
                     style={{ background: "none", border: "none", color: "#1A7DB5", cursor: "pointer", fontSize: 12, fontWeight: 500, marginBottom: 10 }}
                   >
-                    ← All jobs for {contactName(detail)}
+                    ← All jobs for {contactName(detail, viewAs)}
                   </button>
                 }
               />
@@ -917,12 +924,12 @@ export function CustomerModal({
               {detail && locations.length === 0 && (
                 <div data-quote-needs-location style={{ marginBottom: 12 }}>
                   <div style={{ background: "#FEF3C7", border: "1px solid #FDE68A", color: "#92400E", borderRadius: 6, padding: "8px 12px", fontSize: 12, marginBottom: 8 }}>
-                    A quote needs the address of the work, and {contactName(detail)} has none yet. Add it below (a name for the place and the street address), then finish the quote.
+                    A quote needs the address of the work, and {contactName(detail, viewAs)} has none yet. Add it below (a name for the place and the street address), then finish the quote.
                   </div>
                   <LocationsCard
                     customerKind={subject.kind}
                     customerId={subject.id}
-                    customerName={contactName(detail)}
+                    customerName={contactName(detail, viewAs)}
                     locations={locations}
                     roles={roles}
                     accent="#2D9CDB"
@@ -932,7 +939,7 @@ export function CustomerModal({
               )}
               <QuoteCreatePanel
                 key={`quote-${locations.length}`}
-                customerName={detail ? contactName(detail) : undefined}
+                customerName={detail ? contactName(detail, viewAs) : undefined}
                 customerId={customerId}
                 subject={subject}
                 api={api}
@@ -1014,7 +1021,7 @@ export function CustomerModal({
           {tab === "invoices" && (
             creating === "invoice" && customerId && subject ? (
               <InvoiceCreatePanel
-                customerName={detail ? contactName(detail) : undefined}
+                customerName={detail ? contactName(detail, viewAs) : undefined}
                 customerId={customerId}
                 subject={subject}
                 api={api}
@@ -1141,7 +1148,7 @@ export function CustomerModal({
           {tab === "subscriptions" && (
             creating === "subscription" && customerId && subject ? (
               <SubscriptionCreatePanel
-                customerName={detail ? contactName(detail) : undefined}
+                customerName={detail ? contactName(detail, viewAs) : undefined}
                 customerId={customerId}
                 subject={subject}
                 api={api}
@@ -1178,7 +1185,7 @@ export function CustomerModal({
                     onClick={() => setFocusedSubId(null)}
                     style={{ background: "none", border: "none", color: "#1A7DB5", cursor: "pointer", fontSize: 12, fontWeight: 500, marginBottom: 10 }}
                   >
-                    ← All subscriptions for {contactName(detail)}
+                    ← All subscriptions for {contactName(detail, viewAs)}
                   </button>
                 }
               />
