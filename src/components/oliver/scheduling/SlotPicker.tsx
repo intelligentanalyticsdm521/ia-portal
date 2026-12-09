@@ -32,6 +32,7 @@ import { longDay } from "./calendarLib";
 import { fetchDayAvailability, openCountOfDay } from "../../../lib/oliver/dayAvailability";
 import { checkTypedTime, typedStatus } from "../../../lib/oliver/typedTimeCheck";
 import { overlapCountOfDay, overlapNote, overlapsByJob, dayCountText } from "../../../lib/oliver/jobOverlaps";
+import { weekRangeLabel, weekRangeLabelFrom, firstOpenDayFrom } from "../../../lib/oliver/weekRange";
 import { bestDays, mostOpenLine, wantedStartOn, explainWantedTime, shortDay, clockOf } from "../../../lib/oliver/wantedTime";
 
 interface SlotsResp {
@@ -81,6 +82,10 @@ export function SlotPicker({
   const [typed, setTyped] = useState(compact);
   // Compact (New job): the typed Start and End are always there; the week and its times sit behind "See the week".
   const [showWeek, setShowWeek] = useState(false);
+  // Codex r9: a tap on a Full day asks ONE inline question on that strip day ("Book anyway on a full day?" Yes).
+  const [confirmFull, setConfirmFull] = useState<string | null>(null);
+  // Codex r9: the strip opens on the first week with an open day when the preferred day is full (once, until the owner acts).
+  const autoWeek = useRef({ done: false, steps: 0 });
   // A booked time the owner pressed (Codex r3: the 10:00 AM slot was taken): the nearest open times are offered in one click.
   const [askedTaken, setAskedTaken] = useState<string | null>(null);
   useEffect(() => { setAskedTaken(null); }, [day, duration]);
@@ -163,6 +168,8 @@ export function SlotPicker({
       }).slice(0, 3)
     : [];
   const pendingAnyway = useRef(false);
+  // Codex r9: in New job the typed time's own warning already names the Full day and its nearest times: no second card.
+  const typedCoversFull = compact && dayFull;
   const fullJobsHere = dayResp && dayResp !== "error" ? (dayResp.bookings?.length ?? 0) : 0;
   const weekFailed = view === "week" && cal.visible.every((d) => cache[key(d)] === "error");
 
@@ -247,7 +254,25 @@ export function SlotPicker({
 
   // Codex r8: changing the date is ONE tap on the week strip. The typed time moves to that day (same clock time and length);
   // with nothing typed yet the day's open times open.
+  function bookFullDay(d: Date) {
+    const r = cache[key(d)];
+    const slots = r && r !== "error" ? [...r.slots].sort((a, b) => a.startUtc.localeCompare(b.startUtc)) : [];
+    const base = typedStart && !Number.isNaN(new Date(typedStart).getTime()) ? new Date(typedStart) : slots[0] ? new Date(slots[0].startUtc) : new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 0);
+    const ns = new Date(d.getFullYear(), d.getMonth(), d.getDate(), base.getHours(), base.getMinutes());
+    const e = typedEnd ? new Date(typedEnd) : null;
+    const ne = e && typedStart && !Number.isNaN(e.getTime()) ? new Date(+ns + (+e - +new Date(typedStart))) : new Date(+ns + duration * 60000);
+    const s1 = localInput(ns.toISOString()), e1 = localInput(ne.toISOString());
+    autoWeek.current.done = true;
+    setConfirmFull(null);
+    cal.setDay(d);
+    if (s1 === typedStart && e1 === typedEnd) setAnyway(true);
+    else { pendingAnyway.current = true; applyTyped(s1, e1); }
+  }
   function pickStripDay(d: Date) {
+    autoWeek.current.done = true;
+    const r0 = cache[key(d)];
+    if (r0 && r0 !== "error" && openCountOfDay(r0) === 0) { cal.setDay(d); setConfirmFull(ymd(d)); return; }
+    setConfirmFull(null);
     cal.setDay(d);
     if (typedStart) {
       const s = new Date(typedStart);
@@ -263,6 +288,21 @@ export function SlotPicker({
   }
   // The strip follows a day typed into Start.
   useEffect(() => { if (compact && typedRange && !sameDay(typedRange.start, cal.day)) cal.setDay(typedRange.start); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [typedDayKey]);
+
+  useEffect(() => {
+    const a = autoWeek.current;
+    if (!compact || a.done || typedStart) return;
+    const d0 = cache[key(day)];
+    if (d0 === undefined) return;
+    if (d0 === "error" || openCountOfDay(d0) > 0) { a.done = true; return; }
+    if (view !== "week" || !cal.visible.every((d) => cache[key(d)] !== undefined)) return;
+    const next = firstOpenDayFrom(cal.visible.map((d) => { const r = cache[key(d)]; return { day: d, open: r && r !== "error" ? openCountOfDay(r) : undefined }; }), new Date(Math.max(+today, +day)));
+    if (next) { a.done = true; cal.setDay(next); return; }
+    if (a.steps >= 8) { a.done = true; return; }
+    a.steps += 1;
+    cal.step(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cache, day, visibleKey, view]);
 
   return (
     <div className="grid gap-3" data-slot-picker>
@@ -308,7 +348,7 @@ export function SlotPicker({
               ) : null; })}
             </div>
           )}
-          {best && (
+          {best && !compact && (
             <div className="grid gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800" data-slot-picker-best>
               <div className="flex flex-wrap items-center gap-2">
                 <b data-slot-picker-best-line>{mostOpenLine(best.best.map((x) => x.day), best.count)}</b>
@@ -365,7 +405,7 @@ export function SlotPicker({
           )}
 
           {/* Available times: the booking page's grid of buttons. */}
-          {!dayLoading && dayResp !== "error" && times.length === 0 && view === "week" && (
+          {!compact && !dayLoading && dayResp !== "error" && times.length === 0 && view === "week" && (
             <div className="flex flex-wrap items-center gap-2 text-xs" data-slot-picker-next-open>
               {nextOpenDays.length > 0 ? (
                 <>
@@ -383,9 +423,9 @@ export function SlotPicker({
             </div>
           )}
           {/* Codex r4 (9 Dec 2026, schedule-a-job): a full day says Full and offers the next open time in one click. */}
-          {dayFull && (
+          {dayFull && !(typedCoversFull && typedCheck?.problems.length) && (
             <div className="grid gap-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-900" data-slot-picker-full>
-              <span data-slot-picker-full-line><b>{longDay(day)} is full{fullJobsHere ? `: ${fullJobsHere} ${fullJobsHere === 1 ? "job" : "jobs"}` : ""}.</b>{allowTypedTime ? " Pick a nearby open time or tick Book it anyway." : " Pick a nearby open time."}</span>
+              <span data-slot-picker-full-line><b>{longDay(day)} is full{fullJobsHere ? `: ${fullJobsHere} ${fullJobsHere === 1 ? "job" : "jobs"}` : ""}.</b>{allowTypedTime && !compact ? " Pick a nearby open time or tick Book it anyway." : " Pick a nearby open time."}</span>
               {fullNearest.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-2" data-slot-picker-full-nearest>
                   <span className="font-semibold">Nearest open times:</span>
@@ -398,7 +438,7 @@ export function SlotPicker({
                   ))}
                 </div>
               ) : <span>No open time left this week. Use the next-week arrow.</span>}
-              {allowTypedTime && allDaySlots[0] && (
+              {allowTypedTime && !compact && allDaySlots[0] && (
                 <label className="flex items-center gap-2 border-t border-amber-200 pt-1.5 text-[11px] text-amber-900/80">
                   <input type="checkbox" data-slot-picker-book-anyway-full disabled={disabled}
                     onChange={(e) => {
@@ -413,7 +453,7 @@ export function SlotPicker({
               )}
             </div>
           )}
-          {askedShown && dayResp && dayResp !== "error" && (() => {
+          {!compact && askedShown && dayResp && dayResp !== "error" && (() => {
             const askedTaken = askedShown;
             const near = nearestOpenTimes(dayResp.slots, askedTaken, 3);
             const label = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
@@ -427,7 +467,20 @@ export function SlotPicker({
               </div>
             );
           })()}
-          <TimesGrid
+          {compact ? (typedCoversFull && typedCheck?.problems.length ? null :
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1" data-slot-picker-times-row aria-label={`Open times, ${longDay(day)}`}>
+              {dayLoading ? <span className="text-xs text-slate-500">Loading times…</span>
+                : dayResp === "error" ? <span className="text-xs text-red-700">Couldn't load this day.</span>
+                : times.length === 0 ? <span className="text-xs text-slate-500">No open time {longDay(day)}.</span>
+                : times.map((t) => (
+                  <button key={t.startUtc} type="button" disabled={disabled} data-slot-picker-time-chip aria-pressed={value?.startUtc === t.startUtc}
+                    onClick={() => { const on = value?.startUtc === t.startUtc; onChange(on ? null : { startUtc: t.startUtc, endUtc: t.endUtc }); }}
+                    className={`min-h-[36px] shrink-0 rounded-md border px-2.5 text-xs font-semibold ${value?.startUtc === t.startUtc ? "border-[#1A7DB5] bg-[#1A7DB5] text-white" : "border-slate-300 bg-white text-slate-900 hover:bg-slate-50"}`}>
+                    {new Date(t.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+                  </button>
+                ))}
+            </div>
+          ) : <TimesGrid
             heading={<>Available times, {longDay(day)}{sameDay(day, today) && <span className="ml-1.5 text-[11px] font-normal text-[#1A7DB5]">today</span>}</>}
             sub={dayResp && dayResp !== "error" ? `Booked times are struck through and say Booked; the nearest open times show under the week. A time that is not listed is outside your working hours, or not a start time here (times start on the half hour).${duration !== 60 ? ` Counts under each day are times that fit ${durationLabel(duration)}; the Schedule month counts one-hour times.` : ""}` : undefined}
             state={dayLoading ? "loading" : dayResp === "error" ? "error" : "ready"}
@@ -451,15 +504,22 @@ export function SlotPicker({
               onChange(on ? null : { startUtc: s.startUtc, endUtc: s.endUtc });
             }}
             disabled={disabled}
-          />
+          />}
         </div>
       )}
 
       {compact && (
-        <div className="flex items-stretch gap-1" style={{ order: 2 }} data-slot-picker-week-strip>
-          <button type="button" aria-label="Previous week" disabled={disabled} onClick={() => cal.step(-1)}
-            className="rounded-md border border-slate-300 bg-white px-2 text-sm hover:bg-slate-50">‹</button>
-          <div className="grid flex-1 grid-cols-7 gap-1">
+        <div className="grid gap-1" style={{ order: 2 }} data-slot-picker-week-strip>
+          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-700">
+            <button type="button" disabled={disabled} data-slot-picker-prev-week onClick={() => { autoWeek.current.done = true; cal.step(-1); }}
+              aria-label={`Previous week, ${weekRangeLabelFrom(cal.visible[0], -1)}`}
+              className="min-h-[28px] rounded-md border border-slate-300 bg-white px-2 hover:bg-slate-50">‹ {weekRangeLabelFrom(cal.visible[0], -1)}</button>
+            <span data-slot-picker-week-range>{weekRangeLabel(cal.visible[0])}</span>
+            <button type="button" disabled={disabled} data-slot-picker-next-week onClick={() => { autoWeek.current.done = true; cal.step(1); }}
+              aria-label={`Next week, ${weekRangeLabelFrom(cal.visible[0], 1)}`}
+              className="min-h-[28px] rounded-md border border-slate-300 bg-white px-2 hover:bg-slate-50">Next week, {weekRangeLabelFrom(cal.visible[0], 1)} ›</button>
+          </div>
+          <div className="grid grid-cols-7 gap-1">
             {cal.visible.map((d) => {
               const r0 = cache[key(d)];
               const open = r0 && r0 !== "error" ? openCountOfDay(r0) : null;
@@ -467,6 +527,17 @@ export function SlotPicker({
               const ov = overlapCountOfDay(jobs);
               const sel = sameDay(d, cal.day);
               const word = open === null ? (r0 === "error" ? "?" : "…") : dayCountText(open, ov, open === 0 ? "full" : `${open} open`);
+              if (confirmFull === ymd(d)) {
+                return (
+                  <div key={ymd(d)} data-slot-picker-strip-confirm={ymd(d)} role="group" aria-label="Book anyway on a full day?"
+                    className="min-h-[44px] rounded-md border border-amber-400 bg-amber-50 px-1 py-1 text-center text-[10px] leading-tight text-amber-900">
+                    <div className="text-[11px] font-bold">{shortDay(d)} {d.getDate()}</div>
+                    <div>Book anyway?</div>
+                    <button type="button" data-slot-picker-strip-yes disabled={disabled} onClick={() => bookFullDay(d)}
+                      className="mt-0.5 rounded bg-[#1A7DB5] px-2 text-[11px] font-bold text-white">Yes</button>
+                  </div>
+                );
+              }
               return (
                 <button key={ymd(d)} type="button" disabled={disabled || d < today} data-slot-picker-strip-day={ymd(d)} aria-pressed={sel}
                   onClick={() => pickStripDay(d)}
@@ -477,8 +548,6 @@ export function SlotPicker({
               );
             })}
           </div>
-          <button type="button" aria-label="Next week" disabled={disabled} onClick={() => cal.step(1)}
-            className="rounded-md border border-slate-300 bg-white px-2 text-sm hover:bg-slate-50">›</button>
         </div>
       )}
 
@@ -564,7 +633,7 @@ export function SlotPicker({
                   </button>
                 ))}
               </div>
-            ) : <div className="mt-1" data-slot-picker-typed-none>No open time in the next week. Use See the week for later days, or tick Book it anyway.</div>}
+            ) : <div className="mt-1" data-slot-picker-typed-none>No open time in the next week. Use See open times for later days, or tick Book it anyway.</div>}
             <label className="mt-2 flex items-center gap-2 border-t border-amber-200 pt-1.5 text-[11px] font-normal text-amber-900/80">
               <input type="checkbox" checked={anyway} onChange={(e) => setAnyway(e.target.checked)} data-slot-picker-book-anyway />
               Book it anyway, with this warning
