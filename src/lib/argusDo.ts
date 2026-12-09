@@ -136,6 +136,8 @@ export interface PlaybookCard {
   usage: string | null;
   /** draft (J3, 9 Dec 2026): "Customer details needed" when the customer was added with the name only; Send is off, Finish the customer is on. */
   detailsNeeded: string | null;
+  /** J3: a line with no price (a service not in the list): Price needed, and Send is off until it is priced. */
+  priceNeeded: string | null; priceNote: string | null;
   open: DoLink | null;
   map: CardMap | null;
   /** The buttons' words, as the server wrote them (someoneElse, add, notNow, use, map, type, measure, saved, writeAi, writeOwn, review). */
@@ -188,6 +190,8 @@ export type Part =
       topic?: string | null; ownerInput?: boolean; question?: number | null; keep?: boolean;
       /** action draft: asked for in the chat and NOT put on the plan (J4, 9 Dec 2026); date is the day its Put it on button offers. */
       unplaced?: boolean;
+      /** action draft: a SOCIAL post (J4 social, 9 Dec 2026), with the networks the owner named. */
+      role?: "arion.social"; channels?: string[];
       /** action show: the pieces as document cards only, no article or questions drawn (Ask IDA pass 5: the waiting list and this month's posts). */
       list?: boolean;
       /** action answer: the owner's notes on the piece, saved into its notes box, never sent (ask-ida-pass4-1208, bank c05#2). */
@@ -418,7 +422,7 @@ export function readCard(v: unknown): PlaybookCard | null {
     lines: arr(v.lines).map(readMoneyRow).filter((x): x is CardMoneyRow => !!x),
     totals: arr(v.totals).map(readMoneyRow).filter((x): x is CardMoneyRow => !!x),
     suggestion: readMoneyRow(v.suggestion),
-    quote: strOrNull(v.quote), theme: strOrNull(v.theme), note: strOrNull(v.note), problem: strOrNull(v.problem), usage: strOrNull(v.usage), detailsNeeded: strOrNull(v.detailsNeeded),
+    quote: strOrNull(v.quote), theme: strOrNull(v.theme), note: strOrNull(v.note), problem: strOrNull(v.problem), usage: strOrNull(v.usage), detailsNeeded: strOrNull(v.detailsNeeded), priceNeeded: strOrNull(v.priceNeeded), priceNote: strOrNull(v.priceNote),
     open: readLink(v.open),
     map: m && isPortalPath(route) ? { route, contactId: strOrNull(m.contactId), contactName: strOrNull(m.contactName), address: strOrNull(m.address) } : null,
     words,
@@ -490,6 +494,7 @@ export function readPart(v: unknown): Part | null {
         at: !Number.isNaN(Date.parse(str(v.at))) && str(v.at) ? str(v.at) : null,
         ...(ownRow ? { topic, ownerInput: v.ownerInput !== false } : {}),
         ...(action === "draft" && v.unplaced === true && date ? { unplaced: true } : {}),
+        ...(action === "draft" && v.role === "arion.social" ? { role: "arion.social" as const, channels: arr(v.channels).map(str).map((c) => c.toLowerCase().replace(/[^a-z0-9_]/g, "")).filter(Boolean).slice(0, 6) } : {}),
         ...(Number.isInteger(v.question) && (v.question as number) >= 1 && (v.question as number) <= 10 ? { question: v.question as number } : {}), ...(v.keep === true ? { keep: true } : {}),
         ...(action === "show" && v.list === true ? { list: true } : {}),
         ...(action === "answer" && typeof v.notes === "string" && v.notes.trim() ? { notes: v.notes.trim().slice(0, 2000) } : {}),

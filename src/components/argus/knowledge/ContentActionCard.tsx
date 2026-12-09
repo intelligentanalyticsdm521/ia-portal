@@ -77,6 +77,8 @@ export interface ContentActionProps {
   ownerInput?: boolean;
   /** action draft: NOT put on the plan (J4, 9 Dec 2026, "Leave it off, ask"); date = the day its Put it on button offers. */
   unplaced?: boolean;
+  /** action draft: ONE social post, not a blog piece (J4 social, 9 Dec 2026), on the networks the owner named. */
+  role?: "arion.social"; channels?: string[];
   /** action questions: the ONE question IDA asks in the chat (1-based); action answer: the question it answers. */
   question?: number | null;
   /** action answer: saved, never sent (LUMEN sends it; an answer card from the chat is always kept either way). */
@@ -180,11 +182,11 @@ export function ContentActionCard(p: ContentActionProps) {
       if (p.action === "draft") {
         // ONE piece on the owner's topic: its own row, written now (its first draft and questions show here), on the
         // plan day IDA named in the chat (ask-ida-pass2-1208 item 8).
-        const out = await api.piece(p.topic || "", p.ownerInput !== false, true, plannedAtOf(p.date), p.unplaced !== true);
+        const out = await api.piece(p.topic || "", p.ownerInput !== false, true, plannedAtOf(p.date), p.unplaced !== true, p.role === "arion.social" ? { role: "arion.social", channels: p.channels || [] } : undefined);
         if (out.itemId) { const month = out.month || p.month; savePiece(p.id, `${out.itemId}|${month}`); if (alive.current) setPiece({ id: out.itemId, month }); }
         ok = out.started; failed.push(...out.held);
         if (!out.itemId && !failed.length) failed.push("ARION couldn't make it just now.");
-        const words = ok > 0 ? `ARION started your blog post: ${p.topic}.${p.ownerInput !== false ? " Its first draft and your questions show here in a minute or two." : ""}` : ["Nothing was started.", ...failed.map((f) => `Not done: ${f}`)].join(" ");
+        const words = ok > 0 ? `ARION started your ${p.role === "arion.social" ? "social post" : "blog post"}: ${p.topic}.${p.ownerInput !== false ? " Its first draft and your questions show here in a minute or two." : ""}` : ["Nothing was started.", ...failed.map((f) => `Not done: ${f}`)].join(" ");
         saveDone(p.id, words);
         if (alive.current) { setResult(words); setWorking(false); setNothingStarted(ok === 0); }
         return;
