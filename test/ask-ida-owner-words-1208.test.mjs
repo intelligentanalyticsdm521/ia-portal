@@ -155,7 +155,7 @@ test("A: a direct ask to draft one piece is its own card (action draft, its topi
   assert.equal(readPart({ type: "content_action", id: "x", month: "2026-12", action: "draft", items: [] }), null, "no topic, no card");
   assert.deepEqual(readPieceAnswer({ data: { item_id: "C3333333-3333-4333-8333-333333333333", month: "2026-12", started: 1, refused: [] } }), { itemId: "c3333333-3333-4333-8333-333333333333", month: "2026-12", started: 1, held: [] });
   const c = read("src/components/argus/knowledge/ContentActionCard.tsx");
-  assert.match(c, /const out = await api\.piece\(p\.topic \|\| "", p\.ownerInput !== false, true, plannedAtOf\(p\.date\)\);/);
+  assert.match(c, /const out = await api\.piece\(p\.topic \|\| "", p\.ownerInput !== false, true, plannedAtOf\(p\.date\), p\.unplaced !== true\);/);
   assert.match(c, /const mineRows = useMemo\(\(\) => \(rows \|\| \[\]\)\.filter\(\(i\) => itemIds\.includes\(i\.item_id\)\), \[rows, itemIds\]\);/, "the card shows only its own row");
 });
 

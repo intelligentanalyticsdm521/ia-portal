@@ -38,7 +38,7 @@ import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { arionRewritePath, tellBody } from "../../../lib/draftPreview";
 import { draftNumbers } from "../../../lib/chatPreview";
 import {
-  CONTENT_CHANGED, actionDoneWords, actionErrorWords, actionIsFresh, actionLineNow, answerSavedWords, askingOrder, mergeAnswers, movedIso, needsPress, notNowWords,
+  CONTENT_CHANGED, putItOnWords, actionDoneWords, actionErrorWords, actionIsFresh, actionLineNow, answerSavedWords, askingOrder, mergeAnswers, movedIso, needsPress, notNowWords,
   plannedAtOf, pressWords, rowStateWords, usedWords, writeResultNow, writeSplit, writingRows, bodyMark, rewriteOutcome, SAME_WORDS_LINE, OFFER_FIX_LABEL, OFFER_FIX_ROUTE, OFFER_FIX_WORDS, offerFixOf,
 } from "../../../lib/contentState";
 import { OWNER_WORDS, ownerPieceStep, questionWords, rewriteWaitWords } from "../../../lib/ownerWords";
@@ -75,6 +75,8 @@ export interface ContentActionProps {
   /** action draft: ONE new blog piece on this topic (POST /arion/content-plan/piece), never another planned row. */
   topic?: string | null;
   ownerInput?: boolean;
+  /** action draft: NOT put on the plan (J4, 9 Dec 2026, "Leave it off, ask"); date = the day its Put it on button offers. */
+  unplaced?: boolean;
   /** action questions: the ONE question IDA asks in the chat (1-based); action answer: the question it answers. */
   question?: number | null;
   /** action answer: saved, never sent (LUMEN sends it; an answer card from the chat is always kept either way). */
@@ -178,7 +180,7 @@ export function ContentActionCard(p: ContentActionProps) {
       if (p.action === "draft") {
         // ONE piece on the owner's topic: its own row, written now (its first draft and questions show here), on the
         // plan day IDA named in the chat (ask-ida-pass2-1208 item 8).
-        const out = await api.piece(p.topic || "", p.ownerInput !== false, true, plannedAtOf(p.date));
+        const out = await api.piece(p.topic || "", p.ownerInput !== false, true, plannedAtOf(p.date), p.unplaced !== true);
         if (out.itemId) { const month = out.month || p.month; savePiece(p.id, `${out.itemId}|${month}`); if (alive.current) setPiece({ id: out.itemId, month }); }
         ok = out.started; failed.push(...out.held);
         if (!out.itemId && !failed.length) failed.push("ARION couldn't make it just now.");
@@ -324,6 +326,20 @@ export function ContentActionCard(p: ContentActionProps) {
   const [newDay, setNewDay] = useState("");
   const [dating, setDating] = useState(false);
   const ownItem = ownRow ? mineRows[0] || null : null;
+  // "Put it on Thu Dec 17": the one press that puts a piece left off the plan on the day IDA offered (PATCH planned_at).
+  const putItOn = async () => {
+    if (!ownItem || !p.date) return;
+    const at = movedIso(ownItem.planned_at, p.date);
+    if (!at) return;
+    setDating(true);
+    try {
+      await api.patchItem(ownItem.item_id, { planned_at: at });
+      const month = p.date.slice(0, 7);
+      if (month !== planMonth) { savePiece(p.id, `${ownItem.item_id}|${month}`); setPiece({ id: ownItem.item_id, month }); }
+      changed(ownItem.item_id);
+      await read();
+    } catch (err) { setResult(`It wasn't put on the plan. ${actionErrorWords(apiErrorMessage(err))}`); } finally { setDating(false); }
+  };
   const moveDay = async () => {
     if (!ownItem || !newDay) return;
     const at = movedIso(ownItem.planned_at, newDay);
@@ -379,6 +395,13 @@ export function ContentActionCard(p: ContentActionProps) {
       )}
       {p.change && <p className="text-[11px] text-slate-600">Your words: "{p.change}"</p>}
       {rows === null && <p className="text-[11px] text-slate-500">Reading the plan...</p>}
+      {/* A piece asked for in the chat and left off the plan (J4, 9 Dec 2026): its own words and one button. */}
+      {p.unplaced === true && ownItem && !ownItem.planned_at && p.date && (
+        <div className="flex flex-wrap items-center gap-2 text-[12px]" data-content-not-on-plan>
+          <span className="font-semibold text-amber-900">Not on your plan yet.</span>
+          <button type="button" className={PLAIN} disabled={dating} onClick={() => void putItOn()} data-content-put-on>{dating ? "Saving..." : putItOnWords(p.date)}</button>
+        </div>
+      )}
       {/* A new piece's plan day, with Change the date under it (ask-ida-pass2-1208 item 8). */}
       {ownItem && ownItem.planned_at && (
         <div className="flex flex-wrap items-center gap-2 text-[12px]" data-content-plan-day>
