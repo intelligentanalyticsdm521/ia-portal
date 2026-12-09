@@ -10,8 +10,10 @@ import { newsletterBox, type ForPost } from './newsletterPost';
 
 const btn: React.CSSProperties = { fontSize: 13, padding: '6px 12px', borderRadius: 7, border: '1px solid var(--border, #CBD5E1)', background: 'var(--surface, #fff)', cursor: 'pointer', minHeight: 36, color: 'var(--text-primary, #0B1C24)' };
 
-export function NewsletterPostBox({ box, error, onSendTest, testing, testNote }: {
+export function NewsletterPostBox({ box, error, onSendTest, testing, testNote, landing }: {
   box: ForPost | null;
+  /** The page the post is on: named in the words. */
+  landing?: { name: string; slug: string } | null;
   error?: string | null;
   /** Null until the post (so the issue) exists. */
   onSendTest: (() => void) | null;
@@ -19,7 +21,7 @@ export function NewsletterPostBox({ box, error, onSendTest, testing, testNote }:
   testNote?: string | null;
 }) {
   const navigate = useNavigate();
-  const words = box ? newsletterBox(box) : null;
+  const words = box ? newsletterBox(box, landing) : null;
   return (
     <div data-testid="posts-newsletter-box" data-tour="posts-newsletter-box" style={{ border: '1px solid #E64A28', background: 'var(--spark-soft, #FFF4F0)', borderRadius: 9, padding: '12px 14px', display: 'grid', gap: 6, fontSize: 14 }}>
       {!box && !error && <span>Reading your newsletter…</span>}

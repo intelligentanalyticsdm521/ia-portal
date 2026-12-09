@@ -124,7 +124,7 @@ test("the box: the mockup's words, the website line by question 3 (b) until serv
   assert.equal(SERVER_PUBLISH, false, "question 3 (a) is not built");
   const w = newsletterBox(BOX);
   assert.equal(w.heading, "This post is Issue #8 of your newsletter");
-  assert.equal(w.lead, "Posts on this page are your newsletter. Newsletter Studio sends each one on your schedule.");
+  assert.equal(w.lead, "This post is on your Newsletters page, where each post is one issue of your newsletter. Newsletter Studio sends each one on your schedule.");
   assert.deepEqual(w.lines, ["Website: live as soon as you press Publish with the newsletter", "Email: Thu, Nov 26 at 8:30 AM to Newsletter (your email list)"]);
   assert.equal(w.note, null);
   assert.deepEqual(newsletterBox({ ...BOX, delivery: "email" }).lines, ["Email: Thu, Nov 26 at 8:30 AM to Newsletter (your email list)"]);

@@ -52,7 +52,7 @@ import { HeaderMoreMenu } from '../../components/HeaderMoreMenu';
 import { postViewOf, publishLabel, POSTS_VIEWS, NEED_BLOG_WORDS, type PostView } from './postsWords';
 import { useTextEntry } from '../../lib/textEntry';
 import { NewsletterPostBox } from './NewsletterPostBox';
-import { newsletterLandingOf, startingTerms, type ForPost } from './newsletterPost';
+import { bodyToHtml, defaultLandingId, newsletterLandingOf, startingTerms, type ForPost } from './newsletterPost';
 import { useNewsletterPost } from './useNewsletterPost';
 
 const KIND_WORDS: Record<LandingKind, string> = { blog: 'Blog', newsletter: 'Newsletter', portfolio: 'Portfolio' };
@@ -288,7 +288,8 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
     return (
       <PostSetup siteId={siteId} env={siteEnv} state={data} domain={domain} initialLanding={setupLanding}
         onCancel={() => { setSetup(false); setSetupLanding(null); }}
-        onMade={(postId, said) => { setSetup(false); setSetupLanding(null); if (said) setNote(said); void load(); editBody(postId); }} />
+        onMade={(postId, said) => { setSetup(false); setSetupLanding(null); if (said) setNote(said); void load(); editBody(postId); }}
+        onSaved={(said) => { setSetup(false); setSetupLanding(null); setNote(said); void load(); }} />
     );
   }
   if (editing) {
@@ -788,7 +789,7 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
               {nl && <span style={hint}>Save draft: the issue stays a Draft. Publish with the newsletter: the issue is Published (in the queue) and your website is published now, so the post is live; the email goes at its time.</span>}
             </div>
           </Card>
-          {nl && <NewsletterPostBox box={box} error={boxError} onSendTest={sendTest} testing={testing === '…'} testNote={testing && testing !== '…' ? testing : null} />}
+          {nl && <NewsletterPostBox box={box} error={boxError} onSendTest={sendTest} landing={nl} testing={testing === '…'} testNote={testing && testing !== '…' ? testing : null} />}
           <Card title="Landing page">
             <label className="wpp-sr" htmlFor="post-landing">Landing page</label>
             <select id="post-landing" style={field} value={f.landingId} onChange={(e) => set('landingId', e.target.value)}>
@@ -844,7 +845,7 @@ function Offered({ kind, names, onAdd }: { kind: 'category' | 'tag'; names: stri
 }
 
 /** On a phone, said before a draft is made: writing the post by hand needs a bigger screen (Codex, 8 Dec 2026). */
-export const PHONE_POST_WORDS = "Heads up: writing a post by hand needs a tablet or computer. On this phone you can set it up and make the draft, then finish it on a bigger screen, or ask IDA to change it for you.";
+export const PHONE_POST_WORDS = "Heads up: writing a post by hand needs a tablet or computer. On this phone, type a title and a short body, then press Save draft (or ask IDA to draft it for you); finish the layout on a bigger screen.";
 
 /**
  * + New post, step 1: set up the post (approved mockup, 6 Nov 2026: "Website >
@@ -854,14 +855,14 @@ export const PHONE_POST_WORDS = "Heads up: writing a post by hand needs a tablet
  * is made as a draft with its body from the template, then Website Studio
  * opens on it; Details on the list holds the date and Publish.
  */
-export function PostSetup({ siteId, env, state, domain, initialLanding = null, onCancel, onMade }: { siteId: string; env: import('./siteOpsApi').PublishEnv; state: PostsState; domain: string | null; initialLanding?: string | null; onCancel: () => void; onMade: (postId: string, said?: string | null) => void }) {
+export function PostSetup({ siteId, env, state, domain, initialLanding = null, onCancel, onMade, onSaved }: { siteId: string; env: import('./siteOpsApi').PublishEnv; state: PostsState; domain: string | null; initialLanding?: string | null; onCancel: () => void; onMade: (postId: string, said?: string | null) => void; onSaved?: (said: string) => void }) {
   const phone = useIsPhone();
   const ops = useSiteOps();
   const { kit } = useBrandKit();
   const { site } = useSiteDesign(siteId, env);
   const rows = useAccountWebTemplates();
-  const first = (initialLanding && state.landings.find((l) => String(l.landingId).toLowerCase() === initialLanding.toLowerCase())?.landingId) || state.landings[0]?.landingId || '';
-  const [f, setF] = useState({ landingId: first, title: '', slug: '', slugTouched: false, categories: [] as string[], tags: [] as string[], excerpt: '', image: null as SitePost['image'], seoTitle: '', seoDescription: '', parts: {} as PartChoice });
+  const first = defaultLandingId(state.landings, initialLanding);
+  const [f, setF] = useState({ landingId: first, body: '', title: '', slug: '', slugTouched: false, categories: [] as string[], tags: [] as string[], excerpt: '', image: null as SitePost['image'], seoTitle: '', seoDescription: '', parts: {} as PartChoice });
   /* The Newsletters page (Newsletter from a post, 17 Nov 2026): the post is the next issue; its Category and
      Tags start with Newsletter settings' (question 5: then the post's own win). */
   const nl = newsletterLandingOf(state.landings, f.landingId);
@@ -891,18 +892,20 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
   const parts = site ? siteParts(site) : [];
   const templates = useMemo(() => (step === 'template' ? webStudioTemplates('post', { name: site?.name ?? '', menu: site ? siteMenuItems(site, pagePathOf) : [] }, site ?? null, rows) : []), [step, site, rows]);
 
-  const make = async (from: DesignSite | null) => {
+  const make = async (from: DesignSite | null, phoneBody?: string) => {
     if (busy) return;
     setBusy(true); setError(null);
     try {
       const saved = await ops.createPost(siteId, {
-        landingId: f.landingId, title: f.title.trim(), slug: address, excerpt: f.excerpt || null, bodyHtml: '', image: f.image, status: 'draft',
+        landingId: f.landingId, title: f.title.trim(), slug: address, excerpt: f.excerpt || null, bodyHtml: phoneBody != null ? bodyToHtml(phoneBody) : '', image: f.image, status: 'draft',
         seoTitle: f.seoTitle || null, seoDescription: f.seoDescription || null, categories: f.categories, tags: f.tags,
       });
-      const base: DesignSite = site ?? startingSite('');
-      const taken = new Set<string>();
-      const sections = (from?.pages[0]?.sections ?? []).map((s) => copySection(base, s, taken));
-      await ops.savePostDesign(siteId, String(saved.postId), { sections, ...(f.parts.header || f.parts.footer ? { parts: f.parts } : {}) });
+      if (phoneBody == null) {
+        const base: DesignSite = site ?? startingSite('');
+        const taken = new Set<string>();
+        const sections = (from?.pages[0]?.sections ?? []).map((s) => copySection(base, s, taken));
+        await ops.savePostDesign(siteId, String(saved.postId), { sections, ...(f.parts.header || f.parts.footer ? { parts: f.parts } : {}) });
+      }
       // On the Newsletters page the post is the next issue from its first save (a Draft until Publish with the newsletter).
       let said: string | null = null;
       if (nl) {
@@ -911,7 +914,8 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
           said = `"${saved.title}" is Issue #${out.row?.issue_number} of your newsletter, a Draft in Newsletter Studio. Write it here, then press Publish with the newsletter.`;
         } catch (e) { said = `"${saved.title}" is made. Newsletter Studio did not take its issue yet (${(e as Error).message || 'try again'}); it does at the post's next save.`; }
       }
-      onMade(String(saved.postId), said);
+      if (phoneBody != null && onSaved) onSaved(said ?? `"${saved.title}" is saved as a draft. Finish the layout on a tablet or computer, or ask IDA to change it.`);
+      else onMade(String(saved.postId), said);
     } catch (e) {
       setError(`The post was not made: ${(e as Error).message || 'try again'}.`);
       setBusy(false);
@@ -940,6 +944,9 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
           )}
           {phone && <div data-testid="post-setup-site" style={{ fontSize: 13, color: '#475569' }}>Website: <strong>{domain || 'this website'}</strong>. Change it with the website picker at the top of the page.</div>}
           <label style={label}>Title<input autoFocus data-testid="post-setup-title" style={field} value={f.title} placeholder="5 signs your lawn needs aerating" onChange={(e) => set('title', e.target.value)} /></label>
+          {phone && <label style={label}>Short body <span style={hint}>A few lines are enough; the layout is finished on a bigger screen.</span>
+            <textarea data-testid="post-setup-body" style={{ ...field, minHeight: 96 }} value={f.body} onChange={(e) => set('body', e.target.value)} />
+          </label>}
           {/* On a phone only the draft-setup fields show (title, website, Ask IDA to draft): the rest is for a tablet or computer (Codex phone regrade, 9 Dec 2026). */}
           {!phone && (
             <>
@@ -978,11 +985,14 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
               ))}
             </>
           )}
-          {nl && <NewsletterPostBox box={box} error={boxError} onSendTest={null} />}
+          {nl && state.landings.some((l) => l.kind === 'blog') && <div data-testid="post-setup-blog-hint" style={{ fontSize: 13, color: '#475569' }}>This post is on your Newsletters page. To make it a blog post instead, pick your Blog page under Landing page above.</div>}
+          {nl && <NewsletterPostBox box={box} error={boxError} onSendTest={null} landing={nl} />}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between', flexWrap: 'wrap' }}>
             <button type="button" style={small} onClick={onCancel}>Cancel</button>
             {phone && <button type="button" style={small} data-testid="post-setup-ask-ida" onClick={() => openAskArgus({ newChat: true, ...(f.title.trim() ? { message: `Write a blog post called "${f.title.trim()}"` } : {}) })}>Or ask IDA to draft it</button>}
-            <button type="button" className="abtn abtn-sky" data-testid="post-setup-next" disabled={!f.title.trim() || !f.landingId} onClick={() => setStep('template')}>Next: choose a template</button>
+            {phone
+              ? <button type="button" className="abtn abtn-sky" data-testid="post-setup-save-draft" disabled={!f.title.trim() || !f.landingId || busy} onClick={() => { void make(null, f.body); }}>{busy ? 'Saving…' : 'Save draft'}</button>
+              : <button type="button" className="abtn abtn-sky" data-testid="post-setup-next" disabled={!f.title.trim() || !f.landingId} onClick={() => setStep('template')}>Next: choose a template</button>}
           </div>
         </div>
       </Card>
