@@ -69,7 +69,7 @@ test("3. booked times are marked Booked before a press; a full day says Full, di
   assert.match(s, /taken: dayFull,/);
   assert.match(s, /const askedShown = askedTaken \?\? \(times\.length > 0 \? firstBooked : null\);/);
   assert.match(s, /data-slot-picker-next-open-time/);
-  assert.match(s, /Next open: \{nextOpen\.day/);
+  assert.match(s, /Nearest open times:[\s\S]*?x\.day\.toLocaleDateString/);
   assert.match(s, /data-slot-picker-full/);
 });
 

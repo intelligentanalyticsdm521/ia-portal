@@ -143,7 +143,7 @@ test("a job on the Schedule calendar opens on click, in the month and in the day
   const page = read("pages", "oliver", "OliverSchedulePage.tsx");
   assert.match(page, /onEventClick=\{openEvent\}/, "month-grid chips open their job");
   assert.match(page, /onOpenEvent=\{openEvent\}/, "day-view blocks open their job");
-  assert.match(page, /<CustomerModal[\s\S]*?focusJobId=\{focusJobId\}/, "into the same job panel the Job Board opens");
+  assert.match(page, /<JobModal\s+jobId=\{focusJobId\}/, "into the same job window the Job Board opens");
   const grid = read("components", "UnifiedCalendarGrid.tsx");
   assert.match(grid, /onEventClick \? \(ev: React\.MouseEvent\) => \{ ev\.stopPropagation\(\); onEventClick\(e\); \}/,
     "a chip click must not fall through to opening the day");
