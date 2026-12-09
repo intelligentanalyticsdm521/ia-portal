@@ -637,10 +637,21 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      // Ask IDA pass 5 (Codex im-stuck: "I can't find where to change my invoice logo" was sent to Document Design, which has
+      // no logo control): the logo is in Business Setup, so that is where its link goes.
+      heading: "Steps: change the logo on your invoices, quotes and proposals (Business Setup)",
+      open: { label: "Open Business Setup", route: "/app/services/oliver_settings" },
+      asks: ["how do I change my invoice logo", "i can't find where to change my invoice logo", "where is the logo on my invoices", "change the logo on my quotes", "put my logo on invoices", "invoice logo missing"],
+      steps: [
+        "Open Settings (the gear) → OLIVER → Business Setup.",
+        "Under Business profile, use Logo to upload your logo; every invoice, quote and proposal uses it. Or, under Invoice template, set the Logo URL (and the Accent color) for your documents only.",
+        "Document Design (Settings (the gear) → OLIVER → Document Design) changes the colors and wording of a template; the logo comes from Business Setup.",
+      ],
+    },
+    {
       heading: "Steps: change the logo, colors and wording on your invoices, quotes and proposals (Document Design)",
       open: { label: "Open Document Design", route: "/app/services/oliver_templates" },
       asks: [
-        "how do I change my invoice logo",
         "how do I change how my invoice looks",
         "where are invoice templates",
         "template library",
