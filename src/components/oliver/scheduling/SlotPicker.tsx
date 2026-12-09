@@ -32,7 +32,7 @@ import { SchedulingCalendar, TimesGrid, useSchedulingCalendar } from "./Scheduli
 import { longDay } from "./calendarLib";
 import { fetchDayAvailability, openCountOfDay } from "../../../lib/oliver/dayAvailability";
 import { checkTypedTime, typedStatus } from "../../../lib/oliver/typedTimeCheck";
-import { bookedAskLine } from "../../../lib/oliver/phoneRows";
+import { bookedAskLine, weekWord, relWeekPrefix } from "../../../lib/oliver/phoneRows";
 import { overlapCountOfDay, overlapNote, overlapsByJob, dayCountText } from "../../../lib/oliver/jobOverlaps";
 import { weekRangeLabel, weekRangeLabelFrom, firstOpenDayFrom } from "../../../lib/oliver/weekRange";
 import { bestDays, bestDayLine, mostOpenLine, wantedStartOn, explainWantedTime, shortDay, clockOf } from "../../../lib/oliver/wantedTime";
@@ -184,6 +184,7 @@ export function SlotPicker({
   // is checked on each of them with its real reason (booked, whose job; outside the hours; not a start time) and the nearest
   // bookable times one click away.
   const [wanted, setWanted] = useState("");
+  const weekStartOf = (d: Date, weeks: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * weeks);
   const weekLoaded = view === "week" && cal.visible.every((d) => cache[key(d)] !== undefined);
   const best = weekLoaded
     ? bestDays(cal.visible.filter((d) => d >= today).map((d) => { const r = cache[key(d)]; return { day: d, open: r && r !== "error" ? openCountOfDay(r) : 0 }; }))
@@ -552,15 +553,15 @@ export function SlotPicker({
 
       {strip && (
         <div className="grid gap-1" style={{ order: compact ? 2 : 1 }} data-slot-picker-week-strip>
-          {best && <div className="text-[11px] font-semibold text-slate-800" data-slot-picker-best-day-line>{bestDayLine(best.best.map((x) => x.day), best.count)}</div>}
+          {best && <div className="text-[11px] font-semibold text-slate-800" data-slot-picker-best-day-line>{bestDayLine(best.best.map((x) => x.day), best.count, weekWord(cal.visible[0], today, weekRangeLabel(cal.visible[0])))}</div>}
           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-700">
             <button type="button" disabled={disabled} data-slot-picker-prev-week onClick={() => { autoWeek.current.done = true; cal.step(-1); }}
-              aria-label={`Previous week, ${weekRangeLabelFrom(cal.visible[0], -1)}`}
+              aria-label={`${relWeekPrefix(weekStartOf(cal.visible[0], -1), today)}${weekRangeLabelFrom(cal.visible[0], -1)}`}
               className="min-h-[28px] rounded-md border border-slate-300 bg-white px-2 hover:bg-slate-50">‹ {weekRangeLabelFrom(cal.visible[0], -1)}</button>
             <span data-slot-picker-week-range>{weekRangeLabel(cal.visible[0])}</span>
             <button type="button" disabled={disabled} data-slot-picker-next-week onClick={() => { autoWeek.current.done = true; cal.step(1); }}
-              aria-label={`Next week, ${weekRangeLabelFrom(cal.visible[0], 1)}`}
-              className="min-h-[28px] rounded-md border border-slate-300 bg-white px-2 hover:bg-slate-50">Next week, {weekRangeLabelFrom(cal.visible[0], 1)} ›</button>
+              aria-label={`${relWeekPrefix(weekStartOf(cal.visible[0], 1), today)}${weekRangeLabelFrom(cal.visible[0], 1)}`}
+              className="min-h-[28px] rounded-md border border-slate-300 bg-white px-2 hover:bg-slate-50">{relWeekPrefix(weekStartOf(cal.visible[0], 1), today)}{weekRangeLabelFrom(cal.visible[0], 1)} ›</button>
           </div>
           <div className="grid grid-cols-7 gap-1">
             {cal.visible.map((d) => {
@@ -607,7 +608,7 @@ export function SlotPicker({
                     className="min-h-[32px] rounded-md border border-amber-300 bg-white px-3 text-xs font-semibold text-slate-900 hover:bg-amber-100">
                     Next open: {new Date(nextOpen.startUtc).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} {new Date(nextOpen.startUtc).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
                   </button>
-                ) : <span className="text-slate-600">No open time later this week. Use the next-week arrow.</span>}
+                ) : <span className="text-slate-600">No open time later {weekWord(cal.visible[0], today, weekRangeLabel(cal.visible[0])) === "this week" ? "this week" : `in ${weekRangeLabel(cal.visible[0])}`}. Use the next-week arrow.</span>}
               </div>
             );
           })()}

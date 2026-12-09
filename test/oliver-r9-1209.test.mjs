@@ -13,8 +13,8 @@ test("1. the week arrows name their range (Dec 21-27, Dec 28-Jan 3)", () => {
   assert.equal(weekRangeLabelFrom(new Date(2026, 11, 14), 1), "Dec 21-27");
   assert.equal(weekRangeLabelFrom(new Date(2026, 11, 14), -1), "Dec 7-13");
   const p = src(SP);
-  assert.match(p, /aria-label=\{`Next week, \$\{weekRangeLabelFrom\(cal\.visible\[0\], 1\)\}`\}/);
-  assert.match(p, /aria-label=\{`Previous week, \$\{weekRangeLabelFrom\(cal\.visible\[0\], -1\)\}`\}/);
+  assert.match(p, /aria-label=\{`\$\{relWeekPrefix\(weekStartOf\(cal\.visible\[0\], 1\), today\)\}\$\{weekRangeLabelFrom\(cal\.visible\[0\], 1\)\}`\}/);
+  assert.match(p, /aria-label=\{`\$\{relWeekPrefix\(weekStartOf\(cal\.visible\[0\], -1\), today\)\}\$\{weekRangeLabelFrom\(cal\.visible\[0\], -1\)\}`\}/);
   assert.match(p, /data-slot-picker-week-range/);
 });
 

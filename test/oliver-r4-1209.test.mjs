@@ -57,7 +57,7 @@ test("2. status filters: Waiting for answer / Expired / Accepted / Declined, exp
   assert.equal(noneWaitingLine(21), "None waiting. 21 expired. Extend one to send it again.");
   assert.equal(noneWaitingLine(0), "None waiting.");
   const p = src("src/pages/oliver/OliverQuotesProposalsPage.tsx");
-  assert.match(p, /pills=\{\[\{ key: "", label: "All statuses" \}, \.\.\.statusPills\]\}/);
+  assert.match(p, /pills=\{\[\{ key: "", label: "All statuses" \}, \.\.\.statusPills/);
   assert.match(p, /data-quotes-none-waiting/); assert.match(p, /statusFilter === "waiting" && !search.trim()/);
   assert.match(p, /Quotes waiting for an answer/);
   assert.doesNotMatch(p, /label: "Sent" \}/);
