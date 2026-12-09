@@ -93,13 +93,13 @@ test("6. Outreach > Campaigns: ten cards a page on a phone, 25 on a computer", (
   assert.match(src, /useEffect\(\(\) => \{ setPage\(1\); \}, \[tab, status, search, sort\]\)/, "a new filter, search or tab starts at page 1");
 });
 
-test("7. Outreach > Call list: ten filters fold behind one Filters button with a count, on a phone only", () => {
+test("7. Outreach > Call list: ten filters fold behind one Filters button with a count (every screen since Codex r5)", () => {
   const src = read(`${SP}/SparkCallListPage.tsx`);
   const panel = between(src, "filters={(", "{notice &&");
-  assert.match(panel, /isPhone && \(\s*<button[\s\S]*?data-call-filters-button/, "the button is phone only");
+  assert.match(panel, /data-call-filters-button/, "the button is there");
   assert.ok(panel.includes("filtersButtonWords(filtersSet)"), "with the count of filters set");
   assert.match(panel, /setFiltersOpen\(\(v\) => !v\)/, "opens and closes");
-  assert.match(panel, /isPhone && !filtersOpen \? "hidden" : ""/, "the panel is folded on a phone");
+  assert.match(panel, /!filtersOpen \? "hidden" : ""/, "the panel is folded");
   // Gate D: every control that was in the panel is still in it.
   for (const f of ['label="Workflow"', 'label="Source or saved search"', 'label="Score"', "Score at least", 'label="Lifecycle status"', 'label="Due"', 'label="Priority"', 'label="Tag"', 'label="Fit"', "Sort by", "data-call-clear"]) {
     assert.ok(panel.includes(f), `Gate D: the panel lost ${f}`);

@@ -26,8 +26,7 @@ test("r4-3. Pay earlier this year is one compact grid, labels left and amounts b
 });
 test("r4-4. each import-results row has Enter <name>'s totals, opening that person's boxes", () => {
   const s = rd("src/pages/stella/payroll/PayrollSwitchPage.tsx");
-  assert.match(s, /Enter \{p\.name\}'s totals/);
-  assert.match(s, /focus=earlier/);
+  assert.match(s, /data-switch-enter-totals/); assert.match(s, /focus="earlier"/); // payroll r6: a button that opens the window in place
   assert.match(rd("src/pages/stella/payroll/StellaPayrollPeoplePage.tsx"), /focus === "earlier"/);
 });
 test("r4-5. the extra check form has a live checklist, tick or circle per requirement", () => {

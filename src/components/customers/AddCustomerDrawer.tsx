@@ -51,11 +51,11 @@ import { OliverExtras } from "./OliverExtras";
 import {
   ADD_DOORS, BUSINESS_POINT_LABELS, ROLE_OPTIONS, OLD_ADD_FORMS_KEPT,
   initialAddState, saveProblems, toSaveBody, matchKey, worthChecking, recordName,
-  savedLines, savedSentence, typedNote, savedNextSteps, apiRefusal, mainContactUnknown,
+  savedLines, savedSentence, typedNote, savedNextSteps, savedOpenLink, apiRefusal, mainContactUnknown,
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
-  decisionFrom, holdReason, keepAnswers, liveMatches, matchId, savesOnPress,
+  decisionFrom, holdReason, keepAnswers, liveMatches, matchId, savesOnPress, isBusinessContact,
   type Answers, type AnswerId, type CustomerMatch,
 } from "../../lib/customers/duplicateModel";
 
@@ -166,6 +166,15 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
 
   const problems = useMemo(() => saveProblems(s), [s]);
 
+  /** Codex r4: set by "Quote <first> as a homeowner": once saved, go straight to that homeowner's quote. */
+  const quoteAfter = useRef(false);
+  function quoteAsHomeowner(key: string) {
+    const next = { ...answers, [key]: "use" as AnswerId };
+    setAnswers(next); setHold(null);
+    quoteAfter.current = true;
+    void save(next);
+  }
+
   async function save(pressed?: Answers) {
     setError(null); setHold(null); setLimit(null); setNote(null);
     if (problems.length) { setError(problems[0]); return; }
@@ -189,7 +198,9 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
       }
       const body = toSaveBody(toSave, door, decisionFrom(found, live));
       const r = await post<{ data: SavedAnswer; limit_note?: unknown }>("/api/v1/customers", body);
-      const added: AddedCustomer = { ...r.data, name: recordName(s), type: s.type };
+      // Codex r4: a person who is also a contact at a business and was made a homeowner customer too.
+      const asHomeowner = found.some((m) => isBusinessContact(m, product) && live[matchId(m)] === "use");
+      const added: AddedCustomer = { ...r.data, name: recordName(s), type: s.type, as_homeowner: asHomeowner };
       // 8 Dec 2026 (Brandon, Q4): the note typed on New contact is saved with the record, to the same
       // notes the contact's Notes tab reads. A refused note never undoes the save: the owner is told.
       const noteText = !oliver ? typedNote(s) : "";
@@ -210,6 +221,12 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
         }
       }
       onCreated(added);
+      if (quoteAfter.current && !continues) {
+        quoteAfter.current = false;
+        const q = savedNextSteps(door, added).find((n) => n.key === "quote");
+        if (q) { onClose(); navigate(q.to); return; }
+      }
+      quoteAfter.current = false;
       if (!continues) setSaved(added);
     } catch (err) {
       const lim = planLimitFromError(err);
@@ -242,6 +259,13 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
           setS(initialAddState(door, { type: s.type })); setSaved(null); setMatches([]); setAnswers({}); setNote(null);
           checkedKey.current = ""; shown.current = new Set();
         }}>Add another</button>
+      {(() => {
+        const open = savedOpenLink(door, saved, saved.name || recordName(s));
+        return open ? (
+          <button type="button" className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800"
+            data-testid="add-open-saved" onClick={() => { onClose(); navigate(open.to); }}>{open.label}</button>
+        ) : null;
+      })()}
       {/* One accent button per window: with the next steps showing, Quote them is it and Done is plain. */}
       <button type="button"
         className={nextSteps.length ? "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800" : "rounded-md px-3 py-1.5 text-[13px] font-semibold text-white"}
@@ -410,7 +434,8 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
                   // Same email, "add these details": that press IS the save (one save, not press then Save again).
                   const m = shownMatches.find((x) => matchId(x) === key);
                   if (m && savesOnPress(m, a) && !saving && problems.length === 0) void save(next);
-                }} />
+                }}
+                onQuoteAsHomeowner={oliver ? quoteAsHomeowner : undefined} />
               {hold && <div role="alert" data-testid="add-dup-hold" className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">{hold}</div>}
             </div>
           </>

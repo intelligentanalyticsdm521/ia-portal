@@ -454,6 +454,8 @@ export interface SavedAnswer {
   summary?: SavedSummary;
   promoted?: boolean;
   used_existing?: boolean;
+  /** Codex r4: the person was made a homeowner customer too (they are also a contact at a business). */
+  as_homeowner?: boolean;
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -494,17 +496,35 @@ export function savedLines(s: AddCustomerState, answer: SavedAnswer): string[] {
  * Only when OLIVER gave the record its own id (legacy_oliver_uuid), which both pages pick by.
  */
 export interface NextStep { key: "quote" | "job"; label: string; to: string; primary: boolean }
-export function savedNextSteps(door: AddDoor, answer: Pick<SavedAnswer, "legacy_oliver_uuid">): NextStep[] {
+export function savedNextSteps(door: AddDoor, answer: Pick<SavedAnswer, "legacy_oliver_uuid"> & { as_homeowner?: boolean }): NextStep[] {
   if (door.product !== "oliver" || /continue/i.test(door.save)) return [];
   const id = String(answer.legacy_oliver_uuid || "").trim();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return [];
-  const q = encodeURIComponent(id);
+  const q = encodeURIComponent(id) + (answer.as_homeowner ? "&as=homeowner" : "");
   return [
     // Both open the customer's own window at its create panel (the Job Board's "+ New job" path):
     // Quotes & Proposals does not read ?for_customer (D-QUOTE-FOR-CUSTOMER-LINK-IGNORED, 28 Nov 2026).
     { key: "quote", label: "Quote them", to: `/app/services/oliver_job_board?for_customer=${q}&create=quote`, primary: true },
     { key: "job", label: "Schedule a job", to: `/app/services/oliver_job_board?for_customer=${q}`, primary: false },
   ];
+}
+
+/**
+ * "Open <name>" on the Saved drawer (Codex r5, 9 Dec 2026): straight to the record just saved, so nobody searches the
+ * list for it. A person opens their contact (SPARK) or customer (OLIVER, when the writer made a customer); a business
+ * opens its company. null when the writer returned no id to go to. PURE.
+ */
+export function savedOpenLink(door: AddDoor, answer: Pick<SavedAnswer, "kind" | "account_id" | "contact_id" | "legacy_oliver_uuid" | "promoted">, name: string): { label: string; to: string } | null {
+  const label = `Open ${String(name || "").trim() || "this record"}`;
+  const uuid = String(answer.legacy_oliver_uuid || "").trim();
+  if (answer.kind === "company") {
+    const id = Number(answer.account_id);
+    if (!(id > 0)) return null;
+    return { label, to: door.product === "oliver" ? `/app/services/oliver_contacts?customer=company:${id}` : `/app/services/spark_accounts?company=${id}` };
+  }
+  if (door.product === "oliver" && /^[0-9a-f-]{36}$/i.test(uuid)) return { label, to: `/app/services/oliver_contacts?focus=${uuid}` };
+  const id = Number(answer.contact_id);
+  return id > 0 ? { label, to: `/app/services/spark_contacts?contactId=${id}` } : null;
 }
 
 /** "… is a customer (and a SPARK contact)." / "… is a contact." */

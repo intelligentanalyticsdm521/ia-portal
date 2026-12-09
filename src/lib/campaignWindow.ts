@@ -175,6 +175,13 @@ export interface CampaignTotals {
   last_sent_at?: string | null;
 }
 
+/** The line under the Totals tiles when Delivered is "Not reported yet": what it does and does not change. null otherwise. */
+export function deliveryNote(t: CampaignTotals): string | null {
+  return t.sent > 0 && !t.delivered && !t.bounced
+    ? "Delivery not reported yet. Your mail service has not sent its delivery report for this campaign, so Delivered is blank, not 0. It does not change Opened or Clicked: SPARK counts those itself, as people, so they are right with or without a delivery report."
+    : null;
+}
+
 /**
  * The Totals tiles, in the scope's order: sent, delivered, bounced, opened,
  * clicked, replied, unsubscribed. Opens and clicks carry their rate, and say

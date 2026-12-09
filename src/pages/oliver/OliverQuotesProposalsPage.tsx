@@ -15,7 +15,7 @@ import { CreateProposalDrawer, ProposalDetailDrawer, type Proposal } from "./Oli
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { quoteNumberOf, loadAllQuotes } from "../../lib/quoteNumber";
 import { amountWords } from "../../lib/proposalFlow/amountWords";
-import { shownStatus } from "../../lib/oliver/quoteValidity";
+import { shownStatus, statusGroupOf, QUOTE_STATUS_PILLS, noneWaitingLine } from "../../lib/oliver/quoteValidity";
 import { ProposalFlow } from "../../components/proposalFlow/ProposalFlow";
 // D-04 / D-14 row buttons and the confirm, shared with the OLIVER customer
 // window's Proposals tab (D-CUSTOMER-WINDOW-ROWS-DONT-OPEN, 18 Nov 2026).
@@ -208,11 +208,7 @@ export function OliverQuotesProposalsPage() {
     const visibleQuotes = qs.filter((q) => !childQuoteIds.has(q.id));
     let all = [...visibleQuotes, ...ps].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
     if (kindFilter !== "all") all = all.filter((r) => r.kind === kindFilter);
-    if (statusFilter) {
-      all = statusFilter === "declined"
-        ? all.filter((r) => r.status === "declined" || r.status === "rejected")
-        : all.filter((r) => r.status === statusFilter);
-    }
+    if (statusFilter) all = all.filter((r) => statusGroupOf(r.status, r.validUntil) === statusFilter);
     if (search.trim()) {
       const q = search.toLowerCase();
       all = all.filter((r) =>
@@ -228,17 +224,18 @@ export function OliverQuotesProposalsPage() {
   const stats = useMemo(() => {
     const childIds = new Set(proposals.map((p) => p.quote_id).filter(Boolean));
     const all = [
-      ...quotes.filter((q) => !childIds.has(q.id)).map((q) => ({ status: q.status, total: Number(q.amount) || 0 })),
+      ...quotes.filter((q) => !childIds.has(q.id)).map((q) => ({ status: q.status, validUntil: q.validUntil ?? null, total: Number(q.amount) || 0 })),
       /* D-164 — a per-event agreement contributes NOTHING to open or accepted
          value. It is not worth zero; it has no one figure, and inventing one
          here would put the same false sum into the pipeline headline that the
          amount column has stopped printing. */
       ...proposals.map((p) => ({
         status: p.status,
+        validUntil: null,
         total: p.pricing_basis === "per_event" ? 0 : Number(p.total) || 0,
       })),
     ];
-    const open = all.filter((r) => r.status === "sent" || r.status === "viewed");
+    const open = all.filter((r) => statusGroupOf(r.status, r.validUntil) === "waiting");
     const accepted = all.filter((r) => r.status === "accepted" || r.status === "invoiced");
     const decided = all.filter((r) => ["accepted", "invoiced", "declined", "rejected"].includes(r.status));
     return {
@@ -250,6 +247,18 @@ export function OliverQuotesProposalsPage() {
       drafts: all.filter((r) => r.status === "draft").length,
     };
   }, [quotes, proposals]);
+
+  // The status filters, each with its count for the type picked (Quotes, Proposals or All).
+  const statusPills = useMemo(() => {
+    const counts: Record<string, number> = {};
+    const childIds = new Set(proposals.map((p) => p.quote_id).filter(Boolean));
+    const pool = [
+      ...(kindFilter === "proposal" ? [] : quotes.filter((q) => !childIds.has(q.id)).map((q) => statusGroupOf(q.status, q.validUntil ?? null))),
+      ...(kindFilter === "quote" ? [] : proposals.map((p) => statusGroupOf(p.status, null))),
+    ];
+    for (const g of pool) counts[g] = (counts[g] || 0) + 1;
+    return QUOTE_STATUS_PILLS.map((p) => ({ ...p, count: counts[p.key] || 0 }));
+  }, [quotes, proposals, kindFilter]);
 
   const columns: Column<Row>[] = [
     {
@@ -499,14 +508,7 @@ export function OliverQuotesProposalsPage() {
       {/* Kind on the left, status + search on the right — the default is the
           whole pipeline. */}
       <FilterBar
-        pills={[
-          { key: "", label: "All statuses" },
-          { key: "draft", label: "Drafts" },
-          { key: "sent", label: "Sent" },
-          { key: "viewed", label: "Viewed" },
-          { key: "accepted", label: "Accepted" },
-          { key: "declined", label: "Declined" },
-        ]}
+        pills={[{ key: "", label: "All statuses" }, ...statusPills]}
         activePill={statusFilter}
         onPillChange={setStatusFilter}
         search={search}
@@ -516,8 +518,8 @@ export function OliverQuotesProposalsPage() {
         rightSlot={
           <div data-quotes-kind-filter style={{ display: "flex", gap: 8, alignItems: "center" }}>
             {/* Codex desktop r2 (9 Dec 2026, quote-customer-details): "had to use both Sent and Quotes". One press, first in the row, named for what it shows. */}
-            <button data-quotes-awaiting style={filterPill(kindFilter === "quote" && statusFilter === "sent")} title="Quotes you sent that the customer has not answered yet: proposals left out"
-              onClick={() => { setKindFilter("quote"); setStatusFilter("sent"); setShown(QUOTE_PAGE); setFocusSearch((n) => n + 1); }}>Sent quotes</button>
+            <button data-quotes-awaiting style={filterPill(kindFilter === "quote" && statusFilter === "waiting")} title="Quotes you sent that the customer has not answered yet: proposals left out"
+              onClick={() => { setKindFilter("quote"); setStatusFilter("waiting"); setShown(QUOTE_PAGE); setFocusSearch((n) => n + 1); }}>Quotes waiting for an answer</button>
             <span style={{ fontSize: 12, fontWeight: 600, color: "#5A7A8A" }} title="Pick Quotes to leave proposals out. It stays picked when you change the status.">Type:</span>
             <button style={filterPill(kindFilter === "all")} onClick={() => setKindFilter("all")}>All</button>
             <button style={filterPill(kindFilter === "quote")} onClick={() => setKindFilter("quote")}>Quotes</button>
@@ -526,7 +528,15 @@ export function OliverQuotesProposalsPage() {
         }
       />
 
-      {rows.length === 0 ? (
+      {rows.length === 0 && statusFilter === "waiting" && !search.trim() ? (
+        // Codex money-loop r4 (quote-to-job): an empty Waiting list says so and points at the expired ones.
+        <div data-quotes-none-waiting style={{ padding: "18px 4px", fontSize: 14, color: "#334155" }}>
+          <b>{noneWaitingLine(statusPills.find((p) => p.key === "expired")?.count ?? 0)}</b>
+          {(statusPills.find((p) => p.key === "expired")?.count ?? 0) > 0 && (
+            <> <button style={{ ...filterPill(false), marginLeft: 8 }} onClick={() => setStatusFilter("expired")}>Show the expired ones</button></>
+          )}
+        </div>
+      ) : rows.length === 0 ? (
         <EmptyState
           title={kindFilter === "all" ? "Nothing here yet" : `No ${kindFilter}s yet`}
           description="Create a quote to price a job, or a proposal to pitch the work: both land in this pipeline."

@@ -71,7 +71,7 @@ test("quote to job: opening the job says so, scheduling explains the duration, t
 });
 
 test("Quotes & Proposals has a direct Sent quotes filter", () => {
-  assert.match(src("src/pages/oliver/OliverQuotesProposalsPage.tsx"), /data-quotes-awaiting[\s\S]*setKindFilter\("quote"\); setStatusFilter\("sent"\)/);
+  assert.match(src("src/pages/oliver/OliverQuotesProposalsPage.tsx"), /data-quotes-awaiting[\s\S]*setKindFilter\("quote"\); setStatusFilter\("waiting"\)/);
 });
 
 test("who is owed most: Billing Overview links to the per-customer view; the late-only report says so", () => {

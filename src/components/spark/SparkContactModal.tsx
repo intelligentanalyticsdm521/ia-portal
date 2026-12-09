@@ -30,6 +30,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { IadmModal, IadmButton } from "../IadmModal";
 import { ContactCustomFields } from "./ContactCustomFields";
 import { PhoneInput } from "../PhoneInput";
+import { displayPhone } from "../../lib/formatPhone";
 // B18 — a household bought from a licensed direct-mail list. Same badge and
 // same sentence as the lead modal; the channel fields below are not editable
 // because the database will not store what they would write (migration 164).
@@ -597,7 +598,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
       title={loading ? "Loading…" : fullName}
       subtitle={
         <>
-          {contact?.email || contact?.phone || "—"}
+          {contact?.email || displayPhone(contact?.phone) || "—"}
           {contact?.account_name ? ` · ${contact.account_name}` : ""}
           <AlsoCustomerChips also={groupAlso} />
         </>
@@ -772,7 +773,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                     </div>
                     <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-600">
                       <div><span className="text-slate-400">Website </span>{contact.company_card.website || "—"}</div>
-                      <div><span className="text-slate-400">Phone </span>{contact.company_card.phone || "—"}</div>
+                      <div><span className="text-slate-400">Phone </span>{displayPhone(contact.company_card.phone) || "—"}</div>
                       <div className="col-span-2"><span className="text-slate-400">Bill-to </span>{companyAddressLine(contact.company_card.billing) || "—"}</div>
                     </div>
                     <div className="mt-1 text-[11px] text-slate-500">Company details are edited on the company. Click its name to open it.</div>
@@ -1443,7 +1444,7 @@ function Field({
       ) : (
         <div className="mt-0.5 flex items-center gap-1 text-sm text-slate-900">
           {Icon && <Icon className="h-3.5 w-3.5 text-slate-400 flex-shrink-0" />}
-          <span className="truncate">{value || <span className="text-slate-400 italic">—</span>}</span>
+          <span className="truncate">{(as === "phone" ? displayPhone(value) : value) || <span className="text-slate-400 italic">—</span>}</span>
         </div>
       )}
     </div>

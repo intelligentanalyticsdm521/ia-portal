@@ -102,6 +102,18 @@ function shortDay(d?: string | null) {
 }
 const today = () => localDayIso();
 /** When a bill was recorded, in words that tell two same-looking bills apart: "Added Dec 9, 2:14 PM". PURE. */
+/** QuickBooks-style duplicate check: an OPEN bill from the same supplier for the same amount and due date. PURE. */
+export function findDuplicateBill(bills: Array<{ bill_id: string; counterparty_id?: string; vendor_name?: string | null; total: number; due_date?: string | null; status: string }>, vendorId: string, total: number, dueDate: string): { bill_id: string; vendor_name?: string | null } | null {
+  if (!vendorId || !(total > 0) || !dueDate) return null;
+  const day = (d?: string | null) => String(d || "").slice(0, 10);
+  return bills.find((b) => String(b.counterparty_id).toLowerCase() === vendorId.toLowerCase() && Math.round(Number(b.total) * 100) === Math.round(total * 100) && day(b.due_date) === dueDate && (b.status === "open" || b.status === "partial")) || null;
+}
+export function duplicateBillWords(vendor: string, total: number, dueDate: string): string {
+  const d = new Date(`${dueDate}T12:00:00`);
+  const when = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `A ${fmtMoney(total)} ${vendor} bill due ${when} is already open. Save anyway?`;
+}
+
 /** Same bill, whatever the id's letter case (the server makes it lower case, SQL Server reads it back upper case). */
 export function isJustAdded(rowId: string, added: string | null): boolean {
   return !!added && String(rowId).toLowerCase() === String(added).toLowerCase();
@@ -363,6 +375,18 @@ function BillForm({
   const total = lines.reduce((s, l) => s + (Number(l.amount) || 0), 0);
   const ready = !!vendorId && !!billDate && lines.some((l) => l.coa_account_id && Number(l.amount) > 0);
 
+  const [dupAsk, setDupAsk] = useState<ConfirmAsk | null>(null);
+  /** An open bill from the same supplier, same amount, same due date: ask first (the QuickBooks warning). */
+  function saveChecked() {
+    const dup = findDuplicateBill(bills, vendorId, total, dueDate);
+    if (dup) {
+      const name = vendors.find((v) => v.counterparty_id.toLowerCase() === vendorId.toLowerCase())?.display_name || dup.vendor_name || "supplier";
+      setDupAsk({ title: "This looks like a bill you already have", body: duplicateBillWords(name, total, dueDate), confirmLabel: "Save anyway", cancelLabel: "Go back", onConfirm: () => void save() });
+      return;
+    }
+    void save();
+  }
+
   async function save() {
     setSaving(true);
     setErr(null);
@@ -387,6 +411,7 @@ function BillForm({
   }
 
   return (
+    <>
     <IadmModal
       open
       onClose={onClose}
@@ -400,7 +425,7 @@ function BillForm({
           <div style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24" }}>Total {fmtMoney(total)}</div>
           <div style={{ display: "flex", gap: 8 }}>
             <IadmButton variant="ghost" onClick={onClose}>Cancel</IadmButton>
-            <IadmButton variant="accent" product="stella" onClick={save} disabled={!ready || saving}>
+            <IadmButton variant="accent" product="stella" onClick={saveChecked} disabled={!ready || saving} data-bill-save>
               {saving ? "Saving…" : "Record the bill"}
             </IadmButton>
           </div>
@@ -502,6 +527,8 @@ function BillForm({
       </div>
       </div>
     </IadmModal>
+    <ConfirmDialog ask={dupAsk} product="stella" onClose={() => setDupAsk(null)} z={60} />
+    </>
   );
 }
 

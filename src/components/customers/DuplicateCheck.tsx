@@ -7,12 +7,15 @@ import {
   cardFor, answerOf, recordLink, quoteLink,
   type Answers, type AnswerId, type CustomerMatch,
 } from "../../lib/customers/duplicateModel";
+import { isBusinessContact, firstName } from "../../lib/customers/duplicateModel";
 import type { AddProduct } from "../../lib/customers/addCustomerModel";
 
-export function DuplicateCheck({ matches, answers, onAnswer, product, typedName, accent }: {
+export function DuplicateCheck({ matches, answers, onAnswer, onQuoteAsHomeowner, product, typedName, accent }: {
   matches: CustomerMatch[];
   answers: Answers;
   onAnswer: (key: string, answer: AnswerId) => void;
+  /** Codex r4: "Quote Casey as a homeowner": make them a homeowner customer too, save, and open the quote, in one press. */
+  onQuoteAsHomeowner?: (key: string) => void;
   product: AddProduct;
   typedName: string;
   accent: string;
@@ -34,10 +37,16 @@ export function DuplicateCheck({ matches, answers, onAnswer, product, typedName,
             </div>
             <div>{card.sentence}</div>
             <div className="flex flex-wrap items-center gap-2">
+              {isBusinessContact(m, product) && onQuoteAsHomeowner && (
+                <button type="button" data-testid="add-dup-quote-homeowner" onClick={() => onQuoteAsHomeowner(card.key)}
+                  className="rounded-md px-2.5 py-1 text-[12px] font-semibold text-white" style={{ background: accent }}>
+                  Quote {firstName(m.name)} as a homeowner
+                </button>
+              )}
               {quoteLink(m, product) && (
                 <a data-testid="add-dup-start-quote" href={quoteLink(m, product) as string}
                   className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[12px] font-semibold text-slate-800 no-underline">
-                  Start a quote
+                  {isBusinessContact(m, product) ? `Quote ${m.business} (business)` : "Start a quote"}
                 </a>
               )}
               {card.buttons.map((b) => {
