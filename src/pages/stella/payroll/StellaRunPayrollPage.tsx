@@ -91,7 +91,7 @@ function SetupPage() {
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
       <PlanPill name={data?.plan?.name} onOpen={() => setPlansOpen(true)} />
       {allDone && <button type="button" style={btn()} onClick={() => setExtra(true)} data-tour="payroll-extra-check">{PW.extraCheck}</button>}
-      {guided && <button type="button" style={btn()} onClick={() => navigate(`${PAYROLL_ROUTES.run}&step=switch`)} data-payroll-bring-in-old>Bring in your old payroll</button>}
+      {guided && <button type="button" style={btn()} onClick={() => navigate(`${PAYROLL_ROUTES.run}&step=switch`)} data-payroll-bring-in-old data-tour="payroll-bring-in-old">Bring in your old payroll</button>}
       <button type="button" style={btn()} onClick={() => setHelp(true)} data-tour="payroll-get-help">{W.getHelp}</button>
     </div>
   );

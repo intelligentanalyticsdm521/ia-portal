@@ -44,3 +44,9 @@ test("r5-5. a year still being typed is not taken as the last day (typing 2026 o
   assert.ok(f.includes("(19|20)"));
   assert.match(f, /a year still being typed/);
 });
+test("r5-6. the Tour names Extra check and Bring in your old payroll on the Payroll card and the Run payroll header", () => {
+  const t = rd("src/journeys/content/stellaPages.ts");
+  assert.match(t, /Extra check and Bring in your old payroll each open in one click/);
+  assert.match(t, /title: "Bring in your old payroll"/);
+  assert.match(rd("src/pages/stella/payroll/StellaRunPayrollPage.tsx"), /data-tour="payroll-bring-in-old"/);
+});
