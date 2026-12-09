@@ -51,7 +51,7 @@ import { OliverExtras } from "./OliverExtras";
 import {
   ADD_DOORS, BUSINESS_POINT_LABELS, ROLE_OPTIONS, OLD_ADD_FORMS_KEPT,
   initialAddState, saveProblems, toSaveBody, matchKey, worthChecking, readyToCheck, CHECK_DEBOUNCE_MS, recordName,
-  savedLines, savedSentence, typedNote, savedNextSteps, savedOpenLink, usedRecordFor, usedDetailsLines, apiRefusal, mainContactUnknown,
+  savedLines, savedSentence, typedNote, savedNextSteps, savedOpenLink, usedRecordFor, usedDetailsLines, usedHeadline, apiRefusal, mainContactUnknown,
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
@@ -324,7 +324,7 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
         {saved ? (
           <>
             <div className="rounded-[10px] bg-emerald-50 p-2.5 text-[13px] text-emerald-800" data-testid="add-saved">
-              <b>Saved.</b> {savedSentence(s, door, saved)}
+              {saved.used_details?.length ? <b>{usedHeadline(saved.name || "")}</b> : <><b>Saved.</b> {savedSentence(s, door, saved)}</>}
               <ul className="ml-[18px] mt-1.5 list-disc text-slate-900">
                 {savedLines(s, saved).map((line) => (
                   <li key={line}>

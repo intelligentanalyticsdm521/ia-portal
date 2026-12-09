@@ -24,3 +24,16 @@ test("the alert's buttons write through pressAnswer, and the top card shows the 
   assert.match(d, /else if \(c\.answer\) pressAnswer\(c\.key, c\.answer\)/);
   assert.match(d, /aria-pressed=\{answers\[matchId\(m\)\] === "use"\}/);
 });
+
+test("Saved after using an existing record: the headline names that record and lists what was added", async () => {
+  const { usedHeadline, usedDetailsLines } = await import("../src/lib/customers/addCustomerModel.ts");
+  assert.equal(usedHeadline("Drew Zzfive"), "Added to Drew Zzfive. No new contact was made.");
+  const s = { person: { first: "Jordan", last: "Price", title: "", emails: [{ label: "Personal", value: "drew@example.com" }], phones: [{ label: "Mobile", value: "5550142" }] } };
+  const lines = usedDetailsLines({ name: "Drew Zzfive", email: "drew@example.com", phone: null }, s);
+  assert.ok(lines.includes("Added: phone 555-0142"));
+  assert.ok(lines.includes("The name you typed (Jordan Price) was not added."));
+  const none = usedDetailsLines({ name: "Drew Zzfive", email: "drew@example.com", phone: "(515) 555-0142" }, s);
+  assert.ok(none.includes("Drew already had these details."));
+  const d = fs.readFileSync(new URL("../src/components/customers/AddCustomerDrawer.tsx", import.meta.url), "utf8");
+  assert.match(d, /usedHeadline\(saved\.name \|\| ""\)/);
+});
