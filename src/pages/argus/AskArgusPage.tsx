@@ -164,7 +164,7 @@ import { importSharedConversation, linkedConversationId, openLinkedConversation 
 import {
   EMPTY_STATE, INSTRUCTIONS_MAX, instructionsCount, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, normalizeDocuments, PRUNED_WORDS, RESEARCH_PATH, STARTED_IN_ASK_ARGUS,
   PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
-  actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveChat, archivedChats, archiveProject, archivedProjects, listedChats, ARCHIVED_CHATS_HEAD, ARCHIVED_CHATS_LINE, archivedChatsLink, argusIsOff, offersProject, quickStartsFor, addMessage, chatListLine, chatsIn, chatTitle, contextFromState, contextLine, contextQuestion, createProject,
+  actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveChat, archivedChats, archiveProject, archivedProjects, listedChats, ARCHIVED_CHATS_HEAD, ARCHIVED_CHATS_LINE, archivedChatsLink, argusIsOff, offersProject, quickStartsFor, addMessage, chatListLine, chatsIn, chatsShown, CHATS_SHOWN, chatTitle, contextFromState, contextLine, contextQuestion, createProject,
   deleteChat, deleteProject, isDoChat, moveChat, newChat, newId, normalizeAnswer, pinThing, ratingPath, renameChat, researchBody,
   keepDoMessages, researchFailure, routeLocally, setDoConversation, startedInAskArgus, touchChat, unpinThing, updateMessage, updateProject,
   type AskArgusState, type Chat, type ChatMessage, type Draft, type PinnedThing, type Project, type StorageLike,
@@ -920,6 +920,8 @@ export function AskArgusPage() {
   };
   // Search chats (v2 question 5): names and words of your own chats, on this device.
   const [query, setQuery] = useState("");
+  // The newest chats first; the rest one tap away (Ask IDA pass 5: a very long chat list).
+  const [allChats, setAllChats] = useState(false);
   // Under 1000px one thing shows at a time: the conversation, or (Your chats) the list.
   const [listOpen, setListOpen] = useState(false);
   // IDA runs your social media (question 1): "Start: Plan my social media" opens a new chat with it.
@@ -1182,7 +1184,12 @@ export function AskArgusPage() {
           <div className="flex flex-col gap-1" data-tour="argus-chats">
             <ListHead>{focus ? OTHER_CHATS_HEAD : "Chats"}</ListHead>
             {others.length === 0 && <p className="px-2 text-[11px] text-slate-500" {...(query ? { "data-ida-search-empty": "" } : {})}>{query ? SEARCH_EMPTY : "No chats yet."}</p>}
-            {others.map(chatButton)}
+            {chatsShown(others, { all: allChats, searching: !!query.trim(), activeId }).map(chatButton)}
+            {!query.trim() && others.length > CHATS_SHOWN + 1 && (
+              <button type="button" className="px-2 py-1 text-left text-[12px] font-semibold text-slate-700 underline" onClick={() => setAllChats((v) => !v)} aria-expanded={allChats} data-chats-more>
+                {allChats ? "Show fewer chats" : `Show ${others.length - CHATS_SHOWN} older chats`}
+              </button>
+            )}
           </div>
         </nav>
 

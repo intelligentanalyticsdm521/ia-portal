@@ -1871,3 +1871,16 @@ export function docRefusal(err: unknown): string {
 // -- the meter on the page ---------------------------------------------------------------------------
 // (creditsWords, "This answer used 3 credits.", is gone: customers never see
 // credits, the usage model of 21 Oct 2026.)
+
+/**
+ * The chats the list shows before "Show N older chats" (Ask IDA pass 5, Codex 8 Dec 2026: "the chat sidebar was a very
+ * long list" on several goals): the newest CHATS_SHOWN, plus the open one wherever it is. A search shows every match.
+ * PURE.
+ */
+export const CHATS_SHOWN = 15;
+export function chatsShown<T extends { id: string }>(list: ReadonlyArray<T>, opts: { all: boolean; searching: boolean; activeId: string | null }): T[] {
+  if (opts.all || opts.searching || list.length <= CHATS_SHOWN + 1) return [...list];
+  const top = list.slice(0, CHATS_SHOWN);
+  const open = opts.activeId ? list.slice(CHATS_SHOWN).find((c) => c.id === opts.activeId) : undefined;
+  return open ? [...top, open] : top;
+}
