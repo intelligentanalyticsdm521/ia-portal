@@ -73,3 +73,19 @@ test("7 The same GET asked twice at once is one request, in both ARION request l
   assert.match(s, /shareInFlight\(siteGetsInFlight, /);
   assert.match(s, /const requestOnce = useCallback/);
 });
+
+test("8 The Overview keeps its inquiries mounted beside the overview, not inside the part that swaps itself for Loading", () => {
+  const w = src("src/arion/pages/website/WebsiteOverview.tsx");
+  assert.match(w, /<WordPressSiteOverview \/>\s*\{activeSiteId && \(\s*<div[^>]*data-website-inquiries>[\s\S]*?<SpamStoppedLine siteId=\{activeSiteId\} \/>\s*<WebsiteInquiries siteId=\{activeSiteId\}/);
+  // and the part that swaps itself for Loading no longer holds them
+  const wp = w.slice(w.indexOf("function WordPressSiteOverview"));
+  assert.doesNotMatch(wp, /<WebsiteInquiries /);
+  assert.doesNotMatch(wp, /<SpamStoppedLine /);
+});
+
+test("9 A page piece that mounts right after another reuses the site list read (8 s); an explicit refresh asks again", () => {
+  const c = src("src/arion/useArionContext.ts");
+  assert.match(c, /SITES_REUSE_MS = 8000/);
+  assert.match(c, /refresh\(\{ reuse: true \}\)/);
+  assert.match(c, /const hit = reuse \? sitesRecent\.get\(key\) : undefined;/);
+});

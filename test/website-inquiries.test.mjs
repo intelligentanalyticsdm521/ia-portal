@@ -161,7 +161,7 @@ describe("the page", () => {
   const section = read("src/arion/pages/website/WebsiteInquiries.tsx");
   const api = read("src/lib/arionApi.ts");
   test("Website → Overview mounts the section for the selected site", () => {
-    assert.match(overview, /<WebsiteInquiries siteId=\{siteId\} arionApi=\{arionApi\} \/>/);
+    assert.match(overview, /<WebsiteInquiries siteId=\{activeSiteId\} arionApi=\{arionApi\} \/>/);
   });
   test("the switch renders only in the 'offer' state, with the agreed words", () => {
     assert.match(section, /\{switchState === 'offer' && \(/);

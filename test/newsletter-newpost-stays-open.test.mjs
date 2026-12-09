@@ -45,7 +45,7 @@ const STUBS = {
   "arion/sites/siteOpsApi": "const ops = { getDesign: async () => null }; export function useSiteOps() { return ops; }",
 };
 const REPLACE = {
-  "app/AppState": "export function useAppState() { return { activeTenantId: 'biz-1' }; }",
+  "app/AppState": "export function useAppState() { return { activeTenantId: globalThis.__TENANT || 'biz-1' }; }",
   "auth/useAccessToken": "const getToken = async () => ({ accessToken: 't' }); export function useAccessToken() { return { getToken }; }",
   "lib/viewAsTenant": "export function getViewAsTenantId() { return null; }",
   "arion/pages/website/WebsitePages": "export function WebsitePages() { return null; }",
@@ -125,7 +125,8 @@ test("Newsletter Studio > + New post: Set up the post stays open after newpost l
   await settle();
   const where = v.host.querySelector("output").getAttribute("data-where");
   assert.equal(where, `/app/services/arion_website_posts?siteId=${SITE}`, "newpost and landing are taken out of the address");
-  assert.ok(globalThis.__READS >= 2, "the address change read the sites again (the trigger)");
+  // r9 (9 Dec 2026): the address change no longer reads the site list again (that re-read was the trigger of this bug); one read, and the setup still stays open.
+  assert.equal(globalThis.__READS, 1, "the address change does not read the sites again");
   assert.equal(v.host.querySelector("[data-hub]")?.textContent, "SET UP THE POST", "Set up the post stays open (not the Posts list)");
   assert.equal(globalThis.__MOUNTS, 1, "the Posts page that opened the setup is the one still showing");
   v.unmount();
@@ -133,7 +134,7 @@ test("Newsletter Studio > + New post: Set up the post stays open after newpost l
 
 test("the normal Posts page: Loading first, then the list (unchanged)", async () => {
   globalThis.__SITES = [{ siteId: SITE, platform: "static", primaryDomain: "summit.example" }];
-  globalThis.__MOUNTS = 0;
+  globalThis.__MOUNTS = 0; globalThis.__TENANT = "biz-2"; // its own business: the 8 s reuse of a recent site list is per business
   const v = ui.mount(`/app/services/arion_website_posts?siteId=${SITE}`);
   await ui.act(async () => {});
   assert.match(v.host.textContent, /Loading/, "the first read of the sites shows Loading");
