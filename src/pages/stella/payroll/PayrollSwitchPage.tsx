@@ -17,7 +17,7 @@ import { stellaPayrollChanged } from "../../../hooks/useStellaPayroll";
 import { StellaShell } from "../StellaShell";
 import { EarlierPayDrawer } from "./EarlierPayDrawer";
 import { IadmModal } from "../../../components/IadmModal";
-import { PAYROLL_WORDS as W, PAYROLL_ROUTES, NEED_LEGEND, needStatusWord } from "../../../lib/stellaPayroll";
+import { PAYROLL_WORDS as W, PAYROLL_ROUTES, NEED_LEGEND, NEED_NEXT, NEED_NEXT_FALLBACK, needStatusWord } from "../../../lib/stellaPayroll";
 import { PLAN_WORDS as PW, type SwitchData, type SwitchPerson } from "../../../lib/stellaPayrollPlans";
 import { P, card, h3, faint, btn, pill, Notice, PayrollFooter, GetPayrollHelp, PlanPill } from "./PayrollParts";
 
@@ -125,12 +125,13 @@ export function PayrollSwitchPage() {
                   <div style={{ padding: "9px 0", borderTop: `1px solid ${P.line}` }} data-switch-need={n.key} data-status={n.status} data-group={n.group}>
                     <div style={{ display: "flex", gap: 8, alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap" }}>
                       <b style={{ fontSize: 13, color: P.ink, flex: "1 1 220px" }}>{n.title}{n.group_words && <span style={{ fontWeight: 400, color: P.muted }} data-switch-need-tag> · {n.group_words}</span>}</b>
-                      <span style={pill(n.status === "read" ? "ok" : n.group === "optional" ? "plain" : "warn")} data-need-word={needStatusWord(n)}>{needStatusWord(n)}</span>
+                      <span style={pill(n.status === "read" ? "ok" : needStatusWord(n) === "Optional" ? "plain" : "warn")} data-need-word={needStatusWord(n)}>{needStatusWord(n)}</span>
                     </div>
+                    {needStatusWord(n) === "Need it" && <div style={{ fontSize: 12, color: P.ink, fontWeight: 600, marginTop: 2 }} data-need-next>{NEED_NEXT[n.key] || NEED_NEXT_FALLBACK}</div>}
                     <div style={{ fontSize: 12, color: P.muted, marginTop: 2 }}>
                       {n.words}{" "}
                       {n.how && <button type="button" onClick={() => setHow(how === n.key ? null : n.key)} style={{ background: "none", border: 0, padding: 0, color: P.stella, fontWeight: 600, textDecoration: "underline", cursor: "pointer", fontSize: 12 }} data-tour="payroll-switch-how">How</button>}
-                      {n.replace_csv && <button type="button" disabled={busy} onClick={() => picker.current?.click()} style={{ ...btn("primary", busy), marginLeft: 8, padding: "3px 10px", fontSize: 12 }} data-switch-upload-csv>Upload CSV</button>}
+                      {n.replace_csv && <button type="button" disabled={busy} onClick={() => picker.current?.click()} style={{ ...btn("primary", busy), marginLeft: 8, padding: "3px 10px", fontSize: 12 }} data-switch-upload-csv>{n.blocks_save ? "Upload CSV" : "Replace with a CSV (optional)"}</button>}
                       {n.file && <button type="button" disabled={busy} onClick={() => run(() => send<SwitchData>("DELETE", `/ledger/payroll/stella/switch/files/${encodeURIComponent(n.file!.file_id)}`))}
                         style={{ background: "none", border: 0, padding: 0, marginLeft: 8, color: P.muted, textDecoration: "underline", cursor: "pointer", fontSize: 12 }} data-switch-remove>Remove</button>}
                     </div>
