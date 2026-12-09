@@ -37,6 +37,7 @@ import {
   type DraftKind, type DraftView,
 } from "../../../lib/draftPreview";
 import { formatInZone, isoToZoneInput, zoneInputToIso } from "../../../lib/agentKnowledge";
+import { heldSentences, replaceSentenceInHtml } from "../../../lib/heldEdit";
 import { localToIso } from "../../../lib/team";
 import { TellArion } from "./TellArion";
 import { useTextEntry } from "../../../lib/textEntry";
@@ -52,6 +53,10 @@ export interface DraftSaved {
   stillHeld?: boolean;
   /** False when `words` is a refusal-shaped line (still held): drawn in rose, not green. */
   ok?: boolean;
+  /** The words the product's check named when it is still held (a sentence box shows them again). */
+  heldWords?: string | null;
+  /** The editor stays open (a held sentence was replaced: the result shows beside it). */
+  keepOpen?: boolean;
 }
 
 export const SAVED_WORDS = "Saved. The preview shows your changes; approve it when it's ready.";
@@ -152,8 +157,8 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
   const extra: ReactNode = heldNote || tellBox ? <>{heldNote}{tellBox}</> : null;
 
   /** One save: the product's PATCH, or, with no route, the changes kept for Approve. */
-  const save = async (run: (() => Promise<unknown>) | null, edits: DecideEdits) => {
-    if (!run) { onSaved({ edits, words: KEPT_FOR_APPROVE_WORDS, saved: false }); return; }
+  const save = async (run: (() => Promise<unknown>) | null, edits: DecideEdits, opts: { keepOpen?: boolean } = {}): Promise<DraftSaved | null> => {
+    if (!run) { const s = { edits, words: KEPT_FOR_APPROVE_WORDS, saved: false }; onSaved(s); return s; }
     try {
       await moveDate();
     } catch (err) {
@@ -164,9 +169,11 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
       // A held draft is checked again on the saved words: say what that found (Codex r8 edit-clears-hold).
       const r = recheckOf(out);
       const said = recheckSaid(r, !!held);
-      onSaved({ edits, words: said ? said.words : SAVED_WORDS, saved: true, ok: said ? said.ok : true, stillHeld: !!held && !!r && r.held });
+      const s: DraftSaved = { edits, words: said ? said.words : SAVED_WORDS, saved: true, ok: said ? said.ok : true, stillHeld: !!held && !!r && r.held, heldWords: r?.held ? r.words : null, ...(opts.keepOpen ? { keepOpen: true } : {}) };
+      onSaved(s);
+      return s;
     } catch (err) {
-      if (noRoute(err)) { onSaved({ edits, words: KEPT_FOR_APPROVE_WORDS, saved: false }); return; }
+      if (noRoute(err)) { const s = { edits, words: KEPT_FOR_APPROVE_WORDS, saved: false }; onSaved(s); return s; }
       throw new Error(`It wasn't saved. ${apiErrorMessage(err)}`);
     }
   };
@@ -198,13 +205,14 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
       />
     );
   }
-  if (kind === "blog") return <BlogDraftEditor view={view} onClose={close} top={heldNote} extra={tellBox} locked={!!done} onSave={(b) => save(() => arion.patch(arionEditPath(view.id), b), { title: b.title, body_html: b.body_html })} />;
+  if (kind === "blog") return <BlogDraftEditor view={view} onClose={close} top={heldNote} held={held} extra={tellBox} locked={!!done} onSave={(b, o) => save(() => arion.patch(arionEditPath(view.id), b), { title: b.title, body_html: b.body_html }, o)} />;
   if (kind === "email") {
     return (
       <div className="contents" {...emailEntry.capture}>
       <EmailStudio
         kind="email"
-        initial={emailDesignFromDraft(view, brand.name)}
+        initial={emailDesignFromDraft(view, brand.name, heldQuotes(held))}
+        heldWords={heldQuotes(held)}
         subject={view.subject || ""}
         draftKey={`agent-draft-${view.id}`}
         applyLabel="Save the draft"
@@ -225,10 +233,12 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
 }
 
 /** The post editor (the same TipTap editor as Website > Posts) in a modal, with the title and the search description. */
-function BlogDraftEditor({ view, onClose, onSave, extra = null, top = null, locked = false }: {
+function BlogDraftEditor({ view, onClose, onSave, extra = null, top = null, locked = false, held = null }: {
   view: DraftView;
   onClose: () => void;
-  onSave: (b: { title: string; body_html: string; meta_description: string; text_entry?: import("../../../lib/textEntry").TextEntry }) => Promise<void>;
+  onSave: (b: { title: string; body_html: string; meta_description: string; text_entry?: import("../../../lib/textEntry").TextEntry }, o?: { keepOpen?: boolean }) => Promise<DraftSaved | null | void>;
+  /** Why the draft is held (the server's words): each sentence it names gets its own small box. */
+  held?: string | null;
   /** "When it goes out" and "Tell ARION what to change", under the post. */
   extra?: ReactNode;
   /** The hold, said above the title when the draft is held. */
@@ -241,8 +251,35 @@ function BlogDraftEditor({ view, onClose, onSave, extra = null, top = null, lock
   const [meta, setMeta] = useState(view.metaDescription || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The held sentences, each in its own box (Codex new-builds r3: typing in the whole-post editor replaced the post).
+  const [heldNow, setHeldNow] = useState<string | null>(held);
+  const [fixes, setFixes] = useState<Record<string, string>>({});
+  const [result, setResult] = useState<{ ok: boolean; words: string } | null>(null);
+  const [editorKey, setEditorKey] = useState(0);
+  const boxes = useMemo(() => (heldNow ? heldSentences(html, heldNow) : []), [html, heldNow]);
   // How the words arrived (typed or pasted), sent with the save (lib/textEntry.ts; Terms "IDA Learning").
   const textEntry = useTextEntry();
+  /** Replace one held sentence in the body, save, and say what the re-check found right here. */
+  const replaceSentence = async (sentence: string) => {
+    const next = replaceSentenceInHtml(html, sentence, fixes[sentence] ?? sentence);
+    if (next === null) { setResult({ ok: false, words: "That sentence could not be found in the post below. Change it in the full editor instead." }); return; }
+    setBusy(true);
+    setError(null);
+    try {
+      const out = await onSave({ ...blogPatchBody({ title, bodyHtml: next, metaDescription: meta }) }, { keepOpen: true });
+      setHtml(next);
+      setEditorKey((k) => k + 1);
+      const s = out || null;
+      const cleared = !!s && s.saved && !s.stillHeld;
+      setResult(cleared ? { ok: true, words: "Hold cleared" } : { ok: false, words: s && s.stillHeld ? `Still held: ${(s.heldWords || "Something in it still trips one of your rules.").trim()}` : (s?.words || "Saved.") });
+      if (s?.stillHeld && s.heldWords) setHeldNow(s.heldWords);
+      if (cleared) setHeldNow(null);
+    } catch (err) {
+      setError((err as Error)?.message || "It wasn't saved. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
   const go = async () => {
     setBusy(true);
     setError(null);
@@ -279,6 +316,26 @@ function BlogDraftEditor({ view, onClose, onSave, extra = null, top = null, lock
       <div className="space-y-4 p-5" data-blog-draft-editor {...textEntry.capture}>
         {top}
         {error && <p className="rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700" role="alert">{error}</p>}
+        {(boxes.length > 0 || result) && (
+          <div className="space-y-2" data-held-sentences>
+            {boxes.map(({ quote, sentence }) => (
+              <div key={sentence} className="rounded border border-amber-300 bg-white p-2.5" data-held-sentence>
+                <label className="block text-xs font-semibold text-slate-700">The sentence that is held
+                  <textarea value={fixes[sentence] ?? sentence} onChange={(e) => setFixes((f) => ({ ...f, [sentence]: e.target.value }))} rows={2}
+                    className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm font-normal" data-held-sentence-box />
+                </label>
+                <p className="mt-1 text-[11px] text-slate-600">Held for <mark className="rounded bg-amber-200 px-1">{quote}</mark>. Change it here (or leave it empty to take the sentence out), then press the button: it goes back into the post, is saved and is checked again.</p>
+                <div className="mt-1.5">
+                  <IadmButton variant="accent" product="arion" onClick={() => void replaceSentence(sentence)} disabled={busy || locked}
+                    title="Puts your words in place of this one sentence and saves the draft. It is not approved.">
+                    <span data-replace-sentence>Replace this sentence</span>
+                  </IadmButton>
+                </div>
+              </div>
+            ))}
+            {result && <p className={`text-xs font-semibold ${result.ok ? "text-emerald-800" : "text-rose-700"}`} role={result.ok ? "status" : "alert"} data-hold-result>{result.words}</p>}
+          </div>
+        )}
         <label className="block text-xs font-semibold text-slate-700">Title
           <input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm font-normal" />
         </label>
@@ -292,7 +349,7 @@ function BlogDraftEditor({ view, onClose, onSave, extra = null, top = null, lock
         </label>
         <div>
           <div className="mb-1 text-xs font-semibold text-slate-700">The post</div>
-          <PostBodyEditor value={html} mediaBase="" onChange={setHtml} />
+          <PostBodyEditor key={editorKey} value={html} mediaBase="" onChange={setHtml} />
         </div>
         {extra}
       </div>

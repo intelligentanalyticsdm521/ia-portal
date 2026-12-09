@@ -1102,6 +1102,26 @@ export function isHeldRow(row: { held?: boolean | null; decide?: Decide }): bool
   return !!row.decide?.approve?.edits_required;
 }
 
+/**
+ * What the approve button says on a draft HELD by its own quality check (agent output r5, 9 Dec 2026, Codex r11: "275 words,
+ * fails the 300-word check" beside a plain, enabled Approve). Approving it as it is stays possible (short may suit), so the button
+ * says what you are doing, in the "anyway" words IDA uses for overrides: "Approve anyway (275 of 300 words)". A hold that needs
+ * changed words (edits_required: an invented fact, an offer that is not allowed) keeps its own label and stays off until the words
+ * change. A draft that is not held keeps its label. PURE.
+ */
+export function approveLabelFor(
+  row: { held?: boolean | null; held_words?: string | null; hold_note?: string | null; decide?: Decide },
+  approve: { label: string; edits_required?: true } | undefined,
+): string {
+  const label = approve?.label || "Approve";
+  if (!approve || approve.edits_required || !isHeldRow(row)) return label;
+  if (/anyway/i.test(label)) return label;
+  const m = /\bIt is (\d+) words?, and a post under (\d+)/i.exec(String(row.held_words || row.hold_note || ""));
+  const count = m ? ` (${m[1]} of ${m[2]} words)` : "";
+  const base = /^approve\b/i.test(label) ? label.replace(/^approve\b/i, "Approve anyway") : `${label} anyway`;
+  return `${base}${count}`;
+}
+
 /** What saving an edit does on a held draft, said beside Edit everywhere a held draft shows it. */
 export const HELD_EDIT_WORDS = "Saving checks it again, and the hold clears when nothing trips.";
 

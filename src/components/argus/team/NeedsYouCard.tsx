@@ -33,7 +33,7 @@ import { Link } from "react-router-dom";
 import { Send, Trash2 } from "lucide-react";
 import { AgentApprovalCard } from "../../agents/AgentApprovalCard";
 import {
-  YOUR_BUSINESS_ROUTE, approveAllowed, briefCitedLine, cardKind, cardRow, heldWordsOf, isHeldRow,
+  YOUR_BUSINESS_ROUTE, approveAllowed, approveLabelFor, briefCitedLine, cardKind, cardRow, heldWordsOf, isHeldRow,
   localToIso, skipPrompt, tomorrowAtTen, type NeedsYouRow,
 } from "../../../lib/team";
 import type { DecideInput } from "../../../hooks/useNeedsYou";
@@ -282,7 +282,7 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged, openEditor = f
   const onSaved = (s: DraftSaved) => {
     setSaved(s);
     setSaid({ ok: s.ok !== false, words: s.words });
-    setBuilding(false);
+    if (!s.keepOpen) setBuilding(false);
     setRefreshKey((k) => k + 1);
     if (s.saved) onChanged?.();
   };
@@ -303,7 +303,7 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged, openEditor = f
     <div>
       <AgentApprovalCard
         row={shown}
-        approveLabel={approve.label}
+        approveLabel={approveLabelFor(row, approve)}
         busy={busy}
         secondaryLabel="Skip"
         requireEditsToApprove={!approveAllowed(approve, !!saved && !saved.stillHeld)}

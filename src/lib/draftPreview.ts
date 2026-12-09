@@ -552,8 +552,8 @@ export function recheckOf(out: unknown): Recheck | null {
 export function recheckSaid(r: Recheck | null, wasHeld: boolean): { ok: boolean; words: string } | null {
   if (!wasHeld) return null;
   if (!r) return { ok: true, words: "Saved. IDA checks the words again when you press Approve." };
-  if (!r.held) return { ok: true, words: "Saved. IDA checked the words again and nothing trips the rules now, so the hold is gone. You can approve it." };
-  return { ok: false, words: `Saved. IDA checked the words again and it is still held. ${r.words || "Something in it still trips one of your rules."}` };
+  if (!r.held) return { ok: true, words: "Hold cleared. Saved, and IDA checked the words again: nothing trips the rules now, so the hold is gone. You can approve it." };
+  return { ok: false, words: `Still held: ${r.words || "Something in it still trips one of your rules."} (Saved. IDA checked the words again.)` };
 }
 
 /**

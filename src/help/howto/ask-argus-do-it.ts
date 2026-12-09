@@ -133,7 +133,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Home", route: "/app/overview" },
       asks: ["ida this morning on home", "what did ida do yesterday", "morning summary from ida", "daily summary on the home page", "allow button on home", "anything worth a look", "what is waiting for me this morning", "ai usage on the home page"],
       text: [
-        "Home shows IDA, this morning: what IDA did yesterday (your business's yesterday, on its own time zone), what is waiting for your OK with an Allow button that opens its card right there, anything worth a look from your numbers, and how much of this month's AI usage is used.",
+        "Home shows IDA, this morning: this month's content plan (Open the Blog Posts plan and Open the Social Media plan open this month's plans), a Needs you line with Review your agents' drafts (it opens Ask IDA > Needs you already on From your agents, with the count), what IDA did yesterday (your business's yesterday, on its own time zone; All agents beside it opens Settings > IDA > Agents), what is waiting for your OK with an Allow button that opens its card right there, anything worth a look from your numbers, and how much of this month's AI usage is used.",
         "Worth a look is written from your numbers with no AI unless you ask for IDA's AI lines: Settings (the gear) → IDA → What IDA may do → Every product → Write a morning summary of yesterday with AI, set to Always. Then each morning IDA writes up to two lines about yesterday's work. It is Never until you set it.",
       ],
     },

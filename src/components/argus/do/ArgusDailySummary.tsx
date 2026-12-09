@@ -29,6 +29,8 @@ import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { useProductAccess } from "../../../hooks/useProductAccess";
 import { approvable, type SocialWeek } from "../../../lib/socialHub";
 import { SOCIAL_DRAFTS_ROUTE } from "../../../lib/idaNeedsYou";
+import { IDA_AGENTS_ROUTE } from "../../../lib/idaSettings";
+import { contentPlanLinks } from "../../../lib/contentPlanLinks";
 
 /**
  * "5 posts for next week wait for your OK" (IDA runs your social media, approved 16 Nov 2026, question 8):
@@ -103,10 +105,21 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
         {failed && <p className={`text-sm ${TONE.warn.text}`} role="status" data-summary-failed>{failed}</p>}
         {empty && <p className="text-sm text-slate-600" data-summary-empty>{SUMMARY_EMPTY}</p>}
         <ManagerMorningLines />
+        {arionOpen && (
+          <div data-summary-content-plan>
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">This month&apos;s content plan</h3>
+            <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-slate-800">
+              {contentPlanLinks(now || new Date()).map((l) => <Link key={l.role} to={l.to} className="underline" data-summary-content-plan-link={l.role}>{l.label}</Link>)}
+            </p>
+          </div>
+        )}
         <ProfitPlanNeedsYou />
         {summary && summary.done.length > 0 && (
           <div data-summary-done>
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Done yesterday</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Done yesterday</h3>
+              <Link to={IDA_AGENTS_ROUTE} className="text-xs font-semibold text-slate-700 underline" data-summary-agents-link>All agents</Link>
+            </div>
             <Lines lines={summary.done} />
           </div>
         )}

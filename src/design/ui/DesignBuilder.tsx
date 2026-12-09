@@ -51,6 +51,7 @@ import { NewPageDialog } from "./NewPageDialog";
 import { partStudioTitle, regionsFor, siteMenuItems, siteParts, type PartKind, type PartSettings } from "../siteParts";
 import { builderStart } from "../studioOpen";
 import { replaceWidget } from "../editOps";
+import { markWordsIn, widgetWithWords } from "../email/heldWords";
 import { webStudioTemplates, newFromTemplate, type StudioKind, type StudioTemplate } from "../studioTemplates";
 import { STUDIOS, studioOfMode, widgetsForStudio, type StudioId } from "../studios";
 import { StudioTemplatePicker, type StudioTemplatePickerProps } from "./StudioTemplatePicker";
@@ -366,6 +367,8 @@ export interface DesignBuilderProps {
    * blog page. `openOn`: a widget to open the guide on as the Studio opens.
    */
   postsGuide?: PostsGuideHost | null;
+  /** The words a hold names (an agent's held email): the block holding them opens selected and in view, the words marked in the canvas. */
+  heldWords?: string[] | null;
 }
 
 /** Elementor's "Select your structure": shares of the row. Email keeps to three columns (a 600px inbox). */
@@ -526,7 +529,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   // Website Studio on a header or footer: the page drawn around it (mockup screen 9: "pick another page to preview").
   // It opens on the first page the header lands on (6 Nov 2026, found clicking: it opened on the home page).
   const [previewAt, setPreviewAt] = useState(() => props.part?.start ?? 0);
-  const [selected, setSelected] = useState<string | null>(() => props.postsGuide?.openOn ?? null);
+  const [selected, setSelected] = useState<string | null>(() => props.postsGuide?.openOn ?? (props.heldWords?.length && start.site ? widgetWithWords(start.site.pages[start.page]?.sections ?? [], props.heldWords) : null));
   // The Posts widget whose right panel shows "Set up with IDA" (else All settings), and what it outlines on the page.
   const [guideFor, setGuideFor] = useState<string | null>(() => props.postsGuide?.openOn ?? null);
   const [guidePreview, setGuidePreview] = useState<{ focus: string | null; categories: string[] }>({ focus: null, categories: [] });
@@ -538,6 +541,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     setMenuRow((cur) => (index === null ? (cur?.widgetId === m[1] ? null : cur) : cur?.widgetId === m[1] && cur.index === index ? cur : { widgetId: m[1], index }));
   }, []);
   const guideScrolled = useRef<string | null>(null);
+  const heldScrolled = useRef(false);
   // More than one selected (Shift-click, a drag box on a canvas, a group): the whole selection, `selected` first.
   // Empty when one or none is selected; it is let go when the selection moves to something outside it.
   const [multi, setMulti] = useState<string[]>([]);
@@ -1075,9 +1079,15 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     const focusKey = focusEl?.getAttribute("data-ida-focus") ?? null;
     if (focusEl && focusKey !== guideScrolled.current) { focusEl.scrollIntoView({ block: "center" }); scrollY.current = win.scrollY; }
     guideScrolled.current = focusKey;
+    // A held email: the words the hold names are marked, and the first one is brought into view (once).
+    const held = props.heldWords;
+    if (held?.length) {
+      const mark = markWordsIn(d, held);
+      if (mark && !heldScrolled.current) { mark.scrollIntoView({ block: "center" }); scrollY.current = win.scrollY; heldScrolled.current = true; }
+    }
     // The plain-text view has nothing to select.
     chromeRef.current = d.querySelector("[data-ds-id]") || d.querySelector("main") || d.querySelector("table.ec") ? installChrome(win, d, chromeApi) : null;
-  }, [chromeApi]);
+  }, [chromeApi, props.heldWords]);
   onFrameLoadRef.current = onFrameLoad;
   /* EVERY EDIT AFTER THE FIRST PAGE IS WRITTEN IN PLACE (D-DOC-STUDIO-SCROLL-JUMPS).
      A new `srcdoc` is a navigation: the page painted at the top and was scrolled

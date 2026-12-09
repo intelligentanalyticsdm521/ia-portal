@@ -39,7 +39,7 @@ export function ManagerMorningLines() {
         {planLine && (
           <li className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-800" data-manager-line="ida">
             <span>{planLine}</span>
-            <Link to={BUSINESS_PLAN_ROUTE} className="text-xs font-semibold text-slate-700 underline" data-business-plan-open>Open the plan</Link>
+            <Link to={BUSINESS_PLAN_ROUTE} className="text-xs font-semibold text-slate-700 underline" data-business-plan-open>Open the business plan</Link>
           </li>
         )}
         {lines.map((l) => (

@@ -397,7 +397,7 @@ test("the card answers four things before any button, and says which Brief it wa
   assert.match(cardSrc, /const shown = cardRow\(row, jobName\);/, "the products' attribution line is blanked (lib cardRow)");
   assert.equal(/row\.attribution/.test(stripComments(cardSrc)), false, "the card never draws row.attribution");
   assert.match(cardSrc, /row=\{shown\}/);
-  assert.match(cardSrc, /approveLabel=\{approve\.label\}/);
+  assert.match(cardSrc, /approveLabel=\{approveLabelFor\(row, approve\)\}/);
   assert.match(cardSrc, /const cited = briefCitedLine\(row\.brief_cited\);/);
   assert.match(cardSrc, /secondaryLabel="Skip"/);
   assert.match(cardSrc, /declinePrompt=\{skipPrompt\(d\.skip\?\.reason\)\}/);

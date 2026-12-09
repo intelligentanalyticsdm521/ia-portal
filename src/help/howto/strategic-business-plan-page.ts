@@ -160,7 +160,7 @@ export const PAGE_TOPIC: HelpTopic = {
       asks: ["where is my strategic business plan", "open my business plan", "read my business plan", "what's my plan for 2027", "what is my plan for next year", "what is in my business plan", "where the business stands", "what each kind of job really earns", "the four strategies cards", "what ida found", "pick the plans year", "what do i earn for every hour of work", "which kinds of jobs make me money", "profit by kind of job", "back to the plan", "open the strategy from the plan"],
       steps: [
         `Open Ask IDA at the top of the left rail, then click ${P} at the top of the left list.`,
-        `Or from Home: IDA, this morning > Your managers this week, the ${P} line (what waits for you, or that this year's plan is not written yet), then Open the plan.`,
+        `Or from Home: IDA, this morning > Your managers this week, the ${P} line (what waits for you, or that this year's plan is not written yet), then Open the business plan.`,
         "The page opens on a summary, with nothing to scroll through: the plan's name and its status (Draft, version 2, waits for your approval; or Approved), and two buttons, Open the plan and Work on it with IDA.",
         "Read Where we stand: one sentence that says how the business is doing and the one thing to focus on, then up to three short lines under it (what is wrong, the one focus, why).",
         "Read the headline numbers under it: revenue and net profit in the books, money past due, new customers and website form leads, each with the number before.",

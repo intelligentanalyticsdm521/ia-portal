@@ -41,6 +41,7 @@
 // polling (convention_data_fetching).
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { IDA_AGENTS_ROUTE } from "../../lib/idaSettings";
 import { AlertTriangle, CheckCircle2, MessageSquare, PencilRuler, X } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useIsFounder } from "../../hooks/useIsFounder";
@@ -386,6 +387,9 @@ export function ArgusWorkflowsPage() {
 
       {!loading && tab === "all" && !productFilter && show !== "workflows" && (
         <div className="mb-3 space-y-3" data-workflows-agents>
+          <p className="text-xs text-slate-600">
+            Each agent&apos;s roles are below. <Link to={IDA_AGENTS_ROUTE} className="font-semibold text-slate-800 underline" data-workflows-agents-link>Open all agents</Link> (Settings &gt; IDA &gt; Agents).
+          </p>
           {jobsError && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-rose-50 px-4 py-2.5 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">
               <span className="flex-1">{jobsError}</span>

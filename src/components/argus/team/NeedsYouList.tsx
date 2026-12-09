@@ -36,6 +36,8 @@ interface Props {
   /** Open on this one item only ("Review and approve" from Ask IDA's Needs you), with Show everything waiting. */
   onlyId?: string | null;
   onShowAll?: () => void;
+  /** With onlyId: Previous and Next draft open the next item of this list, so a review walks the queue without going back (agent output r5). */
+  onPickItem?: (id: string) => void;
   /** With onlyId: that draft opens in its editor at once (Edit the words on Ask IDA's Needs you row). */
   openEditor?: boolean;
 }
@@ -83,7 +85,7 @@ function NeedsYouRowLine({ row, jobName, onOpen }: { row: NeedsYouRow; jobName: 
   );
 }
 
-export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRetry, chips, emptyWords, holds, onlyId, onShowAll, openEditor }: Props) {
+export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRetry, chips, emptyWords, holds, onlyId, onShowAll, onPickItem, openEditor }: Props) {
   const [status, setStatus] = useState<"all" | "held" | "ready" | "publish">("all");
   const [openKey, setOpenKey] = useState<string | null>(null);
   const byAgent = chips?.picked ? rows.filter((r) => agentOfRow(r) === chips.picked) : rows;
@@ -124,6 +126,17 @@ export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRe
           ))}
         </div>
       )}
+
+      {onlyId && one && onPickItem && byAgent.length > 1 && (() => {
+        const at = byAgent.findIndex((r) => r === one);
+        return (
+          <div className="flex flex-wrap items-center gap-2 text-[11px]" data-needs-open-nav data-needs-single-nav>
+            <span className="text-slate-600" data-needs-open-count>Draft {at + 1} of {byAgent.length}</span>
+            <button type="button" disabled={at <= 0} onClick={() => onPickItem(String(byAgent[at - 1].id))} className="rounded border border-slate-300 px-2 py-0.5 font-semibold text-slate-800 disabled:opacity-40" data-needs-prev>Previous draft</button>
+            <button type="button" disabled={at >= byAgent.length - 1} onClick={() => onPickItem(String(byAgent[at + 1].id))} className="rounded border border-slate-300 px-2 py-0.5 font-semibold text-slate-800 disabled:opacity-40" data-needs-next>Next draft</button>
+          </div>
+        );
+      })()}
 
       {onlyId && (
         <p className="text-xs text-slate-600" data-needs-only>

@@ -9,6 +9,7 @@ import { Link } from "react-router-dom";
 import { useSparkApi } from "../../../hooks/useSparkApi";
 import { IDA_MANAGERS_ENABLED } from "../../../config/featureFlags";
 import { PP_WORDS } from "../../../lib/profitPlan";
+import { AGENT_QUEUE_LABEL, AGENT_QUEUE_ROUTE } from "../../../lib/idaNeedsYou";
 import { BUSINESS_PLAN_ROUTE, getBusinessPlan, whoName, type BusinessPlanPage, type PlanStep } from "../../../lib/businessPlan";
 
 /** The approved, not-done steps of the plan, in rank order. PURE. */
@@ -37,6 +38,9 @@ export function ProfitPlanNeedsYou() {
         <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{PP_WORDS.needsYouTitle}</h3>
         <span className="text-xs text-slate-500">{PP_WORDS.needsYouSub}</span>
       </div>
+      <p className="mt-1 text-sm text-slate-800" data-summary-agent-queue>
+        Drafts your agents wrote wait in <Link to={AGENT_QUEUE_ROUTE} className="font-semibold underline" data-summary-agent-queue-link>{AGENT_QUEUE_LABEL}</Link>.
+      </p>
       {items.length === 0
         ? <p className="mt-1 text-sm text-slate-600" data-profit-needs-empty>{PP_WORDS.needsYouEmpty}</p>
         : (
