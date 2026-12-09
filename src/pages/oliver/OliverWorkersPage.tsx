@@ -5,7 +5,7 @@ import { HELD_INVITE_OFF, HELD_NO_INVITE, heldPill, isHeld, isInactive, onTheCre
 import { WorkerRecordSummary } from "../../components/oliver/WorkerRecordSummary";
 // STELLA Payroll (plans mockup part 7, approved 7 Dec 2026): Last day worked, and the final pay prompt. Shows only
 // for a business that added STELLA Payroll.
-import { WorkerLastDay } from "../../components/stella/PayrollFinalPay";
+import { WorkerLastDay, WorkerFinalPayJump } from "../../components/stella/PayrollFinalPay";
 import { OliverTimeOffRequestsPage } from "./OliverTimeOffRequestsPage";
 import { PAY_TYPE_OPTIONS, payTypesFor, workerPayWords, type PayType } from "../../lib/payEstimate";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -593,6 +593,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
           get={api.get}
         />
       )}
+      {!isNew && <WorkerFinalPayJump />}
 
       <section className="space-y-4">
         <h3 className="text-sm font-semibold uppercase tracking-wide text-oliver-teal">Profile</h3>

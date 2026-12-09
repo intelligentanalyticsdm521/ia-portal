@@ -16,6 +16,7 @@ import { useForgePlanState } from '../forge/ForgePlanLock';
 import { planLabel as hestiaPlanLabel } from '../forge/forgePlan';
 import { SparkPlanCardDetails } from '../../components/billing/SparkPlanCardDetails';
 import { StellaPlanCardDetails } from '../../components/billing/StellaPlanCardDetails';
+import { StellaPayrollSubtotalNote } from '../../components/stella/StellaPayrollAddon';
 import { ArgusPlanCardDetails } from '../../components/billing/ArgusPlanCardDetails';
 import { STELLA_CARD_DESC } from '../../lib/stellaPlans';
 import { argusCardLevel } from '../../lib/argusPlans';
@@ -856,6 +857,7 @@ export function SubscriptionBillingTab() {
             <div className="mt-1 text-[11px] text-gray-500">
               Upgrades are prorated and annual discounts are applied on your invoice, so your next invoice may differ slightly from this estimate.
             </div>
+            <StellaPayrollSubtotalNote />
           </div>
           {canBill && <div className="flex flex-col items-end gap-1">
             <button

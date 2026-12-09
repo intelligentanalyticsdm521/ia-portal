@@ -35,6 +35,39 @@ export const PAYROLL_ROUTES = {
 export type PayrollView = "run" | "setup" | "people" | "taxes" | "review" | "time_off";
 export const payrollViewFrom = (v: string | null): PayrollView | null => (v === "run" || v === "setup" || v === "people" || v === "taxes" || v === "review" || v === "time_off" ? v : null);
 
+/** The Payroll pages as the Ledger & Reporting Dashboard's Payroll card lists them: the menu's own rows and words, in the menu's order (so one click lands on any of them). PURE. */
+export function payrollDashboardLinks(d: Pick<PayrollOverviewData, "addon" | "setup" | "plan"> | null | undefined): Array<{ label: string; to: string }> {
+  if (!d?.addon) return [];
+  const rows: Array<{ label: string; to: string }> = [{ label: "Start a payroll run", to: PAYROLL_ROUTES.payEstimate }];
+  if (d.setup?.all_done === false) rows.push({ label: "Payroll setup", to: `${PAYROLL_ROUTES.runs}?view=setup` });
+  rows.push({ label: "Run payroll", to: PAYROLL_ROUTES.run }, { label: "Payroll runs", to: PAYROLL_ROUTES.runs },
+    { label: "People", to: PAYROLL_ROUTES.people }, { label: "Taxes & forms", to: PAYROLL_ROUTES.taxes }, { label: "Time off", to: PAYROLL_ROUTES.timeOff });
+  if (d.plan?.key === "authority") rows.push({ label: "Payroll review", to: `${PAYROLL_ROUTES.runs}?view=review` });
+  return rows;
+}
+
+/** People > Pay earlier this year: the thirteen boxes in three short sections, each with its one-line help (Codex 8 Dec 2026). */
+export const OPENING_GROUPS: ReadonlyArray<{ title: string; words: string; fields: ReadonlyArray<readonly [string, string, string | null]> }> = [
+  { title: "Pay and tax held back", words: "From the old payroll's year-to-date report.", fields: [
+    ["gross_wages", "Gross wages", null], ["federal_income_tax", "Federal income tax withheld", null], ["social_security_tax", "Social security withheld", null],
+    ["medicare_tax", "Medicare withheld", null], ["iowa_income_tax", "Iowa income tax withheld", null]] },
+  { title: "Wages each tax is figured on", words: "Left blank, each is the same as gross wages.", fields: [
+    ["social_security_wages", "Social security wages", null], ["medicare_wages", "Medicare wages", null], ["futa_wages", "FUTA wages", "Federal unemployment tax (FUTA) wages."],
+    ["iowa_unemployment_wages", "Iowa unemployment wages", null]] },
+  { title: "W-2 boxes and pay taken before tax", words: "Only if the report shows them.", fields: [
+    ["federal_income_wages", "Federal taxable wages (W-2 box 1)", "Left blank, IDA uses gross wages less 401(k)."], ["iowa_income_wages", "Iowa wages (W-2 box 16)", "Left blank, IDA uses box 1."],
+    ["retirement_401k", "401(k) taken from pay", null],
+    ["futa_exempt_wages", "FUTA-exempt wages (section 125)", "Pay taken out before tax under a section 125 plan (for example health premiums). The federal unemployment tax does not count it. Leave blank if there is none."]] },
+];
+
+/** Payroll runs, top row: the open payroll (or the next payday) with its one button, so the owner never goes through Run payroll to find it. PURE. */
+export function nextRunRow(d: Pick<PayrollOverviewData, "addon" | "setup" | "draft" | "next_payroll" | "first_payday"> | null | undefined): null | { title: string; sub: string | null; label: string; to: string; open: boolean } {
+  if (!d?.addon || !d.setup?.all_done) return null;
+  if (d.draft) return { title: `Payroll for ${longDay(d.draft.pay_date)}`, sub: "This payroll is waiting for you.", label: "Open it", to: PAYROLL_ROUTES.draft(d.draft.payroll_draft_id), open: true };
+  return { title: d.next_payroll?.words || `Your next payday is ${longDay(d.first_payday)}.`, sub: null, label: PAYROLL_START_RUN, to: PAYROLL_ROUTES.payEstimate, open: false };
+}
+const PAYROLL_START_RUN = "Start a payroll run";
+
 export const PAYROLL_WORDS = {
   footer: "Payroll services provided by IDA AI",
   startRunTitle: "Start a payroll run",

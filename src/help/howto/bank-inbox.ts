@@ -387,7 +387,7 @@ export const TOPIC: HelpTopic = {
         "Open Ledger & Reporting → Ledger → Inbox.",
         "Type in Search by counterparty or description to find a line by who it was or what the bank called it.",
         "The tabs above the list are All, Uncategorized and Flagged. Click one to see only those lines; All shows everything again.",
-        "No inbox rows match your search means nothing fits what you typed: clear the search box. Inbox zero means there is nothing left to review.",
+        "No inbox rows match your search means nothing fits what you typed: clear the search box. Inbox zero means there is nothing left to review. If lines are already in your books without a real category, the Inbox says how many and links to them on Transactions, under the Needs a category button.",
       ],
     },
     {

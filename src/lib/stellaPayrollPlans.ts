@@ -206,7 +206,9 @@ export interface ForecastData {
 
 // ── IDA-guided switch (part 6) ───────────────────────────────────────────────────────────────
 export interface SwitchNeed { key: string; title: string; status: "read" | "needed" | "unreadable"; status_words: string; file: null | { file_id: string; name: string }; words: string; how: string | null }
-export interface SwitchPerson { key: string; name: string; tag: string | null; status: "matched" | "differs" | "who" | "not_in_old"; status_words: string; amounts_words: string; words: string | null; worker_id?: string | null }
+export interface SwitchPerson { key: string; name: string; tag: string | null; status: "matched" | "differs" | "who" | "not_in_old"; status_words: string; amounts_words: string; words: string | null; worker_id?: string | null;
+  /** Every year-so-far total IDA read for a matched person, in the words of People > Pay earlier this year (contract gap: absent from an older server). */
+  totals_lines?: Array<{ label: string; value: string }> }
 export interface SwitchQuestion { key: string; n: number; total: number; title: string; saw_words: string; options: Array<{ value: string; title: string; words: string }>; answer: string | null; next_words: string | null }
 export interface SwitchData {
   locked: boolean; locked_words: string | null; title: string; sub: string; provider: string | null; providers: Array<{ key: string; name: string }>;
@@ -271,6 +273,31 @@ export function planTotalWords(card: Pick<PlanCard, "name" | "monthly_cents" | "
   if (!card) return PLAN_WORDS.pickFirst;
   if (card.total_words) return card.total_words;
   return `${card.name} for ${people} ${people === 1 ? "person" : "people"}: ${usd(card.monthly_cents)} a month, from your first payday.`;
+}
+
+/** Plan & Pricing, under "Combined monthly subtotal": STELLA Payroll is billed on its own (after the 1st, from the people paid), so the subtotal leaves it out and says so, with the plan's own "You: ..." line. PURE. */
+export function payrollSubtotalNote(card: Pick<PlanCard, "name" | "price_words" | "you_words"> | null | undefined, people: number): string | null {
+  if (!card) return null;
+  const who = `${people} ${people === 1 ? "person" : "people"}`;
+  return `STELLA Payroll is not in this subtotal. It is billed on its own, after the 1st of each month, from the people paid: ${card.name}, ${card.price_words}. ${card.you_words} for ${who}.`;
+}
+
+/** The penalty promise's first sentence, so "When your team is paid" answers both questions on one screen. PURE. */
+export function penaltyLead(words: string | null | undefined): string {
+  const t = String(words || "").trim();
+  const m = t.match(/^.*?[.!?](?=\s|$)/);
+  return m ? m[0] : t;
+}
+
+/** What moving one plan down takes away, in the plan cards' own words: the current card's lines, less its "Everything in ..." line. PURE. */
+export function downgradeLoses(plans: readonly PlanCard[] | null | undefined, current: PlanKey | null | undefined): { to: PlanCard; lines: PlanCard["lines"] } | null {
+  if (!plans || !current) return null;
+  const at = PLAN_KEYS.indexOf(current);
+  const here = plans.find((p) => p.key === current);
+  const to = at > 0 ? plans.find((p) => p.key === PLAN_KEYS[at - 1]) : undefined;
+  if (!here || !to) return null;
+  const lines = here.lines.filter((l) => !(l.bold == null && /^Everything in /i.test(l.text)));
+  return lines.length ? { to, lines } : null;
 }
 
 /** The lock card of a Payroll review / Forecasts answer (the contract sends `locked` as the yes/no and as the card). */
