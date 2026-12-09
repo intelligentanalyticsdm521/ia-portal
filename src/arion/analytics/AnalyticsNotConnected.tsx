@@ -36,6 +36,9 @@ export const ANALYTICS_FIGURES_WORDS = 'Visits and users come from Google Analyt
 /** The status line every Website Analytics page shows when Google is not connected: the connection and the period it will cover (Codex phone regrade, 9 Dec 2026). */
 export const ANALYTICS_STATUS_WORDS = 'Google Analytics: not connected. Reporting period: the last 30 days once connected, and you can change it.';
 
+/** What happens after Connect Google (Codex phone r3, 9 Dec 2026). */
+export const ANALYTICS_AFTER_WORDS = 'Connect Google opens Connected Accounts. Press Connect on the Google Analytics card and sign in to Google; this page then fills in with the last 30 days.';
+
 export function AnalyticsNotConnected({
   page = 'crossPlatform',
   title = 'Connect Google Analytics',
@@ -45,24 +48,28 @@ export function AnalyticsNotConnected({
   return (
     <div style={{ padding: '48px 16px', textAlign: 'center' }}>
       <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: '#0B1C24' }}>{title}</div>
-      <p data-testid="analytics-status" style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24', maxWidth: 420, margin: '0 auto 8px' }}>{ANALYTICS_STATUS_WORDS}</p>
-      <p data-testid="analytics-connect-words" style={{ fontSize: 13, color: '#5A7A8A', maxWidth: 420, margin: '0 auto 20px' }}>{words}</p>
-      <a
-        href={ANALYTICS_CONNECT_HREF}
-        style={{
-          display: 'inline-block',
-          padding: '8px 24px',
-          fontSize: 13,
-          fontWeight: 500,
-          background: ARION_COLORS.sky,
-          color: '#fff',
-          borderRadius: 6,
-          textDecoration: 'none',
-        }}
-      >
-        Connect Google
-      </a>
-      <p data-testid="analytics-figures-words" style={{ fontSize: 12, color: '#5A7A8A', maxWidth: 460, margin: '16px auto 0' }}>{ANALYTICS_FIGURES_WORDS}</p>
+      <div data-testid="analytics-status" style={{ maxWidth: 420, margin: '0 auto 12px' }}>
+        <p style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24', margin: '0 0 10px' }}>{ANALYTICS_STATUS_WORDS}</p>
+        <a
+          data-testid="analytics-connect-google"
+          href={ANALYTICS_CONNECT_HREF}
+          style={{
+            display: 'inline-block',
+            padding: '8px 24px',
+            fontSize: 13,
+            fontWeight: 500,
+            background: ARION_COLORS.sky,
+            color: '#fff',
+            borderRadius: 6,
+            textDecoration: 'none',
+          }}
+        >
+          Connect Google
+        </a>
+        <p data-testid="analytics-after-connect" style={{ fontSize: 12, color: '#5A7A8A', margin: '8px 0 0' }}>{ANALYTICS_AFTER_WORDS}</p>
+      </div>
+      <p data-testid="analytics-connect-words" style={{ fontSize: 13, color: '#5A7A8A', maxWidth: 420, margin: '0 auto 8px' }}>{words}</p>
+      <p data-testid="analytics-figures-words" style={{ fontSize: 12, color: '#5A7A8A', maxWidth: 460, margin: '8px auto 0' }}>{ANALYTICS_FIGURES_WORDS}</p>
     </div>
   );
 }
