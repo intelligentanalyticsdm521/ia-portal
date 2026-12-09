@@ -51,7 +51,7 @@ test("ARION routes: /arion/… first, the scope's /api/v1 spelling only when the
   // replace: true only from Plan again (D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026).
   assert.match(arionApi, /body: \{ roleKey: params\.roleKey, month: params\.month, \.\.\.\(params\.replace \? \{ replace: true \} : \{\}\) \}, timeoutMs: SLOW_MODEL_MS/);
   assert.match(arionApi, /method: 'PATCH', body: params\.patch/);
-  assert.match(arionApi, /body: \{ itemIds: params\.itemIds \}/);
+  assert.match(arionApi, /body: \{ itemIds: params\.itemIds, \.\.\.\(params\.asked \? \{ asked: true \} : \{\}\) \}/); // asked: Ask IDA's own write (pass 3, 8 Dec)
   assert.match(arionApi, /ARION_PLAN_PATHS\.setupRead, method: 'POST', body, timeoutMs: SLOW_MODEL_MS/);
 });
 
