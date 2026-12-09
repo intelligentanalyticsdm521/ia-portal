@@ -217,11 +217,13 @@ export function rewriteOutcome(markAtSend: string | null | undefined, bodyNow: s
 export const SAME_WORDS_LINE = "The rewrite came back with the same words, so nothing changed. Press Send my notes and answers again, or change the words yourself in the plan.";
 
 /** "Rewritten with your notes and 2 of 7 answers." beside a rewrite (ask-ida-pass2-1208 item 4). PURE. */
-export function usedWords(item: { notes?: string | null; questions?: ReadonlyArray<{ a: string | null }> }): string {
+export function usedWords(item: { notes?: string | null; questions?: ReadonlyArray<{ a: string | null }>; draft_left_out?: string | null }): string {
   const qs = item.questions || [];
   const n = qs.filter((q) => q.a && q.a.trim()).length;
   const bits = [item.notes && item.notes.trim() ? "your notes" : "", n ? `${n} of ${qs.length} ${qs.length === 1 ? "answer" : "answers"}` : ""].filter(Boolean);
-  return bits.length ? `Rewritten with ${bits.join(" and ")} (used).` : "Rewritten.";
+  // What the writer could not use from the notes is said with it (Ask IDA pass 5: "(used)" read as every note applied).
+  const left = item.draft_left_out ? ` ${item.draft_left_out}` : "";
+  return bits.length ? `Rewritten with ${bits.join(" and ")} (used).${left}` : `Rewritten.${left}`;
 }
 
 /**

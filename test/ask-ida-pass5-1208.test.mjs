@@ -8,13 +8,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { EMPTY_STATE, SHARED_HISTORY_TITLE, LEGACY_SHARED_HISTORY_TITLE, deleteChat, isSharedEra, newChat, withoutMisfiledHistory } from "../src/lib/askArgus.ts";
+import { EMPTY_STATE, SHARED_HISTORY_TITLE, LEGACY_SHARED_HISTORY_TITLE, chatsShown, deleteChat, isSharedEra, newChat, withoutMisfiledHistory } from "../src/lib/askArgus.ts";
 import { historyChatId, importSharedConversation, withSharedHistory } from "../src/lib/argusDoChats.ts";
 import { createChatSession } from "../src/lib/askArgusSession.ts";
 import { dayFromSearch } from "../src/lib/scheduleDayLink.ts";
 import { DATE_RANGES, dateRange, datesFromSearch } from "../src/lib/salesForecast.ts";
 import { rewriteWaitWords } from "../src/lib/ownerWords.ts";
 import { DO_INTRO, businessWhereAsk, readPart, shownBullets } from "../src/lib/argusDo.ts";
+import { usedWords } from "../src/lib/contentState.ts";
+import { normalizePlanItems } from "../src/lib/agentKnowledge.ts";
 import { docRows, draftDocStatus } from "../src/lib/chatDocuments.ts";
 import { ABOUT_WORDS } from "../src/lib/askArgusBubble.ts";
 
@@ -124,6 +126,30 @@ test("a show card marked list keeps the mark (show only); its pieces are documen
   assert.match(card, /drafts=\{\(listOnly \? docRows\(shown\)/, "a list card's document cards include first drafts");
   assert.match(card, /act === "show" && !listOnly && shown\.filter/, "a list card draws no article");
   assert.match(card, /!asks && act !== "answer" && !listOnly && asking\[0\] && \(/, "a list card draws no questions form");
+});
+
+/* ── what the rewrite left out from the notes ───────────────────────────── */
+
+test("the new version says what the writer left out from the notes, beside what it used", () => {
+  const left = "Left out from your notes: the fall aeration special, because it is not in your approved offers.";
+  assert.equal(usedWords({ notes: "Make it shorter and mention our fall aeration special.", questions: [{ a: "x" }, { a: null }], draft_left_out: left }), `Rewritten with your notes and 1 of 2 answers (used). ${left}`);
+  assert.equal(usedWords({ notes: "n", questions: [] }), "Rewritten with your notes (used).");
+  const [row] = normalizePlanItems({ data: { items: [{ id: "00000000-0000-4000-8000-000000000001", item_id: "00000000-0000-4000-8000-000000000001", topic: "t", status: "drafted", draft_left_out: left }] } }, "arion.blog");
+  assert.equal(row?.draft_left_out ?? null, left);
+});
+
+/* ── a long chat list ───────────────────────────────────────────────────── */
+
+test("the chat list shows the newest 15 (and the open chat), then Show N older chats; a search shows every match", () => {
+  const list = Array.from({ length: 40 }, (_, i) => ({ id: `c${i}` }));
+  assert.deepEqual(chatsShown(list, { all: false, searching: false, activeId: null }).map((c) => c.id), list.slice(0, 15).map((c) => c.id));
+  assert.deepEqual(chatsShown(list, { all: false, searching: false, activeId: "c30" }).map((c) => c.id), [...list.slice(0, 15).map((c) => c.id), "c30"]);
+  assert.equal(chatsShown(list, { all: true, searching: false, activeId: null }).length, 40);
+  assert.equal(chatsShown(list, { all: false, searching: true, activeId: null }).length, 40);
+  assert.equal(chatsShown(list.slice(0, 16), { all: false, searching: false, activeId: null }).length, 16);
+  const page = readFileSync(new URL("../src/pages/argus/AskArgusPage.tsx", import.meta.url), "utf8");
+  assert.match(page, /chatsShown\(others, \{ all: allChats, searching: !!query\.trim\(\), activeId \}\)\.map\(chatButton\)/);
+  assert.match(page, /`Show \$\{others\.length - CHATS_SHOWN\} older chats`/);
 });
 
 /* ── a long permission card ─────────────────────────────────────────────── */
