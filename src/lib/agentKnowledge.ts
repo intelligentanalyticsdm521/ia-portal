@@ -625,6 +625,8 @@ export interface PlanItem {
   draft_status?: string | null;
   draft_title?: string | null;
   draft_body?: string | null;
+  /** Why a held draft is held (Ask IDA pass 6): the words the check quoted and its own instruction. */
+  draft_held?: Array<{ words: string; where: string | null; fix: string | null }>;
   /** What the writer left out from the owner's notes and why ("Left out from your notes: ..."; Ask IDA pass 5). */
   draft_left_out?: string | null;
   /** Where it lives once it went out (the website post's address), for the newsletter's recap (20 Nov 2026). */
@@ -667,6 +669,7 @@ export function normalizePlanItem(raw: unknown): PlanItem | null {
     draft_status: str(o.draft_status),
     draft_title: str(o.draft_title),
     draft_body: str(o.draft_body),
+    ...(list(o.draft_held).length ? { draft_held: list(o.draft_held).slice(0, 3).map((x) => { const h = obj(x); return { words: (str(h.words) || "").slice(0, 160), where: str(h.where), fix: str(h.fix) ? (str(h.fix) as string).slice(0, 220) : null }; }).filter((h) => h.words) } : {}),
     draft_left_out: /^Left out from your notes:/i.test(str(o.draft_left_out) || "") ? (str(o.draft_left_out) || "").slice(0, 400) : null,
     published_url: /^https?:\/\//.test(str(o.published_url) || "") ? str(o.published_url) : null,
     published_at: str(o.published_at),

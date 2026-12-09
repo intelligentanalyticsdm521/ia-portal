@@ -65,3 +65,10 @@ test("ask-ida-pass6-1209 once: an earlier show card for a piece a later one show
   const one = { ...asked, question: 2 };
   assert.equal(collapseRepeatedShows([{ from: "argus", parts: [show("s5", [ID])] }, { from: "argus", parts: [one] }])[0].parts[0].type, "content_action", "one question at a time is a different card");
 });
+
+import { monthState } from "../src/lib/contentState.ts";
+test("ask-ida-pass6-1209 held: the content state sent to IDA carries a held draft's words, only while it is held", () => {
+  const item = { item_id: ID, role_key: "arion.blog", status: "drafted", draft_status: "escalated", draft_title: "Lawn Science", topic: "t", planned_at: "2026-12-16T15:00:00.000Z", questions: [], draft_held: [{ words: "we noticed it", where: "the post", fix: "Write it as general advice." }] };
+  assert.deepEqual(monthState([item], "America/Chicago")[0].held, [{ words: "we noticed it", where: "the post", fix: "Write it as general advice." }]);
+  assert.equal(monthState([{ ...item, draft_status: "pending" }], "America/Chicago")[0].held, undefined);
+});

@@ -21,6 +21,8 @@ export interface StateRow {
   when: string; date: string | null; status: string; draft: string | null; yours: boolean; questions: string[];
   /** Which of its questions already have the owner's answer saved (ask-ida-pass2-1208: one at a time asks the next open one). */
   answered?: boolean[];
+  /** A held draft's reason (Ask IDA pass 6): the words the check quoted and what it says to change. */
+  held?: Array<{ words: string; where: string | null; fix: string | null }>;
   /** The website address once it went out (the newsletter recaps the month from these). */
   url?: string | null; published?: boolean;
 }
@@ -45,6 +47,7 @@ export function monthState(items: PlanItem[], tz: string | null): StateRow[] {
     status: i.status, draft: i.draft_status || null, yours: !!i.owner_input,
     questions: i.status === "questions" ? (i.questions || []).map((q) => q.q).slice(0, 10) : [],
     ...(i.status === "questions" ? { answered: (i.questions || []).slice(0, 10).map((q) => !!(q.a && q.a.trim())) } : {}),
+    ...(i.draft_status === "escalated" && i.draft_held && i.draft_held.length ? { held: i.draft_held } : {}),
     ...(i.published_url ? { url: i.published_url } : {}), ...(i.published_at ? { published: true } : {}),
   });
   return [...draftNumbers(drafted).map((x) => row(x.item)), ...draftNumbers(others).map((x) => row(x.item))];
