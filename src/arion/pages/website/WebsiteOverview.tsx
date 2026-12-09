@@ -64,6 +64,15 @@ export function WebsiteOverview() {
           <WebsiteInquiries siteId={activeSiteId} arionApi={arionApi} />
         </div>
       )}
+      {/* Below the inquiries, as it always was; it lives here too so nothing swaps it out. */}
+      {activeSiteId && (
+        <ConsultingUpsell
+          headline="Your website is the foundation: let {agency} handle hosting, security, and uptime"
+          subtext="Full-service managed WordPress with {agency}'s proactive monitoring. Zero downtime, automatic updates, quarterly optimization reviews."
+          serviceType="IT & Hosting Management"
+          triggerPage="website-overview"
+        />
+      )}
     </>
   );
 }
@@ -537,13 +546,6 @@ function WordPressSiteOverview() {
       {/* Website inquiries + the per-form "Send this form to my SPARK inbox"
           switch (features audit row 41, 2026-10-11). The only screen that
           shows an ARION-only business what its website took. */}
-      <ConsultingUpsell
-        headline="Your website is the foundation: let {agency} handle hosting, security, and uptime"
-        subtext="Full-service managed WordPress with {agency}'s proactive monitoring. Zero downtime, automatic updates, quarterly optimization reviews."
-        serviceType="IT & Hosting Management"
-        triggerPage="website-overview"
-      />
-
       {psL && <div style={{ padding: 6, fontSize: 11, color: '#94A3B8' }}>Checking plugin status…</div>}
 
       {/* Apply / Restore IA Defaults modal */}

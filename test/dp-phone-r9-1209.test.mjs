@@ -85,7 +85,54 @@ test("8 The Overview keeps its inquiries mounted beside the overview, not inside
 
 test("9 A page piece that mounts right after another reuses the site list read (8 s); an explicit refresh asks again", () => {
   const c = src("src/arion/useArionContext.ts");
-  assert.match(c, /SITES_REUSE_MS = 8000/);
+  assert.match(src("src/arion/sitesCache.ts"), /SITES_REUSE_MS = 8000/);
   assert.match(c, /refresh\(\{ reuse: true \}\)/);
-  assert.match(c, /const hit = reuse \? sitesRecent\.get\(key\) : undefined;/);
+  assert.match(c, /const hit = reuse \? recentSites</);
+});
+
+test("10 Overview on a WordPress site: the inquiries, then the Consulting upsell, both outside the part that swaps for Loading", () => {
+  const w = src("src/arion/pages/website/WebsiteOverview.tsx");
+  const i = w.indexOf("<WordPressSiteOverview />");
+  const inq = w.indexOf("<WebsiteInquiries siteId={activeSiteId}", i);
+  const up = w.indexOf("<ConsultingUpsell", i);
+  assert.ok(i > 0 && inq > i && up > inq, "overview, then inquiries, then the upsell");
+  const wp = w.slice(w.indexOf("function WordPressSiteOverview"));
+  assert.doesNotMatch(wp, /<ConsultingUpsell/);
+});
+
+// Every writer that can change the site list, and the layer it goes through. A write under /arion/sites in any of the three
+// request layers throws the recent site list away (forgetSitesCache), and an explicit refresh() never reuses it.
+const WRITERS = [
+  ["Add a website (add-website, check-domain, followups)", "src/arion/addWebsite/addWebsiteApi.ts", /writesSiteList\(init\.method, '\/arion\/sites\/add-website'\)/],
+  ["Provision a site (POST /arion/sites/provision)", "src/lib/arionApi.ts", /writesSiteList\(params\.method, params\.path\)/],
+  ["Staging create, sync, push, switch; publish; mode (siteOps)", "src/arion/sites/siteOpsApi.ts", /writesSiteList\(init\.method, path\)/],
+];
+test("11 Every site add / staging writer forgets the recent site list", () => {
+  for (const [what, file, re] of WRITERS) {
+    const t = src(file);
+    assert.match(t, re, what);
+    assert.match(t, /forgetSitesCache/, what);
+  }
+  // the three layers are the only code that talks to /arion/sites with a write: nothing else may fetch it directly
+  const callers = ["src/pages/sites/AddWebsiteFlow.tsx", "src/pages/sites/AddSiteFlow.tsx", "src/arion/sites/StagingControls.tsx"];
+  for (const f of callers) assert.doesNotMatch(src(f).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""), /fetch\(/, `${f} writes through a request layer`);
+  assert.match(src("src/arion/useArionContext.ts"), /reuse = !!\(opts && typeof opts === 'object'/);
+});
+
+test("12 What counts as a write to the site list", async () => {
+  const { writesSiteList } = await import("../src/arion/sitesCache.ts");
+  assert.equal(writesSiteList("POST", "/arion/sites/add-website"), true);
+  assert.equal(writesSiteList("POST", "/arion/sites/provision"), true);
+  assert.equal(writesSiteList("POST", "/arion/sites/ABC/staging/create"), true);
+  assert.equal(writesSiteList("PATCH", "/arion/sites/ABC"), true);
+  assert.equal(writesSiteList("DELETE", "/arion/sites/ABC"), true);
+  assert.equal(writesSiteList("GET", "/arion/sites"), false);
+  assert.equal(writesSiteList(undefined, "/arion/sites"), false);
+  assert.equal(writesSiteList("POST", "/arion/seo/ai-prompts"), false);
+});
+
+test("13 No Portal code renames or deletes a website (if one is added it goes through a layer that forgets the list, and this list grows)", () => {
+  const a = src("src/lib/arionApi.ts");
+  assert.doesNotMatch(a, /method: .(DELETE|PATCH|PUT).[^\n]*path: `\/arion\/sites\/\$\{[^}]*\}`/);
+  assert.doesNotMatch(a, /path: `\/arion\/sites\/\$\{[^}]*\}`[^\n]*method: .(DELETE|PATCH|PUT)./);
 });

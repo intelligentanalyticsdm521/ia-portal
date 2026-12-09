@@ -9,6 +9,7 @@
  */
 import { useCallback, useMemo } from 'react';
 import { shareInFlight } from '../../lib/newestRead';
+import { forgetSitesCache, writesSiteList } from '../sitesCache';
 import { useAppState } from '../../app/AppState';
 import { useAccessToken } from '../../auth/useAccessToken';
 import { emergencyActAsHeaders } from '../../lib/emergencyActAs';
@@ -252,7 +253,11 @@ export function useSiteOps() {
   }, [activeTenantId, baseUrl, getToken]);
   /* The same read asked twice at once is one request (Codex phone r8, 9 Dec 2026). */
   const request = useCallback(<T,>(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<T> => {
-    if ((init.method && init.method !== 'GET') || init.body !== undefined) return requestOnce<T>(path, init);
+    if ((init.method && init.method !== 'GET') || init.body !== undefined) {
+      const done = requestOnce<T>(path, init);
+      if (writesSiteList(init.method, path)) void done.then(forgetSitesCache, forgetSitesCache);
+      return done;
+    }
     return shareInFlight(siteGetsInFlight, `${activeTenantId || ''}|${baseUrl}${path}`, () => requestOnce<T>(path, init)) as Promise<T>;
   }, [requestOnce, activeTenantId, baseUrl]);
 

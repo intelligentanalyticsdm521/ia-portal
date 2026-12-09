@@ -5,6 +5,7 @@ import { useAccessToken } from '../auth/useAccessToken';
 import { getViewAsTenantId } from '../lib/viewAsTenant';
 import { defaultSite, primarySiteId } from './siteLabel';
 import { shareInFlight } from '../lib/newestRead';
+import { SITES_REUSE_MS, recentSites, rememberSites } from './sitesCache';
 import { useBusinessWebsite } from '../lib/businessContact';
 import {
   ArionApiError,
@@ -173,15 +174,12 @@ import {
  * page piece that calls this hook). Callers that ask while a read is in flight share its answer.
  */
 const sitesInFlight = new Map<string, Promise<Awaited<ReturnType<typeof listArionSites>>>>();
-const sitesRecent = new Map<string, { at: number; res: Awaited<ReturnType<typeof listArionSites>> }>();
-/** A page piece that mounts right after another read the list (the overview swaps itself for Loading and mounts again) reuses
- *  an answer this young; an explicit refresh() always asks again. */
-export const SITES_REUSE_MS = 8000;
+export { SITES_REUSE_MS };
 export function sharedListArionSites(p: Parameters<typeof listArionSites>[0], reuse = false) {
   const key = `${p.baseUrl}|${p.tenantId}`;
-  const hit = reuse ? sitesRecent.get(key) : undefined;
-  if (hit && Date.now() - hit.at < SITES_REUSE_MS) return Promise.resolve(hit.res);
-  return shareInFlight(sitesInFlight, key, () => listArionSites(p).then((res) => { sitesRecent.set(key, { at: Date.now(), res }); return res; }));
+  const hit = reuse ? recentSites<Awaited<ReturnType<typeof listArionSites>>>(key) : undefined;
+  if (hit) return Promise.resolve(hit);
+  return shareInFlight(sitesInFlight, key, () => listArionSites(p).then((res) => { rememberSites(key, res); return res; }));
 }
 
 export function useArionContext() {
