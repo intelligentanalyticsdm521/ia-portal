@@ -5,7 +5,7 @@ import { HELD_INVITE_OFF, HELD_NO_INVITE, heldPill, isHeld, isInactive, onTheCre
 import { WorkerRecordSummary } from "../../components/oliver/WorkerRecordSummary";
 // STELLA Payroll (plans mockup part 7, approved 7 Dec 2026): Last day worked, and the final pay prompt. Shows only
 // for a business that added STELLA Payroll.
-import { WorkerLastDay, WorkerFinalPayJump, commitPendingLastDay } from "../../components/stella/PayrollFinalPay";
+import { WorkerLastDay, WorkerEndEmployment, commitPendingLastDay } from "../../components/stella/PayrollFinalPay";
 import { OliverTimeOffRequestsPage } from "./OliverTimeOffRequestsPage";
 import { PAY_TYPE_OPTIONS, payTypesFor, workerPayWords, type PayType } from "../../lib/payEstimate";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -430,6 +430,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
   const [slots, setSlots] = useState<AvailabilitySlot[]>([]);
   const [loading, setLoading] = useState(!isNew);
   const [busy, setBusy] = useState(false);
+  const [ending, setEnding] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [limit, setLimit] = useState<PlanLimit | null>(null);
 
@@ -578,6 +579,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
       title={isNew ? "Add worker" : `${worker.first_name} ${worker.last_name}`}
       subtitle={isNew ? "Add a new team member" : worker.email}
       width="xl"
+      headerActions={!isNew ? <WorkerEndEmployment ending={ending} onToggle={() => setEnding((v) => !v)} /> : undefined}
       footer={
         <>
           <span data-tour="oliver-worker-cancel"><Button variant="ghost" onClick={onClose}>Cancel</Button></span>
@@ -588,6 +590,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
       {err && <div className="mb-4 rounded-lg bg-red-50 ring-1 ring-red-200 px-4 py-2 text-sm text-red-800">{err}</div>}
       {limit && <PlanLimitBox limit={limit} className="mb-4" testid="add-worker-limit" />}
 
+      <div className={`flex flex-col${ending ? " [&>*:not([data-end-employment-pane])]:hidden" : ""}`} data-worker-body data-ending={ending ? "1" : "0"}>
       {!isNew && (
         <WorkerRecordSummary
           worker={worker}
@@ -595,7 +598,6 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
           get={api.get}
         />
       )}
-      {!isNew && <WorkerFinalPayJump />}
 
       <section className="space-y-4">
         <h3 className="text-sm font-semibold uppercase tracking-wide text-oliver-teal">Profile</h3>
@@ -845,7 +847,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
         <p className="text-xs text-slate-500">Save to apply changes. Auto-scheduling uses these windows + existing job assignments to place new requests.</p>
       </section>
 
-      {!isNew && <WorkerLastDay workerId={worker.id} />}
+      {!isNew && <div style={{ order: ending ? -1 : 0 }} data-end-employment-pane={ending ? "1" : "0"}><WorkerLastDay workerId={worker.id} focusOnOpen={ending} /></div>}
 
       {!isNew && (
         <WorkerRemovalPanel
@@ -855,6 +857,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, onRemoved, api, locations, d
           onDone={(text) => { onRemoved?.(text); onSaved(); }}
         />
       )}
+      </div>
     </DetailDrawer>
   );
 }

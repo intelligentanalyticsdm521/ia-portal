@@ -143,7 +143,7 @@ export const PAYROLL_PLANS_PARITY: readonly PlansParityRow[] = Object.freeze([
     markers: [{ file: PEOPLE, text: "sees their own stub each payday in the crew app's Pay tab" }] },
   { n: "D6", part: "The 7 decisions", approved: "6. Earlier pay this year", status: "gains",
     now: "Setup step 5; People > the person > Payroll details", what: "Typed totals on every plan; IDA reads the old reports on Authority.",
-    markers: [{ file: PEOPLE, text: "data-tour=\"payroll-person-earlier-pay\"" }, { file: PEOPLE, text: "data-tour=\"payroll-person-earlier-save\"" }, { file: RUN, text: "data-tour=\"payroll-earlier-save\"" },
+    markers: [{ file: PEOPLE, text: "data-tour=\"payroll-person-earlier-pay\"" }, { file: "pages/stella/payroll/EarlierPayEditor.tsx", text: "data-tour=\"payroll-person-earlier-save\"" }, { file: RUN, text: "data-tour=\"payroll-earlier-save\"" },
       { file: RUN, text: "if (params.get(\"step\") === \"switch\") return <PayrollSwitchPage />;" }] },
   { n: "D7", part: "The 7 decisions", approved: "7. \"Needs a look\" instead of \"Check\"", status: "port",
     now: "Start a payroll run", what: "As approved.",

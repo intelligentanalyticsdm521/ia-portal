@@ -18,15 +18,15 @@ test("r4-2. an extra check begun from final pay closes back to the worker", () =
   assert.match(s, /reason"\) === "final_pay"\) navigate\(`\/app\/services\/oliver_workers\?worker=/);
 });
 test("r4-3. Pay earlier this year is one compact grid, labels left and amounts beside, 2-column rows on a phone", () => {
-  const s = rd("src/pages/stella/payroll/StellaPayrollPeoplePage.tsx");
+  const s = rd("src/pages/stella/payroll/EarlierPayEditor.tsx"); // payroll r9: the grid moved into the shared editor (More totals)
   assert.match(s, /data-opening-grid/);
   assert.match(s, /data-opening-row=\{k\}/);
   assert.match(s, /gridTemplateColumns: "minmax\(0,1fr\) 112px"/);
-  assert.ok(!/data-opening-tabs|openingTab/.test(s));
+  assert.ok(!/data-opening-tabs|openingTab/.test(s), "the other totals are one grid; only the quarters get phone tabs (r9)");
 });
 test("r4-4. each import-results row has Enter <name>'s totals, opening that person's boxes", () => {
   const s = rd("src/pages/stella/payroll/PayrollSwitchPage.tsx");
-  assert.match(s, /data-switch-enter-totals/); assert.match(s, /focus="earlier"/); // payroll r6: a button that opens the window in place
+  assert.match(s, /data-switch-enter-totals/); assert.match(s, /<EarlierPayDrawer/); // payroll r9: a sheet over the list, not the person window
   assert.match(rd("src/pages/stella/payroll/StellaPayrollPeoplePage.tsx"), /focus === "earlier"/);
 });
 test("r4-5. the extra check form has a live checklist, tick or circle per requirement", () => {

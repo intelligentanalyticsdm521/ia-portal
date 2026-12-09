@@ -251,7 +251,7 @@ test("part 7: Extra check: the fields, the worked-out lines as they change, two 
 });
 
 test("part 7: Workers: Last day worked shows only with STELLA Payroll; the prompt's rows, PTO question, two choices, Later / Set final pay; Final pay on the People card", () => {
-  assert.match(read("src/pages/oliver/OliverWorkersPage.tsx"), /\{!isNew && <WorkerLastDay workerId=\{worker\.id\} \/>\}/);
+  assert.match(read("src/pages/oliver/OliverWorkersPage.tsx"), /<WorkerLastDay workerId=\{worker\.id\} focusOnOpen=\{ending\} \/>/);
   assert.match(FINAL, /const on = !!overview\?\.addon \|\| !!info\?\.on;\s*if \(!on\) return null;/);
   assert.match(FINAL, /\$\{path\}\?last_day=\$\{encodeURIComponent\(lastDay\)\}/); assert.match(FINAL, /if \(!d\?\.on\) return;/);
   for (const w of ["p.deadline_words", "p.rows", "p.total", "p.pto.ask_policy_words", "p.pto.hours_label", "p.pto.hint", "p.choices", "p.crew_words", "p.later_label", "p.set_label"]) assert.ok(FINAL.includes(w), w);

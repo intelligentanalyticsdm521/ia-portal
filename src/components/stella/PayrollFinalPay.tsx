@@ -7,7 +7,7 @@
 // or now as an extra check), the crew app line, Later / Set final pay.
 // A business without STELLA Payroll sees nothing new on the Workers window (the server answers on: false).
 // The words are the server's (GET /ledger/payroll/stella/people/:id/final-pay?last_day=).
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { usePayrollApi } from "../../hooks/usePayrollApi";
@@ -34,25 +34,21 @@ export async function commitPendingLastDay(workerId: string): Promise<boolean> {
   return fn ? fn() : false;
 }
 
-/** Top of the Workers record window: one link to "Last day worked" (the final pay section sat near the bottom of a long dialog; Codex 8 Dec 2026). Draws nothing without STELLA Payroll. */
-export function WorkerFinalPayJump() {
+/** Top of the Workers record window, next to the name (payroll r9, Codex r8 final-pay layout 3): End employment. It shows only the Last day worked
+ *  pane (the last-day box first, then the final pay panel) so nobody scrolls a long profile; the same button, now Back to profile, returns.
+ *  Draws nothing without STELLA Payroll. */
+export function WorkerEndEmployment({ ending, onToggle }: { ending: boolean; onToggle: () => void }) {
   const overview = useStellaPayroll(useEffectiveTenantId());
   if (!overview?.addon) return null;
-  const go = () => {
-    const sec = document.querySelector<HTMLElement>('[data-tour="worker-last-day"]');
-    if (!sec) return;
-    sec.scrollIntoView({ behavior: "smooth", block: "start" });
-    sec.querySelector<HTMLElement>("input")?.focus({ preventScroll: true });
-  };
   return (
-    <div className="mb-3" data-tour="worker-final-pay-jump">
-      <button type="button" className={outline} onClick={go}>{PW.finalPay}: {PW.lastDay.toLowerCase()}</button>
-    </div>
+    <button type="button" className={outline} onClick={onToggle} aria-pressed={ending} data-tour="worker-end-employment" data-end-employment>
+      {ending ? "Back to profile" : "End employment"}
+    </button>
   );
 }
 
 /** The Workers record window's section. Draws nothing until the server says STELLA Payroll is on for this business. */
-export function WorkerLastDay({ workerId }: { workerId: string }) {
+export function WorkerLastDay({ workerId, focusOnOpen }: { workerId: string; focusOnOpen?: boolean }) {
   const { get, ready } = useStellaApi();
   const { send } = usePayrollApi();
   const navigate = useNavigate();
@@ -60,6 +56,9 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
   const overview = useStellaPayroll(useEffectiveTenantId());
   const path = `/ledger/payroll/stella/people/${encodeURIComponent(workerId)}/final-pay`;
   const [info, setInfo] = useState<FinalPayData | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  // End employment opens this pane with the last-day box first, ready to type in.
+  useEffect(() => { if (focusOnOpen) sectionRef.current?.querySelector<HTMLInputElement>("input[type=date]")?.focus({ preventScroll: true }); }, [focusOnOpen, info]);
   /** The last day as the window opened: Cancel puts it back in one press. */
   const [originalDay, setOriginalDay] = useState<string | null>(null);
   const [day, setDay] = useState("");
@@ -178,7 +177,7 @@ export function WorkerLastDay({ workerId }: { workerId: string }) {
 
   const p = prompt;
   return (
-    <section className="mt-6 space-y-3 pt-4 border-t border-gray-200" data-tour="worker-last-day">
+    <section ref={sectionRef} className="mt-6 space-y-3 pt-4 border-t border-gray-200" data-tour="worker-last-day">
       <div>
         <h3 className="text-sm font-semibold uppercase tracking-wide text-oliver-teal">{PW.lastDay}</h3>
         <p className="text-xs text-slate-500 mt-1">When someone leaves, set their last day. IDA asks how to pay their final pay.</p>
