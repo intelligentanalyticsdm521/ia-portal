@@ -220,6 +220,11 @@ export function PlaybookCardView({ card, answered = null, busy = false, onAnswer
                 {card.totals.map((t, i) => <tr key={`t${i}`} className="font-bold"><td className="py-1 pr-2">{t.label}</td><td className="py-1 text-right tabular-nums">{t.amount}</td></tr>)}
               </tbody>
             </table>
+            {card.priceNeeded && (
+              <div className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[12px] text-amber-900" role="status" data-card-price-needed>
+                <b>{card.priceNeeded}</b>{card.priceNote ? <span className="block">{card.priceNote}</span> : null}
+              </div>
+            )}
             {card.detailsNeeded && (
               <div className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[12px] text-amber-900" role="status" data-card-details-needed>
                 <b>{card.detailsNeeded}</b>{card.note ? <span className="block">{card.note}</span> : null}
@@ -228,7 +233,9 @@ export function PlaybookCardView({ card, answered = null, busy = false, onAnswer
             <div className="mt-2 flex flex-wrap gap-1.5">
               {card.detailsNeeded
                 ? <Dark disabled={off} onClick={() => send({ finish: true }, w.finish || "Finish the customer")} data-card-finish>{w.finish || "Finish the customer"}</Dark>
-                : <Dark disabled={off} onClick={() => send({ review: true }, w.review || "Review and send")} data-card-review>{w.review || "Review and send"}</Dark>}
+                : card.priceNeeded
+                  ? null
+                  : <Dark disabled={off} onClick={() => send({ review: true }, w.review || "Review and send")} data-card-review>{w.review || "Review and send"}</Dark>}
               {card.open && (
                 <Link to={card.open.href} onClick={() => onOpen?.(card.open!.href)} className={PLAIN} data-card-open>
                   <ExternalLink className="h-3 w-3" aria-hidden />{card.open.label}
