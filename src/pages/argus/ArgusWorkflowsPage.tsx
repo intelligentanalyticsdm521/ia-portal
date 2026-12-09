@@ -89,6 +89,12 @@ function Refusal({ lines }: { lines: string[] | undefined }) {
 
 const itemKey = (i: NeedsYouItem) => (i.kind === "held" ? `held:${i.run_id}` : `unmatched:${i.unmatched_id}`);
 
+export type WorkflowsShow = "all" | "agents" | "workflows";
+/** ?show= on Workflows > All. PURE. */
+export function workflowsShowFrom(v: string | null): WorkflowsShow {
+  return v === "agents" || v === "workflows" ? v : "all";
+}
+
 export function ArgusWorkflowsPage() {
   const { get, post, put, ready } = useSparkApi();
   const team = useTeamApi();
@@ -108,6 +114,11 @@ export function ArgusWorkflowsPage() {
   // Needs you → the agent chip, kept in the URL (?from=arion; an old ?from=web still works).
   const picked: AgentKey | null = agentKeyOf(params.get("from"));
   const pick = (k: AgentKey | null) => setParams(k ? { tab: "needs-you", from: k } : { tab: "needs-you" }, { replace: true });
+
+  // All: Everything, Agents (the roles) or Workflows, kept in the address (?show=agents). Agent output r3 (9 Dec 2026): the
+  // agents sat below a long run of workflows; "Agents" is one press.
+  const show = workflowsShowFrom(params.get("show"));
+  const setShow = (v: WorkflowsShow) => setParams(v === "all" ? {} : { show: v }, { replace: true });
 
   // The switched-on roles (ARGUS → Agents), one row each on All.
   const [jobs, setJobs] = useState<JobView[]>([]);
@@ -340,6 +351,17 @@ export function ArgusWorkflowsPage() {
         </div>
       )}
 
+      {tab === "all" && !productFilter && !loading && !noSpark && jobs.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="What to list" data-workflows-show>
+          {([["all", "Everything"], ["agents", `Agents ${jobs.length}`], ["workflows", "Workflows"]] as Array<[WorkflowsShow, string]>).map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)} data-workflows-show-chip={k}
+              className={`rounded-full px-3 py-1 text-[11px] font-semibold ring-1 ${show === k ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {tab === "all" && productFilter && (
         <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-4 py-2.5 text-xs text-slate-700 ring-1 ring-slate-200" data-workflows-filter={productFilter}>
           <span className="flex-1">
@@ -357,13 +379,13 @@ export function ArgusWorkflowsPage() {
           namePlaceholder={WORKFLOW_PRODUCT_FILTERS[productFilter].placeholder}
           emptyWords={`No ${WORKFLOW_PRODUCT_FILTERS[productFilter].name} workflows yet. Start one with New workflow, or from a template. A workflow made elsewhere with a ${WORKFLOW_PRODUCT_FILTERS[productFilter].name} step shows here too.`} />
         </PlanWall>
-      ) : (
+      ) : show === "agents" ? null : (
         <FlowsList title="Workflows" noun="workflow" eyebrow="ARGUS · Workflow" product="argus" templates
           emptyWords="No workflows yet. Start one from a template; a workflow made in SPARK on the Journeys page shows here too." />
       ))}
 
-      {!loading && tab === "all" && !productFilter && (
-        <div className="mb-3 space-y-3">
+      {!loading && tab === "all" && !productFilter && show !== "workflows" && (
+        <div className="mb-3 space-y-3" data-workflows-agents>
           {jobsError && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-rose-50 px-4 py-2.5 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">
               <span className="flex-1">{jobsError}</span>
@@ -394,7 +416,7 @@ export function ArgusWorkflowsPage() {
         </div>
       )}
 
-      {!loading && !noSpark && !loadError && tab === "all" && !productFilter && (
+      {!loading && !noSpark && !loadError && tab === "all" && !productFilter && show !== "agents" && (
         <div className="space-y-3">
           {workflows.length === 0 && jobs.length === 0 && !jobsLoading && (
             <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700 ring-1 ring-slate-200">

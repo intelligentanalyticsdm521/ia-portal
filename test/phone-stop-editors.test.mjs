@@ -253,7 +253,7 @@ describe("C. at 800 wide (a tablet) nothing is stopped", () => {
       await settle();
       assert.equal(stopOf(), null);
       if (process.env.DEBUG_STOP) console.log(name, JSON.stringify(m.host.innerHTML.slice(0, 300)), document.body.children.length, ui.builderIsOpen());
-      assert.ok(m.host.textContent.length > 0 || ui.builderIsOpen() || m.host.querySelector("[data-editor-threw]"), "the editor drew something (or tried to)");
+      assert.ok(m.host.textContent.length > 0 || ui.builderIsOpen() || document.body.querySelector('[role="dialog"]') || m.host.querySelector("[data-editor-threw]"), "the editor drew something (or tried to)");
     });
   }
   test("C the gate itself: the child at 800 and at 1280, the stop at 767 and below", async () => {

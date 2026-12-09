@@ -14,6 +14,7 @@
 //   - Esc to close, click-outside to close (with the drag-text safe-guard
 //     pattern OLIVER's DetailDrawer already used).
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useBreakpoint } from "../hooks/useBreakpoint";
 // The size table lives in its own module so a test can drive it without a DOM
@@ -176,6 +177,12 @@ const HEADER_FG_RESET = {
   "--iadm-head-btn-border": "initial",
 } as React.CSSProperties;
 
+/* Agent output r3 (Codex 9 Dec 2026, Social Hub > Edit the draft): the docked Ask IDA panel is
+   `fixed z-[9000]` and sat OVER every ordinary dialog (z-50), so Cancel and Close could not be
+   clicked. One home: a dialog with no explicit z now sits above the panel. (A full-bleed builder
+   stays at 70 on purpose: the Ask bubble floats over it.) */
+export const MODAL_OVER_ASK_IDA_Z = 9100;
+
 export function IadmModal({
   open, onClose, product, eyebrow, title, subtitle,
   headerActions, chrome, footer, size = "lg", z, wrapHeader = false, brand, dirty, onSaveBeforeClose, children,
@@ -238,7 +245,7 @@ export function IadmModal({
   const width = isPhone ? "100vw" : wide ? dims.widthAtWide! : dims.width;
   const sheet = isPhone;
 
-  return (
+  const node = (
     <div
       role="dialog"
       aria-modal="true"
@@ -256,7 +263,7 @@ export function IadmModal({
            (ConsultantModeBanner, sticky at z 60); at z-50 the strip covered
            the editor's top bar (Menu, Send, Measure the property) in a client
            workspace (D-BUILDER-UNDER-WORKSPACE-BANNER, 2 Nov 2026). */
-        ...(z === undefined ? (dims.fullBleed ? { zIndex: 70 } : null) : { zIndex: z }),
+        ...(z === undefined ? (dims.fullBleed ? { zIndex: 70 } : { zIndex: MODAL_OVER_ASK_IDA_Z }) : { zIndex: z }),
       }}
       onMouseDown={onBackdropDown}
       onMouseUp={onBackdropUp}
@@ -386,6 +393,10 @@ export function IadmModal({
       )}
     </div>
   );
+  // On the page itself, never inside whatever opened it: a dialog nested in a fixed panel (the draft drawer is z-44) shared that
+  // panel's stacking and sat under the docked Ask IDA (z-45), so Cancel and Close could not be clicked (agent output r3).
+  // (A full-bleed builder stays where it is: it is not opened from inside a drawer.)
+  return typeof document !== "undefined" && !dims.fullBleed ? createPortal(node, document.body) : node;
 }
 
 /**

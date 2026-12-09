@@ -113,6 +113,13 @@ export function plainCaption(md: string | null | undefined): string {
     .trim();
 }
 
+/** True when every channel the draft goes on has its own words (so no one body is "the default"). PURE. */
+export function draftHasOwnWords(channels: ReadonlyArray<string> | null | undefined, captions: Record<string, string> | null | undefined): boolean {
+  const list = (channels || []).filter(Boolean);
+  if (!list.length || !captions) return false;
+  return list.every((c) => typeof captions[c] === "string" && captions[c].trim() !== "");
+}
+
 /** The channel's own caption, else the post's one body. */
 export function captionFor(view: Pick<DraftView, "captions" | "body">, channel: string): string {
   const own = view.captions?.[channel];
@@ -513,6 +520,17 @@ export function recheckSaid(r: Recheck | null, wasHeld: boolean): { ok: boolean;
   if (!r) return { ok: true, words: "Saved. IDA checks the words again when you press Approve." };
   if (!r.held) return { ok: true, words: "Saved. IDA checked the words again and nothing trips the rules now, so the hold is gone. You can approve it." };
   return { ok: false, words: `Saved. IDA checked the words again and it is still held. ${r.words || "Something in it still trips one of your rules."}` };
+}
+
+/**
+ * What would clear a hold that is about a statement the business cannot back (a named university or agency, research, or its
+ * own practice, with no source): say what to do for each place, since the editor shows no source (agent output r3, 9 Dec
+ * 2026: "held on an NDSU Extension statement" with nothing saying how to clear it). Null for any other hold. PURE.
+ */
+export function clearsWords(words: string | null | undefined): string | null {
+  const t = str(words) || "";
+  if (!/cannot back|no source given/i.test(t)) return null;
+  return "To clear each one: take the claim out, or say it as plain advice that names no university or agency, or name its source by adding it under Proof you allow in Your business. Then save: IDA checks them again.";
 }
 
 /**

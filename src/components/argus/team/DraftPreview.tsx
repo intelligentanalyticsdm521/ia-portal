@@ -24,6 +24,7 @@ import {
   hashtagCount, mockupChannels, pictureRatio, plainCaption, previewAnswer, type CarouselSlide, type DraftKind, type DraftView, type PreviewAnswer, type PreviewDevice,
 } from "../../../lib/draftPreview";
 import { inboxPreview } from "../../../design/email/inboxPreview";
+import type { MergeSample } from "../../../design/email/mergeTags";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { CarouselStrip, ReelPlayer } from "../../social/SocialMedia";
 
@@ -315,11 +316,18 @@ function SocialPreview({ view, brand }: { view: DraftView; brand: MockupBrand })
 
 // ── Email ───────────────────────────────────────────────────────────────────
 
+/** The merge sample a draft preview fills with: the sender's tags are the business's own name. PURE. */
+export function senderSample(name: string | null | undefined): MergeSample | undefined {
+  const n = String(name || "").trim();
+  return n ? { values: { "my business name": n, "your business name": n } } : undefined;
+}
+
 function EmailPreview({ view, brand }: { view: DraftView; brand: MockupBrand }) {
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [dark, setDark] = useState(false);
   const sent = useMemo(() => emailDocument(view.bodyHtml || view.body), [view.bodyHtml, view.body]);
-  const shown = useMemo(() => inboxPreview(sent, device === "phone" ? "mobile" : "apple", { dark }), [sent, device, dark]);
+  // The sender's own tags are THIS business, never the sample "Your Business" (agent output r3, 9 Dec 2026).
+  const shown = useMemo(() => inboxPreview(sent, device === "phone" ? "mobile" : "apple", { dark, sample: senderSample(brand.name) }), [sent, device, dark, brand.name]);
   const from = view.fromName || brand.name;
   return (
     <div className="space-y-2" data-draft-preview="email">

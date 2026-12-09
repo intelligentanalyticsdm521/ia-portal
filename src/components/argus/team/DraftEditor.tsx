@@ -33,7 +33,7 @@ import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { statusOfError, type DecideEdits } from "../../../lib/team";
 import {
   arionEditPath, arionKeepPath, arionPlanItemPath, arionRewritePath, answerWords, blogBodyHtml, blogPatchBody,
-  canTellArion, emailPatchBody, heldQuotes, plainCaption, recheckOf, recheckSaid, samePickerTime, socialPatchBody, tellBody, whenBoxOf, TELL_WORDS,
+  canTellArion, emailPatchBody, clearsWords, heldQuotes, plainCaption, recheckOf, recheckSaid, samePickerTime, socialPatchBody, tellBody, whenBoxOf, TELL_WORDS,
   type DraftKind, type DraftView,
 } from "../../../lib/draftPreview";
 import { formatInZone, isoToZoneInput, zoneInputToIso } from "../../../lib/agentKnowledge";
@@ -74,10 +74,14 @@ export function HeldNote({ words }: { words: string }) {
       <p className="font-semibold">This draft is held. Change the words below, then save: IDA checks them again and the hold clears when nothing trips.</p>
       <p className="mt-1">{words}</p>
       {quotes.length > 0 && (
-        <ul className="mt-1.5 list-disc space-y-0.5 pl-5" data-held-words>
-          {quotes.map((q) => <li key={q}>Find and change: <mark className="rounded bg-amber-200 px-1">{q}</mark></li>)}
-        </ul>
+        <>
+          {quotes.length > 1 && <p className="mt-1.5 font-semibold" data-held-count>{quotes.length} places to change, all listed here:</p>}
+          <ul className="mt-1.5 list-disc space-y-0.5 pl-5" data-held-words>
+            {quotes.map((q) => <li key={q}>Find and change: <mark className="rounded bg-amber-200 px-1">{q}</mark></li>)}
+          </ul>
+        </>
       )}
+      {clearsWords(words) && <p className="mt-1.5" data-held-clears>{clearsWords(words)}</p>}
     </div>
   );
 }

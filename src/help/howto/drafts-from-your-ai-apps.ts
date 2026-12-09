@@ -82,6 +82,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Digital Presence → Creative Studio → Social Hub, press Drafts, then Open the drafts on the batch.",
+        "Open a draft and each network's tab says how many words IDA's brand check flagged on it (for example Facebook, 3 flagged). The words it flags are marked in that network's own text, and the line under the tabs says what it found, or that nothing is flagged, with a link to the other networks that have flags. The previews show each network's own words, the same ones the check reads and that go out.",
         "Off brand and drift are listed first. Why? on a row says what pushed IDA's brand check down, in plain words.",
         "Press On brand or Off brand on a draft. Off brand asks why: Too salesy, Not how we talk, Wrong facts, Too long, Words we don't use, Other. A mark never deletes or skips a draft; the line under the list says how many marks IDA has learned from.",
         "Use the filters to narrow the list: From (All, the batch, Written by IDA, Written by you) and Brand fit (All, Off brand or drift, Not marked).",

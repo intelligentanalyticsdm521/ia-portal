@@ -18,7 +18,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { openAskArgus } from "../../lib/askArgusOpen";
-import { NETWORK_NAMES, bandWords, composerDraftOf, whyWords, editSavedWords, editedTexts, firstLine, historyWords, rewriteAsk, rewriteUsageWords, type DraftDetail, type Fix, type Mark } from "../../lib/handoffBatches";
+import { NETWORK_NAMES, bandWords, composerDraftOf, flagCounts, flaggedReasons, flagsOfNetwork, markWords, quotedWords, whyWords, editSavedWords, editedTexts, firstLine, historyWords, rewriteAsk, rewriteUsageWords, type DraftDetail, type Fix, type Mark } from "../../lib/handoffBatches";
 import { SocialComposerModal } from "./SocialComposerModal";
 import { useMockupBrand } from "../../hooks/useMockupBrand";
 import type { DraftView } from "../../lib/draftPreview";
@@ -88,6 +88,12 @@ export function HandoffDraftPanel({ itemId, onClose, onChanged }: { itemId: stri
   if (error) return <Shell onClose={onClose}><p className="text-sm text-red-700" role="alert">{error}</p></Shell>;
   if (!d) return <Shell onClose={onClose}><p className="inline-flex items-center gap-1 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />Reading the draft...</p></Shell>;
   const text = d.texts[net] ?? Object.values(d.texts)[0] ?? "";
+  // The check beside the words it read: this network's flags (and the words they quote, marked), and where the others are.
+  const nets = Object.keys(d.texts).filter((n) => n !== "any");
+  const flags = flaggedReasons(d.band, d.reasons);
+  const counts = flagCounts(flags, nets);
+  const netFlags = flagsOfNetwork(flags, net);
+  const otherFlagged = nets.filter((n) => n !== net && flagsOfNetwork(flags, n).some((f) => f.network === n));
   const limit = LIMITS[net] || null;
   const fixes = d.fixes[net] || Object.values(d.fixes)[0] || [];
   const doneHere = d.fixesDone;
@@ -117,10 +123,18 @@ export function HandoffDraftPanel({ itemId, onClose, onChanged }: { itemId: stri
         <div className="flex min-w-0 flex-col gap-2">
           {Object.keys(d.texts).length > 1 && (
             <div role="group" aria-label="Network" className="flex gap-1">
-              {Object.keys(d.texts).map((n) => <button key={n} type="button" aria-pressed={net === n} onClick={() => setNet(n)} className={`rounded px-2 py-0.5 text-[11px] font-semibold ${net === n ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700"}`}>{NETWORK_NAMES[n] || n}</button>)}
+              {Object.keys(d.texts).map((n) => <button key={n} type="button" aria-pressed={net === n} onClick={() => setNet(n)} className={`rounded px-2 py-0.5 text-[11px] font-semibold ${net === n ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700"}`} data-panel-net={n}>{NETWORK_NAMES[n] || n}{counts[n] ? ` (${counts[n]} flagged)` : ""}</button>)}
             </div>
           )}
-          <p className="whitespace-pre-line rounded-md border border-slate-200 bg-white p-2.5 text-sm text-slate-900" data-panel-text>{text}</p>
+          <p className="whitespace-pre-line rounded-md border border-slate-200 bg-white p-2.5 text-sm text-slate-900" data-panel-text>
+            {markWords(text, quotedWords(netFlags)).map((part, i) => (part.mark ? <mark key={i} className="rounded bg-amber-200 px-0.5" data-panel-flagged>{part.text}</mark> : <span key={i}>{part.text}</span>))}
+          </p>
+          <p className="text-[11px] text-slate-700" data-panel-net-check>
+            {netFlags.length
+              ? <><b>IDA's brand check on the {NETWORK_NAMES[net] || net} words:</b> {netFlags.map((r) => r.words).join(" · ")}</>
+              : <><b>IDA's brand check on the {NETWORK_NAMES[net] || net} words:</b> nothing flagged.</>}
+            {otherFlagged.length > 0 && <> Flagged on the {otherFlagged.map((n) => NETWORK_NAMES[n] || n).join(" and ")} words: <button type="button" onClick={() => setNet(otherFlagged[0])} className="font-semibold underline" data-panel-show-flagged>show {NETWORK_NAMES[otherFlagged[0]] || otherFlagged[0]}</button>.</>}
+          </p>
           <div className="flex justify-between text-[11px] text-slate-500"><span>{limit ? `${NETWORK_NAMES[net] || net} limit ${limit.toLocaleString("en-US")}` : ""}</span><span>{limit ? `${text.length} / ${limit.toLocaleString("en-US")}` : `${text.length} characters`}</span></div>
           <div className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs" data-panel-chip>
             <span className="inline-block h-2 w-2 rounded-full" style={{ background: DOT[d.band] }} />

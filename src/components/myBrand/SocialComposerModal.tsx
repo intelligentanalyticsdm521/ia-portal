@@ -78,7 +78,7 @@ import { PlanLimitBox } from "../planLimit/PlanLimit";
 import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
 import { IadmModal, IadmButton } from "../IadmModal";
 import { SocialMockup, CLOSE_PREVIEW_WORDS, type MockupBrand } from "../argus/team/DraftPreview";
-import { captionFor, type DraftView } from "../../lib/draftPreview";
+import { captionFor, draftHasOwnWords, type DraftView } from "../../lib/draftPreview";
 import { PostPictureStudio, USE_IN_POST, naturalSize, type PostPictureOpen, type StoredPicture } from "../../design/ui/PostPictureStudio";
 import { attachPicture, postCanvasSize, replacePicture } from "../../design/postPicture";
 import { sizeText } from "../../design/canvasSizes";
@@ -1108,9 +1108,13 @@ export function SocialComposerModal({
                       rows={6}
                     />
                   ))}
-                  <div className="text-[11px] text-slate-500">
-                    Default body shown when a platform tab is blank: <span className="italic text-slate-400">{bodyDefault || "(empty)"}</span>
-                  </div>
+                  {/* A draft with its own words for every network has no "default": that line named one network's words
+                      (Instagram's) as the general copy and read as the words the Facebook preview disagreed with (agent output r3). */}
+                  {!(draft && draftHasOwnWords(draft.channels, draft.captions)) && (
+                    <div className="text-[11px] text-slate-500">
+                      Default body shown when a platform tab is blank: <span className="italic text-slate-400">{bodyDefault || "(empty)"}</span>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1291,7 +1295,7 @@ export function SocialComposerModal({
           {/* Right rail — live previews */}
           <aside className="flex flex-col gap-3">
             <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-              Live Previews
+              Live Previews{draft && <span className="ml-2 font-normal normal-case text-slate-500" data-draft-previews-note>Each network shows its own words, the same ones IDA's brand check reads and that go out.</span>}
               {contentType !== "post" && (
                 <span className="ml-2 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold normal-case text-violet-700">
                   {contentType === "story" ? "Story · 9:16" : "Reel · 9:16"}

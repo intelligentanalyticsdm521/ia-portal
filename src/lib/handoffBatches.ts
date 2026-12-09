@@ -359,6 +359,54 @@ export function whyWords(band: Band, reasons: ReadonlyArray<Pick<Reason, "words"
   return { lead: down.length ? down.map(say).join(" · ") : "Lower than your usual posts overall; no single thing stands out.", small: null };
 }
 
+// -- the check beside the words it read (agent output r3, 9 Dec 2026, Codex needs-you-review) -----------------------
+// The draft shows one network's words at a time but the brand check reads every network's: Codex read the Instagram words,
+// found "unbeatable" in a reason, and could not tell it was flagged on the Facebook words behind the other tab. These say,
+// per network, what the check found, and where in that network's words.
+
+/** The reasons that pull the score down (marked ones; else all of them below On brand). PURE. */
+export function flaggedReasons(band: Band, reasons: ReadonlyArray<Reason>): Reason[] {
+  const marked = reasons.some((r) => typeof r.down === "boolean");
+  return marked ? reasons.filter((r) => r.down === true) : band === "on" ? [] : [...reasons];
+}
+
+/** The flags that are this network's: its own, and the ones with no network (they cover every network). PURE. */
+export function flagsOfNetwork(flags: ReadonlyArray<Reason>, net: string): Reason[] {
+  return flags.filter((r) => !r.network || r.network === "any" || r.network === net);
+}
+
+/** How many flags each network has (a flag with no network counts for each of the draft's networks). PURE. */
+export function flagCounts(flags: ReadonlyArray<Reason>, nets: ReadonlyArray<string>): Record<string, number> {
+  return Object.fromEntries(nets.map((n) => [n, flagsOfNetwork(flags, n).length]));
+}
+
+/** The words a reason quotes ("Uses 'unbeatable' (on your Avoid List)"), to mark in the text. PURE. */
+export function quotedWords(flags: ReadonlyArray<Pick<Reason, "words">>): string[] {
+  const out: string[] = [];
+  for (const f of flags) for (const m of String(f.words || "").matchAll(/['‘“"]([^'’”"]{2,40})['’”"]/g)) {
+    const w = m[1].trim();
+    if (w && !out.some((x) => x.toLowerCase() === w.toLowerCase())) out.push(w);
+  }
+  return out;
+}
+
+/** `text` cut into parts, marked where it holds one of `words` (whole words, any case). PURE. */
+export function markWords(text: string, words: ReadonlyArray<string>): Array<{ text: string; mark: boolean }> {
+  const src = String(text || "");
+  const list = words.map((w) => w.trim()).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!list.length) return [{ text: src, mark: false }];
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.join("|")})(?![\\p{L}\\p{N}])`, "giu");
+  const parts: Array<{ text: string; mark: boolean }> = [];
+  let at = 0;
+  for (const m of src.matchAll(re)) {
+    if (m.index! > at) parts.push({ text: src.slice(at, m.index), mark: false });
+    parts.push({ text: m[0], mark: true });
+    at = m.index! + m[0].length;
+  }
+  if (at < src.length) parts.push({ text: src.slice(at), mark: false });
+  return parts.length ? parts : [{ text: src, mark: false }];
+}
+
 /** The rewrite's usage note (mockup: "Uses IDA Advanced. This month: 41% used."). PURE. */
 export function rewriteUsageWords(percentUsed: number | null): string {
   return percentUsed == null ? "Uses IDA Advanced." : `Uses IDA Advanced. This month: ${Math.round(percentUsed)}% used.`;

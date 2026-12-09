@@ -12,13 +12,13 @@
 //           the drafts and Not now (no approve-all)
 // Nothing here sends anything itself: each button calls the hook's answer, which goes through the route
 // the item's own page uses.
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { productColor, TONE, textOnColor } from "../../config/productTheme";
 import { BACK_TO_CHAT, NEEDS_EMPTY, NEEDS_FULL_LIST, NEEDS_HEAD, NEEDS_INTRO, NEEDS_LABEL } from "../../lib/askIda";
 import { PRODUCT_NAMES } from "../../lib/idaRouting";
 import { NEEDS_YOU_ROUTE } from "../../lib/chatWorkflows";
-import { NEEDS_FILTERS, answeredGone, facetsOf, filterItems, selFromParams, selToParams, type NeedsItem, type NeedsSel } from "../../lib/idaNeedsYou";
+import { NEEDS_FILTERS, answeredGone, type NeedsFrom, facetsOf, filterItems, selFromParams, selToParams, type NeedsItem, type NeedsSel } from "../../lib/idaNeedsYou";
 import type { IdaNeeds } from "../../hooks/useIdaNeedsYou";
 import { PermissionCard } from "../argus/do/ArgusDoParts";
 import { IDA_ACCENT, IDA_DARK } from "./IdaParts";
@@ -125,6 +125,9 @@ function QuickActions({ item, needs, busy, onReview }: { item: NeedsItem; needs:
   }
 }
 
+/** How many rows the panel's list shows before "Show the other N". */
+export const PANEL_ROWS = 8;
+
 /** The bigger panel's list (and the phone's): one row per item. */
 export function NeedsPanelList({ needs, currentChatId, onFullList, onReview }: {
   needs: IdaNeeds;
@@ -136,6 +139,13 @@ export function NeedsPanelList({ needs, currentChatId, onFullList, onReview }: {
   onReview: (item: NeedsItem) => void;
 }) {
   const { state } = needs;
+  // A long list is a short one first (agent output r3, 9 Dec 2026: 93 rows in a row): the "From" chips narrow it, and it
+  // shows the first PANEL_ROWS with a button for the rest. The full list (Open the full list) has every filter.
+  const [from, setFrom] = useState<"all" | NeedsFrom>("all");
+  const [all, setAll] = useState(false);
+  const facets = useMemo(() => facetsOf(state.items, { ...selFromParams(new URLSearchParams()), from }), [state.items, from]);
+  const narrowed = useMemo(() => filterItems(state.items, { ...selFromParams(new URLSearchParams()), from }), [state.items, from]);
+  const shownRows = all || narrowed.length <= PANEL_ROWS + 2 ? narrowed : narrowed.slice(0, PANEL_ROWS);
   return (
     <div className="flex flex-col gap-1" data-ida-needs="panel">
       <span className="mt-1 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
@@ -146,7 +156,18 @@ export function NeedsPanelList({ needs, currentChatId, onFullList, onReview }: {
       {state.loading && !state.loaded && <p className="px-2 text-xs text-slate-500" role="status">Loading...</p>}
       {state.failures.map((f) => <p key={f} className={`rounded px-2 py-1 text-[11px] ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
       {state.loaded && state.items.length === 0 && <p className="px-2 text-xs text-slate-500" data-ida-needs-empty>{NEEDS_EMPTY}</p>}
-      {state.items.map((it) => {
+      {state.items.length > PANEL_ROWS && (
+        <div className="flex flex-wrap gap-1 px-1" role="group" aria-label="Where from" data-ida-needs-panel-filters>
+          {NEEDS_FILTERS.map((f) => (
+            <button key={f.key} type="button" aria-pressed={from === f.key} onClick={() => { setFrom(f.key); setAll(false); }}
+              className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${from === f.key ? "text-white" : "border-slate-300 bg-white text-slate-900 hover:bg-slate-50"}`}
+              style={from === f.key ? { background: IDA_DARK, borderColor: IDA_DARK } : undefined} data-ida-needs-panel-filter={f.key}>
+              {f.label} {facets.from[f.key]}
+            </button>
+          ))}
+        </div>
+      )}
+      {shownRows.map((it) => {
         const mine = it.action.kind === "permission" && !!currentChatId && it.action.chatId === currentChatId;
         return (
           <div key={it.key} className="flex items-start gap-2 rounded-lg px-2 py-1.5 text-[13px] text-slate-900" data-ida-needs-row={it.from}>
@@ -162,6 +183,11 @@ export function NeedsPanelList({ needs, currentChatId, onFullList, onReview }: {
           </div>
         );
       })}
+      {narrowed.length > shownRows.length && (
+        <button type="button" onClick={() => setAll(true)} className="mx-1 mt-0.5 self-start text-[12px] font-semibold underline" style={{ color: IDA_ACCENT }} data-ida-needs-panel-more>
+          Show the other {narrowed.length - shownRows.length}
+        </button>
+      )}
     </div>
   );
 }
