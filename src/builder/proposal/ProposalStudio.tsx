@@ -258,6 +258,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
   // results: searching again must not blank the name at the top of the page.
   const [pickedContact, setPickedContact] = useState<ContactRow | null>(null);
   const [locations, setLocations] = useState<LocationRow[]>([]);
+  const [locTick, setLocTick] = useState(0);
   const [pickedLocationIds, setPickedLocationIds] = useState<string[]>([]);
   const [title, setTitle] = useState("");
   // A deal card's proposal: its person and its title, once.
@@ -411,7 +412,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
    * either way — a catalogue that FAILED must not say "loading" for ever.
    */
   const [catalogueLoading, setCatalogueLoading] = useState(true);
-  const [savedTemplates, setSavedTemplates] = useState<Array<{ id: string; name: string; description?: string | null; document?: any; body?: any }>>([]);
+  const [savedTemplates, setSavedTemplates] = useState<Array<{ id: string; name: string; description?: string | null; document?: any; body?: any; updatedAt?: string | null }>>([]);
   const [askOpen, setAskOpen] = useState(false);
   /** The business's proposal fields that have a value: token -> value (Settings > Your business > Proposal fields). */
   const [businessFields, setBusinessFields] = useState<Record<string, string>>({});
@@ -483,7 +484,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
       .catch(() => setBusinessTax({ percent: null, label: "" }));
     api.get<any>("/proposal-templates").then((r) => setSavedTemplates(rows<any>(r).map((t: any) => ({
       id: t.proposal_template_id || t.template_id, name: t.name, description: t.description,
-      document: t.document, body: t.body,
+      document: t.document, body: t.body, updatedAt: t.updated_at ?? null,
     })))).catch(() => setSavedTemplates([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -621,7 +622,21 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
         });
       })
       .catch(() => setLocations([]));
-  }, [api, contactId]);
+  }, [api, contactId, locTick]);
+
+  /** A location added from "Add another location": the customer's locations load again and the new one is covered. */
+  async function addLocation(f: { name: string; street: string; city: string; state: string; zip: string }) {
+    const who = await api.get<any>(`/customers/oliver/${contactId}`);
+    const d = (who?.data ?? who) as { kind?: string; lumen_id?: number } | undefined;
+    if (!d?.kind || d.lumen_id == null) throw new Error("This customer could not be found. Pick them again.");
+    const made = await lumen.post<any>(`/api/v1/customers/${d.kind}/${d.lumen_id}/locations`, {
+      name: f.name.trim() || f.street.trim(), address_line1: f.street.trim(), city: f.city.trim() || null,
+      state: f.state.trim() || null, postal_code: f.zip.trim() || null, is_default: false,
+    });
+    const id = String((made?.data ?? made)?.location_id ?? "").toLowerCase();
+    if (id) setPickedLocationIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setLocTick((n) => n + 1);
+  }
 
   const contact = pickedContact && pickedContact.contact_id === contactId
     ? pickedContact
@@ -1014,7 +1029,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
   const libraryEntries = useMemo(() => [
     ...proposalLibrary(libraryOpts),
     ...savedTemplateEntries(
-      savedTemplates.map((t) => ({ id: t.id, name: t.name, description: t.description, document: t.document })),
+      savedTemplates.map((t) => ({ id: t.id, name: t.name, description: t.description, document: t.document, updatedAt: t.updatedAt })),
       (row) => openSavedDoc(savedTemplates.find((x) => x.id === row.id) || row),
       libraryOpts,
     ),
@@ -1029,7 +1044,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
   const startTemplates = useMemo<StudioTemplate[]>(() => libraryEntries.filter((e) => !e.blank).map((e) => {
     const savedId = savedIdOf(e.id);
     return {
-      id: e.id, name: e.title, source: savedId ? "yours" : "ia", categories: e.purpose ? [e.purpose] : [], useCase: e.useCase, bestFor: e.bestFor,
+      id: e.id, name: e.title, source: savedId ? "yours" : "ia", categories: e.purpose ? [e.purpose] : [], useCase: e.useCase, bestFor: e.bestFor, note: e.note,
       site: () => {
         const row = savedId ? savedTemplates.find((x) => x.id === savedId) : null;
         const bd = row ? applyBrandDefaults(hydrateClauses(openSavedDoc(row), clauses), brandDefaults(kit)) : builtTemplate(e.id);
@@ -1051,7 +1066,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
       await api.post(restorePath(savedIdOf(t.id) || t.id, v.version_id), {});
       const r = await api.get<any>("/proposal-templates");
       setSavedTemplates(rows<any>(r).map((x: any) => ({
-        id: x.proposal_template_id || x.template_id, name: x.name, description: x.description, document: x.document, body: x.body,
+        id: x.proposal_template_id || x.template_id, name: x.name, description: x.description, document: x.document, body: x.body, updatedAt: x.updated_at ?? null,
       })));
     },
   }), [api]);
@@ -1461,6 +1476,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
         contact={contact} contacts={contacts}
         onPickContact={(id) => { setContactId(id); setPickedContact(contacts.find((c) => c.contact_id === id) || null); }}
         locations={locations} picked={pickedLocationIds} onPickLocations={setPickedLocationIds}
+        onAddLocation={addLocation}
       />
       <label style={{ display: "grid", gap: 3, fontWeight: 600 }}>Good until
         <input type="date" data-valid-until value={validUntil} onChange={(e) => setValidUntil(e.target.value)}
@@ -1765,7 +1781,7 @@ function RequestedChanges({
  * locations it covers. Searches the API as you type (name, email, company).
  */
 function CustomerFields({
-  search, contact, contacts, onSearch, onPickContact, locations, picked, onPickLocations,
+  search, contact, contacts, onSearch, onPickContact, locations, picked, onPickLocations, onAddLocation,
 }: {
   search: string;
   contact: ContactRow | null;
@@ -1773,6 +1789,7 @@ function CustomerFields({
   onSearch: (q: string) => void;
   onPickContact: (id: string) => void;
   locations: LocationRow[]; picked: string[]; onPickLocations: (ids: string[]) => void;
+  onAddLocation: (f: AddLocationFields) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const label = (c: ContactRow) =>
@@ -1846,6 +1863,7 @@ function CustomerFields({
           })}
         </span>
       )}
+      {contact && <AddAnotherLocation onAdd={onAddLocation} />}
       {/* Several locations (Codex 8 Dec): say how many are covered, offer all-at-once, and say where the maps are run. */}
       {contact && locations.length > 1 && (
         <span data-locations-help="1" style={{ display: "grid", gap: 4, color: "#475569", fontSize: 11, lineHeight: 1.4 }}>
@@ -1864,6 +1882,60 @@ function CustomerFields({
         </span>
       )}
     </div>
+  );
+}
+
+export interface AddLocationFields { name: string; street: string; city: string; state: string; zip: string }
+
+/** What the control says beside it: one line, shown with the button (Codex nov r2, proposal-for-several-places). */
+export const EACH_LOCATION_LINE = "Each location gets its own map and its own measurements, and its own block in the proposal.";
+
+/**
+ * "+ Add another location": a visible control under the customer's locations. Opens a small form (name, street, city,
+ * state, ZIP), adds the location to the customer and covers it in this document. Same fields as the Locations card.
+ */
+function AddAnotherLocation({ onAdd }: { onAdd: (f: AddLocationFields) => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState<AddLocationFields>({ name: "", street: "", city: "", state: "", zip: "" });
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const box: React.CSSProperties = { border: "1px solid #CBD5E1", borderRadius: 6, padding: "4px 7px", fontSize: 12, minWidth: 0, boxSizing: "border-box" };
+  const set = (k: keyof AddLocationFields) => (e: React.ChangeEvent<HTMLInputElement>) => setF((c) => ({ ...c, [k]: e.target.value }));
+  async function save() {
+    if (!f.street.trim()) { setProblem("Type the street address."); return; }
+    setBusy(true); setProblem(null);
+    try { await onAdd(f); setF({ name: "", street: "", city: "", state: "", zip: "" }); setOpen(false); }
+    catch (e) { setProblem((e as Error).message || "That did not save. Try again."); }
+    finally { setBusy(false); }
+  }
+  return (
+    <span data-add-location="1" style={{ display: "grid", gap: 4, fontSize: 11, color: "#475569", lineHeight: 1.4 }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <button type="button" data-add-location-open="1" onClick={() => setOpen((v) => !v)}
+          style={{ border: "1px solid #CBD5E1", background: "#fff", borderRadius: 6, padding: "3px 9px", fontWeight: 600, fontSize: 12, cursor: "pointer", color: "#0B1C24" }}>
+          + Add another location
+        </button>
+        <span data-add-location-line="1">{EACH_LOCATION_LINE}</span>
+      </span>
+      {open && (
+        <span style={{ display: "grid", gap: 4 }}>
+          <input aria-label="Location name" placeholder="Name (North lot)" value={f.name} onChange={set("name")} style={box} />
+          <input aria-label="Street" placeholder="Street" value={f.street} onChange={set("street")} style={box} />
+          <span style={{ display: "grid", gridTemplateColumns: "1fr 56px 80px", gap: 4 }}>
+            <input aria-label="City" placeholder="City" value={f.city} onChange={set("city")} style={box} />
+            <input aria-label="State" placeholder="State" value={f.state} onChange={set("state")} style={box} />
+            <input aria-label="ZIP" placeholder="ZIP" value={f.zip} onChange={set("zip")} style={box} />
+          </span>
+          {problem && <span role="alert" style={{ color: "#B91C1C" }}>{problem}</span>}
+          <span style={{ display: "flex", gap: 6 }}>
+            <button type="button" data-add-location-save="1" disabled={busy} onClick={() => void save()}
+              style={{ border: 0, background: brandColor("#0C4A60"), color: "#fff", borderRadius: 6, padding: "4px 10px", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>{busy ? "Adding…" : "Add location"}</button>
+            <button type="button" disabled={busy} onClick={() => setOpen(false)}
+              style={{ border: "1px solid #CBD5E1", background: "#fff", borderRadius: 6, padding: "4px 10px", fontSize: 12, cursor: "pointer" }}>Cancel</button>
+          </span>
+        </span>
+      )}
+    </span>
   );
 }
 

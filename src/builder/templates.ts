@@ -27,6 +27,7 @@ import {
 /* One test for "does this node hold children", and it lives in treeOps. */
 import { isContainer } from "./treeOps";
 import { PRICED_KINDS } from "./totals";
+import { templateHistoryLine } from "../lib/templateVersions";
 import { upgradeDocument } from "./upgrade";
 /* D-167 — the shipped templates place the fields themselves, not a block
    widget the upgrade would unpack a line later. */
@@ -1255,6 +1256,8 @@ export interface SavedTemplateRow {
   name: string;
   description?: string | null;
   document?: unknown;
+  /** When it was last saved (the row's updated_at). */
+  updatedAt?: string | null;
 }
 
 export const SAVED_PURPOSE = "Your templates";
@@ -1296,6 +1299,7 @@ export function savedTemplateEntries(
         : block
           ? "One of your own saved blocks. Drop it into any document and change anything on it."
           : "One of your own saved templates. It opens exactly as you saved it, and anything on it can still be changed.",
+      note: block ? undefined : templateHistoryLine(r.updatedAt),
       bestFor: block
         ? "The part you write the same way every time."
         : "Whatever you saved it for: your own wording, your own order, already agreed.",

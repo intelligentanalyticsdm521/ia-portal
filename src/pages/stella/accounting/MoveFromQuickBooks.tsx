@@ -41,7 +41,7 @@ import {
   errorSentence, newMoveId, UNCONFIRMED_WARNING, REPLACES_WARNING, type MoveScope, type UnclearedLine, type CameOver,
   dayBefore, qboWays, qboConsent, qboReadLines, qboReadLineLabel, qboReadLineCount, readAtTime, QBO_READING, whatWeReadRows,
   QBO_WHAT_WE_READ, qboReadAs, qboRowReadAt, qboTaxIdNote, QBO_TAX_ID_DROP, QBO_TEN99_NOTE, QBO_BANK_STILL_TYPED,
-  qboBringInSentence, qboConnectedLine, qboProblem, type QboStatus,
+  qboBringInSentence, qboConnectedLine, qboProblem, tickedKinds, QBO_FILES_ONLY_LINE, type QboStatus,
 } from "./moveQboWords";
 
 // ── what the server answers ──────────────────────────────────────────────────
@@ -460,6 +460,7 @@ export function MoveStartView({ scope, start, onStart, fileNames, onFiles, onRem
   ways?: MoveWays;
 }) {
   const steps = qboFileSteps(start, scope);
+  const ticked = tickedKinds(fileNames);
   const [copied, setCopied] = useState(false);
   async function copy() {
     try { await navigator.clipboard.writeText(copyStepsText(start, scope)); setCopied(true); window.setTimeout(() => setCopied(false), 2500); } catch { setCopied(false); }
@@ -483,17 +484,20 @@ export function MoveStartView({ scope, start, onStart, fileNames, onFiles, onRem
         title="Get these files from QuickBooks Online"
         actions={<button type="button" style={linkBtn} onClick={copy} data-tour="move-qbo-copy"><Copy size={12} style={{ verticalAlign: -2, marginRight: 4 }} />{copied ? "Copied" : "Copy steps"}</button>}
       >
-        <ol data-tour="move-qbo-files" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
-          {steps.map((f, i) => (
-            <li key={f.kind} data-file-kind={f.kind} style={{ display: "flex", gap: 10, alignItems: "flex-start", border: "1px solid #F1F5F9", borderRadius: 8, padding: "8px 10px" }}>
-              <span style={{ flexShrink: 0, width: 20, height: 20, borderRadius: 999, background: "#FDF1F7", color: STELLA_RASPBERRY, fontSize: 11, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
+        {!ways && <div data-files-only-line style={{ ...sub, marginBottom: 8 }}>{QBO_FILES_ONLY_LINE}</div>}
+        <ol data-tour="move-qbo-files" data-checklist-grid style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 6 }}>
+          {steps.map((f, i) => {
+            const got = ticked.has(f.kind);
+            return (
+            <li key={f.kind} data-file-kind={f.kind} data-ticked={got ? "yes" : "no"} style={{ display: "flex", gap: 8, alignItems: "flex-start", border: "1px solid #F1F5F9", borderRadius: 8, padding: "6px 8px", minWidth: 0 }}>
+              <span aria-label={got ? "Dropped" : `File ${i + 1}`} style={{ flexShrink: 0, width: 18, height: 18, borderRadius: 999, background: got ? "#15803D" : "#FDF1F7", color: got ? "#fff" : STELLA_RASPBERRY, fontSize: 10, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{got ? "✓" : i + 1}</span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24" }}>{f.report} {f.note && <span style={{ ...faint, fontWeight: 400 }}>{f.note}</span>}</div>
-                <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2 }}>{f.path}</div>
+                <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 1, lineHeight: 1.3 }}>{f.path} <span style={{ ...faint, whiteSpace: "nowrap" }}>{f.when}</span></div>
               </div>
-              <span style={{ ...faint, whiteSpace: "nowrap" }}>{f.when}</span>
             </li>
-          ))}
+            );
+          })}
         </ol>
         <DropZone onFiles={onFiles} busy={busy} />
         {fileNames.length > 0 && (

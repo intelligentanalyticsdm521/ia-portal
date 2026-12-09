@@ -53,7 +53,7 @@ import { partStudioTitle, regionsFor, siteMenuItems, siteParts, type PartKind, t
 import { builderStart } from "../studioOpen";
 import { replaceWidget } from "../editOps";
 import { markWordsIn, widgetWithWords } from "../email/heldWords";
-import { webStudioTemplates, newFromTemplate, type StudioKind, type StudioTemplate } from "../studioTemplates";
+import { webStudioTemplates, newFromTemplate, startPanelWords, type StudioKind, type StudioTemplate } from "../studioTemplates";
 import { STUDIOS, studioOfMode, widgetsForStudio, type StudioId } from "../studios";
 import { StudioTemplatePicker, type StudioTemplatePickerProps } from "./StudioTemplatePicker";
 import { PageSearchFields } from "./PageSearchFields";
@@ -1151,6 +1151,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     const list = props.startTemplates ?? [sample];
     return (
       <Shell onClose={props.onClose} backLabel={props.backLabel} product={product} title={props.studioName ?? studio.name}>
+        <div data-testid="studio-start-panel" style={{ padding: "28px 24px", color: "#E2E8F0", display: "grid", gap: 6, fontSize: 14 }}>
+          <strong style={{ fontSize: 16 }}>{startPanelWords(list).heading}</strong>
+          {startPanelWords(list).lines.map((l) => <span key={l}>{l}</span>)}
+        </div>
         <StudioTemplatePicker kind={kind} templates={list} kit={props.kit} product={product} z={1300} notice={props.startNotice ?? null} versions={props.startVersions}
           onClose={props.onClose}
           onBlank={() => setSiteRaw(props.blank())}

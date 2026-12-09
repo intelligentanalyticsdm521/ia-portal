@@ -33,6 +33,17 @@ export function versionLine(v: Pick<TemplateVersion, "version_number" | "changed
   return `Update ${v.version_number}: ${v.changed_by || "someone"}, ${date}`;
 }
 
+/**
+ * The second line on each of "Your templates": when it was last edited and that its earlier wording is kept
+ * ("Edited Dec 3 · earlier wording kept, see versions"). The date is the row's own; no date, no "Edited".
+ */
+export function templateHistoryLine(updatedAt?: string | null): string {
+  const when = updatedAt ? new Date(updatedAt) : null;
+  const kept = "earlier wording kept, see versions";
+  if (!when || Number.isNaN(when.getTime())) return kept[0].toUpperCase() + kept.slice(1);
+  return `Edited ${when.toLocaleString("en-US", { month: "short", day: "numeric" })} · ${kept}`;
+}
+
 /** The question Put back asks (the app's Just checking window). */
 export function putBackAsk(templateName: string, v: Pick<TemplateVersion, "version_number">) {
   return {

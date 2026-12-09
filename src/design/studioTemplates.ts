@@ -91,6 +91,8 @@ export interface StudioTemplate {
   /** Your templates: the account row, and where it lives ("design": /api/v1/design-templates; "studio": an old editor template). */
   rowId?: string;
   store?: "design" | "studio";
+  /** Your templates: the card's second line ("Edited Dec 3 · earlier wording kept, see versions"). */
+  note?: string;
 }
 
 /** The chips a canvas size answers: social sizes are Posts (a story is Stories), print sizes Print (a flyer is also Flyers). */
@@ -253,10 +255,28 @@ export function studioEntries(list: StudioTemplate[], kind: StudioKind, kit?: Br
       tags: [t.name, ...cats, size],
       useCase: size ? `${t.useCase} ${size}.` : t.useCase,
       bestFor: t.bestFor,
+      note: t.note,
       preview: () => templatePreview(t.site(), kind, kit),
     });
   }
   return out;
+}
+
+/**
+ * What the studio itself says while its start window is open. The window is its own dialog on top, so the studio's
+ * dialog (Back and the title) held nothing a reader of that dialog could see (Codex nov r2: "only its title and Back").
+ * It now carries the way in: how many of IA's templates and of your own, and where earlier wording is kept.
+ */
+export function startPanelWords(list: Pick<StudioTemplate, "source">[]): { heading: string; lines: string[] } {
+  const mine = list.filter((t) => t.source === "yours").length;
+  const ours = list.length - mine;
+  return {
+    heading: "Start your document",
+    lines: [
+      `${ours} ready-made ${ours === 1 ? "template" : "templates"} and ${mine} of your own, in the window on top. Your templates is the second tab.`,
+      "Each of your own keeps its earlier wording: pick it, then press Versions to see or put back an earlier one.",
+    ],
+  };
 }
 
 /** Is this the blank card's id? */
