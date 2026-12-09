@@ -40,3 +40,34 @@ test("r7 add-a-contact: the same-email one-press Saved box lists name, email, ph
   assert.match(src("src/components/customers/AddCustomerDrawer.tsx"), /usedDetailsLines\(usedMatch, s\)/);
   assert.match(src("src/lib/customers/addCustomerModel.ts"), /answer\.used_details\?\.length/);
 });
+
+import { callDetailRows } from "../src/lib/callList.ts";
+
+test("r7 Gate D parity: every field the old call row showed is in the row or in its Details, at every width", () => {
+  const t = {
+    task_id: 1, kind: "contact", contact_id: 5, name: "Marlowe Hollis", business: "Commercial Co", email: "m@example.com", phone: "(515) 555-1043",
+    tags: ["commercial", "vip"], last_note: { text: "Spoke to Marlowe" }, lifecycle_stage: "prospect", title: "Follow-up call", priority: "high",
+    status: "in_progress", workflow: { label: "Spring outreach" }, source: { label: "Quick search" }, score: 22, due_at: null, why_now: null,
+  };
+  const rows = Object.fromEntries(callDetailRows(t).map((d) => [d.label, d.value]));
+  assert.ok(rows["Why now"], "the reason is in Details too, for when the row cuts it short");
+  assert.equal(rows.Business, "Commercial Co");
+  assert.equal(rows.Tags, "commercial, vip");
+  assert.equal(rows.Note, "Spoke to Marlowe");
+  assert.equal(rows.Email, "m@example.com");
+  assert.ok(rows["Lifecycle status"]);
+  assert.equal(rows.From, "Spring outreach · Quick search");
+  assert.equal(rows.Call, "Follow-up call");
+  assert.match(rows.Priority, /Message left/);
+  assert.deepEqual(callDetailRows({ task_id: 2, contact_id: 1 }).map((d) => d.label), ["Why now"], "nothing invented for a bare call");
+  // Always in the row at every width: name, lead pill, why now, phone, score and heat, due, outcomes.
+  const page = src("src/pages/spark/SparkCallListPage.tsx");
+  for (const hook of ["data-call-why", "data-call-phone", "data-call-outcomes", "data-call-outcome-select", "<FitPill", "<Opener"]) assert.ok(page.includes(hook), hook);
+  // Below 2xl the long fields are behind a visible Details toggle (a tooltip is not a place on touch); at 2xl they stay inline.
+  assert.match(page, /detailsToggle\(t, "2xl:hidden"\)/);
+  assert.match(page, /data-call-details-row=\{t\.task_id\}/);
+  assert.match(page, /detailsToggle\(t, "min-h-\[44px\]"\)/, "the phone card has Details too");
+  assert.match(page, /data-call-details=\{t\.task_id\}/);
+  assert.doesNotMatch(page, /data-call-oneline title=/, "no tooltip-only row");
+  for (const f of ["t.business", "t.last_note", "t.email", "t.lifecycle_stage", "t.workflow"]) assert.ok(page.includes(f), `${f} still drawn inline at 2xl`);
+});

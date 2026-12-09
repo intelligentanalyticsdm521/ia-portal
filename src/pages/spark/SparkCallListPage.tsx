@@ -22,7 +22,7 @@
 //
 //   GET  /api/v1/call-tasks?status=open
 //   POST /api/v1/call-tasks/:id/outcome { outcome }
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
@@ -32,7 +32,7 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { stageLabel } from "../../lib/lifecycleStages";
 import {
   CALL_OUTCOMES, CALL_SORTS, callCountWords, callTodayWords, CALL_TODAY_ORDER_WORDS, NO_FILTERS, activeFilterCount, applyOutcome, bandOfRow, dueWords, facetCounts,
-  callRowsToShow, callSummaryLine, calledFollowUpNote, canFollowUp, filterCallTasks, followUpDaysOf, followUpSetWords, normalizeCallTask, outcomeWords, priorityWords, readFilters, sortBy, sortCallTasks, telHref, whyNowWords,
+  callDetailRows, callRowsToShow, callSummaryLine, calledFollowUpNote, canFollowUp, filterCallTasks, followUpDaysOf, followUpSetWords, normalizeCallTask, outcomeWords, priorityWords, readFilters, sortBy, sortCallTasks, telHref, whyNowWords,
   writeFilters, type CallFilters, type CallOutcome, type CallSort, type CallTask, type FacetOption,
 } from "../../lib/callList";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
@@ -104,6 +104,20 @@ export function SparkCallListPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [rowError, setRowError] = useState<Record<number, string>>({});
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Details: the fields a one-line row does not carry, one tap away (Codex r7, Gate D: a tooltip is not a place on touch).
+  const [detailsOpen, setDetailsOpen] = useState<number[]>([]);
+  const toggleDetails = (id: number) => setDetailsOpen((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const detailsToggle = (t: CallTask, cls = "") => (
+    <button type="button" className={`spark-btn spark-btn-sm spark-btn-secondary shrink-0 !px-1.5 !text-[11px] ${cls}`} aria-expanded={detailsOpen.includes(t.task_id)}
+      onClick={(e) => { e.stopPropagation(); toggleDetails(t.task_id); }} data-call-details-toggle={t.task_id}>
+      {detailsOpen.includes(t.task_id) ? "▾" : "▸"} Details
+    </button>
+  );
+  const detailsPanel = (t: CallTask) => (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs text-slate-700" data-call-details={t.task_id}>
+      {callDetailRows(t).map((d) => (<Fragment key={d.label}><dt className="font-semibold text-slate-500">{d.label}</dt><dd className="[overflow-wrap:anywhere]">{d.value}</dd></Fragment>))}
+    </dl>
+  );
   const [open, setOpen] = useState<{ kind: "contact" | "lead"; id: number; taskId: number } | null>(null);
 
   const { filters, sort } = useMemo(() => readFilters(location.search), [location.search]);
@@ -292,6 +306,8 @@ export function SparkCallListPage() {
                     ) : (
                       <div className="text-xs text-slate-400">{t.locked ? "Phone hidden until the run is paid" : "No phone on file"}</div>
                     )}
+                    <div className="mt-2">{detailsToggle(t, "min-h-[44px]")}</div>
+                    {detailsOpen.includes(t.task_id) && <div className="mt-2 rounded-lg bg-slate-50 p-2">{detailsPanel(t)}</div>}
                     <div className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">How did it go?</div>
                     {followUpBox(t)}
                     <div className="mt-1 flex flex-wrap gap-2" data-call-outcomes>
@@ -328,14 +344,15 @@ export function SparkCallListPage() {
                 const heat = bandOfRow(t);
                 const tel = telHref(t.phone);
                 return (
-                  <tr key={t.task_id}
+                  <Fragment key={t.task_id}>
+                  <tr
                     className="cursor-pointer border-b border-slate-100 align-middle last:border-b-0 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none"
                     data-call-task={t.task_id} data-call-kind={t.kind || "contact"}
                     tabIndex={0} role="button" aria-label={`Open ${t.name || "this person"}`}
                     onClick={() => openRow(t)}
                     onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); openRow(t); } }}
                   >
-                    <td className="max-w-[17rem] px-2 py-1" data-call-oneline title={[t.business, (t.tags || []).join(", "), t.last_note ? `Note: ${t.last_note.text}` : ""].filter(Boolean).join(" · ") || undefined}>
+                    <td className="max-w-[17rem] px-2 py-1" data-call-oneline>
                       {/* ONE line: who, why now, business, tags, note (Codex r7, 9 Dec 2026). Nothing was dropped; it all sits on the line. */}
                       <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden whitespace-nowrap">
                         <span className="shrink-0 font-semibold text-slate-900">{t.name || (t.kind === "lead" ? `Lead ${t.lead_id}` : `Contact ${t.contact_id}`)}</span>
@@ -347,6 +364,7 @@ export function SparkCallListPage() {
                             {(t.tags || []).map((g) => <span key={g} className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-700">{g}</span>)}
                           </span>
                         )}
+                        {detailsToggle(t, "2xl:hidden")}
                         {t.last_note && (
                           <span className="hidden max-w-[10rem] shrink-0 truncate text-[11px] italic text-slate-600 2xl:inline" title={t.last_note.text} data-call-note>Note: {t.last_note.text}</span>
                         )}
@@ -394,6 +412,12 @@ export function SparkCallListPage() {
                       {rowError[t.task_id] && <div role="alert" className="mt-1 text-[11px] text-rose-700">{rowError[t.task_id]}</div>}
                     </td>
                   </tr>
+                  {detailsOpen.includes(t.task_id) && (
+                    <tr className="border-b border-slate-100 bg-slate-50 2xl:hidden" data-call-details-row={t.task_id}>
+                      <td colSpan={7} className="px-3 py-2">{detailsPanel(t)}</td>
+                    </tr>
+                  )}
+                  </Fragment>
                 );
               })}
             </tbody>

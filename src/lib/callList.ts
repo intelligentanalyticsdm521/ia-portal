@@ -514,3 +514,22 @@ export function callSummaryLine(rows: CallTask[], now: number = Date.now()): str
   const why = whyNowWords(t.why_now, now);
   return `${rows.length} ${rows.length === 1 ? "call" : "calls"} to make. First: ${who}${why ? `, ${why}` : ""}.`;
 }
+
+/**
+ * The Details of one call (Codex r7, Gate D): everything a one-line row (or a phone card) does not carry, with its label.
+ * Only what the call has; a field with nothing is left out. PURE.
+ */
+export function callDetailRows(t: CallTask): Array<{ label: string; value: string }> {
+  const out: Array<{ label: string; value: string }> = [];
+  const add = (label: string, value: string | null | undefined) => { const v = String(value ?? "").trim(); if (v) out.push({ label, value: v }); };
+  add("Why now", whyNowWords(t.why_now));
+  add("Business", t.business);
+  add("Tags", (t.tags || []).join(", "));
+  add("Note", t.last_note?.text);
+  add("Email", t.email);
+  add("Lifecycle status", t.lifecycle_stage ? stageLabel(t.lifecycle_stage) : "");
+  add("From", [t.workflow?.label || t.flow_name || "", t.source?.label || ""].filter(Boolean).join(" · "));
+  add("Call", t.title);
+  add("Priority", [t.priority ? priorityWords(t.priority) : "", t.status === "in_progress" ? "Message left" : ""].filter(Boolean).join(" · "));
+  return out;
+}
