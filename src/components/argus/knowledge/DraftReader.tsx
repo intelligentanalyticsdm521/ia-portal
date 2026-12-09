@@ -52,7 +52,7 @@ export function DraftReader({ doc, item, waiting, week, brand, busy, onApprove, 
           <p className="text-[12px] text-slate-600">{doc.n ? `${doc.n} · ` : ""}{doc.type} · {doc.sub}</p>
           {/* A blog post's title is the article's own headline below; said once. */}
           {shape !== "blog" && <h3 className="text-[15px] font-bold leading-snug text-slate-900" data-reader-title>{view.title || item.topic}</h3>}
-          <p className={`text-[12px] font-medium ${doc.tone === "ok" ? "text-emerald-700" : doc.tone === "wait" ? "text-amber-800" : "text-slate-600"}`} data-reader-status>{item.owner_input && !approved ? "Rewritten with your answers · " : ""}{doc.status}</p>
+          <p className={`text-[12px] font-medium ${doc.tone === "ok" ? "text-emerald-700" : doc.tone === "wait" ? "text-amber-800" : "text-slate-600"}`} data-reader-status>{item.owner_input && !approved && item.status === "drafted" ? "Rewritten with your answers · " : ""}{doc.status}</p>
         </div>
         {shape === "blog" && (
           <div className="inline-flex flex-none rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="tablist" aria-label="How to look at it" data-reader-mode>
